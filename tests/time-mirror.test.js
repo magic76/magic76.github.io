@@ -98,3 +98,16 @@ test("mobile birth wheel clamps leap days, month changes and future dates withou
  assert.match(css,/scroll-snap-type:y mandatory/);
  assert.doesNotMatch(drawer,/localStorage|sessionStorage|indexedDB|fetch\(/);
 });
+
+test("Inner Mirror and admin theater use five local decorative lightweight WebP illustrations",()=>{
+ const explore=read("web-spa/src/pages/ExploreSectionPage.tsx"),page=read("web-spa/src/souls/TimeMirrorPage.tsx");
+ for(const [source,name] of [[explore,"explore-mirror"],[explore,"mirror-daily"],[explore,"explore-theater"],[page,"mirror-self"],[page,"mirror-time"],[page,"mirror-daily"],[page,"explore-mirror"]]){
+  const file="assets/koolo-artwork/"+name+".webp",bytes=fs.readFileSync(path.join(__dirname,"..",file));
+  assert.ok(source.includes('src="/'+file+'" alt="" width={960} height={540} loading="lazy" decoding="async"'));
+  assert.equal(bytes.toString("ascii",0,4),"RIFF");assert.equal(bytes.toString("ascii",8,12),"WEBP");assert.ok(bytes.length<=100*1024);
+ }
+ assert.match(explore,/\{adminCanvas&&<Link[^>]*to="\/friend\/live\?id=zoe&canvas=1&theater=1">[\s\S]*?explore-theater\.webp/);
+ assert.match(explore,/\{dailyMirror&&<Link[^>]*to="\/explore\?mirror=1&topic=daily"/);
+ assert.match(page,/aria-pressed=\{mode==="self"\} onClick=\{\(\)=>setMode\("self"\)\}/);
+ assert.match(page,/aria-pressed=\{mode==="time"\} onClick=\{\(\)=>setMode\("time"\)\}/);
+});

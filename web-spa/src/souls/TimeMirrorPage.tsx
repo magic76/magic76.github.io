@@ -65,7 +65,7 @@ export default function TimeMirrorPage(){
  }
  return <section className="time-mirror">
   <Link to="/explore" className="time-mirror-back">{t("← 返回探索","← Back to Explore")}</Link>
-  <header className="time-mirror-hero"><Icon name="sparkles"/><div><h1>{t("自我之鏡","Inner Mirror")}</h1><p>{t("從你的八字出發，讓 AI 主動帶你認識自己。","Explore yourself through your BaZi chart. AI starts the conversation.")}</p></div></header>
+  <header className="time-mirror-hero"><img className="mirror-hero-art" src="/assets/koolo-artwork/explore-mirror.webp" alt="" width={960} height={540} loading="lazy" decoding="async"/><div><h1>{t("自我之鏡","Inner Mirror")}</h1><p>{t("從你的八字出發，讓 AI 主動帶你認識自己。","Explore yourself through your BaZi chart. AI starts the conversation.")}</p></div></header>
   <form onSubmit={start} className="time-mirror-form">
    <fieldset disabled={busy}><legend>{t("1. 設定我的八字","1. Set up my BaZi chart")}</legend>
     {savedSelf&&<button type="button" className="mirror-use-saved" onClick={()=>{setBirthDate(savedSelf.birthDate);setBirthTime(savedSelf.birthTime);setGender(savedSelf.gender);const n=mirrorAge(savedSelf.birthDate);if(n!==null)setAge(Math.min(100,n+10)>n?Math.min(100,n+10):Math.max(5,n-10))}}>{t("帶入已設定的本人命盤","Use my saved birth chart")}</button>}
@@ -79,8 +79,8 @@ export default function TimeMirrorPage(){
    </fieldset>
    <fieldset disabled={busy}><legend>{t("2. 想和哪個自己對話？","2. Who would you like to talk to?")}</legend>
     <div className="mirror-modes">
-     <button type="button" aria-pressed={mode==="self"} onClick={()=>setMode("self")}><Icon name="profile"/><strong>{t("本命之鏡","Self reflection")}</strong><small>{t("現在的我 · 釐清想法與選擇","Present self · Thoughts and choices")}</small></button>
-     <button type="button" aria-pressed={mode==="time"} onClick={()=>setMode("time")}><Icon name="history"/><strong>{t("時光對話","Time Mirror")}</strong><small>{t("過去或未來的我","Past or future self")}</small></button>
+     <button type="button" aria-pressed={mode==="self"} onClick={()=>setMode("self")}><img className="mirror-mode-art" src="/assets/koolo-artwork/mirror-self.webp" alt="" width={960} height={540} loading="lazy" decoding="async"/><strong>{t("本命之鏡","Self reflection")}</strong><small>{t("現在的我 · 釐清想法與選擇","Present self · Thoughts and choices")}</small></button>
+     <button type="button" aria-pressed={mode==="time"} onClick={()=>setMode("time")}><img className="mirror-mode-art" src="/assets/koolo-artwork/mirror-time.webp" alt="" width={960} height={540} loading="lazy" decoding="async"/><strong>{t("時光對話","Time Mirror")}</strong><small>{t("過去或未來的我","Past or future self")}</small></button>
     </div>
    </fieldset>
    {mode==="time"&&<fieldset disabled={busy}><legend>{t("想見哪個年紀的自己？","Which age would you like to meet?")}</legend>
@@ -92,7 +92,7 @@ export default function TimeMirrorPage(){
    {error&&<p role="alert">{error}</p>}
    <button className="btn time-mirror-start" disabled={!valid||busy} type="submit"><Icon name="mic"/>{busy?t("準備中…","Preparing…"):mode==="self"?t("讓 AI 開始與我對話","Let AI start the conversation"):en?`Talk to me at ${age}`:`與 ${age} 歲的自己對話`}</button>
    {mode==="self"&&<details className="mirror-topic-options" open={params.get("topic")==="daily"||undefined}><summary>{t("想指定話題？（選填）","Choose a topic (optional)")}</summary><fieldset disabled={busy}>
-    {daily&&<button type="button" className="mirror-daily" aria-pressed={topicId==="daily"} onClick={()=>setTopicId("daily")}><small>{t("每日一問","Daily reflection")}</small><strong>{en?daily.en:daily.zh}</strong></button>}
+    {daily&&<button type="button" className="mirror-daily" aria-pressed={topicId==="daily"} onClick={()=>setTopicId("daily")}><img className="mirror-daily-art" src="/assets/koolo-artwork/mirror-daily.webp" alt="" width={960} height={540} loading="lazy" decoding="async"/><small>{t("每日一問","Daily reflection")}</small><strong>{en?daily.en:daily.zh}</strong></button>}
     <div className="mirror-topics">
      <button type="button" aria-pressed={topicId===""} onClick={()=>setTopicId("")}>{t("讓 AI 從命盤開始","Let AI start from my chart")}</button>
      {MIRROR_TOPICS.filter(topic=>topic.id!==daily?.id).slice(0,6).map(topic=><button key={topic.id} type="button" aria-pressed={topicId===topic.id} onClick={()=>setTopicId(topic.id)}>{en?topic.en:topic.zh}</button>)}
