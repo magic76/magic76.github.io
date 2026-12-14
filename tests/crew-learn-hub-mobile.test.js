@@ -293,7 +293,12 @@ test("Learn artwork and secondary cards remain readable in the two-column phone 
  const css=read("web-spa/src/pages/crewSections.css");
  assert.match(css,/\.crew-learn-teacher-card\[data-mission\]>\.crew-learn-teacher-intro\{display:grid;grid-template-columns:72px minmax\(0,1fr\) fit-content\(35%\)/);
  assert.match(css,/\.crew-section-learn \.crew-learn-tool-grid \.crew-learn-tool>\.crew-section-card-copy\{grid-column:1\/-1;grid-row:2\}/);
- assert.match(css,/\.crew-learn-scene-peek\{[^}]*min-height:44px;width:44px;height:44px/);
+ assert.match(css,/\.crew-learn-scene-peek\{[^}]*grid-column:1;grid-row:1;[^}]*min-height:44px;width:100%;min-width:44px;height:100%;[^}]*background:transparent/);
+ assert.match(css,/\.crew-learn-scene-strip\{display:grid;grid-template-columns:minmax\(0,1fr\)/);
+ assert.match(css,/\.crew-learn-scene-dots\{grid-column:1;grid-row:2;display:flex;justify-content:center/);
+ assert.doesNotMatch(css,/\.crew-learn-scene-peek\[data-scene=/);
  assert.match(css,/\.crew-learn-scene-dots button\{[^}]*width:44px;min-height:44px/);
- assert.match(css,/\.crew-learn-scene-art,\.crew-learn-mode-art\{[^}]*aspect-ratio:16\/9;[^}]*mask-image:linear-gradient/);
+ assert.match(css,/\.crew-learn-scene-art,\.crew-learn-mode-art\{[^}]*aspect-ratio:16\/9/);
+ assert.match(css,/\.crew-learn-scene-art\{grid-column:1;grid-row:1;aspect-ratio:4\/3\}/);
+ assert.doesNotMatch(css,/\.crew-learn-scene-art,\.crew-learn-mode-art\{[^}]*mask-image/);
 });

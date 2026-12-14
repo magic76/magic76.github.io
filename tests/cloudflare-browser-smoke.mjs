@@ -310,6 +310,14 @@ async function verifyLearningResponsiveLayout(browser){
      const before=await visibleAction.getAttribute("href");
      const scenes=page.locator(".crew-learn-start-panel:not([hidden]) .crew-learn-scene-strip");
      const sceneUrl=page.url();
+     const sceneLayout=await scenes.evaluate(el=>{
+      const art=el.querySelector(".crew-learn-scene-art"),next=el.querySelector(".crew-learn-scene-peek"),dots=el.querySelector(".crew-learn-scene-dots");
+      const a=art.getBoundingClientRect(),b=next.getBoundingClientRect(),d=dots.getBoundingClientRect();
+      return {artWidth:a.width,artHeight:a.height,artLeft:a.left,artTop:a.top,artBottom:a.bottom,nextWidth:b.width,nextHeight:b.height,nextLeft:b.left,nextTop:b.top,dotsTop:d.top,dotsWidth:d.width,dotsLeft:d.left,background:getComputedStyle(next).backgroundImage};
+     });
+     assert.equal(sceneLayout.background,"none","Scene switch must not render a second thumbnail");
+     assert.ok(Math.abs(sceneLayout.artWidth-sceneLayout.nextWidth)<2&&Math.abs(sceneLayout.artHeight-sceneLayout.nextHeight)<2&&Math.abs(sceneLayout.artLeft-sceneLayout.nextLeft)<2&&Math.abs(sceneLayout.artTop-sceneLayout.nextTop)<2,"Scene art is one full tap target");
+     assert.ok(sceneLayout.dotsTop>=sceneLayout.artBottom-1&&Math.abs(sceneLayout.dotsLeft+sceneLayout.dotsWidth/2-sceneLayout.artLeft-sceneLayout.artWidth/2)<2,"Scene dots are centered below the artwork");
      await scenes.locator(".crew-learn-scene-peek").click();
      assert.match(await visibleAction.getAttribute("href"),/travel_u1_l2$/);
      assert.equal(page.url(),sceneUrl,"selecting a scene must not navigate");

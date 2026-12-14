@@ -159,10 +159,13 @@ test("Learn scene gestures only change the selected scenario and preserve existi
  assert.match(card,/teacher\/japanese\/restaurant/);
 });
 
-test("Learn modes use compact decorative WebP art and retain the specific scene preview",()=>{
+test("Learn modes use compact decorative WebP art and retain scene switching without a second thumbnail",()=>{
  const card=read("pages/LearnStartCard.tsx"),css=read("pages/crewSections.css");
  assert.ok(card.includes('className="crew-learn-mode-art" data-mode={value} aria-hidden="true"'));
  assert.ok(card.includes('className="crew-learn-scene-peek"'));
+ assert.match(card,/className="crew-learn-scene-peek"\s+aria-label=\{scene===0\?secondTitle:firstTitle\} onClick=\{\(\)=>selectScene\(scene===0\?1:0\)\}/);
+ assert.match(card,/aria-pressed=\{scene===index\} onClick=\{\(\)=>selectScene\(index===0\?0:1\)\}/);
+ assert.doesNotMatch(css,/\.crew-learn-scene-peek\[data-scene=/);
  for(const mode of ["scenario","reading","study"]){
   const file="assets/koolo-artwork/learn-"+mode+".webp",bytes=fs.readFileSync(file);
   assert.ok(css.includes("/"+file));assert.equal(bytes.toString("ascii",0,4),"RIFF");assert.equal(bytes.toString("ascii",8,12),"WEBP");assert.ok(bytes.length<=120*1024);
