@@ -70,3 +70,13 @@ test("teacher carousel presents the full roster, restores the viewed card and sc
  assert.match(css,/\.teacher-profile-option\.teacher-gallery-card\{[^}]*flex:0 0 min\(78%,300px\);[^}]*scroll-snap-align:center/);
  assert.match(motion,/\.teacher-gallery-card \.crew-role-portrait\{[^}]*width:min\(100%,36dvh\);aspect-ratio:1;border-radius:16px/);
 });
+
+test("teacher gallery hides touch arrows and retains desktop navigation and distinct selection",()=>{
+ const css=read("web-spa/src/styles.css");
+ assert.match(css,/\.teacher-gallery-navigation\{[^}]*display:flex/);
+ assert.match(css,/@media\(max-width:720px\),\(hover:none\) and \(pointer:coarse\)\{\.teacher-gallery-navigation\{display:none\}\}/);
+ assert.match(css,/\.teacher-profile-option\.teacher-gallery-card\{[^}]*scroll-snap-align:center;[^}]*linear-gradient[^}]*border-box/);
+ assert.match(css,/\.teacher-profile-option\.teacher-gallery-card\.active\{[^}]*var\(--accent\)[^}]*box-shadow/);
+ assert.match(css,/\.teacher-gallery-card \.crew-role-portrait::after\{[^}]*pointer-events:none/);
+ assert.match(css,/\.teacher-gallery-card:focus-visible\{[^}]*outline:2px solid var\(--accent\)/);
+});
