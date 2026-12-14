@@ -63,11 +63,6 @@ export function CrewPlayHubPage(){
    {recentId&&matchesCategory(recentId)?<Link className="crew-play-resume" to={gameHref(recentId)} onClick={()=>remember(recentId)}>
     <Arrow direction="right"/><span><small>{t("playHub.discovery.resume")}</small><strong>{titles[recentId]}</strong></span>
    </Link>:null}
-   {!mode&&<div className="crew-play-filters" role="group" aria-label={t("playHub.discovery.categories")}>
-    {([{id:"all",label:"all"},{id:"no-key",label:"independent"},{id:"ai",label:"speaking"}] as const).map(item=>
-     <button key={item.id} type="button" className={"crew-play-filter"+(filter===item.id?" is-active":"")}
-      aria-pressed={filter===item.id} onClick={()=>setFilter(item.id)}>{t("playHub.discovery."+item.label)}</button>)}
-   </div>}
    <div className="crew-play-search-row">
     <label className="crew-play-search">
      <span className="sr-only">{t("playHub.discovery.search")}</span>
@@ -77,14 +72,13 @@ export function CrewPlayHubPage(){
     </label>
     <span className="crew-play-result-count" role="status" aria-live="polite">{t("playHub.discovery.count",{count:shownCount})}</span>
    </div>
+   {!mode&&<div className="crew-play-filters" role="group" aria-label={t("playHub.discovery.categories")}>
+    {([{id:"all",label:"all"},{id:"ai",label:"speaking"},{id:"no-key",label:"independent"}] as const).map(item=>
+     <button key={item.id} type="button" className={"crew-play-filter"+(filter===item.id?" is-active":"")}
+      aria-pressed={filter===item.id} onClick={()=>setFilter(item.id)}>{t("playHub.discovery."+item.label)}</button>)}
+   </div>}
   </div>
   <div className="crew-play-catalog">
-   <h2 className="crew-play-category-heading" hidden={!crewGames.some(game=>visible(game.id,titleFor(game.id),descFor(game.id)))}>{t("playHub.discovery.independent")}</h2>
-   {crewGames.map(game=><Link className="crew-play-game-card" hidden={!visible(game.id,titleFor(game.id),descFor(game.id))} onClick={()=>remember(game.id)} to={"/games/"+game.id} key={game.id}>
-    <div className="crew-play-game-art" data-game={game.id} aria-hidden="true"/>
-    <div className="crew-play-game-info"><strong>{titleFor(game.id)}</strong><small>{descFor(game.id)}</small><span className="crew-play-game-voice-tag">{game.id==="1a2b"?t("playHub.discovery.dailyTag"):t("playHub.offlineOptional")}</span></div>
-    <Arrow direction="right" className="crew-play-open"/>
-   </Link>)}
    <h2 className="crew-play-category-heading" hidden={!extraGames.some(id=>visible(id,titleFor(id),descFor(id)))}>{t("playHub.discovery.speaking")}</h2>
    <Link className="crew-play-game-card nonsense-hub-card" to="/games/nonsense" hidden={!visible("nonsense",titleFor("nonsense"),descFor("nonsense"))} onClick={()=>remember("nonsense")}>
     <div className="crew-play-game-art" data-game="nonsense" aria-hidden="true"/>
@@ -96,6 +90,12 @@ export function CrewPlayHubPage(){
     <div className="crew-play-game-info"><strong>{titleFor("crazy-court")}</strong><small>{descFor("crazy-court")}</small><span className="crew-play-game-voice-tag">{t("playHub.discovery.textTag")}</span></div>
     <Arrow direction="right" className="crew-play-open"/>
    </Link>
+   <h2 className="crew-play-category-heading" hidden={!crewGames.some(game=>visible(game.id,titleFor(game.id),descFor(game.id)))}>{t("playHub.discovery.independent")}</h2>
+   {crewGames.map(game=><Link className="crew-play-game-card" hidden={!visible(game.id,titleFor(game.id),descFor(game.id))} onClick={()=>remember(game.id)} to={"/games/"+game.id} key={game.id}>
+    <div className="crew-play-game-art" data-game={game.id} aria-hidden="true"/>
+    <div className="crew-play-game-info"><strong>{titleFor(game.id)}</strong><small>{descFor(game.id)}</small><span className="crew-play-game-voice-tag">{game.id==="1a2b"?t("playHub.discovery.dailyTag"):t("playHub.offlineOptional")}</span></div>
+    <Arrow direction="right" className="crew-play-open"/>
+   </Link>)}
   </div>
   {shownCount===0?<div className="crew-play-empty" role="status">
    <strong>{t("playHub.discovery.empty")}</strong>
