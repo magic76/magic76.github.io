@@ -4,8 +4,6 @@ import {Link,useLocation} from "react-router-dom";
 import {gameCatalogMode,gameRequiresAI} from "../pages/crewNavigation";
 import {useTranslation} from "react-i18next";
 import "./crewPlay.css";
-import {Icon,type IconName} from "../components/Icon";
-const gameIcons:Record<string,IconName>={"friend-gomoku":"disc",connect4:"grid",reversi:"disc","1a2b":"number"};
 
 export const crewGames=[
  {id:"friend-gomoku",icon:"●"},
@@ -82,19 +80,19 @@ export function CrewPlayHubPage(){
   </div>
   <div className="crew-play-catalog">
    <h2 className="crew-play-category-heading" hidden={!crewGames.some(game=>visible(game.id,titleFor(game.id),descFor(game.id)))}>{t("playHub.discovery.independent")}</h2>
-   {crewGames.map((game,index)=><Link className="crew-play-game-card" hidden={!visible(game.id,titleFor(game.id),descFor(game.id))} onClick={()=>remember(game.id)} to={"/games/"+game.id} key={game.id}>
-    <div className={`crew-play-game-art game-${index}`} aria-hidden="true"><Icon name={gameIcons[game.id]}/></div>
+   {crewGames.map(game=><Link className="crew-play-game-card" hidden={!visible(game.id,titleFor(game.id),descFor(game.id))} onClick={()=>remember(game.id)} to={"/games/"+game.id} key={game.id}>
+    <div className="crew-play-game-art" data-game={game.id} aria-hidden="true"/>
     <div className="crew-play-game-info"><strong>{titleFor(game.id)}</strong><small>{descFor(game.id)}</small><span className="crew-play-game-voice-tag">{game.id==="1a2b"?t("playHub.discovery.dailyTag"):t("playHub.offlineOptional")}</span></div>
     <Arrow direction="right" className="crew-play-open"/>
    </Link>)}
    <h2 className="crew-play-category-heading" hidden={!extraGames.some(id=>visible(id,titleFor(id),descFor(id)))}>{t("playHub.discovery.speaking")}</h2>
    <Link className="crew-play-game-card nonsense-hub-card" to="/games/nonsense" hidden={!visible("nonsense",titleFor("nonsense"),descFor("nonsense"))} onClick={()=>remember("nonsense")}>
-    <div className="crew-play-game-art nonsense-hub-art" aria-hidden="true"><Icon name="messages-square"/></div>
+    <div className="crew-play-game-art" data-game="nonsense" aria-hidden="true"/>
     <div className="crew-play-game-info"><strong>{titleFor("nonsense")}</strong><small>{descFor("nonsense")}</small><span className="crew-play-game-voice-tag">{t("playHub.discovery.textTag")}</span></div>
     <Arrow direction="right" className="crew-play-open"/>
    </Link>
    <Link className="crew-play-game-card court-hub-card" to="/games/crazy-court" hidden={!visible("crazy-court",titleFor("crazy-court"),descFor("crazy-court"))} onClick={()=>remember("crazy-court")}>
-    <div className="crew-play-game-art court-hub-art" aria-hidden="true"><Icon name="chart"/></div>
+    <div className="crew-play-game-art" data-game="crazy-court" aria-hidden="true"/>
     <div className="crew-play-game-info"><strong>{titleFor("crazy-court")}</strong><small>{descFor("crazy-court")}</small><span className="crew-play-game-voice-tag">{t("playHub.discovery.textTag")}</span></div>
     <Arrow direction="right" className="crew-play-open"/>
    </Link>

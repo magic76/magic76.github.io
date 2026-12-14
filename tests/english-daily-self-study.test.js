@@ -155,3 +155,13 @@ test("Learn scene gestures only change the selected scenario and preserve existi
  assert.match(card,/travel\?briefing=travel_u1_l2/);
  assert.match(card,/teacher\/japanese\/restaurant/);
 });
+
+test("Learn modes use compact decorative WebP art and retain the specific scene preview",()=>{
+ const card=read("pages/LearnStartCard.tsx"),css=read("pages/crewSections.css");
+ assert.ok(card.includes('className="crew-learn-mode-art" data-mode={value} aria-hidden="true"'));
+ assert.ok(card.includes('className="crew-learn-scene-peek"'));
+ for(const mode of ["scenario","reading","study"]){
+  const file="assets/koolo-artwork/learn-"+mode+".webp",bytes=fs.readFileSync(file);
+  assert.ok(css.includes("/"+file));assert.equal(bytes.toString("ascii",0,4),"RIFF");assert.equal(bytes.toString("ascii",8,12),"WEBP");assert.ok(bytes.length<=120*1024);
+ }
+});

@@ -86,6 +86,7 @@ export function LearnStartCard({target,continuation}:{target:string;continuation
       aria-pressed={scene===index} onClick={()=>selectScene(index===0?0:1)}/>)}
     </div>
    </div>}
+   {!carousel&&<div className="crew-learn-mode-art" data-mode={value} aria-hidden="true"/>}
    <div className="crew-learn-start-copy">
     <div className="crew-learn-mission-title"><span className="crew-learn-mission-symbol" aria-hidden="true">{coffee?"☕":ramen?"🍜":<Icon name={value==="reading"?"mic":value==="study"?"book-open":"scene"}/>}</span><strong>{second?t(second.titleKey):option.title||t(option.titleKey)}</strong></div>
     {(coffee||ramen)&&<span className="crew-learn-mission-kicker">{t("missionLabel")}</span>}

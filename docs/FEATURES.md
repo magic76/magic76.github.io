@@ -16,6 +16,8 @@
 
 Gemini API Key 的免費申請圖文教學沿用 `/guides/gemini-key-for-ai-practice/`（英文 `/en/guides/gemini-key-for-ai-practice/`），由「我的」既有 Key 設定面板進入；四張截圖已裁除金鑰、專案 ID 與帳單等個人資料，只保留操作區。免費資格、模型與額度由 Google 決定，不改變 Koolo 語音授權、金鑰儲存或計費行為。
 
+學習三種練習模式與六款遊戲入口共用 `assets/koolo-artwork/` 的本機 WebP 浮空島插畫；插畫僅為裝飾，保留原本的語系、課程切換、遊戲篩選、路由及權限。未顯示的卡片不需要下載背景圖。
+
 ## 功能索引
 
 | 功能 | 程式入口／路由 |
