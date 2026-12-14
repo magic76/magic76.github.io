@@ -39,21 +39,7 @@ export async function publicVoiceCheckout({request,env}){
  const fields=Object.entries(order.fields).map(([k,v])=>'<input type="hidden" name="'+esc(k)+'" value="'+esc(v)+'">').join("");
  // Auto-submit only the server-created, signed form. Keep a manual fallback.
  const nonce=crypto.randomUUID();
- return page('<section><p role="status">'+t("正在前往藍新付款…","Opening NewebPay…","決済ページに移動しています…")+'</p><p>'+t("訂單編號","Order number","注文番号")+'：'+esc(order.orderNo)+'</p><p>'+t("若未自動跳轉，請點下方按鈕繼續同一筆訂單。","If you are not redirected, continue the same order below.","自動で移動しない場合は、下のボタンで同じ注文の決済に進んでください。")+'</p><form id="newebpay-gateway" method="post" accept-charset="UTF-8" action="https://core.newebpay.com/MPG/mpg_gateway">'+fields+'<button type="submit">'+t("前往付款","Pay now","決済に進む")+' · NT
-}
-export async function publicVoiceNotify({request,env}){
- if(request.method!=="POST"||new URL(request.url).origin!==HOST)return plain("Not found",404);
- // Sales flags affect new orders only; valid outstanding orders must still settle.
- const fields=await paymentTestFormFields(request,40000);
- const r=await settleProductReceipt({db:env?.CREW_AUTH_DB,config:publicVoiceConfig(env),fields,expectedProductIds:ALL_PUBLIC_VOICE_PACKS.map(p=>p.id),env});
- if(["paid","duplicate"].includes(r.status))return plain("OK",200);
- return plain("Receipt not accepted",({invalid:422,not_found:404,conflict:409,unavailable:503})[r.status]||503);
-}
-export function publicVoiceReturn({request}){
- if(request.method!=="POST"||new URL(request.url).origin!==HOST)return plain("Not found",404);
- return new Response(null,{status:303,headers:{...headers,Location:WALLET}});
-}
-+pack.amountTwd+'</button></form><p><a href="/me/orders">'+t("查看訂單","View orders","注文を確認")+'</a></p></section><script nonce="'+nonce+'">var nav=window.performance&&window.performance.getEntriesByType&&window.performance.getEntriesByType("navigation")[0];if(!nav||nav.type!=="back_forward")document.getElementById("newebpay-gateway").submit();</script>',locale,201,nonce);
+ return page('<section><p role="status">'+t("正在前往藍新付款…","Opening NewebPay…","決済ページに移動しています…")+'</p><p>'+t("訂單編號","Order number","注文番号")+'：'+esc(order.orderNo)+'</p><p>'+t("若未自動跳轉，請點下方按鈕繼續同一筆訂單。","If you are not redirected, continue the same order below.","自動で移動しない場合は、下のボタンで同じ注文の決済に進んでください。")+'</p><form id="newebpay-gateway" method="post" accept-charset="UTF-8" action="https://core.newebpay.com/MPG/mpg_gateway">'+fields+'<button type="submit">'+t("前往付款","Pay now","決済に進む")+' · NT$'+pack.amountTwd+'</button></form><p><a href="/me/orders">'+t("查看訂單","View orders","注文を確認")+'</a></p></section><script nonce="'+nonce+'">var nav=window.performance&&window.performance.getEntriesByType&&window.performance.getEntriesByType("navigation")[0];if(!nav||nav.type!=="back_forward")document.getElementById("newebpay-gateway").submit();</script>',locale,201,nonce);
 }
 export async function publicVoiceNotify({request,env}){
  if(request.method!=="POST"||new URL(request.url).origin!==HOST)return plain("Not found",404);
