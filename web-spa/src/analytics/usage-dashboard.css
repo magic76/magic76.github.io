@@ -1,15 +1,18 @@
-.usage-dashboard{max-width:1100px;margin:0 auto;padding:12px 24px 70px}
-.usage-dashboard .hero{padding:38px 0 26px}
-.usage-dashboard .hero h1{margin:10px 0}
-.usage-toolbar{display:flex;gap:10px;margin-top:22px}
-.usage-toolbar button{border:1px solid var(--border,#d5d7df);border-radius:999px;background:var(--surface,#fff);color:inherit;padding:10px 18px;cursor:pointer}
+.usage-dashboard{max-width:1160px;margin:0 auto;padding:12px 24px 70px;min-width:0}
+.usage-dashboard .hero{padding:12px 0 8px}
+.usage-dashboard .hero h1{margin:0 0 12px;font-size:clamp(22px,3vw,30px);letter-spacing:-.025em;line-height:1.3}
+.usage-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+.usage-toolbar button{border:1px solid var(--border,#d5d7df);border-radius:10px;background:var(--surface,#fff);color:inherit;padding:9px 14px;cursor:pointer;font:inherit;font-size:13px}
 .usage-toolbar button[aria-pressed=true]{background:#172338;color:white;border-color:#172338}
 .usage-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:12px 0 20px}
-.usage-cards .panel{padding:20px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.usage-cards .panel{padding:18px;display:flex;flex-direction:column;gap:6px;min-width:0;border-radius:14px;overflow-wrap:anywhere}
 .usage-cards small,.usage-cards span{color:var(--text-muted,#627088)}
-.usage-cards strong{font-size:clamp(25px,3vw,37px);line-height:1.2;font-variant-numeric:tabular-nums}
+.usage-cards strong{font-size:clamp(25px,3vw,34px);line-height:1.15;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
 .usage-cards span{font-size:12px;line-height:1.6}
-.usage-dashboard .section{margin-top:20px;padding:22px}
+.usage-dashboard .section{margin-top:16px;padding:20px;min-width:0;border-radius:14px}
+.usage-dashboard .section-head{align-items:baseline;flex-wrap:wrap;gap:5px 12px}
+.usage-dashboard .section-head h2{font-size:18px;line-height:1.4}
+.usage-dashboard .section-head small{overflow-wrap:anywhere;line-height:1.5}
 .usage-bars{display:flex;gap:4px;align-items:end;min-height:178px;margin-top:12px}
 .usage-bar-column{display:flex;flex:1;min-width:0;height:170px;align-items:center;flex-direction:column;justify-content:end;gap:4px}
 .usage-bar-value{height:15px;font-size:10px;color:var(--text-muted,#627088)}
@@ -40,12 +43,11 @@
 .usage-role-list{margin-top:15px}
 .usage-role-list .usage-feature>span:last-child{text-align:right;font-size:12px}
 .usage-feature>strong{font-size:13px;text-align:right}
-.usage-toolbar{flex-wrap:wrap}
 @media(max-width:800px){.usage-panels{grid-template-columns:1fr}.usage-source{width:100%;margin-left:0}}
 @media(max-width:500px){.usage-funnel-step>div:first-child{font-size:12px}.usage-feature{align-items:flex-start}.usage-feature>strong{font-size:12px}}
 
 /* Phase 2 guest usage: glanceable, privacy-safe event summaries. */
-.usage-toolbar .usage-jump{border:1px solid var(--border,#d5d7df);border-radius:999px;background:var(--surface,#fff);color:inherit;padding:10px 18px;text-decoration:none;font-size:14px}
+.usage-toolbar .usage-jump{border:1px solid var(--border,#d5d7df);border-radius:10px;background:var(--surface,#fff);color:inherit;padding:9px 14px;text-decoration:none;font-size:14px}
 /* Owner-only book acceptance: easy to tap from the installed PWA, full-page navigation. */
 .usage-toolbar .usage-report-lab-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;background:#19354e;border-color:#19354e;color:#fff;font-weight:700;line-height:1.4}
 .usage-toolbar .usage-report-lab-link:focus-visible{outline:3px solid #6aaadf;outline-offset:3px}
@@ -107,17 +109,12 @@
 @media(max-width:700px){.usage-fortune-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.usage-fortune-details{grid-template-columns:1fr}}
 @media(max-width:400px){.usage-fortune-grid{gap:8px}.usage-fortune-metric{padding:11px}}
 
-@media(max-width:700px){
- .usage-dashboard .hero{padding-block:8px 10px}
- .usage-dashboard .hero h1{margin:6px 0 4px}
-}
-
 /* Usage is an operating dashboard; secondary diagnostics stay collapsed. */
-.usage-dashboard .hero{padding-block:12px 8px}
-.usage-dashboard .usage-toolbar{margin-top:12px}
 .usage-dashboard .usage-toolbar>button,.usage-dashboard .usage-toolbar .usage-jump,.usage-filter button{min-height:44px;min-width:44px;box-sizing:border-box}
 .usage-dashboard .usage-toolbar .usage-jump{display:inline-flex;align-items:center;justify-content:center}
 .usage-fold>summary{cursor:pointer;font-weight:650;min-height:44px;line-height:1.5;padding-block:10px;box-sizing:border-box}
+.usage-fold>summary::marker{color:var(--text-muted,#627088)}
+.usage-fold[open]>summary{border-bottom:1px solid var(--border,#e5e7ef);margin-bottom:12px}
 .usage-fold>summary:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 .usage-fold>.section{margin-top:12px}
 .usage-inline-fold{margin-top:12px;border-top:1px solid var(--border,#e5e7ef)}
@@ -140,27 +137,36 @@
 
 
 /* Admin navigation: one visible view at a time, without changing shared product chrome. */
-.usage-dashboard .usage-admin-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;border-bottom:1px solid var(--border,#d5d7df);margin:12px 0 0}
-.usage-admin-nav a{display:flex;align-items:center;justify-content:center;min-height:44px;min-width:0;padding:5px 3px;border-bottom:3px solid transparent;color:var(--text-muted,#627088);font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap}
-.usage-admin-nav a[aria-current="page"]{color:var(--text,#172338);border-color:currentColor}
-.usage-admin-nav a:focus-visible,.usage-export-menu>summary:focus-visible,.usage-category select:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.usage-dashboard .usage-admin-nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;border:1px solid var(--border,#d5d7df);border-radius:13px;padding:4px;background:var(--surface-subtle,#f4f6f8);margin:0}
+.usage-admin-nav a{display:flex;align-items:center;justify-content:center;min-height:44px;min-width:0;padding:5px 3px;border-radius:9px;color:var(--text-muted,#627088);font-size:14px;font-weight:600;text-align:center;text-decoration:none;line-height:1.3;overflow-wrap:anywhere}
+.usage-admin-nav a[aria-current="page"]{color:#fff;background:#172338}
+.usage-admin-nav a:focus-visible,.usage-export-menu>summary:focus-visible,.usage-category select:focus-visible,.usage-dashboard .usage-toolbar button:focus-visible,.usage-dashboard .usage-jump:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .usage-dashboard .usage-admin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .usage-dashboard .usage-admin-grid>.section{min-width:0;margin-top:14px}
 .usage-dashboard .usage-cards{margin-bottom:8px}
 .usage-dashboard .usage-category{display:flex;align-items:center;gap:8px;margin:12px 0;font-size:13px;flex-wrap:wrap}
 .usage-category select{min-height:44px;max-width:100%;border:1px solid var(--border,#d5d7df);border-radius:8px;padding:6px 8px;background:var(--surface,#fff);color:inherit;font:inherit}
 .usage-export-menu{min-width:0;max-width:100%}
-.usage-export-menu>summary{display:flex;align-items:center;min-height:44px;cursor:pointer;padding:0 12px;border:1px solid var(--border,#d5d7df);border-radius:999px;font-size:14px;box-sizing:border-box;list-style:none}
+.usage-export-menu>summary{display:flex;align-items:center;min-height:44px;cursor:pointer;padding:0 12px;border:1px solid var(--border,#d5d7df);border-radius:10px;font-size:13px;box-sizing:border-box;list-style:none}
 .usage-export-menu>summary::after{content:"▾";margin-left:6px}
 .usage-export-menu[open]{flex-basis:100%}
 .usage-export-menu[open]>summary{width:max-content;margin-bottom:8px}
 .usage-dashboard .usage-feature>strong{min-width:0;overflow-wrap:anywhere}
 .usage-dashboard .usage-bar-value{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:800px){.usage-dashboard .usage-admin-grid{grid-template-columns:1fr;gap:0}}
+/* The two voice reports keep their real table semantics and scroll locally. */
+.usage-dashboard section:is([aria-label="Live 模型 Token"],[aria-label="每日語音來源"])>div:has(>table){max-width:100%;border:1px solid var(--border,#e5e7ef);border-radius:10px}
+.usage-dashboard section:is([aria-label="Live 模型 Token"],[aria-label="每日語音來源"]) table{border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.usage-dashboard section:is([aria-label="Live 模型 Token"],[aria-label="每日語音來源"]) :is(th,td){padding:10px 12px;border-bottom:1px solid var(--border,#e5e7ef)}
+.usage-dashboard section:is([aria-label="Live 模型 Token"],[aria-label="每日語音來源"]) thead th{background:var(--surface-subtle,#f4f6f8);font-weight:650}
+.usage-dashboard section:is([aria-label="Live 模型 Token"],[aria-label="每日語音來源"]) tbody tr:last-child :is(th,td){border-bottom:0}
+@media(max-width:600px){.usage-dashboard .usage-admin-nav{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:500px){
  .usage-dashboard .hero h1{font-size:22px}
- .usage-dashboard .usage-admin-nav{margin-top:8px;gap:2px}
+ .usage-dashboard .usage-admin-nav{gap:3px}
  .usage-admin-nav a{font-size:13px;padding-inline:2px}
+ .usage-dashboard .section-head h2{font-size:16px}
+ .usage-dashboard section:is([aria-label="Live 模型 Token"],[aria-label="每日語音來源"]) :is(th,td){padding:8px;font-size:12px}
  .usage-dashboard .usage-toolbar{gap:6px;align-items:center}
  .usage-dashboard .usage-toolbar>button{font-size:12px;padding-inline:8px}
  .usage-export-menu>summary{font-size:12px;padding-inline:9px}
