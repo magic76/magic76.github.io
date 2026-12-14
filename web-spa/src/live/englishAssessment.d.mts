@@ -10,6 +10,8 @@ export function verifiedAssessment(proposals:AssessmentProposal[],turns:Array<{i
 export function assessmentSecondsLeft(deadline:number,now:number):number;
 
 
+export function assessmentLearnerCaption<T extends string|undefined>(input:T,turns:ReadonlyArray<{output?:string}>):T|string;
+export function assessmentCaptionTurns<T extends {input?:string;output?:string}>(turns:ReadonlyArray<T>):T[];
 export function assessmentEvidence(turns:Array<{input?:string;output?:string}>):{turns:number;words:number};
 export function hasAssessmentEvidence(turns:Array<{input?:string;output?:string}>):boolean;
 export function assessmentQuoteOptions(turns:Array<{input?:string;output?:string}>):string[];
