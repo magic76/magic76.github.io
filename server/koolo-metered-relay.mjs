@@ -13,12 +13,32 @@ function frame(data){
 }
 const object=value=>value&&typeof value==="object"&&!Array.isArray(value);
 
+// Observe only final upstream turns, not incremental metadata frames.
+// Never persist provider payloads, transcripts, user/session IDs or credentials.
+const count=value=>Number.isSafeInteger(value)&&value>=0?value:null;
+function writeLiveTurnUsage(dataset,source,channel,message){
+ if(!dataset||!["free","paid"].includes(source)||message?.serverContent?.turnComplete!==true)return;
+ const usage=message.usageMetadata;
+ const input=count(usage?.promptTokenCount),output=count(usage?.candidatesTokenCount);
+ const known=input!==null||output!==null;
+ // Missing counts are not zero-cost turns; report coverage separately.
+ const optional=key=>count(usage?.[key])??0;
+ const modality=(key,kind)=>Array.isArray(usage?.[key])?usage[key].reduce((sum,item)=>item?.modality===kind?sum+(count(item.tokenCount)??0):sum,0):0;
+ try{
+  dataset.writeDataPoint({
+   indexes:[crypto.randomUUID()],blobs:["live_provider_turn_v1","",source,channel,"","gemini-4-live"],
+   doubles:[1,known?1:0,input??0,output??0,optional("thoughtsTokenCount"),optional("totalTokenCount"),optional("cachedContentTokenCount"),optional("toolUsePromptTokenCount"),
+    modality("promptTokensDetails","TEXT"),modality("promptTokensDetails","AUDIO"),modality("promptTokensDetails","IMAGE"),modality("promptTokensDetails","VIDEO"),modality("candidatesTokensDetails","TEXT"),modality("candidatesTokensDetails","AUDIO"),input!==null?1:0,output!==null?1:0]
+  });
+ }catch{/* observation must never change transport, billing or settlement */}
+}
+
 // Existing admin single-socket caller and tests use the same group implementation.
 export function bindMeteredSockets({upstream,...options}){
  return bindMeteredGroup({...options,channels:[{upstream,required:true,tools:[]}],multiplex:false});
 }
 
-export function bindMeteredGroup({client,channels,lease,activate,settle,readBalance,paidAvailableSeconds,multiplex=true,waitUntil=()=>{},now=Date.now,arm=setTimeout,disarm=clearTimeout}){
+export function bindMeteredGroup({client,channels,lease,activate,settle,readBalance,paidAvailableSeconds,usageDataset,usageSource,multiplex=true,waitUntil=()=>{},now=Date.now,arm=setTimeout,disarm=clearTimeout}){
  const peers=channels.map(c=>({...c,setupSent:false,ack:null,closed:!c.upstream,disabled:!c.upstream}));
  if(!peers.length||!peers[0].required||peers.length>3)throw Error("INVALID_CHANNELS");
  let current=lease,stage="setup",started=null,ended=false;
@@ -132,7 +152,10 @@ export function bindMeteredGroup({client,channels,lease,activate,settle,readBala
      if(stage==="active")emitFrame(index,value);else activateIfReady();
      return;
     }
-    if(stage==="active"&&peer.ack)emitFrame(index,value);
+    if(stage==="active"&&peer.ack){
+     try{writeLiveTurnUsage(usageDataset,usageSource,index===0?"main":peer.required?"partner":"aux",value)}catch{/* optional telemetry */}
+     emitFrame(index,value);
+    }
     else if(!peer.ack)disablePeer(index,"upstream_setup_failed");
    }catch{disablePeer(index,"upstream_protocol")}
   });
@@ -159,7 +182,7 @@ export async function fetchLiveUpgrade(token,timeoutMs,{request=fetch,arm=setTim
  }finally{disarm(timer)}
 }
 
-export async function openMeteredRelay({key,lease,activate,settle,readBalance,paidAvailableSeconds,ctx,protocol=false,multiplex=false,channelSpecs,mint,releaseUnissued=async()=>{}}){
+export async function openMeteredRelay({key,lease,activate,settle,readBalance,paidAvailableSeconds,ctx,protocol=false,multiplex=false,channelSpecs,mint,usageDataset,usageSource,releaseUnissued=async()=>{}}){
  const opened=[];
  let setupBound=false,issued=false;
  try{
@@ -185,7 +208,7 @@ export async function openMeteredRelay({key,lease,activate,settle,readBalance,pa
   const channels=results.map(r=>r.status==="fulfilled"?r.value:{upstream:null,required:false,tools:[]});
   const [browser,client]=Object.values(new WebSocketPair());
   client.accept();client.binaryType="arraybuffer";
-  bindMeteredGroup({client,channels,lease,activate,settle,readBalance,paidAvailableSeconds,multiplex,waitUntil:p=>ctx.waitUntil(p)});
+  bindMeteredGroup({client,channels,lease,activate,settle,readBalance,paidAvailableSeconds,usageDataset,usageSource,multiplex,waitUntil:p=>ctx.waitUntil(p)});
   setupBound=true;
   return new Response(null,{status:101,webSocket:browser,headers:protocol?{"Sec-WebSocket-Protocol":METER_PROTOCOL}:{}});
  }catch{

@@ -36,6 +36,11 @@ binding = "CREW_AUTH_DB"
 database_name = "crew-auth"
 database_id = "2ccb5252-84b9-447a-9e98-4906a7319613"
 
+# Operational token observations; existing dataset shared with private report.
+[[analytics_engine_datasets]]
+binding = "ANALYTICS_ENGINE"
+dataset = "crew_usage"
+
 # Phase 2 ONLY: create a D1 database and append:
 # [[d1_databases]]
 # binding = "GUEST_DB"
