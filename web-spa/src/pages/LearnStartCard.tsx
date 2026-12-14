@@ -79,8 +79,8 @@ export function LearnStartCard({target,continuation}:{target:string;continuation
     }}
     onClickCapture={event=>{if(swiped.current&&event.detail>0){swiped.current=false;event.stopPropagation()}}}>
     <div className="crew-learn-scene-art" data-scene={art} aria-hidden="true"/>
-    <button type="button" className="crew-learn-scene-peek" data-scene={scene===0?alternate.art:target==="英文"?"coffee":"ramen"}
-     aria-label={scene===0?secondTitle:firstTitle} onClick={()=>selectScene(scene===0?1:0)}/>
+    <button type="button" className="crew-learn-scene-peek"
+     aria-label={scene===0?secondTitle:firstTitle} onClick={()=>selectScene(scene===0?1:0)}><Arrow direction={scene===0?"right":"left"}/></button>
     <div className="crew-learn-scene-dots">
      {[firstTitle,secondTitle].map((label,index)=><button key={index} type="button" aria-label={label}
       aria-pressed={scene===index} onClick={()=>selectScene(index===0?0:1)}/>)}
