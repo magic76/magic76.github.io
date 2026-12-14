@@ -45,9 +45,9 @@ export function ExploreSectionPage(){
     <div className="crew-explore-art"><ExploreArtwork kind={kind}/></div>
     <span className="crew-explore-text"><strong>{t("sectionExplore."+kind+".title")}</strong><small>{t("sectionExplore."+kind+".desc")}</small></span>
    </Link>)}
-   <Link className="crew-explore-tile" data-kind="mirror" to="/explore?mirror=1">
+   <Link className="crew-explore-tile crew-explore-mirror" data-kind="mirror" to="/explore?mirror=1">
     <div className="crew-explore-art time-mirror-entry-art" aria-hidden="true"><Icon name="history"/></div>
-    <span className="crew-explore-text"><strong>{zh?"自我之鏡":"Inner Mirror"}</strong><small>{zh?"認識現在的自己，或遇見過去與未來的我":"Reflect on yourself, past, present or future"}</small></span>
+    <span className="crew-explore-text"><strong>{zh?"自我之鏡":"Inner Mirror"}</strong><small>{zh?"從八字出發，讓 AI 主動陪你探索自己":"AI-guided self reflection inspired by your BaZi chart"}</small></span>
    </Link>
    {dailyMirror&&<Link className="crew-explore-tile crew-explore-canvas" data-kind="mirror" to="/explore?mirror=1&topic=daily"><span className="crew-explore-canvas-icon" aria-hidden="true"><Icon name="sparkles"/></span><span className="crew-explore-text"><small>{zh?"每日一問 · 自我之鏡":"Daily reflection · Inner Mirror"}</small><strong>{zh?dailyMirror.zh:dailyMirror.en}</strong></span></Link>}
    {adminCanvas&&<Link className="crew-explore-tile crew-explore-canvas" data-kind="canvas" to="/friend/live?id=zoe&canvas=1&theater=1">
