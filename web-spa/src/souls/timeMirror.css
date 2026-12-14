@@ -24,3 +24,19 @@
 .time-mirror-start{display:flex;justify-content:center;align-items:center;gap:8px;min-height:50px;width:100%}
 .time-mirror-start svg{width:20px;height:20px}
 @media(max-width:380px){.time-mirror-fields{grid-template-columns:1fr}}
+
+.mirror-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mirror-modes button,.mirror-daily,.mirror-topics button{font:inherit;text-align:left;cursor:pointer;border:1px solid var(--line,#dedde6);border-radius:15px;background:var(--surface,#fff);color:var(--text);padding:13px;min-height:44px}
+.mirror-modes button{display:grid;gap:6px;align-content:start}
+.mirror-modes button svg{width:25px;height:25px;color:#7765a5}
+.mirror-modes button small,.mirror-chart-toggle small{display:block;color:var(--muted);font-size:12px;line-height:1.5}
+.mirror-modes button[aria-pressed=true],.mirror-topics button[aria-pressed=true],.mirror-daily[aria-pressed=true]{border-color:#7765a5;box-shadow:inset 0 0 0 1px #7765a5;background:#efedf8;color:#373052}
+.mirror-daily{display:grid;gap:7px;background:#ece8f5;color:#373052;padding:17px}
+.mirror-daily small{color:#605081;font-size:12px}
+.mirror-daily strong{font-size:19px;line-height:1.5}
+.mirror-topics{display:grid;gap:7px}
+.mirror-topics button{padding:10px 13px;font-size:14px}
+.mirror-chart-toggle{display:flex;align-items:flex-start;gap:10px;padding:12px 0;font-size:14px}
+.mirror-chart-toggle input{width:19px;height:19px;accent-color:#5d518e;flex:none}
+.mirror-chart-toggle span{display:grid;gap:4px}
+.mirror-modes button:focus-visible,.mirror-daily:focus-visible,.mirror-topics button:focus-visible{outline:2px solid #7765a5;outline-offset:2px}
