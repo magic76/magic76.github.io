@@ -1,0 +1,26 @@
+.time-mirror{width:min(100%,640px);margin:0 auto;padding:16px 4px 32px;color:var(--text)}
+.time-mirror-back{color:var(--muted);text-decoration:none;font-size:14px}
+.time-mirror-hero{display:grid;justify-items:center;text-align:center;gap:9px;padding:28px 16px;background:radial-gradient(ellipse at 20% 0,#f3ddcf,transparent 70%),linear-gradient(135deg,#f4ebe3,#e3e5fb);border-radius:24px;margin:16px 0 24px;color:#323052}
+.time-mirror-hero svg{width:40px;height:40px;stroke-width:1.5}
+.time-mirror-hero small{font-size:11px;letter-spacing:.22em;font-weight:700}
+.time-mirror-hero h1{margin:0;font-size:clamp(30px,7vw,44px)}
+.time-mirror-hero p{margin:0;font-size:15px;line-height:1.6}
+.time-mirror-form{display:grid;gap:20px}
+.time-mirror-form fieldset{min-width:0;border:0;margin:0;padding:0;display:grid;gap:12px}
+.time-mirror-form legend{font-weight:700;font-size:17px;margin-bottom:12px}
+.time-mirror-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.time-mirror-fields label{display:grid;gap:5px;min-width:0;font-size:13px}
+.time-mirror-fields label:last-child{grid-column:1/-1}
+.time-mirror-fields input,.time-mirror-fields select{min-width:0;width:100%;box-sizing:border-box;padding:10px;border-radius:12px;border:1px solid var(--line,#d8d9e4);background:var(--surface,#fff);color:var(--text);font:inherit;min-height:46px}
+.time-mirror-age{border-radius:20px;display:grid;justify-items:center;gap:4px;padding:24px;background:#eceefa;color:#333254}
+.time-mirror-age[data-direction="past"]{background:#f5e8db;color:#62412f}
+.time-mirror-age strong{font-size:42px;font-variant-numeric:tabular-nums}
+.time-mirror-slider{display:grid;gap:8px;font-size:13px}
+.time-mirror-slider input{width:100%;accent-color:#5d518e;min-height:36px}
+.time-mirror-presets{display:flex;flex-wrap:wrap;gap:8px}
+.time-mirror-presets button{border:1px solid var(--line,#dedde6);border-radius:999px;padding:8px 14px;background:var(--surface,#fff);color:var(--text);min-height:40px}
+.time-mirror-presets button[aria-pressed=true]{background:#555079;color:#fff;border-color:#555079}
+.time-mirror-note{font-size:13px;line-height:1.7;color:var(--muted);margin:0}
+.time-mirror-start{display:flex;justify-content:center;align-items:center;gap:8px;min-height:50px;width:100%}
+.time-mirror-start svg{width:20px;height:20px}
+@media(max-width:380px){.time-mirror-fields{grid-template-columns:1fr}}

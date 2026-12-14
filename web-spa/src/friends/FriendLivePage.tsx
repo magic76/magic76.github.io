@@ -5,8 +5,10 @@ import {fetchShortsPost,type ShortPost} from "../teacher/shortsFeed";
 import {FriendLiveConversation} from "./FriendLiveConversation";
 import {FriendCanvasGate} from "./FriendCanvasGate";
 const CustomFriendCallPage=lazy(()=>import("../souls/CustomFriendCallPage"));
+const TimeMirrorCallPage=lazy(()=>import("../souls/TimeMirrorCallPage"));
 export function FriendLivePage(){
  const [params]=useSearchParams();
+ if(params.get("custom")==="1"&&params.get("mirror")==="1")return <TimeMirrorCallPage/>;
  return params.get("custom")==="1"?<CustomFriendCallPage/>:<StandardFriendLivePage/>;
 }
 function StandardFriendLivePage(){
