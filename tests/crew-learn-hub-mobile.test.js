@@ -270,3 +270,18 @@ test("Learn first-screen teacher card keeps its compact 72px portrait and 48px p
  assert.match(css,/\.crew-learn-teacher-card\{padding:9px 12px;gap:8px\}/);
  assert.match(css,/\.crew-learn-teacher-identity\{grid-template-columns:72px minmax\(0,1fr\) fit-content\(38%\);gap:8px\}/);
 });
+
+test("Learn disclosure uses lightweight artwork for the four existing learning destinations",()=>{
+ const css=read("web-spa/src/pages/crewSections.css");
+ for(const [route,name] of [["/lab/ai-talk","learn-duet"],["/news","learn-news"],["/teacher/level-check","learn-assessment"]]){
+  assert.ok(css.includes('[href$="'+route+'"]{--learn-art:url("/assets/koolo-artwork/'+name+'.webp")}'));
+ }
+ assert.ok(css.includes('.crew-learning-plan-entry{--learn-art:url("/assets/koolo-artwork/learn-plan.webp")}'));
+ for(const name of ["learn-duet","learn-news","learn-assessment","learn-plan"]){
+  const bytes=fs.readFileSync(path.join(__dirname,"../assets/koolo-artwork",name+".webp"));
+  assert.equal(bytes.toString("ascii",0,4),"RIFF");
+  assert.equal(bytes.toString("ascii",8,12),"WEBP");
+  assert.ok(bytes.length<=120*1024);
+ }
+ assert.match(read("web-spa/src/teacher/LearningPlanEntry.tsx"),/result\?<strong>\{result\.level\}<\/strong>/);
+});
