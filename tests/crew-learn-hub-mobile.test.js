@@ -33,7 +33,7 @@ test("Daily progress stays accessible in compact mode without duplicating large 
  assert.match(source,/setDailyGoalMinutes\(next\)/);
  const css=read("web-spa/src/pages/crewSections.css");
  assert.match(css,/\.crew-section-learn \.crew-learn-tool-grid\{grid-template-columns:repeat\(2/);
- assert.match(css,/@media\(max-width:700px\)\{\.crew-section-learn \.crew-learn-tool-grid\{grid-template-columns:minmax\(0,1fr\)/);
+ assert.match(css,/@media\(max-width:339px\)\{\.crew-section-learn \.crew-learn-tool-grid\{grid-template-columns:minmax\(0,1fr\)/);
 });
 
 test("Existing Learn center deep link redirects to the canonical dashboard",()=>{
@@ -260,7 +260,9 @@ test("Learn first-screen teacher card keeps its compact 72px portrait and 48px p
  assert.match(card,/border:0;border-radius:20px/);
  assert.match(card,/background:linear-gradient\(135deg,/);
  const portrait=[...css.matchAll(/\.crew-learn-teacher-portrait\{([^}]+)\}/g)];
- assert.equal(portrait.length,1,"no smaller mobile portrait override");
+ assert.equal(portrait.length,2,"base portrait plus positioning in the horizontal intro");
+ assert.match(portrait[1][1],/grid-column:1;grid-row:1\/3/);
+ assert.doesNotMatch(portrait[1][1],/\b(?:width|height):/);
  assert.match(portrait[0][1],/width:72px;height:72px/);
  assert.match(portrait[0][1],/border-radius:50%/);
  assert.match(portrait[0][1],/box-shadow:0 0 0 2px #dcd5ff/);
@@ -284,4 +286,14 @@ test("Learn disclosure uses lightweight artwork for the four existing learning d
   assert.ok(bytes.length<=120*1024);
  }
  assert.match(read("web-spa/src/teacher/LearningPlanEntry.tsx"),/result\?<strong>\{result\.level\}<\/strong>/);
+});
+
+
+test("Learn artwork and secondary cards remain readable in the two-column phone layout",()=>{
+ const css=read("web-spa/src/pages/crewSections.css");
+ assert.match(css,/\.crew-learn-teacher-card\[data-mission\]>\.crew-learn-teacher-intro\{display:grid;grid-template-columns:72px minmax\(0,1fr\) fit-content\(35%\)/);
+ assert.match(css,/\.crew-section-learn \.crew-learn-tool-grid \.crew-learn-tool>\.crew-section-card-copy\{grid-column:1\/-1;grid-row:2\}/);
+ assert.match(css,/\.crew-learn-scene-peek\{[^}]*min-height:44px;width:44px;height:44px/);
+ assert.match(css,/\.crew-learn-scene-dots button\{[^}]*width:44px;min-height:44px/);
+ assert.match(css,/\.crew-learn-scene-art,\.crew-learn-mode-art\{[^}]*aspect-ratio:16\/9;[^}]*mask-image:linear-gradient/);
 });

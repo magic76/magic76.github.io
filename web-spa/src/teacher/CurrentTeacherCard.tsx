@@ -55,6 +55,7 @@ export function CurrentTeacherCard({next=null,mission}:{next?:TeacherHomeLesson|
  const shortcutLabel=(choice:typeof selected)=>choice.id==="free"||choice.id==="conversation"&&choice.href==="/teacher/live"?t("learnStart.freeWithTeacher",{name:teacher.name}):label(choice);
  const extraChoices=mission?choices.filter(choice=>choice.id!==selected.id):[];
  return <section className="crew-learn-teacher-card" data-mission={mission?true:undefined} aria-label={t("tutor.current")}>
+  <div className="crew-learn-teacher-intro">
   <div className="crew-learn-teacher-identity">
    <span className="crew-learn-teacher-portrait" aria-hidden="true">
     <TeacherAvatar profile={teacher} decorative/>
@@ -67,11 +68,12 @@ export function CurrentTeacherCard({next=null,mission}:{next?:TeacherHomeLesson|
     {t("tutor.change")}
    </button>
   </div>
-  {mission}
   {!mission&&selected.id==="course"&&next&&<p className="crew-learn-teacher-lesson"><strong>{t(next.review?"course.review":"course.nextLesson")}</strong> · {next.title}</p>}
   <Link className="crew-learn-teacher-start" to={selected.href} state={avatarBridgeState}>
    <Icon name="mic"/> {mission?shortcutLabel(selected):label(selected)} {mission&&selected.id==="course"&&next&&<small>{next.title}</small>} <Arrow/>
   </Link>
+  </div>
+  {mission}
   {extraChoices.map(choice=><Link key={choice.id} className="crew-learn-mission-shortcut" to={choice.href} state={ready&&/^\/learn\/?$/.test(location.pathname)&&choice.id==="conversation"&&choice.href==="/teacher/live"?{learnAvatarBridge:teacher.id}:undefined}>
    <Icon name={choice.id==="course"?"book-open":"mic"}/> {shortcutLabel(choice)} {choice.id==="course"&&next&&<small>{next.title}</small>} <Arrow/>
   </Link>)}
