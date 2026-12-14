@@ -157,6 +157,8 @@
     "loading": "正在查看帳號…",
     "unavailable": "目前無法使用登入功能。",
     "failed": "登入失敗，請重新嘗試。",
+    "verificationIncomplete": "這次驗證未完成，目前帳號仍保持登入。",
+    "signOutFailed": "登出失敗，請重新嘗試。",
     "cancelled": "已取消登入。",
     "localData": "此裝置上的 Gemini Key、記憶與學習資料不會因登入而自動同步。",
     "backSettings": "返回設定",

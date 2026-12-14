@@ -157,6 +157,8 @@
     "loading": "Checking your account…",
     "unavailable": "Sign-in is not yet available.",
     "failed": "Sign-in failed. Please try again.",
+    "verificationIncomplete": "Verification was not completed. You are still signed in.",
+    "signOutFailed": "Sign-out failed. Please try again.",
     "cancelled": "Sign-in was cancelled.",
     "localData": "Gemini keys, memories and learning data on this device do not automatically sync when you sign in.",
     "backSettings": "Back to settings",

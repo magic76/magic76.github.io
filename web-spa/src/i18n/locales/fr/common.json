@@ -157,6 +157,8 @@
     "loading": "Vérification du compte…",
     "unavailable": "Connexion indisponible pour le moment.",
     "failed": "Échec de connexion. Réessayez.",
+    "verificationIncomplete": "La vérification n’a pas abouti. Vous restez connecté.",
+    "signOutFailed": "Impossible de se déconnecter. Réessayez.",
     "cancelled": "Connexion annulée.",
     "localData": "Vos clés Gemini et données locales ne sont pas synchronisées automatiquement.",
     "backSettings": "Retour aux paramètres",

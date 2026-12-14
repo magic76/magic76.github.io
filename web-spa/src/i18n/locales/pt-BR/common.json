@@ -157,6 +157,8 @@
     "loading": "Verificando conta…",
     "unavailable": "O login ainda não está disponível.",
     "failed": "Falha no login. Tente novamente.",
+    "verificationIncomplete": "A verificação não foi concluída. Você continua conectado.",
+    "signOutFailed": "Não foi possível sair. Tente novamente.",
     "cancelled": "Login cancelado.",
     "localData": "Chaves Gemini e dados locais não são sincronizados automaticamente.",
     "backSettings": "Voltar às configurações",

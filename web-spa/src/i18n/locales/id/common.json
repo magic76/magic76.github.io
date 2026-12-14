@@ -157,6 +157,8 @@
     "loading": "Memeriksa akun…",
     "unavailable": "Login belum tersedia.",
     "failed": "Gagal masuk. Coba lagi.",
+    "verificationIncomplete": "Verifikasi belum selesai. Anda masih masuk.",
+    "signOutFailed": "Gagal keluar. Coba lagi.",
     "cancelled": "Login dibatalkan.",
     "localData": "Kunci Gemini dan data lokal tidak tersinkron otomatis.",
     "backSettings": "Kembali ke pengaturan",

@@ -157,6 +157,8 @@
     "loading": "正在查看账号…",
     "unavailable": "目前无法使用登录功能。",
     "failed": "登录失败，请重新尝试。",
+    "verificationIncomplete": "这次验证未完成，当前账号仍保持登录。",
+    "signOutFailed": "退出登录失败，请重新尝试。",
     "cancelled": "已取消登录。",
     "localData": "此设备上的 Gemini Key、记忆与学习数据不会因登录而自动同步。",
     "backSettings": "返回设置",
