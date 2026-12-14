@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState,type ReactNode,type TouchEvent} from "react";
 import type {useCallComposerDock} from "../live/LiveComposer";
 import {useTranslation} from "react-i18next";
+import {useAndroidCallBack} from "../runtime/androidBack";
 import type {ReturnTypeOfLive} from "../live/types";
 import {CallConnectionHint} from "../live/CallConnectionHint";
 import {formatCallClock} from "../live/paidVoiceContinuation.mjs";
@@ -18,6 +19,7 @@ export function CallStatus({live,state,label}:{live:ReturnTypeOfLive;state:strin
 }
 export function FriendCallEnd({live,onEnd}:{live:ReturnTypeOfLive;onEnd:()=>void|Promise<unknown>}){
  const {t}=useTranslation("voice");
+ useAndroidCallBack(live.state,onEnd,t("callCaptions.hangUp"));
  return <button type="button" className="friend-call-menu-trigger friend-call-end" disabled={live.state==="ending"||live.state==="reporting"} onClick={()=>void onEnd()} aria-label={t("callCaptions.hangUp")} title={t("callCaptions.hangUp")}><HangupIcon/></button>;
 }
 export function FriendCallControls({live,onEnd,accessory,keyboard,dock,textMode=false,disableInterrupt=false,showVoiceBalance=false,manualSpeaking=false,speechMode,interruptLabel,statusLabel,header=false}:{live:ReturnTypeOfLive;onEnd:()=>void|Promise<unknown>;accessory?:ReactNode;keyboard?:ReactNode;dock?:ReturnType<typeof useCallComposerDock>;textMode?:boolean;disableInterrupt?:boolean;showVoiceBalance?:boolean;manualSpeaking?:boolean;speechMode?:(manual:boolean)=>boolean;interruptLabel?:string;statusLabel?:string;header?:boolean}){

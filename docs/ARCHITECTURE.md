@@ -44,6 +44,10 @@ OAuth、Session、會員識別與共用 D1 使用 [server/crew-auth.mjs](../serv
 
 資料庫、Worker、配置、排程或批次資料操作需符合 AGENTS.md 的範圍授權要求。優先重用現有模組，不新增平行實作。
 
+## Android APK 返回
+
+新版 Android shell 在系統返回時發出可取消的 `koolo:android-back` 事件。僅既有 `CrewAndroidShell/1` 平台在 React 接線：先交給可見 modal 的既有 cancel/Escape，再交給通話原掛斷或評估完成操作，最後以 Router 返回歷史或首頁；主要導覽直接回首頁，首頁不消費事件，交給 Android 的雙返回退出。舊 APK 不發出事件，瀏覽器/PWA 不掛監聽。沒有新權限、資料、網路請求或額度行為；未知且沒有 Escape 行為的自訂 modal 保留於原頁，避免誤離開。驗收須搭配 Android shell PR #230 實機返回手勢、鍵盤、modal、通話與首頁連按，不能以 Web build 代替。
+
 ## 效能、語系與發布
 
 路由與對應語系 namespace 由 App.tsx 懶載入，[routePrefetch.ts](../web-spa/src/runtime/routePrefetch.ts) 管理預載；預載不得掛載隱藏 UI。保留正式網址、語系前綴、SSG/hydration、PWA 及既有 TV/legacy 相容性。

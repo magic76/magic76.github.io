@@ -1,4 +1,5 @@
 import type {ReactNode} from "react";
+import {useAndroidCallBack} from "../runtime/androidBack";
 import {geminiKey} from "../lib/runtime";
 import{GeminiSetupNotice}from"../components/GeminiSetupNotice";
 import{useTranslation}from"react-i18next";
@@ -16,6 +17,7 @@ export function LiveControls({live,interruptLabel:customInterrupt,prominentInter
  const error=live.state==="error";
  const {t}=useTranslation(["voice","settings"]);
  const voiceReady=useRouteNamespace("voice");
+ useAndroidCallBack(live.state,onEnd??(()=>live.stop()),t("callCaptions.hangUp"));
  const interruptLabel=customInterrupt??t("controls.interruptTeacher");
  const statusKey=liveStatusKey(live.status);
  // A missing key is a setup step, not a connection failure: show it neutrally and translated.

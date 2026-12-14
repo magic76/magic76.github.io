@@ -1,5 +1,6 @@
 import {isLearningLanguageEntry} from "./onboarding/learningLanguagePreference";
 import{Navigate,Route,Routes,useLocation,useParams}from"react-router-dom";
+import {useAndroidBackNavigation} from "./runtime/androidBack";
 import{isFortuneDomain}from"./lib/fortuneDomain";
 import{useFortuneDomainRedirect}from"./lib/useFortuneDomainRedirect";
 import{useEffect,useLayoutEffect,use,lazy as reactLazy,Suspense,type ReactNode}from"react";
@@ -144,7 +145,7 @@ function ProductCatalogGate({children}:{children:ReactNode}){
 function ProductCatalogGateForPath({pathname,children}:{pathname:string;children:ReactNode}){
  return usesSharedBaseCatalogs(pathname) ? children : <ProductCatalogGate>{children}</ProductCatalogGate>;
 }
-export function App(){const {t}=useTranslation("common");useEffect(()=>{trackAppOpen()},[]);const {pathname,search}=useLocation();useEffect(()=>{trackPageView(pathname)},[pathname]);
+export function App(){const {t}=useTranslation("common");useEffect(()=>{trackAppOpen()},[]);const {pathname,search}=useLocation();useEffect(()=>{trackPageView(pathname)},[pathname]);useAndroidBackNavigation();
  const portalPreview=true;
  const fortuneDestination=useFortuneDomainRedirect(pathname);
  useEffect(()=>{

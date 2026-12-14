@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from "react";
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {useLiveSession} from "../live/useLiveSession";
+import {useAndroidCallBack} from "../runtime/androidBack";
 import {GuestLiveStarter,type PreparedGuestAccess} from "../live/GuestLiveStarter";
 import {geminiKey,preloadLiveResources,type LiveTurn} from "../lib/runtime";
 import {fetchAccountSession,invalidateAccountSession,getAssessmentMemberId,type AccountSession} from "../lib/accountSession";
@@ -110,6 +111,7 @@ function MemberEnglishAssessment({account,prepared,byok}:{account:AccountSession
   finally{void stopRef.current(true).catch(()=>{})}
  };
  const finishRef=useRef(finish);finishRef.current=finish;
+ useAndroidCallBack(started&&!outcome?(closing||ending?"ending":"listening"):"idle",finish,t("finish"));
  const ready=live.state==="listening"||live.state==="speaking";
  const liveRef=useRef(live);liveRef.current=live;
  useEffect(()=>{
