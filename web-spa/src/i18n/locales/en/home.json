@@ -226,7 +226,7 @@
       "backFriends": "Back to friends",
       "speaking": "AI conversation games",
       "friends": "Single-player games",
-      "voiceIntro": "Text-only scenes using your own Gemini key.",
+      "voiceIntro": "Listen to multiple AI characters improvise and join by voice or text.",
       "friendsIntro": "Play against the computer without a Gemini key.",
       "find": "Find a game",
       "resume": "Play last game again",
@@ -239,16 +239,15 @@
       "typingTag": "Typing practice · Optional AI guessing",
       "dailyTag": "Free · Daily challenge",
       "optionalTag": "Free play · Optional voice",
-      "liveTag": "Live voice · Text or voice input",
+      "liveTag": "AI voice interaction",
       "empty": "No games found",
       "emptyHint": "Try another keyword or show all games.",
       "clear": "Clear search",
-      "showAll": "Show all games",
-      "textTag": "Text only · Gemini key required"
+      "showAll": "Show all games"
     },
     "back": "Home",
     "heading": "Games",
-    "intro": "Play solo or join AI conversations by text.",
+    "intro": "Play solo games or enjoy AI voice interaction.",
     "voiceRequired": "AI voice · shared time",
     "wordGameAccess": "Shares daily free and purchased voice time with teachers and friends. No Gemini key required.",
     "wordGameByok": "Uses your own Gemini key, not platform voice time.",
@@ -265,11 +264,11 @@
       },
       "nonsense": {
         "title": "Absurd News",
-        "desc": "Two AI roles improvise fictional headlines. Join by typing."
+        "desc": "AI anchors and reporters improvise live news. Listen or join in."
       },
       "crazy-court": {
         "title": "Crazy Court",
-        "desc": "Three AI roles debate fictional cases. Join by typing."
+        "desc": "AI judges and lawyers improvise debates. Listen or join in."
       },
       "friend-gomoku": {
         "title": "Gomoku",

@@ -226,7 +226,7 @@
       "backFriends": "返回朋友",
       "speaking": "AI 對話遊戲",
       "friends": "單人遊戲",
-      "voiceIntro": "純文字演出與互動，需自備 Gemini Key。",
+      "voiceIntro": "與多位 AI 角色即興語音互動，也能用文字插話。",
       "friendsIntro": "與電腦對戰，不需 Gemini Key。",
       "find": "選擇遊戲",
       "resume": "再玩上次的遊戲",
@@ -239,16 +239,15 @@
       "typingTag": "打字練習 · 可開 AI 猜詞",
       "dailyTag": "免費遊玩 · 每日同題",
       "optionalTag": "免費玩 · 語音陪玩可選",
-      "liveTag": "Live 語音 · 文字或語音插話",
+      "liveTag": "AI 語音互動",
       "empty": "沒有找到符合的遊戲",
       "emptyHint": "換個關鍵字，或查看全部遊戲。",
       "clear": "清除搜尋",
-      "showAll": "顯示全部遊戲",
-      "textTag": "純文字 · 需 Gemini Key"
+      "showAll": "顯示全部遊戲"
     },
     "back": "首頁",
     "heading": "遊戲",
-    "intro": "單人遊戲或 AI 文字對話，隨時開始。",
+    "intro": "單人遊戲或 AI 語音互動，隨時開始。",
     "voiceRequired": "AI 語音 · 共用額度",
     "wordGameAccess": "與老師及朋友共用免費／購買語音時間，不必自備 Gemini Key。",
     "wordGameByok": "使用自備 Gemini Key，不扣平台語音額度。",
@@ -265,11 +264,11 @@
       },
       "nonsense": {
         "title": "荒謬新聞",
-        "desc": "AI 主播與記者即興演出，可用文字參與。"
+        "desc": "AI 主播與記者即興播報，可旁聽或插話。"
       },
       "crazy-court": {
         "title": "荒謬法庭",
-        "desc": "AI 法官與律師即興辯論，可用文字參與。"
+        "desc": "AI 法官與律師即興辯論，可旁聽或插話。"
       },
       "friend-gomoku": {
         "title": "五子棋",

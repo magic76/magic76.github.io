@@ -2,7 +2,7 @@
 export type CrewSection = "home" | "adventure" | "learn" | "me";
 export const CREW_SECTIONS:readonly CrewSection[]=["home","learn","adventure","me"];
 
-// Categorize local games separately from text-model games. Keep old filter URLs as aliases.
+// Categorize local games separately from AI voice games. Keep old filter URLs as aliases.
 export const aiRequiredGameIds:ReadonlySet<string>=new Set(["nonsense","crazy-court"]);
 export const companionGameIds:ReadonlySet<string>=new Set(["friend-gomoku","gomoku","connect4","reversi","1a2b"]);
 export function gameCatalogMode(search:string):"voice"|"friend"|null{

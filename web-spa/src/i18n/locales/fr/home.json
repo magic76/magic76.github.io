@@ -226,7 +226,7 @@
       "backFriends": "Retour aux amis",
       "speaking": "Jeux de conversation avec l’IA",
       "friends": "Jeux en solo",
-      "voiceIntro": "Scènes textuelles avec votre propre clé Gemini.",
+      "voiceIntro": "Écoute plusieurs personnages IA improviser et participe à la voix ou par écrit.",
       "friendsIntro": "Jouez contre l’ordinateur sans clé Gemini.",
       "find": "Choisir un jeu",
       "resume": "Rejouer au dernier jeu",
@@ -239,16 +239,15 @@
       "typingTag": "Pratique écrite · Devinettes IA facultatives",
       "dailyTag": "Gratuit · Défi quotidien",
       "optionalTag": "Gratuit · Voix facultative",
-      "liveTag": "Voix en direct · Participez par texte ou voix",
+      "liveTag": "Interaction vocale avec l’IA",
       "empty": "Aucun jeu trouvé",
       "emptyHint": "Essayez un autre mot-clé ou affichez tous les jeux.",
       "clear": "Effacer la recherche",
-      "showAll": "Afficher tous les jeux",
-      "textTag": "Texte uniquement · clé Gemini requise"
+      "showAll": "Afficher tous les jeux"
     },
     "back": "Accueil",
     "heading": "Jeux",
-    "intro": "Jouez en solo ou discutez avec l’IA par écrit.",
+    "intro": "Joue en solo ou interagis avec l’IA à la voix.",
     "voiceRequired": "Voix IA · temps partagé",
     "wordGameAccess": "Partagez le temps vocal gratuit et acheté avec les professeurs et amis. Aucune clé Gemini nécessaire.",
     "wordGameByok": "Utilise votre propre clé Gemini sans déduire de temps vocal de la plateforme.",
@@ -265,11 +264,11 @@
       },
       "nonsense": {
         "title": "Actualités absurdes",
-        "desc": "Deux rôles IA improvisent des nouvelles fictives. Participez par écrit."
+        "desc": "Des présentateurs et reporters IA improvisent des actualités. Écoute ou participe."
       },
       "crazy-court": {
         "title": "Tribunal loufoque",
-        "desc": "Trois rôles IA débattent de procès fictifs. Participez par écrit."
+        "desc": "Des juges et avocats IA improvisent des débats. Écoute ou participe."
       },
       "friend-gomoku": {
         "title": "Gomoku",

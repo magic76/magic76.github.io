@@ -226,7 +226,7 @@
       "backFriends": "Về trang bạn bè",
       "speaking": "Trò chơi hội thoại AI",
       "friends": "Trò chơi một người",
-      "voiceIntro": "Chỉ dùng văn bản, cần khóa Gemini cá nhân.",
+      "voiceIntro": "Nghe nhiều nhân vật AI ứng biến và tham gia bằng giọng nói hoặc văn bản.",
       "friendsIntro": "Chơi với máy tính không cần khóa Gemini.",
       "find": "Chọn trò chơi",
       "resume": "Chơi lại trò vừa chơi",
@@ -239,16 +239,15 @@
       "typingTag": "Luyện gõ · Tùy chọn AI đoán",
       "dailyTag": "Miễn phí · Thử thách hằng ngày",
       "optionalTag": "Miễn phí · Giọng nói tùy chọn",
-      "liveTag": "Giọng nói trực tiếp · Tham gia bằng chữ hoặc giọng nói",
+      "liveTag": "Tương tác giọng nói với AI",
       "empty": "Không tìm thấy trò chơi",
       "emptyHint": "Thử từ khóa khác hoặc xem tất cả trò chơi.",
       "clear": "Xóa tìm kiếm",
-      "showAll": "Hiện tất cả trò chơi",
-      "textTag": "Văn bản · Cần khóa Gemini"
+      "showAll": "Hiện tất cả trò chơi"
     },
     "back": "Trang chủ",
     "heading": "Trò chơi",
-    "intro": "Chơi một mình hoặc trò chuyện với AI bằng văn bản.",
+    "intro": "Chơi một mình hoặc tương tác với AI bằng giọng nói.",
     "voiceRequired": "Giọng nói AI · thời lượng chung",
     "wordGameAccess": "Dùng chung thời lượng giọng nói miễn phí và đã mua với giáo viên, bạn bè. Không cần khóa Gemini.",
     "wordGameByok": "Dùng khóa Gemini riêng, không trừ thời lượng giọng nói của nền tảng.",
@@ -265,11 +264,11 @@
       },
       "nonsense": {
         "title": "Tin tức phi lý",
-        "desc": "Hai vai AI diễn tin hư cấu, tham gia bằng chữ."
+        "desc": "Người dẫn chương trình và phóng viên AI ứng biến bản tin. Hãy nghe hoặc tham gia."
       },
       "crazy-court": {
         "title": "Phiên tòa kỳ quặc",
-        "desc": "Ba vai AI tranh luận vụ án hư cấu, tham gia bằng chữ."
+        "desc": "Thẩm phán và luật sư AI tranh luận ứng biến. Hãy nghe hoặc tham gia."
       },
       "friend-gomoku": {
         "title": "Cờ ca-rô năm quân",

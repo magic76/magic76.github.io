@@ -21,7 +21,6 @@ export function CrewPlayHubPage(){
  const {t}=useTranslation("home");
  const mode=gameCatalogMode(useLocation().search);
  const [filter,setFilter]=useState<HubFilter>("all");
- const [search,setSearch]=useState("");
  const [recentId,setRecentId]=useState("");
  useEffect(()=>{
   try{
@@ -39,19 +38,10 @@ export function CrewPlayHubPage(){
   if(mode)return required===(mode==="voice");
   return filter==="all"||required===(filter==="ai");
  };
- const visible=(id:string,title:string,description:string)=>{
-  if(!matchesCategory(id))return false;
-  const term=search.trim().toLocaleLowerCase();
-  return !term||(title+" "+description+" "+id).toLocaleLowerCase().includes(term);
- };
  const titleFor=(id:string)=>t("playHub.games."+id+".title");
  const descFor=(id:string)=>t("playHub.games."+id+".desc");
  const titles:Record<string,string>={};
  for(const id of knownGames)titles[id]=titleFor(id);
- const shownCount=[...crewGames.map(game=>({
-  id:game.id,title:titles[game.id],desc:descFor(game.id)
- })),...extraGames.map(id=>({id,title:titleFor(id),desc:descFor(id)}))]
-  .filter(game=>visible(game.id,game.title,game.desc)).length;
  return <div className="crew-play-page">
   <header className="crew-play-hero">
    <Link to={mode==="voice"?"/learn":mode==="friend"?"/chat":"/"} className="crew-play-back"><Arrow direction="left"/> {mode==="voice"?(t("playHub.discovery.backLearn")):mode==="friend"?(t("playHub.discovery.backFriends")):t("playHub.back")}</Link>
@@ -63,15 +53,6 @@ export function CrewPlayHubPage(){
    {recentId&&matchesCategory(recentId)?<Link className="crew-play-resume" to={gameHref(recentId)} onClick={()=>remember(recentId)}>
     <Arrow direction="right"/><span><small>{t("playHub.discovery.resume")}</small><strong>{titles[recentId]}</strong></span>
    </Link>:null}
-   <div className="crew-play-search-row">
-    <label className="crew-play-search">
-     <span className="sr-only">{t("playHub.discovery.search")}</span>
-     <span aria-hidden="true">⌕</span>
-     <input type="search" value={search} onChange={event=>setSearch(event.target.value)}
-      placeholder={t("playHub.discovery.searchPlaceholder")} />
-    </label>
-    <span className="crew-play-result-count" role="status" aria-live="polite">{t("playHub.discovery.count",{count:shownCount})}</span>
-   </div>
    {!mode&&<div className="crew-play-filters" role="group" aria-label={t("playHub.discovery.categories")}>
     {([{id:"all",label:"all"},{id:"ai",label:"speaking"},{id:"no-key",label:"independent"}] as const).map(item=>
      <button key={item.id} type="button" className={"crew-play-filter"+(filter===item.id?" is-active":"")}
@@ -79,28 +60,23 @@ export function CrewPlayHubPage(){
    </div>}
   </div>
   <div className="crew-play-catalog">
-   <h2 className="crew-play-category-heading" hidden={!extraGames.some(id=>visible(id,titleFor(id),descFor(id)))}>{t("playHub.discovery.speaking")}</h2>
-   <Link className="crew-play-game-card nonsense-hub-card" to="/games/nonsense" hidden={!visible("nonsense",titleFor("nonsense"),descFor("nonsense"))} onClick={()=>remember("nonsense")}>
+   <h2 className="crew-play-category-heading" hidden={!extraGames.some(id=>matchesCategory(id))}>{t("playHub.discovery.speaking")}</h2>
+   <Link className="crew-play-game-card nonsense-hub-card" to="/games/nonsense" hidden={!matchesCategory("nonsense")} onClick={()=>remember("nonsense")}>
     <div className="crew-play-game-art" data-game="nonsense" aria-hidden="true"/>
-    <div className="crew-play-game-info"><strong>{titleFor("nonsense")}</strong><small>{descFor("nonsense")}</small><span className="crew-play-game-voice-tag">{t("playHub.discovery.textTag")}</span></div>
+    <div className="crew-play-game-info"><strong>{titleFor("nonsense")}</strong><small>{descFor("nonsense")}</small><span className="crew-play-game-voice-tag">{t("playHub.discovery.liveTag")}</span></div>
     <Arrow direction="right" className="crew-play-open"/>
    </Link>
-   <Link className="crew-play-game-card court-hub-card" to="/games/crazy-court" hidden={!visible("crazy-court",titleFor("crazy-court"),descFor("crazy-court"))} onClick={()=>remember("crazy-court")}>
+   <Link className="crew-play-game-card court-hub-card" to="/games/crazy-court" hidden={!matchesCategory("crazy-court")} onClick={()=>remember("crazy-court")}>
     <div className="crew-play-game-art" data-game="crazy-court" aria-hidden="true"/>
-    <div className="crew-play-game-info"><strong>{titleFor("crazy-court")}</strong><small>{descFor("crazy-court")}</small><span className="crew-play-game-voice-tag">{t("playHub.discovery.textTag")}</span></div>
+    <div className="crew-play-game-info"><strong>{titleFor("crazy-court")}</strong><small>{descFor("crazy-court")}</small><span className="crew-play-game-voice-tag">{t("playHub.discovery.liveTag")}</span></div>
     <Arrow direction="right" className="crew-play-open"/>
    </Link>
-   <h2 className="crew-play-category-heading" hidden={!crewGames.some(game=>visible(game.id,titleFor(game.id),descFor(game.id)))}>{t("playHub.discovery.independent")}</h2>
-   {crewGames.map(game=><Link className="crew-play-game-card" hidden={!visible(game.id,titleFor(game.id),descFor(game.id))} onClick={()=>remember(game.id)} to={"/games/"+game.id} key={game.id}>
+   <h2 className="crew-play-category-heading" hidden={!crewGames.some(game=>matchesCategory(game.id))}>{t("playHub.discovery.independent")}</h2>
+   {crewGames.map(game=><Link className="crew-play-game-card" hidden={!matchesCategory(game.id)} onClick={()=>remember(game.id)} to={"/games/"+game.id} key={game.id}>
     <div className="crew-play-game-art" data-game={game.id} aria-hidden="true"/>
     <div className="crew-play-game-info"><strong>{titleFor(game.id)}</strong><small>{descFor(game.id)}</small><span className="crew-play-game-voice-tag">{game.id==="1a2b"?t("playHub.discovery.dailyTag"):t("playHub.offlineOptional")}</span></div>
     <Arrow direction="right" className="crew-play-open"/>
    </Link>)}
   </div>
-  {shownCount===0?<div className="crew-play-empty" role="status">
-   <strong>{t("playHub.discovery.empty")}</strong>
-   <p>{t("playHub.discovery.emptyHint")}</p>
-   <button type="button" onClick={()=>{setFilter("all");setSearch("")}}>{mode?(t("playHub.discovery.clear")):(t("playHub.discovery.showAll"))}</button>
-  </div>:null}
  </div>;
 }

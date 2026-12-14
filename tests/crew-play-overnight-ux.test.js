@@ -6,17 +6,15 @@ const root=path.resolve(__dirname,"..");
 const game=name=>fs.readFileSync(path.join(root,"web-spa/src/games",name),"utf8");
 const live=name=>fs.readFileSync(path.join(root,"web-spa/src/live",name),"utf8");
 
-test("Crew Play discovery provides accessible filters, search and useful empty states",()=>{
+test("Crew Play discovery provides accessible filters without redundant search for six games",()=>{
  const hub=game("CrewPlayHubPage.tsx");
  const css=game("crewPlay.css");
  assert.match(hub,/type HubFilter="all"\|"no-key"\|"ai"/);
  assert.match(hub,/role="group" aria-label=\{t\("playHub\.discovery\.categories"\)\}/);
  assert.match(hub,/aria-pressed=\{filter===item.id\}/);
- assert.match(hub,/type="search" value=\{search\}/);
- assert.match(hub,/const shownCount=/);
- assert.match(hub,/shownCount===0/);
+ assert.doesNotMatch(hub,/type="search"|shownCount|setSearch|crew-play-empty/);
  assert.match(css,/\.crew-play-game-card\[hidden\]\{display:none\}/);
- assert.match(css,/\.crew-play-search input\{/);
+ assert.doesNotMatch(css,/\.crew-play-search|\.crew-play-result-count/);
  assert.match(css,/\.crew-play-filter:focus-visible/);
 });
 test("The resume entry is optional, safe on the server, and validates saved game IDs",()=>{

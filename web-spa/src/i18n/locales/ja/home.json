@@ -226,7 +226,7 @@
       "backFriends": "友だちに戻る",
       "speaking": "AI会話ゲーム",
       "friends": "一人用ゲーム",
-      "voiceIntro": "テキストのみ。Geminiキーが必要です。",
+      "voiceIntro": "複数の AI キャラクターの即興劇を聞き、音声や文字で参加できます。",
       "friendsIntro": "Geminiキー不要でコンピューターと対戦できます。",
       "find": "ゲームを選ぶ",
       "resume": "前回のゲームをもう一度",
@@ -239,16 +239,15 @@
       "typingTag": "文字入力の練習 · AIの推測は任意",
       "dailyTag": "無料 · 毎日の共通問題",
       "optionalTag": "無料 · 音声は任意",
-      "liveTag": "ライブ音声 · 文字や音声で参加",
+      "liveTag": "AI 音声対話",
       "empty": "ゲームが見つかりません",
       "emptyHint": "別のキーワードで検索するか、すべてのゲームを表示してください。",
       "clear": "検索をクリア",
-      "showAll": "すべてのゲームを表示",
-      "textTag": "テキストのみ・Geminiキー必須"
+      "showAll": "すべてのゲームを表示"
     },
     "back": "ホーム",
     "heading": "ゲーム",
-    "intro": "一人用ゲームやAIとの文字会話を楽しもう。",
+    "intro": "一人用ゲームや AI 音声対話を楽しめます。",
     "voiceRequired": "AI 音声・共通利用枠",
     "wordGameAccess": "講師や友達と無料・購入済みの音声利用枠を共有します。Gemini キーは不要です。",
     "wordGameByok": "自分の Gemini キーを使用し、サイトの音声利用枠は消費しません。",
@@ -265,11 +264,11 @@
       },
       "nonsense": {
         "title": "とんでもニュース",
-        "desc": "AIキャスターと記者の即興劇に文字で参加。"
+        "desc": "AI キャスターと記者が即興でニュースを伝えます。聞くだけでも参加しても楽しめます。"
       },
       "crazy-court": {
         "title": "おかしな法廷",
-        "desc": "AI裁判官と弁護士の議論に文字で参加。"
+        "desc": "AI 裁判官と弁護士が即興で討論します。聞くだけでも参加しても楽しめます。"
       },
       "friend-gomoku": {
         "title": "五目並べ",
