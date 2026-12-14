@@ -396,12 +396,17 @@ body{min-height:100vh;padding-bottom:0}
 .teacher-gallery-header p{line-height:1.55;margin:0 0 5px}
 .teacher-gallery-scroll{overflow:auto;overscroll-behavior:contain;min-height:0;flex:0 1 auto;scroll-snap-type:x mandatory;scrollbar-width:none}
 .teacher-gallery-scroll::-webkit-scrollbar{display:none}
-.teacher-gallery-track{display:flex;gap:12px;padding-block:10px}
+.teacher-gallery-track{display:flex;gap:12px;padding-block:14px}
 .teacher-gallery-track::before,.teacher-gallery-track::after{content:"";flex:0 0 max(0px,calc((100% - min(78%,300px))/2 - 12px))}
-.teacher-profile-option.teacher-gallery-card{flex:0 0 min(78%,300px);min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;text-align:center;padding:10px 10px 14px;scroll-snap-align:center;position:relative}
+.teacher-profile-option.teacher-gallery-card{flex:0 0 min(78%,300px);min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;text-align:center;padding:10px 10px 14px;scroll-snap-align:center;position:relative;border-color:transparent;background:radial-gradient(ellipse at 12% 8%,color-mix(in srgb,#a78bfa 20%,transparent),transparent 52%) padding-box,radial-gradient(ellipse at 90% 96%,color-mix(in srgb,#60a5fa 16%,transparent),transparent 50%) padding-box,linear-gradient(var(--surface),var(--surface)) padding-box,linear-gradient(145deg,#b8a5e8,var(--line) 45%,#9bb9e9) border-box;box-shadow:0 3px 10px rgba(94,68,168,.09)}
+.teacher-profile-option.teacher-gallery-card.active{border-color:transparent;background:radial-gradient(ellipse at 15% 5%,color-mix(in srgb,#a78bfa 35%,transparent),transparent 54%) padding-box,radial-gradient(ellipse at 90% 95%,color-mix(in srgb,#60a5fa 26%,transparent),transparent 55%) padding-box,linear-gradient(var(--surface),var(--surface)) padding-box,linear-gradient(140deg,#bc9dff,var(--accent) 45%,#79b5ff) border-box;box-shadow:0 0 12px color-mix(in srgb,var(--accent) 24%,transparent),inset 0 0 0 1px color-mix(in srgb,var(--accent) 18%,transparent)}
+.teacher-gallery-card .crew-role-portrait{box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 18%,transparent),0 5px 14px rgba(72,48,126,.13);position:relative}
+.teacher-gallery-card .crew-role-portrait::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at 8% 8%,rgba(255,255,255,.92) 0 1px,transparent 2px),radial-gradient(circle at 94% 92%,rgba(255,255,255,.8) 0 1px,transparent 2px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
+.teacher-gallery-card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .teacher-gallery-navigation{flex:none;display:flex;justify-content:center;gap:12px;padding:0 0 10px}
 .teacher-gallery-navigation button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--text);font-size:28px;line-height:1;cursor:pointer}
 .teacher-gallery-navigation:dir(rtl) button{transform:scaleX(-1)}
+@media(max-width:720px),(hover:none) and (pointer:coarse){.teacher-gallery-navigation{display:none}}
 .teacher-gallery-card>strong{font-size:22px;margin-top:5px}
 .teacher-gallery-type{color:var(--accent);font-size:12px;font-weight:700}
 .teacher-gallery-tagline{font-size:12px;color:var(--muted);line-height:1.4;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
