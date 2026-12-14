@@ -27,3 +27,15 @@ test("retired role page and tabs are absent, while the friend directory remains 
  assert.match(app,/return directory\?<FriendsPage\/>:<ChatSectionPage\/>/);
  for(const page of [friends,tutor])assert.ok(Buffer.byteLength(page)<26000);
 });
+
+test("public share stays in the common header and excludes private routes",()=>{
+ const header=read("web-spa/src/components/HeaderControls.tsx"),share=read("web-spa/src/components/PageShareButton.tsx"),tools=read("web-spa/src/lib/shareTools.ts");
+ assert.match(header,/<PageShareButton/);
+ assert.match(share,/if\(!surface\)return null/);
+ assert.match(share,/publicShareUrl\(surface,locale,path\)/);
+ assert.match(share,/nativeShare\(\{title,text:labels.invite,url\}\)/);
+ assert.match(share,/result==="unsupported"/);
+ assert.doesNotMatch(share,/location\.href|location\.search|location\.hash|["']\/me["']|["']\/account["']|["']\/teacher\/live["']/);
+ assert.match(tools,/utm_source","koolo_share"/);
+ assert.match(tools,/AbortError/);
+});
