@@ -157,7 +157,7 @@ export async function publicFreeVoiceSocket({request,env,ctx,deps,publicEnabled=
   mint:(key,now,deadline)=>deps.mintToken(key,now,body.friendMemory,body.learningFeedback,body.teacherVisual,body.discussion,deadline,body.wordGame)};
  const silent={required:false,tools:deps.guestAuxiliaryTools,mint:deps.mintTeacherAuxiliary};
  const channelSpecs=body.discussion?Array.from({length:slots-(body.discussionAuxiliary?1:0)},()=>({...primary})).concat(body.discussionAuxiliary?[{...silent,allowUnavailable:true}]:[]):body.auxiliary?[primary,silent]:[primary];
- return openMeteredRelay({key,lease,ctx,protocol:true,multiplex:true,channelSpecs,
+ return openMeteredRelay({key,lease,ctx,protocol:true,multiplex:true,channelSpecs,usageDataset:env.ANALYTICS_ENGINE,usageSource:"free",
   activate:timestamp=>activateFreeVoice({db,identity,id,timestamp}),settle,
   readBalance:()=>freeVoiceRolloutBalance({db,identity,canary:body.canary}),
   releaseUnissued:()=>releaseVoiceCapacity(db,day,slots)});

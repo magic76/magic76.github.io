@@ -369,13 +369,31 @@
 
 .crew-learn-scene-strip{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;min-width:0;touch-action:pan-y}
 .crew-learn-scene-art,.crew-learn-scene-peek{background-color:#eee6fc;background-repeat:no-repeat;background-position:center;background-size:cover;border-radius:14px;min-height:clamp(78px,24vw,135px)}
-.crew-learn-scene-art[data-scene="coffee"],.crew-learn-scene-peek[data-scene="coffee"]{background-image:url("/assets/guides/learn-scene-coffee.webp")}
-.crew-learn-scene-art[data-scene="steakhouse"],.crew-learn-scene-peek[data-scene="steakhouse"]{background-image:url("/assets/guides/learn-scene-steakhouse.webp")}
-.crew-learn-scene-art[data-scene="ramen"],.crew-learn-scene-peek[data-scene="ramen"]{background-image:url("/assets/guides/learn-scene-ramen.webp")}
-.crew-learn-scene-art[data-scene="izakaya"],.crew-learn-scene-peek[data-scene="izakaya"]{background-image:url("/assets/guides/learn-scene-izakaya.webp")}
+.crew-learn-scene-peek[data-scene="coffee"]{background-image:url("/assets/guides/learn-scene-coffee.webp")}
+.crew-learn-scene-peek[data-scene="steakhouse"]{background-image:url("/assets/guides/learn-scene-steakhouse.webp")}
+.crew-learn-scene-peek[data-scene="ramen"]{background-image:url("/assets/guides/learn-scene-ramen.webp")}
+.crew-learn-scene-peek[data-scene="izakaya"]{background-image:url("/assets/guides/learn-scene-izakaya.webp")}
+.crew-learn-scene-art,.crew-learn-mode-art{background-color:#575582;background-repeat:no-repeat;background-position:center;background-size:contain;border-radius:14px;min-height:clamp(78px,24vw,135px)}
+.crew-learn-scene-art,.crew-learn-mode-art[data-mode="scenario"]{background-image:url("/assets/koolo-artwork/learn-scenario.webp")}
+.crew-learn-mode-art[data-mode="reading"]{background-image:url("/assets/koolo-artwork/learn-reading.webp")}
+.crew-learn-mode-art[data-mode="study"]{background-image:url("/assets/koolo-artwork/learn-study.webp")}
 .crew-learn-scene-peek{border:1px solid #c8b9e9;cursor:pointer;background-position:left center}
 .crew-learn-scene-dots{grid-column:1/-1;display:flex;justify-content:center;margin:-7px 0}
 .crew-learn-scene-dots button{display:grid;place-items:center;width:44px;min-height:44px;padding:0;border:0;border-radius:10px;background:transparent;cursor:pointer}
 .crew-learn-scene-dots button::after{content:"";width:8px;height:8px;border-radius:8px;background:#8c7eb0}
 .crew-learn-scene-dots button[aria-pressed="true"]::after{width:22px;background:#5145c5}
 .crew-learn-scene-strip button:focus-visible{outline:3px solid #5145c5;outline-offset:2px}
+
+/* Decorative artwork in the existing Learn disclosure; retain badges and copy. */
+.crew-section-learn .crew-learn-tool[href$="/lab/ai-talk"]{--learn-art:url("/assets/koolo-artwork/learn-duet.webp")}
+.crew-section-learn .crew-learn-tool[href$="/teacher/textbook"]{--learn-art:url("/assets/koolo-artwork/learn-study.webp")}
+.crew-section-learn .crew-learn-tool[href$="/news"]{--learn-art:url("/assets/koolo-artwork/learn-news.webp")}
+.crew-section-learn .crew-learn-tool[href$="/teacher/level-check"]{--learn-art:url("/assets/koolo-artwork/learn-assessment.webp")}
+.crew-section-learn .crew-learning-plan-entry{--learn-art:url("/assets/koolo-artwork/learn-plan.webp")}
+.crew-section-learn :is(.crew-learn-tool-grid .crew-learn-tool[href$="/news"],.crew-learn-tool-grid .crew-learn-tool[href$="/teacher/level-check"],.crew-learning-plan-entry){grid-template-columns:36px minmax(0,1fr) clamp(64px,20vw,96px)}
+.crew-section-learn :is(.crew-learn-tool-grid .crew-learn-tool[href$="/news"],.crew-learn-tool-grid .crew-learn-tool[href$="/teacher/level-check"],.crew-learning-plan-entry,.crew-learn-teacher-shortcuts .crew-learn-tool[href$="/lab/ai-talk"],.crew-learn-teacher-shortcuts .crew-learn-tool[href$="/teacher/textbook"])::before{content:"";display:block;aspect-ratio:16/9;width:100%;min-width:0;border-radius:9px;background:var(--learn-art) center/cover no-repeat #575582}
+.crew-section-learn :is(.crew-learn-tool-grid .crew-learn-tool[href$="/news"],.crew-learn-tool-grid .crew-learn-tool[href$="/teacher/level-check"],.crew-learning-plan-entry)::before{grid-column:3;grid-row:1}
+.crew-section-learn .crew-learn-teacher-shortcuts :is(.crew-learn-tool[href$="/lab/ai-talk"],.crew-learn-tool[href$="/teacher/textbook"]){grid-template-rows:auto auto auto;align-content:start}
+.crew-section-learn .crew-learn-teacher-shortcuts :is(.crew-learn-tool[href$="/lab/ai-talk"],.crew-learn-tool[href$="/teacher/textbook"])::before{grid-column:1;grid-row:1;max-width:180px}
+.crew-section-learn .crew-learn-teacher-shortcuts :is(.crew-learn-tool[href$="/lab/ai-talk"],.crew-learn-tool[href$="/teacher/textbook"])>.crew-section-card-icon{grid-row:2}
+.crew-section-learn .crew-learn-teacher-shortcuts :is(.crew-learn-tool[href$="/lab/ai-talk"],.crew-learn-tool[href$="/teacher/textbook"])>.crew-section-card-copy{grid-row:3}

@@ -86,9 +86,9 @@ class Socket{
  closed(){this.readyState=3;this.emit("close",{})}
 }
 const setupFrame={setup:{model:"models/gemini-4-live",generationConfig:{responseModalities:["AUDIO"]},sessionResumption:{}}};
-function group(required,seconds=20,thirdRequired=false,missingAuxiliary=false){
+function group(required,seconds=20,thirdRequired=false,missingAuxiliary=false,usageDataset){
  let time=1000,timer=0;const timers=new Map(),tasks=[],calls=[],client=new Socket(),main=new Socket(),aux=new Socket(),third=new Socket(),lease={id:"lease",deadlineMs:31000,reservedSeconds:seconds};
- bindMeteredGroup({client,channels:[{upstream:main,required:true,tools:[]},{upstream:aux,required,tools:required?[]:GUEST_AUXILIARY_TOOLS},...(thirdRequired?[{upstream:third,required:true,tools:[]}]:missingAuxiliary?[{upstream:null,required:false,tools:[]}]:[])],lease,now:()=>time,arm:(fn,delay)=>{const id=++timer;timers.set(id,{fn,at:time+delay});return id},disarm:id=>timers.delete(id),waitUntil:p=>tasks.push(p),activate:async timestamp=>{calls.push(["activate",timestamp]);return {status:"active",session:{...lease,deadlineMs:timestamp+seconds*1000}}},settle:async(reason,timestamp)=>{calls.push(["settle",reason,timestamp]);return {status:"settled",session:{usedSeconds:Math.floor((timestamp-1000)/1000)}}},readBalance:async()=>({availableSeconds:280})});
+ bindMeteredGroup({client,usageDataset,usageSource:"free",channels:[{upstream:main,required:true,tools:[]},{upstream:aux,required,tools:required?[]:GUEST_AUXILIARY_TOOLS},...(thirdRequired?[{upstream:third,required:true,tools:[]}]:missingAuxiliary?[{upstream:null,required:false,tools:[]}]:[])],lease,now:()=>time,arm:(fn,delay)=>{const id=++timer;timers.set(id,{fn,at:time+delay});return id},disarm:id=>timers.delete(id),waitUntil:p=>tasks.push(p),activate:async timestamp=>{calls.push(["activate",timestamp]);return {status:"active",session:{...lease,deadlineMs:timestamp+seconds*1000}}},settle:async(reason,timestamp)=>{calls.push(["settle",reason,timestamp]);return {status:"settled",session:{usedSeconds:Math.floor((timestamp-1000)/1000)}}},readBalance:async()=>({availableSeconds:280})});
  const flush=async()=>{for(let i=0;i<15;i++)await Promise.resolve()};
  const at=t=>{time=t;for(const [id,v] of [...timers])if(v.at<=time&&timers.has(id)){timers.delete(id);v.fn()}};
  const drain=async()=>{await flush();await Promise.all(tasks);await flush()};
@@ -549,4 +549,33 @@ test("public voice Turnstile is operator-controlled; member proof stays mandator
   assert.equal(captcha,2,"member path does not call Siteverify, even when anonymous verification is enabled");
   assert.equal(f.sql.prepare("SELECT COUNT(*) n FROM crew_guest_voice_daily").get().n,0,"provider capacity remains reserved at relay redemption");
  }finally{globalThis.fetch=oldFetch;Date.now=oldNow;f.sql.close()}
+});
+
+test("provider token observations distinguish main and auxiliary, ignore partial and client frames, and preserve forwarding",async()=>{
+ const points=[],r=group(false,20,false,false,{writeDataPoint:p=>points.push(p)});
+ r.client.receive({channel:0,body:setupFrame});r.main.receive({setupComplete:{}});await r.flush();
+ r.client.receive({channel:1,body:setupFrame});r.aux.receive({setupComplete:{}});
+ const usageMetadata={promptTokenCount:100,candidatesTokenCount:20,thoughtsTokenCount:5,totalTokenCount:125,promptTokensDetails:[{modality:"AUDIO",tokenCount:30}],privateField:"never copy"};
+ r.main.receive({usageMetadata});assert.equal(points.length,0);
+ const complete={serverContent:{turnComplete:true},usageMetadata};
+ r.main.receive(complete);
+ r.aux.receive({serverContent:{turnComplete:true}});
+ r.aux.receive({serverContent:{turnComplete:true},usageMetadata:{promptTokenCount:40}});
+ assert.equal(points.length,3);
+ assert.deepEqual(points[0].blobs,["live_provider_turn_v1","","free","main","","gemini-4-live"]);
+ assert.deepEqual(points[0].doubles.slice(0,10),[1,1,100,20,5,125,0,0,0,30]);
+ assert.deepEqual(points[1].doubles.slice(0,4),[1,0,0,0]);
+ assert.equal(points[1].blobs[3],"aux");
+ assert.deepEqual(points[2].doubles.slice(0,4),[1,1,40,0]);
+ assert.deepEqual(points[2].doubles.slice(14),[1,0]);
+ assert.ok(!JSON.stringify(points).includes("never copy"));
+ assert.deepEqual(r.client.sent.find(x=>x.body?.serverContent?.turnComplete&&x.channel===0).body,complete);
+ r.client.receive({channel:0,body:complete});assert.equal(points.length,3);
+});
+test("provider token analytics failure cannot interrupt the relay",async()=>{
+ const r=group(false,20,false,false,{writeDataPoint(){throw Error("unavailable")}});
+ r.client.receive({channel:0,body:setupFrame});r.main.receive({setupComplete:{}});await r.flush();
+ const complete={serverContent:{turnComplete:true},usageMetadata:{promptTokenCount:3,candidatesTokenCount:1}};
+ r.main.receive(complete);assert.deepEqual(r.client.sent.at(-1).body,complete);
+ assert.equal(r.main.closes.length,0);assert.equal(r.calls.length,1);
 });

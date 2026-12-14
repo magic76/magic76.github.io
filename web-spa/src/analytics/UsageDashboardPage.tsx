@@ -24,6 +24,25 @@ type Report={
  legacyVoiceFrequency?:{teacherFriend:number[]|null;guestVoice:number[]|null};
  wal?:{start:string;end:string;users:number}|null
 };
+type LiveTokenRow={source:string;channel:string;count:number|string;known:number|string;inputKnown:number|string;outputKnown:number|string;inputTokens:number|string;outputTokens:number|string;thoughtTokens:number|string;cachedTokens:number|string;toolTokens:number|string};
+function LiveTokenPanel({days}:{days:1|7|30}){
+ const [rows,setRows]=useState<LiveTokenRow[]|null>(null),[failed,setFailed]=useState(false);
+ useEffect(()=>{
+  const controller=new AbortController();setRows(null);setFailed(false);
+  void fetch("/api/usage/report?view=live-tokens&days="+days,{credentials:"same-origin",cache:"no-store",signal:controller.signal})
+   .then(async reply=>{if(!reply.ok)throw Error("Unavailable");const result=await reply.json() as {rows?:LiveTokenRow[]};if(!Array.isArray(result.rows))throw Error("Invalid report");if(!controller.signal.aborted)setRows(result.rows)})
+   .catch(()=>{if(!controller.signal.aborted)setFailed(true)});
+  return()=>controller.abort();
+ },[days]);
+ return <section className="panel section" aria-label="Live 模型 Token">
+  <div className="section-head"><h2>Live 模型 Token</h2><small>所選期間 · Google 回傳的完成輪次</small></div>
+  {failed?<p role="alert">Token 統計暫時無法讀取。</p>:rows===null?<p role="status">讀取中…</p>:!rows.length?<p>暫無觀測資料（不代表零費用）。</p>:<div style={{overflowX:"auto"}}><table style={{width:"100%",textAlign:"right",whiteSpace:"nowrap"}}>
+   <thead><tr><th scope="col">來源</th><th scope="col">通道</th><th scope="col">完成輪次</th><th scope="col">輸入（有資料輪次）</th><th scope="col">輸出（有資料輪次）</th><th scope="col">思考</th><th scope="col">快取</th><th scope="col">工具輸入</th></tr></thead>
+   <tbody>{rows.map(row=><tr key={row.source+":"+row.channel}><th scope="row">{row.source==="paid"?"付費":"免費"}</th><td>{row.channel==="aux"?"Aux":row.channel==="partner"?"對話夥伴":"主 Live"}</td><td>{num(Number(row.count))}</td><td>{num(Number(row.inputTokens))}（{num(Number(row.inputKnown))}）</td><td>{num(Number(row.outputTokens))}（{num(Number(row.outputKnown))}）</td><td>{num(Number(row.thoughtTokens))}</td><td>{num(Number(row.cachedTokens))}</td><td>{num(Number(row.toolTokens))}</td></tr>)}</tbody>
+  </table></div>}
+  <p className="usage-explain">伺服器轉送的免費／付費語音，包含管理員測試；不含 BYOK 直連、未完成輪次或缺少最終用量的費用。快取與工具等可能和輸入重疊，不可直接加總。Analytics Engine 可能抽樣；非 Google 帳單，不變更分鐘扣款。</p>
+ </section>;
+}
 function VoiceFrequencyDistribution({buckets}:{buckets?:number[]|null}){
  if(buckets?.length!==5)return <p role="status">暫無完整的通話次數分布。</p>;
  const browsers=buckets.reduce((sum,count)=>sum+count,0);
@@ -144,6 +163,7 @@ return Array.from({length:days+1},(_,i)=>{
   </div>
   </>}
   {view==="voice"&&<>
+  <LiveTokenPanel days={days}/>
   <section className="panel section" aria-label="每日語音來源">
    <div className="section-head"><h2>每日有效語音來源</h2><small>台灣日期 · 各來源去重瀏覽器</small></div>
    <div style={{overflowX:"auto"}}><table style={{width:"100%",textAlign:"right",whiteSpace:"nowrap"}}>
