@@ -3,6 +3,8 @@ import {freeVoiceRolloutBalance} from "./free-voice-meter.mjs";
 /** Minimal server-side OAuth for Cloudflare Pages. Provider tokens are never stored. */
 const ORIGIN="https://www.3sssi.com",NEW_ORIGIN="https://koolo.app",OAUTH="__Host-crew_oauth",SESSION="__Host-crew_session";
 const LINK="__Host-crew_link";
+const APP_CLIENTS=new Set(["com.crewpocket.teacher","com.crewpocket.teacher.dev"]),APP_GRANT_TTL=120;
+const appProof=value=>typeof value==="string"&&value.length===43&&/^[A-Za-z0-9_-]{43}$/.test(value);
 const TTL=30*86400,PROVIDERS=["google","github"],COOKIE="Path=/; Secure; HttpOnly; SameSite=Lax";
 const json=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store","Referrer-Policy":"no-referrer"}});
 const go=(url,cookie)=>{const h=new Headers({"Location":url,"Cache-Control":"no-store","Referrer-Policy":"no-referrer","X-Frame-Options":"DENY"});if(cookie)h.append("Set-Cookie",cookie);return new Response(null,{status:302,headers:h})};
@@ -25,6 +27,33 @@ function creds(env,p){
    return {id:id.trim(),secret:secret.trim()};
  }
  return null;
+}
+// A short-lived session token is derived server-side, never transmitted to
+// either browser or app. The independently generated app PKCE verifier is
+// required to reproduce its lookup hash; the provider credential is domain separated.
+async function appGrantHash(secret,provider,client,code,challenge){
+ const encoder=new TextEncoder();
+ const key=await crypto.subtle.importKey("raw",encoder.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+ const message=encoder.encode(["koolo-native-handoff-v1",provider,client,code,challenge].join("\\0"));
+ const token=b64(new Uint8Array(await crypto.subtle.sign("HMAC",key,message)));
+ return hash(token);
+}
+function appReturn(headers,provider,client,challenge,code,status){
+ const params=new URLSearchParams({provider,challenge,...(code?{code}:{status})});
+ const query=params.toString().replaceAll("&","&amp;");
+ const intent="intent://callback?"+query+"#Intent;scheme="+client+";package="+client+";end";
+ const direct=client+"://callback?"+query;
+ headers.set("Cache-Control","no-store");
+ headers.set("Referrer-Policy","no-referrer");
+ headers.set("X-Frame-Options","DENY");
+ headers.set("X-Content-Type-Options","nosniff");
+ headers.set("X-Robots-Tag","noindex, nofollow");
+ headers.set("Content-Type","text/html; charset=utf-8");
+ headers.set("Content-Security-Policy","default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; style-src 'unsafe-inline'");
+ const title=code?"驗證完成 / Verified":status==="cancelled"?"已取消 / Cancelled":"驗證未完成 / Verification incomplete";
+ // User-initiated links are required by browsers that block external-app redirects.
+ // No third-party resources, scripts, session token or provider authorization code.
+ return new Response('<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Koolo</title><style>body{font:system-ui, sans-serif;font-family:system-ui,sans-serif;margin:0;background:#faf9f6;color:#20252b;display:grid;min-height:100vh;place-items:center}main{padding:24px;max-width:420px;text-align:center}a{display:block;margin:16px auto;padding:14px;border-radius:14px;background:#504497;color:white;text-decoration:none}a.secondary{background:transparent;color:#504497;text-decoration:underline}</style></head><body><main><h1>Koolo</h1><h2>'+title+'</h2><p>請回到 App 繼續。<br>Return to the app to continue.</p><a href="'+intent+'">返回 Koolo App · Open Koolo</a><a class="secondary" href="'+direct+'">無法開啟？再試一次 · Try again</a></main></body></html>',{status:200,headers});
 }
 const callback=(p,origin=ORIGIN)=>origin+"/api/auth/"+p+"/callback";
 const fail=(why,origin=ORIGIN)=>go(origin+"/account?auth_error="+why);
@@ -64,11 +93,14 @@ export async function health({request,env}){
 export async function start({request,env},provider,linkSession=null){
  if(!validHost(request))return json({error:"Not found"},404);
  const origin=requestOrigin(request);
+ const args=new URL(request.url).searchParams,client=args.get("app_client"),appChallenge=args.get("app_challenge");
+ const wantsApp=args.has("app_client")||args.has("app_challenge");
+ if(wantsApp&&(origin!==NEW_ORIGIN||linkSession||!APP_CLIENTS.has(client)||!appProof(appChallenge)||args.getAll("app_client").length!==1||args.getAll("app_challenge").length!==1))return json({error:"Invalid app request"},400);
  const c=PROVIDERS.includes(provider)?creds(env,provider):null;
- if(!c||!env?.CREW_AUTH_DB)return fail("unavailable",origin);
+ if(!c||!env?.CREW_AUTH_DB)return wantsApp&&PROVIDERS.includes(provider)?appReturn(new Headers(),provider,client,appChallenge,null,"failed"):fail("unavailable",origin);
  const state=random(),verifier=random(),challenge=b64(await digest(verifier));
  const q=new URLSearchParams({client_id:c.id,redirect_uri:callback(provider,origin),state,response_type:"code",code_challenge:challenge,code_challenge_method:"S256"});
- if(provider==="google"){q.set("scope","openid email profile");if(linkSession)q.set("prompt","select_account");}
+ if(provider==="google"){q.set("scope","openid email profile");if(linkSession||wantsApp)q.set("prompt","select_account");}
  if(linkSession){
   try{
    const db=env.CREW_AUTH_DB,now=Math.floor(Date.now()/1000);
@@ -80,7 +112,7 @@ export async function start({request,env},provider,linkSession=null){
   }catch{return go(origin+"/account?link=unavailable")}
  }
  const url=provider==="google"?"https://accounts.google.com/o/oauth2/v2/auth":"https://github.com/login/oauth/authorize";
- return go(url+"?"+q,set(OAUTH,state+"."+verifier+"."+provider+(linkSession?".link":""),600));
+ return go(url+"?"+q,set(OAUTH,state+"."+verifier+"."+provider+(linkSession?".link":wantsApp?".app."+(client.endsWith(".dev")?"dev":"release")+"."+appChallenge:""),600));
 }
 async function exchange(provider,c,code,verifier,origin=ORIGIN){
  const q=new URLSearchParams({client_id:c.id,client_secret:c.secret,code,redirect_uri:callback(provider,origin),code_verifier:verifier});
@@ -126,7 +158,12 @@ export async function callbackHandler({request,env},provider){
  const origin=requestOrigin(request);
  const h=new Headers({"Cache-Control":"no-store","Referrer-Policy":"no-referrer","X-Frame-Options":"DENY"});
  h.append("Set-Cookie",set(OAUTH,"",0));
+ const args=new URL(request.url).searchParams,parts=read(request,OAUTH).split("."),code=args.get("code"),state=args.get("state");
+ const linking=parts.length===4&&parts[3]==="link";
+ const appClient=parts[4]==="release"?"com.crewpocket.teacher":parts[4]==="dev"?"com.crewpocket.teacher.dev":null;
+ const app=parts.length===6&&parts[3]==="app"&&appClient&&appProof(parts[5])&&origin===NEW_ORIGIN&&parts[2]===provider&&PROVIDERS.includes(provider)&&equal(parts[0],state)&&appProof(parts[1]);
  const bounce=(reason,stage,tokenReason)=>{
+  if(app)return appReturn(h,provider,appClient,parts[5],null,reason==="cancelled"?"cancelled":"failed");
   const dest=new URL(origin+"/account");
   dest.searchParams.set("auth_error",reason);
   if(authStages.has(stage))dest.searchParams.set("auth_stage",stage);
@@ -135,9 +172,7 @@ export async function callbackHandler({request,env},provider){
   h.set("Location",dest.toString());
   return new Response(null,{status:302,headers:h});
  };
- const args=new URL(request.url).searchParams,parts=read(request,OAUTH).split("."),code=args.get("code"),state=args.get("state");
- const linking=parts.length===4&&parts[3]==="link";
- if((parts.length!==3&&!linking)||parts[2]!==provider||!PROVIDERS.includes(provider)||!equal(parts[0],state)||
+ if((parts.length!==3&&!linking&&!app)||parts[2]!==provider||!PROVIDERS.includes(provider)||!equal(parts[0],state)||
     !/^[A-Za-z0-9_-]{43}$/.test(parts[1]||"")||!code||code.length>2048)
   return args.has("error")?bounce("cancelled"):failStage(bounce,provider,"state");
  const c=creds(env,provider);
@@ -169,6 +204,15 @@ export async function callbackHandler({request,env},provider){
    }catch{/* Migration may not be applied yet; keep ordinary sign-in working, admin access stays denied. */}
   }
   stage="session";
+  if(app){
+   const grant=random(),now=Math.floor(Date.now()/1000);
+   const tokenHash=await appGrantHash(c.secret,provider,appClient,grant,parts[5]);
+   // Reuse the existing session table and expiry; this server-only token has
+   // no browser cookie and no provider marker until the one-time rotation.
+   await env.CREW_AUTH_DB.prepare("INSERT INTO crew_auth_sessions(token_hash,user_id,created_at,expires_at) VALUES(?,?,?,?)")
+    .bind(tokenHash,uid,now,now+APP_GRANT_TTL).run();
+   return appReturn(h,provider,appClient,parts[5],grant,null);
+  }
   const session=random(),now=Math.floor(Date.now()/1000);
   await env.CREW_AUTH_DB.prepare("INSERT INTO crew_auth_sessions(token_hash,user_id,created_at,expires_at) VALUES(?,?,?,?)")
    .bind(await hash(session),uid,now,now+TTL).run();
@@ -178,6 +222,34 @@ export async function callbackHandler({request,env},provider){
   h.set("Location",origin+"/account");h.append("Set-Cookie",set(SESSION,session,TTL));
   return new Response(null,{status:302,headers:h});
  }catch{return failStage(bounce,provider,stage)}
+}
+/** Native-only POST: no web form or cross-origin script can set the required header.
+ * The header is not authentication; the one-time grant + PKCE verifier are.
+ * Rotate the original token hash in one SQL statement to prevent concurrent replay.
+ */
+export async function appExchange({request,env},provider){
+ if(requestOrigin(request)!==NEW_ORIGIN)return json({error:"Not found"},404);
+ if(request.method!=="POST"||request.headers.get("X-Koolo-App-Exchange")!=="1"||request.headers.has("Origin")||request.headers.get("Sec-Fetch-Site")==="cross-site")return json({error:"Origin rejected"},403);
+ if(!PROVIDERS.includes(provider)||!request.headers.get("Content-Type")?.startsWith("application/x-www-form-urlencoded"))return json({error:"Invalid app request"},400);
+ const c=creds(env,provider),db=env?.CREW_AUTH_DB;
+ if(!c||!db)return json({error:"Sign-in unavailable"},503);
+ try{
+  const size=Number(request.headers.get("Content-Length")||0);
+  if(size>512)return json({error:"Invalid app request"},400);
+  const body=await request.text();
+  if(body.length>512)return json({error:"Invalid app request"},400);
+  const form=new URLSearchParams(body),client=form.get("app_client"),code=form.get("code"),verifier=form.get("verifier");
+  if(!APP_CLIENTS.has(client)||!appProof(code)||!appProof(verifier)||[...form].length!==3)return json({error:"Invalid app request"},400);
+  const challenge=b64(await digest(verifier)),oldHash=await appGrantHash(c.secret,provider,client,code,challenge);
+  const session=random(),newHash=await hash(session),now=Math.floor(Date.now()/1000);
+  const row=await db.prepare("UPDATE crew_auth_sessions SET token_hash=?,created_at=?,expires_at=? WHERE token_hash=? AND expires_at>? RETURNING user_id")
+   .bind(newHash,now,now+TTL,oldHash,now).first();
+  if(typeof row?.user_id!=="string")return json({error:"Sign-in expired or invalid"},401);
+  try{await db.prepare("INSERT INTO crew_auth_session_providers(token_hash,provider) VALUES(?,?)").bind(newHash,provider).run()}catch{/* Preserve the existing fail-closed linked admin policy. */}
+  const result=json({ok:true});
+  result.headers.append("Set-Cookie",set(SESSION,session,TTL));
+  return result;
+ }catch{return json({error:"Sign-in unavailable"},503)}
 }
 export async function sessionInfo({request,env}){
  if(!validHost(request))return json({error:"Not found"},404);

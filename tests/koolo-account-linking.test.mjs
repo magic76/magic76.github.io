@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
 import {readdirSync,readFileSync} from "node:fs";
 import {createHash} from "node:crypto";
-import {linkStart,linkConfirm,linkInfo,callbackHandler,start,sessionInfo} from "../server/crew-auth.mjs";
+import {linkStart,linkConfirm,linkInfo,callbackHandler,start,sessionInfo,appExchange,logout} from "../server/crew-auth.mjs";
 import {adminVoiceCredits,setAdminFreeVoice} from "../server/koolo-admin-voice-credits.mjs";
 import {freeVoiceBalance,reserveFreeVoice,activateFreeVoice,settleFreeVoice} from "../server/free-voice-meter.mjs";
 const dir=new URL("../migrations/crew-auth/",import.meta.url);
@@ -172,4 +172,83 @@ for(const {name,otherGrant=3000,keepGrant,zeroRow,used=0,expected,offset} of [
   assert.equal(f.sql.prepare("SELECT COUNT(*) AS n FROM crew_guest_voice_usage WHERE visitor_hash='metered:member:other'").get().n,0);
   assert.deepEqual(f.sql.prepare("PRAGMA foreign_key_check").all(),[]);
  }finally{f.sql.close()}
+});
+
+test("native OAuth starts in the browser and rotates a short-lived grant exactly once without changing browser login",async()=>{
+ const f=setup(),original=globalThis.fetch;
+ const verifier=Buffer.alloc(32,41).toString("base64url"),challenge=createHash("sha256").update(verifier).digest("base64url");
+ const wrongVerifier=Buffer.alloc(32,42).toString("base64url");
+ const request=(provider,code,v=verifier,client="com.crewpocket.teacher",headers={})=>({env:f.env,request:new Request(host+"/api/auth/"+provider+"/callback",{method:"POST",headers:{"X-Koolo-App-Exchange":"1",...headers},body:new URLSearchParams({app_client:client,code,verifier:v})})});
+ async function begin(provider,client="com.crewpocket.teacher"){
+  const startResponse=await start(f.ctx("/api/auth/"+provider+"/start?"+new URLSearchParams({app_client:client,app_challenge:challenge})),provider);
+  assert.equal(startResponse.status,302);
+  const authorize=new URL(startResponse.headers.get("Location"));
+  assert.equal(authorize.searchParams.get("code_challenge_method"),"S256");
+  assert.notEqual(authorize.searchParams.get("code_challenge"),challenge);
+  const flow=startResponse.headers.get("Set-Cookie").split(";")[0];
+  return {state:authorize.searchParams.get("state"),flow};
+ }
+ async function complete(provider,client="com.crewpocket.teacher"){
+  const {state,flow}=await begin(provider,client);
+  const result=await callbackHandler(f.ctx("/api/auth/"+provider+"/callback?state="+state+"&code=provider-code",{Cookie:cookie+"; "+flow}),provider);
+  assert.equal(result.status,200);
+  assert.equal(result.headers.get("Cache-Control"),"no-store");
+  assert.equal(result.headers.get("Referrer-Policy"),"no-referrer");
+  assert.match(result.headers.get("Content-Security-Policy"),/default-src 'none'/);
+  assert.ok(!result.headers.getSetCookie().some(c=>c.startsWith("__Host-crew_session=")));
+  const html=await result.text();
+  assert.doesNotMatch(html,/private-provider-token|provider-code|__Host-crew_session/);
+  const href=html.match(/href="(com\.crewpocket\.teacher(?:\.dev)?:\/\/callback\?[^"]+)"/)?.[1];
+  assert.ok(href,"app return link");
+  const url=new URL(href.replaceAll("&amp;","&"));
+  assert.equal(url.protocol,client+":");
+  assert.equal(url.searchParams.get("challenge"),challenge);
+  assert.equal(url.searchParams.get("provider"),provider);
+  const code=url.searchParams.get("code");
+  assert.match(code,/^[A-Za-z0-9_-]{43}$/);
+  return code;
+ }
+ try{
+  globalThis.fetch=async url=>String(url).includes("token")?Response.json({access_token:"private-provider-token"}):String(url).includes("googleapis")?Response.json({sub:"g",name:"Keep"}):Response.json({id:7,name:"Other"});
+  for(const [provider,client,uid] of [["google","com.crewpocket.teacher","keep"],["github","com.crewpocket.teacher.dev","other"]]){
+   const code=await complete(provider,client);
+   const temp=f.sql.prepare("SELECT token_hash,expires_at FROM crew_auth_sessions WHERE expires_at<=?").all(now()+120);
+   assert.equal(temp.length,1);
+   assert.notEqual(temp[0].token_hash,hash(code),"grant itself is never a usable session token");
+   assert.equal((await appExchange(request(provider,code,wrongVerifier,client),provider)).status,401);
+   assert.equal((await appExchange(request(provider,code,verifier,client,{"X-Koolo-App-Exchange":""}),provider)).status,403);
+   assert.equal((await appExchange(request(provider,code,verifier,client,{Origin:"https://evil.example"}),provider)).status,403);
+   assert.equal((await appExchange(request(provider,code,verifier,client,{Origin:host}),provider)).status,403);
+   assert.equal((await appExchange(request(provider,code,verifier,client==="com.crewpocket.teacher"?"com.crewpocket.teacher.dev":"com.crewpocket.teacher"),provider)).status,401);
+   assert.equal((await appExchange(request(provider==="google"?"github":"google",code,verifier,client),provider==="google"?"github":"google")).status,401);
+   const responses=await Promise.all([appExchange(request(provider,code,verifier,client),provider),appExchange(request(provider,code,verifier,client),provider)]);
+   assert.deepEqual(responses.map(r=>r.status).sort(),[200,401]);
+   const sessionCookie=responses.find(r=>r.ok).headers.get("Set-Cookie");
+   assert.match(sessionCookie,/^__Host-crew_session=[A-Za-z0-9_-]{43}; Max-Age=2592000; Path=\/; Secure; HttpOnly; SameSite=Lax$/);
+   const token=sessionCookie.split(";")[0].split("=")[1];
+   const marker=f.sql.prepare("SELECT provider FROM crew_auth_session_providers WHERE token_hash=?").get(hash(token));
+   assert.equal(marker.provider,provider);
+   assert.equal(f.sql.prepare("SELECT user_id FROM crew_auth_sessions WHERE token_hash=?").get(hash(token)).user_id,uid);
+   assert.equal(f.sql.prepare("SELECT COUNT(*) AS n FROM crew_auth_sessions WHERE token_hash=?").get(temp[0].token_hash).n,0);
+   const browser=await sessionInfo(f.ctx("/api/auth/session"));
+   assert.equal((await browser.json()).user.id,"keep");
+   const app=await sessionInfo(f.ctx("/api/auth/session",{Cookie:sessionCookie.split(";")[0]}));
+   assert.equal((await app.json()).user.id,uid);
+   assert.equal((await logout(f.ctx("/api/auth/logout",{Cookie:sessionCookie.split(";")[0]},{action:"logout"}))).status,200);
+   assert.equal((await appExchange(request(provider,code,verifier,client),provider)).status,401,"logout must not resurrect a consumed grant");
+  }
+  const expired=await complete("google");
+  f.sql.prepare("UPDATE crew_auth_sessions SET expires_at=? WHERE expires_at<=?").run(now()-1,now()+120);
+  assert.equal((await appExchange(request("google",expired),"google")).status,401);
+  const {state,flow}=await begin("google");
+  const cancelled=await callbackHandler(f.ctx("/api/auth/google/callback?state="+state+"&error=access_denied",{Cookie:flow}),"google");
+  assert.match(await cancelled.text(),/status=cancelled/);
+  assert.ok(!cancelled.headers.getSetCookie().some(c=>c.startsWith("__Host-crew_session=")));
+  const invalid=await callbackHandler(f.ctx("/api/auth/google/callback?state=wrong&code=invalid",{Cookie:flow}),"google");
+  assert.equal(invalid.status,302);
+  assert.match(invalid.headers.get("Location"),/auth_error=failed/);
+  assert.equal((await start(f.ctx("/api/auth/google/start?app_client=evil&app_challenge="+challenge),"google")).status,400);
+  assert.equal((await start({env:f.env,request:new Request("https://fortune.koolo.app/api/auth/google/start?app_client=com.crewpocket.teacher&app_challenge="+challenge)},"google")).status,400);
+  assert.deepEqual(f.sql.prepare("PRAGMA foreign_key_check").all(),[]);
+ }finally{globalThis.fetch=original;f.sql.close()}
 });
