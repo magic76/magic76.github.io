@@ -32,10 +32,12 @@ function setup(){
 test("verified merge preserves paid book, wallet and events, consumes combined quota and revokes old sessions",async()=>{
  const f=setup();try{
   f.sql.exec("INSERT INTO koolo_voice_wallets VALUES ('keep',80,0,1,1),('other',220,0,2,1); INSERT INTO koolo_voice_credit_ledger VALUES ('credit','other','topup',220,0,'billing_order','pack',1); INSERT INTO koolo_billing_orders(id,user_id,product_kind,product_id,amount_twd,provider,status,created_at,updated_at,paid_at) VALUES ('book','other','fortune_report','bazi-deep-v1',79,'newebpay','paid',1,1,1); INSERT INTO koolo_fortune_reports(id,order_id,user_id,mode,title,status,content_json,created_at,updated_at) VALUES ('report','book','other','bazi','Book','ready','{}',1,1); INSERT INTO crew_guest_voice_usage(visitor_hash,day,used,free_used_seconds) VALUES ('metered:member:keep','2026-12-09',0,180),('metered:member:other','2026-12-09',0,170)");
+  f.sql.exec("INSERT INTO koolo_billing_orders(id,user_id,product_kind,product_id,credit_seconds,amount_twd,provider,status,created_at,updated_at,paid_at) VALUES ('expiring','other','voice_pack','voice-30min-v2',100,99,'newebpay','paid',1,1,1); INSERT INTO koolo_voice_credit_batches VALUES ('expiring',100,0,9999999999)");
   const c=f.pending();
   const response=await linkConfirm(f.ctx("/api/auth/link",{Cookie:c},{action:"confirm"}));
   assert.match(response.headers.get("Location"),/link=done/);
   assert.equal(f.sql.prepare("SELECT available_seconds FROM koolo_voice_wallets WHERE user_id='keep'").get().available_seconds,300);
+  assert.equal(f.sql.prepare("SELECT o.user_id FROM koolo_voice_credit_batches b JOIN koolo_billing_orders o ON o.id=b.order_id WHERE b.order_id='expiring'").get().user_id,"keep");
   assert.equal(f.sql.prepare("SELECT user_id FROM koolo_voice_credit_ledger WHERE id='credit'").get().user_id,"keep");
   assert.deepEqual({...f.sql.prepare("SELECT user_id,content_json FROM koolo_fortune_reports WHERE id='report'").get()},{user_id:"keep",content_json:"{}"});
   assert.equal(f.sql.prepare("SELECT user_id FROM koolo_billing_orders WHERE id='book'").get().user_id,"keep");

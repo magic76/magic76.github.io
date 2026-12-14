@@ -1,3 +1,4 @@
+import {spendableVoiceSeconds} from "./koolo-voice-expiry.mjs";
 // Restricted, real-account acceptance. Existing auth/ACL, no new secret or schema.
 import {paymentTestOwner} from "./koolo-ecpay-live-test.mjs";
 import {createGuestTicket} from "./crew-guest-ticket.mjs";
@@ -13,7 +14,7 @@ const mint=(key,now,deadline)=>mintToken(key,now,false,false,undefined,false,dea
 export const paidKey=env=>typeof env?.KOOLO_PAID_GEMINI_KEY==="string"&&env.KOOLO_PAID_GEMINI_KEY.trim().length>=15?env.KOOLO_PAID_GEMINI_KEY.trim():null;
 const limit=(request,cap)=>{const value=new URL(request.url).searchParams.get("seconds");if(value===null)return cap;return /^\d{1,3}$/.test(value)&&Number(value)>=5&&Number(value)<=cap?Number(value):null};
 export async function paidBalance(db,userId){
- const row=await db.prepare("SELECT available_seconds,reserved_seconds FROM koolo_voice_wallets WHERE user_id=?").bind(userId).first();
+ const row=await db.prepare("SELECT "+spendableVoiceSeconds("koolo_voice_wallets","?")+" AS available_seconds,reserved_seconds FROM koolo_voice_wallets WHERE user_id=?").bind(Math.floor(Date.now()/1000),userId).first();
  return {availableSeconds:row?.available_seconds??0,reservedSeconds:row?.reserved_seconds??0};
 }
 export async function adminMeterStatus(ctx){

@@ -55,7 +55,7 @@ export function localizedProductName(product,locale){
  if(isPaidBookSku(product.id)&&Object.hasOwn(names,mode))return names[mode][lang==="jp"?1:0];
  if(isVoiceAcceptance(product.id))return lang==="jp"?"Koolo 音声通話 5分（管理者テスト）":"Koolo voice credits 5 min (admin test)";
  const pack=publicVoicePack(product.id);
- if(pack)return lang==="jp"?`Koolo 音声通話 ${pack.creditSeconds/60}分`:`Koolo voice time ${pack.creditSeconds/60} min`;
+ if(pack)return lang==="jp"?`Koolo 音声通話 ${pack.creditSeconds/60}分${pack.validityDays?"（30日間）":""}`:`Koolo voice time ${pack.creditSeconds/60} min${pack.validityDays?" / 30 days":""}`;
  return product.name;
 }
 
@@ -96,6 +96,7 @@ export async function createProductOrder({db,config,userId,id,product,bookFacts,
    return {status:"created",id,orderNo,fields};
   }
   if(voicePack){
+   if(voicePack.validityDays)await db.prepare("SELECT order_id FROM koolo_voice_credit_batches LIMIT 0").first();
    const marker=await sha("checkout:"+config.merchant+":"+id);
    const rows=await db.batch([
     db.prepare("UPDATE koolo_billing_orders SET status='canceled',updated_at=? WHERE user_id=? AND product_id=? AND provider='newebpay' AND status='pending' AND created_at<=?").bind(timestamp,userId,product.id,timestamp-PENDING_ORDER_TTL_SECONDS),
@@ -143,7 +144,8 @@ export async function settleProductReceipt({db,config,fields,expectedProductId,e
   const grantId=crypto.randomUUID();
   const grantStatements=voicePack?[
    db.prepare("INSERT INTO koolo_voice_credit_ledger(id,user_id,event_type,delta_available_seconds,delta_reserved_seconds,source_type,source_id,created_at) SELECT ?,user_id,'topup',credit_seconds,0,'billing_order',id,? FROM koolo_billing_orders WHERE id=? AND status='paid' AND provider='newebpay' AND provider_payment_id_hash=? AND product_kind='voice_pack' AND product_id=? AND amount_twd=? AND credit_seconds=? AND NOT EXISTS (SELECT 1 FROM koolo_voice_credit_ledger WHERE source_type='billing_order' AND source_id=? AND event_type='topup')").bind(grantId,timestamp,id,tradeHash,voicePack.id,voicePack.amountTwd,voicePack.creditSeconds,id),
-   db.prepare("INSERT INTO koolo_voice_wallets(user_id,available_seconds,reserved_seconds,version,updated_at) SELECT user_id,delta_available_seconds,0,1,? FROM koolo_voice_credit_ledger WHERE id=? ON CONFLICT(user_id) DO UPDATE SET available_seconds=available_seconds+excluded.available_seconds,version=version+1,updated_at=excluded.updated_at").bind(timestamp,grantId)
+   db.prepare("INSERT INTO koolo_voice_wallets(user_id,available_seconds,reserved_seconds,version,updated_at) SELECT user_id,delta_available_seconds,0,1,? FROM koolo_voice_credit_ledger WHERE id=? ON CONFLICT(user_id) DO UPDATE SET available_seconds=available_seconds+excluded.available_seconds,version=version+1,updated_at=excluded.updated_at").bind(timestamp,grantId),
+   ...(voicePack.validityDays?[db.prepare("INSERT INTO koolo_voice_credit_batches(order_id,available_seconds,reserved_seconds,expires_at) SELECT o.id,l.delta_available_seconds,0,o.paid_at+? FROM koolo_voice_credit_ledger l JOIN koolo_billing_orders o ON o.id=l.source_id AND o.user_id=l.user_id WHERE l.id=? AND o.id=?").bind(voicePack.validityDays*86400,grantId,id)]:[])
   ]:[];
   // Cancel newer unpaid retries only if the original is still canceled and eligible
   // at transaction time. A duplicate must never cancel a later independent checkout.
@@ -156,7 +158,7 @@ export async function settleProductReceipt({db,config,fields,expectedProductId,e
   ]);
   const current=result[result.length-1]?.results?.[0];
   if(!current?.paid_at||current.provider_payment_id_hash!==tradeHash||!current.event_id||!["paid","refunded","chargeback"].includes(current.status))return {status:"conflict"};
-  if(voicePack&&result[2]?.meta?.changes!==result[3]?.meta?.changes)return {status:"unavailable"};
+  if(voicePack&&(result[2]?.meta?.changes!==result[3]?.meta?.changes||voicePack.validityDays&&result[2]?.meta?.changes!==result[4]?.meta?.changes))return {status:"unavailable"};
   if(result[0]?.meta?.changes===1&&isPaidBookSku(row.product_id)){
    writePaidEvent(env,"fortune_paid_payment_success",{mode:paidBookModeForSku(row.product_id),amountTwd:row.amount_twd,orderId:id,adminTest:isAcceptanceBookSku(row.product_id)});
   }

@@ -225,7 +225,7 @@ test("admin ordinary paid relay requires exhausted settled free time, bound one-
    f.sql.prepare("INSERT INTO crew_auth_users VALUES(?)").run(u);
    f.sql.prepare("INSERT INTO crew_auth_sessions VALUES(?,?,?)").run(createHash("sha256").update(t).digest("hex"),u,Math.floor(time/1000)+3600);
   }
-  for(const name of ["0008_voice_credit_wallet.sql","0096_voice_call_sessions.sql"])f.sql.exec(readFileSync(new URL("../migrations/crew-auth/"+name,import.meta.url),"utf8"));
+  for(const name of ["0008_voice_credit_wallet.sql","0096_voice_call_sessions.sql","0104_voice_credit_expiry.sql"])f.sql.exec(readFileSync(new URL("../migrations/crew-auth/"+name,import.meta.url),"utf8"));
   f.sql.prepare("INSERT INTO koolo_voice_wallets(user_id,available_seconds,reserved_seconds,updated_at) VALUES(?,3600,0,?)").run(uid,Math.floor(time/1000));
   const env={...f.env,KOOLO_PAID_GEMINI_KEY:"x".repeat(24)};
   const scope={role:"teacher",friendMemory:true,learningFeedback:true,teacherVisual:"reply",auxiliary:true};
@@ -445,7 +445,7 @@ test("paid admission auto-recovers stranded expired free and paid voice sessions
   f.sql.exec("CREATE TABLE crew_auth_users(id TEXT PRIMARY KEY);CREATE TABLE crew_auth_sessions(token_hash TEXT PRIMARY KEY,user_id TEXT,expires_at INTEGER)");
   f.sql.prepare("INSERT INTO crew_auth_users VALUES(?)").run(uid);
   f.sql.prepare("INSERT INTO crew_auth_sessions VALUES(?,?,?)").run(createHash("sha256").update(cookie).digest("hex"),uid,Math.floor(time/1000)+7200);
-  for(const name of ["0008_voice_credit_wallet.sql","0096_voice_call_sessions.sql"])f.sql.exec(readFileSync(new URL("../migrations/crew-auth/"+name,import.meta.url),"utf8"));
+  for(const name of ["0008_voice_credit_wallet.sql","0096_voice_call_sessions.sql","0104_voice_credit_expiry.sql"])f.sql.exec(readFileSync(new URL("../migrations/crew-auth/"+name,import.meta.url),"utf8"));
   f.sql.prepare("INSERT INTO koolo_voice_wallets(user_id,available_seconds,reserved_seconds,updated_at) VALUES(?,1200,0,?)").run(uid,Math.floor(time/1000));
   const env={...f.env,KOOLO_PAID_GEMINI_KEY:"x".repeat(24),KOOLO_VOICE_PUBLIC_ENABLED:"true"};
   const status=async()=>await (await adminPaidGrant({request:new Request(origin+"/api/voice/paid-grant",{method:"GET",headers:{Origin:origin,Cookie:"__Host-crew_session="+cookie}}),env,verifyAdmin:async()=>false,waitUntil(){}})).json();

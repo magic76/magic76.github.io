@@ -26,7 +26,7 @@ function setup(){
  const sql=new DatabaseSync(":memory:");
  sql.exec("CREATE TABLE crew_auth_users(id TEXT PRIMARY KEY); INSERT INTO crew_auth_users VALUES ('u1'),('u2')");
  sql.exec(load("0006_fortune_paid_reports.sql"));sql.exec(load("0008_voice_credit_wallet.sql"));
- sql.exec(load("0092_unify_billing_orders.sql"));sql.exec(load("0007_fortune_report_immutable_trigger.sql"));
+ sql.exec(load("0092_unify_billing_orders.sql"));sql.exec(load("0007_fortune_report_immutable_trigger.sql"));sql.exec(load("0096_voice_call_sessions.sql"));sql.exec(load("0104_voice_credit_expiry.sql"));
  const db={prepare(query){let args=[];return {bind(...v){args=v;return this},async first(){return sql.prepare(query).get(...args)||null},async all(){return {results:sql.prepare(query).all(...args)}},async run(){return {meta:{changes:Number(sql.prepare(query).run(...args).changes)}}},execute(){return /^SELECT\b/.test(query)?{results:sql.prepare(query).all(...args)}:{meta:{changes:Number(sql.prepare(query).run(...args).changes)}}}}},async batch(stmts){sql.exec("BEGIN");try{const result=stmts.map(s=>s.execute());sql.exec("COMMIT");return result}catch(e){sql.exec("ROLLBACK");throw e}}};
  const create=(opts={})=>createProductOrder({db,config,userId:"u1",id,product:book,timestamp:1000,...opts});
  const settle=(fields=receipt(),opts={})=>settleProductReceipt({db,config,fields,timestamp:1100,...opts});
@@ -233,6 +233,7 @@ test("public voice catalog credits exact seconds once only through the public si
    assert.equal(f.row(key).status,"paid");
    assert.equal(f.sql.prepare("SELECT available_seconds FROM koolo_voice_wallets WHERE user_id='u1'").get().available_seconds,total);
    assert.equal(f.count("koolo_voice_credit_ledger"),index+1);
+   const lot=f.sql.prepare("SELECT * FROM koolo_voice_credit_batches WHERE order_id=?").get(key);assert.equal(lot.available_seconds,pack.creditSeconds);assert.equal(lot.reserved_seconds,0);assert.equal(lot.expires_at,f.row(key).paid_at+30*86400);
   }
   assert.equal(f.sql.prepare("SELECT COUNT(*) n FROM koolo_voice_wallets WHERE user_id='u2'").get().n,0);
  }finally{f.sql.close()}
@@ -244,13 +245,14 @@ test("public checkout flag, authenticated ownership, exact SKU and confirmation 
   const cookie="x".repeat(43);
   f.sql.prepare("INSERT INTO crew_auth_sessions VALUES (?,?,?)").run(createHash("sha256").update(cookie).digest("hex"),"u1",Math.floor(Date.now()/1000)+3600);
   const env={CREW_AUTH_DB:f.db,NEWEBPAY_MERCHANT_ID:config.merchant,NEWEBPAY_HASH_KEY:config.key,NEWEBPAY_HASH_IV:config.iv,NEWEBPAY_ENV:"production",NEWEBPAY_ENABLED:"true",KOOLO_VOICE_PUBLIC_ENABLED:"true",CREW_GUEST_TICKET_SECRET:"offline-fixture-signing".repeat(2),KOOLO_PAID_GEMINI_KEY:"offline-fixture-paid-key"};
-  const ctx=(method="POST",body={pack:"voice-70min-v1",confirm:"yes",amount:"1",creditSeconds:"1",userId:"u2"},opts={})=>({request:new Request("https://koolo.app/api/voice/public-checkout?pack=voice-70min-v1&locale=ja",{method,headers:{Origin:opts.origin??"https://koolo.app",Cookie:"__Host-crew_session="+(opts.cookie??cookie)},...(method==="POST"?{body:new URLSearchParams(body)}:{})}),env:{...env,...opts.env}});
+  const ctx=(method="POST",body={pack:"voice-70min-v2",confirm:"yes",amount:"1",creditSeconds:"1",userId:"u2"},opts={})=>({request:new Request("https://koolo.app/api/voice/public-checkout?pack=voice-70min-v2&locale=ja",{method,headers:{Origin:opts.origin??"https://koolo.app",Cookie:"__Host-crew_session="+(opts.cookie??cookie)},...(method==="POST"?{body:new URLSearchParams(body)}:{})}),env:{...env,...opts.env}});
   assert.equal((await publicVoiceCheckout(ctx("POST",undefined,{env:{KOOLO_VOICE_PUBLIC_ENABLED:"false"}}))).status,503);
   assert.equal((await publicVoiceCheckout(ctx("POST",undefined,{cookie:""}))).status,401);
   assert.equal((await publicVoiceCheckout(ctx("POST",undefined,{origin:"https://evil.example"}))).status,404);
   assert.equal((await publicVoiceCheckout(ctx("POST",{pack:"voice-5min-admin-test-v1",confirm:"yes"}))).status,400);
-  assert.equal((await publicVoiceCheckout(ctx("POST",{pack:"voice-70min-v1",confirm:"no"}))).status,400);
-  assert.equal((await publicVoiceCheckout(ctx("GET"))).status,200);
+  assert.equal((await publicVoiceCheckout(ctx("POST",{pack:"voice-70min-v2",confirm:"no"}))).status,400);
+  const checkout=await publicVoiceCheckout(ctx("GET"));assert.equal(checkout.status,200);assert.match(await checkout.text(),/30日間/);
+  assert.equal((await publicVoiceCheckout(ctx("POST",{pack:"voice-70min-v1",confirm:"yes"}))).status,400);
   assert.equal(f.count("koolo_billing_orders"),0);
   assert.equal((await publicVoiceCheckout(ctx())).status,201);
   const row=f.sql.prepare("SELECT * FROM koolo_billing_orders").get();

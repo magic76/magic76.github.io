@@ -7,7 +7,7 @@ const load=name=>readFileSync(new URL("../migrations/crew-auth/"+name,import.met
 function setup(balance=3000){
  const sql=new DatabaseSync(":memory:");
  sql.exec("PRAGMA foreign_keys=ON; CREATE TABLE crew_auth_users(id TEXT PRIMARY KEY); INSERT INTO crew_auth_users VALUES ('u1'),('u2')");
- sql.exec(load("0008_voice_credit_wallet.sql"));sql.exec(load("0096_voice_call_sessions.sql"));
+ sql.exec(load("0008_voice_credit_wallet.sql"));sql.exec(load("0096_voice_call_sessions.sql"));sql.exec(load("0104_voice_credit_expiry.sql"));
  sql.prepare("INSERT INTO koolo_voice_wallets(user_id,available_seconds,reserved_seconds,updated_at) VALUES ('u1',?,0,1)").run(balance);
  const db={prepare(query){let args=[];return {bind(...values){args=values;return this},execute(){return /^SELECT\b/.test(query)?{results:sql.prepare(query).all(...args)}:{meta:{changes:Number(sql.prepare(query).run(...args).changes)}}}}},async batch(statements){sql.exec("BEGIN");try{const rows=statements.map(statement=>statement.execute());sql.exec("COMMIT");return rows}catch(error){sql.exec("ROLLBACK");throw error}}};
  const wallet=()=>{const row=sql.prepare("SELECT available_seconds,reserved_seconds FROM koolo_voice_wallets WHERE user_id='u1'").get();return [row.available_seconds,row.reserved_seconds]};
@@ -15,7 +15,7 @@ function setup(balance=3000){
  const reserve=(extra={})=>reserveVoiceSession({db,userId:"u1",timestamp:1000,...extra});
  const activate=(id,extra={})=>activateVoiceSession({db,userId:"u1",id,timestamp:2000,...extra});
  const settle=(id,reason,extra={})=>settleVoiceSession({db,userId:"u1",id,reason,timestamp:12500,...extra});
- return {sql,wallet,ledger,reserve,activate,settle};
+ return {sql,db,wallet,ledger,reserve,activate,settle};
 }
 test("approved pack and one-account reservation; partial close and duplicate settlement",async()=>{
  assert.equal(VOICE_PACK.amountTwd,99);assert.equal(VOICE_PACK.creditSeconds,3000);
@@ -86,5 +86,30 @@ test("stale open paid voice sessions auto-settle after deadline + grace without 
   assert.deepEqual({...settledRow},{status:"settled",used_seconds:300,settlement_reason:"expired"});
   // Concurrent recovery calls never double-deduct.
   assert.equal((await recoverExpiredVoiceSession({db:{prepare:()=>({bind:()=>({execute:()=>({results:[]})})}),batch:async()=>[{results:[]}]},userId:"u1",timestamp:afterActiveExpiry})).status,"none");
+ }finally{f.sql.close()}
+});
+
+test("independent expiring lots reserve earliest first, expire once, and never consume permanent credits early",async()=>{
+ const f=setup(1000);try{
+  const add=(id,amount,expires)=>{f.sql.prepare("INSERT INTO koolo_billing_orders(id,user_id,product_kind,product_id,credit_seconds,amount_twd,status,created_at,updated_at,paid_at) VALUES (?,'u1','voice_pack','voice-30min-v2',?,99,'paid',1,1,1)").run(id,amount);f.sql.prepare("INSERT INTO koolo_voice_credit_batches(order_id,available_seconds,expires_at) VALUES (?,?,?)").run(id,amount,expires)};
+  add("first",200,100);add("second",300,200);
+  const lot=id=>f.sql.prepare("SELECT available_seconds,reserved_seconds FROM koolo_voice_credit_batches WHERE order_id=?").get(id);
+  let r=await f.reserve({timestamp:90000,maxSeconds:250});
+  assert.equal(r.status,"reserved");assert.deepEqual({...lot("first")},{available_seconds:0,reserved_seconds:200});assert.deepEqual({...lot("second")},{available_seconds:250,reserved_seconds:50});
+  await f.activate(r.session.id,{timestamp:91000});
+  const s=await f.settle(r.session.id,"closed",{timestamp:111000});assert.equal(s.status,"settled");assert.equal(s.session.usedSeconds,20);
+  assert.deepEqual(f.wallet(),[800,0]);assert.deepEqual({...lot("first")},{available_seconds:0,reserved_seconds:0});assert.deepEqual({...lot("second")},{available_seconds:300,reserved_seconds:0});
+  assert.equal((await f.settle(r.session.id,"closed",{timestamp:111000})).status,"duplicate");assert.deepEqual(f.wallet(),[800,0]);
+  r=await f.reserve({timestamp:200000,maxSeconds:600});assert.equal(r.status,"reserved");assert.equal(r.session.reservedSeconds,500);
+  assert.equal((await f.settle(r.session.id,"connect_failed",{timestamp:201000})).status,"settled");assert.deepEqual(f.wallet(),[500,0]);
+  assert.equal(f.sql.prepare("SELECT COUNT(*) AS n FROM koolo_voice_credit_ledger WHERE source_type='system'").get().n,2);
+  assert.equal(f.sql.prepare("SELECT SUM(used_seconds) AS n FROM koolo_voice_credit_allocations").get().n,20);
+ }finally{f.sql.close()}
+});
+test("expired unreserved credits cannot start a new call and do not expire twice",async()=>{
+ const f=setup(60);try{
+  f.sql.exec("INSERT INTO koolo_billing_orders(id,user_id,product_kind,product_id,credit_seconds,amount_twd,status,created_at,updated_at,paid_at) VALUES ('expired','u1','voice_pack','voice-30min-v2',60,99,'paid',1,1,1); INSERT INTO koolo_voice_credit_batches VALUES ('expired',60,0,2)");
+  assert.equal((await f.reserve({timestamp:2000})).status,"insufficient_or_busy");assert.deepEqual(f.wallet(),[0,0]);
+  assert.equal((await f.reserve({timestamp:3000})).status,"insufficient_or_busy");assert.equal(f.sql.prepare("SELECT COUNT(*) AS n FROM koolo_voice_credit_ledger WHERE source_type='system'").get().n,1);
  }finally{f.sql.close()}
 });

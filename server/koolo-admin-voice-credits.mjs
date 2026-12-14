@@ -1,3 +1,4 @@
+import {expireVoiceCredits,spendableVoiceSeconds} from "./koolo-voice-expiry.mjs";
 import {readSessionToken,hashSessionToken} from "./koolo-session.mjs";
 import {authenticatedVoiceOwner} from "./koolo-voice-credits.mjs";
 import {publicVoicePack} from "./koolo-voice-products.mjs";
@@ -24,7 +25,7 @@ async function administrator(ctx){
  return auth;
 }
 export async function findVoiceMembers(db,query){
- const rows=await db.prepare("SELECT u.id AS userId,u.display_name AS displayName,(SELECT MIN(v.email) FROM crew_auth_identities i JOIN crew_auth_verified_emails v ON v.provider=i.provider AND v.provider_id=i.provider_id WHERE i.user_id=u.id AND i.provider='google') AS email,COALESCE(w.available_seconds,0) AS availableSeconds,COALESCE(w.reserved_seconds,0) AS reservedSeconds,COALESCE(w.version,0) AS version,COALESCE((SELECT SUM(l.delta_available_seconds) FROM koolo_voice_credit_ledger l WHERE l.user_id=u.id AND l.event_type='topup'),0) AS purchasedSeconds,COALESCE((SELECT -SUM(l.delta_reserved_seconds) FROM koolo_voice_credit_ledger l WHERE l.user_id=u.id AND l.event_type='consume'),0) AS consumedSeconds FROM crew_auth_users u LEFT JOIN koolo_voice_wallets w ON w.user_id=u.id WHERE u.id=? OR EXISTS (SELECT 1 FROM crew_auth_identities i JOIN crew_auth_verified_emails v ON v.provider=i.provider AND v.provider_id=i.provider_id WHERE i.user_id=u.id AND i.provider='google' AND lower(v.email)=lower(?)) ORDER BY u.id LIMIT 20").bind(query,query).all();
+ const rows=await db.prepare("SELECT u.id AS userId,u.display_name AS displayName,(SELECT MIN(v.email) FROM crew_auth_identities i JOIN crew_auth_verified_emails v ON v.provider=i.provider AND v.provider_id=i.provider_id WHERE i.user_id=u.id AND i.provider='google') AS email,COALESCE("+spendableVoiceSeconds("w","unixepoch()")+",0) AS availableSeconds,COALESCE(w.reserved_seconds,0) AS reservedSeconds,COALESCE(w.version,0) AS version,COALESCE((SELECT SUM(l.delta_available_seconds) FROM koolo_voice_credit_ledger l WHERE l.user_id=u.id AND l.event_type='topup'),0) AS purchasedSeconds,COALESCE((SELECT -SUM(l.delta_reserved_seconds) FROM koolo_voice_credit_ledger l WHERE l.user_id=u.id AND l.event_type='consume'),0) AS consumedSeconds FROM crew_auth_users u LEFT JOIN koolo_voice_wallets w ON w.user_id=u.id WHERE u.id=? OR EXISTS (SELECT 1 FROM crew_auth_identities i JOIN crew_auth_verified_emails v ON v.provider=i.provider AND v.provider_id=i.provider_id WHERE i.user_id=u.id AND i.provider='google' AND lower(v.email)=lower(?)) ORDER BY u.id LIMIT 20").bind(query,query).all();
  return rows.results;
 }
 async function history(db,userId){
@@ -36,7 +37,8 @@ export async function adjustVoiceCredit({db,actorUserId,input,now=Math.floor(Dat
  if(!validUser(actorUserId)||!validUser(userId)||typeof operationId!=="string"||!uuid.test(operationId)||!Number.isSafeInteger(deltaSeconds)||deltaSeconds===0||Math.abs(deltaSeconds)>maxDelta||deltaSeconds%60!==0||!Number.isSafeInteger(expectedVersion)||expectedVersion<0||!reason||reason.length>300)return {status:"invalid"};
  const ledgerId=crypto.randomUUID();
  try{
-  const result=await db.batch([
+  const [, ...result]=await db.batch([
+   expireVoiceCredits(db,userId,now),
    db.prepare("INSERT INTO koolo_voice_admin_adjustments(id,ledger_id,user_id,actor_user_id,reason,delta_seconds,before_seconds,after_seconds,expected_version,created_at) SELECT ?,?,u.id,?,?,?,COALESCE(w.available_seconds,0),COALESCE(w.available_seconds,0)+?,?,? FROM crew_auth_users u LEFT JOIN koolo_voice_wallets w ON w.user_id=u.id WHERE u.id=? AND COALESCE(w.version,0)=? AND COALESCE(w.available_seconds,0)+? BETWEEN 0 AND 9007199254740991 ON CONFLICT(id) DO NOTHING").bind(operationId,ledgerId,actorUserId,reason,deltaSeconds,deltaSeconds,expectedVersion,now,userId,expectedVersion,deltaSeconds),
    db.prepare("INSERT INTO koolo_voice_credit_ledger(id,user_id,event_type,delta_available_seconds,delta_reserved_seconds,source_type,source_id,created_at) SELECT ledger_id,user_id,'adjustment',delta_seconds,0,'admin',id,created_at FROM koolo_voice_admin_adjustments WHERE ledger_id=?").bind(ledgerId),
    db.prepare("INSERT INTO koolo_voice_wallets(user_id,available_seconds,reserved_seconds,version,updated_at) SELECT user_id,after_seconds,0,1,created_at FROM koolo_voice_admin_adjustments WHERE ledger_id=? ON CONFLICT(user_id) DO UPDATE SET available_seconds=excluded.available_seconds,version=koolo_voice_wallets.version+1,updated_at=excluded.updated_at").bind(ledgerId),

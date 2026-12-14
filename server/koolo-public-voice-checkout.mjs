@@ -3,7 +3,7 @@ import {SCROLLBAR_POLICY_CSS} from "./koolo-scrollbar-css.mjs";
 import {authenticatedVoiceOwner} from "./koolo-voice-credits.mjs";
 import {paymentTestFormFields,paymentTestEscape as esc} from "./koolo-ecpay-live-test.mjs";
 import {newebpayLangType} from "./koolo-newebpay-payment.mjs";
-import {PUBLIC_VOICE_PACKS,publicVoicePack,publicVoiceConfig,publicVoiceTopupsEnabled} from "./koolo-voice-products.mjs";
+import {ALL_PUBLIC_VOICE_PACKS,publicVoiceSalePack,publicVoiceConfig,publicVoiceTopupsEnabled} from "./koolo-voice-products.mjs";
 import {createProductOrder,settleProductReceipt} from "./koolo-newebpay-orders.mjs";
 import {writePaidEvent} from "./koolo-fortune-paid-analytics.mjs";
 const HOST="https://koolo.app",PAGE="/api/voice/public-checkout",WALLET="/me/voice-credits";
@@ -15,7 +15,7 @@ function page(body,locale,status=200){
  return new Response('<!doctype html><html lang="'+(lang==="jp"?"ja":lang==="zh-tw"?"zh-Hant":"en")+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+t("購買語音時間","Buy voice time","音声通話時間を購入")+' | Koolo</title><style>*{box-sizing:border-box}body{font:16px/1.6 system-ui,sans-serif;background:#f5f7f5;color:#182c26;margin:0}main{max-width:560px;margin:auto;padding:24px 20px}section{background:white;border:1px solid #dbe2dd;border-radius:16px;padding:20px;margin:16px 0;overflow-wrap:anywhere}a{color:#255b4b}h1{font-size:25px}button{display:block;width:100%;min-height:48px;margin-top:16px;padding:12px;border:0;border-radius:12px;background:#194b3e;color:white;font:inherit;font-weight:700;cursor:pointer}label{display:block}a:focus-visible,button:focus-visible{outline:3px solid #368b73;outline-offset:3px}'+SCROLLBAR_POLICY_CSS+'</style><main><a href="'+WALLET+'">‹ '+t("返回語音額度","Back to voice credits","音声通話残高に戻る")+'</a><h1>'+t("購買語音時間","Buy voice time","音声通話時間を購入")+'</h1>'+body+'</main></html>',{status,headers:{...headers,"Content-Type":"text/html; charset=utf-8"}});
 }
 function description(pack,t){
- return '<h2>'+pack.creditSeconds/60+' '+t("分鐘","minutes","分")+' · NT$'+pack.amountTwd+'</h2><p>'+t("一次購買，沒有自動續費。成功付款通知確認後，時間將加入目前帳號。","One-time purchase, no automatic renewal. Time is added to your account after verified payment.","一回限りの購入、自動更新なし。決済確認後、現在のアカウントに時間が追加されます。")+'</p>';
+ return '<h2>'+pack.creditSeconds/60+' '+t("分鐘","minutes","分")+' · NT$'+pack.amountTwd+'</h2><p>'+t("一次購買，沒有自動續費。成功付款通知確認後生效，每筆購買各有 30 天效期；未使用時間到期失效，可再次購買。","One-time purchase, no automatic renewal. Each purchase is valid for 30 days from verified payment; unused time expires. You can buy again.","一回限りの購入、自動更新なし。決済確認後から購入ごとに30日間有効です。未使用分は失効し、再購入できます。")+'</p>';
 }
 export async function publicVoiceCheckout({request,env}){
  const url=new URL(request.url);
@@ -23,12 +23,12 @@ export async function publicVoiceCheckout({request,env}){
  if(!publicVoiceTopupsEnabled(env))return plain("Voice purchases are unavailable",503);
  const a=await authenticatedVoiceOwner({request,env});if(a.error)return a.error;
  if(request.method==="GET"){
-  const locale=url.searchParams.get("locale"),t=words(locale),pack=publicVoicePack(url.searchParams.get("pack"));
+  const locale=url.searchParams.get("locale"),t=words(locale),pack=publicVoiceSalePack(url.searchParams.get("pack"));
   if(!pack)return plain("Unknown voice pack",400);
-  return page('<section>'+description(pack,t)+'<p><a href="/purchase-info">'+t("購買及退款說明","Purchase and refund information","購入・返金について")+'</a></p><form method="post" action="'+PAGE+'"><input type="hidden" name="pack" value="'+pack.id+'"><input type="hidden" name="locale" value="'+esc(locale||"zh-TW")+'"><label><input type="checkbox" name="confirm" value="yes" required> '+t("我確認此方案及付款金額。","I confirm this pack and price.","購入内容と金額を確認しました。")+'</label><button type="submit">'+t("建立付款訂單","Create payment order","注文を作成")+' · NT$'+pack.amountTwd+'</button></form></section>',locale);
+  return page('<section>'+description(pack,t)+'<p><a href="/purchase-info">'+t("購買及退款說明","Purchase and refund information","購入・返金について")+'</a></p><form method="post" action="'+PAGE+'"><input type="hidden" name="pack" value="'+pack.id+'"><input type="hidden" name="locale" value="'+esc(locale||"zh-TW")+'"><label><input type="checkbox" name="confirm" value="yes" required> '+t("我確認此方案、付款金額及 30 天效期。","I confirm this pack, price and 30-day validity.","購入内容、金額と30日間の有効期限を確認しました。")+'</label><button type="submit">'+t("建立付款訂單","Create payment order","注文を作成")+' · NT$'+pack.amountTwd+'</button></form></section>',locale);
  }
  const f=await paymentTestFormFields(request,2000);
- const pack=publicVoicePack(f?.pack);
+ const pack=publicVoiceSalePack(f?.pack);
  if(!pack||f.confirm!=="yes")return plain("Invalid or unconfirmed request",400);
  const locale=f.locale,t=words(locale);
  // An abandoned pending order cannot silently cause another charge for the same SKU.
@@ -43,7 +43,7 @@ export async function publicVoiceNotify({request,env}){
  if(request.method!=="POST"||new URL(request.url).origin!==HOST)return plain("Not found",404);
  // Sales flags affect new orders only; valid outstanding orders must still settle.
  const fields=await paymentTestFormFields(request,40000);
- const r=await settleProductReceipt({db:env?.CREW_AUTH_DB,config:publicVoiceConfig(env),fields,expectedProductIds:PUBLIC_VOICE_PACKS.map(p=>p.id),env});
+ const r=await settleProductReceipt({db:env?.CREW_AUTH_DB,config:publicVoiceConfig(env),fields,expectedProductIds:ALL_PUBLIC_VOICE_PACKS.map(p=>p.id),env});
  if(["paid","duplicate"].includes(r.status))return plain("OK",200);
  return plain("Receipt not accepted",({invalid:422,not_found:404,conflict:409,unavailable:503})[r.status]||503);
 }
