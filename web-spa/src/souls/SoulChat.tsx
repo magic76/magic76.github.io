@@ -14,10 +14,10 @@ import {trackUsageEvent} from "../analytics/usage";
 import {hasSoulExchange} from "./soulConversationMetrics";
 
 /** Both voice and typed messages travel through the SAME Crew Friends Live session. */
-export function SoulChat({soul,en,onChange,onVisual,onAudioLevel,overlay=false,scene=false,custom=false,onReturn}:{custom?:boolean;onReturn?:()=>void;soul:Soul;en:boolean;onChange:()=>void;onVisual?:(visual:SoulVisual)=>void;onAudioLevel?:(level:number)=>void;overlay?:boolean;scene?:boolean}){
+export function SoulChat({soul,en,onChange,onVisual,onAudioLevel,overlay=false,scene=false,custom=false,onReturn,ephemeralSystem}:{ephemeralSystem?:string;custom?:boolean;onReturn?:()=>void;soul:Soul;en:boolean;onChange:()=>void;onVisual?:(visual:SoulVisual)=>void;onAudioLevel?:(level:number)=>void;overlay?:boolean;scene?:boolean}){
  const [guest,setGuest]=useState(false),[draft,setDraft]=useState(""),[error,setError]=useState("");
  const [typed,setTyped]=useState<string[]>([]);
- const captured=useRef(new Set<string>()),system=useMemo(()=>systemFor(soul,en),[soul,en]);
+ const captured=useRef(new Set<string>()),system=useMemo(()=>ephemeralSystem||systemFor(soul,en),[soul,en,ephemeralSystem]);
  // A Live connection or unsolicited AI greeting is not an effective conversation.
  const countedConversation=useRef(false),countedInput=useRef(false),countedReply=useRef(false);
  const recordInput=()=>{
@@ -38,14 +38,14 @@ export function SoulChat({soul,en,onChange,onVisual,onAudioLevel,overlay=false,s
    if(last.id)historyIds.current.add(last.id);else historyObjects.current.add(last);
    void appendCustomHistory(soul.id,{id:last.id||pid(),input:last.input.slice(0,2000),output:last.output.slice(0,2000)}).catch(()=>setError(en?"Could not save local history.":"本機對話儲存失敗。"));
   }
-  if(!last?.input||captured.current.has(last.input))return;
+  if(ephemeralSystem||!last?.input||captured.current.has(last.input))return;
   captured.current.add(last.input);void remember(soul.id,last.input,onChange);
  };
  const sp=useCallSpeechMode(custom);
  const live=useLiveSession({
   ...(custom?{...sp.transport,rememberPlaybackVolume:true}:{}),
   pageKey:"friend-soul-"+soul.id,title:"Crew Souls · "+soul.name,system,
-  openingPrompt:custom?"Begin in the selected fictional role with one brief natural sentence.":en?"The user has opened your Soul portrait. Greet them warmly as the saved fictional character in one short sentence.":"使用者剛打開你的角色收藏。以你虛構角色的個性像老朋友一樣簡短打招呼，不要解釋系統。",
+  openingPrompt:ephemeralSystem?"Briefly acknowledge this is an imagined self at the chosen age, then ask one warm natural question.":custom?"Begin in the selected fictional role with one brief natural sentence.":en?"The user has opened your Soul portrait. Greet them warmly as the saved fictional character in one short sentence.":"使用者剛打開你的角色收藏。以你虛構角色的個性像老朋友一樣簡短打招呼，不要解釋系統。",
   voice:normalizeLiveVoice(soul.voice),customVoiceId:custom&&validVoiceId(soul.voice)?soul.voice:undefined,language:en?"English":"中文",
   teacherReport:false,persistHistory:false,sessionKind:"friend",conversationFlow:"friend",
   onOutputLevel:level=>onAudioLevel?.(level),
@@ -103,9 +103,9 @@ export function SoulChat({soul,en,onChange,onVisual,onAudioLevel,overlay=false,s
   if(!live.sendText(value)){setError(en?"Live could not accept your message.":"Live 尚未接收這段文字，請再試。");return}
   recordInput();
   setTyped(messages=>[...messages,value].slice(-15));setDraft("");setError("");
-  void remember(soul.id,value,onChange);
+  if(!ephemeralSystem)void remember(soul.id,value,onChange);
  }
- if(custom&&onReturn)return <CustomFriendCallView soul={soul} en={en} live={live} sp={sp} guest={guest} setGuest={setGuest} onReturn={onReturn} error={error} canAttach={custom&&ready&&!live.guestMode} onAttach={attach}/>;
+ if(custom&&onReturn)return <CustomFriendCallView soul={soul} en={en} live={live} sp={sp} guest={guest} setGuest={setGuest} onReturn={onReturn} error={error} canAttach={!ephemeralSystem&&custom&&ready&&!live.guestMode} onAttach={attach}/>;
  return <section className={(scene?"souls-chat-inline":"souls-panel")+(overlay?" souls-ar-chat":"")}>
   {scene?<div className="souls-live-conversation-head">
    <span className={"souls-live-presence"+(ready?" is-active":"")} aria-hidden="true"/>
