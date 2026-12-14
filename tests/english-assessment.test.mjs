@@ -465,3 +465,19 @@ test("assessment rejects the previous interviewer response copied into the learn
  assert.equal(assessmentCaptionTurns(real).at(-1).input,real.at(-1).input);
  assert.equal(assessmentLearnerCaption("How are you?",[{output:"How are you?"}]),"How are you?");
 });
+
+test("assessment share card uses verified CEFR dimensions and preserves unassessed values",()=>{
+ const summary=readFileSync("web-spa/src/teacher/EnglishAssessmentSummary.tsx","utf8");
+ const source=readFileSync("web-spa/src/teacher/englishAssessmentShareCard.ts","utf8");
+ assert.match(summary,/surface="assessment"/);
+ assert.match(source,/assessmentAxisValues\(result\)/);
+ assert.match(source,/v===null\?null:point/);
+ const texts=[],canvas={};
+ const ctx={fillText:value=>texts.push(value),fillRect(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},stroke(){},fill(){},arc(){}};
+ const build=new Function("createShareCanvas","drawWrappedText","ASSESSMENT_AXES","assessmentAxisValues",stripTypeScriptTypes(source.replace(/^import .*$/gm,"")).replace(/^export /gm,"")+"\nreturn buildEnglishAssessmentShareCard;")(()=>({canvas,ctx}),(_ctx,value)=>texts.push(value),ASSESSMENT_AXES,assessmentAxisValues);
+ const result={level:"B1"};
+ assert.equal(build(result,"English assessment",ASSESSMENT_AXES,"Not assessed","AI estimate, not certified"),canvas);
+ assert.ok(texts.includes("B1"));
+ assert.ok(texts.includes("Not assessed"));
+ assert.ok(texts.includes("AI estimate, not certified"));
+});
