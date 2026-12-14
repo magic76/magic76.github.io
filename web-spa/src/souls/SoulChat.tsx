@@ -105,7 +105,7 @@ export function SoulChat({soul,en,onChange,onVisual,onAudioLevel,overlay=false,s
   setTyped(messages=>[...messages,value].slice(-15));setDraft("");setError("");
   if(!ephemeralSystem)void remember(soul.id,value,onChange);
  }
- if(custom&&onReturn)return <CustomFriendCallView soul={soul} en={en} live={live} sp={sp} guest={guest} setGuest={setGuest} onReturn={onReturn} error={error} canAttach={!ephemeralSystem&&custom&&ready&&!live.guestMode} onAttach={attach}/>;
+ if(custom&&onReturn)return <CustomFriendCallView mirror={Boolean(ephemeralSystem)} soul={soul} en={en} live={live} sp={sp} guest={guest} setGuest={setGuest} onReturn={onReturn} error={error} canAttach={!ephemeralSystem&&custom&&ready&&!live.guestMode} onAttach={attach}/>;
  return <section className={(scene?"souls-chat-inline":"souls-panel")+(overlay?" souls-ar-chat":"")}>
   {scene?<div className="souls-live-conversation-head">
    <span className={"souls-live-presence"+(ready?" is-active":"")} aria-hidden="true"/>
