@@ -1,14 +1,14 @@
 
-/* Crew Explore — three destinations, with friends as the primary entry. */
+/* Crew Explore — consistent destination cards and a compact daily reflection. */
 .crew-section-explore{max-width:1120px;gap:23px}
 .crew-section-explore .crew-section-heading{padding:8px 2px 0}
 .crew-section-explore .crew-section-heading h1{font-size:clamp(26px,4.5vw,40px)}
 .crew-section-explore .crew-section-heading p{font-size:14px}
-.crew-explore-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.crew-explore-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .crew-explore-tile{
  --art:#f4ecfc;--art-2:#e7dff8;--art-ink:#8067ae;--art-border:#e1d8f2;
  position:relative;min-width:0;display:flex;flex-direction:column;overflow:hidden;
- border:1px solid var(--line);border-radius:var(--crew-art-radius);background:#fff;
+ border:1px solid var(--line);border-radius:16px;background:#fff;
  color:var(--text);text-decoration:none;
  box-shadow:none;
  transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease
@@ -20,7 +20,7 @@
 .crew-explore-tile[data-kind="creature"] .crew-explore-art{background:#26203f}
 .crew-explore-creature-art{display:block;height:100%;width:100%;object-fit:cover;object-position:50% 51%;position:relative;z-index:1}
 .crew-explore-art{
- height:148px;position:relative;display:flex;align-items:center;justify-content:center;
+ aspect-ratio:16/10;position:relative;display:flex;align-items:center;justify-content:center;
  overflow:hidden;color:var(--art-ink);
  background:radial-gradient(circle at 72% 32%,rgba(255,255,255,.85),transparent 42%),
  linear-gradient(142deg,var(--art),var(--art-2))
@@ -35,42 +35,22 @@
  display:block;width:100%;height:100%;aspect-ratio:3/2;object-fit:cover;object-position:center;
  transition:transform 240ms var(--crew-motion-ease,ease-out)
 }
-.crew-explore-text{display:grid;align-content:start;gap:6px;padding:18px 18px 21px}
-.crew-explore-text strong{font-size:17px;line-height:1.45;letter-spacing:-.035em;font-weight:700}
+.crew-explore-text{display:grid;align-content:start;gap:5px;padding:14px}
+.crew-explore-text strong{font-size:16px;line-height:1.4;letter-spacing:-.02em;font-weight:700;overflow-wrap:anywhere}
 .crew-explore-text small{font-size:12px;line-height:1.65;color:var(--muted)}
 .crew-explore-tile:hover{transform:translateY(-4px);box-shadow:0 14px 28px rgba(23,38,63,.09);border-color:var(--art-ink)}
 .crew-explore-tile:focus-visible{outline:3px solid var(--art-ink);outline-offset:3px}
 .crew-explore-tile:active{transform:translateY(-1px)}
 @media(max-width:850px){
  .crew-explore-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
- .crew-explore-art{height:128px}
- .crew-explore-text{padding:14px 14px 17px}
- .crew-explore-text strong{font-size:15px}
- .crew-explore-text small{font-size:12px}
 }
 @media(max-width:420px){
- .crew-explore-grid{gap:10px}
- .crew-explore-tile{border-radius:17px}
- .crew-explore-art{height:108px}
- .crew-explore-text{padding:12px;gap:5px}
- .crew-explore-text strong{font-size:16px}
- .crew-explore-text small{font-size:12px;line-height:1.5}
+ .crew-explore-text{padding:11px 12px}
 }
 @media(prefers-reduced-motion:reduce){.crew-explore-tile{transition:none}}
 
-/* Friends are the primary Explore entry. */
-.crew-explore-tile[data-kind="friends"]{grid-column:span 2;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);min-height:225px}
-.crew-explore-tile[data-kind="friends"] .crew-explore-art{height:100%;min-height:225px}
-.crew-explore-tile[data-kind="friends"] .crew-explore-text{align-content:center;padding:25px 22px}
-.crew-explore-tile[data-kind="friends"] .crew-explore-text strong{font-size:clamp(19px,2.2vw,24px)}
-.crew-explore-tile[data-kind="research"],.crew-explore-tile[data-kind="circle"]{box-shadow:none}
 @media(hover:hover) and (pointer:fine){
  .crew-explore-tile:hover .crew-explore-photo img{transform:scale(1.03)}
-}
-@media(max-width:700px){
- .crew-explore-tile[data-kind="friends"]{grid-template-columns:1fr;min-height:auto}
- .crew-explore-tile[data-kind="friends"] .crew-explore-art{min-height:150px;height:150px}
- .crew-explore-tile[data-kind="friends"] .crew-explore-text{padding:15px 16px 20px;min-height:0}
 }
 @media(prefers-reduced-motion:reduce){.crew-explore-photo img{transition:none!important}}
 
@@ -119,13 +99,10 @@
 .crew-explore-portal-links a svg{flex:none;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .crew-explore-portal-links a:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 
-/* Time Mirror uses the existing Explore card and local floating-island artwork. */
+/* Inner Mirror and the admin theater share the destination image treatment. */
 .crew-explore-tile[data-kind="mirror"]{--art:#f4e7da;--art-2:#e4e5f8;--art-ink:#6b5b87}
-.crew-explore-tile.crew-explore-mirror{grid-column:1/-1;display:grid;grid-template-columns:minmax(96px,28%) minmax(0,1fr);align-items:stretch;min-height:104px}
-.crew-explore-mirror .time-mirror-entry-art{height:100%;min-height:104px}
-.crew-explore-mirror .crew-explore-text{align-content:center}
-.time-mirror-entry-art .crew-explore-new-art{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#575582;z-index:1}
-/* Admin-only compact experiment entry. */
-.crew-explore-tile.crew-explore-canvas{grid-column:1/-1;flex-direction:row;align-items:center;gap:12px;padding:12px 16px;--art-ink:#8067ae}
-.crew-explore-canvas-art{display:block;flex:none;width:clamp(80px,24%,144px);height:auto;aspect-ratio:16/9;object-fit:contain;background:#575582;border-radius:10px}
-.crew-explore-canvas .crew-explore-text{padding:0;gap:3px;min-width:0}
+/* A daily recommendation is distinct from a destination, without a prominent outline. */
+.crew-explore-tile.crew-explore-daily{grid-column:1/-1;flex-direction:row;align-items:center;gap:12px;padding:12px;background:#f5f1fa}
+.crew-explore-daily-art{display:block;flex:none;width:clamp(72px,24%,144px);height:auto;aspect-ratio:16/10;object-fit:cover;border-radius:10px}
+.crew-explore-daily .crew-explore-text{padding:0;gap:3px;min-width:0}
+.crew-explore-daily .crew-explore-text strong{font-size:15px}
