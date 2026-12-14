@@ -61,3 +61,21 @@ test("Self reflection requires a chart, uses only the explicitly marked self pro
  assert.match(explore,/to="\/explore\?mirror=1&topic=daily"/);
  assert.match(read("web-spa/src/pages/VoicePortalPage.tsx"),/to="\/explore\?mirror=1&topic=daily"/);
 });
+
+test("Inner Mirror text mode reuses the same Live session and preserves existing voice settings",()=>{
+ const view=read("web-spa/src/souls/CustomFriendCallView.tsx"),chat=read("web-spa/src/souls/SoulChat.tsx"),session=read("web-spa/src/live/useLiveSession.ts"),controls=read("web-spa/src/friends/FriendCallControls.tsx");
+ const change=view.slice(view.indexOf("const changeMode="),view.indexOf("const copyConversation="));
+ assert.match(change,/if\(!live\.muted\)live\.toggleMute\(\)/);
+ assert.match(change,/live\.setVolume\(0,false\)/);
+ assert.match(change,/live\.setVolume\(previous\.volume,false\)/);
+ assert.doesNotMatch(change,/live\.(start|stop|sendText|enableMicrophone)\(/);
+ assert.match(session,/if\(remember&&persist\)saveCallVolume\(next\)/);
+ assert.match(view,/collapsed=\{textMode\?false:/);
+ assert.match(view,/onClose=\{textMode\?undefined:/);
+ assert.match(controls,/const textControls=textMode&&!recording;/);
+ assert.match(controls,/\{!textControls&&<div className="friend-phone-buttons/);
+ assert.match(chat,/mirror=\{Boolean\(ephemeralSystem\)\}/);
+ assert.match(view,/turns=\{live\.captionTurns\}/);
+ assert.match(view,/navigator\.clipboard\.writeText\(text\)/);
+ assert.doesNotMatch(view,/localStorage|sessionStorage|indexedDB/);
+});
