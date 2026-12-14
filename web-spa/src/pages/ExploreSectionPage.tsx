@@ -1,5 +1,5 @@
-import {Link} from "react-router-dom";
-import {useEffect,useState} from "react";
+import {Link,useSearchParams} from "react-router-dom";
+import {lazy,useEffect,useState} from "react";
 import {fetchAdminDisplayAccess} from "../lib/adminDisplayAccess";
 import {Icon} from "../components/Icon";
 import {useTranslation} from "react-i18next";
@@ -8,6 +8,7 @@ import {ExploreArtwork} from "./ExploreArtwork";
 import {SectionFrame} from "./SectionFrame";
 import "./crewExplore.css";
 
+const TimeMirrorPage=lazy(()=>import("../souls/TimeMirrorPage"));
 const destinations=[
  {kind:"friends",to:"/chat",detail:"friend"},
  {kind:"games",to:"/adventure",detail:"play"},
@@ -17,6 +18,7 @@ const destinations=[
 export function ExploreSectionPage(){
  const {t,i18n}=useTranslation("home");
  const zh=i18n.language.startsWith("zh");
+ const [params]=useSearchParams();
  const [adminCanvas,setAdminCanvas]=useState(false);
  useEffect(()=>{
   const controller=new AbortController();
@@ -25,6 +27,7 @@ export function ExploreSectionPage(){
   });
   return()=>controller.abort();
  },[]);
+ if(params.get("mirror")==="1")return <SectionFrame section="explore"><TimeMirrorPage/></SectionFrame>;
  return <SectionFrame section="explore">
   <header className="crew-section-heading">
    <span className="kicker">Koolo EXPLORE</span><h1>{t("sectionExplore.title")}</h1><p>{t("sectionExplore.intro")}</p>
@@ -34,6 +37,10 @@ export function ExploreSectionPage(){
     <div className="crew-explore-art"><ExploreArtwork kind={kind}/></div>
     <span className="crew-explore-text"><strong>{t("sectionExplore."+kind+".title")}</strong><small>{t("sectionExplore."+kind+".desc")}</small></span>
    </Link>)}
+   <Link className="crew-explore-tile" data-kind="mirror" to="/explore?mirror=1">
+    <div className="crew-explore-art time-mirror-entry-art" aria-hidden="true"><Icon name="history"/></div>
+    <span className="crew-explore-text"><strong>{zh?"時光對話":"Time Mirror"}</strong><small>{zh?"與過去或未來的自己說話":"Talk to your past or future self"}</small></span>
+   </Link>
    {adminCanvas&&<Link className="crew-explore-tile crew-explore-canvas" data-kind="canvas" to="/friend/live?id=zoe&canvas=1&theater=1">
     <span className="crew-explore-canvas-icon" aria-hidden="true"><Icon name="image"/></span>
     <span className="crew-explore-text"><strong>{zh?"AI 互動劇場":"AI Live Theater"}</strong><small>{zh?"實驗功能 · 咖啡廳點餐，說話改變場景":"Experiment · Speak to change the cafe scene"}</small></span>
