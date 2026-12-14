@@ -60,7 +60,10 @@ export function FeedbackPage(){
    <label htmlFor="crew-feedback-email" className="crew-feedback-label">{t("emailLabel")}</label>
    <input ref={emailRef} id="crew-feedback-email" type="email" maxLength={160} autoComplete="email" aria-invalid={status==="error"&&errorCode==="invalidEmail"} placeholder={t("emailPlaceholder")} value={contact} onChange={e=>{setContact(e.target.value);if(status==="error")setStatus("idle")}}/>
    {page&&<p className="crew-feedback-source"><strong>{t("pageLabel")}：</strong><span>{page}</span></p>}
-   <p className="crew-feedback-privacy">{t("privacy")}</p>
+   <details className="crew-feedback-privacy-details">
+    <summary>{t("settings:device.privacy")}</summary>
+    <p className="crew-feedback-privacy">{t("privacy")}</p>
+   </details>
    <input ref={honeypotRef} className="crew-feedback-honeypot" tabIndex={-1} autoComplete="off" aria-hidden="true" name="website" type="text"/>
    {status==="error"&&<p role="alert" className="crew-feedback-error">{t(errorCode)}</p>}
    <button className="btn primary crew-feedback-submit" type="submit" disabled={status==="sending"}>
