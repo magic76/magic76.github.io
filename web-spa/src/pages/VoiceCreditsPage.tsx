@@ -11,8 +11,9 @@ import {useCommerceOffer} from "../analytics/useCommerceOffer";
 import {trackUsageEvent} from "../analytics/usage";
 
 type CreditEvent=VoiceHistoryEvent;
-type VoicePack={id:string;amountTwd:number;creditSeconds:number};
-type CreditWallet={unit:"seconds";availableSeconds:number;reservedSeconds:number;totalSeconds:number;topupsEnabled:boolean;paidVoiceEnabled:boolean;packs?:VoicePack[];history:CreditEvent[]};
+type VoicePack={id:string;amountTwd:number;creditSeconds:number;validityDays?:number};
+type ExpiringBatch={expiresAt:number;availableSeconds:number};
+type CreditWallet={unit:"seconds";availableSeconds:number;reservedSeconds:number;totalSeconds:number;topupsEnabled:boolean;paidVoiceEnabled:boolean;packs?:VoicePack[];expiringBatches?:ExpiringBatch[];history:CreditEvent[]};
 type PageState="loading"|"login"|"unavailable"|"error"|"ready";
 const sign=(seconds:number)=>seconds>0?"+":seconds<0?"−":"";
 const eventNames:Record<CreditEvent["type"],[string,string]>={
@@ -69,6 +70,9 @@ export function VoiceCreditsPage(){
   return()=>controller.abort();
  },[revision]);
  const history=groupVoiceHistory(wallet?.history??[],locale);
+ const batches=wallet?.expiringBatches??[];
+ const permanent=(wallet?.availableSeconds??0)-batches.reduce((sum,b)=>sum+b.availableSeconds,0);
+ const expiryFormat=new Intl.DateTimeFormat(locale,{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Taipei"});
  const timeFormat=new Intl.DateTimeFormat(locale,{hour:"2-digit",minute:"2-digit",second:"2-digit"});
  return <main className="koolo-credits-page">
   <Link className="text-button" to="/me">‹ {copy("返回我的 Koolo","Back to My Koolo")}</Link>
@@ -91,17 +95,19 @@ export function VoiceCreditsPage(){
     <div className="koolo-credits-balance"><span>{copy("剩餘語音時間","Remaining voice time")}</span>
      <strong>{duration(wallet.availableSeconds)}</strong>
     </div>
+    {batches.length>0&&<div className="koolo-credits-history"><h2>{copy("額度效期","Credit validity")}</h2>{batches.map(batch=>{const days=Math.ceil((batch.expiresAt*1000-Date.now())/86400000);return <p key={batch.expiresAt}>{duration(batch.availableSeconds)} · {copy("到期","Expires")} {expiryFormat.format(new Date(batch.expiresAt*1000))} (UTC+8){days<=7&&<strong> · {days<=1?copy("24 小時內到期","Expires within 24 hours"):copy("7 天內到期","Expires within 7 days")}</strong>}</p>})}{permanent>0&&<p>{duration(permanent)} · {copy("無使用期限","No expiry")}</p>}</div>}
     {wallet.reservedSeconds>0&&<p className="koolo-credits-reserved" role="status">{copy("有通話尚未結算，餘額將在結算後更新。","A call is pending settlement. Your balance will update after settlement.")}</p>}
     {!wallet.topupsEnabled&&<p className="koolo-credits-disabled" role="status">{copy("語音時間購買暫未開放。","Voice time purchases are not available yet.")}</p>}
    </section>
    {wallet.topupsEnabled&&wallet.packs?.length===3&&<section className="section koolo-credits-purchase" ref={publicOfferRef}>
     <h2>{copy("購買語音時間","Buy voice time")}</h2>
-    <p>{copy("一次購買，不自動續費。所有方案共用相同語音功能。","One-time purchase, no automatic renewal. All packs share the same voice features.")}</p>
+    <p>{copy("一次購買，不自動續費。每筆購買獨立計算 30 天效期，未使用額度到期失效，可再次購買。","One-time purchase, no automatic renewal. Each purchase is valid for 30 days; unused time expires. Buy again anytime.")}</p>
     <div className="koolo-credits-packs">{wallet.packs.map(pack=>{
      const href="/api/voice/public-checkout?pack="+encodeURIComponent(pack.id)+"&locale="+encodeURIComponent(i18n.resolvedLanguage||i18n.language||"zh-TW");
      return <article key={pack.id} className="panel koolo-credits-pack">
       <strong className="koolo-credits-pack-time">{pack.creditSeconds/60} <small>{copy("分鐘","min")}</small></strong>
       <strong>NT${pack.amountTwd}</strong>
+      {pack.validityDays&&<small>{copy("30 天效期","30-day validity")}</small>}
       <a className="btn" href={href} onClick={()=>trackUsageEvent("commerce_buy_click","voice")}>{copy("購買","Buy")}</a>
       {admin&&<button type="button" className="btn secondary" disabled={grantBusy} onClick={()=>void grantFree(pack)}>{copy("管理員免費取得","Admin · Get free")}</button>}
      </article>;
@@ -127,7 +133,7 @@ export function VoiceCreditsPage(){
       {history.map((group,index)=><section className="koolo-credits-day" key={group.date+index}>
        <h3>{group.date}</h3>
        {group.rows.map(row=><article className="koolo-credits-record" key={row.id}>
-        <div><strong>{eventNames[row.type][zh?0:1]}</strong><small>{timeFormat.format(new Date(row.createdAt*1000))}</small></div>
+        <div><strong>{row.expired?copy("額度到期","Credits expired"):eventNames[row.type][zh?0:1]}</strong><small>{timeFormat.format(new Date(row.createdAt*1000))}</small></div>
         <span className="koolo-credits-deltas" data-positive={row.deltaSeconds>0}>{sign(row.deltaSeconds)}{duration(Math.abs(row.deltaSeconds))}</span>
        </article>)}
       </section>)}

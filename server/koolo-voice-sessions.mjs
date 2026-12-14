@@ -1,3 +1,4 @@
+import {expireVoiceCredits} from "./koolo-voice-expiry.mjs";
 // Internal accounting only. Never expose these primitives as client-controlled endpoints.
 // A trusted transport must enforce the lease and attest connection/closure before use.
 export const VOICE_PACK=Object.freeze({id:"voice-50min-v1",kind:"voice_pack",name:"Koolo 語音時間 50 分鐘",amountTwd:99,creditSeconds:3000});
@@ -30,7 +31,8 @@ export async function reserveVoiceSession({db,userId,timestamp=Date.now(),maxSec
  if(!db||!validOwner(userId)||!validTime(timestamp)||!Number.isSafeInteger(maxSeconds)||maxSeconds<1||maxSeconds>VOICE_MAX_SECONDS)return {status:"invalid"};
  const attempt=async()=>{
   const id=crypto.randomUUID(),deadline=timestamp+VOICE_CONNECT_WINDOW_MS,at=seconds(timestamp);
-  const rows=await db.batch([
+  const [, ...rows]=await db.batch([
+   expireVoiceCredits(db,userId,at),
    db.prepare("INSERT INTO koolo_voice_sessions(id,user_id,reserved_seconds,status,created_at_ms,deadline_ms) SELECT ?,user_id,MIN(available_seconds,?),'reserved',?,? FROM koolo_voice_wallets WHERE user_id=? AND available_seconds>0 AND reserved_seconds=0 AND NOT EXISTS (SELECT 1 FROM koolo_voice_sessions WHERE user_id=? AND status IN ('reserved','active'))").bind(id,maxSeconds,timestamp,deadline,userId,userId),
    db.prepare("UPDATE koolo_voice_wallets SET available_seconds=available_seconds-(SELECT reserved_seconds FROM koolo_voice_sessions WHERE id=? AND user_id=?),reserved_seconds=reserved_seconds+(SELECT reserved_seconds FROM koolo_voice_sessions WHERE id=? AND user_id=?),version=version+1,updated_at=? WHERE user_id=? AND EXISTS (SELECT 1 FROM koolo_voice_sessions WHERE id=? AND user_id=?)").bind(id,userId,id,userId,at,userId,id,userId),
    db.prepare("INSERT INTO koolo_voice_credit_ledger(id,user_id,event_type,delta_available_seconds,delta_reserved_seconds,source_type,source_id,created_at) SELECT ?,user_id,'reserve',-reserved_seconds,reserved_seconds,'voice_session',id,? FROM koolo_voice_sessions WHERE id=? AND user_id=?").bind(crypto.randomUUID(),at,id,userId),
@@ -77,7 +79,8 @@ export async function settleVoiceSession({db,userId,id,reason,timestamp=Date.now
    db.prepare("UPDATE koolo_voice_wallets SET available_seconds=available_seconds+(SELECT reserved_seconds-used_seconds FROM koolo_voice_sessions WHERE settlement_id=? AND user_id=?),reserved_seconds=reserved_seconds-(SELECT reserved_seconds FROM koolo_voice_sessions WHERE settlement_id=? AND user_id=?),version=version+1,updated_at=? WHERE user_id=? AND EXISTS (SELECT 1 FROM koolo_voice_sessions WHERE settlement_id=? AND user_id=?)").bind(operation,userId,operation,userId,at,userId,operation,userId),
    db.prepare("INSERT INTO koolo_voice_credit_ledger(id,user_id,event_type,delta_available_seconds,delta_reserved_seconds,source_type,source_id,created_at) SELECT ?,user_id,'consume',0,-used_seconds,'voice_session',id,? FROM koolo_voice_sessions WHERE settlement_id=? AND user_id=? AND used_seconds>0").bind(crypto.randomUUID(),at,operation,userId),
    db.prepare("INSERT INTO koolo_voice_credit_ledger(id,user_id,event_type,delta_available_seconds,delta_reserved_seconds,source_type,source_id,created_at) SELECT ?,user_id,'release',reserved_seconds-used_seconds,used_seconds-reserved_seconds,'voice_session',id,? FROM koolo_voice_sessions WHERE settlement_id=? AND user_id=? AND used_seconds<reserved_seconds").bind(crypto.randomUUID(),at,operation,userId),
-   db.prepare(sessionSelect).bind(id,userId)
+   db.prepare(sessionSelect).bind(id,userId),
+   expireVoiceCredits(db,userId,at)
   ]);
   const row=rows[4]?.results?.[0];
   if(!row)return {status:"not_found"};

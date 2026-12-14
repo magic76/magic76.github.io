@@ -1,7 +1,7 @@
 import {validWordGameRequest} from "../web-spa/src/games/wordGameTools.mjs";
 // Authenticated paid calls; the separate admin-only acceptance lab remains restricted.
 import {authenticatedVoiceOwner} from "./koolo-voice-credits.mjs";
-import {PUBLIC_VOICE_PACKS,publicVoiceEnabled} from "./koolo-voice-products.mjs";
+import {ALL_PUBLIC_VOICE_PACKS,publicVoiceEnabled} from "./koolo-voice-products.mjs";
 import {paymentTestOwner} from "./koolo-ecpay-live-test.mjs";
 import {createGuestTicket} from "./crew-guest-ticket.mjs";
 import {memberTicket,mintToken,mintTeacherAuxiliary,guestVoiceTools,GUEST_AUXILIARY_TOOLS} from "../functions/api/guest/token.js";
@@ -67,8 +67,8 @@ async function paidVoiceOwner(ctx){
  if(publicVoiceEnabled(ctx.env))return {db:auth.db,uid:auth.userId};
  // Turning off new sales must not strand customers who already bought a public pack.
  try{
-  const ids=PUBLIC_VOICE_PACKS.map(p=>p.id);
-  const purchased=await auth.db.prepare("SELECT 1 AS ok FROM koolo_billing_orders o JOIN koolo_voice_credit_ledger l ON l.user_id=o.user_id AND l.source_type='billing_order' AND l.source_id=o.id AND l.event_type='topup' WHERE o.user_id=? AND o.product_id IN (?,?,?) AND o.provider='newebpay' AND o.status='paid' LIMIT 1").bind(auth.userId,...ids).first();
+  const ids=ALL_PUBLIC_VOICE_PACKS.map(p=>p.id);
+  const purchased=await auth.db.prepare("SELECT 1 AS ok FROM koolo_billing_orders o JOIN koolo_voice_credit_ledger l ON l.user_id=o.user_id AND l.source_type='billing_order' AND l.source_id=o.id AND l.event_type='topup' WHERE o.user_id=? AND o.product_id IN ("+ids.map(()=>"?").join(",")+") AND o.provider='newebpay' AND o.status='paid' LIMIT 1").bind(auth.userId,...ids).first();
   if(purchased)return {db:auth.db,uid:auth.userId};
   const gifted=await auth.db.prepare("SELECT 1 AS ok FROM koolo_voice_credit_ledger WHERE user_id=? AND event_type='adjustment' AND source_type='admin' AND delta_available_seconds>0 LIMIT 1").bind(auth.userId).first();
   if(gifted)return {db:auth.db,uid:auth.userId};

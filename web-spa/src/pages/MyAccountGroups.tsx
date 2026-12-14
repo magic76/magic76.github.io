@@ -30,7 +30,7 @@ export function MyAccountGroups({items}:{items:RowItem[]}){
  const ready=useClientReady();
  const [session,setSession]=useState<AccountSession|null>(null),[sessionFailed,setSessionFailed]=useState(false);
  const [dialog,setDialog]=useState<"credits"|"key"|null>(null),[walletRevision,setWalletRevision]=useState(0);
- const [balance,setBalance]=useState<{owner:string;seconds:number|null}|null>(null);
+ const [balance,setBalance]=useState<{owner:string;seconds:number|null;nextExpiry?:number}|null>(null);
  useEffect(()=>{
   let active=true;
   let revision=0;
@@ -49,10 +49,11 @@ export function MyAccountGroups({items}:{items:RowItem[]}){
     try{
      const response=await fetch("/api/voice/credits",{credentials:"same-origin",cache:"no-store",signal:request.signal});
      if(!response.ok)throw Error("Wallet unavailable");
-     const data=await response.json() as {unit?:string;availableSeconds?:number};
+     const data=await response.json() as {unit?:string;availableSeconds?:number;expiringBatches?:{expiresAt:number;availableSeconds:number}[]};
      const seconds=data.availableSeconds;
      if(data.unit!=="seconds"||typeof seconds!=="number"||!Number.isSafeInteger(seconds)||seconds<0)throw Error("Invalid wallet");
-     if(valid())setBalance({owner,seconds});
+     const nextExpiry=data.expiringBatches?.[0]?.expiresAt;
+     if(valid())setBalance({owner,seconds,...(typeof nextExpiry==="number"&&Number.isSafeInteger(nextExpiry)&&nextExpiry>0?{nextExpiry}:{})});
     }catch{if(valid())setBalance({owner,seconds:null})}
    }).catch(()=>{if(valid()){setSession(null);setBalance(null);setSessionFailed(true)}});
   };
@@ -86,7 +87,7 @@ export function MyAccountGroups({items}:{items:RowItem[]}){
   <KooloAdminEntry>{!PAID_ACCOUNT_FEATURES_PUBLIC&&<AccountRow to="/me/orders" icon="history" title={label("orders")}/>}</KooloAdminEntry>
   {dialog&&<QuickDialog title={dialog==="credits"?label("credits"):t("common:auth.byokTitle")} onClose={()=>setDialog(null)}>
    <Suspense fallback={<p role="status">{label("loading")}</p>}>
-    {dialog==="credits"?<VoiceBalancePreview session={session} paidSeconds={creditSeconds} paidDetail={creditDetail}/>:<div className="crew-key-dialog-content"><GeminiConnectionPanel section="key"/></div>}
+    {dialog==="credits"?<VoiceBalancePreview session={session} paidSeconds={creditSeconds} paidDetail={creditDetail} nextExpiry={ownBalance?.nextExpiry}/>:<div className="crew-key-dialog-content"><GeminiConnectionPanel section="key"/></div>}
    </Suspense>
   </QuickDialog>}
  </>;

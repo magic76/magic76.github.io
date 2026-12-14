@@ -257,6 +257,9 @@ const commerceSkus={
  "voice-30min-v1":{mode:"voice",audience:"public"},
  "voice-70min-v1":{mode:"voice",audience:"public"},
  "voice-120min-v1":{mode:"voice",audience:"public"},
+ "voice-30min-v2":{mode:"voice",audience:"public"},
+ "voice-70min-v2":{mode:"voice",audience:"public"},
+ "voice-120min-v2":{mode:"voice",audience:"public"},
  "voice-5min-admin-test-v1":{mode:"voice",audience:"admin_test"}
 } as const;
 const commerceInteger=(value:unknown)=>typeof value==="number"&&Number.isSafeInteger(value)&&value>=0;

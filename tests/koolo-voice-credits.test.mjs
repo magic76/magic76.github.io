@@ -21,7 +21,7 @@ function db({sessionUser="user-1",walletUser="user-1",walletRow=wallet,events=[s
   if(sql.includes("FROM crew_auth_sessions"))return {bind(){return {async first(){return sessionUser?{user_id:sessionUser}:null}}}};
   if(sql.includes("FROM koolo_voice_wallets")){
    assert.match(sql,/WHERE user_id=\?/);
-   return {bind(id){return {async first(){return id===walletUser?walletRow:null}}}};
+   return {bind(_at,_again,id){return {async first(){return id===walletUser?walletRow:null}}}};
   }
   if(sql.includes("FROM koolo_voice_credit_ledger")){
    assert.match(sql,/WHERE user_id=\?/);
@@ -173,8 +173,8 @@ test("admin acceptance checkout stays gated and public packs require the server 
 test("wallet selects 30 actual transactions before limiting and keeps ledger unchanged",async()=>{
  const sqlite=new DatabaseSync(":memory:");
  try{
-  sqlite.exec("CREATE TABLE koolo_voice_credit_ledger(id TEXT,user_id TEXT,event_type TEXT,delta_available_seconds INTEGER,delta_reserved_seconds INTEGER,created_at INTEGER)");
-  const add=sqlite.prepare("INSERT INTO koolo_voice_credit_ledger VALUES (?,?,?,?,?,?)");
+  sqlite.exec("CREATE TABLE koolo_voice_credit_ledger(id TEXT,user_id TEXT,event_type TEXT,delta_available_seconds INTEGER,delta_reserved_seconds INTEGER,created_at INTEGER,source_type TEXT DEFAULT 'system',source_id TEXT DEFAULT 'fixture')");
+  const add=sqlite.prepare("INSERT INTO koolo_voice_credit_ledger(id,user_id,event_type,delta_available_seconds,delta_reserved_seconds,created_at) VALUES (?,?,?,?,?,?)");
   add.run("topup","user-1","topup",3600,0,1);
   add.run("refund","user-1","refund",-60,0,2);
   add.run("adjust","user-1","adjustment",10,0,3);
@@ -209,4 +209,10 @@ test("history displays settled debit once, hides reservations and releases even 
  assert.equal(formatPaidVoiceTime(6,"en"),"6 sec");
  assert.equal(formatPaidVoiceTime(5400,"en"),"1 hr 30 min");
  assert.match(formatPaidVoiceTime(3606,"zh-TW"),/1.*小時.*6.*秒/);
+});
+
+test("wallet exposes server-calculated expiring balance without exposing order identifiers",async()=>{
+ const at=Math.floor(Date.now()/1000)+86400;
+ const result=await voiceCreditStatus(ctx({walletRow:{...wallet,expiring_batches:JSON.stringify([{expiresAt:at,availableSeconds:1800}])}}));
+ assert.equal(result.status,200);assert.deepEqual((await result.json()).expiringBatches,[{expiresAt:at,availableSeconds:1800}]);
 });
