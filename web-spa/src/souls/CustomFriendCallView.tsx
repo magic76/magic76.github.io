@@ -42,20 +42,23 @@ export function CustomFriendCallView({mirror=false,soul,en,live,sp,guest,setGues
    voiceSettings.current={muted:live.muted,volume:live.volume};
    if(!live.muted)live.toggleMute();
    live.setVolume(0,false);
+   live.setPlaybackSuppressed(true);
   }else if(voiceSettings.current){
    const previous=voiceSettings.current;voiceSettings.current=null;
    if(live.muted!==previous.muted)live.toggleMute();
+   live.setPlaybackSuppressed(false);
    live.setVolume(previous.volume,false);
    dock.close();
   }
   setTextMode(next);
  };
- const {muted,volume,toggleMute,setVolume}=live;
+ const {muted,volume,toggleMute,setVolume,setPlaybackSuppressed}=live;
  useEffect(()=>{
   if(!mirror||!textMode||!connected)return;
   if(!muted)toggleMute();
   if(volume!==0)setVolume(0,false);
- },[mirror,textMode,connected,muted,volume,toggleMute,setVolume]);
+  setPlaybackSuppressed(true);
+ },[mirror,textMode,connected,muted,volume,toggleMute,setVolume,setPlaybackSuppressed]);
  const copyConversation=async()=>{
   const latest=live.captionTurns.at(-1);
   const input=live.input.trim(),output=live.output.trim();
