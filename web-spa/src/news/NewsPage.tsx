@@ -1,3 +1,4 @@
+import {StudyRegionHelp} from "../teacher/StudyRegionHelp";
 import {useEffect,useState} from "react";
 import {Link,useSearchParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
@@ -28,6 +29,7 @@ export default function NewsPage(){
   {error?<p role="alert">{label("新聞暫時無法載入。","News is temporarily unavailable.")} <button className="btn secondary small" onClick={()=>setRetry(x=>x+1)}>{label("重試","Retry")}</button></p>:!edition?<p role="status">{label("載入新聞…","Loading news…")}</p>:<>
    <p className="meta">{label("教材發布日期","Edition date")} · {edition.date}</p>
    {article&&lesson?<article className="koolo-news-article">
+  <StudyRegionHelp/>
     <button className="btn secondary small" onClick={()=>select()}>{label("所有新聞","All news")}</button>
     <h2 lang="en">{lesson.title}</h2>{zh&&<p>{lesson.titleZh}</p>}
     <p className="meta">{article.source} · {article.publishedAt.slice(0,10)} · <a href={article.url} target="_blank" rel="noopener noreferrer">{label("原始來源","Original source")}</a></p>
