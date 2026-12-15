@@ -27,7 +27,7 @@ export type MirrorChart={
 export function mirrorAge(birthDate:string,today?:Date):number|null;
 export function mirrorTarget(birthDate:string,age:number,today?:Date):MirrorTarget|null;
 export function mirrorEvidence(result:MirrorChart|null|undefined,year:number):MirrorEvidence;
-export function mirrorSystem(target:MirrorTarget,evidence:MirrorEvidence,en:boolean):string;
+export function mirrorSystem(target:MirrorTarget,evidence:MirrorEvidence,en:boolean,topic?:MirrorTopic|null):string;
 export type MirrorPresentTarget={age:number;year:number;direction:"present"};
 export type MirrorTopic={id:string;zh:string;en:string};
 export function mirrorPresent(birthDate:string,today?:Date):MirrorPresentTarget|null;
@@ -37,3 +37,6 @@ export function mirrorTopic(id:string,date?:Date):MirrorTopic|null;
 export function mirrorSelfSystem(target:Pick<MirrorPresentTarget,"age"|"year">,evidence:MirrorEvidence,en:boolean,topic:MirrorTopic|null):string;
 export type MirrorBirthParts={year:number;month:number;day:number;hour:number;minute:number};
 export function mirrorBirthParts(parts:MirrorBirthParts,today:string):MirrorBirthParts&{monthMax:number;dayMax:number};
+
+export function mirrorBirthTime(value:string):string|null;
+export function mirrorSummary(evidence:MirrorEvidence,en:boolean,mode:"self"|"time",locale?:string):{conclusion:string;keywords:string[];year:string;questions:(MirrorTopic&{label:string})[]};

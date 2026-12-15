@@ -17,7 +17,7 @@ test("Time Mirror validates age and uses selected calendar year, not today's cyc
 });
 test("Time Mirror shares the existing call gate without persisting private input",()=>{
  const page=read("web-spa/src/souls/TimeMirrorPage.tsx"),call=read("web-spa/src/souls/TimeMirrorCallPage.tsx"),session=read("web-spa/src/souls/timeMirrorSession.ts"),chat=read("web-spa/src/souls/SoulChat.tsx");
- assert.match(page,/CrewFortuneBaZi\.calculate\(birthDate,birthTime,Number\(gender\),new Date\(target\.year,6,1\)\)/);
+ assert.match(page,/CrewFortuneBaZi\.calculate\(birthDate,time,Number\(gender\),new Date\(target\.year,6,1\)\)/);
  assert.match(page,/state:\{timeMirrorId:id\}/);assert.match(page,/remember:false/);
  assert.doesNotMatch(page+session,/localStorage|sessionStorage|indexedDB|CrewFortuneProfile\.save/);
  assert.match(call,/custom ephemeralSystem=\{session.system\}/);assert.match(call,/clearTimeMirror\(id\)/);
@@ -54,7 +54,7 @@ test("Self reflection requires a chart, uses only the explicitly marked self pro
  assert.match(page,/readDailyPreference\(\).selfHash/);
  assert.match(page,/chart\.hash===hash/);
  assert.doesNotMatch(page,/useChart|chooseDailyProfile\(/);
- assert.ok(page.indexOf("1. 設定我的八字")<page.indexOf("2. 想和哪個自己對話"));
+ assert.ok(page.indexOf("1. 選擇對話方式")<page.indexOf("2. 你的出生資料"));
  assert.match(read("web-spa/src/souls/SoulChat.tsx"),/Begin speaking now.*ROLE-SPECIFIC OPENING/);
  assert.match(read("web-spa/src/souls/timeMirror.css"),/\.time-mirror svg\{fill:none;stroke:currentColor/);
  assert.match(page,/onSubmit=\{start\}/);assert.doesNotMatch(page,/live\.start\(|getUserMedia/);
@@ -92,7 +92,7 @@ test("mobile birth wheel clamps leap days, month changes and future dates withou
  assert.match(page,/aria-haspopup="dialog" onClick=\{\(\)=>setBirthPicker\(true\)\}/);
  assert.match(page,/onConfirm=\{\(date,time\)=>\{if\(date!==birthDate\)updateBirthDate\(date\);setBirthTime\(time\);setBirthPicker\(false\)\}\}/);
  assert.match(drawer,/className="btn secondary" onClick=\{onClose\}/);
- assert.match(drawer,/onClick=\{\(\)=>onConfirm\(date,time\)\}/);
+ assert.match(drawer,/onClick=\{\(\)=>onConfirm\(date,unknown\?"unknown":time\)\}/);
  assert.match(drawer,/role="listbox"/);assert.match(drawer,/ArrowUp/);assert.match(drawer,/ArrowDown/);
  assert.match(css,/@media\(max-width:700px\)\{[\s\S]*?\.time-mirror-fields \.mirror-birth-native\{display:none\}/);
  assert.match(css,/scroll-snap-type:y mandatory/);
@@ -127,7 +127,7 @@ test("Mirror roles use the same computed chart but distinct first-person and tea
  assert.match(past,/age-appropriate vocabulary/);assert.match(past,/never invent childhood memories/);
  assert.match(teacher,/AI BaZi teacher/);assert.match(teacher,/second person/);assert.match(teacher,/Compare at least two relevant supplied factors/);assert.match(teacher,/not a definitive 喜用神/);assert.match(teacher,/七殺/);assert.match(teacher,/never as evidence/);
  assert.match(read("web-spa/src/souls/SoulChat.tsx"),/Follow the system’s ROLE-SPECIFIC OPENING exactly/);
- assert.match(read("web-spa/src/souls/TimeMirrorPage.tsx"),/命理老師 · 從命盤認識自己/);
+ assert.match(read("web-spa/src/souls/TimeMirrorPage.tsx"),/跟命理老師聊聊自己/);
 });
 
 test("Mirror openings invite an easy reply and deepen progressively without turning into interviews",async()=>{
@@ -151,6 +151,34 @@ test("Mirror openings invite an easy reply and deepen progressively without turn
  assert.match(teacher,/if the reading does not fit, acknowledge that/);
  assert.match(teacher,/Do not start with a full four-pillar analysis/);
  assert.match(read("web-spa/src/souls/SoulChat.tsx"),/ending with one easy, concrete question/);
+});
+
+test("Mirror preview uses current-year evidence and a separate explicit voice action",async()=>{
+ const {mirrorBirthTime,mirrorSummary,mirrorEvidence,mirrorSystem}=await import("../web-spa/src/souls/timeMirror.mjs");
+ assert.equal(mirrorBirthTime("unknown"),"12:00");assert.equal(mirrorBirthTime("04:10"),"04:10");assert.equal(mirrorBirthTime(""),null);assert.equal(mirrorBirthTime("25:10"),null);
+ const chart={fourPillars:"甲子 丙寅 丙辰 壬辰",dayMasterElement:"火",dayMasterStrength:"身強",luckPillars:[{startYear:2020,endYear:2029,ganZhi:"己未"}],annualTimeline:[{year:2026,ganZhi:"丙午",stemTenGod:"比肩"},{year:2045,ganZhi:"乙丑",stemTenGod:"正印"}]};
+ const evidence=mirrorEvidence(chart,2026),summary=mirrorSummary(evidence,false,"self");
+ assert.match(summary.conclusion,/表達型/);assert.ok(summary.keywords.includes("火"));assert.match(summary.year,/自主與合作/);assert.match(summary.year,/己未/);assert.equal(summary.questions.length,3);
+ assert.deepEqual(summary,mirrorSummary(evidence,false,"self"));
+ assert.equal(summary.questions[2].en,"How can I reflect on independence and collaboration this year?");
+ assert.equal(mirrorSummary(evidence,true,"self").questions[2].zh,"今年我可以怎麼看待自主與合作？");
+ const time=mirrorSummary(evidence,true,"time");assert.equal(time.questions.length,3);assert.ok(mirrorSystem({age:60,year:2045,direction:"future"},mirrorEvidence(chart,2045),true,time.questions[0]).includes(time.questions[0].en));
+ const page=read("web-spa/src/souls/TimeMirrorPage.tsx");
+ assert.ok(page.indexOf("setPreview({evidence,present})")<page.indexOf("stageTimeMirror(soul,system)"));
+ assert.match(page,/setPreview\(\{evidence,present\}\);setQuestion\(null\);\s*return;/);
+ assert.match(page,/new Date\(now.getFullYear\(\),6,1\)/);
+ assert.match(page,/時柱為推估/);assert.match(page,/hour pillar is a noon estimate/);
+ assert.ok(page.indexOf("mirror-topic-options")<page.indexOf("開始語音對話"));
+ assert.doesNotMatch(page,/localStorage|sessionStorage|indexedDB|fetch\(/);
+});
+
+test("New mirror copy covers the shared locale catalog and preserves interpolated values",async()=>{
+ const {MIRROR_COPY_LOCALES,mirrorText}=await import("../web-spa/src/souls/mirrorCopy.mjs");
+ const catalog=JSON.parse(read("config/ui-locales.json")).locales.map(x=>x.code).sort();
+ assert.deepEqual([...MIRROR_COPY_LOCALES].sort(),catalog);
+ for(const locale of catalog){assert.ok(mirrorText(locale,"開始語音對話","Start voice conversation"));assert.match(mirrorText(locale,"{age} 歲","Age {age}",{age:"42"}),/42/)}
+ assert.equal(mirrorText("ja","開始語音對話","Start voice conversation"),"音声対話を始める");
+ assert.equal(mirrorText("zh-CN","時柱為推估（以正午排盤），解讀僅供參考。","Estimated hour pillar (noon); interpretation is tentative."),"时柱为推估（以正午排盘），解读仅供参考。");
 });
 
 test("only Inner Mirror's explicit text switch opts into local playback suppression",()=>{

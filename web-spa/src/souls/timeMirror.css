@@ -11,7 +11,7 @@
 .time-mirror-form legend{font-weight:700;font-size:16px;margin-bottom:8px}
 .time-mirror-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .time-mirror-fields label{display:grid;gap:5px;min-width:0;font-size:13px}
-.time-mirror-fields label:first-of-type{grid-column:1/-1}
+.time-mirror-fields>label:first-of-type{grid-column:1/-1}
 .time-mirror-fields input,.time-mirror-fields select{min-width:0;width:100%;box-sizing:border-box;padding:10px;border-radius:12px;border:1px solid var(--line,#d8d9e4);background:var(--surface,#fff);color:var(--text);font:inherit;min-height:46px}
 .time-mirror-age{border-radius:20px;display:grid;justify-items:center;gap:4px;padding:24px;background:#eceefa;color:#333254}
 .time-mirror-age[data-direction="past"]{background:#f5e8db;color:#62412f}
@@ -50,7 +50,7 @@
 .mirror-birth-trigger{display:none}
 @media(max-width:700px){
  .time-mirror-fields .mirror-birth-native{display:none}
- .time-mirror-fields label:last-child{grid-column:1/-1}
+ .time-mirror-fields>label:last-child{grid-column:1/-1}
  .mirror-birth-trigger{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;min-height:58px;padding:10px 14px;border:1px solid var(--line,#dedde6);border-radius:14px;background:var(--surface,#fff);color:var(--text);font:inherit;cursor:pointer}
  .mirror-birth-trigger>span:first-child{display:grid;gap:4px;min-width:0}
  .mirror-birth-trigger small{font-size:12px;color:var(--muted)}
@@ -75,3 +75,32 @@
 .mirror-birth-scroll:focus-visible,.mirror-birth-trigger:focus-visible{outline:2px solid #7765a5;outline-offset:-2px}
 .mirror-birth-actions{display:grid;grid-template-columns:1fr 1.6fr;gap:10px;margin-top:16px}
 .mirror-birth-actions button{min-height:48px}
+
+.time-mirror-back{display:inline-flex;align-items:center;min-height:44px}
+.time-mirror-form[data-preview=true]{gap:8px}
+.time-mirror:has(.mirror-review) .time-mirror-hero{display:none}
+.mirror-review{display:grid;gap:8px;min-width:0}
+.mirror-review-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mirror-review-heading h2{font-size:19px;margin:0;min-width:0}
+.mirror-preview-card{display:grid;gap:8px;padding:12px;border-radius:16px;background:#efedf8;color:#373052;overflow-wrap:anywhere}
+.mirror-conclusion{font-size:17px;line-height:1.4}
+.mirror-preview-card p,.mirror-preview-card small{margin:0;font-size:12px;line-height:1.5}
+.mirror-keywords{display:flex;gap:5px;flex-wrap:wrap}
+.mirror-keywords span{font-size:12px;border-radius:999px;background:#fff;padding:4px 8px}
+.mirror-estimate{font-weight:600}
+.time-mirror-form .mirror-questions,.time-mirror-form .mirror-topic-options{gap:5px}
+.mirror-questions legend,.mirror-topic-options legend{font-size:14px;margin-bottom:4px}
+.mirror-questions button,.mirror-unknown{min-height:44px;border:1px solid var(--line,#dedde6);border-radius:10px;background:var(--surface,#fff);color:var(--text);font:inherit;font-size:14px;padding:6px 10px;text-align:left;overflow-wrap:anywhere;cursor:pointer}
+.mirror-questions button[aria-pressed=true],.mirror-unknown[aria-pressed=true]{border-color:#7765a5;background:#efedf8;color:#373052}
+.mirror-topic-select{display:grid;gap:3px;font-size:12px}
+.mirror-topic-select select{width:100%;min-width:0;min-height:44px;border:1px solid var(--line,#dedde6);border-radius:10px;background:var(--surface,#fff);color:var(--text);font:inherit}
+.mirror-review .mirror-daily{grid-template-columns:48px minmax(0,1fr);padding:5px 8px;gap:0 8px;min-height:44px}
+.mirror-review .mirror-daily strong{font-size:13px;line-height:1.35}
+.mirror-birth-columns[data-unknown=true]{grid-template-columns:1.35fr repeat(2,minmax(0,1fr))}
+.mirror-birth-wheel>.mirror-unknown{width:100%;margin-bottom:8px;text-align:center}
+.time-mirror-presets button,.time-mirror-slider input{min-height:44px}
+@media(min-width:701px){.time-mirror-form[data-preview=true]{max-width:640px}}
+@media(max-width:700px){.time-mirror-form .mirror-review-heading h2{font-size:17px}.mirror-review .mirror-preview-card{padding:10px}.time-mirror:has(.mirror-review) .time-mirror-back{min-height:44px}}
+
+.mirror-time-input{display:grid;gap:5px;min-width:0}
+.mirror-review-mode{margin:0;font-size:12px;color:var(--muted)}
