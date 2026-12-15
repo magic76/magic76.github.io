@@ -22,6 +22,7 @@ import {warmAdjacentPrimaryRoutes} from "./primaryRouteWarmup";
 import {schedulePrimaryRouteWarmup,observePrimaryNavigation,finishPrimaryNavigation} from "../runtime/primaryNavigation";
 import "./voicePortal.css";
 
+const HomeShortsPreview=lazy(()=>import("../teacher/HomeShortsPreview").then(m=>({default:m.HomeShortsPreview})));
 const TeacherProfilePicker=lazy(()=>import("../teacher/TeacherProfilePicker").then(m=>({default:m.TeacherProfilePicker})));
 const TEACHER="/teacher/live?intent=continue";
 const WARP_MS=450;
@@ -56,6 +57,18 @@ export default function VoicePortalPage(){
  const timer=useRef<number|null>(null),busy=useRef(false);
  const rail=useRef<HTMLDivElement>(null);
  const resources=useRef<HTMLDetailsElement>(null);
+ const shortsSlot=useRef<HTMLDivElement>(null);
+ const [shortsNear,setShortsNear]=useState(false);
+ useEffect(()=>{
+  const node=shortsSlot.current;
+  if(!isHome||!node||shortsNear)return;
+  if(typeof IntersectionObserver==="undefined"){setShortsNear(true);return;}
+  const observer=new IntersectionObserver(entries=>{
+   if(entries.some(entry=>entry.isIntersecting)){setShortsNear(true);observer.disconnect();}
+  });
+  observer.observe(node);
+  return()=>observer.disconnect();
+ },[isHome,shortsNear]);
  useLayoutEffect(()=>{
   const disclosure=resources.current;
   if(!disclosure)return;
@@ -146,7 +159,11 @@ export default function VoicePortalPage(){
 
   </div>
 
- </main>{isHome&&<section className="vp-home-resources" aria-label={copy.moreOptions}>
+ </main>{isHome&&<div className="vp-home-shorts" ref={shortsSlot}>
+  <Suspense fallback={<Link className="vp-shorts-fallback" to="/teacher/shorts">{copy.moments}</Link>}>
+   {shortsNear?<HomeShortsPreview maxPosts={3} compact motionEnabled={!paused&&visible}/>:<Link className="vp-shorts-fallback" to="/teacher/shorts">{copy.moments}</Link>}
+  </Suspense>
+ </div>}{isHome&&<section className="vp-home-resources" aria-label={copy.moreOptions}>
   <div className="vp-home-resources-inner"><details className="vp-resource-disclosure" ref={resources}>
    <summary><span>{copy.resources}</span><Chevron/></summary>
    <div className="vp-resource-content"><h2>{market?.homeHeading??copy.teacher}</h2><p>{market?.homeBody??copy.subtitle}</p><GuideHub/></div>

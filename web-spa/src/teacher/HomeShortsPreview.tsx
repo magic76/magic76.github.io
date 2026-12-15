@@ -6,7 +6,7 @@ import {useTranslation} from "react-i18next";
 import {useClientReady} from "../lib/useClientReady";
 import {fetchShortsFeed,shuffleShortsPosts,type ShortFeed} from "./shortsFeed";
 import {trackUsageEvent} from "../analytics/usage";
-import {shortsReplyPromptKey,shortsChatUrl,shortsStoryEpisodes,shortsStoryFollowUps} from "./shortsSocial";
+import {shortsReplyPromptKey,shortsPhotoQuestions,shortsChatUrl,shortsStoryEpisodes,shortsStoryFollowUps} from "./shortsSocial";
 import homeThumbnailHashes from "../../../features/teacher/shorts/thumbnails/index.json";
 import "./homeShorts.css";
 
@@ -141,6 +141,7 @@ export function HomeShortsPreview({maxPosts=3,compact=false,excludeFriendIds=[],
     onTouchEnd={handleTouchEnd} onTouchCancel={handleTouchEnd}>
     {posts.map((post,index)=>{
      const thumbnail=homeThumbnail(post.image);
+     const question=replyMode?undefined:shortsPhotoQuestions(post,(key,detail)=>t("home:shorts."+key,{detail}))[0];
      return <article className="crew-home-short-card" key={post.id}>
      <Link className="crew-home-short-photo" to={"/teacher/shorts?post="+encodeURIComponent(post.id)}
       aria-label={en?"Read "+post.friendName+"\u0027s full story":"查看 "+post.friendName+" 的完整動態"}
@@ -173,12 +174,13 @@ export function HomeShortsPreview({maxPosts=3,compact=false,excludeFriendIds=[],
       <p lang={post.language}>{post.caption}</p>
       {replyMode&&<p className="crew-short-reply-prompt">{t("home:shorts."+shortsReplyPromptKey(post))}</p>}
       {replyMode&&i18n.resolvedLanguage==="zh-TW"&&post.translationZh&&post.language!=="zh"?<details className="crew-short-translation-details"><summary>{t("home:shorts.showTranslation")}</summary><div lang="zh-Hant">{post.translationZh}</div></details>:!replyMode&&i18n.resolvedLanguage==="zh-TW"&&post.translationZh&&post.language!=="zh"?<small className="crew-home-short-translation" lang="zh-Hant" title={post.translationZh}>{post.translationZh}</small>:null}
+      </>}
       <Link className="crew-home-short-question" onClick={()=>{
        trackUsageEvent("shorts_hook_click","shorts_home");trackUsageEvent("shorts_chat_click","shorts_home");
-      }} to={replyMode?shortsChatUrl(post)+"&entry=reply":shortsChatUrl(post,undefined,0)}>
-       {t("practice.shortsChatThis",{name:post.friendName})} <Arrow/>
+      }} to={replyMode?shortsChatUrl(post)+"&entry=reply":question?shortsChatUrl(post,undefined,question.index):shortsChatUrl(post,"details")}>
+       <span className="crew-home-short-question-copy"><span>{replyMode?t("practice.shortsChatThis",{name:post.friendName}):question?.label||t("home:shorts.hooksDetails")}</span>
+        {!replyMode&&<small>{t("home:liveBubble.start")} · {post.friendName}</small>}</span> <Arrow/>
       </Link>
-      </>}
      </div>
     </article>})}
     <div className="crew-home-short-end"

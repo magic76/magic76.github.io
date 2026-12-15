@@ -65,15 +65,18 @@ test("Published Shorts UI offers story questions on home and feed, with server-s
  }
  assert.match(feed,/shortsStoryEpisodes/);
  assert.match(feed,/crew-short-recap/);
- assert.match(feed,/<Link className="crew-short-image" to=\{shortsChatUrl\(post,undefined,0\)\}/);
+ assert.match(feed,/<Link className="crew-short-image" to=\{firstQuestion\?shortsChatUrl\(post,undefined,firstQuestion.index\):shortsChatUrl\(post,"details"\)\}/);
  assert.match(feed,/shortsPhotoQuestions\(post/);
  assert.match(feed,/crew-short-primary-cta/);
  assert.match(home,/<Link className="crew-home-short-photo" to=\{"\/teacher\/shorts\?post="\+encodeURIComponent\(post.id\)\}/);
- assert.match(home,/replyMode\?shortsChatUrl\(post\)\+"&entry=reply":shortsChatUrl\(post,undefined,0\)/, "Home CTA keeps a contextual Friend Live path");
+ assert.match(home,/replyMode\?shortsChatUrl\(post\)\+"&entry=reply":question\?shortsChatUrl\(post,undefined,question.index\):shortsChatUrl\(post,"details"\)/, "Home CTA keeps a contextual Friend Live path");
  assert.match(home,/practice\.shortsChatThis/);
  assert.doesNotMatch(home,/crew-home-short-chat|\/friend\/live\?id=/,"No duplicate generic homepage chat");
  assert.doesNotMatch(feed,/\/friend\/live\?id=/,"No duplicate generic feed chat");
- assert.match(feed,/SHORTS_HOOKS\.map/);
+ assert.match(feed,/SHORTS_HOOKS\.slice\(1\)\.map/);
+ assert.match(feed,/questions\.slice\(1\)\.map/);
+ assert.match(feed,/shortsChatUrl\(post,undefined,question.index\)/);
+ assert.match(feed,/shortsChatUrl\(post,hook\)/);
  assert.match(home,/shorts_hook_click/);
  assert.match(live,/isShortsHook\(urlHook\)/);
  assert.match(live+voiceOpener,/shortsOpeningHint\(shortsHook\)/);

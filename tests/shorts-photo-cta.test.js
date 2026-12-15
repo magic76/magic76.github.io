@@ -51,7 +51,9 @@ test("photo CTA, fixed-in-view return, accessible controls, no microphone autopl
  const live=read("web-spa/src/friends/FriendLiveConversation.tsx");
  const chrome=read("web-spa/src/components/AppChrome.tsx");
  assert.match(page,/crew-short-photo-bottom/);
- assert.match(page,/shorts\.chatThis/);
+ assert.match(page,/className="crew-short-primary-copy"><span>\{openingLabel\}<\/span><small>\{t\("liveBubble.start"\)/);
+ assert.match(css,/\.crew-short-primary-cta\{[^}]*min-height:52px/);
+ assert.match(css,/\.crew-short-chat-prompts a\{[^}]*min-height:44px/);
  assert.match(page,/scrollIntoView\(\{block:"start",behavior:"instant"\}\)/);
  assert.match(page,/data-scroll-snap=\{focusPostId\|\|scrollSnapReady\?"ready":"off"\}/);
  assert.match(page,/window\.addEventListener\("touchmove",arm/);
@@ -67,7 +69,9 @@ test("photo CTA, fixed-in-view return, accessible controls, no microphone autopl
  assert.match(css,/scroll-padding-top:calc\(var\(--crew-shorts-header-offset/);
  assert.match(css,/scroll-margin-top:calc\(var\(--crew-shorts-header-offset/);
  assert.match(css,/min-width:44px;min-height:44px/);
- assert.match(css,/\.crew-short-actions\{position:absolute;[^}]*bottom:152px/);
+ assert.match(css,/\.crew-short-actions\{display:flex;flex:none;align-items:center/);
+ assert.match(page,/<div className="crew-short-meta">[\s\S]*?<div className="crew-short-actions">/);
+ assert.doesNotMatch(css,/\.crew-short-actions\{[^}]*position:(?:absolute|fixed)/);
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
  assert.match(live,/shortsReturnTo=shortsPost\?"\/teacher\/shorts\?post="/);
  assert.match(live,/shortsSelectedQuestion/);
