@@ -21,10 +21,10 @@ async function sendTelegramNotification({token,chatId},id,kind,message,page){
   const nl=String.fromCharCode(10);
   // Telegram uses plain text (no Markdown/HTML parsing), preserving line breaks and special characters.
   // The API already validates message <=1,500 UTF-16 units and a safe pathname <=160 chars.
-  const text="🔔 Crew 收到新回饋"+nl+"編號：FB-"+id+nl+"類別："+telegramKinds[kind]
+  const text="🔔 Koolo 收到新回饋"+nl+"編號：FB-"+id+nl+"類別："+telegramKinds[kind]
    +nl+nl+"使用者留言："+nl+message
    +(page?nl+nl+"來源頁面："+page:"")
-   +nl+nl+"查看：https://www.3sssi.com/usage/feedback";
+   +nl+nl+"查看：https://koolo.app/usage/feedback";
   const result=await fetch("https://api.telegram.org/bot"+token+"/sendMessage",{
    method:"POST",headers:{"Content-Type":"application/json"},
    body:JSON.stringify({chat_id:chatId,text,link_preview_options:{is_disabled:true}})

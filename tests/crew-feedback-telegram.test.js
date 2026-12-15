@@ -6,8 +6,8 @@ const {pathToFileURL}=require("node:url");
 const load=()=>import("data:text/javascript;base64,"+Buffer.from(source.replace("../../server/koolo-session.mjs",pathToFileURL(path.join(__dirname,"../server/koolo-session.mjs")).href)).toString("base64"));
 const token="123456:"+("A".repeat(35)),chatId="7788990011";
 const payload={kind:"bug",message:"My game did not save the last move. Please fix this.\nIt happened twice.",contact:"someone@example.com",page:"/chat",website:""};
-const request=(body=payload,extra={})=>new Request("https://www.3sssi.com/api/feedback",{
- method:"POST",headers:{"origin":"https://www.3sssi.com","content-type":"application/json","cf-connecting-ip":"203.0.113.12",...extra},
+const request=(body=payload,extra={},origin="https://www.3sssi.com")=>new Request(origin+"/api/feedback",{
+ method:"POST",headers:{"origin":origin,"content-type":"application/json","cf-connecting-ip":"203.0.113.12",...extra},
  body:JSON.stringify(body)
 });
 function fakeDb(){
@@ -54,7 +54,9 @@ test("Telegram includes full multiline message and source path after successful 
   assert.equal(sent.chat_id,chatId);
   assert.match(sent.text,/FB-201/);
   assert.match(sent.text,/問題回報/);
-  assert.match(sent.text,/https:\/\/www\.3sssi\.com\/usage\/feedback/);
+  assert.ok(sent.text.startsWith("🔔 Koolo 收到新回饋\n"));
+  assert.ok(sent.text.endsWith("\n\n查看：https://koolo.app/usage/feedback"));
+  assert.doesNotMatch(sent.text,/https:\/\/www\.3sssi\.com\/usage\/feedback/);
   assert.ok(sent.text.includes("\n"),"Telegram notice must contain readable line breaks");
   assert.deepEqual(sent.link_preview_options,{is_disabled:true});
   assert.ok(sent.text.includes(payload.message),"full unmodified feedback text is sent");
@@ -72,11 +74,13 @@ test("Telegram preserves full 1,500-character plain text including markup-like c
  assert.equal(full.length,1500);
  globalThis.fetch=async(url,options)=>{calls.push(JSON.parse(options.body));return new Response(JSON.stringify({ok:true}),{status:200})};
  try{
-  const response=await api.onRequestPost({request:request({...payload,kind:"idea",message:full,page:"/en/games"}),env:config(db),waitUntil:task=>jobs.push(task)});
+  const response=await api.onRequestPost({request:request({...payload,kind:"idea",message:full,page:"/en/games"},{},"https://koolo.app"),env:config(db),waitUntil:task=>jobs.push(task)});
   assert.equal(response.status,201);
   await Promise.all(jobs);
   assert.equal(calls.length,1);
   assert.ok(calls[0].text.includes(full));
+  assert.ok(calls[0].text.startsWith("🔔 Koolo 收到新回饋\n"));
+  assert.ok(calls[0].text.endsWith("\n\n查看：https://koolo.app/usage/feedback"));
   assert.ok(calls[0].text.includes("來源頁面：/en/games"));
   assert.ok(calls[0].text.includes("功能建議"));
   assert.ok(!calls[0].text.includes(payload.contact));
