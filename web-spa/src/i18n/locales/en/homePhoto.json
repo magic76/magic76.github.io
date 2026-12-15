@@ -1,27 +1,15 @@
 {
   "photoEntry": {
-    "eyebrow": "One photo, one phrase",
-    "title": "Show Zoe a photo and chat in {{language}}",
-    "desc": "No need to think of a first line. Your photo is the topic.",
-    "cta": "Share a photo to start chatting",
-    "footnote": "As you chat, she’ll help you say what’s in the photo.",
-    "today": "Today’s mission",
+    "invitation": "Take a photo of something in front of you and show me. Let's chat about it in {{language}}!",
+    "cta": "Send Zoe a photo",
+    "uploadHint": "Lunch, pets, the view outside – anything goes.",
+    "today": "Today’s mission: {{task}}",
     "photo": "Photo for this conversation",
     "start": "Start chatting with this photo",
     "remove": "Remove",
     "reselect": "Choose another photo",
     "error": "The photo wasn’t sent. Please try again.",
     "retry": "Send photo again",
-    "examples": {
-      "lunch": "Lunch",
-      "pet": "Pet",
-      "view": "View"
-    },
-    "questions": {
-      "lunch": "That looks yummy! What is it?",
-      "pet": "So cute! What's its name?",
-      "view": "Nice view! Where are you?"
-    },
     "tasks": {
       "day0": "Photograph something red",
       "day1": "Photograph breakfast",
