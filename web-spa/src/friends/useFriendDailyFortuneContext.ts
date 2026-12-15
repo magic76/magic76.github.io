@@ -31,18 +31,19 @@ export function useFriendDailyFortuneContext({validDailyHash,personalChartHash,d
 /** Quote loading is independent of the Live lifecycle. */
 export function useDailyQuote(selectedQuote:{id:string}|undefined,language:string){
  const {t}=useTranslation(["friends","voice"]);
+ const quoteId=selectedQuote?.id;
  const [quoteText,setQuoteText]=useState<{id:string;language:string;text:string}|null>(null);
  useEffect(()=>{
   let active=true;
-  if(selectedQuote){
-   void loadQuoteText(language,selectedQuote.id).then(text=>{
-    if(active)setQuoteText({id:selectedQuote.id,language:language,text:text||""});
+  if(quoteId){
+   void loadQuoteText(language,quoteId).then(text=>{
+    if(active)setQuoteText({id:quoteId,language:language,text:text||""});
    });
   }
   return()=>{active=false};
- },[selectedQuote?.id,language]);
- const quotePending=Boolean(selectedQuote&&(quoteText?.id!==selectedQuote.id||quoteText?.language!==language));
- const dailyQuoteStarter=selectedQuote&&!quotePending&&quoteText?.text
+ },[quoteId,language]);
+ const quotePending=Boolean(quoteId&&(quoteText?.id!==quoteId||quoteText?.language!==language));
+ const dailyQuoteStarter=quoteId&&!quotePending&&quoteText?.text
   ?t("dailyQuoteStarter",{quote:quoteText.text}):undefined;
  return {quotePending,dailyQuoteStarter};
 }
