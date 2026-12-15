@@ -116,13 +116,14 @@ export function mirrorSummary(evidence,en,mode){
  const strength=evidence.dayMasterStrength;
  const balance=/強/.test(strength)?tr("留意彈性","Make room for flexibility"):/弱/.test(strength)?tr("留意支持","Make room for support"):tr("留意平衡","Make room for balance");
  const themes={
-  比肩:tr("自主與合作","independence and collaboration"),劫財:tr("界線與合作","boundaries and collaboration"),
-  食神:tr("興趣與表達","interests and expression"),傷官:tr("創意與溝通","creativity and communication"),
-  正財:tr("資源與日常安排","resources and daily routines"),偏財:tr("資源與選擇","resources and choices"),
-  正官:tr("責任與秩序","responsibility and structure"),七殺:tr("挑戰與界線","challenges and boundaries"),
-  正印:tr("學習與支持","learning and support"),偏印:tr("學習與新觀點","learning and new perspectives")
+  比肩:["自主與合作","independence and collaboration"],劫財:["界線與合作","boundaries and collaboration"],
+  食神:["興趣與表達","interests and expression"],傷官:["創意與溝通","creativity and communication"],
+  正財:["資源與日常安排","resources and daily routines"],偏財:["資源與選擇","resources and choices"],
+  正官:["責任與秩序","responsibility and structure"],七殺:["挑戰與界線","challenges and boundaries"],
+  正印:["學習與支持","learning and support"],偏印:["學習與新觀點","learning and new perspectives"]
  };
- const theme=themes[evidence.annualTenGod];
+ const topicTheme=themes[evidence.annualTenGod];
+ const theme=topicTheme?.[en?1:0];
  const cycle=evidence.cycle?tr("（階段 "+evidence.cycle+"）"," (cycle "+evidence.cycle+")"):"";
  const year=theme?tr("今年可多觀察"+theme+cycle+"。","This year's reflection: "+theme+cycle+"."):tr("今年的資料有限，先從眼前的選擇聊起。","Limited year data; start with choices in front of you.");
  const questions=mode==="time"?[
@@ -132,7 +133,7 @@ export function mirrorSummary(evidence,en,mode){
  ]:[
   {id:"preview-strength",zh:"我可以怎麼發揮自己的優勢？",en:"How can I make better use of my strengths?"},
   {id:"preview-balance",zh:"我在哪些地方值得多留意？",en:"Where could I pay more attention?"},
-  {id:"preview-year",zh:theme?"今年我可以怎麼看待"+theme+"？":"今年我可以從哪個方向反思？",en:theme?"How can I reflect on "+theme+" this year?":"What could I reflect on this year?"}
+  {id:"preview-year",zh:topicTheme?"今年我可以怎麼看待"+topicTheme[0]+"？":"今年我可以從哪個方向反思？",en:topicTheme?"How can I reflect on "+topicTheme[1]+" this year?":"What could I reflect on this year?"}
  ];
  return {conclusion:element?tr("命盤提供「"+element[1]+"」的觀察角度。","Your chart offers a "+element[1].toLowerCase()+" lens."):tr("先從你的日常選擇認識自己。","Explore yourself through everyday choices."),keywords:element?[element[0],element[2],element[3],balance]:[tr("自我觀察","Self-observation"),tr("日常選擇","Daily choices"),balance],year,questions};
 }
