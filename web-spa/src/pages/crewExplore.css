@@ -1,5 +1,5 @@
 
-/* Crew Explore — consistent destination cards and a compact daily reflection. */
+/* Crew Explore — consistent destination cards. */
 .crew-section-explore{max-width:1120px;gap:23px}
 .crew-section-explore .crew-section-heading{padding:8px 2px 0}
 .crew-section-explore .crew-section-heading h1{font-size:clamp(26px,4.5vw,40px)}
@@ -99,10 +99,5 @@
 .crew-explore-portal-links a svg{flex:none;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .crew-explore-portal-links a:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 
-/* Inner Mirror and the admin theater share the destination image treatment. */
+/* Inner Mirror shares the destination image treatment. */
 .crew-explore-tile[data-kind="mirror"]{--art:#f4e7da;--art-2:#e4e5f8;--art-ink:#6b5b87}
-/* A daily recommendation is distinct from a destination, without a prominent outline. */
-.crew-explore-tile.crew-explore-daily{grid-column:1/-1;flex-direction:row;align-items:center;gap:12px;padding:12px;background:#f5f1fa}
-.crew-explore-daily-art{display:block;flex:none;width:clamp(72px,24%,144px);height:auto;aspect-ratio:16/10;object-fit:cover;border-radius:10px}
-.crew-explore-daily .crew-explore-text{padding:0;gap:3px;min-width:0}
-.crew-explore-daily .crew-explore-text strong{font-size:15px}
