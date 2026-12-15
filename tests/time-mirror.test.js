@@ -152,3 +152,17 @@ test("Mirror openings invite an easy reply and deepen progressively without turn
  assert.match(teacher,/Do not start with a full four-pillar analysis/);
  assert.match(read("web-spa/src/souls/SoulChat.tsx"),/ending with one easy, concrete question/);
 });
+
+test("only Inner Mirror's explicit text switch opts into local playback suppression",()=>{
+ const view=read("web-spa/src/souls/CustomFriendCallView.tsx"),hook=read("web-spa/src/live/useLiveSession.ts"),runtime=read("web-spa/src/lib/runtime.ts"),core=read("crew-live.js");
+ const mode=view.slice(view.indexOf("const changeMode="),view.indexOf("const copyConversation="));
+ assert.match(mode,/if\(!mirror\|\|!connected/);
+ assert.match(mode,/live\.setPlaybackSuppressed\(true\)/);
+ assert.match(mode,/live\.setPlaybackSuppressed\(false\)/);
+ assert.match(mode,/if\(!mirror\|\|!textMode\|\|!connected\)return/);
+ assert.match(hook,/playbackSuppressed:playbackSuppressedRef\.current/);
+ assert.match(hook,/sessionRef\.current\?\.setPlaybackSuppressed\(suppressed\)/);
+ assert.match(runtime,/setPlaybackSuppressed\(suppressed:boolean\):void/);
+ assert.match(core,/responseModalities:\["AUDIO"\]/);
+ assert.doesNotMatch(mode,/live\.(start|stop|sendText|enableMicrophone)\(/);
+});
