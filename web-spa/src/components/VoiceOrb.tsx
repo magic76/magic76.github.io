@@ -1,3 +1,4 @@
+import "./voiceOrb.css";
 import {useEffect,useRef} from "react";
 import type {ReturnTypeOfLive} from "../live/types";
 
@@ -102,5 +103,5 @@ export function VoiceOrb({motion=true,phase,observe,onReady}:Props){
   };
  },[motion,call,observe,onReady]);
  const size=call?160:384;
- return <canvas ref={canvas} width={size} height={size} aria-hidden="true" style={{visibility:"hidden",position:"absolute",width:call?"128%":"80%",height:"auto",left:call?"-14%":"10%",top:"50%",transform:"translateY(-50%)",pointerEvents:call?"none":"auto",touchAction:"pan-y pinch-zoom",borderRadius:"50%",zIndex:call?-1:0}}/>;
+ return <canvas ref={canvas} width={size} height={size} aria-hidden="true" className="koolo-voice-orb" style={{visibility:"hidden",pointerEvents:call?"none":"auto"}}/>;
 }

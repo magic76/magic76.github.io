@@ -1,0 +1,2 @@
+.koolo-voice-orb{position:absolute;width:80%;height:auto;left:10%;top:50%;transform:translateY(-50%);touch-action:pan-y pinch-zoom;border-radius:50%;z-index:0}
+.friend-call-primary>.koolo-voice-orb{width:128%;left:-14%;z-index:-1}
