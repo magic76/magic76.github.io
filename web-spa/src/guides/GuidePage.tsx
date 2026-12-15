@@ -40,12 +40,12 @@ export function GuidePage(){
    {isGemini&&<div className="crew-gemini-eyebrow">{ui?.eyebrow??(english?"GET STARTED · 5 STEPS":"新手入門 · 5 個步驟")}</div>}
    <h1>{guide.headline}</h1>
    <p>{guide.intro}</p>
+   {!isGemini&&<p className="crew-guide-practice-phrase" lang={practice.language}>{practice.phrase}</p>}
    <div className="crew-guide-actions">
     {slug==="gemini-key-for-ai-practice"&&<a className="btn" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">{ui?.google??(english?"Create a free key with Google":"前往 Google 免費申請")} <Arrow direction="up-right"/></a>}
     {isGemini?<Link className="btn secondary" to={guide.target} onClick={trackPractice}>{guide.cta} <Arrow direction="right"/></Link>:<Link className="btn" to={practiceTarget} onClick={trackPractice}>{t("articlePractice.start")} <Arrow direction="right"/></Link>}
     {slug!=="gemini-key-for-ai-practice"&&<Link className="btn secondary" to={canonicalGuideTarget(guide.secondaryTarget)}>{guide.secondary}</Link>}
    </div>
-   {!isGemini&&<p className="crew-guide-practice-phrase" lang={practice.language}>{practice.phrase}</p>}
    <small className="crew-guide-requirement">{isGemini?ui?.requirement??t("articlePractice.help"):t("articlePractice.help")}</small>
   </header>
   <div className={isGemini?"crew-guide-layout crew-guide-layout--gemini":"crew-guide-layout"}>

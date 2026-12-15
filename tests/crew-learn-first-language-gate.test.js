@@ -95,7 +95,7 @@ test("selected language flows into Friends; modes and character voice remain ind
  const friends=read("web-spa/src/friends/FriendLiveConversation.tsx");
  const modes=read("web-spa/src/friends/friendLanguage.ts");
  const store=read("web-spa/src/store/teacherStore.ts");
- assert.match(friends,/const language=useTeacherStore\(s=>s\.targetLanguage\)/);
+ assert.match(friends,/const language=useTeacherStore\(s=>practiceEnglish\?"英文":s\.targetLanguage\)/);
  assert.match(friends,/const nativeLanguage=useTeacherStore\(s=>s\.nativeLanguage\)/);
  assert.match(friends,/friendLanguageReminder\(language,friendNativeLanguage,friendChatMode\)/);
  assert.match(friends,/voice:normalizeLiveVoice\(friend\.voice\)/);

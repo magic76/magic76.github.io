@@ -117,8 +117,9 @@ test("quote starter is allowlisted, same-language, opt-in and Shorts retains pri
  const starters=read("web-spa/src/live/TextChatStarters.tsx");
  assert.match(friend,/getDailyQuote\(params\.get\("quote"\)\)/);
  assert.match(friend,/!shortsPost&&friend\.id==="zoe"/);
- assert.match(friend,/loadQuoteText\(locale\.language,selectedQuote\.id\)/);
- assert.match(friend,/t\("dailyQuoteStarter",\{quote:quoteText\.text\}\)/);
+ const content=read("web-spa/src/friends/useFriendContentTopic.tsx");
+ assert.match(content,/loadQuoteText\(language,quoteId\)/);
+ assert.match(content,/t\("dailyQuoteStarter",\{quote:quoteText\.text\}\)/);
  assert.match(friend,/starters=\{\[gameRoundStarter\(/);
  assert.match(friend,/<LiveComposer live=\{live\}/);
  assert.match(chat,/historyReady&&messages\.length>0&&\(showStarterWithHistory\|\|isGameRoundLink\(\)\)&&firstStarter/);
