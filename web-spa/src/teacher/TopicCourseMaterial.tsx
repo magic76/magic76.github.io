@@ -1,3 +1,4 @@
+import {StudyRegionHelp} from "./StudyRegionHelp";
 import {SaveStudyItem} from "./LearningStudyNav";
 import {useTeacherStore} from "../store/teacherStore";
 import {useClientReady} from "../lib/useClientReady";
@@ -22,6 +23,7 @@ export function TopicCourseMaterial({lesson,locale}:{lesson:Pick<CourseLesson,"i
  const revision=["grammar_b2_hedging","grammar_b2_reduced-relative","grammar_a2_adverbs"].includes(lesson.id);
  if(!material)return null;
  return <article id="teaching-material" className={"crew-topic-material"+(grammar?" crew-grammar-reader":"")} aria-labelledby="topic-material-heading">
+  <StudyRegionHelp/>
   {!grammar&&<span className="kicker">{lesson.level} · {zh?"自學教材":ja?"自習教材":"Study material"}</span>}
   {!grammar&&<StudyTeacherFollowUp topic={lesson.titleEn} locale={locale} compact/>}
   <h2 id="topic-material-heading">{grammar?(zh?"文法重點":ja?"文法のポイント":"Grammar essentials"):(zh?"教學文件":ja?"解説教材":"Teaching material")}</h2>
