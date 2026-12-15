@@ -1,3 +1,4 @@
+import {StudyRegionHelp} from "./StudyRegionHelp";
 import {useManualStudyMarks,ManualStudyFilter,ManualStudyStatus} from "./ManualStudyMarks";
 import {useEffect,useRef,useState} from "react";
 import {Link,useParams} from "react-router-dom";
@@ -41,6 +42,7 @@ function ScenarioDetail({scenario,locale}:{scenario:EnglishScenario;locale:strin
   return <LessonSpeechButton active={active===id} label={label} stopLabel={canStop?stopLabel+": "+text:playingLabel} disabled={active!==null&&!(active===id&&canStop)} onClick={()=>{if(active===id&&canStop)stop();else if(active===null)void listen(text,id)}}/>;
  }
  return <article className="crew-course-briefing-card crew-topic-material crew-scenario-detail">
+  <StudyRegionHelp/>
   <span className="kicker">{scenario.level} · {zh?"自主學習":ja?"自主学習":"Self-study"}</span>
   <h2>{zh?"情境對話":ja?"シーン別会話":"Dialogue"}</h2>
   {firstStep&&<p id="crew-coffee-first-step" className="crew-study-first-step">{t("coffeeFirstStep",{questionCount:scenario.questions.length})}</p>}
