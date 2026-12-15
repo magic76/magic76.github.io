@@ -38,7 +38,8 @@ test("Explore destination cards remain accessible full-card links without decora
  assert.doesNotMatch(css,/crew-explore-arrow/);
  assert.equal((cards.match(/<Link[^>]*className="crew-explore-tile/g)||[]).length,2);
  assert.match(cards,/destinations\.map\(\(\{kind,to,detail\}\)=>\s*<Link[^>]*to=\{to\}/);
- assert.match(cards,/\{adminCanvas&&<Link[^>]*to="\/friend\/live\?id=zoe&canvas=1&theater=1"/);
+ assert.match(cards,/className="crew-explore-tile crew-explore-mirror"[^>]*to="\/explore\?mirror=1"/);
+ assert.doesNotMatch(cards,/adminCanvas|dailyMirror|theater=1|topic=daily/);
  assert.doesNotMatch(cards,/to="\/souls"/);
  assert.doesNotMatch(cards,/to="\/explore\/translate"/);
  assert.match(css,/\.crew-explore-tile:focus-visible\{outline:3px/);
