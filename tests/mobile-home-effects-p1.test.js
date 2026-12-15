@@ -70,7 +70,8 @@ test("motion gates keep battery saver, low-end and reduced-motion experience usa
  for(const safeguard of ["max-width:767px","prefers-reduced-motion: reduce","deviceMemory","hardwareConcurrency","saveData","visibilityState","addEventListener","removeEventListener"]){
   assert.ok(hook.includes(safeguard),safeguard);
  }
- assert.ok(mobile.includes('motionEnabled={homeMotion}'));
+ assert.ok(mobile.includes('data-home-motion={homeMotion?"on":"off"}'));
+ assert.doesNotMatch(mobile,/HomeShortsPreview/);
  assert.ok(style.includes('data-home-motion="off"'));
  assert.ok(style.includes("animation:none!important"));
  assert.ok(style.includes("@media(prefers-reduced-motion:reduce)"));
@@ -78,19 +79,20 @@ test("motion gates keep battery saver, low-end and reduced-motion experience usa
 });
 
 test("photo animation builds on existing observer and settles once",()=>{
- const home=read("web-spa/src/pages/MobileHomePage.tsx");
+ const portal=read("web-spa/src/pages/VoicePortalPage.tsx");
  const preview=read("web-spa/src/teacher/HomeShortsPreview.tsx");
  const base=read("web-spa/src/teacher/homeShorts.css");
  const effects=read("web-spa/src/pages/mobileHomeEffects.css");
- assert.ok(home.includes("motionEnabled={homeMotion}"),"home forwards the device motion gate to Shorts");
+ assert.match(portal,/motionEnabled=\{!paused&&visible\}/,"retained portal forwards its motion gate to Shorts");
  assert.ok(preview.includes("motionEnabled=true"));
  assert.ok(preview.includes("!motionEnabled"),"Shorts observer respects the motion gate");
  assert.ok(preview.includes('entry.target.toggleAttribute("data-visible",entry.isIntersecting)'));
  assert.ok(preview.includes('(entry.target as HTMLElement).dataset.photoEntered="true"'));
  assert.ok(base.includes('data-motion-ready="true"'));
- assert.match(effects,/\.cmh-shorts \.crew-home-shorts-grid\[data-motion-ready="true"\] \.crew-home-short-card\[data-photo-entered\]\{\s*opacity:1;translate:0 0;rotate:0;/);
+ assert.doesNotMatch(effects,/\.cmh-shorts\b/);
+ assert.match(base,/\.crew-home-shorts-grid\[data-motion-ready="true"\] \.crew-home-short-card\[data-visible\]/);
  assert.match(effects,/@media\(max-width:767px\) and \(prefers-reduced-motion:no-preference\)/);
- assert.match(effects,/@media\(prefers-reduced-motion:reduce\)\{[\s\S]*?\.cmh-shorts \.crew-home-short-card\{opacity:1!important;translate:0 0!important;rotate:0!important\}/);
+ assert.match(base,/@media\(prefers-reduced-motion:reduce\)/);
 });
 
 test("brand asset stays original; eyes blink only on mobile home while tapping preserves other routes",()=>{

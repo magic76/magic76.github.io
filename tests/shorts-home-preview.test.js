@@ -81,13 +81,13 @@ test("Opening a home photo previews the selected full post instead of dialing Li
  assert.match(feed,/ordered\.unshift\(\.\.\.ordered\.splice\(at,1\)\)/);
 });
 
-test("legacy preview retains bounded seed validation and public home loads Shorts only on demand",()=>{
+test("legacy share retains bounded seed validation and only the non-home portal loads a preview",()=>{
  const home=read("web-spa/src/pages/HomePage.tsx"),seed=read("web-spa/src/pages/homeShortsSeed.tsx"),renderer=read("scripts/ssg-renderer.mjs");
  const preview=read("web-spa/src/teacher/HomeShortsPreview.tsx");
  assert.match(home,/useState<ShortFeed\|null>\(\(\)=>publicShortsSeed\?\?readHomeShortsSeed\(\)\)/);
- assert.match(home,/const shouldLoadShorts=!shortsFeed&&\(shortsNear\|\|sharedShort\|\|renderLegacy\)/);
+ assert.match(home,/const shouldLoadShorts=!shortsFeed&&\(sharedShort\|\|renderLegacy\)/);
  assert.match(home,/fetchShortsFeed\(controller.signal\)/);
- assert.match(home,/rootMargin:"200px 0px"/);
+ assert.doesNotMatch(home,/HomeShortsPreview|shortsNear|shortsStatus|\.crew-home-shorts/);
  assert.match(seed,/dataset\.crewSsgPath!==path/);
  assert.match(seed,/normalizeShortFeed\(raw\)/);
  assert.match(seed,/rank\.get\(a\.id\)!-rank\.get\(b\.id\)!/);
@@ -95,7 +95,9 @@ test("legacy preview retains bounded seed validation and public home loads Short
  const portal=read("web-spa/src/pages/VoicePortalPage.tsx");
  assert.match(portal,/const HomeShortsPreview=lazy\(\(\)=>import\("\.\.\/teacher\/HomeShortsPreview"\)/);
  assert.match(portal,/shortsNear\?<HomeShortsPreview maxPosts=\{3\} compact/);
- assert.match(portal,/<\/main>\{isHome&&<div className="vp-home-shorts" ref=\{shortsSlot\}/);
+ assert.match(portal,/\{showShorts&&<div className="vp-home-shorts" ref=\{shortsSlot\}/);
+ assert.match(portal,/const showShorts=location\.pathname\.replace\([^\n]*==="\/portal"/);
+ assert.doesNotMatch(portal,/\{isHome&&<div className="vp-home-shorts"/);
  assert.match(portal,/observer.observe\(node\)/);
  assert.doesNotMatch(portal,/fetchShortsFeed|homeShortsSeed|import \{HomeShortsPreview\}/);
  assert.match(preview,/clientReady\?shortsStoryFollowUps\(feed\?\.posts\|\|\[\]\):\[\]/);

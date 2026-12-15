@@ -58,7 +58,8 @@ test("new sections link to existing real screens and preserve the main Shorts fe
  assert.match(app,/<Route path="shorts" element=\{<ShortsPage\/>\}/);
  assert.match(app,/<Route path="textbook" element=\{<TextbookPage\/>\}/);
  assert.doesNotMatch(hub+extras,/to:"\/timeline"/);
- assert.match(home,/<HomeShortsPreview\b/);
+ assert.doesNotMatch(home,/<HomeShortsPreview\b/);
+ assert.match(read("web-spa/src/pages/ChatSectionPage.tsx"),/<HomeShortsPreview\b/);
 });
 
 test("four global labels exist in both available interface languages",()=>{

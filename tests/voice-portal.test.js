@@ -225,9 +225,11 @@ test("portal merges practice options into a launch rail and keeps secondary dest
  assert.doesNotMatch(page,/vp-shortcuts|className="vp-modes"|HomePortal|fetchShortsFeed|MobileHomePage|DesktopHomePage/);
  assert.doesNotMatch(page,/<nav className="vp-dock"/);
  assert.match(page,/const HomeShortsPreview=lazy\(\(\)=>import\("\.\.\/teacher\/HomeShortsPreview"\)/);
- assert.match(page,/<\/main>\{isHome&&<div className="vp-home-shorts" ref=\{shortsSlot\}/);
+ assert.match(page,/\{showShorts&&<div className="vp-home-shorts" ref=\{shortsSlot\}/);
+ assert.match(page,/const showShorts=location\.pathname\.replace\([^\n]*==="\/portal"/);
+ assert.doesNotMatch(page,/\{isHome&&<div className="vp-home-shorts"/);
  assert.match(page,/shortsNear\?<HomeShortsPreview maxPosts=\{3\} compact/);
- assert.match(page,/if\(!isHome\|\|!node\|\|shortsNear\)return/);
+ assert.match(page,/if\(!showShorts\|\|!node\|\|shortsNear\)return/);
  assert.match(page,/entries.some\(entry=>entry.isIntersecting\)/);
  assert.doesNotMatch(explore,/fromPortal/);
  const links=explore.match(/<nav className="crew-explore-portal-links"[^>]*>([\s\S]*?)<\/nav>/);
