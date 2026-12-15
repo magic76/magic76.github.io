@@ -1,3 +1,4 @@
+import {Link} from "react-router-dom";
 import {lazy,Suspense,useState} from "react";
 import {useTranslation} from "react-i18next";
 import {QuickDialog} from "../components/QuickDialog";
@@ -41,6 +42,9 @@ export function LearnSectionPage(){
   </header>
   <LearningPlanEntry withTeacher afterTeacher={banner=><>
    <p className="meta crew-learn-native-help" role="note">{shownHint}</p>
+   {shownTarget==="英文"&&<Link className="btn secondary" to="/teacher/live?scene=Bedroom">
+    <Icon name="book-open"/>{uiLanguage==="zh-TW"?"3D 臥室 · 用英文控制房間":uiLanguage==="zh-CN"?"3D 卧室 · 用英语控制房间":"3D Bedroom · Speak English"}
+   </Link>}
    <details className="crew-learn-more crew-learn-all">
     <summary><span className="crew-learn-all-label"><Icon name="book-open"/>{tTeacher("learnStart.all")}</span><span className="crew-learn-all-status" aria-hidden="true"><span>{tTeacher("learnStart.expand")}</span><span>{tTeacher("learnStart.collapse")}</span></span></summary>
     <div className="crew-learn-tool-grid-host">{banner}<LearnHubExtras tools={learnTools.filter(tool=>learningRouteAvailable(tool.to,shownTarget))}/></div>

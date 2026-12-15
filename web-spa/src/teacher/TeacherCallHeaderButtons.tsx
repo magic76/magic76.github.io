@@ -38,3 +38,15 @@ export function TeacherCallReconnect({live,onClose}:{live:ReturnTypeOfLive;onClo
  const {t}=useTranslation("voice");
  return <button type="button" className="teacher-call-refresh" aria-label={t("controls.reconnect")} aria-busy={live.state==="connecting"} disabled={live.state!=="listening"&&live.state!=="speaking"} onClick={()=>{live.refreshConnection();onClose()}}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 4v6h-6M20 10a8 8 0 1 0 .3 4"/></svg>{t("controls.reconnect")}</button>;
 }
+
+export function useDesktopHistory(){
+ const [historyOpen,setHistoryOpen]=useState(false);
+ useEffect(()=>{
+  if(!historyOpen)return;
+  const desktop=window.matchMedia("(min-width:1050px)");
+  const closeOnMobile=()=>{if(!desktop.matches)setHistoryOpen(false)};
+  closeOnMobile();desktop.addEventListener("change",closeOnMobile);
+  return()=>desktop.removeEventListener("change",closeOnMobile);
+ },[historyOpen]);
+ return [historyOpen,setHistoryOpen] as const;
+}
