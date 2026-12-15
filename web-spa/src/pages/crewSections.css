@@ -417,9 +417,8 @@
 .crew-learn-teacher-card[data-mission] .crew-learn-teacher-start-copy small{color:var(--muted)}
 .crew-learn-teacher-card[data-mission] .crew-learn-mission-shortcut{justify-content:flex-start;text-align:start;text-decoration:none;border-top:1px solid var(--line)}
 .crew-learn-teacher-card[data-mission] .crew-learn-mission-shortcut small{flex:1 1 auto}
-.crew-learn-start-action:focus-visible{outline:3px solid currentColor;outline-offset:-4px}
+.crew-learn-start-panel .crew-learn-start-action:focus-visible{outline:3px solid currentColor;outline-offset:-4px}
 .crew-section-learn .crew-learn-heading{padding-top:8px;margin-bottom:0;scroll-margin-top:calc(var(--crew-header-height,52px) + env(safe-area-inset-top,0px))}
-.crew-learn-teacher-card[data-mission] .crew-learn-teacher-start{grid-column:2/-1;grid-row:2;flex-wrap:nowrap;gap:8px;padding:8px 10px;font-size:14px;background:linear-gradient(110deg,#5145c5,#6153a8);color:#fff}
 @media(max-width:700px){
  .crew-section-learn .crew-learn-tool-grid{gap:8px}
  .crew-section-learn .crew-learn-tool-grid .crew-learn-tool{grid-template-columns:32px minmax(0,1fr);grid-template-rows:auto 1fr;align-items:start;align-content:start;padding:10px;gap:6px;border:1px solid var(--line)}
