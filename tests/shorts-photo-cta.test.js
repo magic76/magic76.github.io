@@ -69,7 +69,9 @@ test("photo CTA, fixed-in-view return, accessible controls, no microphone autopl
  assert.match(css,/scroll-padding-top:calc\(var\(--crew-shorts-header-offset/);
  assert.match(css,/scroll-margin-top:calc\(var\(--crew-shorts-header-offset/);
  assert.match(css,/min-width:44px;min-height:44px/);
- assert.match(css,/\.crew-short-actions\{position:absolute;[^}]*top:12px;right:12px/);
+ assert.match(css,/\.crew-short-actions\{display:flex;flex:none;align-items:center/);
+ assert.match(page,/<div className="crew-short-meta">[\s\S]*?<div className="crew-short-actions">/);
+ assert.doesNotMatch(css,/\.crew-short-actions\{[^}]*position:(?:absolute|fixed)/);
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
  assert.match(live,/shortsReturnTo=shortsPost\?"\/teacher\/shorts\?post="/);
  assert.match(live,/shortsSelectedQuestion/);

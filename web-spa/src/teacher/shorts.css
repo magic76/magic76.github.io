@@ -21,17 +21,17 @@
 .crew-short-primary-cta{display:flex;min-height:52px;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:#fff;color:#152b52;font-size:15px;font-weight:800;text-align:start;overflow-wrap:anywhere;box-shadow:0 4px 18px rgba(0,0,0,.21)}
 .crew-short-primary-copy{display:grid;gap:4px;min-width:0;line-height:1.4}
 .crew-short-primary-copy small{font-size:12px;font-weight:650;line-height:1.35}
-/* Keep the like control clear of wrapping question text. */
-.crew-short-actions{position:absolute;z-index:2;top:12px;right:12px;display:flex;align-items:center;gap:8px}
+/* Keep likes in the metadata row, outside the photo and wrapping voice CTA. */
+.crew-short-actions{display:flex;flex:none;align-items:center;gap:8px}
 .crew-short-actions button{position:relative;display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;min-width:44px;min-height:44px;border:1px solid rgba(255,255,255,.7);border-radius:50%;background:rgba(14,20,33,.65);color:white;font-size:21px;line-height:1;box-shadow:0 2px 10px rgba(0,0,0,.15);backdrop-filter:blur(8px);cursor:pointer;transition:background-color 160ms ease,transform 120ms ease}
 .crew-short-actions button[aria-pressed=true]{color:#ffb0c3;background:rgba(58,18,35,.85)}
 .crew-short-actions button[aria-expanded=true]{color:#fff;background:#365fc4}
 .crew-short-actions button:active,.crew-short-chat-prompts a:active,.crew-short-image:active .crew-short-primary-cta{transform:scale(.96)}
 .crew-short-actions button:focus-visible,.crew-short-image:focus-visible,.crew-shorts-more:focus-visible,.crew-short-chat-prompts a:focus-visible,.crew-shorts-followup-links a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .crew-short-body{display:grid;gap:11px;padding:15px}
-.crew-short-meta{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.crew-short-meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
 .crew-short-meta strong{font-size:14px}
-.crew-short-meta small{color:var(--muted);font-size:12px}
+.crew-short-meta small{margin-left:auto;color:var(--muted);font-size:12px}
 .crew-short-body p{font-size:17px;font-weight:650;line-height:1.5;min-height:52px;margin:0}
 .crew-short-episode{color:var(--accent);font-size:12px;font-weight:750;letter-spacing:.02em}
 .crew-short-recap{padding:10px 12px;background:var(--surface-alt);border-radius:12px}

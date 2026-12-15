@@ -189,16 +189,18 @@ export function ShortsPage(){
        </span>
       </Link>
       <Link className="crew-short-profile-link" to={"/teacher/shorts/"+post.friendId} aria-label={post.friendName+" profile"} onClick={saveProfileReturn}><img src={"/assets/friends/crew_friend_"+post.friendId+".webp"} alt="" width="42" height="42" loading="lazy"/><span>{post.friendName} <Arrow direction="right"/></span></Link>
-      <div className="crew-short-actions">
-       <button type="button" className={"crew-short-like"+(celebratingLike===post.id?" is-celebrating":"")}
-        aria-label={t("shorts.like")} title={t("shorts.like")}
-        aria-pressed={likes.includes(post.id)} onClick={()=>toggleLike(post.id)}>
-        <span className="crew-short-like-heart" aria-hidden="true">{likes.includes(post.id)?"♥":"♡"}</span>
-       </button>
-      </div>
      </div>
      <div className="crew-short-body">
-      <div className="crew-short-meta"><Link to={"/teacher/shorts/"+post.friendId} onClick={saveProfileReturn}>{post.friendName} <Arrow direction="right"/></Link><small>{post.publishedAt.slice(0,10)}</small></div>
+      <div className="crew-short-meta">
+       <Link to={"/teacher/shorts/"+post.friendId} onClick={saveProfileReturn}>{post.friendName} <Arrow direction="right"/></Link><small>{post.publishedAt.slice(0,10)}</small>
+       <div className="crew-short-actions">
+        <button type="button" className={"crew-short-like"+(celebratingLike===post.id?" is-celebrating":"")}
+         aria-label={t("shorts.like")} title={t("shorts.like")}
+         aria-pressed={likes.includes(post.id)} onClick={()=>toggleLike(post.id)}>
+         <span className="crew-short-like-heart" aria-hidden="true">{likes.includes(post.id)?"♥":"♡"}</span>
+        </button>
+       </div>
+      </div>
       {episodes.length>1?<div className="crew-short-episode">{t("shorts.ongoing")} · {t("shorts.part",{part:chapter+1,total:episodes.length})}</div>:null}
       <p lang={post.language}>{post.caption}</p>
       {showZhTranslation&&post.translationZh&&post.language!=="zh"?<div className="crew-short-translation-wrap">
