@@ -1,4 +1,8 @@
 {
+  "precallStarter": {
+    "heading": "¿No sabes qué decir? Empieza con esta frase",
+    "another": "Otra frase"
+  },
   "title": "¿Con quién quieres charlar?",
   "intro": "Comparte tu día, retoma temas recordados y conversa sin correcciones inesperadas.",
   "language": "Idioma que aprendes",

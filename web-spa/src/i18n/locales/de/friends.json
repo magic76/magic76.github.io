@@ -1,4 +1,8 @@
 {
+  "precallStarter": {
+    "heading": "Du weißt nicht, was du sagen sollst? Fang damit an",
+    "another": "Ein anderer Satz"
+  },
   "title": "Mit wem möchtest du chatten?",
   "intro": "Teile deinen Alltag, knüpfe an bekannte Themen an und chatte ohne unerwünschte Korrekturen.",
   "language": "Lernsprache",

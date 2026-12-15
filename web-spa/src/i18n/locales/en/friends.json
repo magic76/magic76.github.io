@@ -1,4 +1,8 @@
 {
+  "precallStarter": {
+    "heading": "Not sure what to say? Start with this",
+    "another": "Another one"
+  },
   "title": "Who would you like to chat with?",
   "intro": "No lessons here: share everyday moments, continue remembered topics and chat without unsolicited corrections.",
   "language": "Language to learn",

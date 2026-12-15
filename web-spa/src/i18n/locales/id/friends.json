@@ -1,4 +1,8 @@
 {
+  "precallStarter": {
+    "heading": "Bingung mau bilang apa? Mulai dengan kalimat ini",
+    "another": "Kalimat lain"
+  },
   "title": "Dengan siapa Anda ingin mengobrol?",
   "intro": "Bukan kelas: bagikan momen sehari-hari, lanjutkan topik yang diingat, dan mengobrol tanpa koreksi yang tidak diminta.",
   "language": "Bahasa yang dipelajari",
