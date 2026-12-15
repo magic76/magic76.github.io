@@ -570,3 +570,17 @@ test("shared homepage media listeners also support legacy TV WebViews without Ev
  assert.match(orb,/media.addListener\(sync\)/);
  assert.match(orb,/return\(\)=>\{stop\(\);media.removeListener\(sync\)\}/);
 });
+
+test("3D voice orb keeps the glass fallback and follows shared call and motion lifecycle",()=>{
+ const home=read("web-spa/src/pages/VoicePortalOrb.tsx");
+ const dock=read("web-spa/src/friends/FriendCallControls.tsx");
+ const layer=read("web-spa/src/components/VoiceOrb.tsx");
+ const gl=read("web-spa/src/components/renderOrb.ts");
+ assert.ok(home.includes("{!ready&&<GlassCurves motion={motion}/>}"));
+ assert.ok(home.includes("<VoiceOrb motion={motion} onReady={setReady}/>"));
+ assert.ok(dock.includes("ready&&live.micEnabled&&!live.muted&&(!dock?.expanded||recording)&&<VoiceOrb phase={orbPhase} observe={live.observeOutputLevel}/>"));
+ assert.ok(gl.includes('getContext("webgl2"'));
+ assert.ok(gl.includes("gl.deleteProgram(program)"));
+ for(const marker of ['import("./renderOrb")','prefers-reduced-motion','document.hidden','observer.disconnect()','webglcontextlost','cancelAnimationFrame(frame)','stopMeter?.()','renderer?.dispose()','pointerEvents:call?"none":"auto"','setPointerCapture(pointer)'])assert.ok(layer.includes(marker),marker);
+ assert.doesNotMatch(layer+gl,/AudioContext|getUserMedia|setInterval/);
+});

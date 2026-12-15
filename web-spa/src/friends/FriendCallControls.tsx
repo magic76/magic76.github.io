@@ -1,3 +1,4 @@
+import {VoiceOrb} from "../components/VoiceOrb";
 import {useEffect,useRef,useState,type ReactNode,type TouchEvent} from "react";
 import type {useCallComposerDock} from "../live/LiveComposer";
 import {useTranslation} from "react-i18next";
@@ -47,11 +48,15 @@ export function FriendCallControls({live,onEnd,accessory,keyboard,dock,textMode=
   const timer=window.setTimeout(()=>setShowIdleTip(true),10_000);
   return()=>window.clearTimeout(timer);
  },[manualIdle]);
- const primary=manualSpeaking?<button type="button" data-primary-action="true" className={"friend-phone-button"+(recording?" is-muted":"")} onClick={()=>{if(live.muted)live.toggleMute();else if(recording)live.finishReading();else if(interruptible){if(live.interrupt())window.dispatchEvent(new Event("crew-friend-call-interrupt"))}else live.beginReading()}} disabled={!ready||!live.micEnabled||(!recording&&!live.muted&&interruptible&&disableInterrupt)} aria-pressed={recording} aria-label={speechLabel} title={speechLabel}>
+ const orbPhase=phase==="listening"&&live.voicePhase==="hearing"?"recording":phase==="listening"&&live.voicePhase==="processing"?"waiting":phase;
+ const primary=<>
+   {ready&&live.micEnabled&&!live.muted&&(!dock?.expanded||recording)&&<VoiceOrb phase={orbPhase} observe={live.observeOutputLevel}/>}
+   {manualSpeaking?<button type="button" data-primary-action="true" className={"friend-phone-button"+(recording?" is-muted":"")} onClick={()=>{if(live.muted)live.toggleMute();else if(recording)live.finishReading();else if(interruptible){if(live.interrupt())window.dispatchEvent(new Event("crew-friend-call-interrupt"))}else live.beginReading()}} disabled={!ready||!live.micEnabled||(!recording&&!live.muted&&interruptible&&disableInterrupt)} aria-pressed={recording} aria-label={speechLabel} title={speechLabel}>
     {live.muted?<MicIcon muted/>:recording?<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>:interruptible?<TurnIcon/>:<MicIcon/>}
    </button>:<button type="button" data-primary-action="true" className={"friend-phone-button"+(live.muted?" is-muted":"")} onClick={live.toggleMute} disabled={!ready} aria-pressed={live.muted} aria-label={autoLabel} title={autoLabel}>
     <MicIcon muted={live.muted}/>
-   </button>;
+   </button>}
+  </>;
  const interrupt=<button type="button" className="friend-phone-button" disabled={disableInterrupt||!ready||(speechMode?!interruptible||live.muted:(live.state!=="speaking"&&!live.openingProtected))} onClick={()=>{window.dispatchEvent(new Event("crew-friend-call-interrupt"));live.interrupt()}} aria-label={t("controls.myTurn")} title={t("controls.myTurn")}>
     <TurnIcon/>
    </button>;

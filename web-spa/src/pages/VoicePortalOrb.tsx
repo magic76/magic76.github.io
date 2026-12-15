@@ -1,3 +1,4 @@
+import {VoiceOrb} from "../components/VoiceOrb";
 import {useEffect,useRef,useState} from "react";
 import {portalCurveFrame} from "./portalMesh";
 
@@ -50,7 +51,8 @@ function GlassCurves({motion}:{motion:boolean}){
  </g>;
 }
 export function VoicePortalOrb({motion}:{motion:boolean}){
- return <svg className="vp-orb" viewBox="0 0 360 320" aria-hidden="true" focusable="false">
+ const [ready,setReady]=useState(false);
+ return <><svg className="vp-orb" viewBox="0 0 360 320" aria-hidden="true" focusable="false">
   <defs>
    <radialGradient id="vp-orb-halo"><stop className="vp-orb-primary" stopColor="#83e7f2" stopOpacity=".04"/><stop className="vp-orb-secondary" offset=".54" stopColor="#be9cf8" stopOpacity=".19"/><stop className="vp-orb-primary" offset=".72" stopColor="#83e7f2" stopOpacity=".11"/><stop offset="1" stopColor="#151832" stopOpacity="0"/></radialGradient>
    <radialGradient id="vp-orb-body" cx="50%" cy="47%" r="54%">
@@ -111,10 +113,10 @@ export function VoicePortalOrb({motion}:{motion:boolean}){
    <g className="vp-orb-track"><ellipse cx="180" cy="160" rx="130" ry="76" strokeWidth="1.4" opacity=".6"/><circle className="vp-orb-point" cx="180" cy="84" r="3" fill="#a8faff" stroke="none"/><circle cx="180" cy="236" r="2" fill="#e2a7ff" stroke="none"/></g>
    <ellipse cx="180" cy="160" rx="162" ry="53" transform="rotate(-13 180 160)" strokeWidth="1" opacity=".24"/>
   </g>
-  <GlassCurves motion={motion}/>
+  {!ready&&<GlassCurves motion={motion}/>}
   <g className="vp-orb-orbit" fill="none" stroke="url(#vp-orb-ring)">
    <ellipse cx="180" cy="160" rx="164" ry="55" strokeWidth="1.6" opacity=".72"/>
    <circle className="vp-orb-point" cx="344" cy="160" r="3.2" fill="#e7c0ff" stroke="none"/><circle cx="16" cy="160" r="2.3" fill="#83eeff" stroke="none"/>
   </g>
- </svg>;
+ </svg><VoiceOrb motion={motion} onReady={setReady}/></>;
 }
