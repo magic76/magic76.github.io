@@ -58,7 +58,8 @@ test("SSR renders chat, and only mount effect applies sanitized URL hints",()=>{
  assert.match(home,/fetchShortsFeed\(controller.signal\)/);
  assert.equal((home.match(/fetchShortsFeed\(controller.signal\)/g)||[]).length,1);
  assert.match(home,/<HomePortal shortsFeed=\{shortsFeed\}\/>/);
- assert.match(home,/<HomeShortsPreview sharedFeed=\{shortsFeed\} sharedStatus=\{shortsStatus\}\/>/);
+ assert.doesNotMatch(home,/HomeShortsPreview/);
+ assert.match(home,/const shouldLoadShorts=!shortsFeed&&\(sharedShort\|\|renderLegacy\)/);
  const preview=read("web-spa/src/teacher/HomeShortsPreview.tsx");
  assert.match(preview,/if\(sharedStatus!==undefined\)return/);
  assert.match(preview,/const feed=sharedStatus===undefined\?ownFeed:sharedFeed/);

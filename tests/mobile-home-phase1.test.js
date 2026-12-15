@@ -11,7 +11,7 @@ test("mobile homepage is a separate responsive presentation; desktop keeps its p
  assert.match(home,/className="crew-home"/);
  assert.match(home,/<HomePortal shortsFeed=\{shortsFeed\}\/>/);
  assert.match(home,/<HomeLiveBubble\/>/);
- assert.match(home,/<MobileHomePage shortsFeed=\{shortsFeed\} shortsStatus=\{shortsStatus\}\/>/);
+ assert.match(home,/<MobileHomePage\/>/);
  assert.match(css,/\.crew-mobile-home\{display:none\}/);
  assert.match(css,/@media\(max-width:767px\)/);
  assert.match(css,/\.crew-home-legacy\{display:none!important\}/);
@@ -46,13 +46,13 @@ test("six one-tap app destinations, one Shorts strip and one daily recommendatio
  assert.ok(shortcuts.includes('id:"scenarios",zh:"情境課程",en:"Scenarios",icon:"scene",to:"/teacher/course",event:"learn"'));
  assert.equal((shortcuts.match(/\{id:"/g)||[]).length,6,"exactly six shortcuts");
  assert.ok(!shortcuts.includes('to:"/magic"'),"Magic must not be added");
- assert.match(page,/HomeShortsPreview maxPosts=\{6\} sharedFeed=\{shortsFeed\}/);
+ assert.doesNotMatch(page,/HomeShortsPreview|shortsFeed|shortsStatus/);
  assert.match(page,/className="cmh-slide cmh-slide-fortune"/);
  assert.doesNotMatch(page,/className="cmh-featured"/);
  assert.match(page,/className="cmh-seo"/);
  assert.match(page,/<GuideHub\/>/);
  assert.match(page,/className="cmh-seo"><GuideHub\/>/);
- assert.match(css,/\.cmh-shorts \.crew-home-short-card/);
+ assert.doesNotMatch(css,/\.cmh-shorts\b/);
 });
 
 test("the phone hero is five real one-tap slides with the teacher in the first slot",()=>{

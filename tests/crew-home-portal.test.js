@@ -30,10 +30,10 @@ test("Hero primary CTA stays above the text scrim with a solid unshadowed label"
  assert.ok(!css.includes("inset:-20px -22px -85px"),"Copy scrim must not extend across the CTA");
 });
 
-test("Crew homepage keeps one manual tab portal before Shorts and exploration",()=>{
+test("Crew homepage keeps one manual tab portal without a homepage Shorts preview",()=>{
  const home=read("web-spa/src/pages/HomePage.tsx"),portal=read("web-spa/src/pages/HomePortal.tsx"),rail=read("web-spa/src/pages/HomeModeRail.tsx");
  assert.ok(home.indexOf("<HomePortal shortsFeed={shortsFeed}/>")>=0);
- assert.ok(home.indexOf("<HomeShortsPreview sharedFeed={shortsFeed} sharedStatus={shortsStatus}/>")>home.indexOf("<HomePortal shortsFeed={shortsFeed}/>"));
+ assert.doesNotMatch(home,/HomeShortsPreview/);
  assert.match(portal,/const HOME_ZOE=ZOE\+"&from=home"/);
  assert.match(portal,/const target=destination/);
  for(const target of ["/teacher/live?lesson=daily_u1_l1","/fortune/reading?mode=tarot","/games/1a2b"])
@@ -71,8 +71,8 @@ test("Crew World does not repeat its KV tabs in a separate quick-start carousel"
  const css=read("web-spa/src/pages/homeWorld.css");
  const kv=home.indexOf("<HomePortal shortsFeed={shortsFeed}/>");
  const recent=home.indexOf('className="crew-home-continue"');
- const shorts=home.indexOf("<HomeShortsPreview sharedFeed={shortsFeed} sharedStatus={shortsStatus}/>");
- assert.ok(kv>=0&&kv<recent&&recent<shorts);
+ assert.ok(kv>=0&&kv<recent);
+ assert.doesNotMatch(home,/HomeShortsPreview/);
  assert.doesNotMatch(home,/HomeQuickCarousel|crew-home-launchpad/);
  assert.match(home,/recent\.to/);
  assert.doesNotMatch(css,/crew-home-carousel|crew-home-quick-actions/);

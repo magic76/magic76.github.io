@@ -31,7 +31,7 @@ export function HomePhotoEntry(){
   <h2 id={id}>{t("photoEntry.title",{language})}</h2>
   <p>{t("photoEntry.desc")}</p>
   <div className="home-photo-examples">{EXAMPLES.map((example,index)=><article key={example.key}>
-   <img src={example.image} alt={t("photoEntry.examples."+example.key)} loading="lazy" decoding="async" width="160" height="108"/>
+   <img src={example.image} alt={t("photoEntry.examples."+example.key)} loading="lazy" decoding="async" width="900" height="1200"/>
    <strong lang={questionLocale}>{questions[index]}</strong>
    {ui!==questionLocale&&<small>{t("photoEntry.questions."+example.key)}</small>}
   </article>)}</div>

@@ -42,6 +42,7 @@ export default function VoicePortalPage(){
  const {t}=useTranslation("teacher");
  const navigate=useNavigate(),location=useLocation(),ready=useClientReady();
  const isHome=location.pathname.replace(/\/+$/,"")==="";
+ const showShorts=location.pathname.replace(/\/+$/,"")==="/portal";
  const [mode,setMode]=useState<PortalMode>("free");
  const selectedProfile=useTeacherStore(s=>s.teacherProfile),profile=getTeacherProfile(ready?selectedProfile:"emma");
  const savedTarget=useTeacherStore(s=>s.targetLanguage),target=ready?savedTarget:"英文";
@@ -62,14 +63,14 @@ export default function VoicePortalPage(){
  const [shortsNear,setShortsNear]=useState(false);
  useEffect(()=>{
   const node=shortsSlot.current;
-  if(!isHome||!node||shortsNear)return;
+  if(!showShorts||!node||shortsNear)return;
   if(typeof IntersectionObserver==="undefined"){setShortsNear(true);return;}
   const observer=new IntersectionObserver(entries=>{
    if(entries.some(entry=>entry.isIntersecting)){setShortsNear(true);observer.disconnect();}
   });
   observer.observe(node);
   return()=>observer.disconnect();
- },[isHome,shortsNear]);
+ },[showShorts,shortsNear]);
  useLayoutEffect(()=>{
   const disclosure=resources.current;
   if(!disclosure)return;
@@ -160,7 +161,7 @@ export default function VoicePortalPage(){
 
   </div>
 
- </main>{isHome&&<HomePhotoEntry/>}{isHome&&<div className="vp-home-shorts" ref={shortsSlot}>
+ </main>{isHome&&<HomePhotoEntry/>}{showShorts&&<div className="vp-home-shorts" ref={shortsSlot}>
   <Suspense fallback={<Link className="vp-shorts-fallback" to="/teacher/shorts">{copy.moments}</Link>}>
    {shortsNear?<HomeShortsPreview maxPosts={3} compact motionEnabled={!paused&&visible}/>:<Link className="vp-shorts-fallback" to="/teacher/shorts">{copy.moments}</Link>}
   </Suspense>
