@@ -17,7 +17,7 @@ export function VoiceOrb({motion=true,phase,observe,onReady}:Props){
   const el=canvas.current;
   if(!el||!window.WebGL2RenderingContext||!window.IntersectionObserver)return;
   const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
-  if(!motion||!reduced.addEventListener){delete el.dataset.rendered;el.style.visibility="hidden";onReady?.(false);return}
+  if(!motion||!reduced.addEventListener){el.style.visibility="hidden";onReady?.(false);return}
   let visible=false,active=false,disposed=false,frame=0,last=0,time=0,level=0,energy=0,inward=0;
   let yaw=0,pitch=0,x=0,y=0,age=10,pointer:number|null=null,startX=0,startY=0;
   let renderer:ReturnType<typeof import("./renderOrb").renderOrb>;
@@ -43,7 +43,7 @@ export function VoiceOrb({motion=true,phase,observe,onReady}:Props){
   const sync=()=>{
    if(disposed||!visible||document.hidden||reduced.matches){
     stop();
-    delete el.dataset.rendered;el.style.visibility="hidden";
+    el.style.visibility="hidden";
     onReady?.(false);
     return;
    }
@@ -54,11 +54,10 @@ export function VoiceOrb({motion=true,phase,observe,onReady}:Props){
     renderer??=renderOrb(el);
     if(!renderer)return;
     el.style.visibility="visible";
-    if(call)el.dataset.rendered="true";
     onReady?.(true);
     stopMeter=observe?.(value=>{level=value});
     frame=requestAnimationFrame(tick);
-   }).catch(()=>{if(!disposed){stop();delete el.dataset.rendered;el.style.visibility="hidden";onReady?.(false)}});
+   }).catch(()=>{if(!disposed){stop();el.style.visibility="hidden";onReady?.(false)}});
   };
   const observer=new IntersectionObserver(([entry])=>{if(disposed)return;visible=entry.isIntersecting;sync()});
   const down=(event:PointerEvent)=>{
