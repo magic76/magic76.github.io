@@ -228,26 +228,24 @@ test("canvas feedback is scoped to the lab, waits for rendering and speech, and 
  assert.match(conversation,/!live.hasPendingPlayback\(\)/);
 });
 
-test("Explore adds a fail-closed admin-only Canvas link without changing public destinations or the fresh access gate",()=>{
+test("Explore retires theater and daily cards while the direct canvas retains its fresh access gate",()=>{
  const read=p=>readFileSync("web-spa/src/"+p,"utf8");
  const explore=read("pages/ExploreSectionPage.tsx"),gate=read("friends/FriendCanvasGate.tsx");
- assert.match(explore,/useState\(false\)/);
- assert.match(explore,/fetchAdminDisplayAccess\(\)\.then\(allowed=>\{/);
- assert.match(explore,/if\(!controller.signal.aborted\)setAdminCanvas\(allowed\)/);
- assert.match(explore,/return\(\)=>controller.abort\(\)/);
- assert.match(explore,/\{adminCanvas&&<Link[^>]*to="\/friend\/live\?id=zoe&canvas=1&theater=1"/);
+ assert.doesNotMatch(explore,/adminCanvas|dailyMirror|fetchAdminDisplayAccess|mirrorDailyTopic|setInterval|theater=1|topic=daily/);
+ const livePage=read("friends/FriendLivePage.tsx");
+ assert.match(livePage,/if\(params.get\("canvas"\)==="1"&&params.get\("theater"\)==="1"\)return <Navigate to="\/explore" replace\/>/);
+ assert.match(livePage,/if\(params.get\("canvas"\)==="1"&&!postId\)return <FriendCanvasGate/);
+ assert.ok(livePage.indexOf('params.get("theater")')<livePage.indexOf("<FriendCanvasGate"));
  assert.deepEqual([...explore.matchAll(/\{kind:"([^"]+)",to:"([^"]+)",detail:"([^"]+)"\}/g)].map(m=>m.slice(1)),[["friends","/chat","friend"],["games","/adventure","play"],["fortune","/fortune","fortune"]]);
  assert.match(gate,/checkAdminLiveAccess\(abort.signal\)/);
  assert.match(gate,/access==="allowed"&&geminiKey\(\)/);
  const exploreCss=read("pages/crewExplore.css");
- assert.match(exploreCss,/\.crew-explore-tile\.crew-explore-daily\{grid-column:1\/-1/);
+ assert.doesNotMatch(exploreCss,/crew-explore-daily/);
  assert.match(exploreCss,/\.crew-explore-art\{\s*aspect-ratio:16\/10/);
  assert.match(exploreCss,/@media\(max-width:850px\)\{\s*\.crew-explore-grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\);/);
  assert.doesNotMatch(exploreCss,/\.crew-explore-tile\[data-kind="friends"\]\{[^}]*grid-column/);
  assert.doesNotMatch(exploreCss,/\.crew-explore-tile\.crew-explore-(?:mirror|canvas)\{[^}]*grid-column/);
- assert.match(explore,/className="crew-explore-tile crew-explore-canvas"[^>]*>[\s\S]*?className="crew-explore-art"[\s\S]*?className="crew-explore-illustration crew-explore-photo"/);
  assert.match(explore,/className="crew-explore-tile crew-explore-mirror"[^>]*>[\s\S]*?className="crew-explore-art"[\s\S]*?className="crew-explore-illustration crew-explore-photo"/);
- assert.ok(explore.indexOf("{adminCanvas&&<Link")<explore.indexOf("{dailyMirror&&<Link"));
 });
 
 test("first stroke is a one-time Zoe canvas opening, not a second Live request",()=>{
