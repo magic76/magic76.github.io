@@ -201,6 +201,7 @@ export function useLiveSession(config:Config){
  const cancelUnrecognizedSpeechTimer=()=>{if(unrecognizedSpeechTimerRef.current!==null){window.clearTimeout(unrecognizedSpeechTimerRef.current);unrecognizedSpeechTimerRef.current=null}};
  const [volume,setPlaybackVolume]=useState(()=>config.rememberPlaybackVolume?readCallVolume():DEFAULT_CALL_VOLUME);
  const volumeRef=useRef(volume);
+ const playbackSuppressedRef=useRef(false);
  const sessionTickerActive=state!=="idle"&&state!=="ended"&&state!=="error"&&state!=="reporting";
  useEffect(()=>{
   if(!sessionTickerActive)return;
@@ -515,6 +516,7 @@ export function useLiveSession(config:Config){
     }),
     inputLanguageCodes:configRef.current.inputLanguageCodes,
     textOnly:textOnly&&configRef.current.sessionKind==="friend",
+    playbackSuppressed:playbackSuppressedRef.current,
     allowMicUpgrade:configRef.current.sessionKind==="friend",
     trackTextTurns:configRef.current.sessionKind==="friend",
     includeVoiceInputEvidence:memoryConfig.pageKey==="teacher"&&visualMode==="reply"&&memoryConfig.teacherVisual?.voiceInputEvidence===true&&(!grant||guestVisualAllowed),
@@ -929,6 +931,10 @@ export function useLiveSession(config:Config){
  const sendStagedImage=useCallback(()=>sessionRef.current?.sendImage(null,{usePending:true,prompt:"Explain the newest photo in our current conversation language, without restarting."})??false,[]);
  const sendVideoFrame=useCallback((frame:unknown)=>sessionRef.current?.sendVideoFrame?.(frame)??false,[]);
  const observeOutputLevel=useCallback((listener:(level:number)=>void)=>sessionRef.current?.observeOutputLevel(listener),[]);
+ const setPlaybackSuppressed=useCallback((suppressed:boolean)=>{
+  playbackSuppressedRef.current=suppressed;
+  sessionRef.current?.setPlaybackSuppressed(suppressed);
+ },[]);
  const setVolume=useCallback((value:number,persist=true)=>{
   if(!Number.isFinite(value))return;
   const remember=configRef.current.rememberPlaybackVolume;
@@ -976,5 +982,5 @@ export function useLiveSession(config:Config){
    leave();
   };
  },[closeSession,snapshot,offerResume]);
- return{state,status,resumePending,chooseResume,readingPhase,setAutomaticSpeaking,refreshConnection,beginReading,finishReading,micEnabled,openingProtected,openingProgress,retryOpening,skipOpening,enableMicrophone,guestMode:guestModeRef.current,guestMetered:guestMeteredRef.current,paidVoice:guestPaidRef.current,guestSecondsLeft,paidRemainingSeconds,guestExpired,connectionHint:state==="connecting"||state==="listening"||state==="speaking"?connectionHint:"healthy" as const,voicePhase,turns,captionTurns,captionMedia:{photo:currentPhoto,recognizingPending,learnerDraft:pendingCaption.current.input||""},learningFeedback,input,output,searchSources,searchSuggestions,searchUnavailable,presentGrounding,muted,durationMs,report,volume,errorKind,visionSending,lastImage,pendingImage,discardStagedImage,sendStagedImage,visionError,start,stop,switchInterpreter,interrupt,toggleMute,sendText,sendControl,hasPendingPlayback,retryOpeningArticle,requestNextPassage,passageRequest,sendImageFile,sendPreparedImage,sendVideoFrame,setVolume,observeOutputLevel};
+ return{state,status,resumePending,chooseResume,readingPhase,setAutomaticSpeaking,refreshConnection,beginReading,finishReading,micEnabled,openingProtected,openingProgress,retryOpening,skipOpening,enableMicrophone,guestMode:guestModeRef.current,guestMetered:guestMeteredRef.current,paidVoice:guestPaidRef.current,guestSecondsLeft,paidRemainingSeconds,guestExpired,connectionHint:state==="connecting"||state==="listening"||state==="speaking"?connectionHint:"healthy" as const,voicePhase,turns,captionTurns,captionMedia:{photo:currentPhoto,recognizingPending,learnerDraft:pendingCaption.current.input||""},learningFeedback,input,output,searchSources,searchSuggestions,searchUnavailable,presentGrounding,muted,durationMs,report,volume,errorKind,visionSending,lastImage,pendingImage,discardStagedImage,sendStagedImage,visionError,start,stop,switchInterpreter,interrupt,toggleMute,sendText,sendControl,hasPendingPlayback,retryOpeningArticle,requestNextPassage,passageRequest,sendImageFile,sendPreparedImage,sendVideoFrame,setVolume,setPlaybackSuppressed,observeOutputLevel};
 }

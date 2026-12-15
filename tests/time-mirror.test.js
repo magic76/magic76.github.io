@@ -180,3 +180,17 @@ test("New mirror copy covers the shared locale catalog and preserves interpolate
  assert.equal(mirrorText("ja","開始語音對話","Start voice conversation"),"音声対話を始める");
  assert.equal(mirrorText("zh-CN","時柱為推估（以正午排盤），解讀僅供參考。","Estimated hour pillar (noon); interpretation is tentative."),"时柱为推估（以正午排盘），解读仅供参考。");
 });
+
+test("only Inner Mirror's explicit text switch opts into local playback suppression",()=>{
+ const view=read("web-spa/src/souls/CustomFriendCallView.tsx"),hook=read("web-spa/src/live/useLiveSession.ts"),runtime=read("web-spa/src/lib/runtime.ts"),core=read("crew-live.js");
+ const mode=view.slice(view.indexOf("const changeMode="),view.indexOf("const copyConversation="));
+ assert.match(mode,/if\(!mirror\|\|!connected/);
+ assert.match(mode,/live\.setPlaybackSuppressed\(true\)/);
+ assert.match(mode,/live\.setPlaybackSuppressed\(false\)/);
+ assert.match(mode,/if\(!mirror\|\|!textMode\|\|!connected\)return/);
+ assert.match(hook,/playbackSuppressed:playbackSuppressedRef\.current/);
+ assert.match(hook,/sessionRef\.current\?\.setPlaybackSuppressed\(suppressed\)/);
+ assert.match(runtime,/setPlaybackSuppressed\(suppressed:boolean\):void/);
+ assert.match(core,/responseModalities:\["AUDIO"\]/);
+ assert.doesNotMatch(mode,/live\.(start|stop|sendText|enableMicrophone)\(/);
+});
