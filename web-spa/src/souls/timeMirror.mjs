@@ -1,3 +1,4 @@
+import {mirrorText} from "./mirrorCopy.mjs";
 /** The chosen age refers to the birthday reached in the selected calendar year. */
 export function mirrorAge(birthDate,today=new Date()){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(birthDate))return null;
@@ -103,8 +104,8 @@ export function mirrorBirthTime(value){
 }
 
 /** Deterministic traditional reflection, not an assessment or prediction. */
-export function mirrorSummary(evidence,en,mode){
- const tr=(zh,english)=>en?english:zh;
+export function mirrorSummary(evidence,en,mode,locale=en?"en":"zh-TW"){
+ const tr=(zh,english,params)=>mirrorText(locale,zh,english,params);
  const elements={
   木:[tr("木","Wood"),tr("成長型","Growth-oriented"),tr("探索","Exploration"),tr("彈性","Flexibility")],
   火:[tr("火","Fire"),tr("表達型","Expressive"),tr("熱情","Enthusiasm"),tr("交流","Connection")],
@@ -123,9 +124,9 @@ export function mirrorSummary(evidence,en,mode){
   正印:["學習與支持","learning and support"],偏印:["學習與新觀點","learning and new perspectives"]
  };
  const topicTheme=themes[evidence.annualTenGod];
- const theme=topicTheme?.[en?1:0];
- const cycle=evidence.cycle?tr("（階段 "+evidence.cycle+"）"," (cycle "+evidence.cycle+")"):"";
- const year=theme?tr("今年可多觀察"+theme+cycle+"。","This year's reflection: "+theme+cycle+"."):tr("今年的資料有限，先從眼前的選擇聊起。","Limited year data; start with choices in front of you.");
+ const theme=topicTheme?tr(topicTheme[0],topicTheme[1]):"";
+ const cycle=evidence.cycle?" ("+evidence.cycle+")":"";
+ const year=theme?tr("今年可多觀察{theme}。","This year's reflection: {theme}.",{theme})+cycle:tr("今年的資料有限，先從眼前的選擇聊起。","Limited year data; start with choices in front of you.")+cycle;
  const questions=mode==="time"?[
   {id:"preview-time-priority",zh:"你在這個年紀最在意什麼？",en:"What matters most to you at this age?"},
   {id:"preview-time-choice",zh:"你會怎麼看我現在的選擇？",en:"How would you view my choices today?"},
@@ -135,5 +136,5 @@ export function mirrorSummary(evidence,en,mode){
   {id:"preview-balance",zh:"我在哪些地方值得多留意？",en:"Where could I pay more attention?"},
   {id:"preview-year",zh:topicTheme?"今年我可以怎麼看待"+topicTheme[0]+"？":"今年我可以從哪個方向反思？",en:topicTheme?"How can I reflect on "+topicTheme[1]+" this year?":"What could I reflect on this year?"}
  ];
- return {conclusion:element?tr("命盤提供「"+element[1]+"」的觀察角度。","Your chart offers a "+element[1].toLowerCase()+" lens."):tr("先從你的日常選擇認識自己。","Explore yourself through everyday choices."),keywords:element?[element[0],element[2],element[3],balance]:[tr("自我觀察","Self-observation"),tr("日常選擇","Daily choices"),balance],year,questions};
+ return {conclusion:element?tr("命盤提供「{type}」的觀察角度。","Your chart offers a {type} lens.",{type:element[1]}):tr("先從你的日常選擇認識自己。","Explore yourself through everyday choices."),keywords:element?[element[0],element[2],element[3],balance]:[tr("自我觀察","Self-observation"),tr("日常選擇","Daily choices"),balance],year,questions:questions.map(q=>({...q,label:q.id==="preview-year"&&theme?tr("今年我可以怎麼看待{theme}？","How can I reflect on {theme} this year?",{theme}):tr(q.zh,q.en)}))};
 }
