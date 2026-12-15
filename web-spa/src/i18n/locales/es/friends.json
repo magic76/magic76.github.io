@@ -172,5 +172,11 @@
     "gameText": "Chatear por texto con Zoe",
     "articleText": "Hablar por voz con Zoe",
     "todayFortune": "Ver la fortuna de hoy"
+  },
+  "articlePractice": {
+    "heading": "Empieza con esta frase",
+    "start": "Iniciar práctica por voz",
+    "help": "Tiempo de voz gratuito diario según elegibilidad. Di esta frase, sin tener que pensar en un tema.",
+    "researchQuestion": "¿Cuál es una aplicación práctica de {{topic}}?"
   }
 }

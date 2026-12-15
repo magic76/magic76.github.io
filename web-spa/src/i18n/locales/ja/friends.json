@@ -172,5 +172,11 @@
     "gameText": "Zoeと文字で話す",
     "articleText": "Zoe と音声で話す",
     "todayFortune": "今日の運勢を見る"
+  },
+  "articlePractice": {
+    "heading": "まずはこの一文",
+    "start": "音声練習を始める",
+    "help": "対象者は毎日無料の音声枠を利用できます。この一文から始めましょう。話題を考える必要はありません。",
+    "researchQuestion": "{{topic}} は実際にどのように活用できますか？"
   }
 }
