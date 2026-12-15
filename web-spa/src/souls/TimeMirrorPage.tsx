@@ -32,7 +32,7 @@ export default function TimeMirrorPage(){
    const hash=readDailyPreference().selfHash;
    const profile=hash?readDailyProfiles().find(chart=>chart.hash===hash)?.profile:undefined;
    if(profile&&typeof profile.birthDate==="string"&&mirrorAge(profile.birthDate)!==null&&(profile.timePrecision==="unknown"||typeof profile.birthTime==="string"&&/^([01]\d|2[0-3]):[0-5]\d$/.test(profile.birthTime))&&(profile.gender==="0"||profile.gender==="1")){
-    setSavedSelf({birthDate:profile.birthDate,birthTime:profile.timePrecision==="unknown"?"unknown":profile.birthTime,gender:profile.gender});
+    setSavedSelf({birthDate:profile.birthDate,birthTime:profile.timePrecision==="unknown"?"unknown":profile.birthTime||"",gender:profile.gender});
    }
   }).catch(()=>{});
   return()=>{active=false};
@@ -93,7 +93,7 @@ export default function TimeMirrorPage(){
     <div className="time-mirror-fields">
      <button type="button" className="mirror-birth-trigger" aria-haspopup="dialog" onClick={()=>setBirthPicker(true)}><span><small>{t("出生年月日時（國曆／當地時間）","Birth date & time (Gregorian / local)")}</small><strong>{birthDate&&birthTime?birthDate.replace(/-/g,"/")+" "+(birthTime==="unknown"?t("時間不知道","Time unknown"):birthTime):t("選擇出生年月日時","Choose date and time")}</strong></span><span aria-hidden="true">›</span></button>
      <label className="mirror-birth-native">{t("出生日期（國曆）","Birth date (Gregorian)")}<input type="date" min="1900-01-01" max={today} required value={birthDate} onChange={e=>updateBirthDate(e.target.value)}/></label>
-     <label className="mirror-birth-native">{t("出生時間（當地時間）","Birth time (local time)")}<input type="time" required={birthTime!=="unknown"} disabled={birthTime==="unknown"} value={birthTime==="unknown"?"":birthTime} onChange={e=>setBirthTime(e.target.value)}/><button type="button" className="mirror-unknown" aria-pressed={birthTime==="unknown"} onClick={()=>setBirthTime(birthTime==="unknown"?"":"unknown")}>{t("不知道出生時間","I don’t know my birth time")}</button></label>
+     <div className="mirror-birth-native mirror-time-input"><label>{t("出生時間（當地時間）","Birth time (local time)")}<input type="time" required={birthTime!=="unknown"} disabled={birthTime==="unknown"} value={birthTime==="unknown"?"":birthTime} onChange={e=>setBirthTime(e.target.value)}/></label><button type="button" className="mirror-unknown" aria-pressed={birthTime==="unknown"} onClick={()=>setBirthTime(birthTime==="unknown"?"":"unknown")}>{t("不知道出生時間","I don’t know my birth time")}</button></div>
      <label>{t("性別（排盤使用）","Sex (for chart calculation)")}<select required value={gender} onChange={e=>setGender(e.target.value)}><option value="">{t("請選擇","Choose")}</option><option value="1">{t("男","Male")}</option><option value="0">{t("女","Female")}</option></select></label>
     </div>
    </fieldset>
@@ -105,6 +105,7 @@ export default function TimeMirrorPage(){
    </>}
    {preview&&summary&&<div className="mirror-review">
     <div className="mirror-review-heading"><h2 ref={reviewHeading} tabIndex={-1}>{t("你的命盤摘要","Your chart at a glance")}</h2><button type="button" className="mirror-unknown" onClick={()=>{setPreview(null);setQuestion(null);setError("")}}>{t("修改資料","Edit details")}</button></div>
+    <p className="mirror-review-mode">{mode==="self"?t("本命之鏡","Self reflection"):en?`Time Mirror · Age ${age}`:`時光對話 · ${age} 歲的我`}</p>
     <article className="mirror-preview-card">
      <strong className="mirror-conclusion">{summary.conclusion}</strong>
      <div className="mirror-keywords">{summary.keywords.map(word=><span key={word}>{word}</span>)}</div>
@@ -112,10 +113,10 @@ export default function TimeMirrorPage(){
      {birthTime==="unknown"&&<p className="mirror-estimate">{t("時柱為推估（以正午排盤），解讀僅供參考。","Estimated hour pillar (noon); interpretation is tentative.")}</p>}
      <small>{t("這是傳統命盤的反思角度，不是人格定論。","A traditional reflection lens, not a personality verdict.")}</small>
     </article>
-    <fieldset disabled={busy} className="mirror-questions"><legend>{t("你可以直接問","Questions to start with")}</legend>{summary.questions.map(q=><button type="button" key={q.id} aria-pressed={question?.id===q.id} onClick={()=>setQuestion(question?.id===q.id?null:q)}>{en?q.en:q.zh}</button>)}</fieldset>
+    <fieldset disabled={busy} className="mirror-questions"><legend>{t("你可以直接問","Questions to start with")}</legend>{summary.questions.map(q=><button type="button" key={q.id} aria-pressed={question?.id===q.id} onClick={()=>{setTopicId("");setQuestion(question?.id===q.id?null:q)}}>{en?q.en:q.zh}</button>)}</fieldset>
        {mode==="self"&&<fieldset className="mirror-topic-options" disabled={busy}><legend>{t("想聊什麼？（選填）","Choose a topic (optional)")}</legend>
     {daily&&<button type="button" className="mirror-daily" aria-pressed={!question&&topicId==="daily"} onClick={()=>{setQuestion(null);setTopicId("daily")}}><img className="mirror-daily-art" src="/assets/koolo-artwork/mirror-daily.webp" alt="" width={960} height={540} loading="lazy" decoding="async"/><small>{t("每日一問","Daily reflection")}</small><strong>{en?daily.en:daily.zh}</strong></button>}
-    <label className="mirror-topic-select">{t("其他話題","Other topics")}<select value={question?"":topicId} onChange={e=>{setQuestion(null);setTopicId(e.target.value)}}><option value="">{t("讓 AI 自然開場","Let AI start naturally")}</option>{MIRROR_TOPICS.map(topic=><option key={topic.id} value={topic.id}>{en?topic.en:topic.zh}</option>)}</select></label>
+    <label className="mirror-topic-select">{t("其他話題","Other topics")}<select value={question?"":topicId} onChange={e=>{setQuestion(null);setTopicId(e.target.value)}}><option value="">{t("讓 AI 自然開場","Let AI start naturally")}</option>{daily&&<option value="daily">{t("每日一問","Daily reflection")}</option>}{MIRROR_TOPICS.map(topic=><option key={topic.id} value={topic.id}>{en?topic.en:topic.zh}</option>)}</select></label>
    </fieldset>}
 
    </div>}
