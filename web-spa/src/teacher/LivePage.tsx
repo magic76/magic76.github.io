@@ -2,7 +2,7 @@ import{usePortalNavigate as nav}from"../pages/portalJourney";
 import{useVoiceEntryStart}from"../live/useVoiceEntryStart";
 import{usePhotoPreview}from"../live/CallPhotoPreview";
 import{useAvatarBridge}from"./useAvatarBridge";
-import{courseMission,previousCall,useTeacherCallMaterials,type TeacherCallMaterials}from"./teacherCallMaterials";
+import{courseMission,previousCall,useTeacherCallMaterials,studyCallOptions,type TeacherCallMaterials}from"./teacherCallMaterials";
 import {liveCoursePolicy,liveCourseOpening} from "./liveCourseGuide";
 import {usePersonalizedPractice} from "./usePersonalizedPractice";
 import {TeacherNativeCourseGate} from "./TeacherNativeCourseGate";
@@ -19,7 +19,8 @@ import{Arrow}from"../components/Arrow";
 import {useAuxiliaryLiveSession} from "../live/useAuxiliaryLiveSession";
 import{useSuggestedReplies}from"../live/useSuggestedReplies";
 import{GroundingSources}from"../live/GroundingSources";
-import{TeacherLiveQuickActions}from"./TeacherLiveQuickActions";
+import{TeacherLiveQuickActions,TeacherLiveMissionNotes}from"./TeacherLiveQuickActions";
+import{StudyPhotoDelivery}from"./StudyPhotoDelivery";
 import{fortuneSpeakingOpening,fortuneSpeakingPolicy,readFortuneSpeakingContext,type FortuneSpeakingKind}from"./fortuneSpeaking";
 import{effectiveSpeakingLevel}from"./speakingLevelMemory";
 import{trackUsageEvent,sessionDurationDetail}from"../analytics/usage";
@@ -66,14 +67,14 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,custom
   return()=>desktop.removeEventListener("change",closeOnMobile);
  },[historyOpen]);
  const profile=getTeacherProfile(s.teacherProfile),legacyMission=customScenario?customScenarioMission(customScenario,t("teacher:customScenario.title"),t("teacher:customScenario.goal")):(locale.resolvedLanguage==="ja"?legacyMissionsJa:legacyMissions)[p.get("mission")||""]||null,mission=course?courseMission(course,api!,locale.resolvedLanguage||"en"):legacyMission,scene=p.get("scene")||mission?.scene||"",previous=previousCall(p);
- useEffect(()=>{document.body.className="teacher-theme session-page";return()=>{document.body.className=""}},[]);
+ useEffect(()=>{document.body.className="teacher-theme session-page";return()=>{if(document.body.className==="teacher-theme session-page")document.body.className=""}},[]);
  const fortuneKind:FortuneSpeakingKind|null=p.get("fortune")==="reading"?"reading":p.get("fortune")==="daily"?"daily":p.get("fortune")==="culture"?"culture":null;
  const[fortuneContext]=useState(()=>fortuneKind==="reading"?readFortuneSpeakingContext():null);
  const intent=conversationIntent(p.get("intent"),"teacher");
  const isReview=(p.get("intent")==="review"||!!news)&&!course&&!fortuneKind;
  const grammarId=p.get("grammar")||p.get("material")||"";
  const grammarReturn=news?.returnHref||material?.returnHref,grammarTitle=news?.title||(zh?material?.titleZh:material?.titleEn);
- const returnFromGrammar=()=>navigate(grammarReturn||"/learn",{replace:true,state:{grammarScroll:grammar?.grammarScroll(p.get("scroll"))??null}});
+ const returnFromGrammar=()=>navigate(grammarReturn||"/learn",{replace:true,state:material?.returnState??{grammarScroll:grammar?.grammarScroll(p.get("scroll"))??null}});
  const [reviewFocus]=useState(()=>news?.title||(material?material.titleEn:isReview?consumeReviewFocus(s.targetLanguage):""));
  const isGuidedCourse=Boolean(course&&(p.get("mode")==="guided-course"||course.specialty)&&!fortuneKind);
  const personalized=Boolean(isGuidedCourse&&course&&p.get("plan")==="1"&&s.targetLanguage==="英文");
@@ -119,7 +120,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,custom
  const live=useLiveSession({pageKey:"teacher",...sp.transport,promptRoleId:profile.id,promptMode:isRoleplay?"roleplay":isGuidedCourse?"guided-course":isReview?"review":s.teachingMode,rememberPlaybackVolume:true,protectOpening:true,recoveryCaptionScope:JSON.stringify([profile.id,s.targetLanguage,scene,p.get("lesson"),fortuneKind,grammarId,news?.returnHref]),learningFeedback:quiet||personalized,auxiliaryLearningFeedback:!fortuneKind&&!isGuidedCourse&&!isReview,title:(fortuneKind?"命理聊聊":grammarTitle||(isReview?t("learnToday.reviewTitle"):mission?.title||scene||"口說練習"))+" · "+profile.name+" · "+s.targetLanguage,system:system+baseSystem,openingPrompt:languageDirective+"\n"+opening,languageDirective,resolveSessionContext:personalized?()=>({system:system+baseSystem+planPractice.guidance(),openingPrompt:languageDirective+"\n"+opening}):undefined,languageDriftGuard:(text:string)=>unexpectedTeacherKorean(text,s.targetLanguage,s.nativeLanguage,isRoleplay?"immersion":s.teachingMode),voice:normalizeLiveVoice(s.voice),language:s.targetLanguage,teacherReport:false,trackSpeakingLevel:!isRoleplay,nativeLanguage:s.nativeLanguage,missions:course?.missions.map(m=>m.titleZh)||[],courseTeaching:isGuidedCourse,roleplay:isRoleplay,conversationFlow:!isRoleplay&&(intent==="continue"||s.conversationMode==="natural")&&!isGuidedCourse?"teacher":fortuneKind?"teacher":undefined,
   teacherVisual:inlineBoard.enabled?{mode:visualMode,policy:visualPolicy,fallbackPolicy:visualFallback,voiceInputEvidence:inlineBoard.conversationFeedback}:undefined,
   onMeteredContinuation:grant=>{setVisualGranted(grant.teacherVisual===visualMode);setGuestAuxiliaryToken(grant.auxiliaryToken)},
-  ...memory.config,onToolsUnavailable:inlineBoard.onToolsUnavailable,
+  ...memory.config,...studyCallOptions(material),onToolsUnavailable:inlineBoard.onToolsUnavailable,
   onSessionStart:planPractice.begin,onObservedExchange:planPractice.observe,
   onLearnerTranscript:inlineBoard.observe,onToolDiagnostics:inlineBoard.diagnostics,
   onVisualTurnComplete:inlineBoard.finish,onRecovered:inlineBoard.recover,
@@ -214,10 +215,6 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,custom
  useFriendTextViewport(true,stage);
  const canRefresh=sp.available&&!guest&&!live.paidVoice&&live.micEnabled&&sessionActive;
  const voiceStatus=sp.status(live)||t(endingCourse?"live.endingTitle":teacherCallStatusKey(live),{name:profile.name});
- const missionNotes=<>
- {mission&&<div className="notice live-mission"><div><b>{t("live.missionGoal")}</b><p>{(course&&!zh?course.missions.map(m=>m.titleEn):mission.goals).join(" · ")}</p></div></div>}
- {isReview&&<div className="notice live-mission"><div><b>{news?(zh?"新聞口說":"News discussion"):material?(zh?"教材講解":"Material lesson"):t("learnToday.reviewTitle")}</b><p>{reviewFocus||t("learnToday.reviewFallback")}</p></div></div>}
- </>;
  const quickActions=<TeacherLiveQuickActions live={live} english={english} sessionActive={sessionActive} isRoleplay={isRoleplay} guestStarted={guest} targetLanguage={s.targetLanguage} languageDirective={languageDirective} guidedCourse={isGuidedCourse}/>;
  const teacherOptions=useTeacherLiveEntryOptions({live,sessionActive,course:!!course,endingCourse,compact:sp.available});
  if(leavingCall)return <main className="session-shell"><p role="status">{t("live.endingTitle")}</p></main>;
@@ -229,7 +226,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,custom
    {photo.button}
    {canRefresh&&<TeacherCallReconnect live={live} onClose={()=>setCallOptions(false)}/>}
    {!fortuneKind&&<TeacherConversationSettings live={live} roleplay={isRoleplay} level={effectiveLevel} hints={replyHints} display={display}/>}
-   {missionNotes}{teacherOptions}{!sp.available&&quickActions}
+   <TeacherLiveMissionNotes {...{mission,course,zh,isReview,news,material,reviewFocus}}/>{teacherOptions}{!sp.available&&quickActions}
    {!isGuidedCourse&&(!sp.available||p.get("qa")==="1")&&<InlineTeacherBoardMenu board={showVisual?inlineBoard:{...inlineBoard,enabled:false}} zh={zh} send={live.sendText} canSend={live.state==="listening"} onRequested={()=>setCallOptions(false)} qa={p.get("qa")==="1"} showLessons={!sp.available}/>}
    {!guest&&<TeacherLiveTools includePace={!!fortuneKind} live={live} store={s} profile={profile} sessionActive={sessionActive} onPickTeacher={()=>setPicker(true)}/>}
   </div>
@@ -244,6 +241,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,custom
   {isGuidedCourse&&course&&!endingCourse&&<LiveCourseProgress lesson={course} locale={locale.resolvedLanguage||"en"} canSend={live.state==="listening"} send={live.sendControl}/>}
   {!composerDock.expanded&&photo.portrait}
   <div className="teacher-call-voice-dock">
+  {material?.study&&<StudyPhotoDelivery study={material.study} live={live}/>}
   <ResumeGate live={live}>{endingCourse?null
    :!geminiKey()&&!granted?<GuestLiveStarter role="teacher" allowPaid friendMemory={memory.enabled} teacherAuxiliary learningFeedback={quiet||personalized} teacherVisual={inlineBoard.enabled?visualMode:undefined} autoStart={autoStart} onGrant={async grant=>{inlineBoard.reset();setVisualGranted(grant.teacherVisual===visualMode);setGranted(true);resetGuestHints();setGuestAuxiliaryToken(grant.auxiliaryToken);await live.start(grant)}}/>
     :guest&&(live.state==="ended"||live.state==="error")?<GuestTrialFinish expired={live.guestExpired} failed={live.state==="error"} name={profile.name} onRetry={()=>setGranted(false)} metered={live.guestMetered} paid={live.paidVoice}/>
