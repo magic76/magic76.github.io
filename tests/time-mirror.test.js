@@ -171,3 +171,12 @@ test("Mirror preview uses current-year evidence and a separate explicit voice ac
  assert.ok(page.indexOf("mirror-topic-options")<page.indexOf("開始語音對話"));
  assert.doesNotMatch(page,/localStorage|sessionStorage|indexedDB|fetch\(/);
 });
+
+test("New mirror copy covers the shared locale catalog and preserves interpolated values",async()=>{
+ const {MIRROR_COPY_LOCALES,mirrorText}=await import("../web-spa/src/souls/mirrorCopy.mjs");
+ const catalog=JSON.parse(read("config/ui-locales.json")).locales.map(x=>x.code).sort();
+ assert.deepEqual([...MIRROR_COPY_LOCALES].sort(),catalog);
+ for(const locale of catalog){assert.ok(mirrorText(locale,"開始語音對話","Start voice conversation"));assert.match(mirrorText(locale,"{age} 歲","Age {age}",{age:"42"}),/42/)}
+ assert.equal(mirrorText("ja","開始語音對話","Start voice conversation"),"音声対話を始める");
+ assert.equal(mirrorText("zh-CN","時柱為推估（以正午排盤），解讀僅供參考。","Estimated hour pillar (noon); interpretation is tentative."),"时柱为推估（以正午排盘），解读仅供参考。");
+});
