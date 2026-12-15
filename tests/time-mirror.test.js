@@ -58,7 +58,7 @@ test("Self reflection requires a chart, uses only the explicitly marked self pro
  assert.match(read("web-spa/src/souls/SoulChat.tsx"),/Begin speaking now.*ROLE-SPECIFIC OPENING/);
  assert.match(read("web-spa/src/souls/timeMirror.css"),/\.time-mirror svg\{fill:none;stroke:currentColor/);
  assert.match(page,/onSubmit=\{start\}/);assert.doesNotMatch(page,/live\.start\(|getUserMedia/);
- assert.match(explore,/to="\/explore\?mirror=1&topic=daily"/);
+ assert.doesNotMatch(explore,/to="\/explore\?mirror=1&topic=daily"/);
  assert.match(read("web-spa/src/pages/VoicePortalPage.tsx"),/to="\/explore\?mirror=1&topic=daily"/);
 });
 
@@ -99,15 +99,14 @@ test("mobile birth wheel clamps leap days, month changes and future dates withou
  assert.doesNotMatch(drawer,/localStorage|sessionStorage|indexedDB|fetch\(/);
 });
 
-test("Inner Mirror and admin theater use five local decorative lightweight WebP illustrations",()=>{
+test("Inner Mirror keeps local decorative lightweight WebP illustrations without retired Explore cards",()=>{
  const explore=read("web-spa/src/pages/ExploreSectionPage.tsx"),page=read("web-spa/src/souls/TimeMirrorPage.tsx");
- for(const [source,name] of [[explore,"explore-mirror"],[explore,"mirror-daily"],[explore,"explore-theater"],[page,"mirror-self"],[page,"mirror-time"],[page,"mirror-daily"],[page,"explore-mirror"]]){
+ for(const [source,name] of [[explore,"explore-mirror"],[page,"mirror-self"],[page,"mirror-time"],[page,"mirror-daily"],[page,"explore-mirror"]]){
   const file="assets/koolo-artwork/"+name+".webp",bytes=fs.readFileSync(path.join(__dirname,"..",file));
   assert.ok(source.includes('src="/'+file+'" alt="" width={960} height={540} loading="lazy" decoding="async"'));
   assert.equal(bytes.toString("ascii",0,4),"RIFF");assert.equal(bytes.toString("ascii",8,12),"WEBP");assert.ok(bytes.length<=100*1024);
  }
- assert.match(explore,/\{adminCanvas&&<Link[^>]*to="\/friend\/live\?id=zoe&canvas=1&theater=1">[\s\S]*?explore-theater\.webp/);
- assert.match(explore,/\{dailyMirror&&<Link[^>]*to="\/explore\?mirror=1&topic=daily"/);
+ assert.doesNotMatch(explore,/adminCanvas|dailyMirror|explore-theater\.webp|mirror-daily\.webp|topic=daily/);
  assert.match(page,/aria-pressed=\{mode==="self"\} onClick=\{\(\)=>setMode\("self"\)\}/);
  assert.match(page,/aria-pressed=\{mode==="time"\} onClick=\{\(\)=>setMode\("time"\)\}/);
 });
