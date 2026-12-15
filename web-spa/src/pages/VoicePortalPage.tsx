@@ -1,3 +1,4 @@
+import {HomePhotoEntry} from "./HomePhotoEntry";
 import {lazy,Suspense,useEffect,useLayoutEffect,useRef,useState,type MouseEvent} from "react";
 import {Link,useLocation,useNavigate} from "react-router-dom";
 import {useTranslation} from "react-i18next";
@@ -159,7 +160,7 @@ export default function VoicePortalPage(){
 
   </div>
 
- </main>{isHome&&<div className="vp-home-shorts" ref={shortsSlot}>
+ </main>{isHome&&<HomePhotoEntry/>}{isHome&&<div className="vp-home-shorts" ref={shortsSlot}>
   <Suspense fallback={<Link className="vp-shorts-fallback" to="/teacher/shorts">{copy.moments}</Link>}>
    {shortsNear?<HomeShortsPreview maxPosts={3} compact motionEnabled={!paused&&visible}/>:<Link className="vp-shorts-fallback" to="/teacher/shorts">{copy.moments}</Link>}
   </Suspense>

@@ -1,0 +1,52 @@
+import {useEffect,useRef,useState} from "react";
+import {useLocation} from "react-router-dom";
+import {useTranslation} from "react-i18next";
+import type {ReturnTypeOfLive} from "../live/types";
+import {canSendHomePhoto,clearHomePhoto,readHomePhoto} from "../pages/homePhotoHandoff";
+import {targetSpokenLanguage} from "../teacher/targetLanguages";
+import "../pages/homePhotoEntry.css";
+
+export function useFriendHomePhoto(enabled:boolean){
+ const location=useLocation(),id=location.state?.homePhotoId;
+ const [file,setFile]=useState(()=>readHomePhoto(id,enabled));
+ const [enteredWithPhoto]=useState(()=>Boolean(file));
+ const [confirmed,setConfirmed]=useState(false);
+ useEffect(()=>{if(enabled)clearHomePhoto(id)},[enabled,id]);
+ return {file,setFile,enteredWithPhoto,confirmed,confirm:()=>setConfirmed(true)};
+}
+type Photo=ReturnType<typeof useFriendHomePhoto>;
+
+export function FriendHomePhoto({photo,live,language,active,byok}:{photo:Photo;live:ReturnTypeOfLive;language:string;active:boolean;byok:boolean}){
+ const {t}=useTranslation("home");
+ const {file,setFile,confirmed,confirm}=photo;
+ const [preview,setPreview]=useState("");
+ const [failed,setFailed]=useState(false);
+ const sending=useRef(false),input=useRef<HTMLInputElement>(null);
+ useEffect(()=>{
+  if(!file){setPreview("");return}
+  const url=URL.createObjectURL(file);
+  setPreview(url);
+  return()=>URL.revokeObjectURL(url);
+ },[file]);
+ const ready=canSendHomePhoto(live);
+ const send=live.sendImageFile;
+ useEffect(()=>{
+  if(!file||!ready||failed||sending.current)return;
+  sending.current=true;
+  const prompt="Continue this same conversation as Zoe. In "+targetSpokenLanguage(language)+", ask ONE simple question about this photo and wait for the person's answer. If they get stuck, offer a brief example reply in that language. Help them name things in the photo naturally when asked. Do not greet again, restart the conversation or give a long description.";
+  void send(file,prompt).then(ok=>{if(ok)setFile(current=>current===file?null:current);else setFailed(true)}).finally(()=>{sending.current=false});
+ },[file,ready,failed,send,language,setFile]);
+ if(!file||active&&!failed)return null;
+ return <section className="home-photo-preview" aria-label={t("photoEntry.photo")}>
+  {preview&&<img src={preview} alt={t("photoEntry.photo")}/>}
+  {failed&&<p role="alert">{live.visionError||t("photoEntry.error")}</p>}
+  {active?<div className="home-photo-preview-actions"><button type="button" disabled={!ready} onClick={()=>setFailed(false)}>{t("photoEntry.retry")}</button><button type="button" onClick={()=>setFile(null)}>{t("photoEntry.remove")}</button></div>:<>
+   <div className="home-photo-preview-actions">
+    <input ref={input} type="file" accept="image/*" hidden aria-label={t("photoEntry.reselect")} onChange={event=>{const next=event.currentTarget.files?.[0];event.currentTarget.value="";if(next?.type.startsWith("image/")){setFailed(false);setFile(next)}}}/>
+    <button type="button" onClick={()=>input.current?.click()}>{t("photoEntry.reselect")}</button>
+    <button type="button" onClick={()=>setFile(null)}>{t("photoEntry.remove")}</button>
+   </div>
+   {!confirmed&&<button className="home-photo-cta" type="button" onClick={()=>{confirm();if(byok)void live.start()}}>{t("photoEntry.start")}</button>}
+  </>}
+ </section>;
+}
