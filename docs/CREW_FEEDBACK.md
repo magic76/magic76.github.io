@@ -34,9 +34,9 @@ When D1 is not bound or cannot write, the form retains the user's draft and show
 
 `node --test tests/crew-feedback.test.js`, `npm run check:web`, `npm run check:i18n`, `npm run build:cloudflare`. After deployment, test a normal submission, 4th same-IP hourly submission, missing DB binding, Android WebView, 390px mobile, and SQL console retrieval.
 
-## Private owner inbox (same Cloudflare Access as /usage)
+## Private owner inbox (same administrator authorization as /usage)
 
-The owner opens **`/usage/feedback`** from the private `/usage` dashboard. It uses the existing Cloudflare Access application on `www.3sssi.com/usage*`. **Verify this wildcard includes `/usage/feedback` in your Access policy**; do not publish the inbox without edge protection. Existing Access-protected `/api/usage/report?view=feedback` handles D1 reads/updates after independently verifying the JWT's issuer, audience, expiration, signature and owner email, just like the analytics report. No extra Token, Secret, or Access application is needed if `/usage*` already works.
+The owner opens **`https://koolo.app/usage/feedback`** from the private `/usage` dashboard. The existing `/api/usage/report?view=feedback` authorizes D1 reads/updates using either a verified Koolo administrator session (server-side email allowlist) or a Cloudflare Access JWT with independently verified issuer, audience, expiration, signature and owner email, just like the analytics report. The historical Access setup used `www.3sssi.com/usage*`; where edge protection is configured, verify that its path covers `/usage/feedback` on the intended host. The notification URL does not change any authorization or edge policy. Verify anonymous API denial and signed-in owner access on the canonical host before treating rollout as accepted.
 
 The owner can filter kind and review status (待處理 `new`, 處理中 `working`, 已完成 `done`), read 30 submissions per page and update status. Review status lives directly in `crew_feedback.status` (default `new`) and `crew_feedback.reviewed_at` (nullable). The rate-limit table remains independent. GET and POST both require a signed owner JWT; POST additionally verifies Origin and JSON input. Public `/api/feedback` accepts anonymous and signed-in submissions. The private inbox shows the recorded member ID or guest/unrecorded identity (historical submissions are not backfilled).
 
