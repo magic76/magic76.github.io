@@ -228,3 +228,40 @@ test("call photo preview is static for every role and retains the original admin
  }
  assert.match(source("web-spa/src/live/callPhotoPreview.css"),/width:min\(100%,28dvh,300px\)/);
 });
+
+test("local text playback suppression preserves server turn boundaries and captions",async()=>{
+ const sent=[],spoken=[],captions=[],completed=[],worklet=[];
+ const session=new CrewLive.Session({manualSpeaking:true,onSpeaking:value=>spoken.push(value),onOutputTranscript:value=>captions.push(value),onTranscriptTurn:turn=>completed.push(turn)});
+ const socket={send:data=>sent.push(JSON.parse(data))};
+ const attempt={id:1,socket,manualReplyOpen:true,readingPending:false};
+ Object.assign(session,{ready:true,running:true,ws:socket,activeAttempt:attempt,attemptSeq:1,model:"mock",modelSpeaking:true,nextPlayTime:10,outputWorkletPending:true,outputWorkletQueuedMs:9000});
+ let stopped=0,decoded=0;
+ session.sources=[{stop:()=>stopped++}];
+ session.outputContext={currentTime:1,createBuffer:()=>{decoded++;throw Error("silent PCM was decoded")}};
+ session.outputWorkletNode={port:{postMessage:message=>worklet.push(message.type)}};
+ const epoch=session.playbackEpoch;
+ session.setPlaybackSuppressed(true);
+ assert.equal(stopped,1);assert.deepEqual(worklet,["clear-output"]);
+ assert.equal(session.hasPendingPlayback(),false);
+ assert.equal(session.modelSpeaking,true,"local queue clear does not end the server reply");
+ assert.equal(session.playbackEpoch,epoch,"pending server completion callback remains valid");
+ session.setPlaybackSuppressed(true);assert.equal(stopped,1,"idempotent");
+ assert.equal(session.sendText("too early",true),false);
+ const pcm={inlineData:{mimeType:"audio/pcm;rate=24000",data:"AAAA"}};
+ session._handleServer({outputTranscription:{text:"Hi"},modelTurn:{parts:[pcm]}},attempt);
+ assert.equal(decoded,0);assert.equal(session.hasPendingPlayback(),false);
+ assert.equal(captions.at(-1),"Hi");assert.equal(session.currentTurnHadAudio,true);
+ session._handleServer({generationComplete:true},attempt);
+ assert.equal(session.sendText("still early",true),false,"generationComplete is not turnComplete");
+ session._handleServer({outputTranscription:{text:" there"},turnComplete:true},attempt);
+ await Promise.resolve();
+ assert.equal(completed.length,1);assert.equal(completed[0].output,"Hi there");
+ assert.equal(session.modelSpeaking,false);assert.equal(spoken.at(-1),false);
+ assert.equal(session.sendText("next",true),true);assert.equal(sent.length,1);
+ assert.equal(session.sendText("duplicate",true),false);
+ session.setPlaybackSuppressed(false);
+ assert.equal(session.playbackSuppressed,false);assert.equal(session.ws,socket);
+ const normal=new CrewLive.Session({volume:0});
+ assert.equal(normal.playbackSuppressed,false,"zero-volume ordinary voice calls retain their original behavior");
+ assert.equal(new CrewLive.Session({playbackSuppressed:true}).playbackSuppressed,true);
+});
