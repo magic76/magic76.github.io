@@ -176,7 +176,7 @@
   "articlePractice": {
     "heading": "Mulai dengan kalimat ini",
     "start": "Mulai latihan suara",
-    "help": "Waktu suara gratis harian sesuai kelayakan. Ucapkan kalimat ini tanpa perlu memikirkan topik dahulu.",
+    "help": "Waktu suara gratis harian sesuai kelayakan, tanpa perlu kunci API. Ucapkan kalimat ini tanpa perlu memikirkan topik dahulu.",
     "researchQuestion": "Apa salah satu penerapan praktis dari {{topic}}?"
   }
 }

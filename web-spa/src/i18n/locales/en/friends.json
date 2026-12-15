@@ -176,7 +176,7 @@
   "articlePractice": {
     "heading": "Start with this sentence",
     "start": "Start voice practice",
-    "help": "Daily free voice time when eligible. Just say this sentence; no need to think of a topic first.",
+    "help": "Daily free voice time when eligible, no API key needed. Just say this sentence; no need to think of a topic first.",
     "researchQuestion": "What is one practical application of {{topic}}?"
   }
 }

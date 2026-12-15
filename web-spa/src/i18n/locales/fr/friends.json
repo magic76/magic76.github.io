@@ -176,7 +176,7 @@
   "articlePractice": {
     "heading": "Commence par cette phrase",
     "start": "Commencer la pratique orale",
-    "help": "Temps vocal gratuit quotidien selon éligibilité. Dis simplement cette phrase, sans chercher de sujet.",
+    "help": "Temps vocal gratuit quotidien selon éligibilité, sans clé API. Dis simplement cette phrase, sans chercher de sujet.",
     "researchQuestion": "Quelle est une application concrète de {{topic}} ?"
   }
 }

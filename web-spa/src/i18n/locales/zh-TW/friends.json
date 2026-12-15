@@ -176,7 +176,7 @@
   "articlePractice": {
     "heading": "先說這一句",
     "start": "開始語音練習",
-    "help": "有每日免費語音額度（依資格）；照著這句說就好，不必先想話題。",
+    "help": "有每日免費語音額度（依資格），無需自備 API Key；照著這句說就好，不必先想話題。",
     "researchQuestion": "{{topic}} 可以有哪些實際應用？"
   }
 }
