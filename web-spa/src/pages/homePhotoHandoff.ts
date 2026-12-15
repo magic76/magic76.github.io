@@ -1,16 +1,17 @@
 // The File never enters history state, browser storage or a backend.
 export const HOME_PHOTO_ROUTE="/friend/live?id=zoe&from=home-photo";
-let pending:{id:string;file:File}|null=null;
-export function stageHomePhoto(file:File){
+type PhotoSource="home"|"study";
+let pending:{id:string;file:File;source:PhotoSource}|null=null;
+export function stageHomePhoto(file:File,source:PhotoSource="home"){
  const id=crypto.randomUUID();
- pending={id,file};
+ pending={id,file,source};
  return id;
 }
-export function readHomePhoto(id:unknown,enabled:boolean){
- return enabled&&typeof id==="string"&&pending?.id===id?pending.file:null;
+export function readHomePhoto(id:unknown,enabled:boolean,source:PhotoSource="home"){
+ return enabled&&typeof id==="string"&&pending?.id===id&&pending.source===source?pending.file:null;
 }
-export function clearHomePhoto(id:unknown){
- if(pending?.id===id)pending=null;
+export function clearHomePhoto(id:unknown,source:PhotoSource="home"){
+ if(pending?.id===id&&pending.source===source)pending=null;
 }
 export function homePhotoMission(date=new Date()){
  const taipeiDay=Math.floor((date.getTime()+8*60*60*1000)/86400000);
