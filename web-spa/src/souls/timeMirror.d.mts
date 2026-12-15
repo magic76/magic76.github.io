@@ -4,6 +4,11 @@ export type MirrorEvidence={
  dayMaster:string;
  dayMasterElement:string;
  dayMasterStrength:string;
+ tenGods:{yearStem:string;monthStem:string;timeStem:string;yearBranch:string[];monthBranch:string[];dayBranch:string[];timeBranch:string[]};
+ balancingElements:string[];
+ natalInteractions:string[];
+ annualBranchTenGods:string[];
+ annualInteractions:string[];
  cycle:string;
  annual:string;
  annualTenGod:string;
@@ -13,8 +18,11 @@ export type MirrorChart={
  dayMaster?:unknown;
  dayMasterElement?:unknown;
  dayMasterStrength?:unknown;
+ tenGods?:{yearStem?:unknown;monthStem?:unknown;timeStem?:unknown;yearBranch?:unknown;monthBranch?:unknown;dayBranch?:unknown;timeBranch?:unknown};
+ balancingElements?:unknown;
+ natalInteractions?:unknown;
  luckPillars?:ReadonlyArray<{startYear?:number|string;endYear?:number|string;ganZhi?:unknown}>;
- annualTimeline?:ReadonlyArray<{year?:number|string;ganZhi?:unknown;stemTenGod?:unknown}>;
+ annualTimeline?:ReadonlyArray<{year?:number|string;ganZhi?:unknown;stemTenGod?:unknown;branchTenGods?:unknown;natalInteractions?:unknown}>;
 };
 export function mirrorAge(birthDate:string,today?:Date):number|null;
 export function mirrorTarget(birthDate:string,age:number,today?:Date):MirrorTarget|null;

@@ -57,7 +57,7 @@ export default function TimeMirrorPage(){
    const system=target.direction==="present"?mirrorSelfSystem(target,evidence,en,activeTopic):mirrorSystem(target,evidence,en);
    const id=crypto.randomUUID();
    const name=mode==="self"?t("自我之鏡","Inner Mirror"):en?`Me at ${age}`:`${age} 歲的我`;
-   const soul:Soul={id,name,kind:CUSTOM_FRIEND_KIND,description:mode==="self"?t("不盲目附和，陪你釐清想法與選擇。","Reflect on your thoughts and choices without automatic agreement."):t("以八字為靈感的想像對話，並非真實記憶或預言。","An imagined conversation inspired by BaZi, not real memories or predictions."),personality:"gentle",voice:gender==="1"?"Puck":"Kore",photos:[],notes:[],remember:false,subjectType:"person",createdAt:Date.now(),lastSeenAt:Date.now()};
+   const soul:Soul={id,name,kind:CUSTOM_FRIEND_KIND,description:mode==="self"?t("由八字命理老師深入解析，陪你看見自己的盲點。","A BaZi teacher explores your chart and helps you examine your blind spots."):t("以八字為靈感的想像對話，並非真實記憶或預言。","An imagined conversation inspired by BaZi, not real memories or predictions."),personality:"gentle",voice:gender==="1"?"Puck":"Kore",photos:[],notes:[],remember:false,subjectType:"person",createdAt:Date.now(),lastSeenAt:Date.now()};
    stageTimeMirror(soul,system);
    navigate("/friend/live?custom=1&mirror=1",{state:{timeMirrorId:id}});
   }catch{if(alive.current)setError(t("暫時無法準備對話，請確認資料後重試。","Could not prepare the conversation. Check your details and try again."));}
@@ -79,7 +79,7 @@ export default function TimeMirrorPage(){
    </fieldset>
    <fieldset disabled={busy}><legend>{t("2. 想和哪個自己對話？","2. Who would you like to talk to?")}</legend>
     <div className="mirror-modes">
-     <button type="button" aria-pressed={mode==="self"} onClick={()=>setMode("self")}><img className="mirror-mode-art" src="/assets/koolo-artwork/mirror-self.webp" alt="" width={960} height={540} loading="lazy" decoding="async"/><strong>{t("本命之鏡","Self reflection")}</strong><small>{t("現在的我 · 釐清想法與選擇","Present self · Thoughts and choices")}</small></button>
+     <button type="button" aria-pressed={mode==="self"} onClick={()=>setMode("self")}><img className="mirror-mode-art" src="/assets/koolo-artwork/mirror-self.webp" alt="" width={960} height={540} loading="lazy" decoding="async"/><strong>{t("本命之鏡","Self reflection")}</strong><small>{t("命理老師 · 從命盤認識自己","BaZi teacher · Discover yourself through your chart")}</small></button>
      <button type="button" aria-pressed={mode==="time"} onClick={()=>setMode("time")}><img className="mirror-mode-art" src="/assets/koolo-artwork/mirror-time.webp" alt="" width={960} height={540} loading="lazy" decoding="async"/><strong>{t("時光對話","Time Mirror")}</strong><small>{t("過去或未來的我","Past or future self")}</small></button>
     </div>
    </fieldset>
