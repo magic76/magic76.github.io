@@ -247,6 +247,8 @@ test("local text playback suppression preserves server turn boundaries and capti
  assert.equal(session.playbackEpoch,epoch,"pending server completion callback remains valid");
  session.setPlaybackSuppressed(true);assert.equal(stopped,1,"idempotent");
  assert.equal(session.sendText("too early",true),false);
+ session.modelSpeaking=false;
+ assert.equal(session.sendText("opening still pending",true),false,"even before PCM, an open server reply blocks text");
  const pcm={inlineData:{mimeType:"audio/pcm;rate=24000",data:"AAAA"}};
  session._handleServer({outputTranscription:{text:"Hi"},modelTurn:{parts:[pcm]}},attempt);
  assert.equal(decoded,0);assert.equal(session.hasPendingPlayback(),false);
@@ -261,7 +263,30 @@ test("local text playback suppression preserves server turn boundaries and capti
  assert.equal(session.sendText("duplicate",true),false);
  session.setPlaybackSuppressed(false);
  assert.equal(session.playbackSuppressed,false);assert.equal(session.ws,socket);
+ // Switching back schedules newly arriving audio, without replaying discarded PCM.
+ session.outputWorkletReady=true;
+ session._handleServer({modelTurn:{parts:[pcm]}},attempt);
+ assert.equal(session.hasPendingPlayback(),true);
+ assert.equal(worklet.at(-1),"output");
+ assert.ok(session.outputWorkletQueuedMs>0);
  const normal=new CrewLive.Session({volume:0});
  assert.equal(normal.playbackSuppressed,false,"zero-volume ordinary voice calls retain their original behavior");
  assert.equal(new CrewLive.Session({playbackSuppressed:true}).playbackSuppressed,true);
+});
+
+test("switching to text during an already completed voice reply releases its existing drain callback",async()=>{
+ const timers=[],spoken=[];
+ const session=new CrewLive.Session({manualSpeaking:true,onSpeaking:value=>spoken.push(value),deps:{setTimeout:fn=>{timers.push(fn);return timers.length},clearTimeout:()=>{}}});
+ const socket={send:()=>{}},attempt={id:1,socket,manualReplyOpen:true,readingPending:true};
+ Object.assign(session,{ready:true,running:true,ws:socket,activeAttempt:attempt,attemptSeq:1,model:"mock",modelSpeaking:true,currentTurnHadValidOutput:true,currentTurnHadAudio:true,outputTurn:"complete",inputTurn:"question",nextPlayTime:10,outputContext:{currentTime:1}});
+ session._handleServer({turnComplete:true},attempt);
+ assert.equal(session.modelSpeaking,true);assert.equal(attempt.readingPending,true);
+ assert.equal(timers.length,1);
+ session.setPlaybackSuppressed(true);
+ assert.equal(session.hasPendingPlayback(),false);
+ timers.shift()();
+ await Promise.resolve();
+ assert.equal(session.modelSpeaking,false);assert.equal(attempt.readingPending,false);
+ assert.equal(spoken.at(-1),false);
+ assert.equal(session.sendText("next",true),true);
 });
