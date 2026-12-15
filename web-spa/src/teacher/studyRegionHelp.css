@@ -1,0 +1,16 @@
+.study-region-entry{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(var(--nav-h,68px) + env(safe-area-inset-bottom,0px) + 12px);z-index:35;display:flex;align-items:center;gap:7px;min-height:48px;max-width:calc(100vw - 28px);padding:5px 12px 5px 5px;border:1px solid #d9d4f1;border-radius:28px;background:var(--surface,#fff);color:var(--text,#20243a);box-shadow:0 4px 18px #30245c25;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.study-region-entry .teacher-avatar-image{display:block;width:36px;height:36px;flex:none;border-radius:50%}
+.study-region-entry:focus-visible{outline:3px solid var(--accent,#5145c5);outline-offset:3px}
+.study-region-overlay{position:fixed;inset:0;z-index:10000;color:#20243a}
+.study-region-drag{position:absolute;inset:0;touch-action:none;cursor:crosshair;background:#17152b32}
+.study-region-selection{position:absolute;box-sizing:border-box;border:2px solid #a89bff;background:#eee8ff30;box-shadow:0 0 0 200vmax #15132930;pointer-events:none}
+.study-region-toolbar{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);width:min(90vw,460px);box-sizing:border-box;padding:12px;border-radius:16px;background:#fff;color:#20243a;display:grid;gap:8px;box-shadow:0 5px 24px #15132944;text-align:center}
+.study-region-toolbar>div{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.study-region-toolbar button{min-height:44px}
+.study-region-toolbar p{margin:0;font-size:13px}
+.study-region-preview{display:grid;gap:12px;min-width:0}
+.study-region-preview p{margin:0;font-size:13px;line-height:1.5}
+.study-region-preview img{display:block;max-width:100%;max-height:42dvh;object-fit:contain;margin:auto;border:1px solid var(--line,#ddd);border-radius:10px}
+.study-region-preview pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:24dvh;overflow:auto;font:inherit}
+.study-region-preview button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px}
+.study-region-preview button svg{width:20px;height:20px}
