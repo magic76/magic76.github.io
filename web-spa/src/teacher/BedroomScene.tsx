@@ -1,5 +1,4 @@
-import { useRef, useState } from 'react'
-import type { CSSProperties } from 'react'
+import { useRef, useState, type CSSProperties } from 'react'
 import './bedroomScene.css'
 
 type Item = 'window' | 'lamp' | 'pillow' | 'book'
