@@ -318,7 +318,7 @@ async function verifyLearningResponsiveLayout(browser){
      }
      const mainHref=await page.locator(".crew-learn-teacher-start").getAttribute("href");
      const before=await scenario.getAttribute("href");
-     const scenes=page.locator(".crew-learn-start-panel[data-mode="scenario"] .crew-learn-scene-strip");
+     const scenes=page.locator('.crew-learn-start-panel[data-mode="scenario"] .crew-learn-scene-strip');
      const sceneUrl=page.url();
      const sceneLayout=await scenes.evaluate(el=>{
       const art=el.querySelector(".crew-learn-scene-art"),next=el.querySelector(".crew-learn-scene-peek"),dots=el.querySelector(".crew-learn-scene-dots");
