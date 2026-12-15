@@ -4,7 +4,8 @@ import {useEffect,useRef,useState} from "react";
 import {useLocation} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import type {ReturnTypeOfLive} from "../live/types";
-import {canSendHomePhoto,clearHomePhoto,readHomePhoto} from "../pages/homePhotoHandoff";
+import {clearHomePhoto,readHomePhoto} from "../pages/homePhotoHandoff";
+import {useConfirmedPhotoSend} from "../live/useConfirmedPhotoSend";
 import {targetSpokenLanguage} from "../teacher/targetLanguages";
 import "../pages/homePhotoEntry.css";
 
@@ -23,22 +24,15 @@ export function FriendHomePhoto({photo,live,language}:{photo:Photo;live:ReturnTy
  const active=isFriendCallActive(live.state);
  const {file,setFile,confirmed,confirm}=photo;
  const [preview,setPreview]=useState("");
- const [failed,setFailed]=useState(false);
- const sending=useRef(false),input=useRef<HTMLInputElement>(null);
+ const input=useRef<HTMLInputElement>(null);
  useEffect(()=>{
   if(!file){setPreview("");return}
   const url=URL.createObjectURL(file);
   setPreview(url);
   return()=>URL.revokeObjectURL(url);
  },[file]);
- const ready=canSendHomePhoto(live);
- const send=live.sendImageFile;
- useEffect(()=>{
-  if(!file||!confirmed||!ready||failed||sending.current)return;
-  sending.current=true;
-  const prompt="Continue this same conversation as Zoe. In "+targetSpokenLanguage(language)+", ask ONE simple question about this photo and wait for the person's answer. If they get stuck, offer a brief example reply in that language. Help them name things in the photo naturally when asked. Do not greet again, restart the conversation or give a long description.";
-  void send(file,prompt).then(ok=>{if(ok)setFile(current=>current===file?null:current);else setFailed(true)}).catch(()=>setFailed(true)).finally(()=>{sending.current=false});
- },[file,confirmed,ready,failed,send,language,setFile]);
+ const prompt="Continue this same conversation as Zoe. In "+targetSpokenLanguage(language)+", ask ONE simple question about this photo and wait for the person's answer. If they get stuck, offer a brief example reply in that language. Help them name things in the photo naturally when asked. Do not greet again, restart the conversation or give a long description.";
+ const {failed,setFailed,ready}=useConfirmedPhotoSend(file,setFile,confirmed,live,prompt);
  if(!file||active&&!failed)return null;
  return <section className="home-photo-preview" aria-label={t("photoEntry.photo")}>
   {preview&&<img src={preview} alt={t("photoEntry.photo")}/>}
