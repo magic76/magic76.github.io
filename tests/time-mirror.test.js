@@ -160,6 +160,8 @@ test("Mirror preview uses current-year evidence and a separate explicit voice ac
  const evidence=mirrorEvidence(chart,2026),summary=mirrorSummary(evidence,false,"self");
  assert.match(summary.conclusion,/表達型/);assert.ok(summary.keywords.includes("火"));assert.match(summary.year,/自主與合作/);assert.match(summary.year,/己未/);assert.equal(summary.questions.length,3);
  assert.deepEqual(summary,mirrorSummary(evidence,false,"self"));
+ assert.equal(summary.questions[2].en,"How can I reflect on independence and collaboration this year?");
+ assert.equal(mirrorSummary(evidence,true,"self").questions[2].zh,"今年我可以怎麼看待自主與合作？");
  const time=mirrorSummary(evidence,true,"time");assert.equal(time.questions.length,3);assert.ok(mirrorSystem({age:60,year:2045,direction:"future"},mirrorEvidence(chart,2045),true,time.questions[0]).includes(time.questions[0].en));
  const page=read("web-spa/src/souls/TimeMirrorPage.tsx");
  assert.ok(page.indexOf("setPreview({evidence,present})")<page.indexOf("stageTimeMirror(soul,system)"));
