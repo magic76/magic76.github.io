@@ -7,6 +7,7 @@ import{LiveControls}from"../live/LiveControls";import{useLiveSession}from"../liv
 import{getTeacherProfile}from"./teacherProfiles";
 
 import {readingPassages} from "./readingPassages";
+import {guideReadingPractice} from "../guides/articlePractice";
 let coursePassages:Promise<typeof readingPassages>|undefined;
 function loadCoursePassages(){
  return coursePassages??=import("./courseReadingPassages").then(m=>m.courseReadingPassages).catch(error=>{coursePassages=undefined;throw error});
@@ -49,7 +50,8 @@ const automatic={id:"auto",title:"AI pronunciation coach",source:"Koolo",level:"
 const custom={...automatic,id:"custom",title:"Custom reading",text:""};
 export function PronunciationPage(){
  const navigate=usePortalNavigate();
- const practice=useLocation().state as {phrase?:string;language?:string}|null;
+ const location=useLocation();
+ const practice=guideReadingPractice(new URLSearchParams(location.search).get("topic"))??(location.state as {phrase?:string;language?:string}|null);
  const {t,i18n}=useTranslation(["lesson","teacher","voice","friends"]);
  const locale=i18n.resolvedLanguage||"en",zh=locale.startsWith("zh"),ja=locale.startsWith("ja");
  const label=(a:string,b:string,c:string)=>zh?a:ja?b:c;

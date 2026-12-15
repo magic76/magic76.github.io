@@ -40,9 +40,8 @@ import{useTranslation}from"react-i18next";
 import {FriendAvatar} from "./FriendAvatar";
 import {getCrewFriend} from "./friendProfiles";
 import {HOME_FRIEND_IDS} from "../pages/homeDeepLink.mjs";
-import {getDailyTopic} from "../pages/dailyTopics";
-import {getDailyQuote} from "../pages/dailyQuotes";
-import {useFriendDailyFortuneContext,useDailyQuote} from "./useFriendDailyFortuneContext";
+import {useFriendDailyFortuneContext} from "./useFriendDailyFortuneContext";
+import {useFriendContentTopic} from "./useFriendContentTopic";
 import {nextFriendLifeOpening} from "../characters/lifeBook";
 import {lifeBookLocale} from "../characters/lifeBookLocale";
 import {friendDailyScene} from "./friendDailyTopics";
@@ -81,9 +80,6 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
  const shortsHookText=shortsHook?t("home:shorts."+({details:"hooksDetails",feelings:"hooksFeelings",next:"hooksNext"}[shortsHook])):undefined;
  const replyPrompt=shortsPost&&params.get("entry")==="reply"?t("home:shorts."+shortsReplyPromptKey(shortsPost)):"";
  const shortsStarter=shortsPost&&!replyPrompt?(selectedQuestion||shortsHookText||t("voice:friendLive.postStarter")):undefined;
- const dailyTopic=!shortsPost&&friend.id==="zoe"?getDailyTopic(params.get("topic")):undefined;
- const dailyTopicStarter=dailyTopic?t("textStarters.topics."+dailyTopic.id,{name:friend.name}):undefined;
- const selectedQuote=!shortsPost&&friend.id==="zoe"?getDailyQuote(params.get("quote")):undefined;
  const personalChartHash=!shortsPost&&friend.id==="zoe"&&params.get("quote")==="daily"?params.get("chart"):null;
  const validDailyHash=Boolean(personalChartHash&&/^[a-f0-9]{64}$/.test(personalChartHash));
  const dailyEntry=validDailyHash;
@@ -91,17 +87,17 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
  const dailyKind=params.get("kind")==="bazi"||params.get("kind")==="numerology"?params.get("kind") as "bazi"|"numerology":null;
  const dailyLocale=locale.resolvedLanguage||locale.language;
  const {dailyLookup,dailyFortune,dailyLookupPending}=useFriendDailyFortuneContext({validDailyHash,personalChartHash,dailyLocale,dailyHandoff,dailyKind,language:locale.language});
- const {quotePending,dailyQuoteStarter}=useDailyQuote(selectedQuote,locale.language);
+ const {dailyTopic,selectedQuote,dailyTopicStarter,dailyQuoteStarter,quotePending,openingHint,contentCard,practiceEnglish,contentKey}=useFriendContentTopic(params,friend,!shortsPost,homePhoto.enteredWithPhoto,locale.language);
  const dailyFortuneStarter=dailyFortune?t("dailyFortuneStarter"):undefined;
  const fortuneContinue=dailyHandoff?t("dailyFortuneContinue"):undefined;
  const fortuneReplies=dailyHandoff?[t("dailyFortuneStarters.goodFor"),t("dailyFortuneStarters.watchOut")]:undefined;
  const fortuneSystem=dailyHandoff?(dailyLookup?.handoff||FORTUNE_HANDOFF):"";
  const shortsReturnTo=shortsPost?"/teacher/shorts?post="+encodeURIComponent(shortsPost.id):null;
- const language=useTeacherStore(s=>s.targetLanguage);
+ const language=useTeacherStore(s=>practiceEnglish?"英文":s.targetLanguage);
  const fromHome=params.get("from")==="home"&&!shortsPost;
  const nativeLanguage=useTeacherStore(s=>s.nativeLanguage);
  const friendNativeLanguage=dailyEntry?detectNativeLanguage(locale.language):nativeLanguage;
- const [friendChatMode,setActiveFriendChatMode]=useState<FriendChatLanguageMode>(()=>{const saved=useTeacherStore.getState().friendChatMode;return dailyEntry?"natural":((intent==="speak"||homePhoto.enteredWithPhoto)&&saved==="natural"?"bilingual":saved)});
+ const [friendChatMode,setActiveFriendChatMode]=useState<FriendChatLanguageMode>(()=>{const saved=useTeacherStore.getState().friendChatMode;return dailyEntry?"natural":((intent==="speak"||homePhoto.enteredWithPhoto||practiceEnglish)&&saved==="natural"?"bilingual":saved)});
  const [modeNote,setModeNote]=useState("");
  const pace=useTeacherStore(s=>s.friendSpeakingPace);
  const region=useTeacherStore(s=>s.friendLanguageStyle),accentStrength=useTeacherStore(s=>s.friendAccentStrength),customAccent=useTeacherStore(s=>s.friendCustomAccent);
@@ -112,7 +108,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
  const canvas=useFriendCanvas(canvasEnabled,friendLiveMemoryConfig(liveMemory,topicMemoryEnabled),english);
  const gameStarter=gameRoundStarter(language,friend.name,params.toString());
  const starter=useFriendPrecallStarter(friend,language,!geminiKey()&&!(homePhoto.file||shortsPost||postUnavailable||intent||dailyTopic||selectedQuote||selectedScene||dailyEntry||canvasEnabled||gameStarter||params.get("from")==="fortune"));
- const [lifeOpening]=useState(()=>!starter.hint&&!shortsPost&&!intent&&!selectedScene?nextFriendLifeOpening(friend.id):"");
+ const [lifeOpening]=useState(()=>!starter.hint&&!shortsPost&&!intent&&!selectedScene&&!dailyTopic?nextFriendLifeOpening(friend.id):"");
  const languageDirective=useMemo(()=>friendLanguageReminder(language,friendNativeLanguage,friendChatMode)+"\n"+buildPacePrompt(pace),[language,friendNativeLanguage,friendChatMode,pace]);
  const resolveSessionContext=()=>{
   const openingRecall=friendVoiceOpeningRecall(friend.id,language);
@@ -122,7 +118,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
   return {
    system:scopedSystem+canvas.policy+(dailyFortune?"\n"+dailyFortune.context:"")+(fortuneSystem?"\n"+fortuneSystem:"")+(!shortsPost?CURRENT_FACTS:""),
   openingPrompt:languageDirective+"\n"+buildFriendVoiceOpening({name:friend.name,shortsPost:!!shortsPost,homePhoto:!!homePhoto.file,
-   shortsHook,selectedQuestion,lifeOpening:starter.hint||selectedScene||openingRecall.returning&&openingRecall.verifiedTopic?"":lifeOpening,conversationHint:starter.hint||fortuneContinue||gameStarter||scenePrompt||topicOpening(dailyQuoteStarter||dailyTopicStarter)||conversationOpening(intent,"friend"),
+   shortsHook,selectedQuestion,lifeOpening:starter.hint||dailyTopic||selectedScene||openingRecall.returning&&openingRecall.verifiedTopic?"":lifeOpening,conversationHint:starter.hint||fortuneContinue||gameStarter||scenePrompt||openingHint||topicOpening(dailyQuoteStarter||dailyTopicStarter)||conversationOpening(intent,"friend"),
    conversationStyle:"one easy conversational observation",creatureContext:"",...openingRecall,canvasFirstStroke:friend.id==="zoe"&&canvas.takeOpening?.(),canvasTheater:canvas.theater}),
   };
  };
@@ -130,7 +126,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
  const sp=useCallSpeechMode(!shortsPost&&!canvasEnabled&&!dailyHandoff);
  const live=useLiveSession({
   ...sp.transport,
-  rememberPlaybackVolume:true,recoveryCaptionScope:homePhoto.enteredWithPhoto?"":JSON.stringify([friend.id,shortsPost?.id,intent,selectedScene?.friendId,language]),
+  rememberPlaybackVolume:true,recoveryCaptionScope:homePhoto.enteredWithPhoto?"":JSON.stringify([friend.id,shortsPost?.id,intent,selectedScene?.friendId,language,contentKey||selectedQuote?.id]),
   pageKey:"friend-"+sessionId,promptRoleId:friend.id,promptMode:friendChatMode,promptNativeLanguage:friendNativeLanguage,title:"Koolo 朋友 · "+friend.name,
   system:"",openingPrompt:"",resolveSessionContext,languageDirective,
   voice:normalizeLiveVoice(friend.voice),language,nativeLanguage,teacherReport:false,
@@ -238,7 +234,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
      <h1>{friend.name}</h1><ConversationSummary role="friend" language={language} mode={friendChatMode} pace={pace} onOpen={()=>setShowCallOptions(true)}/><p>{english?friend.bioEn:friend.bioZh}</p><p className="friend-live-role-promise">{t("liveRolePromise")}</p>
     </div>
     {homePhoto.file&&<FriendHomePhoto photo={homePhoto} live={live} language={language}/>}
-    {!active&&!live.resumePending&&!guestStarted&&starter.card}
+    {!active&&!live.resumePending&&!guestStarted&&(contentCard||starter.card)}
     {sceneLabel&&!active?<p className="crew-friend-daily-preview">{sceneLabel}</p>:null}
     {homeFirstAction?<div className="friend-shorts-first-action" aria-label={t("friendLive.stageAria",{name:friend.name})}>{voiceStart}</div>:null}
     {shortsPost?<section className="friend-live-post" aria-label="Koolo Shorts">

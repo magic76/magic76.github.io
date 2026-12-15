@@ -172,5 +172,11 @@
     "gameText": "Mit Zoe schreiben",
     "articleText": "Mit Zoe sprechen",
     "todayFortune": "Heutiges Horoskop ansehen"
+  },
+  "articlePractice": {
+    "heading": "Beginne mit diesem Satz",
+    "start": "Sprachübung starten",
+    "help": "Täglich kostenloses Sprachkontingent bei Berechtigung, ohne API-Schlüssel. Sag einfach diesen Satz, ohne erst ein Thema zu suchen.",
+    "researchQuestion": "Was ist eine praktische Anwendung von {{topic}}?"
   }
 }

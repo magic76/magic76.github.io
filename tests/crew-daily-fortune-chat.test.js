@@ -9,9 +9,9 @@ const starters=read("web-spa/src/live/TextChatStarters.tsx");
 const chartExpression=friend.match(/const personalChartHash=([^;]+);\s*const validDailyHash=([^;]+);\s*const dailyEntry=([^;]+);/);
 const modeExpression=friend.match(/const \[friendChatMode,setActiveFriendChatMode\]=useState<FriendChatLanguageMode>\(\(\)=>\{const saved=useTeacherStore\.getState\(\)\.friendChatMode;return ([^;]+)\}\)/);
 assert.ok(chartExpression&&modeExpression,"URL and state initialization must remain directly inspectable");
-function entry({id="zoe",chat="text",quote="daily",chart="a".repeat(64),shorts=false,stored="bilingual",intent=null,enteredWithPhoto=false}={}){
+function entry({id="zoe",chat="text",quote="daily",chart="a".repeat(64),shorts=false,stored="bilingual",intent=null,enteredWithPhoto=false,practiceEnglish=false}={}){
  const params=new URLSearchParams({id,chat,quote,chart});
- const scope={params,friend:{id},textMode:chat==="text",shortsPost:shorts?{id:"short-1"}:null,intent,homePhoto:{enteredWithPhoto},
+ const scope={params,friend:{id},textMode:chat==="text",shortsPost:shorts?{id:"short-1"}:null,intent,homePhoto:{enteredWithPhoto},practiceEnglish,
   useTeacherStore:{getState:()=>({friendChatMode:stored})}};
  vm.runInNewContext(`const personalChartHash=${chartExpression[1]};const validDailyHash=${chartExpression[2]};const dailyEntry=${chartExpression[3]};const saved=useTeacherStore.getState().friendChatMode;this.out={personalChartHash,validDailyHash,dailyEntry,mode:${modeExpression[1]}}`,scope);
  return scope.out;
@@ -32,6 +32,9 @@ test("Zoe daily context opens in the unified Live page for both legacy text and 
  assert.equal(entry({quote:"",stored:"natural"}).mode,"natural");
  assert.equal(entry({quote:"",stored:"natural",enteredWithPhoto:true}).mode,"bilingual");
  assert.equal(entry({quote:"",stored:"immersion",enteredWithPhoto:true}).mode,"immersion");
+ assert.equal(entry({quote:"",stored:"natural",practiceEnglish:true}).mode,"bilingual");
+ assert.equal(entry({quote:"",stored:"immersion",practiceEnglish:true}).mode,"immersion");
+ assert.equal(entry({stored:"immersion",practiceEnglish:true}).mode,"natural");
  assert.equal(entry({stored:"immersion",enteredWithPhoto:true}).mode,"natural");
  const route=read("web-spa/src/friends/FriendLivePage.tsx");
  assert.match(route,/<StandardFriendLivePage\/>/);

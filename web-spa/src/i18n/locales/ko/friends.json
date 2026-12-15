@@ -172,5 +172,11 @@
     "gameText": "Zoe와 문자로 대화",
     "articleText": "Zoe와 음성 대화",
     "todayFortune": "오늘의 운세 보기"
+  },
+  "articlePractice": {
+    "heading": "이 문장부터 말해 보세요",
+    "start": "음성 연습 시작",
+    "help": "이용 자격에 따라 매일 무료 음성 시간이 제공되며 API 키가 필요하지 않습니다. 주제를 고민하지 말고 이 문장부터 말해 보세요.",
+    "researchQuestion": "{{topic}}의 실제 활용 사례는 무엇인가요?"
   }
 }

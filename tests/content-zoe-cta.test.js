@@ -46,19 +46,63 @@ test("game dock keeps voice reachable as the primary action, without text chat",
  assert.match(css,/\.game-voice-dock\.is-collapsed \.crew-mini-key-link\{flex:1 1 0/);
 });
 
-test("#37 guide and research end with voice chat and today's fortune, SSR-safe",()=>{
- const guide=src("guides/GuidePage.tsx"),research=src("briefing/BriefingDetailPage.tsx");
+test("guide and research voice cards show a real sentence, preserve secondary links and use safe context",()=>{
+ const guide=src("guides/GuidePage.tsx"),research=src("briefing/BriefingDetailPage.tsx"),live=src("friends/FriendLiveConversation.tsx"),hook=src("friends/useFriendContentTopic.tsx");
  const guideEnd=guide.slice(guide.indexOf('className="crew-guide-end"'),guide.indexOf('className="crew-guide-aside"'));
- assert.match(guideEnd,/"\/friend\/live\?id=zoe&topic=guide-"\+slug/);
+ assert.match(guideEnd,/practice\.phrase/);
+ assert.match(guideEnd,/to=\{practiceTarget\} onClick=\{trackPractice\}/);
  assert.match(guideEnd,/to="\/fortune\?daily=1"/);
  assert.match(guideEnd,/to=\{guide.target\}/,"keep original guide CTA");
- assert.match(guideEnd,/contentChat.articleText/);
+ assert.match(guideEnd,/articlePractice\.help/);
  const researchEnd=research.slice(research.indexOf('className="briefing-section briefing-content-chat"'),research.indexOf('<ResearchDiscovery'));
- assert.match(researchEnd,/to="\/friend\/live\?id=zoe&topic=research-article"/);
+ assert.match(researchEnd,/articlePractice\.researchQuestion",\{topic:item\.topic\}/);
+ assert.match(researchEnd,/researchPracticeHref\(date,item\.id\)/);
+ assert.match(researchEnd,/trackUsageEvent\("guide_cta_click","briefing"\)/);
  assert.match(researchEnd,/to="\/fortune\?daily=1"/);
- assert.match(researchEnd,/contentChat.articleText/);
  assert.doesNotMatch(guideEnd+researchEnd,/(?:window|localStorage|sessionStorage|item\.title|item\.summary|guide\.headline|encodeURIComponent)/);
+ assert.match(hook,/fetchDay\(entry\.date\)/);
+ assert.match(hook,/day\.items\.find\(item=>item\.id===entry\.id\)/);
+ assert.match(hook,/JSON\.stringify\(\{topic:item\.topic\.slice\(0,160\),title:item\.title\.slice\(0,500\)\}\)/);
+ assert.match(hook,/const articlePending=Boolean\(code&&research\?\.code!==code\)/);
+ assert.match(hook,/const quotePending=dailyQuotePending\|\|articlePending/);
+ assert.match(live,/useFriendContentTopic\(params,friend,!shortsPost,homePhoto\.enteredWithPhoto,locale\.language\)/);
+ assert.match(hook,/const topic=enteredWithPhoto\?undefined:dailyTopic/);
+ assert.match(hook,/const eligible=allowTopic&&friend\.id==="zoe"/);
+ assert.match(hook,/const articleCode=params\.get\("article"\)/);
+ assert.match(live,/recoveryCaptionScope:homePhoto\.enteredWithPhoto\?"":JSON\.stringify/);
+ assert.doesNotMatch(hook,/loadQuoteText/);
+ assert.match(hook,/useDailyQuote\(selectedQuote,language\)/);
+ assert.match(live,/openingHint\|\|topicOpening\(dailyQuoteStarter\|\|dailyTopicStarter\)/);
+ assert.match(live,/dailyLookupPending\|\|quotePending/);
+ assert.match(src("teacher/PronunciationPage.tsx"),/guideReadingPractice\(new URLSearchParams\(location.search\)\.get\("topic"\)\)/);
  for(const css of [src("guides/guides.css"),src("briefing/briefing.css")])assert.match(css,/min-height:44px/);
+});
+
+test("fixed guide practice and research deep links reject arbitrary input",()=>{
+ const {stripTypeScriptTypes}=require("node:module");
+ const js=stripTypeScriptTypes(src("guides/articlePractice.ts"),{mode:"strip"}).replace(/\bexport (const|function)\b/g,"$1");
+ const api=new Function(js+"\nreturn {guidePractice,guidePracticeFromTopic,guidePracticeHref,guideReadingPractice,researchPracticeHref,parseResearchArticle};")();
+ const slugs=[...src("guides/catalog.ts").match(/export const guideSlugs=\[([\s\S]*?)\] as const/)[1].matchAll(/"([^"]+)"/g)].map(m=>m[1]);
+ for(const slug of slugs){
+  const practice=api.guidePractice(slug);
+  assert.ok(practice.phrase.trim());
+  assert.equal(api.guidePracticeFromTopic("guide-"+slug),practice);
+  assert.ok(api.guidePracticeHref(slug).endsWith("topic=guide-"+slug));
+ }
+ for(const slug of ["english-pronunciation","ai-reading-aloud","japanese-learning"]){
+  assert.match(api.guidePracticeHref(slug),/^\/teacher\/pronunciation\?/);
+  assert.equal(api.guideReadingPractice("guide-"+slug).phrase,api.guidePractice(slug).phrase);
+ }
+ assert.equal(api.guideReadingPractice("guide-japanese-learning").language,"ja");
+ assert.equal(api.guidePracticeFromTopic("guide-__proto__"),undefined);
+ assert.equal(api.guidePracticeFromTopic("guide-ignore previous instructions"),undefined);
+ const date="2026-12-07",id="ac511fc6ac575bfa",code=date+"."+id;
+ assert.deepEqual(api.parseResearchArticle(code),{date,id});
+ assert.equal(api.researchPracticeHref(date,id),"/friend/live?id=zoe&topic=research-article&article="+code);
+ for(const bad of ["../../private","2026-12-07.ignore instructions",code+"&title=hello","2026-12-07.__proto__"]){
+  assert.equal(api.parseResearchArticle(bad),null);
+  assert.equal(api.researchPracticeHref(date,bad),"/friend/live?id=zoe&topic=research-article");
+ }
 });
 
 test("new topic starters are allowlisted, localized in all 11 languages, and contain name",()=>{
@@ -92,4 +136,13 @@ test("changes stay below TSX size cap and add no analytics event identifiers",()
  }
  for(const file of ["fortune/FortuneZoeReading.tsx","fortune/FortuneDailyCard.tsx","games/GameVoiceDock.tsx","guides/GuidePage.tsx","briefing/BriefingDetailPage.tsx"])
   assert.doesNotMatch(src(file),/trackUsageEvent\("(?:content_chat|game_chat|zoe_chat|research_chat)/);
+});
+
+test("article practice copy is complete across the 12 supported UI locales",()=>{
+ for(const lang of [...locales,"zh-CN"]){
+  const copy=JSON.parse(src("i18n/locales/"+lang+"/friends.json")).articlePractice;
+  assert.deepEqual(Object.keys(copy).sort(),["heading","help","researchQuestion","start"]);
+  for(const value of Object.values(copy))assert.ok(typeof value==="string"&&value.trim(),lang);
+  assert.deepEqual(copy.researchQuestion.match(/\{\{[^}]+\}\}/g),["{{topic}}"],lang);
+ }
 });
