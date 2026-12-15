@@ -56,6 +56,7 @@ import {shortsReplyPromptKey,isShortsHook,shortsSelectedQuestion,rememberShortsC
 import "./friends.css";
 import "./friendCall.css";
 import "./friendCallFocus.css";
+import {useFriendPrecallStarter,topicOpening} from "./FriendPrecallStarter";
 import {useFriendCanvas} from "./useFriendCanvas";
 
 export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled=false}:{shortsPost:ShortPost|null;postUnavailable:boolean;canvasEnabled?:boolean}){
@@ -120,8 +121,9 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
  const {selectedScene,scenePrompt,sceneLabel}=friendDailyScene(friend.id,params,Boolean(shortsPost||postUnavailable||intent||dailyTopic||selectedQuote||dailyEntry),lifeBookLocale(dailyLocale)==="zh-TW");
  const topicMemoryEnabled=friendMemoryEnabled()&&!selectedScene&&!dailyEntry&&!shortsPost;
  const canvas=useFriendCanvas(canvasEnabled,friendLiveMemoryConfig(liveMemory,topicMemoryEnabled),english);
- const [defaultLifeOpening]=useState(()=>!shortsPost&&!intent&&!selectedScene?nextFriendLifeOpening(friend.id):"");
- const lifeOpening=selectedScene?"":defaultLifeOpening;
+ const gameStarter=gameRoundStarter(language,friend.name,params.toString());
+ const starter=useFriendPrecallStarter(friend,language,!geminiKey()&&!(shortsPost||postUnavailable||intent||dailyTopic||selectedQuote||selectedScene||dailyEntry||canvasEnabled||gameStarter||params.get("from")==="fortune"));
+ const [lifeOpening]=useState(()=>!starter.hint&&!shortsPost&&!intent&&!selectedScene?nextFriendLifeOpening(friend.id):"");
  const languageDirective=useMemo(()=>friendLanguageReminder(language,friendNativeLanguage,friendChatMode)+"\n"+buildPacePrompt(pace),[language,friendNativeLanguage,friendChatMode,pace]);
  const resolveSessionContext=()=>{
   const openingRecall=friendVoiceOpeningRecall(friend.id,language);
@@ -131,7 +133,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
   return {
    system:scopedSystem+canvas.policy+(dailyFortune?"\n"+dailyFortune.context:"")+(fortuneSystem?"\n"+fortuneSystem:"")+(!shortsPost?CURRENT_FACTS:""),
   openingPrompt:languageDirective+"\n"+buildFriendVoiceOpening({name:friend.name,shortsPost:!!shortsPost,
-   shortsHook,selectedQuestion,lifeOpening:openingRecall.returning&&openingRecall.verifiedTopic?"":lifeOpening,conversationHint:fortuneContinue||gameRoundStarter(language,friend.name,window.location.search)||scenePrompt||(dailyQuoteStarter||dailyTopicStarter? "Start a natural discussion of this app-selected topic, without speaking on behalf of the learner: "+(dailyQuoteStarter||dailyTopicStarter):"")||conversationOpening(intent,"friend"),
+   shortsHook,selectedQuestion,lifeOpening:starter.hint||selectedScene||openingRecall.returning&&openingRecall.verifiedTopic?"":lifeOpening,conversationHint:starter.hint||fortuneContinue||gameStarter||scenePrompt||topicOpening(dailyQuoteStarter||dailyTopicStarter)||conversationOpening(intent,"friend"),
    conversationStyle:"one easy conversational observation",creatureContext:"",...openingRecall,canvasFirstStroke:friend.id==="zoe"&&canvas.takeOpening?.(),canvasTheater:canvas.theater}),
   };
  };
@@ -246,6 +248,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
      </div>
      <h1>{friend.name}</h1><ConversationSummary role="friend" language={language} mode={friendChatMode} pace={pace} onOpen={()=>setShowCallOptions(true)}/><p>{english?friend.bioEn:friend.bioZh}</p><p className="friend-live-role-promise">{t("liveRolePromise")}</p>
     </div>
+    {!active&&!live.resumePending&&!guestStarted&&starter.card}
     {sceneLabel&&!active?<p className="crew-friend-daily-preview">{sceneLabel}</p>:null}
     {homeFirstAction?<div className="friend-shorts-first-action" aria-label={t("friendLive.stageAria",{name:friend.name})}>{voiceStart}</div>:null}
     {shortsPost?<section className="friend-live-post" aria-label="Koolo Shorts">
@@ -288,7 +291,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
     {/* Keyboard input belongs to the connected voice session only. */}
     {(active||interruptedCaptions)&&<LiveComposer live={live}
      {...composerDock.composerProps} blocked={dailyLookupPending||sp.blocked(live)} postPending={dailyLookupPending}
-     starters={[gameRoundStarter(language,friend.name,window.location.search),shortsStarter,fortuneContinue,dailyFortuneStarter,dailyQuoteStarter,dailyTopicStarter,...(fortuneReplies||[]),...homeStarters].filter((v):v is string=>Boolean(v))}/>}
+     starters={[gameStarter,shortsStarter,fortuneContinue,dailyFortuneStarter,dailyQuoteStarter,dailyTopicStarter,...(fortuneReplies||[]),...homeStarters].filter((v):v is string=>Boolean(v))}/>}
     <p className="friend-live-footnote">{t("friendLive.footnote")}</p>
    </section>{active&&live.micEnabled&&<DesktopLivePanel kind="friend" label={friend.name} language={language} turns={live.captionTurns} input={live.input} output={live.output} state={live.state}/>}</div>
   </main>

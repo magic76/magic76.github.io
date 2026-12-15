@@ -1,4 +1,8 @@
 {
+  "precallStarter": {
+    "heading": "Chưa biết nói gì? Hãy bắt đầu bằng câu này",
+    "another": "Câu khác"
+  },
   "title": "Bạn muốn trò chuyện với ai?",
   "intro": "Chia sẻ chuyện thường ngày, tiếp tục chủ đề đã nhớ và không bị sửa lỗi bất ngờ.",
   "language": "Ngôn ngữ đang học",

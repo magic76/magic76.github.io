@@ -1,4 +1,8 @@
 {
+  "precallStarter": {
+    "heading": "不知道先说什么？先说这句",
+    "another": "换一句"
+  },
   "title": "今天，找谁聊聊？",
   "intro": "这里不用上课。聊生活、延续共同回忆，不主动纠错。",
   "language": "想学的语言",
