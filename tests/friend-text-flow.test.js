@@ -189,14 +189,25 @@ test("home photo entry reaches the real portal and all legacy layouts without by
  assert.match(entry,/accept="image\/\*"/);
  assert.match(entry,/navigate\(HOME_PHOTO_ROUTE,\{state:\{homePhotoId:stageHomePhoto\(file\)\}/);
  assert.match(entry,/trackUsageEvent\("home_entry_click","friend"\)/);
+ assert.match(entry,/crew_friend_zoe\.webp/);
+ assert.match(entry,/photoEntry\.invitation",\{language\}/);
+ assert.match(entry,/<button className="home-photo-upload" type="button" onClick=\{choose\}>/);
+ assert.match(entry,/<p className="home-photo-mission">/);
+ assert.doesNotMatch(entry,/home-photo-examples|homePhotoQuestions|photoEntry\.questions|photoEntry\.footnote/);
+ const css=read("web-spa/src/pages/homePhotoEntry.css");
+ assert.match(css,/\.home-photo-upload\{[^}]*min-height:76px;[^}]*border:1px dashed/);
+ assert.match(css,/\.home-photo-entry\{[^}]*background:#1b1f33/);
+ assert.match(css,/\.home-photo-preview\{/);
  assert.match(call,/!homePhoto.file\|\|homePhoto.confirmed/);
  assert.match(call,/homePhoto.enteredWithPhoto\|\|shortsPost/);
  assert.match(read("web-spa/src/pages/homePhotoHandoff.ts"),/\/friend\/live\?id=zoe&from=home-photo/);
  for(const locale of ["de","en","es","fr","id","ja","ko","pt-BR","th","vi","zh-CN","zh-TW"]){
   const copy=JSON.parse(read("web-spa/src/i18n/locales/"+locale+"/homePhoto.json")).photoEntry;
   assert.equal(Object.keys(copy.tasks).length,7);
-  assert.equal(Object.keys(copy.questions).length,3);
-  assert.match(copy.title,/\{\{language\}\}/);
+  assert.match(copy.invitation,/\{\{language\}\}/);
+  assert.match(copy.today,/\{\{task\}\}/);
+  for(const key of ["cta","uploadHint","photo","start","remove","reselect","error","retry"])assert.ok(copy[key],locale+" "+key);
+  for(const key of ["eyebrow","title","desc","examples","questions","footnote"])assert.equal(copy[key],undefined);
  }
 });
 

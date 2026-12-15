@@ -1,27 +1,15 @@
 {
   "photoEntry": {
-    "eyebrow": "Ein Foto, ein Satz",
-    "title": "Zeig Zoe ein Foto und sprich auf {{language}}",
-    "desc": "Du brauchst keinen ersten Satz. Dein Foto ist das Thema.",
-    "cta": "Mit einem Foto losplaudern",
-    "footnote": "Beim Gespräch hilft sie dir, die Dinge auf dem Foto zu benennen.",
-    "today": "Heutige Aufgabe",
+    "invitation": "Zeig mir ein Foto von etwas vor dir. Lass uns auf {{language}} darüber sprechen!",
+    "cta": "Foto an Zoe senden",
+    "uploadHint": "Mittagessen, Haustier, Blick aus dem Fenster – alles ist möglich.",
+    "today": "Heutige Aufgabe: {{task}}",
     "photo": "Foto für dieses Gespräch",
     "start": "Mit diesem Foto sprechen",
     "remove": "Entfernen",
     "reselect": "Anderes Foto wählen",
     "error": "Das Foto wurde nicht gesendet. Bitte versuche es erneut.",
     "retry": "Foto erneut senden",
-    "examples": {
-      "lunch": "Mittagessen",
-      "pet": "Haustier",
-      "view": "Ausblick"
-    },
-    "questions": {
-      "lunch": "Das sieht lecker aus! Was ist das?",
-      "pet": "Wie süß! Wie heißt es?",
-      "view": "Schöne Aussicht! Wo bist du?"
-    },
     "tasks": {
       "day0": "Fotografiere etwas Rotes",
       "day1": "Fotografiere dein Frühstück",

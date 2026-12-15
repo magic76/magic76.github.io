@@ -1,27 +1,15 @@
 {
   "photoEntry": {
-    "eyebrow": "Una foto, una frase",
-    "title": "Muéstrale una foto a Zoe y charla en {{language}}",
-    "desc": "No tienes que pensar en cómo empezar. Tu foto es el tema.",
-    "cta": "Envía una foto para charlar",
-    "footnote": "Mientras charlan, te ayudará a nombrar lo que hay en la foto.",
-    "today": "Misión de hoy",
+    "invitation": "¡Haz una foto de algo que tengas delante y enséñamela! Hablemos de ello en {{language}}.",
+    "cta": "Enviar una foto a Zoe",
+    "uploadHint": "El almuerzo, tu mascota, la vista por la ventana… lo que quieras.",
+    "today": "Misión de hoy: {{task}}",
     "photo": "Foto para esta conversación",
     "start": "Empezar a charlar con esta foto",
     "remove": "Quitar",
     "reselect": "Elegir otra foto",
     "error": "No se envió la foto. Inténtalo de nuevo.",
     "retry": "Reenviar foto",
-    "examples": {
-      "lunch": "Almuerzo",
-      "pet": "Mascota",
-      "view": "Vista"
-    },
-    "questions": {
-      "lunch": "¡Qué rico se ve! ¿Qué es?",
-      "pet": "¡Qué lindo! ¿Cómo se llama?",
-      "view": "¡Qué vista tan bonita! ¿Dónde estás?"
-    },
     "tasks": {
       "day0": "Fotografía algo rojo",
       "day1": "Fotografía tu desayuno",
