@@ -161,5 +161,8 @@ test("Activity pointer remains usable without a friend resume or text preview",(
  assert.equal(context.readLatestFriendActivity().friendId,"noah");
  assert.equal(local.getItem("crew_friend_text_resume_v1"),null);
  assert.equal(context.readSessionTranscript("friend:zoe").length,0);
- assert.match(read("web-spa/src/friends/FriendLiveConversation.tsx"),/starters=\{\[gameRoundStarter\(/);
+ const friend=read("web-spa/src/friends/FriendLiveConversation.tsx");
+ assert.match(friend,/const gameStarter=gameRoundStarter\(language,friend.name,params.toString\(\)\)/);
+ assert.match(friend,/starters=\{\[gameStarter,shortsStarter,fortuneContinue,dailyFortuneStarter,dailyQuoteStarter,dailyTopicStarter,\.\.\.\(fortuneReplies\|\|\[\]\),\.\.\.homeStarters\]\.filter\(\(v\):v is string=>Boolean\(v\)\)\}/);
+ assert.match(friend,/recordFriendActivity\(sessionId,"voice"\)/);
 });

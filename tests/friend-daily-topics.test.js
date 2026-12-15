@@ -34,10 +34,16 @@ test("chat hub surfaces daily topics and voice uses the same gated Live session 
  const hub=source("web-spa/src/pages/ChatSectionPage.tsx"),live=source("web-spa/src/friends/FriendLiveConversation.tsx");
  assert.match(hub,/<FriendDailyTopics\/>/);
  assert.match(live,/friendDailyScene\(friend.id,params,Boolean\(shortsPost\|\|postUnavailable\|\|intent\|\|dailyTopic\|\|selectedQuote\|\|dailyEntry\)/);
- assert.match(live,/conversationHint:fortuneContinue\|\|gameRoundStarter\(language,friend.name,window.location.search\)\|\|scenePrompt/);
+ assert.match(live,/const gameStarter=gameRoundStarter\(language,friend.name,params.toString\(\)\)/);
+ // Generic precall help must never supersede an explicit handoff.
+ assert.match(live,/useFriendPrecallStarter\(friend,language,!geminiKey\(\)&&!\(shortsPost\|\|postUnavailable\|\|intent\|\|dailyTopic\|\|selectedQuote\|\|selectedScene\|\|dailyEntry\|\|canvasEnabled\|\|gameStarter\|\|params.get\("from"\)==="fortune"\)\)/);
+ assert.match(live,/conversationHint:starter.hint\|\|fortuneContinue\|\|gameStarter\|\|scenePrompt\|\|topicOpening\(dailyQuoteStarter\|\|dailyTopicStarter\)\|\|conversationOpening\(intent,"friend"\)/);
+ const precall=source("web-spa/src/friends/FriendPrecallStarter.tsx");
+ assert.match(precall,/if\(!eligible\)return \{hint:"",card:null\}/);
+ assert.match(live,/system\+\(scenePrompt\?"\\n"\+scenePrompt:""\)/);
  assert.match(live,/buildFriendVoiceOpening\(\{/);
- assert.match(live,/const lifeOpening=selectedScene\?"":defaultLifeOpening/);
- assert.match(live,/lifeOpening:openingRecall.returning&&openingRecall.verifiedTopic/);
+ assert.match(live,/const \[lifeOpening\]=useState\(\(\)=>!starter.hint&&!shortsPost&&!intent&&!selectedScene\?nextFriendLifeOpening\(friend.id\):""\)/);
+ assert.match(live,/lifeOpening:starter.hint\|\|selectedScene\|\|openingRecall.returning&&openingRecall.verifiedTopic\?"":lifeOpening/);
  assert.match(live,/<GuestLiveStarter role="friend"/);
  assert.match(live,/live.start\(grant\)/);
  assert.match(live,/voice:normalizeLiveVoice\(friend.voice\)/);
