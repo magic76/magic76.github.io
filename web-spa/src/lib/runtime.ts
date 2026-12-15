@@ -27,6 +27,7 @@ export type LiveSessionOptions={
  translationCaptionsOnly?:boolean; // retain microphone and transcription, discard generated PCM
  inputLanguageCodes?:readonly string[]; // experimental Gemini-native input transcription hints
  textOnly?:boolean; // Gemini Live text input with transcribed output, no microphone or playback
+ playbackSuppressed?:boolean; // Local PCM suppression; keep the metered audio/transcription transport
  auxiliaryToolMode?:boolean; // Live 4 text-only helper: MINIMAL thinking and silent tool acknowledgements
  allowMicUpgrade?:boolean; // Friend text-first Live: capture mic later on the same socket
  trackTextTurns?:boolean; // Include keyboard input in the same voice transcript
@@ -71,6 +72,7 @@ export interface LiveSession{
  start():Promise<LiveSession>;
  stop(options?:LiveStopOptions):Promise<void>;
  setVolume(value:number):number;
+ setPlaybackSuppressed(suppressed:boolean):void;
  observeOutputLevel(listener:(level:number)=>void):(()=>void)|undefined;
  switchInterpreter(config:{system:string;voice:string|Promise<string>;translationTargetLanguage?:string}):Promise<boolean>;
  setAutomaticSpeaking(automatic:boolean):boolean;
