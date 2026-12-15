@@ -7,8 +7,6 @@ import {HOME_SHORTCUTS as APPS,type HomeShortcut} from "./homeShortcuts";
 import {trackUsageEvent} from "../analytics/usage";
 import {beginHomeFriendJourney} from "../analytics/homeFriendJourney";
 import {useHomeFriendTopic} from "./useHomeFriendTopic";
-import {HomeShortsPreview} from "../teacher/HomeShortsPreview";
-import type {ShortFeed} from "../teacher/shortsFeed";
 import {readLatestFriendActivity,type FriendActivity} from "../live/sessionTranscript";
 import {CREW_FRIENDS} from "../friends/friendProfiles";
 import {GuideHub} from "../guides/GuideHub";
@@ -37,7 +35,7 @@ function mobilePortraitSrcSet(id:string){
 
 
 /** Mobile-only, first-party home. Client state loads after hydration; SSG has a stable first-visit card. */
-export function MobileHomePage({shortsFeed,shortsStatus}:{shortsFeed:ShortFeed|null;shortsStatus:"loading"|"ready"|"error"}){
+export function MobileHomePage(){
  const {i18n,t}=useTranslation("home");
  const homeMotion=useHomeAmbientMotion(true);
  const teacher=useHomeTeacher(i18n.language);
@@ -216,7 +214,6 @@ export function MobileHomePage({shortsFeed,shortsStatus}:{shortsFeed:ShortFeed|n
    </Link>)}</div>
   </section>
   <HomeGeminiVerify variant="mobile"/>
-  <div className="cmh-shorts"><HomeShortsPreview maxPosts={6} sharedFeed={shortsFeed} sharedStatus={shortsStatus} compact motionEnabled={homeMotion}/></div>
   <div className="cmh-seo"><GuideHub/></div>
  </div>;
 }

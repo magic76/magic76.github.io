@@ -25,15 +25,6 @@
   animation:koolo-logo-eyelids 720ms ease-in-out 650ms 1 both;
  }
  .app-brand[data-home-blink="on"][data-logo-tapped="true"] .koolo-home-blink{animation-delay:0ms}
- /* Existing Shorts observer now records first entry; never re-animate seen photos. */
- .cmh-shorts .crew-home-shorts-grid[data-motion-ready="true"] .crew-home-short-card{
-  opacity:.8;translate:0 10px;rotate:-1.35deg;
-  transition:opacity 450ms ease,translate 450ms cubic-bezier(.2,.8,.2,1),rotate 450ms cubic-bezier(.2,.8,.2,1);
- }
- .cmh-shorts .crew-home-shorts-grid[data-motion-ready="true"] .crew-home-short-card:nth-child(even){rotate:1.35deg;transition-delay:55ms}
- .cmh-shorts .crew-home-shorts-grid[data-motion-ready="true"] .crew-home-short-card[data-photo-entered]{
-  opacity:1;translate:0 0;rotate:0;
- }
 }
 @keyframes koolo-logo-eyelids{
  0%,32%,55%,100%{opacity:0}
@@ -47,7 +38,6 @@
 }
 @media(prefers-reduced-motion:reduce){
  .app-brand .koolo-home-blink{animation:none!important;opacity:0}
- .cmh-shorts .crew-home-short-card{opacity:1!important;translate:0 0!important;rotate:0!important}
  .cmh-carousel::before{transition:none!important}
 }
 

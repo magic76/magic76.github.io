@@ -19,7 +19,6 @@ import {formatResumePreview} from "./formatResumePreview";
 const HomeLiveBubble=lazy(()=>import("./HomeLiveBubble").then(m=>({default:m.HomeLiveBubble})));
 import {MobileHomePage} from "./MobileHomePage";
 import {DesktopHomePage} from "./DesktopHomePage";
-import {HomeShortsPreview} from "../teacher/HomeShortsPreview";
 import {readLatestFriendActivity} from "../live/sessionTranscript";
 import {readUnfinishedNumberRound} from "../games/unfinishedNumberRound";
 import {fetchShortsFeed,shuffleShortsPosts,type ShortFeed} from "../teacher/shortsFeed";
@@ -159,28 +158,15 @@ export function HomePage(){
  const [orbAvailable,setOrbAvailable]=useState(false);
  const publicShortsSeed=useHomeShortsSeed();
  const [shortsFeed,setShortsFeed]=useState<ShortFeed|null>(()=>publicShortsSeed??readHomeShortsSeed());
- const [shortsStatus,setShortsStatus]=useState<"loading"|"ready"|"error">(()=>shortsFeed?"ready":"loading");
- const [shortsNear,setShortsNear]=useState(false);
  const {search}=useLocation();
  const sharedShort=Boolean(readHomeDeepLink(search).short);
- useEffect(()=>{
-  if(shortsFeed||shortsNear||sharedShort||renderLegacy)return;
-  // The initial public SSG snapshot already contains the photos. SPA entries
-  // without that snapshot retain the existing near-viewport network fallback.
-  if(typeof IntersectionObserver==="undefined"){setShortsNear(true);return;}
-  const observer=new IntersectionObserver(entries=>{
-   if(entries.some(entry=>entry.isIntersecting)){setShortsNear(true);observer.disconnect();}
-  },{rootMargin:"200px 0px"});
-  document.querySelectorAll(".crew-home-shorts").forEach(section=>observer.observe(section));
-  return()=>observer.disconnect();
- },[layout,shortsFeed,shortsNear,sharedShort,renderLegacy]);
- const shouldLoadShorts=!shortsFeed&&(shortsNear||sharedShort||renderLegacy);
+ const shouldLoadShorts=!shortsFeed&&(sharedShort||renderLegacy);
  useEffect(()=>{
   if(!shouldLoadShorts)return;
   const controller=new AbortController();
   fetchShortsFeed(controller.signal).then(value=>{
-   if(!controller.signal.aborted){setShortsFeed({...value,posts:shuffleShortsPosts(value.posts)});setShortsStatus("ready")}
-  }).catch(()=>{if(!controller.signal.aborted)setShortsStatus("error")});
+   if(!controller.signal.aborted){setShortsFeed({...value,posts:shuffleShortsPosts(value.posts)})}
+  }).catch(()=>{/* A failed share feed leaves the existing default portal destination. */});
   return()=>controller.abort();
  },[shouldLoadShorts]);
  const configured=ready&&Boolean(geminiKey()),verified=ready&&geminiVerified();
@@ -217,7 +203,7 @@ export function HomePage(){
   })().catch(()=>{/* Book progress is optional when browser storage is unavailable. */});
   return()=>{live=false};
  },[renderDesktop]);
- return <><h1 className="sr-only">{t("showcase29.firstPractice")}</h1>{renderDesktop&&<DesktopHomePage recents={recents} shortsFeed={shortsFeed} shortsStatus={shortsStatus} featuredGame={featuredGame}/>}<div className="crew-home-legacy" aria-hidden="true" inert>{renderLegacy&&<Suspense fallback={null}><div className="crew-home">
+ return <><h1 className="sr-only">{t("showcase29.firstPractice")}</h1>{renderDesktop&&<DesktopHomePage recents={recents} featuredGame={featuredGame}/>}<div className="crew-home-legacy" aria-hidden="true" inert>{renderLegacy&&<Suspense fallback={null}><div className="crew-home">
   {orbAvailable&&<div className="crew-home-content"><Link to="/orb" className="crew-home-orb-quick">
    <span className="crew-home-orb-icon" aria-hidden="true">◉</span>
    <span className="crew-home-orb-quick-copy"><strong>Cyber Orb</strong><small>{market?.orb??(locale.language.startsWith("zh")?"選角色，開始背景語音聊天":"Choose a character for hands-free chat")}</small></span>
@@ -244,8 +230,6 @@ export function HomePage(){
       <Arrow className="crew-home-recent-arrow"/>
      </Link>)}</div>
     </section>:null}
-   <div className="crew-home-world-bridge" aria-hidden="true"><i/>{t("world.bridge")}<i/></div>
-   <HomeShortsPreview sharedFeed={shortsFeed} sharedStatus={shortsStatus}/>
    <div className="crew-home-feature-row">
    <section className="crew-home-game-pick" aria-labelledby="crew-home-game-pick-title">
     <span className="crew-home-game-pick-icon" aria-hidden="true"><Icon name="play"/></span>
@@ -291,6 +275,6 @@ export function HomePage(){
   </div>
   <HomeLiveBubble/>
  </div></Suspense>}</div>
- {renderMobile&&<MobileHomePage shortsFeed={shortsFeed} shortsStatus={shortsStatus}/>}
+ {renderMobile&&<MobileHomePage/>}
  </>;
 }
