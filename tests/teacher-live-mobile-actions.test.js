@@ -111,11 +111,16 @@ test("ordinary call dock keeps the main action stationary and mode switching ind
  assert.match(dock,/aria-label=\{t\("callCaptions.hangUp"\)\}/);
  assert.match(read("web-spa/src/live/LiveComposer.tsx"),/aria-label=\{t\("textChat.ui.message"\)\} aria-expanded/);
  assert.match(style,/\.friend-phone-buttons\.is-modern\{[^}]*grid-template-columns:minmax\(0,1fr\) 84px minmax\(0,1fr\)/);
- assert.match(style,/\.friend-call-primary\{[^}]*margin-top:-34px/);
+ assert.match(style,/\.friend-call-primary\{[^}]*margin-top:-14px/);
  assert.match(style,/\.friend-phone-buttons\.is-modern \.friend-phone-button small\{display:none/);
  assert.match(style,/\.friend-call-mode button\{[^}]*min-width:44px;min-height:44px/);
  assert.match(style,/\.friend-call-mode button\[aria-pressed="true"\]\{background:[^}]+color:#fff/);
- assert.match(style,/\.friend-phone-buttons\.is-modern::before\{[^}]*pointer-events:none[^}]*radial-gradient\(circle at 50% 8px,transparent 40px/);
+ assert.doesNotMatch(style,/\.friend-phone-buttons\.is-modern::before\{/);
+ assert.match(style,/canvas\[data-rendered\]\+\.friend-phone-button\{background:transparent;box-shadow:none/);
+ assert.match(style,/\.friend-call-mode\{[^}]*gap:var\(--side-gap\)/);
+ assert.match(dock,/inlineSwitch\?composerSwitch:speechMode&&!manualSpeaking&&interrupt/);
+ assert.match(dock,/inlineSwitch&&speechMode&&!manualSpeaking&&interrupt/);
+ assert.match(dock,/canTakeTurn=manualSpeaking&&ready&&live\.micEnabled&&!live\.muted&&interruptible&&!disableInterrupt/);
 });
 
 test("mode selection vibrates only after the same session accepts a different mode",()=>{
