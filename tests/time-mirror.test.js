@@ -129,3 +129,26 @@ test("Mirror roles use the same computed chart but distinct first-person and tea
  assert.match(read("web-spa/src/souls/SoulChat.tsx"),/Follow the system’s ROLE-SPECIFIC OPENING exactly/);
  assert.match(read("web-spa/src/souls/TimeMirrorPage.tsx"),/命理老師 · 從命盤認識自己/);
 });
+
+test("Mirror openings invite an easy reply and deepen progressively without turning into interviews",async()=>{
+ const {mirrorEvidence,mirrorSystem,mirrorSelfSystem}=await import("../web-spa/src/souls/timeMirror.mjs");
+ const evidence=mirrorEvidence({fourPillars:"甲子 丙寅 丙辰 壬辰",tenGods:{monthStem:"比肩",timeStem:"七殺"}},2026);
+ const past=mirrorSystem({age:30,year:2015,direction:"past"},evidence,false);
+ const future=mirrorSystem({age:51,year:2036,direction:"future"},evidence,false);
+ const teacher=mirrorSelfSystem({age:41,year:2026},evidence,false,null);
+ for(const prompt of [past,future,teacher]){
+  assert.match(prompt,/At most two short spoken sentences on the first turn/);
+  assert.match(prompt,/answerable in a few words/);
+  assert.match(prompt,/react to the specific answer first/);
+  assert.match(prompt,/not every turn needs a question/);
+  assert.match(prompt,/make the next question simpler/);
+  assert.match(prompt,/If they ask for a detailed reading, answer it/);
+ }
+ assert.match(past,/has not lived the intervening years/);
+ assert.match(past,/Never ask the present self to recall or analyze the past/);
+ assert.match(future,/not as a coach conducting an interview/);
+ assert.match(teacher,/After the user answers, connect their answer to a second relevant computed factor/);
+ assert.match(teacher,/if the reading does not fit, acknowledge that/);
+ assert.match(teacher,/Do not start with a full four-pillar analysis/);
+ assert.match(read("web-spa/src/souls/SoulChat.tsx"),/ending with one easy, concrete question/);
+});
