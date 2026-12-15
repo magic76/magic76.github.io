@@ -55,7 +55,7 @@ test("Self reflection requires a chart, uses only the explicitly marked self pro
  assert.match(page,/chart\.hash===hash/);
  assert.doesNotMatch(page,/useChart|chooseDailyProfile\(/);
  assert.ok(page.indexOf("1. 設定我的八字")<page.indexOf("2. 想和哪個自己對話"));
- assert.match(read("web-spa/src/souls/SoulChat.tsx"),/Begin speaking now.*chart-led opening/);
+ assert.match(read("web-spa/src/souls/SoulChat.tsx"),/Begin speaking now.*ROLE-SPECIFIC OPENING/);
  assert.match(read("web-spa/src/souls/timeMirror.css"),/\.time-mirror svg\{fill:none;stroke:currentColor/);
  assert.match(page,/onSubmit=\{start\}/);assert.doesNotMatch(page,/live\.start\(|getUserMedia/);
  assert.match(explore,/to="\/explore\?mirror=1&topic=daily"/);
@@ -110,4 +110,22 @@ test("Inner Mirror and admin theater use five local decorative lightweight WebP 
  assert.match(explore,/\{dailyMirror&&<Link[^>]*to="\/explore\?mirror=1&topic=daily"/);
  assert.match(page,/aria-pressed=\{mode==="self"\} onClick=\{\(\)=>setMode\("self"\)\}/);
  assert.match(page,/aria-pressed=\{mode==="time"\} onClick=\{\(\)=>setMode\("time"\)\}/);
+});
+
+test("Mirror roles use the same computed chart but distinct first-person and teacher openings",async()=>{
+ const {mirrorEvidence,mirrorSystem,mirrorSelfSystem}=await import("../web-spa/src/souls/timeMirror.mjs");
+ const chart={fourPillars:"甲子 丙寅 丙辰 壬辰",dayMaster:"丙",dayMasterStrength:"身強",tenGods:{monthStem:"比肩",timeStem:"七殺",dayBranch:["食神"]},balancingElements:["水"],natalInteractions:["子辰 半合"],luckPillars:[{startYear:2040,endYear:2049,ganZhi:"辛酉"},{startYear:2020,endYear:2029,ganZhi:"己未"}],annualTimeline:[{year:2045,ganZhi:"乙丑",stemTenGod:"正印",branchTenGods:["傷官"],natalInteractions:["子丑 六合"]},{year:2026,ganZhi:"丙午",stemTenGod:"比肩"}],birthDate:"private birth date"};
+ const future=mirrorEvidence(chart,2045),present=mirrorEvidence(chart,2026);
+ assert.equal(future.cycle,"辛酉");assert.equal(present.cycle,"己未");assert.equal(future.annualTenGod,"正印");assert.equal(present.annualTenGod,"比肩");
+ assert.equal(future.tenGods.timeStem,"七殺");assert.deepEqual(future.tenGods.dayBranch,["食神"]);
+ assert.deepEqual(future.balancingElements,["水"]);assert.deepEqual(future.natalInteractions,["子辰 半合"]);assert.deepEqual(future.annualInteractions,["子丑 六合"]);assert.deepEqual(future.annualBranchTenGods,["傷官"]);
+ assert.deepEqual(present.annualInteractions,[]);
+ const time=mirrorSystem({age:60,year:2045,direction:"future"},future,false),past=mirrorSystem({age:18,year:2003,direction:"past"},mirrorEvidence(chart,2003),false);
+ const teacher=mirrorSelfSystem({age:41,year:2026},present,false,null);
+ for(const prompt of [time,past,teacher]){assert.match(prompt,/ROLE-SPECIFIC OPENING/);assert.doesNotMatch(prompt,/private birth date/);}
+ assert.match(time,/speaking in the first person/);assert.match(time,/not as an astrologer/);assert.match(time,/backstage inspiration/);assert.match(time,/Avoid narrating the premise/);assert.match(time,/never assert/);
+ assert.match(past,/age-appropriate vocabulary/);assert.match(past,/never invent childhood memories/);
+ assert.match(teacher,/AI BaZi teacher/);assert.match(teacher,/second person/);assert.match(teacher,/Compare at least two relevant supplied factors/);assert.match(teacher,/not a definitive 喜用神/);assert.match(teacher,/七殺/);assert.match(teacher,/never as evidence/);
+ assert.match(read("web-spa/src/souls/SoulChat.tsx"),/Follow the system’s ROLE-SPECIFIC OPENING exactly/);
+ assert.match(read("web-spa/src/souls/TimeMirrorPage.tsx"),/命理老師 · 從命盤認識自己/);
 });
