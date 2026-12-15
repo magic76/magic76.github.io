@@ -207,7 +207,7 @@ test("course defaults to automatic, ordinary conversation to manual, and unsuppo
 
 test("teacher image dock reuses authorized image input without a second connection or duplicate active settings controls",()=>{
  const tools=read("web-spa/src/teacher/TeacherLiveTools.tsx");
- const dockStyle=read("web-spa/src/teacher/teacherCall.css");
+ const dockStyle=read("web-spa/src/live/callDock.css");
  assert.match(page,/keyboard=\{inputDock\(live,profile,composerDock,sp\.available,p\)\}/);
  assert.doesNotMatch(page,/accessory=\{[^}]*TeacherImageDock/);
  assert.match(tools,/if\(!composer\.button\|\|!live\.micEnabled\|\|!\(live\.state==="listening"\|\|live\.state==="speaking"\)\)return undefined/);
@@ -277,7 +277,7 @@ test("shared material camera is explicit, direct-key and manual-attachment only"
  assert.match(camera,/version!==requestVersion.current\|\|document.hidden\|\|!streamRef.current/);
  assert.equal((camera.match(/live\.sendImageFile\(/g)||[]).length,1);
  assert.match(camera,/live\.sendImageFile\(new File\(\[blob\],"material.jpg",\{type:"image\/jpeg"\}\),"",true\)/);
- const style=read("web-spa/src/teacher/teacherCall.css");
+ const style=read("web-spa/src/live/callDock.css");
  assert.match(style,/\.teacher-shared-attach\{[^}]*aspect-ratio:16\/9/);
  assert.match(style,/\.teacher-shared-preview video\{[^}]*object-fit:cover;object-position:center/);
  assert.match(style,/\.teacher-shared-camera\.is-expanded\{position:fixed;inset:0/);
