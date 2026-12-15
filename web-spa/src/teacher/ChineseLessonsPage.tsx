@@ -1,3 +1,4 @@
+import {StudyRegionHelp} from "./StudyRegionHelp";
 import {useEffect,useState} from "react";
 import {Link,useNavigate,useParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
@@ -42,6 +43,7 @@ function Lesson({lesson,language,ui}:{lesson:ChineseLesson;language:ChineseMater
  }
  const ordered=chineseLearningOrder(CHINESE_LESSONS),next=ordered[ordered.indexOf(lesson)+1];
  return <article className="crew-course-briefing-card crew-topic-material">
+  <StudyRegionHelp/>
   <p lang={language}>{copy.explanation}</p>
   <label className="label"><input type="checkbox" checked={showPinyin} onChange={e=>setShowPinyin(e.target.checked)}/> {ui.pinyin}</label>
   <h2>{ui.examples}</h2>
