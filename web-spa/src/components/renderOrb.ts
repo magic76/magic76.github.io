@@ -13,37 +13,8 @@ uniform vec4 motion; // seconds, yaw, pitch, audio envelope
 uniform vec3 touch; // position and age
 uniform vec2 state; // recording, call
 mat2 spin(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
-// Keep the call glyph legible inside a recessed indigo core. The highlights
-// follow the surface normal, with the output envelope driving the glass rim.
-vec4 callGlass(float t){
- float pulse=motion.w;
- float radius=.83+.046*pulse+.007*sin(1.6*t);
- vec2 uv=point/radius;
- float r=length(uv);
- vec3 n=vec3(uv,sqrt(max(0.,1.-r*r)));
- vec2 axis=spin(.13*sin(t*.77))*uv;
- vec3 violet=vec3(.66,.31,1.);
- vec3 cyan=vec3(.16,.86,1.);
- vec3 rim=mix(violet,cyan,smoothstep(-.65,.82,axis.x+.2*axis.y));
- float fresnel=pow(1.-n.z,2.);
- float core=.713-.052*state.x+.018*sin(t*1.4);
- float shell=smoothstep(core-.012,core+.012,r);
- float caustic=abs(length(uv-vec2(.22+.055*sin(t),.17))-.955);
- float gleam=pow(max(0.,dot(n,normalize(vec3(-.56,.75,.34)))),36.);
- float glow=pow(max(0.,dot(n,normalize(vec3(.49,-.68,.49)))),12.);
- vec3 c=vec3(.115,.05,.30)+vec3(.055,.064,.18)*r*r;
- c+=rim*(.48*fresnel+.36*exp(-46.*abs(r-1.))+.14*state.x);
- c+=vec3(.13,.076,.22)*smoothstep(.28,core,r)*(1.-shell);
- c+=shell*((.15+.065*axis.x)*rim+(.54+.28*pulse)*exp(-17.*caustic)*vec3(.65,.49,1.));
- c+=.12*rim*smoothstep(.32,.92,r)*sin(4.*n.z+2.*axis.x+t*.85);
- c+=vec3(1.,.79,.99)*gleam+.72*vec3(.48,.87,1.)*glow;
- float edge=1.-smoothstep(.989,1.012,r);
- float halo=(.35+.25*pulse)*exp(-16.*abs(r-1.))*(1.-smoothstep(1.,1.13,r));
- return mix(vec4(rim*halo,halo),vec4(c,1.),edge);
-}
 void main(){
  float t=motion.x;
- if(state.y>.5){pixel=callGlass(t);return;}
  float age=touch.z;
  float wave=distance(point,touch.xy)-age*1.8;
  float ripple=exp(-60.*wave*wave-2.8*age);
