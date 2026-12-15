@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import ts from "typescript";
+import {stripTypeScriptTypes} from "node:module";
 
 const file = new URL("../web-spa/src/teacher/bedroomCommand.ts",import.meta.url);
-const js = ts.transpile(readFileSync(file,"utf8"),{module:ts.ModuleKind.ESNext});
+const js = stripTypeScriptTypes(readFileSync(file,"utf8"));
 const {bedroomCommand} = await import("data:text/javascript;base64,"+Buffer.from(js).toString("base64"));
 
 test("bedroom accepts polite English commands, not negations or ambiguous speech",()=>{
