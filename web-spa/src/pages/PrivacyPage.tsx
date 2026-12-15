@@ -6,7 +6,7 @@ import {usageDisabled,developerUsageMode,setUsageDisabled,setDeveloperUsageMode}
 
 /** User-controlled analytics privacy preferences, separate from everyday app settings. */
 export function PrivacyPage(){
- const {i18n}=useTranslation();
+ const {i18n,t}=useTranslation();
  const english=i18n.language.startsWith("en");
  const[analyticsOff,setAnalyticsOff]=useState(usageDisabled);
  const[devMode,setDevMode]=useState(developerUsageMode);
@@ -28,6 +28,10 @@ export function PrivacyPage(){
     <input type="checkbox" checked={devMode} onChange={e=>{setDeveloperUsageMode(e.target.checked);setDevMode(e.target.checked)}}/>
     <span>{english?"Developer test mode (exclude my usage)":"開發測試模式（排除自己的操作）"}</span>
    </label>}
+  </section>
+  <section className="section panel" id="feedback-privacy">
+   <div className="section-head"><h2>{t("feedback:title")}</h2></div>
+   <p>{t("feedback:privacy")}</p>
   </section>
   <p className="meta"><Link to="/settings"><Arrow direction="left"/> {english?"Back to settings":"返回設定"}</Link></p>
  </>;

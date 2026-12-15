@@ -84,11 +84,13 @@ test("Telegram preserves full 1,500-character plain text including markup-like c
  }finally{globalThis.fetch=old}
 });
 
-test("feedback form discloses Telegram forwarding in every supported language",()=>{
- const locales=["zh-TW","en","de","es","fr","id","ja","ko","pt-BR","th","vi"];
+test("linked feedback privacy page discloses Telegram forwarding in every supported language",()=>{
+ const locales=JSON.parse(fs.readFileSync(path.join(__dirname,"../config/ui-locales.json"),"utf8")).locales.map(item=>item.code);
  for(const locale of locales){
   const catalog=JSON.parse(fs.readFileSync(path.join(__dirname,"../web-spa/src/i18n/locales",locale,"feedback.json"),"utf8"));
   assert.match(catalog.privacy,/Telegram/i,locale+" lacks Telegram disclosure");
+  assert.ok(catalog.privacyShort?.trim(),locale+" lacks compact feedback notice");
+  assert.doesNotMatch(catalog.privacyShort,/Telegram|D1|Cloudflare/i,locale+" exposes implementation details in the compact notice");
  }
 });
 
