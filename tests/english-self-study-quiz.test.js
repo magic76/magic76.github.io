@@ -103,6 +103,14 @@ test("shared quiz uses compact touch targets, a single progress header and reada
  assert.match(css,/\.crew-self-study-quiz progress\{[^}]*width:100%/);
  assert.match(css,/\.crew-grammar-teacher-action\{display:flex/);
  assert.doesNotMatch(css,/\.crew-grammar-teacher-dock/);
- assert.ok(material.indexOf("crew-sample-answer-note")<material.indexOf("{grammar&&<GrammarOrderChallenge"));
+ // Tactile-first grammar: the challenge precedes the explanation; the reference remains before the quiz.
+ const challenge=material.indexOf("{grammar&&<GrammarOrderChallenge");
+ const rules=material.indexOf("觀念與規則");
+ const sample=material.indexOf("crew-sample-answer-note");
+ const quiz=material.indexOf("{questions.length>0&&<SelfStudyQuiz");
+ assert.ok(challenge>=0&&challenge<rules&&rules<sample&&sample<quiz);
+ assert.equal(material.split("{grammar&&<GrammarOrderChallenge").length-1,1);
+ assert.equal(ui.split('className="crew-self-study-heading"').length-1,1);
+ assert.match(css,/\.crew-grammar-reader \.crew-self-study-quiz \.crew-learning-answer-feedback p[^}]*font-size:13px;line-height:1\.5/);
  assert.match(material,/navigate\(grammarExplainHref\(lesson.id,window.scrollY\)\)/);
 });
