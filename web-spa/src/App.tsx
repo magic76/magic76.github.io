@@ -3,7 +3,8 @@ import{Navigate,Route,Routes,useLocation,useParams}from"react-router-dom";
 import {useAndroidBackNavigation} from "./runtime/androidBack";
 import{isFortuneDomain}from"./lib/fortuneDomain";
 import{useFortuneDomainRedirect}from"./lib/useFortuneDomainRedirect";
-import{useEffect,useLayoutEffect,use,lazy as reactLazy,Suspense,type ReactNode}from"react";
+import{Activity,useEffect,useLayoutEffect,use,lazy as reactLazy,Suspense,type ReactNode}from"react";
+import{clearStudyQuestion,isStudyQuestionSource,readStudyQuestion}from"./teacher/studyQuestionHandoff";
 import{useTranslation}from"react-i18next";
 import{uiLocaleFailedToLoad,loadUiNamespace,pendingProductCatalogs,warmProductCatalogs,usesSharedBaseCatalogs,type RouteNamespace}from"./i18n";
 import{routePrefetchPlan,scheduleRoutePrefetch}from"./runtime/routePrefetch";
@@ -145,7 +146,9 @@ function ProductCatalogGate({children}:{children:ReactNode}){
 function ProductCatalogGateForPath({pathname,children}:{pathname:string;children:ReactNode}){
  return usesSharedBaseCatalogs(pathname) ? children : <ProductCatalogGate>{children}</ProductCatalogGate>;
 }
-export function App(){const {t}=useTranslation("common");useEffect(()=>{trackAppOpen()},[]);const {pathname,search}=useLocation();useEffect(()=>{trackPageView(pathname)},[pathname]);useAndroidBackNavigation();
+export function App(){const {t}=useTranslation("common");useEffect(()=>{trackAppOpen()},[]);const location=useLocation(),{pathname,search}=location;useEffect(()=>{trackPageView(pathname)},[pathname]);useAndroidBackNavigation();
+ const study=readStudyQuestion(location),sourcePath=study?.origin.pathname??pathname,sourceLocation=study?.origin??(isStudyQuestionSource(pathname)?location:undefined);
+ useEffect(()=>{if(!study)clearStudyQuestion()},[location.key,study]);
  const portalPreview=true;
  const fortuneDestination=useFortuneDomainRedirect(pathname);
  useEffect(()=>{
@@ -154,7 +157,7 @@ export function App(){const {t}=useTranslation("common");useEffect(()=>{trackApp
   const friendId=pathname==="/friend/live"?new URLSearchParams(search).get("id"):null;
   if(!game&&!(friendId&&/^[a-z0-9-]{1,32}$/.test(friendId)))return;
   try{localStorage.setItem("crew_home_last_activity_v1",JSON.stringify({path:pathname,friendId:friendId||undefined,at:Date.now()}))}catch{/* Optional navigation history. */}
- },[pathname,search]);if(fortuneDestination)return null;const active=portalSectionForRoute(pathname,search);const privateBoardRoute=pathname.startsWith("/circle");return <>{uiLocaleFailedToLoad&&<div className="crew-locale-error" role="alert">{t("language.loadError")}</div>}<RouteErrorBoundary key={pathname}><GameRouteMonitor pathname={pathname}><Suspense fallback={<KooloLoader label={t("loading")}/>}><ProductCatalogGateForPath pathname={pathname}><Routes>
+ },[pathname,search]);if(fortuneDestination)return null;const active=portalSectionForRoute(pathname,search);const privateBoardRoute=pathname.startsWith("/circle");return <>{uiLocaleFailedToLoad&&<div className="crew-locale-error" role="alert">{t("language.loadError")}</div>}<Activity mode={study?"hidden":"visible"}><RouteErrorBoundary key={sourcePath}><GameRouteMonitor pathname={sourcePath}><Suspense fallback={<KooloLoader label={t("loading")}/>}><ProductCatalogGateForPath pathname={sourcePath}><Routes location={sourceLocation}>
 <Route path="/" element={<VoicePortalPage/>}/>
 <Route path="/adventure" element={<AppChrome product="home"><AdventurePage/></AppChrome>}/>
  <Route path="/chat" element={<AppChrome product="home"><ChatPage/></AppChrome>}/>
@@ -227,4 +230,4 @@ export function App(){const {t}=useTranslation("common");useEffect(()=>{trackApp
 <Route path="/fortune/live" element={<FortuneLivePage/>}/>
 <Route path="/zh-TW/*" element={<ZhTwCanonicalRedirect/>}/>
 <Route path="*" element={<Navigate to="/" replace/>}/>
-</Routes><RoutePrefetch pathname={pathname}/>{/^\/teacher\/(?:live|pronunciation)\/*$/.test(pathname)&&<VoiceRouteReady/>}</ProductCatalogGateForPath></Suspense></GameRouteMonitor></RouteErrorBoundary>{!isFortuneDomain()&&!privateBoardRoute&&!/^\/features\/*$/.test(pathname)&&!pathname.endsWith("/live")&&pathname!=="/teacher/board"&&pathname!=="/lab/ai-talk"&&pathname!=="/lab/ai-talk/"&&!/^\/explore\/translate\/*$/.test(pathname)&&<GlobalNav active={active} mobileImmersive={false} portalPreview={portalPreview}/>}{(pathname==="/"||pathname==="/settings")&&<OptionalWidgetBoundary><Suspense fallback={null}><OnboardingGate pathname={pathname}/></Suspense></OptionalWidgetBoundary>}{isLearningLanguageEntry(pathname)&&<OptionalWidgetBoundary><Suspense fallback={null}><LearningLanguageGate pathname={pathname}/></Suspense></OptionalWidgetBoundary>}<OptionalWidgetBoundary><Suspense fallback={null}><CrewUpdateNotice pathname={pathname}/></Suspense></OptionalWidgetBoundary>{pathname==="/"&&<OptionalWidgetBoundary><Suspense fallback={null}><CrewInstallNudge/></Suspense></OptionalWidgetBoundary>}</>}
+</Routes><RoutePrefetch pathname={pathname}/>{/^\/teacher\/(?:live|pronunciation)\/*$/.test(pathname)&&<VoiceRouteReady/>}</ProductCatalogGateForPath></Suspense></GameRouteMonitor></RouteErrorBoundary></Activity>{study&&<RouteErrorBoundary key="study-question-call"><Suspense fallback={<KooloLoader label={t("loading")}/>}><ProductCatalogGateForPath pathname={pathname}><Routes><Route path="/teacher/live" element={<TeacherLivePage/>}/></Routes><VoiceRouteReady/></ProductCatalogGateForPath></Suspense></RouteErrorBoundary>}{!isFortuneDomain()&&!privateBoardRoute&&!/^\/features\/*$/.test(pathname)&&!pathname.endsWith("/live")&&pathname!=="/teacher/board"&&pathname!=="/lab/ai-talk"&&pathname!=="/lab/ai-talk/"&&!/^\/explore\/translate\/*$/.test(pathname)&&<GlobalNav active={active} mobileImmersive={false} portalPreview={portalPreview}/>}{(pathname==="/"||pathname==="/settings")&&<OptionalWidgetBoundary><Suspense fallback={null}><OnboardingGate pathname={pathname}/></Suspense></OptionalWidgetBoundary>}{isLearningLanguageEntry(pathname)&&<OptionalWidgetBoundary><Suspense fallback={null}><LearningLanguageGate pathname={pathname}/></Suspense></OptionalWidgetBoundary>}<OptionalWidgetBoundary><Suspense fallback={null}><CrewUpdateNotice pathname={pathname}/></Suspense></OptionalWidgetBoundary>{pathname==="/"&&<OptionalWidgetBoundary><Suspense fallback={null}><CrewInstallNudge/></Suspense></OptionalWidgetBoundary>}</>}
