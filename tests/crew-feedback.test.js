@@ -104,8 +104,13 @@ test("feedback attributes only a valid server session, with verified email fallb
  }finally{auth.close()}
 });
 
-test("feedback privacy disclosure is collapsed by default and retains the full localized notice",()=>{
+test("feedback form shows only a compact notice and links to the full privacy disclosure without losing the browser draft",()=>{
  const source=fs.readFileSync(path.join(__dirname,"../web-spa/src/pages/FeedbackPage.tsx"),"utf8");
- assert.match(source,/<details className="crew-feedback-privacy-details">\s*<summary>\{t\("settings:device\.privacy"\)\}<\/summary>\s*<p className="crew-feedback-privacy">\{t\("privacy"\)\}<\/p>\s*<\/details>/);
- assert.equal((source.match(/t\("privacy"\)/g)||[]).length,1);
+ assert.ok(source.includes('<p className="crew-feedback-privacy">{t("privacyShort")} <Link to="/privacy#feedback-privacy" target="_blank" rel="noopener noreferrer">{t("settings:device.privacy")}</Link></p>'));
+ assert.doesNotMatch(source,/t\("privacy"\)|Telegram|D1/);
+ const privacy=fs.readFileSync(path.join(__dirname,"../web-spa/src/pages/PrivacyPage.tsx"),"utf8");
+ assert.ok(privacy.includes('id="feedback-privacy"'));
+ assert.ok(privacy.includes('<p>{t("feedback:privacy")}</p>'));
+ const app=fs.readFileSync(path.join(__dirname,"../web-spa/src/App.tsx"),"utf8");
+ assert.ok(app.includes('withNamespace("feedback",import("./pages/PrivacyPage"))'));
 });
