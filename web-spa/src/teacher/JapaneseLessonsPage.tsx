@@ -9,6 +9,7 @@ import {ManualStudyFilter,ManualStudyStatus,useManualStudyMarks} from "./ManualS
 import {speakLearningText} from "./learningSpeech";
 import {useLessonPlayback} from "./useLessonPlayback";
 import {LessonSpeechButton} from "./LessonSpeechButton";
+import {KanaTouchChallenge} from "./KanaTouchChallenge";
 import "./learningFlow.css";
 
 const root="/teacher/japanese";
@@ -37,6 +38,7 @@ function Lesson({lesson,locale}:{lesson:JapaneseLesson;locale:string}){
    {selectedKana&&<Link className="btn secondary small" to="/teacher/pronunciation" state={{phrase:selectedKana,language:"ja"}}>{copy.read}: {selectedKana}</Link>}
   </div>;
  return <article className="crew-course-briefing-card crew-topic-material crew-japanese-study">
+  {firstStep&&<KanaTouchChallenge locale={locale} activeId={activeId} toggle={toggle}/>}
   {firstStep&&<p className="crew-study-first-step" id="crew-kana-first-step">{t("kanaFirstStep")}</p>}
   {!firstStep&&<><p>{lesson.explanation[key]}</p>{kanaPractice}</>}
   <h2>{lesson.group==="reading"?copy.passage:copy.examples}</h2>

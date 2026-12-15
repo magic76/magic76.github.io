@@ -36,3 +36,12 @@ test("sentence order provides an empty workspace, reversible chunks and a reset 
  assert.match(css,/\.crew-order-answer\{min-height:56px/);
  assert.match(css,/\.crew-order-answer \.btn,\.crew-order-bank \.btn,\.crew-order-reset,\.crew-order-check\{min-height:44px/);
 });
+
+test("grammar starts with a tactile challenge before the reference and keeps reversible chunks",()=>{
+ const page=read("TopicCourseMaterial.tsx"),ui=read("GrammarOrderChallenge.tsx"),css=read("tactileStudy.css");
+ assert.ok(page.indexOf("grammar&&<GrammarOrderChallenge")<page.indexOf("觀念與規則"));
+ assert.match(ui,/crew-tactile-progress/);
+ assert.match(ui,/crew-tactile-tile crew-tactile-placed/);
+ assert.match(css,/prefers-reduced-motion:reduce/);
+ assert.match(css,/focus-visible/);
+});
