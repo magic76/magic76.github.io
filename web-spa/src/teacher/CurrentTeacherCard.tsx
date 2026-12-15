@@ -54,7 +54,7 @@ export function CurrentTeacherCard({next=null,mission}:{next?:TeacherHomeLesson|
 
  const shortcutLabel=(choice:typeof selected)=>choice.id==="free"||choice.id==="conversation"&&choice.href==="/teacher/live"?t("learnStart.freeWithTeacher",{name:teacher.name}):label(choice);
  const extraChoices=mission?choices.filter(choice=>choice.id!==selected.id):[];
- return <section className="crew-learn-teacher-card" data-mission={mission?true:undefined} aria-label={t("tutor.current")}>
+ return <><section className="crew-learn-teacher-card" data-mission={mission?true:undefined} aria-label={t("tutor.current")}>
   <div className="crew-learn-teacher-intro">
   <div className="crew-learn-teacher-identity">
    <span className="crew-learn-teacher-portrait" aria-hidden="true">
@@ -73,7 +73,6 @@ export function CurrentTeacherCard({next=null,mission}:{next?:TeacherHomeLesson|
    <Icon name="mic"/><span className="crew-learn-teacher-start-copy"><span>{mission?shortcutLabel(selected):label(selected)}</span>{mission&&selected.id==="course"&&next&&<small>{next.title}</small>}</span>
   </Link>
   </div>
-  {mission}
   {extraChoices.map(choice=><Link key={choice.id} className="crew-learn-mission-shortcut" to={choice.href} state={ready&&/^\/learn\/?$/.test(location.pathname)&&choice.id==="conversation"&&choice.href==="/teacher/live"?{learnAvatarBridge:teacher.id}:undefined}>
    <Icon name={choice.id==="course"?"book-open":"mic"}/> {shortcutLabel(choice)} {choice.id==="course"&&next&&<small>{next.title}</small>} <Arrow/>
   </Link>)}
@@ -82,5 +81,5 @@ export function CurrentTeacherCard({next=null,mission}:{next?:TeacherHomeLesson|
    <div className="crew-learn-teacher-choices">{choices.map(choice=><button type="button" className="btn secondary" key={choice.id} aria-pressed={selected.id===choice.id} onClick={()=>{setSelection({key:choiceKey,id:choice.id});setChoicesOpen(false)}}>{label(choice)}{choice.id==="course"&&next&&<small>{next.title}</small>}</button>)}</div>
   </QuickDialog>}
   {picker&&<Suspense fallback={<p role="status" className="meta">{t("common:loading")}</p>}><TeacherProfilePicker onClose={closePicker}/></Suspense>}
- </section>;
+ </section>{mission}</>;
 }
