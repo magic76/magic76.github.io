@@ -78,3 +78,14 @@ test("First hiragana lesson guides the original first example playback without s
  assert.match(page,/to=\{root\+"\/"\+next.id\}/);
  assert.doesNotMatch(page,/useEffect\([^;]*\b(?:toggle|speakLearningText|practice)\(/);
 });
+
+test("first kana lesson offers a tap-first five-kana challenge using the lesson playback owner",()=>{
+ const page=read("teacher/JapaneseLessonsPage.tsx"),ui=read("teacher/KanaTouchChallenge.tsx");
+ assert.match(page,/firstStep&&<KanaTouchChallenge locale=\{locale\} activeId=\{activeId\} toggle=\{toggle\}/);
+ assert.ok(page.indexOf("<KanaTouchChallenge")<page.indexOf('id="crew-kana-first-step"'));
+ assert.match(ui,/\[\["あ","a"\],\["い","i"\],\["う","u"\],\["え","e"\],\["お","o"\]\]/);
+ assert.match(ui,/if\(i!==target\)\{setWrong\(i\);return\}/);
+ assert.match(ui,/if\(!correct\)return/);
+ assert.match(ui,/disabled=\{revealed.length!==kana.length\}/);
+ assert.doesNotMatch(ui,/useLiveSession|localStorage|getUserMedia|fetch\(/);
+});

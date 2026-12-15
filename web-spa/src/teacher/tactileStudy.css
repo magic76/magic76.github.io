@@ -1,0 +1,27 @@
+/* Shared tactile surface: interaction first, no art assets or new dependencies. */
+.crew-topic-material .crew-tactile-study{display:grid;gap:12px;padding:16px;margin:12px 0 20px;border:1px solid var(--line,#d8d3e4);border-radius:18px;background:var(--surface-alt,#f8f7fa);min-width:0}
+.crew-tactile-study .crew-self-study-heading{align-items:center;gap:8px}
+.crew-tactile-study .crew-self-study-heading h2,.crew-tactile-study .crew-self-study-heading h3{margin:0;font-size:17px;line-height:1.4}
+.crew-tactile-study>p{margin:0;font-size:14px;line-height:1.5}
+.crew-tactile-study .crew-tactile-progress{display:block;width:100%;height:8px;accent-color:var(--accent,#7861c5)}
+.crew-tactile-study .crew-tactile-tile{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:52px;min-width:44px;max-width:100%;padding:8px 12px;border:1px solid var(--line,#d8d3e4);border-bottom-width:4px;border-radius:12px;background:var(--surface,#fff);color:var(--text,#1d2532);font:inherit;font-weight:700;cursor:pointer;touch-action:manipulation;transition:transform 120ms ease,border-color 120ms ease,background-color 120ms ease}
+.crew-tactile-study .crew-tactile-tile:not(:disabled):active{transform:translateY(2px) scale(.97);border-bottom-width:4px}
+.crew-tactile-study .crew-tactile-tile:focus-visible{outline:2px solid var(--accent,#7861c5);outline-offset:3px}
+.crew-tactile-study .crew-tactile-tile:disabled{cursor:default}
+.crew-tactile-study .crew-order-bank .crew-tactile-tile:disabled{opacity:.35}
+.crew-tactile-study .crew-tactile-placed,.crew-tactile-study .crew-tactile-tile[data-revealed="true"]{border-color:var(--accent,#7861c5);background:var(--surface,#fff)}
+.crew-tactile-study .crew-tactile-tile[data-correct="true"]{border-color:#2b8b68;outline:2px solid #2b8b68;outline-offset:-2px;opacity:1}
+.crew-tactile-study .crew-tactile-tile[data-wrong="true"]{border-color:#bc654b}
+.crew-tactile-study .crew-tactile-feedback{padding:12px;border-radius:12px;border:1px solid var(--line,#d8d3e4);background:var(--surface,#fff)}
+.crew-tactile-study .crew-tactile-feedback[data-correct="true"]{border-color:#2b8b68}
+.crew-tactile-study .crew-tactile-next{min-height:48px;width:100%;margin:0}
+.crew-kana-touch-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.crew-tactile-study .crew-kana-touch-tile{display:flex;flex-direction:column;min-height:78px;padding:8px 4px}
+.crew-kana-touch-tile>span[lang="ja"]{font-size:30px;line-height:1.2}
+.crew-kana-touch-tile small{font-size:14px;line-height:1.2}
+.crew-kana-touch-playing{position:absolute;right:5px;top:4px;font-size:12px}
+.crew-kana-touch-prompt{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:12px;background:var(--surface,#fff)}
+.crew-kana-touch-prompt strong{font-size:32px;line-height:1.2}
+.crew-kana-touch-result{min-height:1.5em;font-size:14px;line-height:1.5}
+@media(min-width:520px){.crew-kana-touch-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.crew-tactile-study .crew-tactile-tile{transition:none}.crew-tactile-study .crew-tactile-tile:not(:disabled):active{transform:none}}
