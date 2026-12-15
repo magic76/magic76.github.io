@@ -578,7 +578,9 @@ test("3D voice orb keeps the glass fallback and follows shared call and motion l
  const gl=read("web-spa/src/components/renderOrb.ts");
  assert.ok(home.includes("{!ready&&<GlassCurves motion={motion}/>}"));
  assert.ok(home.includes("<VoiceOrb motion={motion} onReady={setReady}/>"));
- assert.ok(dock.includes("ready&&live.micEnabled&&!live.muted&&(!dock?.expanded||recording)&&<VoiceOrb phase={orbPhase} observe={live.observeOutputLevel}/>"));
+ assert.ok(dock.includes("ready&&live.micEnabled&&!live.muted&&(!dock?.expanded||recording)&&<VoiceOrb phase={orbPhase} observe={live.observeOutputLevel} observeInput={live.observeInputLevel}/>"));
+ assert.ok(layer.includes('mode.current==="recording"?input:0'));
+ assert.ok(layer.includes('stopInput?.()'));
  assert.ok(gl.includes('getContext("webgl2"'));
  assert.ok(gl.includes("gl.deleteProgram(program)"));
  for(const marker of ['import("./renderOrb")','prefers-reduced-motion','document.hidden','observer.disconnect()','webglcontextlost','cancelAnimationFrame(frame)','stopMeter?.()','renderer?.dispose()','pointerEvents:call?"none":"auto"','setPointerCapture(pointer)'])assert.ok(layer.includes(marker),marker);

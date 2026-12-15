@@ -11,7 +11,7 @@ in vec2 point;
 out vec4 pixel;
 uniform vec4 motion; // seconds, yaw, pitch, audio envelope
 uniform vec3 touch; // position and age
-uniform vec2 state; // recording, call
+uniform vec4 state; // recording, call, thinking, replying
 mat2 spin(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
 void main(){
  float t=motion.x;
@@ -29,8 +29,16 @@ void main(){
  float fold=sin(q.y*4.+2.*sin(q.x*3.+q.z*2.+t)+.6*cos(q.z*5.-t));
  float rim=pow(1.-n.z,2.);
  float gleam=pow(max(0.,dot(normalize(n),normalize(vec3(-.48,.62,.56)))),24.);
- vec3 blue=mix(vec3(.17,.86,1.),vec3(1.,.47,.34),state.x);
- vec3 purple=mix(vec3(.67,.36,1.),vec3(1.,.18,.42),state.x);
+ vec3 blue=vec3(.17,.86,1.);
+ vec3 purple=vec3(.67,.36,1.);
+ if(state.y>0.){
+  blue=mix(vec3(.42,.32,1.),vec3(.12,.83,1.),state.w);
+  purple=mix(vec3(.75,.38,1.),vec3(.51,.3,1.),state.w);
+  blue=mix(blue,vec3(1.,.84,.3),state.z);
+  purple=mix(purple,vec3(1.,.44,.08),state.z);
+  blue=mix(blue,vec3(1.,.46,.29),state.x);
+  purple=mix(purple,vec3(1.,.16,.44),state.x);
+ }
  vec3 c=mix(blue,purple,smoothstep(-.85,.85,q.x+.4*fold));
  c*=.58+.42*fold*fold;
  c+=vec3(.8,.9,1.)*(.56*rim+.3*pow(abs(fold),12.)+.7*gleam);
@@ -42,6 +50,7 @@ void main(){
  float d=length(b)-(.94-.21*state.x+.025*sin(3.*a+t));
  float bead=pow(max(0.,cos(12.*a-3.*t)),18.);
  light+=exp(-95.*abs(d))*(.14+.85*bead);
+ light*=1.+.6*motion.w;
  pixel=vec4(c*alpha+light*mix(blue,vec3(1.),.38),min(1.,alpha+light));
 }`;
 
@@ -63,10 +72,10 @@ export function renderOrb(canvas:HTMLCanvasElement){
  gl.useProgram(program);
  const motion=gl.getUniformLocation(program,"motion"),touch=gl.getUniformLocation(program,"touch"),state=gl.getUniformLocation(program,"state");
  return {
-  draw(time:number,yaw:number,pitch:number,energy:number,x:number,y:number,age:number,recording:number,call:boolean){
+  draw(time:number,yaw:number,pitch:number,energy:number,x:number,y:number,age:number,recording:number,call:boolean,thinking=0,reply=0){
    gl.uniform4f(motion,time,yaw,pitch,energy);
    gl.uniform3f(touch,x,y,age);
-   gl.uniform2f(state,recording,call?1:0);
+   gl.uniform4f(state,recording,call?1:0,thinking,reply);
    gl.drawArrays(gl.TRIANGLES,0,3);
   },
   dispose(){gl.useProgram(null);gl.deleteProgram(program);if(!canvas.isConnected)gl.getExtension("WEBGL_lose_context")?.loseContext()}

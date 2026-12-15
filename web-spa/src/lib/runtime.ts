@@ -73,6 +73,7 @@ export interface LiveSession{
  stop(options?:LiveStopOptions):Promise<void>;
  setVolume(value:number):number;
  setPlaybackSuppressed(suppressed:boolean):void;
+ observeInputLevel(listener:(level:number)=>void):(()=>void)|undefined;
  observeOutputLevel(listener:(level:number)=>void):(()=>void)|undefined;
  switchInterpreter(config:{system:string;voice:string|Promise<string>;translationTargetLanguage?:string}):Promise<boolean>;
  setAutomaticSpeaking(automatic:boolean):boolean;

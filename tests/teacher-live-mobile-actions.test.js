@@ -112,6 +112,8 @@ test("ordinary call dock keeps the main action stationary and mode switching ind
  assert.match(read("web-spa/src/live/LiveComposer.tsx"),/aria-label=\{t\("textChat.ui.message"\)\} aria-expanded/);
  assert.match(style,/\.friend-phone-buttons\.is-modern\{[^}]*grid-template-columns:minmax\(0,1fr\) 84px minmax\(0,1fr\)/);
  assert.match(style,/\.friend-call-primary\{[^}]*margin-top:-34px/);
+ assert.doesNotMatch(style,/\.friend-call-primary>\.friend-phone-button:enabled\{background:var\(--call-button\)/);
+ assert.match(dock,/phase==="waiting"\?<svg[^>]*><circle[^>]+\/><circle[^>]+\/><circle[^>]+\/><\/svg>:interruptible\?<TurnIcon/);
  assert.match(style,/\.friend-call-primary>\.friend-phone-button\{[^}]*background:transparent;color:#fff;box-shadow:none/);
  assert.match(style,/\.friend-phone-buttons\.is-modern \.friend-phone-button small\{display:none/);
  assert.match(style,/\.friend-call-mode button\{[^}]*min-width:44px;min-height:44px/);
