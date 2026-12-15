@@ -7,12 +7,13 @@ import {CUSTOM_FRIEND_KIND,type Soul} from "./soulData";
 import {mirrorAge,mirrorTarget,mirrorPresent,mirrorEvidence,mirrorSystem,mirrorSelfSystem,mirrorDailyTopic,mirrorTopic,MIRROR_TOPICS,mirrorSummary,mirrorBirthTime,type MirrorEvidence,type MirrorTopic} from "./timeMirror.mjs";
 import {stageTimeMirror} from "./timeMirrorSession";
 import {BirthDateTimeDrawer} from "./BirthDateTimeDrawer";
+import {mirrorText} from "./mirrorCopy.mjs";
 import "./timeMirror.css";
 
 export default function TimeMirrorPage(){
  const {i18n}=useTranslation(),navigate=useNavigate(),en=!i18n.language.startsWith("zh");
  const [params]=useSearchParams();
- const t=(zh:string,english:string)=>en?english:zh;
+ const t=(zh:string,english:string,params?:Record<string,string>)=>mirrorText(i18n.language,zh,english,params);
  const [mode,setMode]=useState<"self"|"time">("self");
  const [savedSelf,setSavedSelf]=useState<{birthDate:string;birthTime:string;gender:string}|null>(null);
  const [topicId,setTopicId]=useState(params.get("topic")==="daily"?"daily":"");
@@ -47,7 +48,7 @@ export default function TimeMirrorPage(){
  const today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-");
  const valid=Boolean(target&&mirrorBirthTime(birthTime)&&(gender==="0"||gender==="1"))&&(mode!=="self"||topicId!=="daily"||daily!==null);
  const activeTopic=question||(topicId==="daily"?daily:mirrorTopic(topicId));
- const summary=preview?mirrorSummary(preview.present,en,mode):null;
+ const summary=preview?mirrorSummary(preview.present,en,mode,i18n.language):null;
  const missing=[current===null?t("出生日期","Birth date"):"",!mirrorBirthTime(birthTime)?t("出生時間（或選不知道）","Birth time (or choose unknown)"):"",gender!=="0"&&gender!=="1"?t("性別","Sex"):"",mode==="time"&&!target&&current!==null?t("不同於現在的年齡","An age different from today"):"",mode==="self"&&topicId==="daily"&&!daily?t("每日一問","Daily question"):""].filter(Boolean).join(" · ");
  const updateBirthDate=(value:string)=>{setBirthDate(value);const n=mirrorAge(value);if(n!==null)setAge(Math.min(100,n+10)>n?Math.min(100,n+10):Math.max(5,n-10))};
  async function start(event:FormEvent<HTMLFormElement>){
@@ -69,8 +70,8 @@ export default function TimeMirrorPage(){
    const evidence=preview.evidence;
    const system=(target.direction==="present"?mirrorSelfSystem(target,evidence,en,activeTopic):mirrorSystem(target,evidence,en,question))+(birthTime==="unknown"?"\nBirth time is unknown; the hour pillar is a noon estimate. Treat all hour-dependent interpretations as provisional and do not claim precision.":"");
    const id=crypto.randomUUID();
-   const name=mode==="self"?t("自我之鏡","Inner Mirror"):en?`Me at ${age}`:`${age} 歲的我`;
-   const soul:Soul={id,name,kind:CUSTOM_FRIEND_KIND,description:mode==="self"?t("由八字命理老師深入解析，陪你看見自己的盲點。","A BaZi teacher explores your chart and helps you examine your blind spots."):t("以八字為靈感的想像對話，並非真實記憶或預言。","An imagined conversation inspired by BaZi, not real memories or predictions."),personality:"gentle",voice:gender==="1"?"Puck":"Kore",photos:[],notes:[],remember:false,subjectType:"person",createdAt:Date.now(),lastSeenAt:Date.now()};
+   const name=mode==="self"?t("自我之鏡","Inner Mirror"):t("{age} 歲的我","Me at {age}",{age:String(age)});
+   const soul:Soul={id,name,kind:CUSTOM_FRIEND_KIND,description:(mode==="self"?t("跟命理老師聊聊自己，認識不同面向。","Talk with a BaZi teacher about different sides of yourself."):t("以八字為靈感的想像對話，並非真實記憶或預言。","An imagined conversation inspired by BaZi, not real memories or predictions."))+(birthTime==="unknown"?" "+t("時柱為推估（以正午排盤），解讀僅供參考。","Estimated hour pillar (noon); interpretation is tentative."):""),personality:"gentle",voice:gender==="1"?"Puck":"Kore",photos:[],notes:[],remember:false,subjectType:"person",createdAt:Date.now(),lastSeenAt:Date.now()};
    stageTimeMirror(soul,system);
    navigate("/friend/live?custom=1&mirror=1",{state:{timeMirrorId:id}});
   }catch{if(alive.current)setError(t("暫時無法準備對話，請確認資料後重試。","Could not prepare the conversation. Check your details and try again."));}
@@ -98,14 +99,14 @@ export default function TimeMirrorPage(){
     </div>
    </fieldset>
    {mode==="time"&&<fieldset disabled={busy}><legend>{t("想見哪個年紀的自己？","Which age would you like to meet?")}</legend>
-    <div className="time-mirror-age" data-direction={target?.direction||"none"}><small>{target?.direction==="past"?t("過去的我","Past self"):target?.direction==="future"?t("未來的我","Future self"):t("選擇不同於現在的年齡","Choose a different age")}</small><strong>{en?`Age ${age}`:`${age} 歲`}</strong>{target&&<span>{target.year} · {en?`turning ${age} that year`:`該年滿 ${age} 歲`}</span>}</div>
+    <div className="time-mirror-age" data-direction={target?.direction||"none"}><small>{target?.direction==="past"?t("過去的我","Past self"):target?.direction==="future"?t("未來的我","Future self"):t("選擇不同於現在的年齡","Choose a different age")}</small><strong>{t("{age} 歲","Age {age}",{age:String(age)})}</strong>{target&&<span>{target.year} · {t("該年滿 {age} 歲","turning {age} that year",{age:String(age)})}</span>}</div>
     <label className="time-mirror-slider">{t("對話年齡","Conversation age")}<input type="range" min="5" max="100" value={age} onChange={e=>setAge(Number(e.target.value))}/></label>
-    <div className="time-mirror-presets">{[...new Set([18,30,60,...(current===null?[]:[Math.max(5,current-10),Math.min(100,current+10)])])].filter(n=>n!==current&&n>=5&&n<=100).map(n=><button type="button" key={n} aria-pressed={age===n} onClick={()=>setAge(n)}>{en?`Age ${n}`:`${n} 歲`}</button>)}</div>
+    <div className="time-mirror-presets">{[...new Set([18,30,60,...(current===null?[]:[Math.max(5,current-10),Math.min(100,current+10)])])].filter(n=>n!==current&&n>=5&&n<=100).map(n=><button type="button" key={n} aria-pressed={age===n} onClick={()=>setAge(n)}>{t("{age} 歲","Age {age}",{age:String(n)})}</button>)}</div>
    </fieldset>}
    </>}
    {preview&&summary&&<div className="mirror-review">
     <div className="mirror-review-heading"><h2 ref={reviewHeading} tabIndex={-1}>{t("你的命盤摘要","Your chart at a glance")}</h2><button type="button" className="mirror-unknown" onClick={()=>{setPreview(null);setQuestion(null);setError("")}}>{t("修改資料","Edit details")}</button></div>
-    <p className="mirror-review-mode">{mode==="self"?t("本命之鏡","Self reflection"):en?`Time Mirror · Age ${age}`:`時光對話 · ${age} 歲的我`}</p>
+    <p className="mirror-review-mode">{mode==="self"?t("本命之鏡","Self reflection"):t("時光對話","Time Mirror")+" · "+t("{age} 歲","Age {age}",{age:String(age)})}</p>
     <article className="mirror-preview-card">
      <strong className="mirror-conclusion">{summary.conclusion}</strong>
      <div className="mirror-keywords">{summary.keywords.map(word=><span key={word}>{word}</span>)}</div>
@@ -113,10 +114,10 @@ export default function TimeMirrorPage(){
      {birthTime==="unknown"&&<p className="mirror-estimate">{t("時柱為推估（以正午排盤），解讀僅供參考。","Estimated hour pillar (noon); interpretation is tentative.")}</p>}
      <small>{t("這是傳統命盤的反思角度，不是人格定論。","A traditional reflection lens, not a personality verdict.")}</small>
     </article>
-    <fieldset disabled={busy} className="mirror-questions"><legend>{t("你可以直接問","Questions to start with")}</legend>{summary.questions.map(q=><button type="button" key={q.id} aria-pressed={question?.id===q.id} onClick={()=>{setTopicId("");setQuestion(question?.id===q.id?null:q)}}>{en?q.en:q.zh}</button>)}</fieldset>
+    <fieldset disabled={busy} className="mirror-questions"><legend>{t("你可以直接問","Questions to start with")}</legend>{summary.questions.map(q=><button type="button" key={q.id} aria-pressed={question?.id===q.id} onClick={()=>{setTopicId("");setQuestion(question?.id===q.id?null:q)}}>{q.label}</button>)}</fieldset>
        {mode==="self"&&<fieldset className="mirror-topic-options" disabled={busy}><legend>{t("想聊什麼？（選填）","Choose a topic (optional)")}</legend>
-    {daily&&<button type="button" className="mirror-daily" aria-pressed={!question&&topicId==="daily"} onClick={()=>{setQuestion(null);setTopicId("daily")}}><img className="mirror-daily-art" src="/assets/koolo-artwork/mirror-daily.webp" alt="" width={960} height={540} loading="lazy" decoding="async"/><small>{t("每日一問","Daily reflection")}</small><strong>{en?daily.en:daily.zh}</strong></button>}
-    <label className="mirror-topic-select">{t("其他話題","Other topics")}<select value={question?"":topicId} onChange={e=>{setQuestion(null);setTopicId(e.target.value)}}><option value="">{t("讓 AI 自然開場","Let AI start naturally")}</option>{daily&&<option value="daily">{t("每日一問","Daily reflection")}</option>}{MIRROR_TOPICS.map(topic=><option key={topic.id} value={topic.id}>{en?topic.en:topic.zh}</option>)}</select></label>
+    {daily&&<button type="button" className="mirror-daily" aria-pressed={!question&&topicId==="daily"} onClick={()=>{setQuestion(null);setTopicId("daily")}}><img className="mirror-daily-art" src="/assets/koolo-artwork/mirror-daily.webp" alt="" width={960} height={540} loading="lazy" decoding="async"/><small>{t("每日一問","Daily reflection")}</small><strong>{t(daily.zh,daily.en)}</strong></button>}
+    <label className="mirror-topic-select">{t("其他話題","Other topics")}<select value={question?"":topicId} onChange={e=>{setQuestion(null);setTopicId(e.target.value)}}><option value="">{t("讓 AI 自然開場","Let AI start naturally")}</option>{daily&&<option value="daily">{t("每日一問","Daily reflection")}</option>}{MIRROR_TOPICS.map(topic=><option key={topic.id} value={topic.id}>{t(topic.zh,topic.en)}</option>)}</select></label>
    </fieldset>}
 
    </div>}
@@ -126,6 +127,6 @@ export default function TimeMirrorPage(){
    {preview&&<p className="time-mirror-note">{t("開始時需要麥克風權限，沿用現有免費語音額度或自己的 AI 金鑰。","Starting requires microphone permission and uses your existing free voice allowance or your own AI key.")}</p>}
    <p className="time-mirror-note">{t("出生資料只在本機排盤；開始後，必要的命盤符號與年齡會提供給 Gemini。八字僅供文化反思，不預測人生。角色及對話記憶不儲存。","Birth details are calculated locally; relevant chart symbols and age are sent to Gemini when you connect. BaZi is a reflection lens, not a prediction. The character and conversation memory are not saved.")}</p>
   </form>
-  {birthPicker&&<BirthDateTimeDrawer en={en} birthDate={birthDate} birthTime={birthTime} today={today} onClose={()=>setBirthPicker(false)} onConfirm={(date,time)=>{if(date!==birthDate)updateBirthDate(date);setBirthTime(time);setBirthPicker(false)}}/>}
+  {birthPicker&&<BirthDateTimeDrawer en={en} locale={i18n.language} birthDate={birthDate} birthTime={birthTime} today={today} onClose={()=>setBirthPicker(false)} onConfirm={(date,time)=>{if(date!==birthDate)updateBirthDate(date);setBirthTime(time);setBirthPicker(false)}}/>}
  </section>;
 }
