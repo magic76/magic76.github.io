@@ -83,7 +83,7 @@ test("Learn start modes open existing public material or preparation without voi
  }
  const card=read("pages/LearnStartCard.tsx"),hub=read("pages/LearnSectionPage.tsx"),entry=read("teacher/LearningPlanEntry.tsx"),css=read("pages/crewSections.css");
  assert.match(card,/role="group" aria-labelledby="crew-learn-start-title"/);
- assert.match(card,/aria-pressed=\{mode===value\} onClick=\{\(\)=>selectMode\(value\)\}/);
+ assert.match(card,/data-mode=\{value\}/);
  assert.match(card,/state=\{option.phrase\?\{phrase:option.phrase,language:option.language\}:undefined\}/);
  assert.doesNotMatch(card+code,/startVoice|fetch\(|getUserMedia|localStorage/);
  assert.match(hub,/<details className="crew-learn-more crew-learn-all">[\s\S]*?<summary>[\s\S]*?\{banner\}<LearnHubExtras tools=/);
@@ -91,10 +91,10 @@ test("Learn start modes open existing public material or preparation without voi
  assert.match(entry,/if\(!active\|\|getAssessmentMemberId\(\)!==owner\)return/);
  assert.match(entry,/first&&!reviewing\?unfinishedPracticeBriefing\(first,title,progress\[first.id\]\):null/);
  assert.match(entry,/\.catch\(\(\)=>\{if\(active\)setSelection\(\{key,lesson:null\}\)\}\)/);
- assert.match(css,/\.crew-learn-start-modes button\{[^}]*min-height:44px/);
+ assert.match(css,/\.crew-learn-start-panel\{display:grid;[^}]*min-width:0/);
  assert.match(css,/\.crew-learn-start-action\{[^}]*min-height:48px/);
  assert.match(css,/\.crew-learn-all>summary\{min-height:48px/);
- assert.match(css,/@media\(prefers-reduced-motion:no-preference\)\{\.crew-learn-start-panel\[data-switched\]\{animation:crew-learn-start-in 160ms ease-out both\}\}/);
+ assert.doesNotMatch(css,/crew-learn-start-in|crew-learn-start-panel\[data-switched\]/);
  const config=JSON.parse(fs.readFileSync("config/ui-locales.json","utf8")),english=JSON.parse(read("i18n/locales/en/teacher.json")).learnStart;
  for(const {code} of config.locales){
   const strings=JSON.parse(read("i18n/locales/"+code+"/teacher.json")).learnStart;
@@ -110,8 +110,8 @@ test("Learn directory keeps native disclosure, accessible modes and nonduplicate
  const hub=read("pages/LearnSectionPage.tsx"),card=read("pages/LearnStartCard.tsx"),extras=read("pages/LearnHubExtras.tsx"),css=read("pages/crewSections.css"),explore=read("pages/ExploreSectionPage.tsx");
  assert.match(hub,/<details className="crew-learn-more crew-learn-all">\s*<summary><span className="crew-learn-all-label"><Icon name="book-open"\/>\{tTeacher\("learnStart.all"\)\}<\/span><span className="crew-learn-all-status" aria-hidden="true"><span>\{tTeacher\("learnStart.expand"\)\}<\/span><span>\{tTeacher\("learnStart.collapse"\)\}<\/span><\/span><\/summary>/);
  assert.doesNotMatch(hub,/⌄|to:"\/teacher\/pronunciation"/);
- assert.match(card,/\{modes.map\(value=>\{[\s\S]*?learnStartOption\(target,value,continuation\)[\s\S]*?hidden=\{mode!==value\}/);
- assert.match(css,/\.crew-learn-start-panel\[hidden\]\{display:none\}/);
+ assert.match(card,/\{modes.map\(value=>\{[\s\S]*?learnStartOption\(target,value,continuation\)[\s\S]*?data-mode=\{value\}/);
+ assert.doesNotMatch(card+css,/hidden=\{mode!==value\}|crew-learn-start-modes|crew-learn-start-panel\[hidden\]/);
  assert.match(css,/\.crew-section-learn \.crew-learn-all\{border:0;border-radius:14px\}/);
  assert.match(css,/\.crew-learn-all>summary\{min-height:48px;[^}]*border-radius:14px;background:#efedf5/);
  assert.match(css,/\.crew-learn-more>summary:focus-visible\{outline:2px solid var\(--accent\);outline-offset:-3px\}/);
@@ -124,28 +124,28 @@ test("Learn directory keeps native disclosure, accessible modes and nonduplicate
  assert.match(extras,/to="\/teacher\/reports"/);
 });
 
-test("Learn mission combines the teacher and real task, preserves direct choices and tab-local mode preference",()=>{
+test("Learn separates teacher and three visible practice choices while preserving direct destinations",()=>{
  const hub=read("pages/LearnSectionPage.tsx"),entry=read("teacher/LearningPlanEntry.tsx"),teacher=read("teacher/CurrentTeacherCard.tsx"),card=read("pages/LearnStartCard.tsx"),css=read("pages/crewSections.css");
  assert.match(hub,/renderMission=\{continuation=><LearnStartCard target=\{shownTarget\} continuation=\{continuation\}\/>\}/);
  assert.match(entry,/<CurrentTeacherCard mission=\{renderMission\?\.\(null\)\}\/>/);
  assert.match(entry,/<CurrentTeacherCard next=\{next\} mission=\{renderMission\?\.\(next\?\.continuation\?\?null\)\}\/>/);
- assert.match(teacher,/<section className="crew-learn-teacher-card" data-mission=\{mission\?true:undefined\}[\s\S]*?<TeacherAvatar profile=\{teacher\} decorative\/>[\s\S]*?<Link className="crew-learn-teacher-start" to=\{selected.href\} state=\{avatarBridgeState\}>[\s\S]*?<\/Link>\s*<\/div>\s*\{mission\}/);
+ assert.match(teacher,/<section className="crew-learn-teacher-card" data-mission=\{mission\?true:undefined\}[\s\S]*?<TeacherAvatar profile=\{teacher\} decorative\/>[\s\S]*?<Link className="crew-learn-teacher-start" to=\{selected.href\} state=\{avatarBridgeState\}>[\s\S]*?<\/section>\{mission\}/);
  assert.match(teacher,/const extraChoices=mission\?choices.filter\(choice=>choice.id!==selected.id\):\[\]/);
  assert.match(teacher,/\{extraChoices.map\(choice=><Link key=\{choice.id\} className="crew-learn-mission-shortcut" to=\{choice.href\} state=\{ready&&[\s\S]*?choice.id==="conversation"&&choice.href==="\/teacher\/live"\?\{learnAvatarBridge:teacher.id\}:undefined\}/);
  assert.match(teacher,/!mission&&choices.length>1&&<button/);
- assert.match(card,/storageKey="crew_learn_mode_v1:"\+target/);
- assert.match(card,/const mode=selected\[target\]\?\?"scenario"/);
- assert.match(card,/if\(!ready\)return;[\s\S]*?sessionStorage.getItem\(storageKey\)[\s\S]*?saved==="scenario"\|\|saved==="reading"\|\|saved==="study"/);
- assert.match(card,/sessionStorage.setItem\(storageKey,value\)/);
+ assert.match(card,/const modes=\["scenario","reading","study"\] as const/);
+ assert.match(card,/data-mode=\{value\}/);
+ assert.match(card,/<span className="crew-learn-mode-label">\{t\(value\)\}<\/span>/);
+ assert.doesNotMatch(card,/crew_learn_mode_v1|selectMode|hidden=\{/);
  assert.match(card,/coffee\?"challengeAction":option.actionKey/);
  assert.match(card,/coffee\?"coffeeMission":ramen\?"ramenMission":option.detailKey/);
  assert.match(card,/state=\{option.phrase\?\{phrase:option.phrase,language:option.language\}:undefined\}/);
  assert.doesNotMatch(card,/startVoice|useLiveSession|getUserMedia|onTouch|localStorage|recordPersonalized/);
- assert.match(css,/\.crew-learn-teacher-card\[data-mission\] \.crew-learn-start\{background:transparent;padding:0/);
+ assert.match(css,/\.crew-section-learn \.crew-learn-start\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)[^}]*background:transparent/);
  assert.match(css,/\.crew-learn-mission-shortcut\{[^}]*min-height:44px;[^}]*background:transparent/);
- assert.match(css,/\.crew-learn-teacher-card\[data-mission\] \.crew-learn-teacher-start\{[^}]*grid-column:2\/-1;grid-row:2;[^}]*background:linear-gradient/);
- assert.match(css,/\.crew-learn-teacher-card\[data-mission\] \.crew-learn-start-panel\{[^}]*grid-template-columns:minmax\(0,1fr\) clamp\(132px,42%,240px\)/);
- assert.match(css,/\.crew-learn-teacher-card\[data-mission\] \.crew-learn-start-action\{grid-column:1\/-1;grid-row:2\}/);
+ assert.match(css,/\.crew-learn-teacher-card\[data-mission\] \.crew-learn-teacher-start\{[^}]*grid-column:2\/-1;grid-row:2;[^}]*background:var\(--accent-soft\)/);
+ assert.match(css,/\.crew-learn-start-panel\[data-mode="scenario"\]\{grid-column:1\/-1;[^}]*background:#282546/);
+ assert.match(css,/\.crew-learn-start-panel:not\(\[data-mode="scenario"\]\) \.crew-learn-start-action\{background:#fff/);
 });
 
 test("Learn scene gestures only change the selected scenario and preserve existing practice modes",()=>{
