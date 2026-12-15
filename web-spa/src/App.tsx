@@ -48,7 +48,7 @@ const FeedbackInboxPage=lazy(()=>import("./analytics/FeedbackInboxPage").then(m=
 const AccountPage=lazy(()=>withNamespace("voice",import("./pages/AccountPage")).then(m=>({default:m.AccountPage})));const VoiceCreditsPage=lazy(()=>import("./pages/VoiceCreditsPage").then(m=>({default:m.VoiceCreditsPage})));
 
 
-const FriendsPage=lazy(()=>import("./friends/FriendsPage").then(m=>({default:m.FriendsPage})));const FriendLivePage=lazy(()=>withNamespace("voice",import("./friends/FriendLivePage")).then(m=>({default:m.FriendLivePage})));const FriendGomokuPage=lazy(()=>withNamespace("games",import("./games/FriendGomokuPage")).then(m=>({default:m.FriendGomokuPage})));
+const FriendsPage=lazy(()=>import("./friends/FriendsPage").then(m=>({default:m.FriendsPage})));const FriendLivePage=lazy(()=>withNamespace(["voice","homePhoto"],import("./friends/FriendLivePage")).then(m=>({default:m.FriendLivePage})));const FriendGomokuPage=lazy(()=>withNamespace("games",import("./games/FriendGomokuPage")).then(m=>({default:m.FriendGomokuPage})));
 const CrewPlayHubPage=lazy(()=>import("./games/CrewPlayHubPage").then(m=>({default:m.CrewPlayHubPage})));
 const CrewPlayGamePage=lazy(()=>withNamespace("games",import("./games/CrewPlayGamePage")).then(m=>({default:m.CrewPlayGamePage})));
 const NumberGamePage=lazy(()=>withNamespace("games",import("./games/NumberGamePage")).then(m=>({default:m.NumberGamePage})));
@@ -86,7 +86,7 @@ const LearnSectionPage=lazy(()=>withNamespace("lesson",import("./pages/LearnSect
 const LearningPlanPage=lazy(()=>import("./pages/LearningPlanPage"));
 const ExploreSectionPage=lazy(()=>import("./pages/ExploreSectionPage"));
 const FeaturesLandingPage=lazy(()=>import("./pages/FeaturesLandingPage"));
-const VoicePortalPage=lazy(()=>import("./pages/VoicePortalPage"));
+const VoicePortalPage=lazy(()=>withNamespace("homePhoto",import("./pages/VoicePortalPage")));
 const MeSectionPage=lazy(()=>import("./pages/MeSectionPage"));
 const GuidePage=lazy(()=>import("./guides/GuidePage").then(m=>({default:m.GuidePage})));
 export const preloadInitialHome=VoicePortalPage.preload;

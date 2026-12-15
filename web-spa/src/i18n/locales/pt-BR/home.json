@@ -799,38 +799,5 @@
     "resume": "Continuar a conversa",
     "fresh": "Falar de algo novo",
     "about": "Vamos continuar falando de {{topic}}."
-  },
-  "photoEntry": {
-    "eyebrow": "Uma foto, uma frase",
-    "title": "Mostre uma foto à Zoe e converse em {{language}}",
-    "desc": "Não precisa pensar na primeira frase. Sua foto é o assunto.",
-    "cta": "Envie uma foto para conversar",
-    "footnote": "Durante a conversa, ela ajuda você a nomear o que está na foto.",
-    "today": "Missão de hoje",
-    "photo": "Foto para esta conversa",
-    "start": "Conversar com esta foto",
-    "remove": "Remover",
-    "reselect": "Escolher outra foto",
-    "error": "A foto não foi enviada. Tente novamente.",
-    "retry": "Reenviar foto",
-    "examples": {
-      "lunch": "Almoço",
-      "pet": "Pet",
-      "view": "Vista"
-    },
-    "questions": {
-      "lunch": "Parece delicioso! O que é?",
-      "pet": "Que fofura! Qual é o nome dele?",
-      "view": "Que vista linda! Onde você está?"
-    },
-    "tasks": {
-      "day0": "Fotografe algo vermelho",
-      "day1": "Fotografe seu café da manhã",
-      "day2": "Fotografe o tempo lá fora",
-      "day3": "Fotografe algo de que gosta",
-      "day4": "Fotografe seu almoço de hoje",
-      "day5": "Fotografe algo na sua mesa",
-      "day6": "Fotografe uma vista pelo caminho"
-    }
   }
 }

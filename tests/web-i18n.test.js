@@ -14,7 +14,7 @@ function keys(value,prefix=""){
 
 test("i18n provides matching translation keys for all published UI locales",()=>{
  const eagerNamespaces=["common","home","settings","teacher","friends","story","fortune"];
- const routeNamespaces=["games","mate","lesson","voice","fortuneReport","fortuneDaily"];
+ const routeNamespaces=["games","mate","lesson","voice","fortuneReport","fortuneDaily","homePhoto"];
  for(const ns of [...eagerNamespaces,...routeNamespaces]){
   const zh=load("zh-TW",ns),en=load("en",ns);
   assert.deepEqual(keys(zh),keys(en),ns+" translation keys must match");

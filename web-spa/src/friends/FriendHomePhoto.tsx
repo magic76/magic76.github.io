@@ -19,7 +19,7 @@ export function useFriendHomePhoto(enabled:boolean){
 type Photo=ReturnType<typeof useFriendHomePhoto>;
 
 export function FriendHomePhoto({photo,live,language}:{photo:Photo;live:ReturnTypeOfLive;language:string}){
- const {t}=useTranslation("home");
+ const {t}=useTranslation("homePhoto");
  const active=isFriendCallActive(live.state);
  const {file,setFile,confirmed,confirm}=photo;
  const [preview,setPreview]=useState("");

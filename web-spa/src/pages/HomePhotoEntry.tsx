@@ -16,7 +16,7 @@ const EXAMPLES=[
 ] as const;
 
 export function HomePhotoEntry(){
- const {t,i18n}=useTranslation("home");
+ const {t,i18n}=useTranslation("homePhoto");
  const navigate=useNavigate(),id=useId(),input=useRef<HTMLInputElement>(null);
  const ready=useClientReady(),savedTarget=useTeacherStore(s=>s.targetLanguage);
  const target=TARGET_LANGUAGES.find(item=>item.value===(ready?savedTarget:"英文"))||TARGET_LANGUAGES[0];

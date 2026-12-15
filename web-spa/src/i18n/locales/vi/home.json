@@ -799,38 +799,5 @@
     "resume": "Nói tiếp chuyện cũ",
     "fresh": "Nói chuyện mới",
     "about": "Mình nói tiếp chuyện {{topic}} lần trước nhé."
-  },
-  "photoEntry": {
-    "eyebrow": "Một tấm ảnh, một câu nói",
-    "title": "Cho Zoe xem ảnh và trò chuyện bằng tiếng {{language}}",
-    "desc": "Không cần nghĩ câu mở đầu. Bức ảnh chính là chủ đề.",
-    "cta": "Gửi ảnh để bắt đầu trò chuyện",
-    "footnote": "Khi trò chuyện, cô ấy giúp bạn gọi tên những thứ trong ảnh.",
-    "today": "Nhiệm vụ hôm nay",
-    "photo": "Ảnh cho cuộc trò chuyện này",
-    "start": "Bắt đầu trò chuyện với ảnh này",
-    "remove": "Xóa",
-    "reselect": "Chọn ảnh khác",
-    "error": "Chưa gửi được ảnh. Vui lòng thử lại.",
-    "retry": "Gửi lại ảnh",
-    "examples": {
-      "lunch": "Bữa trưa",
-      "pet": "Thú cưng",
-      "view": "Khung cảnh"
-    },
-    "questions": {
-      "lunch": "Trông ngon quá! Đây là món gì?",
-      "pet": "Dễ thương quá! Bé tên gì?",
-      "view": "Cảnh đẹp quá! Bạn đang ở đâu?"
-    },
-    "tasks": {
-      "day0": "Chụp thứ gì đó màu đỏ",
-      "day1": "Chụp bữa sáng",
-      "day2": "Chụp thời tiết ngoài cửa sổ",
-      "day3": "Chụp thứ bạn yêu thích",
-      "day4": "Chụp bữa trưa hôm nay",
-      "day5": "Chụp một đồ vật trên bàn",
-      "day6": "Chụp cảnh trên đường"
-    }
   }
 }

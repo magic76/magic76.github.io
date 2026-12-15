@@ -184,6 +184,8 @@ test("home photo mission rotates on Taipei midnight, and handoff is memory-only 
 test("home photo entry reaches the real portal and all legacy layouts without bypassing precall",()=>{
  for(const name of ["VoicePortalPage","MobileHomePage","DesktopHomePage","HomePage"])assert.match(read("web-spa/src/pages/"+name+".tsx"),/<HomePhotoEntry\/>/);
  const entry=read("web-spa/src/pages/HomePhotoEntry.tsx"),call=read("web-spa/src/friends/FriendLiveConversation.tsx");
+ assert.match(entry,/useTranslation\("homePhoto"\)/);
+ assert.match(read("web-spa/src/friends/FriendHomePhoto.tsx"),/useTranslation\("homePhoto"\)/);
  assert.match(entry,/accept="image\/\*"/);
  assert.match(entry,/navigate\(HOME_PHOTO_ROUTE,\{state:\{homePhotoId:stageHomePhoto\(file\)\}/);
  assert.match(entry,/trackUsageEvent\("home_entry_click","friend"\)/);
@@ -191,7 +193,7 @@ test("home photo entry reaches the real portal and all legacy layouts without by
  assert.match(call,/homePhoto.enteredWithPhoto\|\|shortsPost/);
  assert.match(read("web-spa/src/pages/homePhotoHandoff.ts"),/\/friend\/live\?id=zoe&from=home-photo/);
  for(const locale of ["de","en","es","fr","id","ja","ko","pt-BR","th","vi","zh-CN","zh-TW"]){
-  const copy=JSON.parse(read("web-spa/src/i18n/locales/"+locale+"/home.json")).photoEntry;
+  const copy=JSON.parse(read("web-spa/src/i18n/locales/"+locale+"/homePhoto.json")).photoEntry;
   assert.equal(Object.keys(copy.tasks).length,7);
   assert.equal(Object.keys(copy.questions).length,3);
   assert.match(copy.title,/\{\{language\}\}/);
