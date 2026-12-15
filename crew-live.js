@@ -151,6 +151,8 @@
     // Keyboard-only Live sessions still request audio + output transcription,
     // but never open microphone capture or a browser audio output device.
     this.textOnly=this.options.textOnly===true;
+    // Local output policy only: the socket still requests audio + transcription.
+    this.playbackSuppressed=this.options.playbackSuppressed===true;
     this.models=(this.options.models||DEFAULT_MODELS).slice();
     this.maxLiveAttempts=this.guestMode?1:Math.max(1,Math.min(
       Number(this.options.maxLiveAttempts)||this.models.length,
@@ -608,9 +610,19 @@
     }
   };
 
-  LiveSession.prototype._clearPlayback=function(){
-    this.playbackEpoch++;
-    this.modelSpeaking=false;
+  LiveSession.prototype.setPlaybackSuppressed=function(suppressed){
+    suppressed=!!suppressed;
+    if(this.playbackSuppressed===suppressed)return;
+    this.playbackSuppressed=suppressed;
+    // Drop queued sound without ending the server turn or invalidating its drain callback.
+    if(suppressed)this._clearPlayback(true);
+  };
+
+  LiveSession.prototype._clearPlayback=function(preserveTurn){
+    if(!preserveTurn){
+      this.playbackEpoch++;
+      this.modelSpeaking=false;
+    }
     if(this.outputWorkletNode){
       try{this.outputWorkletNode.port.postMessage({type:"clear-output"});}catch(_){}
       this.outputWorkletPending=false;
@@ -702,6 +714,13 @@
       this.lastLearnerVoiceAt=0;
       this.learnerListeningPhase="";
       this.localVoicedFrames=0;
+    }
+
+    if(this.playbackSuppressed){
+      // Account for server audio and keep reply/turn protection, but never decode or queue PCM.
+      this._markValidOutput(attempt,true);
+      if(this.options.onSpeaking)this.options.onSpeaking(true);
+      return;
     }
 
     // Android can transiently suspend Web Audio when the communication route
@@ -1106,7 +1125,7 @@
     text=String(text||"").trim();
     var attempt=this.activeAttempt;
     if(!text||!this.ready||!this._isActiveAttempt(attempt))return false;
-    if(this.options.manualSpeaking&&(attempt.readingOpen||attempt.readingPending||attempt.openingProtected||this.modelSpeaking||this.hasPendingPlayback()))return false;
+    if(this.options.manualSpeaking&&(attempt.readingOpen||attempt.readingPending||attempt.openingProtected||this.modelSpeaking||this.hasPendingPlayback()||(this.playbackSuppressed&&attempt.manualReplyOpen)))return false;
     if(this.options.manualSpeaking&&trackAsLearnerInput&&attempt.pendingPhoto)return this.sendImage(null,{usePending:true,prompt:text,learnerText:text});
     if(attempt.openingProtected&&!this.interrupt())return false;
     try{
