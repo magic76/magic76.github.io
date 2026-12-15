@@ -2564,3 +2564,39 @@ test("teacher staged still image stays local until a voice, typed or photo-only 
   assert.equal(session.beginReading(),true);assert.equal(phases.at(-1),"reading");
  }finally{await session.stop({silentStatus:true,emitTerminal:false})}
 });
+
+test("microphone observer uses gated PCM and worklet RMS without changing the manual turn",async()=>{
+ resetSockets();
+ const {deps}=makeDeps([]),levels=[];
+ const session=new CrewLive.Session({models:["m1"],manualSpeaking:true,automaticSpeaking:false,deps});
+ const starting=session.start(),socket=await waitForSocket(0);
+ try{
+  socket.open();socket.message({setupComplete:{}});await starting;
+  const off=session.observeInputLevel(value=>levels.push(value));
+  const samples=new Float32Array(960).fill(.05);
+  session._handleMicFrame(samples,48000);
+  assert.deepEqual(levels,[],"closed mic stays quiet");
+  assert.equal(session.beginReading(),true);
+  session._handleMicFrame(samples,48000);
+  session._handleMicFrame(samples,48000,.004);
+  session._handleMicFrame(samples,48000,.5);
+  assert.ok(levels[0]>0&&levels[0]<1);
+  assert.deepEqual(levels.slice(1),[0,1]);
+  off();
+  const detach=session.observeInputLevel(()=>{throw new Error("observer")});
+  session._handleMicFrame(samples,48000,.05);
+  assert.equal(socket.sent.filter(m=>m.realtimeInput?.audio).length,4);
+  assert.equal(levels.length,3);
+  detach();
+  session.observeInputLevel(value=>levels.push(value));
+  assert.equal(session.finishReading(),true);
+  assert.equal(levels.at(-1),0);
+  levels.length=0;
+  session.setMicMuted(true);
+  session._handleMicFrame(samples,48000,.5);
+  assert.deepEqual(levels,[0]);
+  assert.equal(MockWebSocket.instances.length,1);
+  levels.length=0;
+ }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+ assert.deepEqual(levels,[0]);
+});

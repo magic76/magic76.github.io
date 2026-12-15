@@ -381,6 +381,7 @@
       attempt.socket.send(JSON.stringify({realtimeInput:{activityEnd:{}}}));
       if(photo)attempt.pendingPhoto=null;
       attempt.readingOpen=false;attempt.readingPending=true;attempt.audioStreamOpen=false;attempt.autoSpeech=null;
+      this._emitInputLevel(0);
       if(this.options.manualSpeaking)attempt.manualReplyOpen=true;
       this.localVoicedFrames=0;this.lastLearnerVoiceAt=0;this.learnerListeningPhase="";
       if(photo)this._notifyPhoto(photo,true);
@@ -394,6 +395,7 @@
   LiveSession.prototype.setMicMuted=function(muted){
     var changed=this.micMuted!==!!muted;
     this.micMuted=!!muted;
+    if(changed&&this.micMuted)this._emitInputLevel(0);
     if(this.micMuted){
       this.preSetupFrames=[];this.preSetupSamples=0;
       var attempt=this.activeAttempt;
@@ -1470,6 +1472,20 @@
     }
   };
 
+  // Read only the RMS of frames admitted by the existing capture gates.
+  LiveSession.prototype.observeInputLevel=function(listener){
+    if(this.inputLevelListener||this.stopping||typeof listener!=="function")return;
+    var session=this;
+    this.inputLevelListener=listener;
+    return function(){if(session.inputLevelListener===listener)session.inputLevelListener=null;};
+  };
+
+  LiveSession.prototype._emitInputLevel=function(rms){
+    if(!this.inputLevelListener)return;
+    try{this.inputLevelListener(Number.isFinite(rms)?Math.max(0,Math.min(1,(rms-0.008)*9)):0);}
+    catch(_){/* A visual observer must never interrupt capture. */}
+  };
+
   LiveSession.prototype._handleMicFrame=function(samples,rate,rms){
     if(samples&&samples.length)this.lastCaptureFrameAt=this._deps.now();
     if(!this.running||this.stopping||this.micMuted)return;
@@ -1487,6 +1503,7 @@
     }
     this.lastMicFrameAt=now;
     this.lastMicRms=rms;
+    this._emitInputLevel(rms);
     if(this.options.automaticSpeaking){
       if(rms>=0.013)this.lastMicVoiceAt=now;
       if(this.options.onMicHealth&&now-this.lastMicHealthAt>=750){
@@ -2887,6 +2904,8 @@
     this.preSetupFrames=[];
     this.preSetupSamples=0;
     this.lastMicRms=0;
+    this._emitInputLevel(0);
+    if(!keepMicrophone)this.inputLevelListener=null;
     if(this.processor){
       try{this.processor.disconnect();}catch(_){}
       this.processor.onaudioprocess=null;
