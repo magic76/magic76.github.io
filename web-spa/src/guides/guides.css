@@ -126,3 +126,7 @@
  .crew-gemini-step-card>p,.crew-gemini-step-card>figure,.crew-gemini-step-card>.crew-guide-sample,.crew-gemini-step-card>.crew-gemini-setup-cta{grid-column:1/-1}
  .crew-gemini-screenshot{padding:9px}
 }
+
+.crew-guide .crew-guide-practice-phrase{box-sizing:border-box;max-width:100%;margin:12px 0;padding:12px 14px;border-inline-start:3px solid #887aad;border-radius:8px;background:var(--surface,#fff);color:var(--text,#29243c);font-size:16px;font-weight:650;line-height:1.55;overflow-wrap:anywhere}
+.crew-guide-end .crew-guide-chat-primary{flex:1 1 auto}
+.crew-guide-end .crew-guide-chat-secondary{font-weight:500;background:transparent}

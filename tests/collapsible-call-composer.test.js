@@ -6,10 +6,15 @@ test("only connected voice calls opt into the keyboard dock, including Shorts",(
  const teacher=read("teacher/LivePage.tsx"),friend=read("friends/FriendLiveConversation.tsx");
  assert.match(teacher,/useCallComposerDock\(voiceConnected&&!endingCourse\)/);
  assert.match(friend,/useCallComposerDock\(voiceConnected\)/);
- assert.match(friend,/keyboard=\{imageDock\?<TeacherImageDock live=\{live\} profile=\{friend\} composer=\{composerDock\} showCameraTip=\{false\} friendMode\/>:composerDock\.button\}/);
- const friendPhoto=Function("voiceConnected","sp","homePhoto","return "+friend.match(/const imageDock=([^;]+);/)[1]);
- for(const connected of [false,true])for(const ordinary of [false,true])for(const file of [null,{}])assert.equal(friendPhoto(connected,{available:ordinary},{file}),Boolean(connected&&ordinary&&!file));
- assert.match(friend,/<FriendCallCaptions name=\{friend\.name\} \{\.\.\.live\.captionMedia\}/);
+ assert.match(friend,/keyboard=\{friendDock\(live,friend,composerDock,sp\.available&&!homePhoto\.file\)\}/);
+ const friendTools=read("teacher/TeacherLiveTools.tsx");
+ const friendBody=friendTools.slice(friendTools.indexOf("export function friendDock("),friendTools.indexOf("/** A single input slot"));
+ const friendInput=Function("live","composer","available","imageDock",friendBody.slice(friendBody.indexOf("\n")+1,friendBody.lastIndexOf("}")).replace("<TeacherImageDock live={live} profile={profile} composer={composer} showCameraTip={false} friendMode/>","imageDock"));
+ for(const state of ["idle","requesting-mic","connecting","listening","speaking","ending","reporting","ended","error"])for(const micEnabled of [false,true])for(const ordinary of [false,true])for(const file of [null,{}])for(const guestMode of [false,true])for(const paidVoice of [false,true]){
+  const connected=micEnabled&&["listening","speaking"].includes(state),keyboard={},imageDock={};
+  assert.equal(friendInput({state,micEnabled,guestMode,paidVoice},{button:connected?keyboard:undefined},ordinary&&!file,imageDock),connected?(ordinary&&!file?imageDock:keyboard):undefined);
+ }
+ assert.match(friend,/<FriendCallCaptions name=\{friend\.name\} guestAuxiliary=\{Boolean\(guestAuxiliaryToken\)\} turns=\{live\.captionTurns\} \{\.\.\.live\.captionMedia\}/);
  assert.match(read("teacher/TeacherLiveTools.tsx"),/\.closest\("\.friend-phone-stage"\)/);
  assert.match(read("live/callDock.css"),/\.friend-phone-stage>\.teacher-shared-camera\{/);
  assert.match(read("App.tsx"),/withNamespace\(\["voice","homePhoto","lesson"\],import\("\.\/friends\/FriendLivePage"\)\)/);

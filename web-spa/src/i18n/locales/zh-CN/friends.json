@@ -172,5 +172,11 @@
     "gameText": "跟 Zoe 用打字聊",
     "articleText": "和 Zoe 语音聊聊",
     "todayFortune": "看今日运势"
+  },
+  "articlePractice": {
+    "heading": "先说这一句",
+    "start": "开始语音练习",
+    "help": "有每日免费语音额度（视资格而定），无需自备 API Key；照着这句说就好，不必先想话题。",
+    "researchQuestion": "{{topic}} 可以有哪些实际应用？"
   }
 }

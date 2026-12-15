@@ -9,12 +9,14 @@ test("mobile first screen prioritizes carousel and six shortcuts without daily f
  const carousel=page.indexOf('className="cmh-carousel"');
  const apps=page.indexOf('<section className="cmh-apps"');
  assert.doesNotMatch(page,/<DailyTopicCards\b/);
- const shorts=page.indexOf('<div className="cmh-shorts">');
- assert.ok(carousel>=0&&carousel<apps&&apps<shorts,
-  "Zoe carousel → 6 apps → Moments");
+ assert.ok(carousel>=0&&carousel<apps,
+  "Zoe carousel precedes the six app shortcuts");
+ assert.doesNotMatch(page,/HomeShortsPreview|cmh-shorts/,"retired homepage Shorts preview must not be mounted");
  const items=read("web-spa/src/pages/homeShortcuts.ts");
  assert.match(page,/HOME_SHORTCUTS as APPS/);
  assert.match(items,/id:"fortune"[^}]*to:"\/fortune"/);
+ assert.match(items,/id:"shorts"[^}]*to:"\/teacher\/shorts"/);
+ assert.match(items,/id:"friends"[^}]*to:"\/chat"/);
  assert.equal((items.match(/\{id:"/g)||[]).length,6);
  assert.match(page,/className="cmh-app-grid">\{APPS.map/);
 });

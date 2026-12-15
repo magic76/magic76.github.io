@@ -8,10 +8,8 @@ import {DESKTOP_HOME_SHORTCUTS as SHORTCUTS,type HomeShortcut} from "./homeShort
 import {trackUsageEvent} from "../analytics/usage";
 import {beginHomeFriendJourney} from "../analytics/homeFriendJourney";
 import {useHomeFriendTopic} from "./useHomeFriendTopic";
-import {HomeShortsPreview} from "../teacher/HomeShortsPreview";
 import {CREW_FRIENDS} from "../friends/friendProfiles";
 import {readLatestFriendActivity,type FriendActivity} from "../live/sessionTranscript";
-import type {ShortFeed} from "../teacher/shortsFeed";
 import {GuideHub} from "../guides/GuideHub";
 import {HomeGeminiVerify} from "./HomeGeminiVerify";
 import {HomeProductLinks,HomeFreeKeyRibbon} from "./HomeProductLinks";
@@ -26,10 +24,8 @@ const ZOE_VOICE="/friend/live?id=zoe&from=home&entry=bubble";
 type Recent={key:string;kind:"teacher"|"story"|"fortune"|"play"|"friend";title:string;description:string;to:string;cover?:string};
 const FEATURE_FRIENDS=["noah","iris","bella"] as const;
 
-export function DesktopHomePage({recents,shortsFeed,shortsStatus,featuredGame}:{
+export function DesktopHomePage({recents,featuredGame}:{
  recents:readonly Recent[];
- shortsFeed:ShortFeed|null;
- shortsStatus:"loading"|"ready"|"error";
  featuredGame:"1a2b"|"connect4"|"reversi";
 }){
  const {i18n,t}=useTranslation("home");
@@ -105,9 +101,6 @@ export function DesktopHomePage({recents,shortsFeed,shortsStatus,featuredGame}:{
     <span className="kdh-shortcut-icon"><Icon name={item.icon}/></span>
     <strong>{t("showcase29.apps."+item.id)}</strong>
    </Link>)}</div>
-  </section>
-  <section className="kdh-moments">
-   <HomeShortsPreview maxPosts={10} sharedFeed={shortsFeed} sharedStatus={shortsStatus} compact/>
   </section>
   <section className="kdh-more"><GuideHub/></section>
  </div>;

@@ -115,10 +115,14 @@ test("quote starter is allowlisted, same-language, opt-in and Shorts retains pri
  const friend=read("web-spa/src/friends/FriendLiveConversation.tsx");
  const chat=read("web-spa/src/live/TextChatPanel.tsx");
  const starters=read("web-spa/src/live/TextChatStarters.tsx");
- assert.match(friend,/getDailyQuote\(params\.get\("quote"\)\)/);
+ const handoff=read("web-spa/src/friends/useFriendContentTopic.tsx");
+ assert.match(handoff,/getDailyQuote\(params\.get\("quote"\)\)/);
  assert.match(friend,/!shortsPost&&friend\.id==="zoe"/);
- assert.match(friend,/loadQuoteText\(locale\.language,selectedQuote\.id\)/);
- assert.match(friend,/t\("dailyQuoteStarter",\{quote:quoteText\.text\}\)/);
+ const content=read("web-spa/src/friends/useFriendDailyFortuneContext.ts");
+ assert.match(friend,/useFriendContentTopic\(params,friend,!shortsPost,homePhoto\.enteredWithPhoto,locale\.language\)/);
+ assert.match(handoff,/useDailyQuote\(selectedQuote,language\)/);
+ assert.match(content,/loadQuoteText\(language,quoteId\)/);
+ assert.match(content,/t\("dailyQuoteStarter",\{quote:quoteText\.text\}\)/);
  assert.match(friend,/starters=\{\[gameRoundStarter\(/);
  assert.match(friend,/<LiveComposer live=\{live\}/);
  assert.match(chat,/historyReady&&messages\.length>0&&\(showStarterWithHistory\|\|isGameRoundLink\(\)\)&&firstStarter/);
@@ -126,7 +130,7 @@ test("quote starter is allowlisted, same-language, opt-in and Shorts retains pri
  assert.match(starters,/!firstOnly&&!starters&&friendStarterTopics\(speaker\)/);
  assert.match(chat,/onPick=\{sentence=>void sendMessage\(sentence\)\}/);
  assert.match(chat,/sessionScope\.startsWith\("friend:"\)/);
- assert.match(friend,/getDailyTopic\(params\.get\("topic"\)\)/);
+ assert.match(handoff,/getDailyTopic\(params\.get\("topic"\)\)/);
  assert.match(friend,/params\.get\("quote"\)==="daily"/);
  assert.match(friend,/\^\[a-f0-9\]\{64\}\$/);
  assert.match(read("web-spa/src/friends/useFriendDailyFortuneContext.ts"),/import\("\.\.\/pages\/personalDailyLine"\)/);

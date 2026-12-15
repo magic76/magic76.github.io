@@ -183,14 +183,15 @@ test("guide CTA ingestion accepts all catalog slugs and rejects arbitrary detail
  const slugs=["ai-english-speaking","ai-conversation-partner","travel-english-dialogues","english-pronunciation","gemini-key-for-ai-practice","ai-reading-aloud","japanese-learning","english-prefix-re","employee-english-training"];
  const catalog=fs.readFileSync(path.join(root,"web-spa/src/guides/catalog.ts"),"utf8");
  assert.deepEqual([...catalog.match(/export const guideSlugs=\[([\s\S]*?)\] as const/)[1].matchAll(/"([^"]+)"/g)].map(match=>match[1]),slugs);
- for(const detail of slugs){
+ const sources=[...slugs,"briefing"];
+ for(const detail of sources){
   assert.equal((await onRequestPost({request:request({...payload,event:"guide_cta_click",detail}),env})).status,204,detail);
  }
- assert.deepEqual(points.map(point=>[point.blobs[0],point.blobs[2]]),slugs.map(slug=>["guide_cta_click",slug]));
+ assert.deepEqual(points.map(point=>[point.blobs[0],point.blobs[2]]),sources.map(slug=>["guide_cta_click",slug]));
  for(const detail of ["https://koolo.app/guides/ai-reading-aloud/","private search term","unknown-guide"]){
   assert.equal((await onRequestPost({request:request({...payload,event:"guide_cta_click",detail}),env})).status,400);
  }
- assert.equal(points.length,slugs.length);
+ assert.equal(points.length,sources.length);
 });
 
 test("GA4 keeps known product routes while redacting dynamic paths",()=>{

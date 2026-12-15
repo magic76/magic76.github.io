@@ -1,3 +1,5 @@
+import {guidePracticeFromTopic} from "../guides/articlePractice";
+
 /** Fixed content and legacy homepage topics; never trust arbitrary text from the URL. */
 const LEGACY_TOPIC_IDS=new Set([
  "photo-story","photo-moment","question-smalljoy","question-weekend",
@@ -8,5 +10,5 @@ const LEGACY_TOPIC_IDS=new Set([
  "guide-english-pronunciation","guide-gemini-key-for-ai-practice","research-article"
 ]);
 export function getDailyTopic(id:string|null):{id:string}|undefined{
- return id&&LEGACY_TOPIC_IDS.has(id)?{id}:undefined;
+ return id&&(LEGACY_TOPIC_IDS.has(id)||guidePracticeFromTopic(id)?.kind==="voice")?{id}:undefined;
 }

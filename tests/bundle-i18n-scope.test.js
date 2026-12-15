@@ -41,11 +41,13 @@ test("eager Traditional Chinese base catalogs do not also enter the dynamic impo
  // Home photo copy must remain route-scoped, including the Traditional Chinese catalog.
  assert.doesNotMatch(source,/^import .* from "\.\/locales\/.*\/homePhoto\.json"/m);
  assert.match(source,/namespace==="homePhoto"\?\(\)=>import\("\.\/homePhotoCatalog"\)/);
+ assert.doesNotMatch(source,/^import .* from "\.\/locales\/.*\/lesson\.json"/m);
+ assert.match(source,/const routeNamespaceImports=import\.meta\.glob\("\.\/locales\/\*\/\{[^}]*lesson[^}]*\}\.json",\{import:"default"\}\)/);
  const photoCatalog=read("web-spa/src/i18n/homePhotoCatalog.ts");
  assert.match(photoCatalog,/import\.meta\.glob\("\.\/locales\/\*\/homePhoto\.json",\{import:"default"\}\)/);
  const app=read("web-spa/src/App.tsx");
  assert.match(app,/VoicePortalPage=lazy\(\(\)=>withNamespace\("homePhoto",import\("\.\/pages\/VoicePortalPage"\)\)\)/);
- assert.match(app,/FriendLivePage=lazy\(\(\)=>withNamespace\(\["voice","homePhoto"\],import\("\.\/friends\/FriendLivePage"\)\)/);
+ assert.match(app,/FriendLivePage=lazy\(\(\)=>withNamespace\(\["voice","homePhoto","lesson"\],import\("\.\/friends\/FriendLivePage"\)\)/);
  for(const locale of ["de","en","es","fr","id","ja","ko","pt-BR","th","vi","zh-CN","zh-TW"]){
   const root="web-spa/src/i18n/locales/"+locale+"/";
   assert.equal(JSON.parse(read(root+"home.json")).photoEntry,undefined);

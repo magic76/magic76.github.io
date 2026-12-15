@@ -55,6 +55,12 @@ export function TeacherImageDock({live,profile,composer,showCameraTip,friendMode
  return <><button ref={composer.buttonRef} type="button" className="friend-phone-button teacher-image-dock-button" aria-label={label} title={label} aria-haspopup={canShare?undefined:"dialog"} aria-expanded={canShare?sharing:open} aria-pressed={canShare?sharing:undefined} disabled={!connected} onClick={()=>{if(canShare){if(sharing)closeShared();else setSharing(true)}else setOpen(true)}}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true"><path d="M4 7h4l2-3h4l2 3h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg></button>{showCameraTip&&canShare&&<TeacherCameraTip eligible={connected&&live.state==="listening"&&live.readingPhase==="ready"&&!live.openingProtected&&!live.muted&&!open&&!sharing&&!composer.expanded&&!live.visionSending&&!live.pendingImage&&!live.input&&!live.turns.some(turn=>Boolean(turn.input))}/>}{open&&!canShare&&<QuickDialog title={label} onClose={()=>setOpen(false)}><div className="teacher-image-dock-content"><TeacherImageTools live={live} profile={profile} compact onSelected={()=>setOpen(false)}/></div></QuickDialog>}{canShare&&<input ref={galleryFile} type="file" accept="image/*" hidden onChange={e=>{const f=e.target.files?.[0];e.currentTarget.value="";if(f&&connected)void live.sendImageFile(f,"",true)}}/>}{stage&&createPortal(<MaterialLiveCamera live={live} expanded={expanded} setExpanded={setExpanded} shared onClose={closeShared} onGallery={()=>galleryFile.current?.click()} friendMode={friendMode}/>,stage)}</>;
 }
 
+/** Ordinary friend calls share the photo dock without changing teacher access policy. */
+export function friendDock(live:Props["live"],profile:Pick<Props["profile"],"name">,composer:ReturnType<typeof useCallComposerDock>,available:boolean){
+ if(!composer.button||!live.micEnabled||!(live.state==="listening"||live.state==="speaking"))return undefined;
+ return available?<TeacherImageDock live={live} profile={profile} composer={composer} showCameraTip={false} friendMode/>:composer.button;
+}
+
 /** A single input slot keeps the microphone and automatic interrupt on one row. */
 export function inputDock(live:Props["live"],profile:Props["profile"],composer:ReturnType<typeof useCallComposerDock>,ordinary=false,params?:URLSearchParams){
  if(!composer.button||!live.micEnabled||!(live.state==="listening"||live.state==="speaking"))return undefined;

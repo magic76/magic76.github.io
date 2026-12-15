@@ -172,5 +172,11 @@
     "gameText": "Nhắn tin với Zoe",
     "articleText": "Trò chuyện bằng giọng nói với Zoe",
     "todayFortune": "Xem vận may hôm nay"
+  },
+  "articlePractice": {
+    "heading": "Bắt đầu với câu này",
+    "start": "Bắt đầu luyện nói",
+    "help": "Có thời lượng thoại miễn phí mỗi ngày nếu đủ điều kiện, không cần khóa API. Chỉ cần nói câu này, không cần nghĩ trước chủ đề.",
+    "researchQuestion": "Một ứng dụng thực tế của {{topic}} là gì?"
   }
 }

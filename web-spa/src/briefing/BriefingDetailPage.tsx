@@ -9,6 +9,7 @@ import {getStatus,readReviews,updateReview} from "./storage";
 import type {BriefingItem,LocalReview} from "./types";
 import {usePublicResearchSeed,type RelatedResearch} from "./PublicResearchContext";
 import {ResearchDiscovery} from "./ResearchDiscovery";
+import {researchPracticeHref} from "../guides/articlePractice";
 
 function safeSource(url:string){
  try{const u=new URL(url);return u.protocol==="https:"?u.href:null}catch{return null}
@@ -78,8 +79,11 @@ export function BriefingDetailPage(){
     }):<p className="meta">目前沒有可驗證的原始來源。</p>}
    </section>
    <section className="briefing-section briefing-content-chat">
+    <h2>{t("articlePractice.heading")}</h2>
+    <blockquote className="briefing-practice-phrase">{t("articlePractice.researchQuestion",{topic:item.topic})}</blockquote>
+    <p>{t("articlePractice.help")}</p>
     <div className="briefing-content-chat-actions">
-     <Link className="briefing-content-chat-primary" to="/friend/live?id=zoe&topic=research-article">{t("contentChat.articleText")}</Link>
+     <Link className="briefing-content-chat-primary" to={researchPracticeHref(date,item.id)} onClick={()=>trackUsageEvent("guide_cta_click","briefing")}>{t("articlePractice.start")}</Link>
      <Link className="briefing-content-chat-secondary" to="/fortune?daily=1">{t("contentChat.todayFortune")}</Link>
     </div>
    </section>

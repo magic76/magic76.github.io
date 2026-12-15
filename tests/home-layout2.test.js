@@ -98,8 +98,7 @@ test("Daily thought removed from home, six focused cards, Shorts and SEO remain"
  assert.match(shortcuts,/\{id:"games",[^}]*to:"\/games"/);
  assert.match(mobile,/HOME_SHORTCUTS as APPS/);
  assert.match(mobile,/className="cmh-app-grid">\{APPS.map/);
- assert.match(mobile,/HomeShortsPreview maxPosts=\{6\} sharedFeed=\{shortsFeed\}/);
- assert.match(home,/<HomeShortsPreview sharedFeed=\{shortsFeed\} sharedStatus=\{shortsStatus\}\/>/);
+ assert.doesNotMatch(mobile+home,/HomeShortsPreview/);
  assert.match(mobile,/className="cmh-seo"/);assert.match(mobile,/<GuideHub\/>/);
  assert.match(home,/className="crew-home-search-summary"/);
  assert.match(home,/<HomeLiveBubble\/>/);

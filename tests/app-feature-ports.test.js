@@ -611,7 +611,7 @@ test("Crew home prioritizes chat and preserves free play with conditional Gemini
  assert.ok(readUiLocale("home").setup.title.includes("免費"));
  assert.ok(home.includes('t("setup.shortDesc")'));
  assert.ok(home.includes('trial.resolved&&(!trial.enabled||trial.remaining===0)'));
- assert.ok(home.indexOf('className="crew-home-start"')<home.indexOf("<HomeShortsPreview"),"onboarding precedes content");
+ assert.ok(home.indexOf('className="crew-home-start"')<home.indexOf('className="crew-home-game-pick"'),"onboarding precedes content");
  assert.ok(home.includes('geminiKey()'));
  assert.ok(home.includes('geminiVerified()'));
  assert.doesNotMatch(home,/crew-home-product-grid|crew-home-products/);
