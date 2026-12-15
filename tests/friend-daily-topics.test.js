@@ -33,10 +33,10 @@ test("only authored friend scenes are accepted, random selection and deeplinks p
 test("chat hub surfaces daily topics and voice uses the same gated Live session with explicit opening priority",()=>{
  const hub=source("web-spa/src/pages/ChatSectionPage.tsx"),live=source("web-spa/src/friends/FriendLiveConversation.tsx");
  assert.match(hub,/<FriendDailyTopics\/>/);
- assert.match(live,/friendDailyScene\(friend.id,params,Boolean\(shortsPost\|\|postUnavailable\|\|intent\|\|dailyTopic\|\|selectedQuote\|\|dailyEntry\)/);
+ assert.match(live,/friendDailyScene\(friend.id,params,Boolean\(homePhoto.file\|\|shortsPost\|\|postUnavailable\|\|intent\|\|dailyTopic\|\|selectedQuote\|\|dailyEntry\)/);
  assert.match(live,/const gameStarter=gameRoundStarter\(language,friend.name,params.toString\(\)\)/);
  // Generic precall help must never supersede an explicit handoff.
- assert.match(live,/useFriendPrecallStarter\(friend,language,!geminiKey\(\)&&!\(shortsPost\|\|postUnavailable\|\|intent\|\|dailyTopic\|\|selectedQuote\|\|selectedScene\|\|dailyEntry\|\|canvasEnabled\|\|gameStarter\|\|params.get\("from"\)==="fortune"\)\)/);
+ assert.match(live,/useFriendPrecallStarter\(friend,language,!geminiKey\(\)&&!\(homePhoto.file\|\|shortsPost\|\|postUnavailable\|\|intent\|\|dailyTopic\|\|selectedQuote\|\|selectedScene\|\|dailyEntry\|\|canvasEnabled\|\|gameStarter\|\|params.get\("from"\)==="fortune"\)\)/);
  assert.match(live,/conversationHint:starter.hint\|\|fortuneContinue\|\|gameStarter\|\|scenePrompt\|\|topicOpening\(dailyQuoteStarter\|\|dailyTopicStarter\)\|\|conversationOpening\(intent,"friend"\)/);
  const precall=source("web-spa/src/friends/FriendPrecallStarter.tsx");
  assert.match(precall,/if\(!eligible\)return \{hint:"",card:null\}/);

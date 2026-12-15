@@ -42,8 +42,7 @@ import {getCrewFriend} from "./friendProfiles";
 import {HOME_FRIEND_IDS} from "../pages/homeDeepLink.mjs";
 import {getDailyTopic} from "../pages/dailyTopics";
 import {getDailyQuote} from "../pages/dailyQuotes";
-import {loadQuoteText} from "../pages/quoteCatalog";
-import {useFriendDailyFortuneContext} from "./useFriendDailyFortuneContext";
+import {useFriendDailyFortuneContext,useDailyQuote} from "./useFriendDailyFortuneContext";
 import {nextFriendLifeOpening} from "../characters/lifeBook";
 import {lifeBookLocale} from "../characters/lifeBookLocale";
 import {friendDailyScene} from "./friendDailyTopics";
@@ -71,7 +70,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
  const textStage=useRef<HTMLElement|null>(null);
  const navigate=useNavigate(),closingRef=useRef(false),usageSentRef=useRef(false),usageStartedRef=useRef(false);
  const friend=getCrewFriend(params.get("id"));
- const homePhoto=useFriendHomePhoto(friend.id==="zoe"&&params.get("from")==="home-photo"&&!shortsPost);
+ const homePhoto=useFriendHomePhoto(friend.id==="zoe"&&params.get("from")==="home-photo"&&!shortsPost&&!postUnavailable&&!canvasEnabled);
  const bubbleEntry=params.get("entry")==="bubble"&&params.get("from")==="home";
  const homeFirstAction=params.get("from")==="home"&&HOME_FRIEND_IDS.includes(params.get("id")||"")&&!shortsPost&&!geminiKey();
  const intent=shortsPost?null:conversationIntent(params.get("intent"),"friend");
@@ -92,19 +91,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
  const dailyKind=params.get("kind")==="bazi"||params.get("kind")==="numerology"?params.get("kind") as "bazi"|"numerology":null;
  const dailyLocale=locale.resolvedLanguage||locale.language;
  const {dailyLookup,dailyFortune,dailyLookupPending}=useFriendDailyFortuneContext({validDailyHash,personalChartHash,dailyLocale,dailyHandoff,dailyKind,language:locale.language});
- const [quoteText,setQuoteText]=useState<{id:string;language:string;text:string}|null>(null);
- useEffect(()=>{
-  let active=true;
-  if(selectedQuote){
-   void loadQuoteText(locale.language,selectedQuote.id).then(text=>{
-    if(active)setQuoteText({id:selectedQuote.id,language:locale.language,text:text||""});
-   });
-  }
-  return()=>{active=false};
- },[selectedQuote?.id,locale.language]);
- const quotePending=Boolean(selectedQuote&&(quoteText?.id!==selectedQuote.id||quoteText?.language!==locale.language));
- const dailyQuoteStarter=selectedQuote&&!quotePending&&quoteText?.text
-  ?t("dailyQuoteStarter",{quote:quoteText.text}):undefined;
+ const {quotePending,dailyQuoteStarter}=useDailyQuote(selectedQuote,locale.language);
  const dailyFortuneStarter=dailyFortune?t("dailyFortuneStarter"):undefined;
  const fortuneContinue=dailyHandoff?t("dailyFortuneContinue"):undefined;
  const fortuneReplies=dailyHandoff?[t("dailyFortuneStarters.goodFor"),t("dailyFortuneStarters.watchOut")]:undefined;
@@ -134,7 +121,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
   const scopedSystem=gameRoundContext(system+(scenePrompt?"\n"+scenePrompt:""),"friend:"+friend.id);
   return {
    system:scopedSystem+canvas.policy+(dailyFortune?"\n"+dailyFortune.context:"")+(fortuneSystem?"\n"+fortuneSystem:"")+(!shortsPost?CURRENT_FACTS:""),
-  openingPrompt:homePhoto.file?languageDirective+"\nBriefly say you are ready to see their photo, then wait. Do not ask an unrelated question.":languageDirective+"\n"+buildFriendVoiceOpening({name:friend.name,shortsPost:!!shortsPost,
+  openingPrompt:languageDirective+"\n"+buildFriendVoiceOpening({name:friend.name,shortsPost:!!shortsPost,homePhoto:!!homePhoto.file,
    shortsHook,selectedQuestion,lifeOpening:starter.hint||selectedScene||openingRecall.returning&&openingRecall.verifiedTopic?"":lifeOpening,conversationHint:starter.hint||fortuneContinue||gameStarter||scenePrompt||topicOpening(dailyQuoteStarter||dailyTopicStarter)||conversationOpening(intent,"friend"),
    conversationStyle:"one easy conversational observation",creatureContext:"",...openingRecall,canvasFirstStroke:friend.id==="zoe"&&canvas.takeOpening?.(),canvasTheater:canvas.theater}),
   };
@@ -143,7 +130,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
  const sp=useCallSpeechMode(!shortsPost&&!canvasEnabled&&!dailyHandoff);
  const live=useLiveSession({
   ...sp.transport,
-  rememberPlaybackVolume:true,recoveryCaptionScope:JSON.stringify([friend.id,shortsPost?.id,intent,selectedScene?.friendId,language]),
+  rememberPlaybackVolume:true,recoveryCaptionScope:homePhoto.enteredWithPhoto?"":JSON.stringify([friend.id,shortsPost?.id,intent,selectedScene?.friendId,language]),
   pageKey:"friend-"+sessionId,promptRoleId:friend.id,promptMode:friendChatMode,promptNativeLanguage:friendNativeLanguage,title:"Koolo 朋友 · "+friend.name,
   system:"",openingPrompt:"",resolveSessionContext,languageDirective,
   voice:normalizeLiveVoice(friend.voice),language,nativeLanguage,teacherReport:false,
@@ -250,8 +237,8 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
      </div>
      <h1>{friend.name}</h1><ConversationSummary role="friend" language={language} mode={friendChatMode} pace={pace} onOpen={()=>setShowCallOptions(true)}/><p>{english?friend.bioEn:friend.bioZh}</p><p className="friend-live-role-promise">{t("liveRolePromise")}</p>
     </div>
-    <FriendHomePhoto photo={homePhoto} live={live} language={language} active={active} byok={Boolean(geminiKey())}/>
-    {!homePhoto.file&&!active&&!live.resumePending&&!guestStarted&&starter.card}
+    {homePhoto.file&&<FriendHomePhoto photo={homePhoto} live={live} language={language}/>}
+    {!active&&!live.resumePending&&!guestStarted&&starter.card}
     {sceneLabel&&!active?<p className="crew-friend-daily-preview">{sceneLabel}</p>:null}
     {homeFirstAction?<div className="friend-shorts-first-action" aria-label={t("friendLive.stageAria",{name:friend.name})}>{voiceStart}</div>:null}
     {shortsPost?<section className="friend-live-post" aria-label="Koolo Shorts">

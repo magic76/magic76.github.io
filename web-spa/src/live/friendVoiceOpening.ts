@@ -1,13 +1,14 @@
 import {shortsOpeningHint,shortsQuestionOpeningHint} from "../teacher/shortsSocial";
 
 type Parts={
- name:string;shortsPost:boolean;
+ name:string;shortsPost:boolean;homePhoto?:boolean;
  shortsHook:Parameters<typeof shortsOpeningHint>[0];selectedQuestion:string;
  lifeOpening:string;conversationHint:string;conversationStyle:string;creatureContext:string;
  returning:boolean;verifiedTopic:boolean;crossDay:boolean;canvasFirstStroke?:boolean;canvasTheater?:boolean;
 };
 /** Fresh Live transport, enduring same-character relationship; never replay a raw transcript. */
-export function buildFriendVoiceOpening({name,shortsPost,shortsHook,selectedQuestion,lifeOpening,conversationHint,conversationStyle,creatureContext,returning,verifiedTopic,crossDay,canvasFirstStroke,canvasTheater}:Parts){
+export function buildFriendVoiceOpening({name,shortsPost,homePhoto,shortsHook,selectedQuestion,lifeOpening,conversationHint,conversationStyle,creatureContext,returning,verifiedTopic,crossDay,canvasFirstStroke,canvasTheater}:Parts){
+ if(homePhoto&&!shortsPost)return "[HOME PHOTO — OPENING ONLY] Briefly say you are ready to see their photo in the selected language, then wait. Do not claim to have seen it, ask an unrelated question, or restart the relationship.";
  if(canvasFirstStroke&&canvasTheater)return "[ZOE CAFE THEATER — OPENING ONLY] Welcome the user to the cafe in the selected conversation language. As the barista, ask what they would like to order. Wait for their choice. Do not call a tool before an order, or repeat this opening.";
  if(canvasFirstStroke)return "[ZOE CANVAS FIRST STROKE — OPENING ONLY] Invite the user to draw a little world together. In the selected conversation language, briefly ask whether they want to start with an orange cat or a forest cabin. Wait for their choice. Do not draw, call a tool, claim a drawing is ready, or repeat this invitation later in the call.";
  const opening=shortsPost

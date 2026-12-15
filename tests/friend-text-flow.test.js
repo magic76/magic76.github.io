@@ -197,3 +197,25 @@ test("home photo entry reaches the real portal and all legacy layouts without by
   assert.match(copy.title,/\{\{language\}\}/);
  }
 });
+
+test("home photo confirmation protects both paid and BYOK entry and the send uses the existing single Live session",()=>{
+ const call=read("web-spa/src/friends/FriendLiveConversation.tsx"),photo=read("web-spa/src/friends/FriendHomePhoto.tsx");
+ assert.match(call,/!shortsPost&&!homeFirstAction&&\(!homePhoto.file\|\|homePhoto.confirmed\)\?voiceStart:null/);
+ assert.match(call,/recoveryCaptionScope:homePhoto.enteredWithPhoto\?"":JSON.stringify/);
+ assert.match(photo,/if\(!file\|\|!confirmed\|\|!ready\|\|failed\|\|sending.current\)return/);
+ assert.match(photo,/const send=live.sendImageFile/);
+ assert.match(photo,/confirm\(\);if\(geminiKey\(\)&&!live.resumePending\)void live.start\(\)/);
+ assert.match(photo,/!confirmed&&<div className="home-photo-preview-actions">/);
+ assert.match(photo,/URL.revokeObjectURL\(url\)/);
+ assert.match(photo,/if\(ok\)setFile\(current=>current===file\?null:current\);else setFailed\(true\)/);
+ assert.match(photo,/onClick=\{\(\)=>setFailed\(false\)\}/);
+ assert.doesNotMatch(photo,/localStorage|sessionStorage|indexedDB|fetch\(/);
+ const raw=stripTypeScriptTypes(read("web-spa/src/pages/homePhotoHandoff.ts"),{mode:"strip"}).replace(/^export /gm,"");
+ const ctx={crypto:{randomUUID:()=>"unique"}};vm.runInNewContext(raw+"\nObject.assign(this,{stageHomePhoto,readHomePhoto,clearHomePhoto});",ctx);
+ const file={type:"image/jpeg"};
+ const id=ctx.stageHomePhoto(file);
+ assert.equal(ctx.readHomePhoto(id,false),null);
+ assert.equal(ctx.readHomePhoto("wrong",true),null);
+ assert.equal(ctx.readHomePhoto(id,true),file);
+ ctx.clearHomePhoto(id);assert.equal(ctx.readHomePhoto(id,true),null);
+});
