@@ -305,14 +305,20 @@ async function verifyLearningResponsiveLayout(browser){
      assert.equal(await page.locator(".crew-learn-three-minute").count(),0);
      const disclosure=page.locator(".crew-learn-all"),summary=disclosure.locator("summary");
      assert.equal(await disclosure.evaluate(el=>el.open),false);
-     const mode=page.locator(".crew-learn-start-modes button"),visibleAction=page.locator(".crew-learn-start-panel:not([hidden]) .crew-learn-start-action");
-     assert.equal(await visibleAction.count(),1);
-     assert.equal(await page.locator(".crew-learn-teacher-card[data-mission] .crew-learn-start").count(),1);
-     const primary=await visibleAction.boundingBox(),dock=await page.locator(".crew-mobile-dock").boundingBox();
-     if(width<500&&dock)assert.ok(primary.y+primary.height<=dock.y+1,"primary mission CTA must not be obscured at "+width);
+     const panels=page.locator(".crew-learn-start-panel");
+     const scenario=page.locator('.crew-learn-start-panel[data-mode="scenario"] .crew-learn-start-action'),reading=page.locator('.crew-learn-start-panel[data-mode="reading"] .crew-learn-start-action'),study=page.locator('.crew-learn-start-panel[data-mode="study"] .crew-learn-start-action');
+     assert.equal(await panels.count(),3);
+     assert.equal(await page.locator(".crew-learn-teacher-card .crew-learn-start").count(),0);
+     for(const action of [scenario,reading,study]){
+      assert.equal(await action.isVisible(),true);
+      await action.scrollIntoViewIfNeeded();
+      const rect=await action.boundingBox(),dock=await page.locator(".crew-mobile-dock").boundingBox();
+      assert.ok(rect.height>=48,"practice action must be touchable at "+width);
+      if(width<500&&dock){await action.evaluate(el=>el.scrollIntoView({block:"center"}));const centered=await action.boundingBox();assert.ok(centered.y+centered.height<=dock.y+1,"practice action must not be obscured at "+width);}
+     }
      const mainHref=await page.locator(".crew-learn-teacher-start").getAttribute("href");
-     const before=await visibleAction.getAttribute("href");
-     const scenes=page.locator(".crew-learn-start-panel:not([hidden]) .crew-learn-scene-strip");
+     const before=await scenario.getAttribute("href");
+     const scenes=page.locator(".crew-learn-start-panel[data-mode="scenario"] .crew-learn-scene-strip");
      const sceneUrl=page.url();
      const sceneLayout=await scenes.evaluate(el=>{
       const art=el.querySelector(".crew-learn-scene-art"),next=el.querySelector(".crew-learn-scene-peek"),dots=el.querySelector(".crew-learn-scene-dots");
@@ -323,28 +329,24 @@ async function verifyLearningResponsiveLayout(browser){
      assert.ok(Math.abs(sceneLayout.artWidth-sceneLayout.nextWidth)<2&&Math.abs(sceneLayout.artHeight-sceneLayout.nextHeight)<2&&Math.abs(sceneLayout.artLeft-sceneLayout.nextLeft)<2&&Math.abs(sceneLayout.artTop-sceneLayout.nextTop)<2,"Scene art is one full tap target");
      assert.ok(sceneLayout.dotsTop>=sceneLayout.artBottom-1&&Math.abs(sceneLayout.dotsLeft+sceneLayout.dotsWidth/2-sceneLayout.artLeft-sceneLayout.artWidth/2)<2,"Scene dots are centered below the artwork");
      await scenes.locator(".crew-learn-scene-peek").click();
-     assert.match(await visibleAction.getAttribute("href"),/travel_u1_l2$/);
+     assert.match(await scenario.getAttribute("href"),/travel_u1_l2$/);
      assert.equal(page.url(),sceneUrl,"selecting a scene must not navigate");
      await scenes.locator(".crew-learn-scene-peek").press("ArrowLeft");
-     assert.equal(await visibleAction.getAttribute("href"),before);
+     assert.equal(await scenario.getAttribute("href"),before);
      if(width<500){
       const art=scenes.locator(".crew-learn-scene-art");
       await art.dispatchEvent("pointerdown",{pointerType:"touch",clientX:140,clientY:100});
       await art.dispatchEvent("pointerup",{pointerType:"touch",clientX:40,clientY:110});
-      assert.match(await visibleAction.getAttribute("href"),/travel_u1_l2$/);
+      assert.match(await scenario.getAttribute("href"),/travel_u1_l2$/);
       assert.equal(page.url(),sceneUrl,"swiping a scene must not navigate");
       await scenes.locator(".crew-learn-scene-peek").press("ArrowLeft");
      }
-     await mode.nth(1).focus();await page.keyboard.press("Enter");
-     assert.equal(await mode.nth(1).getAttribute("aria-pressed"),"true");
-     assert.ok((await visibleAction.getAttribute("href")).endsWith("/teacher/pronunciation"));
+     assert.ok((await reading.getAttribute("href")).endsWith("/teacher/pronunciation"));
      await page.emulateMedia({reducedMotion:"reduce"});
-     await mode.nth(0).click();await mode.nth(1).click();
-     assert.equal(await page.locator(".crew-learn-start-panel:not([hidden])").evaluate(el=>getComputedStyle(el).animationName),"none");
+     assert.equal(await panels.evaluateAll(elements=>elements.every(el=>getComputedStyle(el).animationName==="none")),true);
      await page.emulateMedia({reducedMotion:"no-preference"});
-     await mode.nth(2).click();
-     assert.ok((await visibleAction.getAttribute("href")).endsWith("/teacher/scenarios/cafe-order"));
-     await visibleAction.click();
+     assert.ok((await study.getAttribute("href")).endsWith("/teacher/scenarios/cafe-order"));
+     await study.focus();await page.keyboard.press("Enter");
      await page.waitForURL(url=>url.pathname.endsWith("/teacher/scenarios/cafe-order"));
      const coffeeHint=page.locator("#crew-coffee-first-step"),fullPlay=page.locator(".crew-scenario-first-play");
      await coffeeHint.waitFor({state:"visible"});await fullPlay.waitFor({state:"visible"});
@@ -355,21 +357,18 @@ async function verifyLearningResponsiveLayout(browser){
      const firstAnswer=page.locator(".crew-self-study-quiz .quiz-choice").first();
      await firstAnswer.click();
      await page.waitForFunction(()=>document.querySelector(".crew-self-study-quiz .quiz-choice.correct")||document.querySelector(".crew-self-study-heading .meta")?.textContent.includes("2 /"));
-     await page.goBack();await page.locator(".crew-learn-start-panel:not([hidden]) .crew-learn-start-action").waitFor({state:"visible"});
-     await page.waitForFunction(()=>document.querySelector('.crew-learn-start-modes button:nth-child(3)')?.getAttribute("aria-pressed")==="true");
-     assert.ok((await visibleAction.getAttribute("href")).endsWith("/teacher/scenarios/cafe-order"));
+     await page.goBack();await study.waitFor({state:"visible"});
+     assert.ok((await study.getAttribute("href")).endsWith("/teacher/scenarios/cafe-order"));
      const targetSelect=page.locator(".crew-header-target select");
      await targetSelect.selectOption("日文");
-     await page.waitForFunction(()=>document.querySelector('.crew-learn-start-panel:not([hidden]) a')?.getAttribute("href")?.endsWith("/teacher/japanese/ramen"));
+     await page.waitForFunction(()=>document.querySelector('.crew-learn-start-panel[data-mode="scenario"] a')?.getAttribute("href")?.endsWith("/teacher/japanese/ramen"));
      await scenes.locator(".crew-learn-scene-peek").click();
-     assert.ok((await visibleAction.getAttribute("href")).endsWith("/teacher/japanese/restaurant"));
+     assert.ok((await scenario.getAttribute("href")).endsWith("/teacher/japanese/restaurant"));
      await scenes.locator(".crew-learn-scene-peek").press("ArrowLeft");
-     await mode.nth(1).click();
-     assert.match(await page.locator(".crew-learn-start-panel:not([hidden]) .crew-learn-mission-example").textContent(),/これを一つお願いします。/);
-     assert.ok((await visibleAction.getAttribute("href")).endsWith("/teacher/pronunciation"));
-     await mode.nth(2).click();
-     assert.ok((await visibleAction.getAttribute("href")).endsWith("/teacher/japanese/hira-1"));
-     await visibleAction.click();await page.waitForURL(url=>url.pathname.endsWith("/teacher/japanese/hira-1"));
+     assert.match(await page.locator('.crew-learn-start-panel[data-mode="reading"] .crew-learn-mission-example').textContent(),/これを一つお願いします。/);
+     assert.ok((await reading.getAttribute("href")).endsWith("/teacher/pronunciation"));
+     assert.ok((await study.getAttribute("href")).endsWith("/teacher/japanese/hira-1"));
+     await study.click();await page.waitForURL(url=>url.pathname.endsWith("/teacher/japanese/hira-1"));
      const kanaHint=page.locator("#crew-kana-first-step"),firstExample=page.locator("[data-first-example] .crew-lesson-speech-button");
      await kanaHint.waitFor({state:"visible"});await firstExample.waitFor({state:"visible"});
      assert.match(await firstExample.getAttribute("aria-label"),/あさ/);
@@ -380,11 +379,10 @@ async function verifyLearningResponsiveLayout(browser){
      await nextLesson.click();await page.waitForURL(url=>url.pathname.endsWith("/teacher/japanese/hira-2"));
      assert.equal(await page.locator("#crew-kana-first-step").count(),0);
      await page.goBack();await page.waitForURL(url=>url.pathname.endsWith("/teacher/japanese/hira-1"));
-     await page.goBack();await page.waitForFunction(()=>document.querySelector('.crew-learn-start-panel:not([hidden]) a')?.getAttribute("href")?.endsWith("/teacher/japanese/hira-1"));
+     await page.goBack();await page.waitForFunction(()=>document.querySelector('.crew-learn-start-panel[data-mode="study"] a')?.getAttribute("href")?.endsWith("/teacher/japanese/hira-1"));
      await targetSelect.selectOption("英文");
-     await page.waitForFunction(()=>document.querySelector('.crew-learn-start-panel:not([hidden]) a')?.getAttribute("href")?.endsWith("/teacher/scenarios/cafe-order"));
-     await mode.nth(0).click();
-     assert.equal(await visibleAction.getAttribute("href"),before);
+     await page.waitForFunction(()=>document.querySelector('.crew-learn-start-panel[data-mode="study"] a')?.getAttribute("href")?.endsWith("/teacher/scenarios/cafe-order"));
+     assert.equal(await scenario.getAttribute("href"),before);
      assert.equal(await page.locator(".crew-learn-teacher-start").getAttribute("href"),mainHref);
      assert.ok((await summary.boundingBox()).height>=48);
      await summary.focus();await page.keyboard.press("Enter");
