@@ -36,8 +36,8 @@ Cloudflare Pages → React Web / compatible Android clients
 ## Reader and interaction
 
 - `web-spa/src/teacher/shortsFeed.ts` strictly validates known Friend IDs, approved first-party WebP paths, dates, and text fields.
-- `web-spa/src/teacher/HomeShortsPreview.tsx` randomizes the first retrieved page and displays distinct Friends (default six); clicking a picture opens the actual post.
-- `web-spa/src/teacher/ShortsPage.tsx` loads and shuffles archive pages incrementally, provides translations, likes, and story-based prompts to Friend Live.
+- `web-spa/src/teacher/HomeShortsPreview.tsx` randomizes the first retrieved page and displays distinct Friends (default three); the public VoicePortalPage mounts its compact preview only when the below-hero slot enters the viewport. Clicking a picture opens the actual post; the separate voice CTA shows the first approved question or the fixed details hook. The existing Chat reply-mode entry remains unchanged.
+- `web-spa/src/teacher/ShortsPage.tsx` loads and shuffles archive pages incrementally, provides translations, likes, and story-based prompts to Friend Live. The photo CTA displays the first question (or details hook) and the remaining choices appear beneath the caption. URLs continue to carry only approved post ID and question index or fixed hook, never question text.
 - `storyId` groups episodes and `storyContext` supports bounded follow-up chat. Photo captions are story background, **never system instructions or real personal memories**.
 
 ## Guardrails and checks

@@ -44,7 +44,7 @@ test("Home preview uses network feed and preserves explicit friend chat navigati
  assert.match(component,/loading=\{index===0\?"eager":"lazy"\}/);
  assert.match(component,/fetchPriority=\{index===0\?"high":undefined\}/);
  assert.match(component,/to=\{"\/teacher\/shorts\?post="\+encodeURIComponent\(post.id\)\}/);
- assert.match(component,/shortsChatUrl\(post,undefined,0\)/);
+ assert.match(component,/question\?shortsChatUrl\(post,undefined,question.index\):shortsChatUrl\(post,"details"\)/);
  assert.doesNotMatch(component,/crew-home-short-chat|\/friend\/live\?id=/);
  assert.match(component,/\/teacher\/shorts/);
  assert.match(component,/status==="error"/);
@@ -81,7 +81,7 @@ test("Opening a home photo previews the selected full post instead of dialing Li
  assert.match(feed,/ordered\.unshift\(\.\.\.ordered\.splice\(at,1\)\)/);
 });
 
-test("legacy preview retains bounded seed validation and network fallback while public home no longer embeds Shorts",()=>{
+test("legacy preview retains bounded seed validation and public home loads Shorts only on demand",()=>{
  const home=read("web-spa/src/pages/HomePage.tsx"),seed=read("web-spa/src/pages/homeShortsSeed.tsx"),renderer=read("scripts/ssg-renderer.mjs");
  const preview=read("web-spa/src/teacher/HomeShortsPreview.tsx");
  assert.match(home,/useState<ShortFeed\|null>\(\(\)=>publicShortsSeed\?\?readHomeShortsSeed\(\)\)/);
@@ -92,8 +92,49 @@ test("legacy preview retains bounded seed validation and network fallback while 
  assert.match(seed,/normalizeShortFeed\(raw\)/);
  assert.match(seed,/rank\.get\(a\.id\)!-rank\.get\(b\.id\)!/);
  assert.doesNotMatch(renderer,/homeShortsSeed|normalizeShortFeed/);
- assert.doesNotMatch(read("web-spa/src/pages/VoicePortalPage.tsx"),/HomeShortsPreview|fetchShortsFeed/);
+ const portal=read("web-spa/src/pages/VoicePortalPage.tsx");
+ assert.match(portal,/const HomeShortsPreview=lazy\(\(\)=>import\("\.\.\/teacher\/HomeShortsPreview"\)/);
+ assert.match(portal,/shortsNear\?<HomeShortsPreview maxPosts=\{3\} compact/);
+ assert.match(portal,/<\/main>\{isHome&&<div className="vp-home-shorts" ref=\{shortsSlot\}/);
+ assert.match(portal,/observer.observe\(node\)/);
+ assert.doesNotMatch(portal,/fetchShortsFeed|homeShortsSeed|import \{HomeShortsPreview\}/);
  assert.match(preview,/clientReady\?shortsStoryFollowUps\(feed\?\.posts\|\|\[\]\):\[\]/);
  assert.match(preview,/rect\.right>bounds\.left&&rect\.left<bounds\.right/);
  assert.ok(preview.indexOf('card.dataset.photoEntered="true"')<preview.indexOf('slider.dataset.motionReady="true"'));
+});
+
+test("Koolo compact Shorts show the same first question they route to, or a fixed voice hook",async()=>{
+ const preview=read("web-spa/src/teacher/HomeShortsPreview.tsx"),styles=read("web-spa/src/teacher/homeShorts.css"),mobile=read("web-spa/src/pages/mobileHome.css");
+ assert.match(preview,/const question=replyMode\?undefined:shortsPhotoQuestions\(post,[^\n]*\)\[0\]/);
+ assert.match(preview,/<\/>\}\s*<Link className="crew-home-short-question"/,"voice CTA is outside the compact/noncompact branch");
+ assert.match(preview,/question\?\.label\|\|t\("home:shorts.hooksDetails"\)/);
+ assert.match(preview,/t\("home:liveBubble.start"\)/);
+ assert.match(preview,/trackUsageEvent\("shorts_hook_click","shorts_home"\);trackUsageEvent\("shorts_chat_click","shorts_home"\)/);
+ assert.match(styles,/\.crew-home-short-question\{[^}]*min-height:44px/);
+ assert.doesNotMatch(mobile,/\.cmh-shorts \.crew-home-short-question[^}]*display:none/);
+ const {stripTypeScriptTypes}=require("node:module");
+ const source=stripTypeScriptTypes(read("web-spa/src/teacher/shortsSocial.ts"),{mode:"strip"});
+ const social=await import("data:text/javascript;charset=utf-8,"+encodeURIComponent(source));
+ const post={id:"zoe-20261215",friendId:"zoe",caption:"A quiet day.",openers:["What surprised you today?","How did you feel?"]};
+ const translate=key=>key;
+ const question=social.shortsPhotoQuestions(post,translate)[0];
+ const url=new URL(social.shortsChatUrl(post,undefined,question.index),"https://example.test");
+ assert.equal(url.pathname,"/friend/live");
+ assert.equal(url.searchParams.get("post"),post.id);
+ assert.equal(url.searchParams.get("q"),"0");
+ assert.equal(social.shortsSelectedQuestion(post,url.searchParams.get("q"),translate),question.label);
+ assert.ok(!url.href.includes(encodeURIComponent(question.label)));
+ assert.match(social.shortsQuestionOpeningHint(question.label),/FIRST spoken response/);
+ assert.match(social.shortsQuestionOpeningHint(question.label),/leave room for a reply/);
+ const generic={...post,openers:undefined};
+ assert.deepEqual(social.shortsPhotoQuestions(generic,translate),[]);
+ const fallback=new URL(social.shortsChatUrl(generic,"details"),"https://example.test");
+ assert.equal(fallback.searchParams.get("hook"),"details");
+ assert.equal(fallback.searchParams.has("q"),false);
+ const locales=JSON.parse(read("config/ui-locales.json")).locales;
+ for(const {code} of locales){
+  const home=JSON.parse(read("web-spa/src/i18n/locales/"+code+"/home.json"));
+  assert.ok(home.liveBubble.start.trim(),code);
+  assert.ok(home.shorts.hooksDetails.trim(),code);
+ }
 });
