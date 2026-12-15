@@ -54,7 +54,9 @@ test("Self reflection requires a chart, uses only the explicitly marked self pro
  assert.match(page,/readDailyPreference\(\).selfHash/);
  assert.match(page,/chart\.hash===hash/);
  assert.doesNotMatch(page,/useChart|chooseDailyProfile\(/);
- assert.ok(page.indexOf("1. 選擇對話方式")<page.indexOf("2. 你的出生資料"));
+ assert.match(page,/if\(!profileReady\)\{openSettings\(nextMode\);return\}/);
+ assert.match(page,/if\(!birthReady\(details\)\|\|!target\|\|starting.current\)return/);
+ assert.match(page,/if\(!preview\)return;/);
  assert.match(read("web-spa/src/souls/SoulChat.tsx"),/Begin speaking now.*ROLE-SPECIFIC OPENING/);
  assert.match(read("web-spa/src/souls/timeMirror.css"),/\.time-mirror svg\{fill:none;stroke:currentColor/);
  assert.match(page,/onSubmit=\{start\}/);assert.doesNotMatch(page,/live\.start\(|getUserMedia/);
@@ -90,7 +92,7 @@ test("mobile birth wheel clamps leap days, month changes and future dates withou
  assert.deepEqual(mirrorBirthParts({year:2030,month:12,day:31,hour:99,minute:-1},"2026-06-10"),{year:2026,month:6,day:10,hour:23,minute:0,monthMax:6,dayMax:10});
  const page=read("web-spa/src/souls/TimeMirrorPage.tsx"),drawer=read("web-spa/src/souls/BirthDateTimeDrawer.tsx"),css=read("web-spa/src/souls/timeMirror.css");
  assert.match(page,/aria-haspopup="dialog" onClick=\{\(\)=>setBirthPicker\(true\)\}/);
- assert.match(page,/onConfirm=\{\(date,time\)=>\{if\(date!==birthDate\)updateBirthDate\(date\);setBirthTime\(time\);setBirthPicker\(false\)\}\}/);
+ assert.match(page,/onConfirm=\{\(date,time\)=>\{setDraft\(\{\.\.\.draft,birthDate:date,birthTime:time\}\);setBirthPicker\(false\)\}\}/);
  assert.match(drawer,/className="btn secondary" onClick=\{onClose\}/);
  assert.match(drawer,/onClick=\{\(\)=>onConfirm\(date,unknown\?"unknown":time\)\}/);
  assert.match(drawer,/role="listbox"/);assert.match(drawer,/ArrowUp/);assert.match(drawer,/ArrowDown/);
@@ -107,8 +109,9 @@ test("Inner Mirror keeps local decorative lightweight WebP illustrations without
   assert.equal(bytes.toString("ascii",0,4),"RIFF");assert.equal(bytes.toString("ascii",8,12),"WEBP");assert.ok(bytes.length<=100*1024);
  }
  assert.doesNotMatch(explore,/adminCanvas|dailyMirror|explore-theater\.webp|mirror-daily\.webp|topic=daily/);
- assert.match(page,/aria-pressed=\{mode==="self"\} onClick=\{\(\)=>setMode\("self"\)\}/);
- assert.match(page,/aria-pressed=\{mode==="time"\} onClick=\{\(\)=>setMode\("time"\)\}/);
+ assert.match(page,/onClick=\{\(\)=>chooseMode\("self"\)\}/);
+ assert.match(page,/onClick=\{\(\)=>chooseMode\("time"\)\}/);
+ assert.doesNotMatch(page,/aria-pressed=\{mode===/);
 });
 
 test("Mirror roles use the same computed chart but distinct first-person and teacher openings",async()=>{
@@ -164,7 +167,10 @@ test("Mirror preview uses current-year evidence and a separate explicit voice ac
  const time=mirrorSummary(evidence,true,"time");assert.equal(time.questions.length,3);assert.ok(mirrorSystem({age:60,year:2045,direction:"future"},mirrorEvidence(chart,2045),true,time.questions[0]).includes(time.questions[0].en));
  const page=read("web-spa/src/souls/TimeMirrorPage.tsx");
  assert.ok(page.indexOf("setPreview({evidence,present})")<page.indexOf("stageTimeMirror(soul,system)"));
- assert.match(page,/setPreview\(\{evidence,present\}\);setQuestion\(null\);\s*return;/);
+ const prepare=page.slice(page.indexOf("async function prepare("),page.indexOf("function start("));
+ assert.match(prepare,/setPreview\(\{evidence,present\}\);setQuestion\(null\);/);
+ assert.doesNotMatch(prepare,/stageTimeMirror|navigate\(|getUserMedia|live\.start/);
+ assert.match(page,/if\(!preview\)return;[\s\S]*stageTimeMirror\(soul,system\)/);
  assert.match(page,/new Date\(now.getFullYear\(\),6,1\)/);
  assert.match(page,/時柱為推估/);assert.match(page,/hour pillar is a noon estimate/);
  assert.ok(page.indexOf("mirror-topic-options")<page.indexOf("開始語音對話"));
@@ -192,4 +198,34 @@ test("only Inner Mirror's explicit text switch opts into local playback suppress
  assert.match(runtime,/setPlaybackSuppressed\(suppressed:boolean\):void/);
  assert.match(core,/responseModalities:\["AUDIO"\]/);
  assert.doesNotMatch(mode,/live\.(start|stop|sendText|enableMicrophone)\(/);
+});
+
+
+test("Mirror launcher opens only requested settings and commits birth details only on save",()=>{
+ const page=read("web-spa/src/souls/TimeMirrorPage.tsx"),css=read("web-spa/src/souls/timeMirror.css");
+ const main=page.slice(page.indexOf("return <section"),page.indexOf("{draft&&<QuickDialog"));
+ assert.doesNotMatch(main,/1\. 選擇對話方式|2\. 你的出生資料|type="date"|type="time"|type="range"|<select required/);
+ assert.match(main,/onClick=\{\(\)=>openSettings\(null\)\}/);
+ assert.match(page,/const openSettings=\(nextMode:MirrorMode\|null\)=>\{setError\(""\);setDraft\(\{\.\.\.details,nextMode\}\)\}/);
+ assert.match(page,/const closeSettings=\(\)=>\{setBirthPicker\(false\);setDraft\(null\)\}/);
+ assert.match(page,/if\(!draft\|\|!birthReady\(draft\)\|\|starting.current\)return/);
+ assert.match(page,/setBirthDate\(draft.birthDate\);setBirthTime\(draft.birthTime\);setGender\(draft.gender\)/);
+ assert.match(page,/if\(draft.nextMode==="time"\)\{setMode\("time"\);setAgePicker\(true\)\}/);
+ assert.match(page,/else if\(draft.nextMode==="self"\)void prepare\("self",draft,selectedAge\)/);
+ assert.match(page,/if\(nextMode==="time"\)\{setAgePicker\(true\);return\}/);
+ assert.match(page,/void prepare\(nextMode,details,age\)/);
+ assert.match(page,/\{draft&&<QuickDialog[\s\S]*disabled=\{!birthReady\(draft\)\} onClick=\{saveSettings\}/);
+ assert.match(page,/\{agePicker&&<QuickDialog[\s\S]*disabled=\{!target\|\|busy\} onClick=\{\(\)=>void prepare\("time",details,age\)\}/);
+ assert.match(css,/@media\(max-width:700px\)\{[\s\S]*\.crew-quick-dialog:has\(\.mirror-birth-wheel,\.mirror-setup\)\{inset:auto 0 0/);
+ assert.match(css,/prefers-reduced-motion:reduce/);
+ assert.doesNotMatch(page,/localStorage|sessionStorage|indexedDB|CrewFortuneProfile\.save/);
+});
+test("Mirror settings labels are translated throughout the feature locale catalog",async()=>{
+ const {MIRROR_COPY_LOCALES,mirrorText}=await import("../web-spa/src/souls/mirrorCopy.mjs");
+ for(const locale of MIRROR_COPY_LOCALES){
+  if(locale==="en")continue;
+  for(const [zh,en] of [["我的命盤","My birth chart"],["出生資料已設定","Birth details set"],["尚未設定出生資料","Birth details not set"],["儲存設定","Save settings"]]){
+   assert.notEqual(mirrorText(locale,zh,en),en,locale+" "+en);
+  }
+ }
 });
