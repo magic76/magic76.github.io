@@ -55,9 +55,9 @@ test("unified friend page never mounts recap or delays start waiting for one",()
  const speech=read("web-spa/src/live/useCallSpeechMode.ts");
  assert.match(speech,/const blocked=\(live:ReturnTypeOfLive\)=>switchable&&\(live\.openingProtected\|\|live\.readingPhase!=="ready"\|\|live\.state==="speaking"\)/);
  // BYOK starts directly after the existing route-specific content checks.
- assert.match(page,/useEffect\(\(\)=>\{if\(!geminiKey\(\)\|\|shortsPost\|\|dailyLookupPending\|\|quotePending\)return;const timer=window\.setTimeout\(\(\)=>\{void live\.start\(\)\},0\);return\(\)=>window\.clearTimeout\(timer\)\},\[live\.start,shortsPost,dailyLookupPending,quotePending\]\)/);
+ assert.match(page,/useEffect\(\(\)=>\{if\(!geminiKey\(\)\|\|homePhoto.enteredWithPhoto\|\|shortsPost\|\|dailyLookupPending\|\|quotePending\)return;const timer=window\.setTimeout\(\(\)=>\{void live\.start\(\)\},0\);return\(\)=>window\.clearTimeout\(timer\)\},\[live\.start,homePhoto.enteredWithPhoto,shortsPost,dailyLookupPending,quotePending\]\)/);
  // Guest and paid sessions retain the exact granted credential and auxiliary token.
- assert.match(page,/<GuestLiveStarter role="friend" allowPaid learningFeedback precall teacherAuxiliary friendMemory=\{topicMemoryEnabled\} focusStartOnVerified=\{homeFirstAction\} onGrant=\{async grant=>\{setGuestStarted\(true\);resetGuestHints\(\);setGuestAuxiliaryToken\(grant\.auxiliaryToken\);await live\.start\(grant\)\}\}\/>/);
+ assert.match(page,/<GuestLiveStarter role="friend" allowPaid learningFeedback precall teacherAuxiliary friendMemory=\{topicMemoryEnabled\} focusStartOnVerified=\{homeFirstAction\} startLabel=\{homePhoto.file\?t\("homePhoto:photoEntry.start"\):undefined\} onGrant=\{async grant=>\{setGuestStarted\(true\);resetGuestHints\(\);setGuestAuxiliaryToken\(grant\.auxiliaryToken\);await live\.start\(grant\)\}\}\/>/);
  assert.equal((page.match(/sp\.blocked\(live\)/g)||[]).length,1,"turn guard belongs only to the composer");
  const composer=read("web-spa/src/live/LiveComposer.tsx");
  assert.match(composer,/if\(blocked\)return;/);
@@ -157,4 +157,15 @@ test("theater opening is scoped to the existing one-time canvas invitation",()=>
  assert.match(prompt,/ask what they would like to order/);
  assert.match(prompt,/Do not call a tool before an order/);
  assert.doesNotMatch(opening({canvasTheater:true}),/ZOE CAFE THEATER/);
+});
+
+test("photo handoff keeps the language directive and waits for the actual photo instead of unrelated catch-up",()=>{
+ const prompt=opening({homePhoto:true,returning:true,verifiedTopic:true});
+ assert.match(prompt,/^Speak Mandarin\n\[HOME PHOTO/);
+ assert.match(prompt,/ready to see their photo/);
+ assert.match(prompt,/Do not claim to have seen it/);
+ assert.doesNotMatch(prompt,/A new day|Let's chat|Verified same-character topic notes/);
+ assert.match(opening({homePhoto:false}),/SAME CHARACTER/);
+ assert.match(opening({homePhoto:true,shortsPost:true}),/FRIEND POST REACTION/);
+ assert.match(page,/openingPrompt:languageDirective\+"\\n"\+buildFriendVoiceOpening\(\{name:friend.name,shortsPost:!!shortsPost,homePhoto:!!homePhoto.file/);
 });
