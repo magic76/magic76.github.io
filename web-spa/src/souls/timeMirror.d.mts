@@ -39,4 +39,4 @@ export type MirrorBirthParts={year:number;month:number;day:number;hour:number;mi
 export function mirrorBirthParts(parts:MirrorBirthParts,today:string):MirrorBirthParts&{monthMax:number;dayMax:number};
 
 export function mirrorBirthTime(value:string):string|null;
-export function mirrorSummary(evidence:MirrorEvidence,en:boolean,mode:"self"|"time"):{conclusion:string;keywords:string[];year:string;questions:MirrorTopic[]};
+export function mirrorSummary(evidence:MirrorEvidence,en:boolean,mode:"self"|"time",locale?:string):{conclusion:string;keywords:string[];year:string;questions:(MirrorTopic&{label:string})[]};
