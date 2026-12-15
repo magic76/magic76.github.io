@@ -193,3 +193,7 @@
 .briefing-content-chat-actions .briefing-content-chat-primary{color:#fff;border-color:#51418f;background:#51418f}
 .briefing-content-chat-actions a:focus-visible{outline:3px solid #51418f;outline-offset:3px}
 @media(max-width:580px){.briefing-content-chat-actions{display:grid;grid-template-columns:minmax(0,1fr)}}
+
+.briefing-practice-phrase{box-sizing:border-box;max-width:100%;margin:12px 0;padding:12px 14px;border-inline-start:3px solid #887aad;border-radius:8px;background:var(--surface,#fff);color:var(--text,#29243c);font-size:16px;font-weight:650;line-height:1.55;overflow-wrap:anywhere}
+.briefing-content-chat-actions .briefing-content-chat-primary{flex:1 1 auto}
+.briefing-content-chat-actions .briefing-content-chat-secondary{font-weight:500;background:transparent}
