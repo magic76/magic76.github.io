@@ -42,9 +42,10 @@ function BirthWheel({label,min,max,value,onChange}:WheelProps){
 type Props={en:boolean;birthDate:string;birthTime:string;today:string;onClose:()=>void;onConfirm:(date:string,time:string)=>void};
 export function BirthDateTimeDrawer({en,birthDate,birthTime,today,onClose,onConfirm}:Props){
  const maxYear=Number(today.slice(0,4));
+ const [unknown,setUnknown]=useState(birthTime==="unknown");
  const [draft,setDraft]=useState(()=>{
   const [year,month,day]=(birthDate||"").split("-").map(Number),[hour,minute]=(birthTime||"").split(":").map(Number);
-  return mirrorBirthParts({year:year||maxYear-30,month:month||1,day:day||1,hour:birthTime?hour:12,minute:birthTime?minute:0},today);
+  return mirrorBirthParts({year:year||maxYear-30,month:month||1,day:day||1,hour:birthTime&&birthTime!=="unknown"?hour:12,minute:birthTime&&birthTime!=="unknown"?minute:0},today);
  });
  const selected=mirrorBirthParts(draft,today);
  const update=(key:keyof MirrorBirthParts,value:number)=>setDraft(previous=>mirrorBirthParts({...previous,[key]:value},today));
@@ -58,10 +59,11 @@ export function BirthDateTimeDrawer({en,birthDate,birthTime,today,onClose,onConf
  ];
  return <QuickDialog title={en?"Birth date & time":"出生年月日時"} onClose={onClose}>
   <div className="mirror-birth-wheel">
-   <p className="mirror-birth-preview">{date.replace(/-/g,"/")} <strong>{time}</strong></p>
+   <p className="mirror-birth-preview">{date.replace(/-/g,"/")} <strong>{unknown?(en?"Time unknown":"時間不知道"):time}</strong></p>
    <p className="mirror-birth-hint">{en?"Gregorian calendar · local time (24-hour)":"國曆 · 當地時間（24 小時制）"}</p>
-   <div className="mirror-birth-columns">{columns.map(({key,label,min,max})=><BirthWheel key={key} label={label} min={min} max={max} value={selected[key]} onChange={value=>update(key,value)}/>)}</div>
-   <div className="mirror-birth-actions"><button type="button" className="btn secondary" onClick={onClose}>{en?"Cancel":"取消"}</button><button type="button" className="btn" onClick={()=>onConfirm(date,time)}>{en?"Confirm":"確認"}</button></div>
+   <button type="button" className="mirror-unknown" aria-pressed={unknown} onClick={()=>setUnknown(!unknown)}>{en?"I don’t know my birth time":"不知道出生時間"}</button>
+   <div className="mirror-birth-columns" data-unknown={unknown}>{columns.filter(c=>!unknown||c.key!=="hour"&&c.key!=="minute").map(({key,label,min,max})=><BirthWheel key={key} label={label} min={min} max={max} value={selected[key]} onChange={value=>update(key,value)}/>)}</div>
+   <div className="mirror-birth-actions"><button type="button" className="btn secondary" onClick={onClose}>{en?"Cancel":"取消"}</button><button type="button" className="btn" onClick={()=>onConfirm(date,unknown?"unknown":time)}>{en?"Confirm":"確認"}</button></div>
   </div>
  </QuickDialog>;
 }
