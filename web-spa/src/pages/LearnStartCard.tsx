@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from "react";
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
-import {learnStartOption,type LearnMode,type LearnContinuation} from "../teacher/learnStartOptions";
+import {learnStartOption,type LearnContinuation} from "../teacher/learnStartOptions";
 import {Arrow} from "../components/Arrow";
 import {Icon} from "../components/Icon";
 import {useClientReady} from "../lib/useClientReady";
@@ -13,9 +13,7 @@ const sceneAlternatives={
 } as const;
 export function LearnStartCard({target,continuation}:{target:string;continuation:LearnContinuation|null}){
  const {t}=useTranslation("teacher",{keyPrefix:"learnStart"});
- const ready=useClientReady(),storageKey="crew_learn_mode_v1:"+target;
- const [selected,setSelected]=useState<Partial<Record<string,LearnMode>>>({});
- const mode=selected[target]??"scenario";
+ const ready=useClientReady();
  const sceneKey="crew_learn_scene_v1:"+target;
  const [scenes,setScenes]=useState<Partial<Record<string,0|1>>>({});
  const alternate=target==="英文"||target==="日文"?sceneAlternatives[target]:null;
@@ -31,22 +29,8 @@ export function LearnStartCard({target,continuation}:{target:string;continuation
   setScenes(old=>({...old,[target]:value}));
   try{sessionStorage.setItem(sceneKey,String(value))}catch{/* Keep the in-memory selection. */}
  }
- useEffect(()=>{
-  if(!ready)return;
-  try{
-   const saved=sessionStorage.getItem(storageKey);
-   if(saved==="scenario"||saved==="reading"||saved==="study")setSelected(old=>old[target]?old:{...old,[target]:saved});
-  }catch{/* Optional tab preference, not learning progress. */}
- },[ready,storageKey,target]);
- function selectMode(value:LearnMode){
-  setSelected(old=>({...old,[target]:value}));
-  try{sessionStorage.setItem(storageKey,value)}catch{/* Keep in-memory selection. */}
- }
  return <div className="crew-learn-start" role="group" aria-labelledby="crew-learn-start-title">
   <h2 id="crew-learn-start-title">{t("title")}</h2>
-  <div className="crew-learn-start-modes" role="group" aria-labelledby="crew-learn-start-title">
-   {modes.map(value=><button key={value} type="button" aria-pressed={mode===value} onClick={()=>selectMode(value)}>{t(value)}</button>)}
-  </div>
   {modes.map(value=>{
    const option=learnStartOption(target,value,continuation);
    const carousel=value==="scenario"&&alternate!==null&&!option.title;
@@ -56,7 +40,7 @@ export function LearnStartCard({target,continuation}:{target:string;continuation
    const art=second?.art??(target==="英文"?"coffee":"ramen");
    const coffee=!second&&value==="scenario"&&option.titleKey==="coffee",ramen=!second&&value==="scenario"&&option.titleKey==="ramen";
    const example=second?.example??(coffee?"Could I have a small latte, please?":ramen?"これを一つお願いします。":option.phrase);
-   return <div className="crew-learn-start-panel" key={value} hidden={mode!==value} data-switched={mode===value&&selected[target]!==undefined||undefined}>
+   return <div className="crew-learn-start-panel" key={value} data-mode={value}>
    {carousel&&alternate&&<div className="crew-learn-scene-strip" role="group" aria-labelledby="crew-learn-start-title"
     onKeyDown={event=>{
      if(event.key!=="ArrowLeft"&&event.key!=="ArrowRight"&&event.key!=="Home"&&event.key!=="End")return;
@@ -88,6 +72,7 @@ export function LearnStartCard({target,continuation}:{target:string;continuation
    </div>}
    {!carousel&&<div className="crew-learn-mode-art" data-mode={value} aria-hidden="true"/>}
    <div className="crew-learn-start-copy">
+    <span className="crew-learn-mode-label">{t(value)}</span>
     <div className="crew-learn-mission-title"><span className="crew-learn-mission-symbol" aria-hidden="true">{coffee?"☕":ramen?"🍜":<Icon name={value==="reading"?"mic":value==="study"?"book-open":"scene"}/>}</span><strong>{second?t(second.titleKey):option.title||t(option.titleKey)}</strong></div>
     {(coffee||ramen)&&<span className="crew-learn-mission-kicker">{t("missionLabel")}</span>}
     <p>{t(coffee?"coffeeMission":ramen?"ramenMission":option.detailKey)}</p>
