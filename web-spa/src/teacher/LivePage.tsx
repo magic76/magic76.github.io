@@ -1,3 +1,4 @@
+import{Room,roomOpening}from"./Room";
 import{usePortalNavigate as nav}from"../pages/portalJourney";
 import{useVoiceEntryStart}from"../live/useVoiceEntryStart";
 import{usePhotoPreview}from"../live/CallPhotoPreview";
@@ -43,7 +44,7 @@ import{TeacherLiveResults, type VoicePracticeResult}from"./TeacherLiveResults";
 import{legacyMissionsJa,legacyMissions}from"./legacyMissions";
 import{customScenarioMission}from"./customScenario";
 import{FriendCallMenu,FriendCallMenuTrigger}from"../friends/FriendCallMenu";
-import{TeacherCallHeaderButtons,TeacherHeaderIdentity,TeacherCallReconnect,TeacherPrecallPortrait}from"./TeacherCallHeaderButtons";
+import{useDesktopHistory,TeacherCallHeaderButtons,TeacherHeaderIdentity,TeacherCallReconnect,TeacherPrecallPortrait}from"./TeacherCallHeaderButtons";
 import{FriendCallControls,FriendCallEnd,CallStatus}from"../friends/FriendCallControls";
 import{FriendCallCaptions}from"../friends/FriendCallCaptions";
 import{FriendVoiceMute}from"../friends/FriendVoiceMute";
@@ -57,14 +58,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,custom
  const navigate=nav(),endRequestedRef=useRef(false),usageSentRef=useRef(false),usageStartedRef=useRef(false),memoryCheckpointRef=useRef(false);
  const[p]=useSearchParams(),s=useTeacherStore(),courseSavedRef=useRef(false),[picker,setPicker]=useState(false),[courseResult,setCourseResult]=useState<VoicePracticeResult|null>(null),[finishError,setFinishError]=useState(false);
  const[endingCourse,setEndingCourse]=useState(false),[leavingCall,setLeavingCall]=useState(false);
- const [callOptions,setCallOptions]=useState(false),[historyOpen,setHistoryOpen]=useState(false);
- useEffect(()=>{
-  if(!historyOpen)return;
-  const desktop=window.matchMedia("(min-width:1050px)");
-  const closeOnMobile=()=>{if(!desktop.matches)setHistoryOpen(false)};
-  closeOnMobile();desktop.addEventListener("change",closeOnMobile);
-  return()=>desktop.removeEventListener("change",closeOnMobile);
- },[historyOpen]);
+ const [callOptions,setCallOptions]=useState(false), [historyOpen,setHistoryOpen]=useDesktopHistory();
  const profile=getTeacherProfile(s.teacherProfile),legacyMission=customScenario?customScenarioMission(customScenario,t("teacher:customScenario.title"),t("teacher:customScenario.goal")):(locale.resolvedLanguage==="ja"?legacyMissionsJa:legacyMissions)[p.get("mission")||""]||null,mission=course?courseMission(course,api!,locale.resolvedLanguage||"en"):legacyMission,scene=p.get("scene")||mission?.scene||"",previous=previousCall(p);
  useEffect(()=>{document.body.className="teacher-theme session-page";return()=>{document.body.className=""}},[]);
  const fortuneKind:FortuneSpeakingKind|null=p.get("fortune")==="reading"?"reading":p.get("fortune")==="daily"?"daily":p.get("fortune")==="culture"?"culture":null;
@@ -91,7 +85,8 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,custom
   languageStyle:s.languageStyle,accentStrength:s.accentStrength,customAccent:s.customAccent,speakingPace:s.speakingPace,nativeLanguage:s.nativeLanguage,level:vocabularyLevel(),learnerSpeakingLevel:effectiveLevel
  })+(isRoleplay?"":voiceIdentityPrompt("teacher",profile.id,s.targetLanguage,s.languageStyle==="auto"?undefined:"auto"))+(fortuneKind?fortuneSpeakingPolicy(fortuneKind,fortuneContext):"")+(news?news.policy:material?"\n"+material.policy:isReview?
   teacherReviewPolicy(reviewFocus):"")),[s.targetLanguage,s.teachingMode,effectiveLevel,mode,s.languageStyle,s.accentStrength,s.customAccent,s.speakingPace,s.nativeLanguage,scene,profile,mission?.rolePrompt,mission?.goals,isRoleplay,fortuneKind,fortuneContext,isReview,reviewFocus,material,news]);
- const opening=fortuneKind
+ const room=scene==="Bedroom"&&s.targetLanguage==="英文"&&!mission&&!material&&!news&&!fortuneKind&&!isReview&&!intent;
+ const opening=room?roomOpening:fortuneKind
   ?fortuneSpeakingOpening(fortuneKind,fortuneContext)
   :news
   ?news.opening
@@ -155,7 +150,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,custom
   setCourseResult({durationMs:live.durationMs,exchanges:api!.completedVoiceExchanges(live.turns),recorded:false});
  },[course,api,live.state,live.durationMs,live.turns,guest,personalized]);
  useEffect(()=>{if(personalized&&live.state==="ended"&&!endRequestedRef.current){endRequestedRef.current=true;setLeavingCall(true);navigate("/learn/plan")}},[personalized,live.state,navigate]);
- const autoStart=useVoiceEntryStart(live,!sp.available);
+ const autoStart=useVoiceEntryStart(live,!room&&!sp.available);
  const tutorHistoryRecorded=useRef(false);
  useEffect(()=>{
   if(guest)return;
@@ -236,7 +231,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,custom
   <GroundingSources sources={live.searchSources} searchSuggestions={live.searchSuggestions} english={english}/>
   {live.captionTurns.length?<FriendChatHistory turns={live.captionTurns} friendName={profile.name} youLabel={t("voice:friendLive.youLabel")} summary={t("voice:friendLive.historySummary")}/>:null}
  </FriendCallMenu>
-{!voiceConnected&&!endingCourse&&<div className="live-identity">
+{room?<Room draft={live.input} turns={live.captionTurns} compact={composerDock.expanded}/>:!voiceConnected&&!endingCourse&&<div className="live-identity">
    <TeacherPrecallPortrait profile={profile} state={presenceState} hidden={pic}/>
    <h1>{fortuneKind?t("live.fortuneTitle",{name:profile.name}):grammarTitle?grammarTitle:mission?mission.title:t("live.teacherName",{name:profile.name})}</h1>
     {!fortuneKind&&<TeacherConversationSummary roleplay={isRoleplay} onOpen={()=>setCallOptions(true)}/>}
