@@ -1,3 +1,4 @@
+import {HomePhotoEntry} from "./HomePhotoEntry";
 import {useEffect,useRef,useState,type TouchEvent} from "react";
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
@@ -206,6 +207,7 @@ export function MobileHomePage({shortsFeed,shortsStatus}:{shortsFeed:ShortFeed|n
      onClick={()=>manualSlide(index)}><span aria-hidden="true"/></button>)}
    </div>
   </div>
+  <HomePhotoEntry/>
   <HomeProductLinks/>
   <section className="cmh-apps" aria-labelledby="cmh-apps-title">
    <div className="cmh-section-heading"><h2 id="cmh-apps-title">{t("showcase29.heading")}</h2></div>

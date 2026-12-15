@@ -170,10 +170,11 @@ export function ShortsPage(){
     const chapter=episodes.findIndex(item=>item.id===post.id);
     const previous=chapter>0?episodes[chapter-1]:null;
     const questions=shortsPhotoQuestions(post,(key,detail)=>t("shorts."+key,{detail}));
+    const firstQuestion=questions[0],openingLabel=firstQuestion?.label||t("shorts.hooksDetails");
     return <article className="crew-short-card" id={"crew-short-"+post.id} key={post.id}>
      <div className="crew-short-media">
-      <Link className="crew-short-image" to={shortsChatUrl(post,undefined,0)}
-       aria-label={t("shorts.chatThis",{name:post.friendName})}
+      <Link className="crew-short-image" to={firstQuestion?shortsChatUrl(post,undefined,firstQuestion.index):shortsChatUrl(post,"details")}
+       aria-label={openingLabel+" · "+t("liveBubble.start")+" · "+post.friendName}
        onClick={()=>{trackUsageEvent("shorts_hook_click","shorts_feed");chatClick("shorts_feed")}}>
        <img src={post.image} alt={post.imageAlt} style={{aspectRatio:"3 / 4"}} loading={index>0?"lazy":"eager"} decoding="async"
         onError={event=>{
@@ -184,20 +185,22 @@ export function ShortsPage(){
         }}/>
        <span className="crew-short-photo-bottom">
         <span className="crew-short-friend"><img src={"/assets/friends/crew_friend_"+post.friendId+".webp"} alt="" width="42" height="42" loading="lazy"/><strong>{post.friendName}</strong></span>
-        <span className="crew-short-primary-cta">{t("shorts.chatThis",{name:post.friendName})} <Arrow direction="right"/></span>
+        <span className="crew-short-primary-cta"><span className="crew-short-primary-copy"><span>{openingLabel}</span><small>{t("liveBubble.start")} · {post.friendName}</small></span> <Arrow direction="right"/></span>
        </span>
       </Link>
       <Link className="crew-short-profile-link" to={"/teacher/shorts/"+post.friendId} aria-label={post.friendName+" profile"} onClick={saveProfileReturn}><img src={"/assets/friends/crew_friend_"+post.friendId+".webp"} alt="" width="42" height="42" loading="lazy"/><span>{post.friendName} <Arrow direction="right"/></span></Link>
-      <div className="crew-short-actions">
-       <button type="button" className={"crew-short-like"+(celebratingLike===post.id?" is-celebrating":"")}
-        aria-label={t("shorts.like")} title={t("shorts.like")}
-        aria-pressed={likes.includes(post.id)} onClick={()=>toggleLike(post.id)}>
-        <span className="crew-short-like-heart" aria-hidden="true">{likes.includes(post.id)?"♥":"♡"}</span>
-       </button>
-      </div>
      </div>
      <div className="crew-short-body">
-      <div className="crew-short-meta"><Link to={"/teacher/shorts/"+post.friendId} onClick={saveProfileReturn}>{post.friendName} <Arrow direction="right"/></Link><small>{post.publishedAt.slice(0,10)}</small></div>
+      <div className="crew-short-meta">
+       <Link to={"/teacher/shorts/"+post.friendId} onClick={saveProfileReturn}>{post.friendName} <Arrow direction="right"/></Link><small>{post.publishedAt.slice(0,10)}</small>
+       <div className="crew-short-actions">
+        <button type="button" className={"crew-short-like"+(celebratingLike===post.id?" is-celebrating":"")}
+         aria-label={t("shorts.like")} title={t("shorts.like")}
+         aria-pressed={likes.includes(post.id)} onClick={()=>toggleLike(post.id)}>
+         <span className="crew-short-like-heart" aria-hidden="true">{likes.includes(post.id)?"♥":"♡"}</span>
+        </button>
+       </div>
+      </div>
       {episodes.length>1?<div className="crew-short-episode">{t("shorts.ongoing")} · {t("shorts.part",{part:chapter+1,total:episodes.length})}</div>:null}
       <p lang={post.language}>{post.caption}</p>
       {showZhTranslation&&post.translationZh&&post.language!=="zh"?<div className="crew-short-translation-wrap">
@@ -211,16 +214,16 @@ export function ShortsPage(){
       {previous?<details className="crew-short-recap"><summary>{t("shorts.previous")}</summary>
        <p lang={previous.language}>{previous.caption}</p>
       </details>:null}
-      <div className="crew-short-chat-prompts" aria-label={t("shorts.startConversation")}>
-       <small>{t("shorts.curious",{name:post.friendName})}</small>
-       <div>{questions.length?questions.map(question=><Link key={question.index} to={shortsChatUrl(post,undefined,question.index)}
+      {questions.length!==1&&<div className="crew-short-chat-prompts" aria-label={t("shorts.startConversation")}>
+       <small>{t("liveBubble.start")} · {t("shorts.curious",{name:post.friendName})}</small>
+       <div>{questions.length?questions.slice(1).map(question=><Link key={question.index} to={shortsChatUrl(post,undefined,question.index)}
         onClick={()=>{trackUsageEvent("shorts_hook_click","shorts_feed");chatClick("shorts_feed")}}>
         {question.label} <Arrow direction="right"/>
-       </Link>):SHORTS_HOOKS.map(hook=><Link key={hook} to={shortsChatUrl(post,hook)}
+       </Link>):SHORTS_HOOKS.slice(1).map(hook=><Link key={hook} to={shortsChatUrl(post,hook)}
         onClick={()=>{trackUsageEvent("shorts_hook_click","shorts_feed");chatClick("shorts_feed")}}>
         {t("shorts.hooks"+({details:"Details",feelings:"Feelings",next:"Next"} as const)[hook])} <Arrow direction="right"/>
        </Link>)}</div>
-      </div>
+      </div>}
      </div>
     </article>})}</div>
    {followUps.length?<aside className="crew-shorts-followups" aria-label={t("shorts.updates")}>

@@ -1167,15 +1167,17 @@ check("Learn SSG includes the English plan, current teacher and course entry bef
   const disclosureEnd=html.indexOf("</details>",disclosureStart);
   assert.ok(practiceStart>html.indexOf('crew-learn-teacher-card'));
   assert.ok(practiceStart<html.indexOf('crew-learn-native-help')&&html.indexOf('crew-learn-native-help')<disclosureStart);
-  assert.ok(teacherCard.includes('class="crew-learn-start"'),"mission is nested with current teacher");
-  assert.equal((teacherCard.match(/class="crew-learn-start-panel"/g)||[]).length,3);
-  assert.equal((teacherCard.match(/class="crew-learn-start-panel"[^>]*hidden=""/g)||[]).length,2);
+  assert.ok(!teacherCard.includes('class="crew-learn-start"'),"practice is separate from current teacher");
+  const practice=html.slice(practiceStart,disclosureStart);
+  assert.equal((practice.match(/class="crew-learn-start-panel"/g)||[]).length,3);
+  for(const mode of ["scenario","reading","study"])assert.ok(practice.includes('data-mode="'+mode+'"'),mode+" direct entry");
+  assert.doesNotMatch(practice,/class="crew-learn-start-panel"[^>]*hidden=""/);
   assert.ok(disclosureStart<html.indexOf('crew-learning-plan-entry')&&html.indexOf('crew-learning-plan-entry')<materialsStart&&materialsStart<disclosureEnd);
   assert.match(html.slice(practiceStart,disclosureStart),/href="[^"]*\/teacher\/course\/travel\?briefing=travel_u1_l1"/);
   assert.match(html.slice(practiceStart,disclosureStart),/href="[^"]*\/teacher\/pronunciation"/);
   assert.doesNotMatch(html.slice(disclosureStart,disclosureEnd),/href="[^"]*\/teacher\/pronunciation"|href="[^"]*\/chat"/);
   for(const route of ["/teacher/textbook","/lab/ai-talk","/teacher/reports"])assert.ok(html.slice(disclosureStart,disclosureEnd).includes(route),file+" "+route);
-  assert.match(html.slice(practiceStart,disclosureStart),/hidden=""/);
+  assert.match(html.slice(practiceStart,disclosureStart),/href="[^"]*\/teacher\/scenarios\/cafe-order"/);
   assert.match(html.slice(disclosureStart,disclosureEnd),/href="[^"]*\/teacher\/scenarios"/);
  }
 });

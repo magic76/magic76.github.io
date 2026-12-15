@@ -166,3 +166,58 @@ test("Activity pointer remains usable without a friend resume or text preview",(
  assert.match(friend,/starters=\{\[gameStarter,shortsStarter,fortuneContinue,dailyFortuneStarter,dailyQuoteStarter,dailyTopicStarter,\.\.\.\(fortuneReplies\|\|\[\]\),\.\.\.homeStarters\]\.filter\(\(v\):v is string=>Boolean\(v\)\)\}/);
  assert.match(friend,/recordFriendActivity\(sessionId,"voice"\)/);
 });
+
+test("home photo mission rotates on Taipei midnight, and handoff is memory-only and scoped",()=>{
+ const {homePhotoMission,readHomePhoto,canSendHomePhoto}=load("web-spa/src/pages/homePhotoHandoff.ts",["homePhotoMission","readHomePhoto","canSendHomePhoto"]);
+ const before=new Date("2026-12-15T15:59:59Z"),after=new Date("2026-12-15T16:00:00Z");
+ assert.equal(homePhotoMission(before),homePhotoMission(new Date(before.getTime()-1000)));
+ assert.equal(homePhotoMission(after),(homePhotoMission(before)+1)%7);
+ assert.equal(homePhotoMission(new Date(after.getTime()+7*86400000)),homePhotoMission(after));
+ assert.equal(readHomePhoto("missing",true),null);
+ assert.equal(readHomePhoto("missing",false),null);
+ const ready={state:"listening",openingProtected:false,voicePhase:"idle",visionSending:false,pendingImage:null,captionMedia:{recognizingPending:false},hasPendingPlayback:()=>false};
+ assert.equal(canSendHomePhoto(ready),true);
+ for(const blocked of [{openingProtected:true},{state:"speaking"},{voicePhase:"no-reply"},{visionSending:true},{pendingImage:{}},{captionMedia:{recognizingPending:true}},{hasPendingPlayback:()=>true}])assert.equal(canSendHomePhoto({...ready,...blocked}),false);
+ const source=read("web-spa/src/pages/homePhotoHandoff.ts");
+ assert.doesNotMatch(source,/localStorage|sessionStorage|indexedDB|fetch\(/);
+});
+test("home photo entry reaches the real portal and all legacy layouts without bypassing precall",()=>{
+ for(const name of ["VoicePortalPage","MobileHomePage","DesktopHomePage","HomePage"])assert.match(read("web-spa/src/pages/"+name+".tsx"),/<HomePhotoEntry\/>/);
+ const entry=read("web-spa/src/pages/HomePhotoEntry.tsx"),call=read("web-spa/src/friends/FriendLiveConversation.tsx");
+ assert.match(entry,/useTranslation\("homePhoto"\)/);
+ assert.match(read("web-spa/src/friends/FriendHomePhoto.tsx"),/useTranslation\("homePhoto"\)/);
+ assert.match(entry,/accept="image\/\*"/);
+ assert.match(entry,/navigate\(HOME_PHOTO_ROUTE,\{state:\{homePhotoId:stageHomePhoto\(file\)\}/);
+ assert.match(entry,/trackUsageEvent\("home_entry_click","friend"\)/);
+ assert.match(call,/!homePhoto.file\|\|homePhoto.confirmed/);
+ assert.match(call,/homePhoto.enteredWithPhoto\|\|shortsPost/);
+ assert.match(read("web-spa/src/pages/homePhotoHandoff.ts"),/\/friend\/live\?id=zoe&from=home-photo/);
+ for(const locale of ["de","en","es","fr","id","ja","ko","pt-BR","th","vi","zh-CN","zh-TW"]){
+  const copy=JSON.parse(read("web-spa/src/i18n/locales/"+locale+"/homePhoto.json")).photoEntry;
+  assert.equal(Object.keys(copy.tasks).length,7);
+  assert.equal(Object.keys(copy.questions).length,3);
+  assert.match(copy.title,/\{\{language\}\}/);
+ }
+});
+
+test("home photo confirmation protects both paid and BYOK entry and the send uses the existing single Live session",()=>{
+ const call=read("web-spa/src/friends/FriendLiveConversation.tsx"),photo=read("web-spa/src/friends/FriendHomePhoto.tsx");
+ assert.match(call,/!shortsPost&&!homeFirstAction&&\(!homePhoto.file\|\|homePhoto.confirmed\)\?voiceStart:null/);
+ assert.match(call,/recoveryCaptionScope:homePhoto.enteredWithPhoto\?"":JSON.stringify/);
+ assert.match(photo,/if\(!file\|\|!confirmed\|\|!ready\|\|failed\|\|sending.current\)return/);
+ assert.match(photo,/const send=live.sendImageFile/);
+ assert.match(photo,/confirm\(\);if\(geminiKey\(\)&&!live.resumePending\)void live.start\(\)/);
+ assert.match(photo,/!confirmed&&<div className="home-photo-preview-actions">/);
+ assert.match(photo,/URL.revokeObjectURL\(url\)/);
+ assert.match(photo,/if\(ok\)setFile\(current=>current===file\?null:current\);else setFailed\(true\)/);
+ assert.match(photo,/onClick=\{\(\)=>setFailed\(false\)\}/);
+ assert.doesNotMatch(photo,/localStorage|sessionStorage|indexedDB|fetch\(/);
+ const raw=stripTypeScriptTypes(read("web-spa/src/pages/homePhotoHandoff.ts"),{mode:"strip"}).replace(/^export /gm,"");
+ const ctx={crypto:{randomUUID:()=>"unique"}};vm.runInNewContext(raw+"\nObject.assign(this,{stageHomePhoto,readHomePhoto,clearHomePhoto});",ctx);
+ const file={type:"image/jpeg"};
+ const id=ctx.stageHomePhoto(file);
+ assert.equal(ctx.readHomePhoto(id,false),null);
+ assert.equal(ctx.readHomePhoto("wrong",true),null);
+ assert.equal(ctx.readHomePhoto(id,true),file);
+ ctx.clearHomePhoto(id);assert.equal(ctx.readHomePhoto(id,true),null);
+});

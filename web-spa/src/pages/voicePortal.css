@@ -114,6 +114,14 @@ body:has(.voice-portal) #root{padding:0;width:100%;max-width:none}
 @media(max-height:660px) and (max-width:767px){.voice-portal .vp-content{padding-top:8px}.voice-portal .vp-orb-stage{width:min(100%,240px)}}
 
 /* Indexable practice resources sit beyond the launcher's first viewport. */
+.vp-home-shorts{box-sizing:border-box;min-width:0;width:100%;max-width:712px;margin:0 auto;padding:16px;background:var(--surface);color:var(--text)}
+.vp-home-shorts .crew-home-shorts-heading{flex-wrap:wrap;align-items:center;gap:8px}
+.vp-home-shorts .crew-home-shorts-heading>div:first-child{flex:1 1 200px;min-width:0}
+.vp-home-shorts .crew-home-shorts-controls{display:flex;gap:4px}
+.vp-home-shorts .crew-home-shorts-controls button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text)}
+.vp-home-shorts .crew-home-shorts-all{min-height:44px}
+@media(max-width:700px){.vp-home-shorts .crew-home-shorts-controls{display:none}.vp-home-shorts .crew-home-shorts-heading>div:first-child{flex-basis:160px}}
+.vp-shorts-fallback{display:flex;align-items:center;min-height:44px;font-size:14px;font-weight:700;color:var(--accent)}
 .vp-home-resources{background:#0b1120;color:#e1e7f5;padding:20px 16px calc(var(--nav-h,68px) + 30px + env(safe-area-inset-bottom,0px));overflow-wrap:anywhere}
 .vp-home-resources-inner{max-width:680px;margin:0 auto}
 .vp-home-resources h2{color:#e9edfa;font-size:18px;line-height:1.45;margin:0 0 10px}

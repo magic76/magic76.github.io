@@ -1,3 +1,4 @@
+import {HomePhotoEntry} from "./HomePhotoEntry";
 import {Arrow} from "../components/Arrow";
 import {lazy,Suspense,useEffect,useMemo,useState,useSyncExternalStore} from "react";
 import {Link,useLocation} from "react-router-dom";
@@ -224,6 +225,7 @@ export function HomePage(){
   </Link></div>}
   <div className="crew-home-world">
    <HomePortal shortsFeed={shortsFeed}/>
+   <HomePhotoEntry/>
    <div className="crew-home-world-inner">
     {ready&&!configured&&trial.resolved&&(!trial.enabled||trial.remaining===0)&&(!trial.enabled||!(Number(trial.resumeUntil)>Date.now()))?<section className="crew-home-start" aria-label={t("start")}>
      <Link to="/account#settings-gemini" className="crew-home-start-option crew-home-start-byok" onClick={()=>trackUsageEvent("home_entry_click","settings")}>

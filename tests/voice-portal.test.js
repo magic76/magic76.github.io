@@ -222,8 +222,13 @@ test("rear orbital paths are elliptical and their rotating particles remain on t
 
 test("portal merges practice options into a launch rail and keeps secondary destinations reachable",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),css=read("web-spa/src/pages/voicePortal.css"),home=read("web-spa/src/pages/homeShortcuts.ts"),explore=read("web-spa/src/pages/ExploreSectionPage.tsx");
- assert.doesNotMatch(page,/vp-shortcuts|className="vp-modes"|HomeShortsPreview|HomePortal|fetchShortsFeed|MobileHomePage|DesktopHomePage/);
+ assert.doesNotMatch(page,/vp-shortcuts|className="vp-modes"|HomePortal|fetchShortsFeed|MobileHomePage|DesktopHomePage/);
  assert.doesNotMatch(page,/<nav className="vp-dock"/);
+ assert.match(page,/const HomeShortsPreview=lazy\(\(\)=>import\("\.\.\/teacher\/HomeShortsPreview"\)/);
+ assert.match(page,/<\/main>\{isHome&&<div className="vp-home-shorts" ref=\{shortsSlot\}/);
+ assert.match(page,/shortsNear\?<HomeShortsPreview maxPosts=\{3\} compact/);
+ assert.match(page,/if\(!isHome\|\|!node\|\|shortsNear\)return/);
+ assert.match(page,/entries.some\(entry=>entry.isIntersecting\)/);
  assert.doesNotMatch(explore,/fromPortal/);
  const links=explore.match(/<nav className="crew-explore-portal-links"[^>]*>([\s\S]*?)<\/nav>/);
  assert.ok(links);
@@ -310,7 +315,7 @@ test("homepage SSG is deterministic and keeps real guide links beyond the launch
  assert.match(page,/getTeacherProfile\(ready\?selectedProfile:"emma"\)/);
  assert.match(page,/target=ready\?savedTarget:"英文"/);
  assert.match(page,/useState<PortalMode>\("free"\)/);
- assert.match(page,/<\/main>\{isHome&&<section className="vp-home-resources"/);
+ assert.match(page,/<\/main>\{isHome&&<div className="vp-home-shorts"[\s\S]*?<\/div>\}\{isHome&&<section className="vp-home-resources"/);
  assert.match(page,/<GuideHub\/>/);
  assert.match(page,/finishPrimaryNavigation\("\/"\)/);
  assert.match(page,/homeDeepLinkDestination\(location.search\)/);

@@ -1,0 +1,35 @@
+{
+  "photoEntry": {
+    "eyebrow": "Satu foto, satu ungkapan",
+    "title": "Tunjukkan foto kepada Zoe dan ngobrol dalam bahasa {{language}}",
+    "desc": "Tak perlu memikirkan kalimat pertama. Fotomu jadi topik obrolan.",
+    "cta": "Kirim foto untuk mulai ngobrol",
+    "footnote": "Saat mengobrol, ia membantumu menyebut benda di foto.",
+    "today": "Misi hari ini",
+    "photo": "Foto untuk percakapan ini",
+    "start": "Mulai ngobrol dengan foto ini",
+    "remove": "Hapus",
+    "reselect": "Pilih foto lain",
+    "error": "Foto gagal dikirim. Coba lagi.",
+    "retry": "Kirim ulang foto",
+    "examples": {
+      "lunch": "Makan siang",
+      "pet": "Hewan peliharaan",
+      "view": "Pemandangan"
+    },
+    "questions": {
+      "lunch": "Kelihatannya enak! Ini apa?",
+      "pet": "Lucunya! Siapa namanya?",
+      "view": "Pemandangannya bagus! Kamu di mana?"
+    },
+    "tasks": {
+      "day0": "Foto sesuatu yang merah",
+      "day1": "Foto sarapanmu",
+      "day2": "Foto cuaca di luar",
+      "day3": "Foto sesuatu yang kamu sukai",
+      "day4": "Foto makan siangmu",
+      "day5": "Foto benda di mejamu",
+      "day6": "Foto pemandangan di perjalanan"
+    }
+  }
+}

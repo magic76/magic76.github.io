@@ -1,3 +1,4 @@
+import {HomePhotoEntry} from "./HomePhotoEntry";
 import {Arrow} from "../components/Arrow";
 import {useEffect,useState} from "react";
 import {Link} from "react-router-dom";
@@ -80,6 +81,7 @@ export function DesktopHomePage({recents,shortsFeed,shortsStatus,featuredGame}:{
     </Link>
    </div>
   </section>
+  <HomePhotoEntry/>
   <HomeProductLinks/>
   <Link className="kdh-pronunciation-banner" to="/teacher/pronunciation" onClick={()=>track("learn")}>
    <span className="kdh-pronunciation-icon" aria-hidden="true"><Icon name="audio-lines"/></span>

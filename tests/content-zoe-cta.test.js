@@ -63,7 +63,11 @@ test("guide and research voice cards show a real sentence, preserve secondary li
  assert.match(hook,/fetchDay\(entry\.date\)/);
  assert.match(hook,/day\.items\.find\(item=>item\.id===entry\.id\)/);
  assert.match(hook,/JSON\.stringify\(\{topic:item\.topic\.slice\(0,160\),title:item\.title\.slice\(0,500\)\}\)/);
- assert.match(hook,/pendingQuote\|\|Boolean\(code&&research\?\.code!==code\)/);
+ assert.match(hook,/articlePending:Boolean\(code&&research\?\.code!==code\)/);
+ assert.match(live,/const quotePending=dailyQuotePending\|\|articlePending/);
+ assert.match(live,/useFriendContentTopic\(homePhoto\.enteredWithPhoto\?undefined:dailyTopic,params\.get\("article"\),friend\.name\)/);
+ assert.match(live,/recoveryCaptionScope:homePhoto\.enteredWithPhoto\?"":JSON\.stringify/);
+ assert.doesNotMatch(hook,/loadQuoteText|useDailyQuote/);
  assert.match(live,/openingHint\|\|topicOpening\(dailyQuoteStarter\|\|dailyTopicStarter\)/);
  assert.match(live,/dailyLookupPending\|\|quotePending/);
  assert.match(src("teacher/PronunciationPage.tsx"),/guideReadingPractice\(new URLSearchParams\(location.search\)\.get\("topic"\)\)/);

@@ -299,7 +299,7 @@ test("Learn artwork and secondary cards remain readable in the two-column phone 
  assert.doesNotMatch(css,/\.crew-learn-scene-peek\[data-scene=/);
  assert.match(css,/\.crew-learn-scene-dots button\{[^}]*width:44px;min-height:44px/);
  assert.match(css,/\.crew-learn-scene-art,\.crew-learn-mode-art\{[^}]*aspect-ratio:16\/9/);
- assert.match(css,/\.crew-learn-scene-art\{grid-column:1;grid-row:1;aspect-ratio:4\/3\}/);
+ assert.match(css,/\.crew-learn-scene-art\{grid-column:1;grid-row:1;aspect-ratio:16\/9;max-height:240px/);
  assert.doesNotMatch(css,/\.crew-learn-scene-art,\.crew-learn-mode-art\{[^}]*mask-image/);
 });
 
