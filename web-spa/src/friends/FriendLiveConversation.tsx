@@ -35,6 +35,7 @@ import {GuestLiveStarter} from "../live/GuestLiveStarter";
 import{GuestTrialFinish}from"../live/GuestTrialExperience";
 import {geminiKey} from "../lib/runtime";
 import {LiveComposer,useCallComposerDock} from "../live/LiveComposer";
+import {friendDock} from "../teacher/TeacherLiveTools";
 import {gameRoundStarter,gameRoundContext} from "../live/gameRoundHandoff";
 import{useTranslation}from"react-i18next";
 import {FriendAvatar} from "./FriendAvatar";
@@ -130,7 +131,6 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
   pageKey:"friend-"+sessionId,promptRoleId:friend.id,promptMode:friendChatMode,promptNativeLanguage:friendNativeLanguage,title:"Koolo 朋友 · "+friend.name,
   system:"",openingPrompt:"",resolveSessionContext,languageDirective,
   voice:normalizeLiveVoice(friend.voice),language,nativeLanguage,teacherReport:false,
-  // ASR hints use the existing voice WS.
   inputLanguageCodes:params.get("asrHints")==="1"?inputTranscriptionLanguageCodes(language,friendNativeLanguage):undefined,
   learningFeedback:true,auxiliaryLearningFeedback:!dailyHandoff&&!canvasEnabled,persistHistory:false,sessionKind:"friend",conversationFlow:"friend",protectOpening:true,
   onMeteredContinuation:grant=>setGuestAuxiliaryToken(grant.auxiliaryToken),
@@ -214,7 +214,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
   {shortsPost&&geminiKey()&&live.state==="idle"?<p className="friend-shorts-start-hint" role="status">{t("home:shorts.startVoiceHint",{name:friend.name})}</p>:null}
   <ResumeGate live={live}>{!geminiKey()&&!guestStarted?<GuestLiveStarter role="friend" allowPaid learningFeedback precall teacherAuxiliary friendMemory={topicMemoryEnabled} focusStartOnVerified={homeFirstAction} startLabel={homePhoto.file?t("homePhoto:photoEntry.start"):undefined} onGrant={async grant=>{setGuestStarted(true);resetGuestHints();setGuestAuxiliaryToken(grant.auxiliaryToken);await live.start(grant)}}/>
    :guestStarted&&(live.state==="ended"||live.state==="error")?<GuestTrialFinish expired={live.guestExpired} failed={live.state==="error"} onRetry={reopenGuestGate} metered={live.guestMetered} paid={live.paidVoice}/>
-   :<div className={shortsPost&&live.state==="idle"?"friend-shorts-controls is-ready":"friend-shorts-controls"}>{active?<FriendCallControls live={live} onEnd={endAndReturn} keyboard={composerDock.button} dock={composerDock} manualSpeaking={sp.manual} speechMode={sp.switcher(live)} statusLabel={friendVoiceStatus} header interruptLabel={t("friendLive.interrupt")} showVoiceBalance/>:<LiveControls live={live} onEnd={endAndReturn} prominentInterrupt interruptLabel={t("friendLive.interrupt")}/>}</div>}</ResumeGate>
+   :<div className={shortsPost&&live.state==="idle"?"friend-shorts-controls is-ready":"friend-shorts-controls"}>{active?<FriendCallControls live={live} onEnd={endAndReturn} keyboard={friendDock(live,friend,composerDock,sp.available&&!homePhoto.file)} dock={composerDock} manualSpeaking={sp.manual} speechMode={sp.switcher(live)} statusLabel={friendVoiceStatus} header interruptLabel={t("friendLive.interrupt")} showVoiceBalance/>:<LiveControls live={live} onEnd={endAndReturn} prominentInterrupt interruptLabel={t("friendLive.interrupt")}/>}</div>}</ResumeGate>
  </>;
  if(leavingCall)return <main className="session-shell"><p role="status">{t("compact.finishing")}</p></main>;
  return <>
@@ -271,10 +271,9 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
      </div>:null}
     {active&&canvas.view?.(prompt=>live.sendText(languageDirective+prompt,false),voiceConnected&&live.state==="listening"&&!live.openingProtected,live.sendPreparedImage,voiceConnected&&live.state==="listening"&&!live.openingProtected&&live.voicePhase==="idle"&&!live.hasPendingPlayback()&&!live.visionSending&&!live.pendingImage&&!live.captionMedia.recognizingPending,composerDock.prefill)}
     <GroundingSources sources={live.searchSources} searchSuggestions={live.searchSuggestions} english={english}/>
-    {active||interruptedCaptions?<FriendCallCaptions name={friend.name} guestAuxiliary={Boolean(guestAuxiliaryToken)} turns={live.captionTurns} recognitionInterrupted={live.state==="error"} learningFeedback={live.learningFeedback} input={live.input} output={live.output}
+    {active||interruptedCaptions?<FriendCallCaptions name={friend.name} guestAuxiliary={Boolean(guestAuxiliaryToken)} turns={live.captionTurns} {...live.captionMedia} recognitionInterrupted={live.state==="error"} learningFeedback={live.learningFeedback} input={live.input} output={live.output}
      learningLanguage={language} nativeLanguage={friendNativeLanguage} translationEnabled={translationEnabled}
      speaking={live.state==="speaking"} completedAssists={replyHints.assists} suggestionsEnabled={replyHints.enabled}/>:null}
-    {/* Keyboard input belongs to the connected voice session only. */}
     {(active||interruptedCaptions)&&<LiveComposer live={live}
      {...composerDock.composerProps} blocked={dailyLookupPending||sp.blocked(live)} postPending={dailyLookupPending}
      starters={[gameStarter,shortsStarter,fortuneContinue,dailyFortuneStarter,dailyQuoteStarter,dailyTopicStarter,...(fortuneReplies||[]),...homeStarters].filter((v):v is string=>Boolean(v))}/>}
