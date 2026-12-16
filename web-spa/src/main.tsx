@@ -82,30 +82,19 @@ function markHomeStartup(phase:string){
 const kooloCanonicalDestination=window.location.origin==="https://www.koolo.app"
  ? "https://koolo.app"+window.location.pathname+window.location.search+window.location.hash:null;
 const destination=kooloCanonicalDestination||fortuneDomainDestination(window.location.origin,window.location.pathname,window.location.search,window.location.hash,languagePrefix);
-if(!destination){
- markHomeStartup("entry-ready");
- markHomeStartup(prerenderedPath===pathname&&root.hasChildNodes()?"ssg-present":"spa-shell");
-}
 if(destination){
  window.location.replace(destination);
 } else {
- void localeResourcesReady.then(()=>{
+ markHomeStartup("entry-ready");
+ markHomeStartup(prerenderedPath===pathname&&root.hasChildNodes()?"ssg-present":"spa-shell");
+ void localeResourcesReady.then(async()=>{
   markHomeStartup("locale-ready");
   // History state can open a different hub screen on reload than the default SSG.
   const hubState=window.history.state?.usr;
-  const barePath=languagePrefix?pathname.slice(languagePrefix.length):pathname;
-  const alternateHub=(barePath==="/chat"&&hubState?.openFriendDirectory)||(barePath==="/learn"&&hubState?.openTeacherPicker);
-  // Course snapshots contain the public default curriculum, not a saved progress view.
-  let alternateCourse=false;
-  if(barePath.startsWith("/teacher/course/")){
-   const query=new URLSearchParams(window.location.search);
-   alternateCourse=["lesson","briefing","study"].some(key=>query.has(key));
-   try{
-    alternateCourse=alternateCourse||Boolean(localStorage.getItem("crew_teacher_course_progress_v1")||
-     localStorage.getItem("crew_teacher_course_text_progress_v1")||
-     (localStorage.getItem("crew_teacher_lang")||"英文")!=="英文");
-   }catch{alternateCourse=true}
-  }
+  const alternateHub=(initialPath==="/chat"&&hubState?.openFriendDirectory)||(initialPath==="/learn"&&hubState?.openTeacherPicker);
+  // Only matching course snapshots need the optional local-progress check.
+  const alternateCourse=!legacy&&prerenderedPath===pathname&&initialPath.startsWith("/teacher/course/")&&
+   await import("./runtime/courseHydration").then(({hasAlternateCourse})=>hasAlternateCourse(),()=>true);
   if(!legacy&&prerenderedPath===pathname&&!alternateHub&&!alternateCourse){
    markHomeStartup("hydrate-requested");
    hydrateRoot(root,app);

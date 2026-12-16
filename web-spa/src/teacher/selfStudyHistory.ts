@@ -1,5 +1,6 @@
 import {validateQuiz,quizResult,type SelfStudyQuestion,type SelfStudyQuizState} from "./selfStudyQuiz";
 export const SELF_STUDY_HISTORY_KEY="koolo_english_self_study_history_v1";
+export const FOCUS_STORAGE_ID="koolo_focus_practice_v1";
 export const STUDY_CATEGORIES=["grammar","words","writing","listening","reading","scenario","other"] as const;
 export type StudyCategory=typeof STUDY_CATEGORIES[number];
 export type StudyAnswer={question:SelfStudyQuestion;category:StudyCategory;attempts:number;correct:number;wrong:number;lastCorrect:boolean;lastAt:number;reviewStage?:number;nextReviewAt?:number};
@@ -21,7 +22,7 @@ export function decodeStudyHistory(raw:string|null):StudyHistory{
  return value;
 }
 export function categoryForQuestion(id:string,source=""):StudyCategory{
- if(id.startsWith("context-vocab-"))return "words";
+ if(id.startsWith("context-vocab-")||id.startsWith("focus-match-"))return "words";
  if(id.startsWith("word-building-"))return "words";
  if(id.startsWith("grammar_"))return "grammar";
  if(id.startsWith("writing_"))return "writing";
@@ -76,7 +77,7 @@ export function readStudyHistory(storage:StudyStorage){try{return {history:decod
 export function persistStudyAnswer(storage:StudyStorage,question:SelfStudyQuestion,option:number,source:string,now:number,questions:readonly SelfStudyQuestion[],state:SelfStudyQuizState){
  try{const previous=decodeStudyHistory(storage.getItem(SELF_STUDY_HISTORY_KEY));const next=recordStudyAnswer(previous,question,option,source,now,questions,state);storage.setItem(SELF_STUDY_HISTORY_KEY,JSON.stringify(next));return true}catch{return false}
 }
-export function clearStudyHistory(storage:StudyStorage){try{storage.removeItem(SELF_STUDY_HISTORY_KEY);return true}catch{return false}}
+export function clearStudyHistory(storage:StudyStorage){try{storage.removeItem(SELF_STUDY_HISTORY_KEY);storage.removeItem(FOCUS_STORAGE_ID);return true}catch{return false}}
 export function currentStudyHistory(){try{return readStudyHistory(localStorage)}catch{return {history:emptyStudyHistory(),available:false}}}
 export function saveCurrentStudyAnswer(question:SelfStudyQuestion,option:number,questions:readonly SelfStudyQuestion[],state:SelfStudyQuizState){
  try{return persistStudyAnswer(localStorage,question,option,window.location.pathname,Date.now(),questions,state)}catch{return false}
