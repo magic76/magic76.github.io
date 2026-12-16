@@ -117,6 +117,8 @@ test("picture practice keeps scenario preference out of roleplay without blockin
  assert.ok(expression);
  const roleplay=values=>vm.runInNewContext(expression[1],{isGuidedCourse:false,isReview:false,fortuneKind:null,intent:null,mission:null,scene:"Picture",s:{conversationMode:"scenario"},...values});
  assert.equal(roleplay({}),false);
+ assert.equal(roleplay({scene:"PictureCafe"}),false);
+ assert.equal(roleplay({scene:"PictureAirport"}),false);
  assert.equal(roleplay({scene:"Cafe"}),true);
  assert.equal(roleplay({mission:{title:"Mission"}}),true);
  assert.equal(roleplay({scene:"Cafe",isGuidedCourse:true}),false);
