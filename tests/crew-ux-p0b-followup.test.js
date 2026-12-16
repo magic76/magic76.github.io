@@ -67,7 +67,7 @@ test("trial finish takes a teacher name and keeps friend ID fallback",()=>{
  assert.match(teacher,/<GuestTrialFinish expired=\{live\.guestExpired\} failed=\{live\.state==="error"\} name=\{profile\.name\} onRetry=\{\(\)=>setGranted\(false\)\}/);
  assert.match(friend,/<GuestTrialFinish expired=\{live\.guestExpired\}/);
  assert.match(friend,/usePostCallReturn\(live,friend\.name,language,shortsReturnTo\|\|/);
- assert.match(teacher,/usePostCallReturn\(live,profile,s,!!fortuneKind,navigate\)/);
+ assert.match(teacher,/usePostCallReturn\(live,profile,s,!guest&&!!fortuneKind,navigate\)/);
  assert.ok(Buffer.byteLength(teacher)<26000,"LivePage must stay under 26 KB");
  assert.equal(JSON.parse(read("web-spa/src/i18n/locales/en/common.json")).guestTrial.aiFriend,"an AI friend");
  for(const lang of locales)assert.ok(JSON.parse(read(`web-spa/src/i18n/locales/${lang}/common.json`)).guestTrial.aiFriend);

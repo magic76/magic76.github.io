@@ -174,7 +174,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
   if(closingRef.current)return;
   closingRef.current=true;setLeavingCall(true);
   canvas.reset?.();
-  try{await live.stop(true,preserve)}finally{finishPostCall(preserve||guestStarted)}
+  try{await live.stop(true,preserve)}finally{finishPostCall(preserve)}
  };
  useEffect(()=>{if((live.state==="listening"||live.state==="speaking")&&!usageStartedRef.current){usageStartedRef.current=true;trackUsageEvent("friend_conversation_start");if(bubbleEntry){trackUsageEvent("home_live_bubble_connected");advanceHomeFriendJourney(sessionId,"verify")}}},[live.state]);
  useEffect(()=>{if(!geminiKey()||homePhoto.enteredWithPhoto||shortsPost||dailyLookupPending||quotePending)return;const timer=window.setTimeout(()=>{void live.start()},0);return()=>window.clearTimeout(timer)},[live.start,homePhoto.enteredWithPhoto,shortsPost,dailyLookupPending,quotePending]);
