@@ -1228,6 +1228,7 @@
         attempt.manualReplyOpen=true;
         attempt.readingPending=true;
         attempt.autoSpeech=null;
+        this._watchPhotoReply(attempt);
         if(this.options.onReadingPhase)this.options.onReadingPhase("reviewing");
         this._armTurnWatchdog(attempt);
       }
@@ -1665,8 +1666,29 @@
   };
 
   // Interactive voice only. Idle silence is not an unanswered turn.
+  // A completed photo turn can get no usable output. Ask once in the same
+  // session without re-uploading the image or creating another local turn.
+  LiveSession.prototype._watchPhotoReply=function(attempt){
+    if(!this.options.turnWatchdog||this.textOnly)return;
+    var self=this,seq=this.visionSeq;
+    var timer=this._deps.setTimeout(function(){
+      if(attempt.photoReplyTimer!==timer||seq!==self.visionSeq)return;
+      attempt.photoReplyTimer=null;
+      if(!self.ready||!self._isActiveAttempt(attempt)||!attempt.manualReplyOpen||
+          !attempt.readingPending||attempt.readingOpen||attempt.readingToolPending||
+          self.interruptPending||self.modelSpeaking||self.currentTurnHadValidOutput)return;
+      var text="Please answer the request for [NEW PHOTO "+seq+"] now in our conversation language. If that photo is unavailable, ask me to attach it again. Do not describe older photos.";
+      try{
+        attempt.socket.send(JSON.stringify({clientContent:{turns:[{role:"user",parts:[{text:text}]}],turnComplete:true}}));
+      }catch(error){self._beginRecovery(attempt,"vision-send",error);}
+    },8000);
+    attempt.photoReplyTimer=timer;
+  };
+
   LiveSession.prototype._clearTurnWatchdog=function(attempt){
     if(!attempt)return;
+    if(attempt.photoReplyTimer!=null)this._deps.clearTimeout(attempt.photoReplyTimer);
+    attempt.photoReplyTimer=null;
     if(attempt.turnWatchdogTimer!=null)this._deps.clearTimeout(attempt.turnWatchdogTimer);
     attempt.turnWatchdogTimer=null;
     attempt.turnWaitAt=0;
@@ -1700,7 +1722,7 @@
         // A long passage may require multiple tool events before the spoken review.
         var message=self.options.manualSpeaking?"老師回覆逾時，請重新連線":"朗讀分析逾時，請重新連線後重念";
         self._terminal("error",new Error(message),message);
-      },45000);
+      },attempt.photoReplyTimer!=null?20000:45000);
       return;
     }
     attempt.turnWatchdogTimer=this._deps.setTimeout(function(){

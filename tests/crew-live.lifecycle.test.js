@@ -2612,3 +2612,50 @@ test("microphone observer uses gated PCM and worklet RMS without changing the ma
  }finally{await session.stop({silentStatus:true,emitTerminal:false})}
  assert.deepEqual(levels,[0]);
 });
+
+test("consecutive photos recover a silent second turn once without resending media",async()=>{
+  resetSockets();
+  const {deps}=makeDeps([]),timers=new Map(),sent=[],turns=[];
+  deps.setTimeout=(fn,ms)=>{
+    if(ms!==8000&&ms!==20000)return setTimeout(fn,ms);
+    const id=Symbol();timers.set(id,{fn:()=>{timers.delete(id);fn()},ms});return id;
+  };
+  deps.clearTimeout=id=>{if(typeof id==="symbol")timers.delete(id);else clearTimeout(id)};
+  const session=new CrewLive.Session({models:["m1"],manualSpeaking:true,turnWatchdog:true,deps,
+    onVisionSent:event=>sent.push(event),onTranscriptTurn:turn=>turns.push(turn)});
+  const starting=session.start(),socket=await waitForSocket(0);
+  const send=data=>{
+    assert.ok(session.sendImage({data,mimeType:"image/jpeg"},{stage:true}));
+    assert.ok(session.sendImage(null,{usePending:true,prompt:"Describe"}));
+    return timers.get(session.activeAttempt.photoReplyTimer).fn;
+  };
+  const respond=async text=>{
+    socket.message({serverContent:{outputTranscription:{text},turnComplete:true}});
+    await wait(30);
+    assert.equal(session.activeAttempt.readingPending,false);
+    assert.equal(timers.size,0);
+  };
+  try{
+    socket.open();socket.message({setupComplete:{}});await starting;
+    const stale=send("YWJj");
+    await respond("Soup");
+    const retry=send("eHl6"),before=socket.sent.length;
+    assert.equal(socket.sent.at(-1).clientContent.turns[0].parts[0].inlineData.data,"eHl6");
+    socket.message({serverContent:{turnComplete:true}});
+    await wait(20);
+    stale();assert.equal(socket.sent.length,before);
+    retry();retry();
+    assert.equal(socket.sent.length,before+1);
+    const {turns:requests,turnComplete}=socket.sent.at(-1).clientContent;
+    assert.ok(turnComplete);
+    assert.deepEqual(Object.keys(requests[0].parts[0]),["text"]);
+    assert.match(requests[0].parts[0].text,/NEW PHOTO 2/);
+    assert.equal(sent.length,2);
+    await respond("Noodles");
+    assert.deepEqual(turns.map(t=>t.output),["Soup","Noodles"]);
+    const canceled=send("YWJj");
+    assert.ok(session.interrupt());
+    const count=socket.sent.length;canceled();assert.equal(socket.sent.length,count);
+    assert.equal(MockWebSocket.instances.length,1);
+  }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+});
