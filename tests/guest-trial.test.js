@@ -981,7 +981,7 @@ test("prepared assessment access reuses the first read-only snapshot and refresh
   for(const p of ["teacher/LivePage.tsx","friends/FriendLiveConversation.tsx"]){
    const page=read(p);
    assert.match(page,/usePostCallReturn\(live,/);
-   assert.match(page,/finishPostCall\(preserve(?:\|\|guestStarted)?\)/);
+   assert.match(page,/finishPostCall\(preserve\)/);
    assert.match(page,/if\(postCall\)return postCall/);
   }
  });

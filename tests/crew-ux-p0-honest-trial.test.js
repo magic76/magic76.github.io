@@ -129,7 +129,7 @@ test("Post-call return uses real learner inputs and preserves the paid, failed a
  for(const path of ["friends/FriendLiveConversation","teacher/LivePage"]){
   const page=read("web-spa/src/"+path+".tsx");
   assert.match(page,/usePostCallReturn\(live,/);
-  assert.match(page,/finishPostCall\(preserve(?:\|\|guestStarted)?\)/);
+  assert.match(page,/finishPostCall\(preserve\)/);
   assert.match(page,/<GuestTrialFinish [^\n]*turns=\{live\.captionTurns\} lang=\{(?:s\.targetLanguage|language)\}/);
  }
  assert.match(finish,/returnCard\?"guest-trial-free-link":"btn"/);

@@ -7,6 +7,8 @@
 
 For current limits, recovery windows, global caps and D1 requirements use [free-daily-quotas.md](free-daily-quotas.md). The Git Worker configuration declares `GUEST_DAILY_QUOTAS_V2=1` and the `p.koolo.app` custom domain; actual production configuration requires separate verification. The sections below describe the earlier phases and are not a complete current deploy checklist. Ordinary Live grants last five minutes; discussion grants and recovery have separate rules in the v2 document.
 
+For ordinary teacher and friend calls, visitors who manually end after recognizable learner input see the existing in-session return card. Silent manual exits and toolbar Back navigate directly; existing course exits and failed-connection retry remain unchanged. The card does not create guest chat memory, history, or teacher reports.
+
 ## Public trial (historical Phase 1)
 
 - Visitors without a BYOK Gemini API Key may use the original Teacher/Friend voice UI after completing Turnstile. No separate /try page, no private QA password. /try redirects to teacher selection.
