@@ -95,5 +95,3 @@ export function usePostCallReturn(live:{captionTurns:readonly RecapTurn[];paidVo
  const finish=(preserve:boolean)=>{const next=!preserve&&recapSentence(live.captionTurns);if(next)setSentence(next);else navigate(fortune?"/teacher/fortune":"/learn",{replace:true})};
  return [sentence?<PostCallReturn sentence={sentence} paid={live.paidVoice} name={profile.name} lang={settings.targetLanguage} exitTo={fortune?"/teacher/fortune":"/learn"}/>:null,finish] as const;
 }
-
-export async function finishTeacherGuestCall(live:{stop:(deferReport:boolean,preserve:boolean)=>Promise<unknown>},preserve:boolean,course:boolean,finish:(preserve:boolean)=>void,navigate:(to:string)=>void){try{await live.stop(true,preserve)}finally{if(course)navigate("/learn");else finish(preserve)}}
