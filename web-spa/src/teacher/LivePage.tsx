@@ -93,7 +93,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,custom
   recordCompletedTutorSession(profile.id,s.targetLanguage,live.durationMs,
    live.turns.filter(turn=>Boolean(turn.input?.trim())).length,isRoleplay);
  },[live.state,live.durationMs,live.turns,profile.id,s.targetLanguage,isRoleplay,guest]);
- const [postCall,capturePostCall]=usePostCallReturn(live,profile.name,s.targetLanguage,fortuneKind?"/teacher/fortune":"/learn");
+ const [postCall,finishPostCall]=usePostCallReturn(live,profile.name,s.targetLanguage,fortuneKind?"/teacher/fortune":"/learn");
  const endAndReturn=async(preserve=false)=>{
   if(endRequestedRef.current||endingCourse){
    if(course&&(courseResult||finishError))navigate("/learn");
@@ -105,7 +105,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,custom
   if(personalized){try{await live.stop(true)}finally{navigate("/learn/plan")}return}
   if(grammarReturn){try{await live.stop(true)}catch{}finally{returnFromGrammar()}return}
   if(course&&!usageStartedRef.current&&!live.durationMs&&!live.turns.length&&live.state!=="listening"&&live.state!=="speaking"){courseSavedRef.current=true;tutorHistoryRecorded.current=true;setLeavingCall(true);try{await live.stop(true,preserve)}finally{navigate("/teacher/course/"+course.trackId+"?briefing="+encodeURIComponent(course.id))}return}
-  if(guest||course?.specialty==="writing"){const line=!course&&capturePostCall(preserve);try{await live.stop(true,preserve)}finally{if(line){}else navigate("/learn")}return}
+  if(guest||course?.specialty==="writing"){try{await live.stop(true,preserve)}finally{if(course)navigate("/learn");else finishPostCall(preserve,()=>navigate("/learn"))}return}
   const line=!preserve&&!course&&recapSentence(live.captionTurns);
   tutorHistoryRecorded.current=true;
   if(course){
