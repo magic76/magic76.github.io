@@ -15,3 +15,5 @@
 
 .teacher-call-header>.call-avatar-expanded{position:relative;top:auto;left:auto;right:auto;height:clamp(100px,24dvh,240px);width:100%;padding:8px 16px;pointer-events:auto;box-sizing:border-box;flex:0 0 100%;animation:call-avatar-appear .3s ease-out}
 .teacher-call-header{flex-wrap:wrap}
+
+.friend-live-page>.call-avatar-expanded{position:relative;top:auto;left:auto;right:auto;height:clamp(100px,24dvh,240px);width:100%;padding:8px 16px;box-sizing:border-box;pointer-events:auto;animation:call-avatar-appear .3s ease-out}
