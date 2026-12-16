@@ -112,11 +112,13 @@ test("teacher natural coaching respects all language modes and does not inject c
  assert.match(read("web-spa/src/teacher/teacherOpeningPrompts.ts"),/simple, level-appropriate speaking opportunity/);
  assert.match(read("web-spa/src/teacher/teacherOpeningPrompts.ts"),/not a fictional personal-life anecdote/);
  assert.doesNotMatch(live,/nextTeacherLifeOpening|teacherLifeBookPrompt/);
- assert.match(live,/fortuneSpeakingOpening\(fortuneKind,fortuneContext\)/);
- assert.match(live,/conversationOpening\(intent,"teacher"\)/);
- assert.match(live,/teacherRoleplayOpening\(mission\?\.title\|\|scene\|\|"selected"\)/);
+ const selection=read("web-spa/src/teacher/teacherCallOpening.ts");
+ assert.match(live,/const \{room,opening\}=teacherOpening\(\{language:s\.targetLanguage,fortuneKind,fortuneContext,news,material,isReview,previous,isGuidedCourse,course,isRoleplay,mission,scene,intent\}\)/);
+ assert.match(selection,/fortuneSpeakingOpening\(fortuneKind,fortuneContext\)/);
+ assert.match(selection,/conversationOpening\(intent,"teacher"\)/);
+ assert.match(selection,/teacherRoleplayOpening\(mission\?\.title\|\|scene\|\|"selected"\)/);
  assert.match(read("web-spa/src/teacher/teacherOpeningPrompts.ts"),/Enter the.*role-play NOW/);
- assert.match(live,/teacherResumeOpening\(previous\.turns\)/);
+ assert.match(selection,/teacherResumeOpening\(previous\.turns\)/);
  assert.match(read("web-spa/src/teacher/teacherOpeningPrompts.ts"),/Continue the existing practice NOW/);
  assert.match(read("web-spa/src/teacher/teacherOpeningPrompts.ts"),/COACH CONTROL — review mode/);
  assert.match(live,/const system=useMemo\(\(\)=>\(buildTeacherSessionPolicy\(/);
@@ -155,5 +157,38 @@ test("reading policy never inherits the tutor's first-turn language scaffolding"
   assert.match(reading,/READING LANGUAGE CONTROL/);
   assert.doesNotMatch(reading,/CREW TEACHER SPOKEN LANGUAGE|CREW TEACHER LANGUAGE SCAFFOLDING|ACTIVE SPEAKING COACH|TEACHER CONVERSATION RHYTHM/);
   assert.match(build({...input,teachingMode}),/CREW TEACHER SPOKEN LANGUAGE/);
+ }
+});
+
+test("teacher opening selection preserves room, fortune, material, resume, course and roleplay priority",()=>{
+ const source=read("web-spa/src/teacher/teacherCallOpening.ts");
+ const js=stripTypeScriptTypes(source,{mode:"strip"}).replace(/^import.*;\s*$/gm,"").replace(/\bexport\s+(?=function)/g,"");
+ const select=vm.runInNewContext(js+"\nteacherOpening",{
+  roomOpening:"room",fortuneSpeakingOpening:()=>"fortune",
+  REVIEW_TEACHER_OPENING:"review",DEFAULT_TEACHER_OPENING:"default",
+  teacherResumeOpening:()=>"resume",liveCourseOpening:()=>"course",
+  teacherRoleplayOpening:title=>"roleplay:"+title,
+  conversationOpening:(intent,role)=>intent+":"+role
+ });
+ const ordinary={language:"英文",fortuneKind:null,fortuneContext:null,news:null,material:null,isReview:false,previous:null,isGuidedCourse:false,course:null,isRoleplay:false,mission:null,scene:"",intent:null};
+ const cases=[
+  [{},false,"default"],
+  [{scene:"Bedroom"},true,"room"],
+  [{scene:"Bedroom",language:"日文"},false,"default"],
+  [{scene:"Bedroom",intent:"continue"},false,"continue:teacher"],
+  [{scene:"Bedroom",mission:{title:"hotel"},isRoleplay:true},false,"roleplay:hotel"],
+  [{scene:"Bedroom",fortuneKind:"daily",news:{opening:"news"},material:{opening:"material"},isReview:true},false,"fortune"],
+  [{news:{opening:"news"},material:{opening:"material"},isReview:true},false,"news"],
+  [{material:{opening:"material"},isReview:true},false,"material"],
+  [{isReview:true,previous:{turns:[{input:"hi"}]}},false,"review"],
+  [{previous:{turns:[{input:"hi"}]},isGuidedCourse:true,course:{}},false,"resume"],
+  [{isGuidedCourse:true,course:{},isRoleplay:true},false,"course"],
+  [{isRoleplay:true,scene:"hotel",intent:"continue"},false,"roleplay:hotel"],
+  [{previous:{turns:[]},intent:"continue"},false,"continue:teacher"]
+ ];
+ for(const [patch,room,opening] of cases){
+  const result=select({...ordinary,...patch});
+  assert.equal(result.room,room,JSON.stringify(patch));
+  assert.equal(result.opening,opening,JSON.stringify(patch));
  }
 });

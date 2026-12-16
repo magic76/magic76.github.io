@@ -1,5 +1,5 @@
 // The File never enters history state, browser storage or a backend.
-export const HOME_PHOTO_ROUTE="/friend/live?id=zoe&from=home-photo";
+export const HOME_PHOTO_ROUTE="/teacher/live?intent=continue&from=home-photo";
 let pending:{id:string;file:File}|null=null;
 export function stageHomePhoto(file:File){
  const id=crypto.randomUUID();

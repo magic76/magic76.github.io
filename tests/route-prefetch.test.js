@@ -96,7 +96,7 @@ test("lazy route navigation shares the warmed promise and namespace; no hidden c
  const app=read("web-spa/src/App.tsx");
  assert.match(app,/reactLazy\(preload\)/);
  assert.match(app,/pending=undefined;throw error/);
- assert.match(app,/withNamespace\(\["lesson","voice"\],import\("\.\/teacher\/TeacherLiveEntry"\)\)/);
+ assert.match(app,/withNamespace\(\["lesson","voice","homePhoto"\],import\("\.\/teacher\/TeacherLiveEntry"\)\)/);
  assert.match(app,/<Route path="\/teacher\/live" element=\{new URLSearchParams\(search\)\.get\("intent"\)==="assessment"\?<EnglishAssessmentPage\/>:<TeacherLivePage\/>\}\/>/);
  const entry=read("web-spa/src/teacher/TeacherLiveEntry.tsx");
  assert.match(entry,/export \{TeacherLivePage\} from "\.\/LivePage"/);
@@ -118,24 +118,28 @@ test("lazy route navigation shares the warmed promise and namespace; no hidden c
  assert.ok(declaration,"teacher route loader declaration");
  const js=stripTypeScriptTypes(helper+"\n"+declaration,{mode:"strip"}).replace(/\bimport\(/g,"loadRouteModule(");
  const imports=[],namespaces=[];
- let resolveModule,resolveVoice,mounts=0;
+ let resolveModule,resolveVoice,resolvePhoto,mounts=0;
  const component=()=>{mounts++};
  const routeModule=new Promise(resolve=>{resolveModule=resolve});
  const voiceNamespace=new Promise(resolve=>{resolveVoice=resolve});
+ const photoNamespace=new Promise(resolve=>{resolvePhoto=resolve});
  const route=vm.runInNewContext(js+"\nTeacherLivePage",{
   reactLazy:load=>({loadForNavigation:load}),
   loadRouteModule:name=>{imports.push(name);return routeModule},
-  loadUiNamespace:name=>{namespaces.push(name);return name==="voice"?voiceNamespace:Promise.resolve()}
+  loadUiNamespace:name=>{namespaces.push(name);return name==="voice"?voiceNamespace:name==="homePhoto"?photoNamespace:Promise.resolve()}
  });
  const warmed=route.preload(),navigation=route.loadForNavigation();
  assert.equal(warmed,navigation,"navigation must use the exact warmed promise");
  assert.deepEqual(imports,["./teacher/TeacherLiveEntry"]);
- assert.deepEqual(namespaces,["lesson","voice"]);
+ assert.deepEqual(namespaces,["lesson","voice","homePhoto"]);
  let ready=false;void navigation.then(()=>{ready=true});
  resolveModule({TeacherLivePage:component});
  await turn();
  assert.equal(ready,false,"navigation must wait for the voice catalog too");
  resolveVoice();
+ await turn();
+ assert.equal(ready,false,"navigation must wait for the photo catalog too");
+ resolvePhoto();
  const [warmResult,navResult]=await Promise.all([warmed,navigation]);
  assert.equal(warmResult,navResult);
  assert.equal(navResult.default,component);

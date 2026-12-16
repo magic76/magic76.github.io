@@ -211,7 +211,7 @@ test("course defaults to automatic, ordinary conversation to manual, and unsuppo
 test("teacher image dock reuses authorized image input without a second connection or duplicate active settings controls",()=>{
  const tools=read("web-spa/src/teacher/TeacherLiveTools.tsx");
  const dockStyle=read("web-spa/src/live/callDock.css");
- assert.match(page,/keyboard=\{inputDock\(live,profile,composerDock,sp\.available,p\)\}/);
+ assert.match(page,/keyboard=\{homePhoto\.file\?composerDock\.button:inputDock\(live,profile,composerDock,sp\.available,p\)\}/);
  assert.doesNotMatch(page,/accessory=\{[^}]*TeacherImageDock/);
  assert.match(tools,/if\(!composer\.button\|\|!live\.micEnabled\|\|!\(live\.state==="listening"\|\|live\.state==="speaking"\)\)return undefined/);
  assert.match(tools,/return live\.guestMode\?composer\.button:<TeacherImageDock/);

@@ -110,7 +110,7 @@ test("parallel runtime rejects missing globals and retries a failed script witho
 test("only mounted course briefings warm the actual teacher route and both namespaces without starting a session",()=>{
  const briefing=read("web-spa/src/teacher/CourseBriefing.tsx"),course=read("web-spa/src/teacher/CoursePage.tsx"),app=read("web-spa/src/App.tsx");
  assert.match(briefing,/useEffect\(\(\)=>\{\s*preloadLiveResources\(\);\s*void Promise\.all\(\[import\("\.\/TeacherLiveEntry"\),loadUiNamespace\("lesson"\),loadUiNamespace\("voice"\)\]\)\.catch\(\(\)=>\{\}\);\s*\},\[\]\)/);
- assert.match(app,/withNamespace\(\["lesson","voice"\],import\("\.\/teacher\/TeacherLiveEntry"\)\)/);
+ assert.match(app,/withNamespace\(\["lesson","voice","homePhoto"\],import\("\.\/teacher\/TeacherLiveEntry"\)\)/);
  assert.match(course,/if\(briefing&&lessonUnlocked\(briefing.id\)\)return <CourseBriefing lesson=\{briefing\}\/>/);
  assert.doesNotMatch(course,/preloadLiveResources\(|import\("\.\/TeacherLiveEntry"\)/);
  assert.doesNotMatch(briefing,/ensureLive\(|getUserMedia|new WebSocket|new .*Session/);
