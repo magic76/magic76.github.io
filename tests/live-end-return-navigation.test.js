@@ -9,7 +9,7 @@ test("friend End and toolbar Back both close after saving conversation",()=>{
  assert.match(live,/const endAndReturn=async\(preserve=false\)=>/);
  assert.match(live,/await live\.stop\(true,preserve\)/);
  assert.match(live,/shortsReturnTo=shortsPost\?"\/teacher\/shorts\?post="\+encodeURIComponent\(shortsPost\.id\)/);
- assert.match(live,/finally\{finishPostCall\(preserve\)\}/);
+ assert.match(live,/finally\{finishPostCall\(preserve(?:\|\|guestStarted)?\)\}/);
  assert.match(live,/closingRef.current=true;setLeavingCall\(true\)/);
  assert.match(live,/if\(leavingCall\)return <main/);
  assert.match(live,/to=\{shortsReturnTo\|\|/);
