@@ -1,18 +1,19 @@
-import{Room,roomOpening}from"./Room";
+import{Room}from"./Room";
+import{teacherOpening}from"./teacherCallOpening";
 import{usePortalNavigate as nav}from"../pages/portalJourney";
 import{useVoiceEntryStart}from"../live/useVoiceEntryStart";
 import{usePhotoPreview}from"../live/CallPhotoPreview";
 import{FriendHomePhoto,useFriendHomePhoto}from"../friends/FriendHomePhoto";
 import{useAvatarBridge}from"./useAvatarBridge";
 import{courseMission,previousCall,useTeacherCallMaterials,type TeacherCallMaterials}from"./teacherCallMaterials";
-import {liveCoursePolicy,liveCourseOpening} from "./liveCourseGuide";
+import {liveCoursePolicy} from "./liveCourseGuide";
 import {usePersonalizedPractice} from "./usePersonalizedPractice";
 import {TeacherNativeCourseGate} from "./TeacherNativeCourseGate";
 import{TopicCourseGate}from"./TopicCourseGate";
 import{LiveCourseProgress}from"./LiveCourseProgress";
 import{TeacherConversationSettings,TeacherConversationSummary,useTeacherCallDisplay}from"./TeacherConversationSettings";
 import{useCallSpeechMode}from"../live/useCallSpeechMode";
-import{DEFAULT_TEACHER_OPENING,REVIEW_TEACHER_OPENING,teacherReviewPolicy,teacherResumeOpening,teacherRoleplayOpening,TEACHER_CURRENT_FACTS}from"./teacherOpeningPrompts";
+import{teacherReviewPolicy,TEACHER_CURRENT_FACTS}from"./teacherOpeningPrompts";
 import{useInlineTeacherBoard,visualReplyProps,InlineTeacherBoardMenu}from"./InlineTeacherBoard";
 import{LiveComposer,useCallComposerDock}from"../live/LiveComposer";
 import{useFriendTextViewport}from"../friends/useFriendTextViewport";
@@ -22,10 +23,10 @@ import {useAuxiliaryLiveSession} from "../live/useAuxiliaryLiveSession";
 import{useSuggestedReplies}from"../live/useSuggestedReplies";
 import{GroundingSources}from"../live/GroundingSources";
 import{TeacherLiveQuickActions}from"./TeacherLiveQuickActions";
-import{fortuneSpeakingOpening,fortuneSpeakingPolicy,readFortuneSpeakingContext,type FortuneSpeakingKind}from"./fortuneSpeaking";
+import{fortuneSpeakingPolicy,readFortuneSpeakingContext,type FortuneSpeakingKind}from"./fortuneSpeaking";
 import{effectiveSpeakingLevel}from"./speakingLevelMemory";
 import{trackUsageEvent,sessionDurationDetail}from"../analytics/usage";
-import{conversationIntent,conversationOpening}from"./conversationIntent";
+import{conversationIntent}from"./conversationIntent";
 import{useTeacherMemory}from"./useTeacherMemory";
 import{voiceIdentityPrompt,normalizeLiveVoice}from"../live/voiceIdentity";
 import{personalMemoryEnabled,hasMeaningfulLearnerSpeech,rememberTeacherConversation}from"./studentMemory";
@@ -88,24 +89,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,custom
   teacherReviewPolicy(reviewFocus):"")),[s.targetLanguage,s.teachingMode,effectiveLevel,mode,s.languageStyle,s.accentStrength,s.customAccent,s.speakingPace,s.nativeLanguage,scene,profile,mission?.rolePrompt,mission?.goals,isRoleplay,fortuneKind,fortuneContext,isReview,reviewFocus,material,news]);
  const homePhoto=useFriendHomePhoto(p.get("from")==="home-photo"&&p.get("intent")==="continue"&&!course&&!mission&&!fortuneKind&&!material&&!news&&!scene);
  const photoPrecall=Boolean(homePhoto.file&&!homePhoto.confirmed);
- const room=scene==="Bedroom"&&s.targetLanguage==="英文"&&!mission&&!material&&!news&&!fortuneKind&&!isReview&&!intent;
- const opening=room?roomOpening:fortuneKind
-  ?fortuneSpeakingOpening(fortuneKind,fortuneContext)
-  :news
-  ?news.opening
-  :material
-  ?material.opening
-  :isReview
-  ?REVIEW_TEACHER_OPENING
-  :previous?.turns?.length
-  ?teacherResumeOpening(previous.turns)
-  :isGuidedCourse&&course
-   ?liveCourseOpening(course)
-  :isRoleplay
-   ?teacherRoleplayOpening(mission?.title||scene||"selected")
-   :intent==="continue"
-    ?conversationOpening(intent,"teacher")
-    :DEFAULT_TEACHER_OPENING;
+ const {room,opening}=teacherOpening({language:s.targetLanguage,fortuneKind,fortuneContext,news,material,isReview,previous,isGuidedCourse,course,isRoleplay,mission,scene,intent});
  const display=useTeacherCallDisplay(),replyHints=useSuggestedReplies({language:s.targetLanguage,nativeLanguage:s.nativeLanguage,guestAuxiliary:Boolean(guestAuxiliaryToken)});
  const inlineBoard=useInlineTeacherBoard(!isRoleplay&&!fortuneKind&&(!course||isGuidedCourse),s.targetLanguage,quiet&&!course&&!mission&&s.targetLanguage==="英文");
  const visualMode="reply";

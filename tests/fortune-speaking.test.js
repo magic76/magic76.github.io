@@ -22,7 +22,8 @@ test("daily reflection routes to explanatory Live and preserves chosen conversat
  assert.match(hub, /start\("daily"\)/);
  assert.match(hub, /\/fortune\/live\?from=/);
  assert.match(live, /fortuneSpeakingPolicy\(fortuneKind,fortuneContext\)/);
- assert.match(live, /fortuneSpeakingOpening\(fortuneKind,fortuneContext\)/);
+ assert.match(live,/teacherOpening\(\{language:s\.targetLanguage,fortuneKind,fortuneContext,/);
+ assert.match(read("web-spa/src/teacher/teacherCallOpening.ts"), /fortuneSpeakingOpening\(fortuneKind,fortuneContext\)/);
  assert.match(live, /language:s\.targetLanguage/);
 });
 

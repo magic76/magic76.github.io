@@ -60,7 +60,8 @@ test("portal binds teacher portrait and target language to shared state and pres
  assert.match(picker,/select\(profile.id\);onCloseRef.current\(\)/);
  assert.match(picker,/previewTeacherVoiceRecorded/);
  assert.match(store,/set\(\{teacherProfile:profile.id,voice:profile.recommendedVoice\}\)/);
- assert.match(page,/<strong>\{profile.name\} · \{t\("learn.targetLabel"\)\} \{targetCode\}<\/strong>/);
+ assert.match(page,/<strong>\{profile.name\} · \{copy.teacher.split\(" · "\)\[0\]\} \{targetCode\}<\/strong>/);
+ assert.match(page,/aria-label=\{t\("tutor.change"\)\+" · "\+profile.name\+" · "\+t\("learn.targetLabel"\)\+" "\+targetCode\}/);
  assert.doesNotMatch(page,/vp-showcase|vp-gallery-rail|new WebSocket|getUserMedia/);
 });
 test("voice-first curved glass orb retains transparency, independent motion and safe lifecycle",()=>{
@@ -487,7 +488,7 @@ test("an explicit voice launch skips duplicate Start without replaying on reload
 
 test("launch expands the same glass orb from its current center and fades the home chrome with synchronized navigation",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),css=read("web-spa/src/pages/voicePortal.css"),orb=read("web-spa/src/pages/VoicePortalOrb.tsx");
- assert.match(page,/<div className="vp-orb-stage"><VoicePortalOrb motion=\{!paused&&visible&&!launching\}\/>\s*\{isHome&&!launching&&<a className="vp-free-key-ribbon"[^]*?<\/a>\}\s*<\/div>/);
+ assert.match(page,/<div className="vp-orb-stage"><VoicePortalOrb motion=\{!paused&&visible&&!launching\}\/>\s*\{isHome&&!launching&&<HomePhotoEntry\/>\}\s*\{isHome&&!launching&&<a className="vp-free-key-ribbon"[^]*?<\/a>\}\s*<\/div>/);
  assert.equal((page.match(/<VoicePortalOrb /g)||[]).length,1,"reuse the mounted orb");
  assert.doesNotMatch(page+css,/vp-warp|repeating-conic-gradient/,"no separate tunnel overlay");
  assert.match(orb,/viewBox="0 0 360 320"/);
@@ -531,7 +532,9 @@ test("portal glass controls keep touch targets, readable labels and softly fadin
 
 test("portal labels its practice language and identifies an assessment destination without changing routes",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx");
- assert.ok(page.includes('t("learn.targetLabel")} {targetCode}'));
+ assert.ok(page.includes('copy.teacher.split(" · ")[0]} {targetCode}'));
+ assert.ok(page.includes('t("learn.targetLabel")+" "+targetCode'));
+ assert.match(page,/const targetCode=\(TARGET_LANGUAGES.find\(lang=>lang.value===target\)\|\|TARGET_LANGUAGES\[0\]\).code.toUpperCase\(\)/);
  assert.ok(page.includes('choice==="course"&&mode==="course"&&english&&!next?t(member?"englishAssessment.planTitle":"englishAssessment.reportTitle")'));
  assert.ok(page.includes('aria-label={modeLabel(item.id,"start")}'));
  assert.ok(page.includes('next?.href||"/learn/plan"'));
