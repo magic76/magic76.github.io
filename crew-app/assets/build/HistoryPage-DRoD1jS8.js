@@ -1,0 +1,1 @@
+import{a as e}from"./chunk-OB3PAWPO-7Sf_tGXs.js";import{t}from"./jsx-runtime-NZYk81nU.js";var n=t();function r(){return(0,n.jsx)(e,{to:`/fortune/purchases`,replace:!0})}export{r as FortuneHistoryPage};

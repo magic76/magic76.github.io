@@ -1,0 +1,103 @@
+{
+  "id": "olivia",
+  "width": 1024,
+  "height": 1024,
+  "layers": [
+    {
+      "file": "00-hair-back.webp",
+      "order": 0,
+      "purpose": "hair-back"
+    },
+    {
+      "file": "01-body.webp",
+      "order": 1,
+      "purpose": "body"
+    },
+    {
+      "file": "02-other.webp",
+      "order": 2,
+      "purpose": "other"
+    },
+    {
+      "file": "03-other.webp",
+      "order": 3,
+      "purpose": "other"
+    },
+    {
+      "file": "04-other.webp",
+      "order": 4,
+      "purpose": "other"
+    },
+    {
+      "file": "05-face.webp",
+      "order": 5,
+      "purpose": "face"
+    },
+    {
+      "file": "06-eyes.webp",
+      "order": 6,
+      "purpose": "eyes"
+    },
+    {
+      "file": "07-eyes.webp",
+      "order": 7,
+      "purpose": "eyes"
+    },
+    {
+      "file": "08-eyes.webp",
+      "order": 8,
+      "purpose": "eyes"
+    },
+    {
+      "file": "09-brow.webp",
+      "order": 9,
+      "purpose": "brow"
+    },
+    {
+      "file": "10-nose.webp",
+      "order": 10,
+      "purpose": "nose"
+    },
+    {
+      "file": "11-mouth-upper.webp",
+      "order": 11,
+      "purpose": "mouth-upper"
+    },
+    {
+      "file": "12-mouth-lower.webp",
+      "order": 12,
+      "purpose": "mouth-lower"
+    },
+    {
+      "file": "13-smile-line.webp",
+      "order": 13,
+      "purpose": "smile-line"
+    },
+    {
+      "file": "14-hair-front.webp",
+      "order": 14,
+      "purpose": "hair-front"
+    }
+  ],
+  "mouth": {
+    "cx": 517,
+    "cornerY": 514,
+    "cornerX": 61,
+    "top": 476,
+    "height": 96,
+    "maxOpen": 23,
+    "pivot": [
+      517,
+      514
+    ],
+    "liftRatio": 0.45,
+    "dropRatio": 0.55
+  },
+  "head": {
+    "cx": 520,
+    "eyeY": 688,
+    "maxRotation": 1.5,
+    "maxTranslation": 3
+  },
+  "fallback": "/assets/characters/olivia/fallback.webp"
+}

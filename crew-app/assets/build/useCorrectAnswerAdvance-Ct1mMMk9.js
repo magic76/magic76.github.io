@@ -1,0 +1,1 @@
+import{r as e}from"./rolldown-runtime-hePW80VL.js";import{t}from"./react-Cvdyeg_0.js";var n=e(t());function r(e,t,r){let i=(0,n.useRef)(r);(0,n.useEffect)(()=>{i.current=r},[r]),(0,n.useEffect)(()=>{if(!e)return;let t=!0,n=setTimeout(()=>{t&&(t=!1,i.current())},500);return()=>{t=!1,clearTimeout(n)}},[e,t])}export{r as t};

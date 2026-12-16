@@ -1,0 +1,35 @@
+{
+  "date": "2026-12-06",
+  "generatedAt": "2026-12-06T03:33:41.219Z",
+  "edition": "public",
+  "notes": "每日精選公開 AI 研究與官方最新消息。內容僅供學習與參考，詳細資訊請以原始來源為準。",
+  "items": [
+    {
+      "id": "64286d57eed7c42e",
+      "title": "LADDER: A Local-First, Self-Improving Multi-Level Model Architecture with a Lightweight Orchestrator for Cost-Efficient AI Software Development",
+      "summary": "The cost of AI-assisted software development is rising because billing follows the conversation, not the question: every turn of every task is paid at the price of whichever model happens to be configured, and in practice that is usually a frontier model even for routine work. This paper proposes LADDER (Local-first Ad",
+      "publishedAt": "2026-12-04T00:00:00Z",
+      "topic": "Model Efficiency",
+      "projects": [
+        "Crew Pocket",
+        "Crew Deck"
+      ],
+      "relevance": "這個議題涉及 Crew Pocket、Crew Deck 的實作方向。可先評估現有做法，再決定是否安排小型實驗。",
+      "actions": [
+        "閱讀原文，確認它解決的問題、實驗方法及適用限制",
+        "檢查相關功能現有做法，找出可比較的差異",
+        "用小型 PoC 驗證成功率、品質、延遲和實際成本"
+      ],
+      "sources": [
+        {
+          "title": "LADDER: A Local-First, Self-Improving Multi-Level Model Architecture with a Lightweight Orchestrator for Cost-Efficient AI Software Development",
+          "url": "https://doi.org/10.36948/ijfmr.2026.v08i06.93301",
+          "publishedAt": "2026-12-04T00:00:00Z",
+          "kind": "研究論文索引"
+        }
+      ],
+      "score": 90,
+      "body": "The cost of AI-assisted software development is rising because billing follows the conversation, not the question: every turn of every task is paid at the price of whichever model happens to be configured, and in practice that is usually a frontier model even for routine work. This paper proposes LADDER (Local-first Ad"
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+var e=null;function t(t){e=t}function n(t){return t&&e?.id===t?e:null}function r(e,t){let n=new URLSearchParams;return e&&n.set(`history`,e),e&&t&&n.set(`chapter`,t),`/fortune/premium`+(n.size?`?`+n.toString():``)}export{n,t as r,r as t};
