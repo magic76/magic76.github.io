@@ -64,6 +64,7 @@
   },
   "loading": "Wird geladen…",
   "guestTrial": {
+    "leave": "Verlassen",
     "signInToTry": "Melde dich an für täglich 5 kostenlose Sprachminuten.",
     "signInAction": "Zum Test anmelden",
     "timeLeft": "Verbleibende Zeit",
