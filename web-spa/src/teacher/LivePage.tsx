@@ -166,7 +166,7 @@ return <><header className="app-header teacher-call-header"><div className="shel
 <GroundingSources sources={live.searchSources} searchSuggestions={live.searchSuggestions} english={english}/>
 {live.captionTurns.length?<FriendChatHistory turns={live.captionTurns} friendName={profile.name} youLabel={t("voice:friendLive.youLabel")} summary={t("voice:friendLive.historySummary")}/>:null}
 </FriendCallMenu>
-{room?<Room draft={live.input} turns={live.captionTurns} compact={composerDock.expanded}/>:<>{!voiceConnected&&!endingCourse&&<div className="live-identity">
+<Room show={room} draft={live.input} turns={live.captionTurns} compact={composerDock.expanded}/>{!room&&<>{!voiceConnected&&!endingCourse&&<div className="live-identity">
   <TeacherPrecallPortrait profile={profile} state={presenceState} hidden={pic}/>
   <h1>{fortuneKind?t("live.fortuneTitle",{name:profile.name}):grammarTitle?grammarTitle:mission?mission.title:t("live.teacherName",{name:profile.name})}</h1>
    {!fortuneKind&&<TeacherConversationSummary roleplay={isRoleplay} onOpen={()=>setCallOptions(true)}/>}

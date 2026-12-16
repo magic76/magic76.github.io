@@ -600,6 +600,18 @@ test("picture practice prepares five grounded questions without annotation tools
  assert.equal(picture.pictureLessonFor("not-a-scene"),null);
  assert.equal(picture.picturePolicyFor("not-a-scene"),"");
  const ui=read("PictureLesson.tsx"),board=read("InlineTeacherBoard.tsx");
- assert.doesNotMatch(ui,/picture-focus|strokeDasharray/);
+ assert.doesNotMatch(ui,/picture-focus|strokeDasharray|<button/);
  assert.doesNotMatch(board,/koolo:picture-focus|pictureFocus/);
+});
+
+
+test("scenario images follow the matching lesson and remove the separate picture controls",()=>{
+ const room=read("Room.tsx"),ui=read("PictureLesson.tsx");
+ assert.match(room,/lesson==="travel_u1_l1"\?"PictureCafe"/);
+ assert.match(room,/lesson==="travel_u2_l1"\?"PictureAirport"/);
+ assert.doesNotMatch(ui,/<button|看圖說英文 ·/);
+ const learn=fs.readFileSync(root+"/web-spa/src/pages/LearnSectionPage.tsx","utf8");
+ assert.doesNotMatch(learn,/scene=Picture/);
+ const css=read("learningFlow.css");
+ assert.match(css,/@media\(max-width:480px\)[^}]*}[^}]*}[^}]*}[^}]*crew-course-resume-header\{gap:9px;flex-direction:column\}/);
 });
