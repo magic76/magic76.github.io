@@ -92,6 +92,6 @@ export function PostCallReturn({sentence,paid,name,lang,exitTo}:{sentence:string
 
 export function usePostCallReturn(live:{captionTurns:readonly RecapTurn[];paidVoice:boolean},name:string,lang:string,exitTo:string){
  const [sentence,setSentence]=useState("");
- const capture=(preserve:boolean)=>{const next=!preserve&&recapSentence(live.captionTurns);if(next)setSentence(next);return Boolean(next)};
- return [sentence?<PostCallReturn sentence={sentence} paid={live.paidVoice} name={name} lang={lang} exitTo={exitTo}/>:null,capture] as const;
+ const finish=(preserve:boolean,navigate:()=>void)=>{const next=!preserve&&recapSentence(live.captionTurns);if(next)setSentence(next);else navigate()};
+ return [sentence?<PostCallReturn sentence={sentence} paid={live.paidVoice} name={name} lang={lang} exitTo={exitTo}/>:null,finish] as const;
 }
