@@ -1,0 +1,59 @@
+{
+  "id": "zoe",
+  "width": 768,
+  "height": 1024,
+  "layers": [
+    {
+      "file": "body.webp",
+      "order": 0,
+      "purpose": "body"
+    },
+    {
+      "file": "hair-back.webp",
+      "order": 1,
+      "purpose": "hair-back"
+    },
+    {
+      "file": "face.webp",
+      "order": 2,
+      "purpose": "face"
+    },
+    {
+      "file": "eyes.webp",
+      "order": 3,
+      "purpose": "eyes"
+    },
+    {
+      "file": "mouth-upper.webp",
+      "order": 4,
+      "purpose": "mouth-upper"
+    },
+    {
+      "file": "mouth-lower.webp",
+      "order": 5,
+      "purpose": "mouth-lower"
+    },
+    {
+      "file": "smile-line.webp",
+      "order": 6,
+      "purpose": "smile-line"
+    },
+    {
+      "file": "hair-front.webp",
+      "order": 7,
+      "purpose": "hair-front"
+    }
+  ],
+  "mouth": {
+    "pivot": [
+      384,
+      550
+    ],
+    "maxOpen": 12
+  },
+  "head": {
+    "maxRotation": 1.5,
+    "maxTranslation": 3
+  },
+  "fallback": "/assets/characters/zoe/fallback.webp"
+}
