@@ -102,6 +102,48 @@ test("Finish is honest across expired, early-ended and interrupted states",()=>{
  assert.doesNotMatch(zh.guestTrial.completeBody,/恢復試用|每天重置/);
 });
 
+test("Post-call return uses real learner inputs and preserves the paid, failed and other callers",()=>{
+ const finish=read("web-spa/src/live/GuestTrialExperience.tsx");
+ const {stripTypeScriptTypes}=require("node:module");
+ const helper=finish.slice(finish.indexOf("type RecapTurn="),finish.indexOf("/** Keep the recap"));
+ const select=new Function(stripTypeScriptTypes(helper)+";return recapSentence")();
+ assert.equal(select([]),"");
+ assert.equal(select([{output:"I'm the teacher"},{input:"  ",output:"AI"}]),"");
+ assert.equal(select([{input:"Hello!",output:"Hello"},{input:"unfinished"}]),"Hello!");
+ assert.equal(select([{input:"First.",output:"AI"},{input:"  Last   reply  ",output:"AI"}]),"Last reply");
+ assert.equal(select([{input:"Good morning"}]),"Good morning");
+ assert.equal(select([{input:"!!!",output:"AI"}]),"");
+ assert.equal(select([{input:"你".repeat(200),output:"AI"}]),"你".repeat(96)+"…");
+ assert.match(finish,/const returnCard=!failed&&!paid&&turns!==undefined/);
+ assert.match(finish,/const sentence=returnCard\?recapSentence\(turns\):""/);
+ assert.match(finish,/\{returnCard&&<>\s*\{sentence&&<div className="guest-trial-recap">/);
+ assert.match(finish,/<q dir="auto">\{sentence\}<\/q>/);
+ assert.match(finish,/publicShareUrl\(isFriend\?"friend":"teacher",locale\)/);
+ assert.match(finish,/const text=sentence\+"\\n"\+labels.invite/);
+ assert.match(finish,/nativeShare\(\{text,url\}\)/);
+ assert.match(finish,/if\(result==="unsupported"\)\{[\s\S]*?copyShareLink\(text\+"\\n"\+url\)/);
+ assert.match(finish,/to=\{isFriend\?"\/":"\/teacher"\}/);
+ assert.match(finish,/\{metered&&onRetry&&<button/);
+ assert.match(finish,/if\(failed&&onRetry\)return[\s\S]*?voice:controls.reconnect/);
+ assert.doesNotMatch(finish,/localStorage|sessionStorage|fetch\(|trackUsageEvent/);
+ for(const path of ["friends/FriendLiveConversation","teacher/LivePage"]){
+  const page=read("web-spa/src/"+path+".tsx");
+  assert.match(page,/<GuestTrialFinish [^\n]*turns=\{live\.captionTurns\} lang=\{(?:s\.targetLanguage|language)\}/);
+ }
+ assert.match(finish,/returnCard\?"guest-trial-free-link":"btn"/);
+ for(const lang of ["zh-TW","zh-CN","en","de","es","fr","id","ja","ko","pt-BR","th","vi"]){
+  const {guestTrial}=JSON.parse(read(`web-spa/src/i18n/locales/${lang}/common.json`));
+  for(const key of ["recap","nextPhoto","nextPractice"]){
+   assert.equal(typeof guestTrial[key],"string",lang+" "+key);
+   assert.ok(guestTrial[key].trim());
+   assert.doesNotMatch(guestTrial[key],/Crew/);
+  }
+  assert.match(guestTrial.recap,/\{\{name\}\}/);
+  assert.match(guestTrial.nextPhoto,/\{\{name\}\}/);
+  assert.match(guestTrial.nextPractice,/\{\{name\}\}/);
+ }
+});
+
 test("Teacher and games avoid mandatory Key onboarding; multi-role games disclose Live in 12 locales",()=>{
  const practice=read("web-spa/src/teacher/PracticePage.tsx");
  assert.ok(practice.indexOf('<GeminiSetupNotice compactLabel={t("practice.advancedKey")}/>')>practice.indexOf('crew-practice-friend-links'));

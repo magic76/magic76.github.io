@@ -1,58 +1,4 @@
-import{Room}from"./Room";
-import{teacherOpening}from"./teacherCallOpening";
-import{usePortalNavigate as nav}from"../pages/portalJourney";
-import{useVoiceEntryStart}from"../live/useVoiceEntryStart";
-import{usePhotoPreview}from"../live/CallPhotoPreview";
-import{FriendHomePhoto,useFriendHomePhoto}from"../friends/FriendHomePhoto";
-import{useAvatarBridge}from"./useAvatarBridge";
-import{courseMission,previousCall,useTeacherCallMaterials,type TeacherCallMaterials}from"./teacherCallMaterials";
-import {liveCoursePolicy} from "./liveCourseGuide";
-import {usePersonalizedPractice} from "./usePersonalizedPractice";
-import {TeacherNativeCourseGate} from "./TeacherNativeCourseGate";
-import{TopicCourseGate}from"./TopicCourseGate";
-import{LiveCourseProgress}from"./LiveCourseProgress";
-import{TeacherConversationSettings,TeacherConversationSummary,useTeacherCallDisplay}from"./TeacherConversationSettings";
-import{useCallSpeechMode}from"../live/useCallSpeechMode";
-import{teacherReviewPolicy,TEACHER_CURRENT_FACTS}from"./teacherOpeningPrompts";
-import{useInlineTeacherBoard,visualReplyProps,InlineTeacherBoardMenu}from"./InlineTeacherBoard";
-import{LiveComposer,useCallComposerDock}from"../live/LiveComposer";
-import{useFriendTextViewport}from"../friends/useFriendTextViewport";
-import{teacherCallStatusKey,teacherPresenceState}from"./teacherCallStatus";
-import{Arrow}from"../components/Arrow";
-import {useAuxiliaryLiveSession} from "../live/useAuxiliaryLiveSession";
-import{useSuggestedReplies}from"../live/useSuggestedReplies";
-import{GroundingSources}from"../live/GroundingSources";
-import{TeacherLiveQuickActions}from"./TeacherLiveQuickActions";
-import{fortuneSpeakingPolicy,readFortuneSpeakingContext,type FortuneSpeakingKind}from"./fortuneSpeaking";
-import{effectiveSpeakingLevel}from"./speakingLevelMemory";
-import{trackUsageEvent,sessionDurationDetail}from"../analytics/usage";
-import{conversationIntent}from"./conversationIntent";
-import{useTeacherMemory}from"./useTeacherMemory";
-import{voiceIdentityPrompt,normalizeLiveVoice}from"../live/voiceIdentity";
-import{personalMemoryEnabled,hasMeaningfulLearnerSpeech,rememberTeacherConversation}from"./studentMemory";
-import{recordCompletedTutorSession}from"./teacherPracticeHistory";
-import{consumeReviewFocus,markReviewPracticed}from"./learningReview";
-import{useEffect,useMemo,useRef,useState}from"react";import{Link,Navigate,useSearchParams}from"react-router-dom";
-import{LiveControls,ResumeGate}from"../live/LiveControls";import{GuestLiveStarter}from"../live/GuestLiveStarter";import{GuestTrialFinish}from"../live/GuestTrialExperience";
-import{PinyinHint}from"./PinyinHint";
-import{DesktopLivePanel,TeacherProfilePicker}from"./LazyLivePanels";import{useLiveSession}from"../live/useLiveSession";
-import{vocabularyLevel,geminiKey}from"../lib/runtime";import{useTeacherStore}from"../store/teacherStore";
-import{getTeacherProfile}from"./teacherProfiles";
-import{buildPacePrompt}from"./teacherAccent";
-import{buildTeacherSessionPolicy}from"./teacherPolicy";
-import{useTeacherLiveEntryOptions}from"./useTeacherLiveEntryOptions";
-import{TeacherLiveTools,inputDock}from"./TeacherLiveTools";
-import{TeacherLiveResults, type VoicePracticeResult}from"./TeacherLiveResults";
-import{legacyMissionsJa,legacyMissions}from"./legacyMissions";
-import{customScenarioMission}from"./customScenario";
-import{FriendCallMenu,FriendCallMenuTrigger}from"../friends/FriendCallMenu";
-import{useDesktopHistory,TeacherCallHeaderButtons,TeacherHeaderIdentity,TeacherCallReconnect,TeacherPrecallPortrait}from"./TeacherCallHeaderButtons";
-import{FriendCallControls,FriendCallEnd,CallStatus}from"../friends/FriendCallControls";
-import{FriendCallCaptions}from"../friends/FriendCallCaptions";
-import{FriendVoiceMute}from"../friends/FriendVoiceMute";
-import{FriendChatHistory}from"../friends/FriendChatHistory";
-import"../friends/friendCall.css";import"./teacherCall.css";
-import{useTranslation}from"react-i18next";import"./boardEntry.css";import{teacherLanguageReminder,unexpectedTeacherKorean}from"./teacherLanguage";import{TeacherAvatar}from"./TeacherAvatar";
+import{Room}from"./Room";import{teacherOpening}from"./teacherCallOpening";import{usePortalNavigate as nav}from"../pages/portalJourney";import{useVoiceEntryStart}from"../live/useVoiceEntryStart";import{usePhotoPreview}from"../live/CallPhotoPreview";import{FriendHomePhoto,useFriendHomePhoto}from"../friends/FriendHomePhoto";import{useAvatarBridge}from"./useAvatarBridge";import{courseMission,previousCall,useTeacherCallMaterials,type TeacherCallMaterials}from"./teacherCallMaterials";import {liveCoursePolicy} from "./liveCourseGuide";import {usePersonalizedPractice} from "./usePersonalizedPractice";import {TeacherNativeCourseGate} from "./TeacherNativeCourseGate";import{TopicCourseGate}from"./TopicCourseGate";import{LiveCourseProgress}from"./LiveCourseProgress";import{TeacherConversationSettings,TeacherConversationSummary,useTeacherCallDisplay}from"./TeacherConversationSettings";import{useCallSpeechMode}from"../live/useCallSpeechMode";import{teacherReviewPolicy,TEACHER_CURRENT_FACTS}from"./teacherOpeningPrompts";import{useInlineTeacherBoard,visualReplyProps,InlineTeacherBoardMenu}from"./InlineTeacherBoard";import{LiveComposer,useCallComposerDock}from"../live/LiveComposer";import{useFriendTextViewport}from"../friends/useFriendTextViewport";import{teacherCallStatusKey,teacherPresenceState}from"./teacherCallStatus";import{Arrow}from"../components/Arrow";import {useAuxiliaryLiveSession} from "../live/useAuxiliaryLiveSession";import{useSuggestedReplies}from"../live/useSuggestedReplies";import{GroundingSources}from"../live/GroundingSources";import{TeacherLiveQuickActions}from"./TeacherLiveQuickActions";import{fortuneSpeakingPolicy,readFortuneSpeakingContext,type FortuneSpeakingKind}from"./fortuneSpeaking";import{effectiveSpeakingLevel}from"./speakingLevelMemory";import{trackUsageEvent,sessionDurationDetail}from"../analytics/usage";import{conversationIntent}from"./conversationIntent";import{useTeacherMemory}from"./useTeacherMemory";import{voiceIdentityPrompt,normalizeLiveVoice}from"../live/voiceIdentity";import{personalMemoryEnabled,hasMeaningfulLearnerSpeech,rememberTeacherConversation}from"./studentMemory";import{recordCompletedTutorSession}from"./teacherPracticeHistory";import{consumeReviewFocus,markReviewPracticed}from"./learningReview";import{useEffect,useMemo,useRef,useState}from"react";import{Link,Navigate,useSearchParams}from"react-router-dom";import{LiveControls,ResumeGate}from"../live/LiveControls";import{GuestLiveStarter}from"../live/GuestLiveStarter";import{GuestTrialFinish}from"../live/GuestTrialExperience";import{PinyinHint}from"./PinyinHint";import{DesktopLivePanel,TeacherProfilePicker}from"./LazyLivePanels";import{useLiveSession}from"../live/useLiveSession";import{vocabularyLevel,geminiKey}from"../lib/runtime";import{useTeacherStore}from"../store/teacherStore";import{getTeacherProfile}from"./teacherProfiles";import{buildPacePrompt}from"./teacherAccent";import{buildTeacherSessionPolicy}from"./teacherPolicy";import{useTeacherLiveEntryOptions}from"./useTeacherLiveEntryOptions";import{TeacherLiveTools,inputDock}from"./TeacherLiveTools";import{TeacherLiveResults, type VoicePracticeResult}from"./TeacherLiveResults";import{legacyMissionsJa,legacyMissions}from"./legacyMissions";import{customScenarioMission}from"./customScenario";import{FriendCallMenu,FriendCallMenuTrigger}from"../friends/FriendCallMenu";import{useDesktopHistory,TeacherCallHeaderButtons,TeacherHeaderIdentity,TeacherCallReconnect,TeacherPrecallPortrait}from"./TeacherCallHeaderButtons";import{FriendCallControls,FriendCallEnd,CallStatus}from"../friends/FriendCallControls";import{FriendCallCaptions}from"../friends/FriendCallCaptions";import{FriendVoiceMute}from"../friends/FriendVoiceMute";import{FriendChatHistory}from"../friends/FriendChatHistory";import"../friends/friendCall.css";import"./teacherCall.css";import{useTranslation}from"react-i18next";import"./boardEntry.css";import{teacherLanguageReminder,unexpectedTeacherKorean}from"./teacherLanguage";import{TeacherAvatar}from"./TeacherAvatar";
 export function TeacherLivePage(){const [params]=useSearchParams(),materials=useTeacherCallMaterials();if(params.has("emperor"))return <Navigate to="/teacher/scenarios" replace/>;if(params.has("material")&&!materials.material)return <Navigate to="/learn" replace/>;return <TopicCourseGate lesson={materials.course}><TeacherNativeCourseGate lesson={materials.course}>{hint=><TeacherLiveSession {...materials} nativeHint={hint}/>}</TeacherNativeCourseGate></TopicCourseGate>}
 function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,customScenario,material,nativeHint}:TeacherCallMaterials&{nativeHint:string}){
  const [guestAuxiliaryToken,setGuestAuxiliaryToken]=useState<string>(),[granted,setGranted]=useState(false),[visualGranted,setVisualGranted]=useState(false);
@@ -229,7 +175,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,custom
   <div className="teacher-call-voice-dock">
   {!photoPrecall&&<ResumeGate live={live}>{endingCourse?null
    :!geminiKey()&&!granted?<GuestLiveStarter role="teacher" allowPaid friendMemory={memory.enabled} teacherAuxiliary learningFeedback={quiet||personalized} teacherVisual={inlineBoard.enabled?visualMode:undefined} autoStart={autoStart} onGrant={async grant=>{inlineBoard.reset();setVisualGranted(grant.teacherVisual===visualMode);setGranted(true);resetGuestHints();setGuestAuxiliaryToken(grant.auxiliaryToken);await live.start(grant)}}/>
-    :guest&&(live.state==="ended"||live.state==="error")?<GuestTrialFinish expired={live.guestExpired} failed={live.state==="error"} name={profile.name} onRetry={()=>setGranted(false)} metered={live.guestMetered} paid={live.paidVoice}/>
+    :guest&&(live.state==="ended"||live.state==="error")?<GuestTrialFinish expired={live.guestExpired} failed={live.state==="error"} name={profile.name} onRetry={()=>setGranted(false)} metered={live.guestMetered} paid={live.paidVoice} turns={live.captionTurns} lang={s.targetLanguage}/>
     :sessionActive?<FriendCallControls live={live} onEnd={endAndReturn} keyboard={homePhoto.file?composerDock.button:inputDock(live,profile,composerDock,sp.available,p)} dock={composerDock} manualSpeaking={sp.manual} speechMode={sp.switcher(live)} statusLabel={voiceStatus} header showVoiceBalance/>:<LiveControls live={live.paidVoice?{...live,start:async()=>setGranted(false)}:live} onEnd={endAndReturn} prominentInterrupt interruptLabel={t("live.myTurn")}/>}</ResumeGate>}
   </div>
   {sessionActive||interruptedCaptions?<FriendCallCaptions inlineLearning={inlineBoard.conversationFeedback} {...live.captionMedia} guestAuxiliary={Boolean(guestAuxiliaryToken)} recognitionInterrupted={live.state==="error"} name={profile.name} turns={live.captionTurns} learningFeedback={live.learningFeedback} input={live.input} output={live.output} learningLanguage={s.targetLanguage} nativeLanguage={s.nativeLanguage} speaking={live.state==="speaking"} speakerAvatar={<TeacherAvatar profile={profile} decorative/>} suggestionsEnabled={replyHints.enabled} translationEnabled={display.enabled} completedAssists={replyHints.assists} waitingText={t("voice:callCaptions.waitingForTeacher")} visualReply={showVisual?visualReplyProps(inlineBoard,!zh,live.sendText,live.state==="listening",live.captionTurns,live.input,live.output,s.targetLanguage,undefined,true):undefined} replyExtra={<PinyinHint text={live.output} targetLanguage={s.targetLanguage} mode={s.pronunciationAidMode} teachingMode={s.teachingMode} english={english}/>}/>:null}
