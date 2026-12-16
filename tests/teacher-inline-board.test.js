@@ -582,3 +582,13 @@ test("display-only teacher replies and spoken transcripts remain readable on the
   assert.ok(contrast(color(block,"color"),color(block,"background"))>=4.5);
  }
 });
+
+
+test("picture lesson focus accepts only a known scene and a valid object index",()=>{
+ const picture={};
+ vm.runInNewContext(strip(read("pictureLessonData.ts"))+"\nObject.assign(picture,{pictureLesson,pictureFocus,picturePolicy});",{picture});
+ assert.equal(picture.pictureFocus({cardId:"picture-room",index:4}),4);
+ for(const args of [null,{}, {cardId:"other",index:0},{cardId:"picture-room",index:-1},{cardId:"picture-room",index:5},{cardId:"picture-room",index:1.5}])assert.equal(picture.pictureFocus(args),null);
+ assert.equal(picture.pictureLesson.regions.length,5);
+ assert.match(picture.picturePolicy,/one short question at a time/i);
+});
