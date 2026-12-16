@@ -1,57 +1,94 @@
 {
   "id": "emma",
-  "width": 768,
+  "width": 1024,
   "height": 1024,
   "layers": [
     {
-      "file": "body.webp",
+      "file": "00-hair-back.webp",
       "order": 0,
-      "purpose": "body"
-    },
-    {
-      "file": "hair-back.webp",
-      "order": 1,
       "purpose": "hair-back"
     },
     {
-      "file": "face.webp",
+      "file": "01-body.webp",
+      "order": 1,
+      "purpose": "body"
+    },
+    {
+      "file": "02-other.webp",
       "order": 2,
+      "purpose": "other"
+    },
+    {
+      "file": "03-other.webp",
+      "order": 3,
+      "purpose": "other"
+    },
+    {
+      "file": "04-face.webp",
+      "order": 4,
       "purpose": "face"
     },
     {
-      "file": "eyes.webp",
-      "order": 3,
+      "file": "05-eyes.webp",
+      "order": 5,
       "purpose": "eyes"
     },
     {
-      "file": "mouth-upper.webp",
-      "order": 4,
+      "file": "06-eyes.webp",
+      "order": 6,
+      "purpose": "eyes"
+    },
+    {
+      "file": "07-eyes.webp",
+      "order": 7,
+      "purpose": "eyes"
+    },
+    {
+      "file": "08-brow.webp",
+      "order": 8,
+      "purpose": "brow"
+    },
+    {
+      "file": "09-nose.webp",
+      "order": 9,
+      "purpose": "nose"
+    },
+    {
+      "file": "10-mouth-upper.webp",
+      "order": 10,
       "purpose": "mouth-upper"
     },
     {
-      "file": "mouth-lower.webp",
-      "order": 5,
+      "file": "11-mouth-lower.webp",
+      "order": 11,
       "purpose": "mouth-lower"
     },
     {
-      "file": "smile-line.webp",
-      "order": 6,
+      "file": "12-smile-line.webp",
+      "order": 12,
       "purpose": "smile-line"
     },
     {
-      "file": "hair-front.webp",
-      "order": 7,
+      "file": "13-hair-front.webp",
+      "order": 13,
       "purpose": "hair-front"
     }
   ],
   "mouth": {
+    "cx": 517,
+    "cornerY": 517,
+    "cornerX": 58,
+    "top": 495,
+    "height": 77,
+    "maxOpen": 23,
     "pivot": [
-      384,
-      550
-    ],
-    "maxOpen": 12
+      517,
+      517
+    ]
   },
   "head": {
+    "cx": 517,
+    "eyeY": 384,
     "maxRotation": 1.5,
     "maxTranslation": 3
   },

@@ -1,10 +1,14 @@
 import {useEffect,useRef,useState} from "react";
 import type {AvatarAudioRef} from "./CallAvatarStage";
 
-type Layer={file:string;order:number;purpose:string};
-type Manifest={id:string;width:number;height:number;layers:Layer[];mouth:{pivot:[number,number];maxOpen:number};head:{maxRotation:number;maxTranslation:number};fallback:string};
+type Layer={file:string;order:number;purpose:string;opacity?:number};
+type Manifest={id:string;width:number;height:number;layers:Layer[];mouth:{pivot:[number,number];cx:number;cornerY:number;cornerX:number;top:number;height:number;maxOpen:number};head:{cx:number;eyeY:number;maxRotation:number;maxTranslation:number};fallback:string};
 const root="/assets/characters/";
 const clamp=(value:number,low:number,high:number)=>Math.min(high,Math.max(low,value));
+// Per-purpose parallax depth for the gentle idle head turn. Face features
+// move most, hair and body lag, so the head reads as turning in place
+// instead of sliding. Amplitudes are hard-clamped in the draw loop.
+const depth:Record<string,number>={"hair-back":0.45,body:0.35,other:0.62,face:0.78,eyes:1,brow:1,nose:1,"mouth-upper":1.05,"mouth-lower":1.05,"smile-line":1.05,"hair-front":0.68};
 
 export default function CallAnimatedPortrait({id,fallback,audio}:{id:string;fallback:string;audio:AvatarAudioRef}){
  const canvas=useRef<HTMLCanvasElement>(null);
@@ -36,32 +40,82 @@ export default function CallAnimatedPortrait({id,fallback,audio}:{id:string;fall
     if(!element||!ctx)throw Error("canvas unavailable");
     element.width=manifest.width;element.height=manifest.height;
     const motion=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const {cx,eyeY}=manifest.head,[pivotX,pivotY]=manifest.mouth.pivot;
+    void pivotY;
     let smooth=0,started=performance.now(),last=started;
     const draw=(now:number)=>{
      if(cancelled)return;
      const dt=clamp((now-last)/1000,0,0.05);last=now;
      const target=motion||!Number.isFinite(audio.current)?0:clamp(audio.current,0,1);
-     smooth+=(target-smooth)*(1-Math.exp(-dt*(target>smooth?20:12)));
+     // Mouth follows the live output level: fast attack, slower release,
+     // so syllables open clearly and pauses close gently. Interruption
+     // drops the level to zero upstream, which stops the mouth at once.
+     smooth+=(target-smooth)*(1-Math.exp(-dt*(target>smooth?22:11)));
      const t=(now-started)/1000;
-     const blink=motion?0:Math.max(0,1-Math.abs((t%4.7-4.45)/0.11));
-     const sway=motion?0:Math.sin(t*0.6)*clamp(manifest.head.maxRotation,0,2)*Math.PI/180;
-     const drift=motion?0:Math.sin(t*0.42)*clamp(manifest.head.maxTranslation,0,5);
+     const blinkCycle=t%4.7,eyeOpen=motion?1:blinkCycle>4.34?Math.max(0.07,Math.abs((blinkCycle-4.52)/0.18)):1;
+     const u=motion?0:Math.sin(t*0.45)*0.28,v=motion?0:Math.sin(t*0.32+1.2)*0.22;
+     const roll=motion?0:Math.sin(t*0.45)*clamp(manifest.head.maxRotation,0,2)*Math.PI/180;
+     const bob=motion?0:Math.sin(t*1.6)*1.1,breath=motion?0:Math.sin(t*1.6)*1.4;
+     const sway=motion?0:Math.sin(t*1.25)*5-u*16;
+     const mouth=clamp(smooth,0,1),open=mouth*clamp(manifest.mouth.maxOpen,0,28);
      ctx.clearRect(0,0,element.width,element.height);
-     ctx.save();ctx.translate(element.width/2+drift,element.height/2);ctx.rotate(sway);ctx.translate(-element.width/2,-element.height/2);
+     const drawMouthCavity=()=>{
+      if(open<=0.4)return;
+      const {cornerX,cornerY}=manifest.mouth,lift=open*0.45,drop=open*0.55;
+      const topC=cornerY+2-lift,botC=cornerY+4+drop,alpha=Math.min(1,open/3);
+      const grad=ctx.createLinearGradient(0,cornerY-8,0,cornerY+22);
+      grad.addColorStop(0,`rgba(168,102,86,${alpha})`);
+      grad.addColorStop(1,`rgba(208,140,116,${alpha})`);
+      ctx.beginPath();
+      ctx.moveTo(pivotX-cornerX,cornerY);
+      ctx.quadraticCurveTo(pivotX,2*topC-cornerY,pivotX+cornerX,cornerY);
+      ctx.quadraticCurveTo(pivotX,2*botC-cornerY,pivotX-cornerX,cornerY);
+      ctx.closePath();ctx.fillStyle=grad;ctx.fill();
+     };
+     const drawLip=(image:ImageBitmap,amount:number)=>{
+      // Thin vertical strips with a cosine falloff that reaches zero at
+      // the mouth corners: corners stay anchored, edge lines stay
+      // continuous, and the cavity always meets both lips (no crack).
+      const {top,height,cornerX}=manifest.mouth,span=cornerX*1.45,strip=3;
+      for(let x=-span;x<span;x+=strip){
+       const w=Math.min(strip,span-x),t2=Math.min(1,Math.abs((x+w/2)/span)/0.8);
+       const f=Math.pow(Math.cos(t2*Math.PI/2),0.9);
+       ctx.drawImage(image,pivotX+x,top,w,height,pivotX+x,top+amount*f,w+0.7,height);
+      }
+     };
      layers.forEach((layer,i)=>{
+      const image=images[i],d=depth[layer.purpose]??0.7;
       ctx.save();
-      if(layer.purpose==="mouth-lower"||layer.purpose==="mouth-upper"){
-       const [x,y]=manifest.mouth.pivot;
-       const opening=clamp(smooth*manifest.mouth.maxOpen,0,Math.min(manifest.mouth.maxOpen,16));
-       ctx.translate(x,y);
-       ctx.scale(1,1+opening/100);
-       ctx.translate(-x,-y+ (layer.purpose==="mouth-lower"?opening:-opening*0.2));
-      }else if(layer.purpose==="eyes")ctx.globalAlpha=1-blink;
-      else if(layer.purpose==="hair-front"&&!motion)ctx.translate(Math.sin(t*1.25)*1.5,0);
-      else if(layer.purpose==="body"&&!motion)ctx.translate(0,Math.sin(t*1.6)*1.2);
-      ctx.drawImage(images[i],0,0,element.width,element.height);ctx.restore();
+      ctx.globalAlpha=layer.opacity??1;
+      ctx.translate(cx,element.height*0.58);ctx.rotate(roll*(layer.purpose==="body"?0.25:1));ctx.translate(-cx,-element.height*0.58);
+      const dx=clamp(u*((d-0.72)*52+9),-14,14)*clamp(manifest.head.maxTranslation,0,5)/3;
+      const dy=clamp(-v*13*d+(d>0.9?bob:bob*0.4),-11,11)+(layer.purpose==="body"?breath:0);
+      ctx.translate(dx,dy);
+      const sx=Math.max(0.985,1-0.045*Math.abs(u)*d);
+      ctx.translate(cx,0);ctx.scale(sx,1);ctx.translate(-cx,0);
+      if(layer.purpose==="eyes"){
+       ctx.translate(0,eyeY);ctx.scale(1,eyeOpen);ctx.translate(0,-eyeY);
+       ctx.drawImage(image,0,0,element.width,element.height);
+      }else if(layer.purpose==="mouth-upper"){
+       drawMouthCavity();drawLip(image,-open*0.45);
+      }else if(layer.purpose==="mouth-lower"){
+       drawLip(image,open*0.55);
+      }else if(layer.purpose==="smile-line"){
+       const alpha=clamp(1-mouth/0.09,0,1);
+       if(alpha>0.01){ctx.globalAlpha=alpha;ctx.drawImage(image,0,0,element.width,element.height)}
+      }else if(layer.purpose==="hair-front"||layer.purpose==="hair-back"){
+       const stripH=42;
+       for(let sy=0;sy<element.height;sy+=stripH){
+        const sh=Math.min(stripH,element.height-sy);
+        const f=clamp((sy-60)/(element.height*0.72),0,1);
+        const off=clamp(sway*Math.pow(f,1.4),-7,7);
+        ctx.drawImage(image,0,sy,element.width,sh,off,sy,element.width,sh+1);
+       }
+      }else{
+       ctx.drawImage(image,0,0,element.width,element.height);
+      }
+      ctx.restore();
      });
-     ctx.restore();
      frame=requestAnimationFrame(draw);
     };
     frame=requestAnimationFrame(draw);

@@ -1,7 +1,24 @@
-# Call portrait asset contract
+# Call portrait assets
 
-For each of `zoe` and `emma`, place assets under `web-spa/public/assets/characters/<id>/`. Runtime URLs are `/assets/characters/<id>/manifest.json` and `/assets/characters/<id>/layers/<file>`.
+Zoe and Emma animated call portraits. Runtime URLs are
+`/assets/characters/<id>/manifest.json` and
+`/assets/characters/<id>/layers/<file>`, loaded only when the user taps
+the call-page portrait to expand it.
 
-Each layer is a transparent, full-canvas 768 × 1024 WebP, registered to the same neutral pose, with no cropping or baked background. Use the exact filenames and ascending draw order in the committed manifest: body, hair-back, face, eyes, mouth-upper, mouth-lower, smile-line, hair-front (all `.webp`). Face should contain the underlying closed-eye appearance and mouth interior; separate lips and eyes must not be baked into the face. Mouth pivot is in canvas pixels; adjust it to the actual asset and tune maxOpen (0–16 pixels). Head rotation is degrees; translation is pixels. Existing profile photo is the runtime fallback, including during loading and missing or invalid layers. No microphone data is used for mouth movement; the existing playback envelope drives it. This is amplitude-driven animation, not phoneme-level lip sync.
+Each layer is a transparent, full-canvas 1024 × 1024 WebP registered to
+the same neutral pose (live2d-forge decomposition, composited from the
+approved stage layers; Emma is the v4 mouth-smooth, no-lower-lip-shadow
+set, Zoe is the v9 mouth set). Manifest layers carry draw order and
+purpose (`hair-back`, `body`, `face`, `eyes`, `brow`, `nose`,
+`mouth-upper`, `mouth-lower`, `smile-line`, `hair-front`, `other`) plus
+optional opacity. Mouth geometry (`pivot`, `cx`, `cornerY`, `cornerX`,
+`top`, `height`, `maxOpen`) and head calibration (`cx`, `eyeY`,
+`maxRotation`, `maxTranslation`) are canvas pixels/degrees; the renderer
+hard-clamps them. Per-character total stays well under the 1.5 MB budget
+(Emma ≈300 KB, Zoe ≈263 KB including fallback).
 
-Muse supplies the actual artwork. Verify both roles at 390 × 844, expand/collapse, correction visibility, reduced motion, and missing-layer fallback after asset installation.
+Mouth movement is amplitude-driven from the existing Live playback
+envelope (read-only `onOutputLevel`); no microphone data, no phoneme
+lip sync. Missing or invalid layers keep the static profile photo and
+never affect the call. Adding a teacher = new asset directory plus one
+manifest; no code change.

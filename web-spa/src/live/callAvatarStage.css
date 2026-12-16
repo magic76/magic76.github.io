@@ -4,8 +4,8 @@
 .call-avatar-trigger{display:grid;place-items:center;min-width:44px;min-height:44px;padding:0;border:0;background:transparent;color:inherit;cursor:pointer}
 .call-avatar-trigger:focus-visible,.call-avatar-expanded-close:focus-visible{outline:3px solid #aac7fa;outline-offset:2px}
 .call-avatar-hint{position:absolute;z-index:2;top:100%;left:0;white-space:nowrap;max-width:calc(100vw - 28px);padding:5px 9px;border-radius:9px;background:#26334b;color:#fff;font-size:12px;pointer-events:none}
-.friend-phone-stage>.call-avatar-expanded{order:2;flex:0 0 auto;height:clamp(100px,24dvh,240px);min-height:0;width:100%;box-sizing:border-box;animation:call-avatar-appear .3s ease-out}
-.call-avatar-expanded-close{display:block;position:relative;margin:0 auto;height:100%;width:min(100%,460px);border:0;border-radius:16px;background:#111827;box-shadow:0 12px 25px #0007;overflow:hidden;cursor:pointer;pointer-events:auto}
+.friend-phone-stage>.call-avatar-expanded{order:2;flex:0 0 auto;height:clamp(180px,40dvh,420px);min-height:0;width:100%;box-sizing:border-box;animation:call-avatar-appear .3s ease-out}
+.call-avatar-expanded-close{display:block;position:relative;margin:0 auto;height:100%;width:min(100%,460px);border:0;border-radius:16px;background:linear-gradient(160deg,#fdf6ec,#f7e3ee);box-shadow:0 12px 25px #0007;overflow:hidden;cursor:pointer;pointer-events:auto}
 .call-avatar-expanded-close canvas,.call-avatar-expanded-close img{width:100%;height:100%;object-fit:contain;display:block}
 @keyframes call-avatar-appear{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.call-avatar-expanded{animation:none}}
@@ -13,7 +13,7 @@
 .call-avatar-trigger>img,.call-avatar-trigger>.teacher-avatar-image{width:44px;height:44px;border-radius:50%;display:block;object-fit:cover}
 @media(max-height:650px){.friend-phone-stage>.call-avatar-expanded{height:100px}}
 
-.teacher-call-header>.call-avatar-expanded{position:relative;top:auto;left:auto;right:auto;height:clamp(100px,24dvh,240px);width:100%;padding:8px 16px;pointer-events:auto;box-sizing:border-box;flex:0 0 100%;animation:call-avatar-appear .3s ease-out}
+.teacher-call-header>.call-avatar-expanded{position:relative;top:auto;left:auto;right:auto;height:clamp(180px,40dvh,420px);width:100%;padding:8px 16px;pointer-events:auto;box-sizing:border-box;flex:0 0 100%;animation:call-avatar-appear .3s ease-out}
 .teacher-call-header{flex-wrap:wrap}
 
-.friend-live-page>.call-avatar-expanded{position:relative;top:auto;left:auto;right:auto;height:clamp(100px,24dvh,240px);width:100%;padding:8px 16px;box-sizing:border-box;pointer-events:auto;animation:call-avatar-appear .3s ease-out}
+.friend-live-page>.call-avatar-expanded{position:relative;top:auto;left:auto;right:auto;height:clamp(180px,40dvh,420px);width:100%;padding:8px 16px;box-sizing:border-box;pointer-events:auto;animation:call-avatar-appear .3s ease-out}
