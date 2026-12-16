@@ -26,7 +26,7 @@ test("audio-driven mouth motion respects reduced motion and manifest pivots",()=
  assert.match(renderer,/audio.current/);
  assert.match(renderer,/manifest.mouth.pivot/);
  assert.match(renderer,/prefers-reduced-motion: reduce/);
- assert.match(renderer,/motion\?0/);
+ assert.match(renderer,/motion\|\|!Number.isFinite\(audio.current\)\?0/);
 });
 test("390x844 mobile expansion reserves transcript flow and cannot cover correction cards",()=>{
  assert.match(css,/\.friend-phone-stage>\.call-avatar-expanded\{order:2/);
