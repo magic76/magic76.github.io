@@ -64,6 +64,7 @@
   },
   "loading": "Chargement…",
   "guestTrial": {
+    "leave": "Quitter",
     "signInToTry": "Connectez-vous pour obtenir 5 minutes de voix gratuites par jour.",
     "signInAction": "Se connecter pour essayer",
     "timeLeft": "Temps restant",
