@@ -106,7 +106,6 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,custom
   if(grammarReturn){try{await live.stop(true)}catch{}finally{returnFromGrammar()}return}
   if(course&&!usageStartedRef.current&&!live.durationMs&&!live.turns.length&&live.state!=="listening"&&live.state!=="speaking"){courseSavedRef.current=true;tutorHistoryRecorded.current=true;setLeavingCall(true);try{await live.stop(true,preserve)}finally{navigate("/teacher/course/"+course.trackId+"?briefing="+encodeURIComponent(course.id))}return}
   if(guest||course?.specialty==="writing"){try{await live.stop(true,preserve)}finally{if(course)navigate("/learn");else finishPostCall(preserve)}return}
-  const line=!preserve&&!course&&recapSentence(live.captionTurns);
   tutorHistoryRecorded.current=true;
   if(course){
    courseSavedRef.current=true;
@@ -127,7 +126,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,custom
   }catch{
    if(course)setFinishError(true);
   }finally{
-   if(!course){if(line)setRecap(line);else navigate(fortuneKind?"/teacher/fortune":"/learn")}
+   if(!course)finishPostCall(preserve)
   }
  };
  const sessionActive=["requesting-mic","connecting","listening","speaking","ending","reporting"].includes(live.state);
