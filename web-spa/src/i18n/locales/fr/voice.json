@@ -336,5 +336,10 @@
     "save": "Enregistrer la phrase",
     "saved": "Enregistré",
     "failed": "Échec de l’enregistrement. Réessayez."
+  },
+  "avatarExpand": {
+    "hint": "Touchez la photo pour la voir bouger",
+    "open": "Agrandir le portrait animé de {{name}}",
+    "close": "Réduire le portrait animé de {{name}}"
   }
 }
