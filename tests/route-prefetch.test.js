@@ -96,7 +96,7 @@ test("lazy route navigation shares the warmed promise and namespace; no hidden c
  const app=read("web-spa/src/App.tsx");
  assert.match(app,/reactLazy\(preload\)/);
  assert.match(app,/pending=undefined;throw error/);
- assert.match(app,/withNamespace\(\["lesson","voice"\],import\("\.\/teacher\/TeacherLiveEntry"\)\)/);
+ assert.match(app,/withNamespace\(\["lesson","voice","homePhoto"\],import\("\.\/teacher\/TeacherLiveEntry"\)\)/);
  assert.match(app,/<Route path="\/teacher\/live" element=\{new URLSearchParams\(search\)\.get\("intent"\)==="assessment"\?<EnglishAssessmentPage\/>:<TeacherLivePage\/>\}\/>/);
  const entry=read("web-spa/src/teacher/TeacherLiveEntry.tsx");
  assert.match(entry,/export \{TeacherLivePage\} from "\.\/LivePage"/);

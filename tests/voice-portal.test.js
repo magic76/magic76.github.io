@@ -461,7 +461,7 @@ test("home teacher picker loads silently without changing other loading states",
 
 test("an explicit voice launch skips duplicate Start without replaying on reload or bypassing resume and guest verification",()=>{
  const source=read("web-spa/src/live/useVoiceEntryStart.ts"),teacher=read("web-spa/src/teacher/LivePage.tsx"),reading=read("web-spa/src/teacher/PronunciationPage.tsx"),guest=read("web-spa/src/live/GuestLiveStarter.tsx");
- assert.match(teacher,/useVoiceEntryStart\(live,!sp.available\)/);
+ assert.match(teacher,/useVoiceEntryStart\(live,!homePhoto\.enteredWithPhoto&&!room&&!sp\.available\)/);
  assert.match(reading,/useVoiceEntryStart\(live,false,\(\)=>\{prepareNewReading\(\);board.reset\(\)\}\)/);
  for(const page of [teacher,reading])assert.match(page,/autoStart=\{autoStart\} onGrant=/);
  assert.match(teacher,/<ResumeGate live=\{live\}>/);
