@@ -336,5 +336,10 @@
     "save": "Save to phrases",
     "saved": "Saved",
     "failed": "Could not save. Try again."
+  },
+  "avatarExpand": {
+    "hint": "Tap the photo to see her move",
+    "open": "Expand {{name}}'s animated portrait",
+    "close": "Collapse {{name}}'s animated portrait"
   }
 }
