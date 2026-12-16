@@ -38,6 +38,12 @@ export function FriendCallCaptions({inlineLearning=false,photo,recognizingPendin
  const currentReply=output.trim();
  const visibleTranslation=callTranslationRows(parts);
  const historicalTranslations=new Map(Array.from(historicalTranslationsRef.current,([key,items])=>[key,callTranslationRows(items)] as const));
+ // Bridge the render before the completion effect archives the streaming translation.
+ const stream=streamRef.current;
+ if(enabled&&needTranslation&&stream.raw&&turns.length>stream.count&&visibleTranslation.length){
+  const index=turns.length-1,turn=turns[index],key=turn.id||"caption:"+index;
+  if(index===stream.count&&!stream.final&&!historicalTranslations.has(key)&&turn.output?.trim().startsWith(stream.raw))historicalTranslations.set(key,visibleTranslation);
+ }
  const publish=useCallback(()=>setParts([...partsRef.current]),[]);
  const cancel=useCallback(()=>{epochRef.current++;for(const controller of activeRef.current.values())controller.abort();activeRef.current.clear();queueRef.current=[];partsRef.current=[];historicalTranslationsRef.current.clear();translationConfigRef.current=null;publish()},[publish]);
  const reset=useCallback(()=>{const s=streamRef.current;if(!s.final){const discarded=new Set(partsRef.current);queueRef.current=queueRef.current.filter(part=>!discarded.has(part));for(const part of discarded){activeRef.current.get(part)?.abort();activeRef.current.delete(part)}}partsRef.current=[];s.raw="";s.closed=0;s.completed="";s.final=false;s.suspended="";publish();flushRef.current()},[publish]);
