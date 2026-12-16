@@ -169,11 +169,11 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
    trackUsageEvent("home_live_bubble_conversation");
   }
  },[bubbleEntry,live.turns]);
- const postCall=usePostCallReturn(live.captionTurns,live.paidVoice,friend.name,language,shortsReturnTo||(intent==="speak"?"/learn":"/chat"));
+ const [postCall,capturePostCall]=usePostCallReturn(live,friend.name,language,shortsReturnTo||(intent==="speak"?"/learn":"/chat"));
  const endAndReturn=async(preserve=false)=>{
   if(closingRef.current)return;
   closingRef.current=true;setLeavingCall(true);
-  const line=postCall.capture(preserve);
+  const line=capturePostCall(preserve);
   canvas.reset?.();
   try{await live.stop(true,preserve)}finally{if(line){}else navigate(shortsReturnTo|| (intent==="speak"?"/learn":"/chat"),{replace:true})}
  };
@@ -218,7 +218,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
    :guestStarted&&(live.state==="ended"||live.state==="error")?<GuestTrialFinish expired={live.guestExpired} failed={live.state==="error"} onRetry={reopenGuestGate} metered={live.guestMetered} paid={live.paidVoice} name={friend.name} turns={live.captionTurns} lang={language}/>
    :<div className={shortsPost&&live.state==="idle"?"friend-shorts-controls is-ready":"friend-shorts-controls"}>{active?<FriendCallControls live={live} onEnd={endAndReturn} keyboard={friendDock(live,friend,composerDock,sp.available&&!homePhoto.file)} dock={composerDock} manualSpeaking={sp.manual} speechMode={sp.switcher(live)} statusLabel={friendVoiceStatus} header interruptLabel={t("friendLive.interrupt")} showVoiceBalance/>:<LiveControls live={live} onEnd={endAndReturn} prominentInterrupt interruptLabel={t("friendLive.interrupt")}/>}</div>}</ResumeGate>
  </>;
- if(postCall.view)return postCall.view;
+ if(postCall)return postCall;
  if(leavingCall)return <main className="session-shell"><p role="status">{t("compact.finishing")}</p></main>;
  return <>
   <header className="app-header"><div className="shell inner">
