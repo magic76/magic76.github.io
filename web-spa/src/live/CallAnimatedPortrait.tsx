@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from "react";
 import type {AvatarAudioRef} from "./CallAvatarStage";
 
 type Layer={file:string;order:number;purpose:string;opacity?:number};
-type Manifest={id:string;width:number;height:number;layers:Layer[];mouth:{pivot:[number,number];cx:number;cornerY:number;cornerX:number;top:number;height:number;maxOpen:number};head:{cx:number;eyeY:number;maxRotation:number;maxTranslation:number};fallback:string};
+type Manifest={id:string;width:number;height:number;layers:Layer[];mouth:{pivot:[number,number];cx:number;cornerY:number;cornerX:number;top:number;height:number;maxOpen:number;liftRatio?:number;dropRatio?:number};head:{cx:number;eyeY:number;maxRotation:number;maxTranslation:number};fallback:string};
 const root="/assets/characters/";
 const clamp=(value:number,low:number,high:number)=>Math.min(high,Math.max(low,value));
 // Per-purpose parallax depth for the gentle idle head turn. Face features
@@ -61,7 +61,7 @@ export default function CallAnimatedPortrait({id,fallback,audio}:{id:string;fall
      ctx.clearRect(0,0,element.width,element.height);
      const drawMouthCavity=()=>{
       if(open<=0.4)return;
-      const {cornerX,cornerY}=manifest.mouth,lift=open*0.45,drop=open*0.55;
+      const {cornerX,cornerY}=manifest.mouth,lift=open*(manifest.mouth.liftRatio??0.45),drop=open*(manifest.mouth.dropRatio??0.55);
       const topC=cornerY+2-lift,botC=cornerY+4+drop,alpha=Math.min(1,open/3);
       const grad=ctx.createLinearGradient(0,cornerY-8,0,cornerY+22);
       grad.addColorStop(0,`rgba(168,102,86,${alpha})`);
@@ -97,9 +97,9 @@ export default function CallAnimatedPortrait({id,fallback,audio}:{id:string;fall
        ctx.translate(0,eyeY);ctx.scale(1,eyeOpen);ctx.translate(0,-eyeY);
        ctx.drawImage(image,0,0,element.width,element.height);
       }else if(layer.purpose==="mouth-upper"){
-       drawMouthCavity();drawLip(image,-open*0.45);
+       drawMouthCavity();drawLip(image,-open*(manifest.mouth.liftRatio??0.45));
       }else if(layer.purpose==="mouth-lower"){
-       drawLip(image,open*0.55);
+       drawLip(image,open*(manifest.mouth.dropRatio??0.55));
       }else if(layer.purpose==="smile-line"){
        const alpha=clamp(1-mouth/0.09,0,1);
        if(alpha>0.01){ctx.globalAlpha=alpha;ctx.drawImage(image,0,0,element.width,element.height)}

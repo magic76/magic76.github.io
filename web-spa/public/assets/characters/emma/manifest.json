@@ -84,7 +84,9 @@
     "pivot": [
       517,
       517
-    ]
+    ],
+    "liftRatio": 0.45,
+    "dropRatio": 0.55
   },
   "head": {
     "cx": 517,
