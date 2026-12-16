@@ -6,6 +6,7 @@ import argparse
 from pathlib import Path
 
 import torch
+import torch.nn.functional as F
 from torch import nn
 from model import load
 
@@ -90,10 +91,23 @@ def main():
             ref_args = (torch.cat((got, got), 1), torch.tensor([pos]), nk, nv, forced)
     del reference, state, ref_args
     a.out.parent.mkdir(parents=True, exist_ok=True)
-    with torch.no_grad():
-        torch.onnx.export(frame, args, str(a.out), opset_version=18,
+    # TorchScript ONNX opset 18 has no aten::rms_norm lowering. Expand the exact
+    # RMSNorm definition into primitive ONNX-supported ops only while tracing.
+    # Keep the upstream function for the reference/cache checks above.
+    original_rms_norm = F.rms_norm
+    def onnx_rms_norm(x, normalized_shape, weight=None, eps=None):
+        dims = tuple(range(x.ndim - len(normalized_shape), x.ndim))
+        variance = x.pow(2).mean(dim=dims, keepdim=True)
+        y = x * torch.rsqrt(variance + (1e-5 if eps is None else eps))
+        return y if weight is None else y * weight
+    try:
+        F.rms_norm = onnx_rms_norm
+        with torch.no_grad():
+            torch.onnx.export(frame, args, str(a.out), opset_version=18,
                           dynamo=False, input_names=["tokens", "position", "keys", "values", "forced"],
                           output_names=["output", "next_keys", "next_values"])
+    finally:
+        F.rms_norm = original_rms_norm
     import onnxruntime as ort
     import numpy as np
     session = ort.InferenceSession(str(a.out), providers=["CPUExecutionProvider"])

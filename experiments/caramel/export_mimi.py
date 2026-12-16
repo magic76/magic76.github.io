@@ -60,7 +60,22 @@ def main():
         raise RuntimeError(f"Unexpected codec shape: {codes.shape}")
     args.out.mkdir(parents=True, exist_ok=True)
     enc_path, dec_path = args.out / "mimi_encoder.onnx", args.out / "mimi_decoder.onnx"
-    export(encoder, audio, enc_path, "audio", "codes")
+    # The legacy TorchScript ONNX exporter cannot lower torch.cdist's dynamic
+    # shape path used by Mimi's residual vector quantizer. Its p=2 distances
+    # are expanded to equivalent tensor primitives only while tracing.
+    original_cdist = torch.cdist
+    def onnx_cdist(x1, x2, p=2.0, compute_mode="use_mm_for_euclid_dist_if_necessary"):
+        if p != 2.0:
+            raise ValueError("Mimi ONNX export only supports Euclidean cdist")
+        x1_sq = (x1 * x1).sum(dim=-1, keepdim=True)
+        x2_sq = (x2 * x2).sum(dim=-1).unsqueeze(-2)
+        squared = (x1_sq + x2_sq - 2 * torch.matmul(x1, x2.transpose(-1, -2))).clamp_min(0)
+        return squared.sqrt()
+    try:
+        torch.cdist = onnx_cdist
+        export(encoder, audio, enc_path, "audio", "codes")
+    finally:
+        torch.cdist = original_cdist
     export(decoder, codes, dec_path, "codes", "audio")
     enc = ort.InferenceSession(str(enc_path), providers=["CPUExecutionProvider"])
     dec = ort.InferenceSession(str(dec_path), providers=["CPUExecutionProvider"])
