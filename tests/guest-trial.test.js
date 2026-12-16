@@ -972,10 +972,12 @@ test("prepared assessment access reuses the first read-only snapshot and refresh
   const finish=read("live/GuestTrialExperience.tsx");
   assert.match(finish,/const returnCard=!failed&&turns!==undefined/);
   assert.match(finish,/exitTo&&<Link className="btn" replace/);
+  assert.match(finish,/recapSentence\(live\.captionTurns\)/);
+  assert.match(finish,/const finish=\(preserve:boolean\)=>/);
   for(const p of ["teacher/LivePage.tsx","friends/FriendLiveConversation.tsx"]){
    const page=read(p);
-   assert.match(page,/!preserve&&[^;]*recapSentence\(live\.captionTurns\)/);
-   assert.match(page,/if\(line\)setRecap\(line\);else navigate/);
-   assert.match(page,/if\(recap\)return <PostCallReturn/);
+   assert.match(page,/usePostCallReturn\(live,/);
+   assert.match(page,/finishPostCall\(preserve\)/);
+   assert.match(page,/if\(postCall\)return postCall/);
   }
  });
