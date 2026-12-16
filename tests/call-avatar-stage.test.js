@@ -55,3 +55,14 @@ test("Zoe and teacher manifests ship real full-canvas WebP layers within budget"
   assert.ok(total<1.5*1024*1024,manifest.id+" assets "+total+" over 1.5MB budget");
  }
 });
+test("expanding preloads while idle, caches layers, and crossfades instead of flashing the photo",()=>{
+ assert.match(stage,/requestIdleCallback/);
+ assert.match(stage,/preloadAvatar\(id\)/);
+ assert.match(renderer,/export function preloadAvatar/);
+ assert.match(renderer,/const cache=new Map/);
+ assert.match(renderer,/Promise\.all\(layers\.map/);
+ assert.match(renderer,/setFading\(true\)/);
+ assert.match(css,/\.call-avatar-canvas\{position:relative;opacity:0;transition:opacity/);
+ assert.match(css,/\.call-avatar-canvas\.is-ready\{opacity:1\}/);
+ assert.match(css,/\.call-avatar-loading\{/);
+});
