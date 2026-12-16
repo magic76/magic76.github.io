@@ -38,8 +38,7 @@ import{LiveComposer,useCallComposerDock}from"../live/LiveComposer";
 import{friendDock}from"../teacher/TeacherLiveTools";
 import{gameRoundStarter,gameRoundContext}from"../live/gameRoundHandoff";
 import{useTranslation}from"react-i18next";
-import{FriendAvatar}from"./FriendAvatar";
-import{CallAvatarStage}from"../live/CallAvatarStage";
+import{FriendCallAvatar}from"./FriendCallAvatar";
 import{getCrewFriend}from"./friendProfiles";
 import{HOME_FRIEND_IDS}from"../pages/homeDeepLink.mjs";
 import{useFriendDailyFortuneContext}from"./useFriendDailyFortuneContext";
@@ -233,7 +232,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
    <div className="desktop-live-workspace friend-desktop-workspace"><section ref={textStage} className={"live-stage friend-live-stage"+(active||interruptedCaptions?" friend-phone-stage":" friend-precall-stage")+(active&&shortsPost?" friend-shorts-voice-compact":"")} data-state={live.state} aria-label={t("friendLive.stageAria",{name:friend.name})}>
     <div className="live-identity">
      <div className="friend-voice-avatar-anchor">
-      <div ref={portraitRef} className={"friend-live-avatar "+(live.state==="speaking"?"speaking":"")} data-state={friendVisualState} data-voice-connected={voiceConnected||undefined} data-output-muted={(voiceConnected&&live.volume===0)||undefined}>{friend.id==="zoe"&&active?<CallAvatarStage id={friend.id} name={friend.name} fallback={friend.avatar} audio={avatarAudio}><FriendAvatar friend={friend}/></CallAvatarStage>:<FriendAvatar friend={friend}/>}</div>
+      <FriendCallAvatar ref={portraitRef} friend={friend} active={active} state={live.state} visualState={friendVisualState} connected={voiceConnected} muted={voiceConnected&&live.volume===0} audio={avatarAudio}/> 
       {voiceMuteProps&&<FriendVoiceMute {...voiceMuteProps}/>}
      </div>
      <h1>{friend.name}</h1><ConversationSummary role="friend" language={language} mode={friendChatMode} pace={pace} onOpen={()=>setShowCallOptions(true)}/><p>{english?friend.bioEn:friend.bioZh}</p><p className="friend-live-role-promise">{t("liveRolePromise")}</p>
