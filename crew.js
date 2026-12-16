@@ -164,6 +164,8 @@
     if(typeof opt.thinking==="string"&&opt.thinking.trim())body.generationConfig.thinkingConfig={thinkingLevel:opt.thinking.trim()};
     var r,d,controller=typeof AbortController==="function"?new AbortController():null;
     var limit=Number.isFinite(opt.timeoutMs)&&opt.timeoutMs>0?opt.timeoutMs:15000,timer,timedOut=false;
+    var externalAbort=opt.signal,abortHandler=function(){if(controller)controller.abort()};
+    if(externalAbort){if(externalAbort.aborted)abortHandler();else externalAbort.addEventListener("abort",abortHandler,{once:true})}
     var request=(async function(){
       try{
         r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key()},body:JSON.stringify(body),signal:controller?controller.signal:undefined});
@@ -178,7 +180,7 @@
           reject(modelError("network",model+" request timeout"));
         },limit);
       })]);
-    }finally{clearTimeout(timer)}
+    }finally{clearTimeout(timer);if(externalAbort)externalAbort.removeEventListener("abort",abortHandler)}
     if(!r.ok){
       var reason=String(d&&d.error&&d.error.status||"");
       var msg=String(d&&d.error&&d.error.message||"");
@@ -215,7 +217,7 @@
       try{return await textCall(models[j],prompt,attemptOpt)}
       catch(e){
         var failure=e&&e.kind?e:modelError("network",models[j]+" request timeout");
-        if(failure.kind==="key")throw failure; // A bad key is not repaired by another model.
+        if(failure.kind==="key"||opt.signal&&opt.signal.aborted)throw failure; // Do not retry a cancelled request.
         if(failure.kind==="quota")quotaFailure=failure;
         if(failure.kind==="network")networkFailure=failure;
         lastFailure=failure;
