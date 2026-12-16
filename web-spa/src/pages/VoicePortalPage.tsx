@@ -23,7 +23,6 @@ import {warmAdjacentPrimaryRoutes} from "./primaryRouteWarmup";
 import {schedulePrimaryRouteWarmup,observePrimaryNavigation,finishPrimaryNavigation} from "../runtime/primaryNavigation";
 import "./voicePortal.css";
 
-const AdminVoiceNavigation=lazy(()=>import("./AdminVoiceNavigation").then(m=>({default:m.AdminVoiceNavigation})));
 const HomeShortsPreview=lazy(()=>import("../teacher/HomeShortsPreview").then(m=>({default:m.HomeShortsPreview})));
 const TeacherProfilePicker=lazy(()=>import("../teacher/TeacherProfilePicker").then(m=>({default:m.TeacherProfilePicker})));
 const TEACHER="/teacher/live?intent=continue";
@@ -163,7 +162,6 @@ export default function VoicePortalPage(){
 
   </div>
 
-  {isHome&&ready&&!launching&&<Suspense fallback={null}><AdminVoiceNavigation/></Suspense>}
  </main>{showShorts&&<div className="vp-home-shorts" ref={shortsSlot}>
   <Suspense fallback={<Link className="vp-shorts-fallback" to="/teacher/shorts">{copy.moments}</Link>}>
    {shortsNear?<HomeShortsPreview maxPosts={3} compact motionEnabled={!paused&&visible}/>:<Link className="vp-shorts-fallback" to="/teacher/shorts">{copy.moments}</Link>}
