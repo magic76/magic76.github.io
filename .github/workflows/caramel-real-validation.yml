@@ -6,10 +6,12 @@ on:
     paths:
       - ".github/workflows/caramel-real-validation.yml"
       - "experiments/caramel/**"
+      - "web-spa/public/lab/local-voice/**"
   pull_request:
     paths:
       - ".github/workflows/caramel-real-validation.yml"
       - "experiments/caramel/**"
+      - "web-spa/public/lab/local-voice/**"
   workflow_dispatch:
 
 permissions:
@@ -59,7 +61,7 @@ jobs:
           python generate.py --model "$RUNNER_TEMP/caramel-1" --seconds 1 --seed 17 --out "$RUNNER_TEMP/caramel-reference.wav" --realtime
       - name: Export temporal ONNX and compare upstream cache
         run: |
-          PYTHONPATH="$RUNNER_TEMP/upstream-caramel" python experiments/caramel/export_step.py --model "$RUNNER_TEMP/caramel-1" --out "$RUNNER_TEMP/caramel-frame.onnx" --frames 8
+          PYTHONPATH="$RUNNER_TEMP/upstream-caramel" python experiments/caramel/export_step.py --model "$RUNNER_TEMP/caramel-1" --out "$RUNNER_TEMP/caramel-frame.onnx" --frames 13
       - name: Download Mimi codec and run WAV round-trip export
         if: always() && steps.reference.outcome == 'success'
         run: |
@@ -78,6 +80,19 @@ jobs:
           PY
           frames=$(python -c 'import soundfile as sf,os; x,s=sf.read(os.path.join(os.environ["RUNNER_TEMP"],"mimi-input.wav")); print(len(x)//1920)')
           python experiments/caramel/export_mimi.py --model "$RUNNER_TEMP/mimi" --wav "$RUNNER_TEMP/mimi-input.wav" --out "$RUNNER_TEMP/mimi-export" --frames "$frames"
+      - name: Generate complete ONNX dual-speaker WAV
+        run: |
+          python experiments/caramel/run_onnx.py --frame "$RUNNER_TEMP/caramel-frame.onnx" --decoder "$RUNNER_TEMP/mimi-export/mimi_decoder.onnx" --frames 12 --out "$RUNNER_TEMP/caramel-onnx.wav"
+      - name: Upload browser model files
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: caramel-browser-models-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/caramel-frame.onnx
+            ${{ runner.temp }}/mimi-export/mimi_decoder.onnx
+          retention-days: 7
+          compression-level: 0
       - name: Publish measured validation report and WAV artifacts
         if: always()
         uses: actions/upload-artifact@v4
@@ -87,5 +102,6 @@ jobs:
             ${{ runner.temp }}/caramel-reference.wav
             ${{ runner.temp }}/mimi-input.wav
             ${{ runner.temp }}/mimi-export/reconstructed.wav
+            ${{ runner.temp }}/caramel-onnx.wav
           if-no-files-found: warn
           retention-days: 7
