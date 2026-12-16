@@ -32,7 +32,7 @@ import {FriendCallMenu,FriendCallMenuTrigger} from "./FriendCallMenu";
 import {FriendCallMenuPreferences} from "./FriendCallMenuPreferences";
 import {useCallTranslationPreference} from "./useCallTranslationPreference";
 import {GuestLiveStarter} from "../live/GuestLiveStarter";
-import{GuestTrialFinish}from"../live/GuestTrialExperience";
+import{GuestTrialFinish,PostCallReturn,recapSentence}from"../live/GuestTrialExperience";
 import {geminiKey} from "../lib/runtime";
 import {LiveComposer,useCallComposerDock} from "../live/LiveComposer";
 import {friendDock} from "../teacher/TeacherLiveTools";
@@ -169,11 +169,13 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
    trackUsageEvent("home_live_bubble_conversation");
   }
  },[bubbleEntry,live.turns]);
+ const [recap,setRecap]=useState("");
  const endAndReturn=async(preserve=false)=>{
   if(closingRef.current)return;
   closingRef.current=true;setLeavingCall(true);
+  const line=!preserve&&recapSentence(live.captionTurns);
   canvas.reset?.();
-  try{await live.stop(true,preserve)}finally{navigate(shortsReturnTo|| (intent==="speak"?"/learn":"/chat"),{replace:true})}
+  try{await live.stop(true,preserve)}finally{if(line)setRecap(line);else navigate(shortsReturnTo|| (intent==="speak"?"/learn":"/chat"),{replace:true})}
  };
  useEffect(()=>{if((live.state==="listening"||live.state==="speaking")&&!usageStartedRef.current){usageStartedRef.current=true;trackUsageEvent("friend_conversation_start");if(bubbleEntry){trackUsageEvent("home_live_bubble_connected");advanceHomeFriendJourney(sessionId,"verify")}}},[live.state]);
  useEffect(()=>{if(!geminiKey()||homePhoto.enteredWithPhoto||shortsPost||dailyLookupPending||quotePending)return;const timer=window.setTimeout(()=>{void live.start()},0);return()=>window.clearTimeout(timer)},[live.start,homePhoto.enteredWithPhoto,shortsPost,dailyLookupPending,quotePending]);
@@ -216,6 +218,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
    :guestStarted&&(live.state==="ended"||live.state==="error")?<GuestTrialFinish expired={live.guestExpired} failed={live.state==="error"} onRetry={reopenGuestGate} metered={live.guestMetered} paid={live.paidVoice} name={friend.name} turns={live.captionTurns} lang={language}/>
    :<div className={shortsPost&&live.state==="idle"?"friend-shorts-controls is-ready":"friend-shorts-controls"}>{active?<FriendCallControls live={live} onEnd={endAndReturn} keyboard={friendDock(live,friend,composerDock,sp.available&&!homePhoto.file)} dock={composerDock} manualSpeaking={sp.manual} speechMode={sp.switcher(live)} statusLabel={friendVoiceStatus} header interruptLabel={t("friendLive.interrupt")} showVoiceBalance/>:<LiveControls live={live} onEnd={endAndReturn} prominentInterrupt interruptLabel={t("friendLive.interrupt")}/>}</div>}</ResumeGate>
  </>;
+ if(recap)return <PostCallReturn sentence={recap} paid={live.paidVoice} name={friend.name} lang={language} exitTo={shortsReturnTo||(intent==="speak"?"/learn":"/chat")}/>;
  if(leavingCall)return <main className="session-shell"><p role="status">{t("compact.finishing")}</p></main>;
  return <>
   <header className="app-header"><div className="shell inner">
