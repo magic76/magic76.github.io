@@ -208,9 +208,18 @@ test("daily focus practice uses existing local question banks, due reviews and a
   run=api.advanceFocusRun(run,now);
  }
  assert.equal(run.index,6);
- assert.equal(api.nextFocusLevel(run),"A2");
+ assert.equal(api.nextFocusLevel(run),"A1");
+ assert.equal(api.nextFocusLevel({...run,recentScores:[6]}),"A2");
  assert.equal(api.openFocusRun(run,empty,now),run);
- assert.equal(api.openFocusRun(run,empty,now+86400000).level,"A2");
+ assert.equal(api.openFocusRun(run,empty,now+86400000).level,"A1");
+ assert.equal(api.openFocusRun({...run,recentScores:[6]},empty,now+86400000).level,"A2");
+ const placed=api.openFocusRun(null,empty,now,"B1");
+ assert.equal(placed.level,"B1");
+ assert.equal(placed.ids.length,6);
+ assert.ok(placed.ids.slice(0,5).every(id=>byId.get(id).level==="B1"));
+ assert.equal(byId.get(placed.ids[5]).level,"B2");
+ assert.deepEqual(api.openFocusRun(placed,empty,now,"A2"),placed);
+ assert.equal(api.nextFocusLevel({...run,recentScores:[0],answers:run.ids.map(id=>(byId.get(id).question.correctIndex+1)%byId.get(id).question.options.length),level:"B1"}),"A2");
  assert.equal(api.decodeFocusRun(JSON.stringify({...run,ids:Array(6).fill("invalid")})),null);
  assert.equal(api.decodeFocusRun(JSON.stringify({...run,answers:[99]})),null);
  const due=catalog.find(item=>item.kind==="listening"&&item.level==="B2");
