@@ -17,9 +17,9 @@ const grammarId=p.get("grammar")||p.get("material")||"";
 const grammarReturn=news?.returnHref||material?.returnHref,grammarTitle=news?.title||(zh?material?.titleZh:material?.titleEn);
 const returnFromGrammar=()=>navigate(grammarReturn||"/learn",{replace:true,state:{grammarScroll:grammar?.grammarScroll(p.get("scroll"))??null}});
 const [reviewFocus]=useState(()=>news?.title||(material?material.titleEn:isReview?consumeReviewFocus(s.targetLanguage):""));
- const isGuidedCourse=Boolean(course&&(p.get("mode")==="guided-course"||course.specialty)&&!fortuneKind);
- const personalized=Boolean(isGuidedCourse&&course&&p.get("plan")==="1"&&s.targetLanguage==="英文");
- const planPractice=usePersonalizedPractice(personalized?course!.id:null);
+const isGuidedCourse=Boolean(course&&(p.get("mode")==="guided-course"||course.specialty)&&!fortuneKind);
+const personalized=Boolean(isGuidedCourse&&course&&p.get("plan")==="1"&&s.targetLanguage==="英文");
+const planPractice=usePersonalizedPractice(personalized?course!.id:null);
 const isRoleplay=!isGuidedCourse&&!isReview&&!fortuneKind&&intent!=="continue"&&(Boolean(mission)||s.conversationMode==="scenario"&&!scene.startsWith("Picture"));
 const sp=useCallSpeechMode(!course&&!mission&&!isRoleplay&&!isReview&&!fortuneKind,true);
 const mode=isGuidedCourse||isReview?"practice":intent==="continue"?"natural":s.conversationMode;
@@ -166,11 +166,11 @@ const tutorHistoryRecorded=useRef(false);
  <GroundingSources sources={live.searchSources} searchSuggestions={live.searchSuggestions} english={english}/>
  {live.captionTurns.length?<FriendChatHistory turns={live.captionTurns} friendName={profile.name} youLabel={t("voice:friendLive.youLabel")} summary={t("voice:friendLive.historySummary")}/>:null}
  </FriendCallMenu>
-<Room active={room} draft={live.input} turns={live.captionTurns} compact={composerDock.expanded}/>{!room&&!voiceConnected&&!endingCourse&&<div className="live-identity">
+<Room show={room} draft={live.input} turns={live.captionTurns} compact={composerDock.expanded}/>{!room&&<>{!voiceConnected&&!endingCourse&&<div className="live-identity">
   <TeacherPrecallPortrait profile={profile} state={presenceState} hidden={pic}/>
   <h1>{fortuneKind?t("live.fortuneTitle",{name:profile.name}):grammarTitle?grammarTitle:mission?mission.title:t("live.teacherName",{name:profile.name})}</h1>
    {!fortuneKind&&<TeacherConversationSummary roleplay={isRoleplay} onOpen={()=>setCallOptions(true)}/>}
- </div>}
+ </div>}</>}
  {isGuidedCourse&&course&&!endingCourse&&<LiveCourseProgress lesson={course} locale={locale.resolvedLanguage||"en"} canSend={live.state==="listening"} send={live.sendControl}/>}
  {!composerDock.expanded&&photo.portrait}
  {homePhoto.file&&<FriendHomePhoto photo={homePhoto} live={live} language={s.targetLanguage} teacher/>}
