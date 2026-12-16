@@ -336,5 +336,10 @@
     "save": "Salvar frase",
     "saved": "Salvo",
     "failed": "Não foi possível salvar. Tente novamente."
+  },
+  "avatarExpand": {
+    "hint": "Toque na foto para vê-la se mover",
+    "open": "Ampliar retrato animado de {{name}}",
+    "close": "Recolher retrato animado de {{name}}"
   }
 }
