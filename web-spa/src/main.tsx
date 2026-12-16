@@ -82,22 +82,19 @@ function markHomeStartup(phase:string){
 const kooloCanonicalDestination=window.location.origin==="https://www.koolo.app"
  ? "https://koolo.app"+window.location.pathname+window.location.search+window.location.hash:null;
 const destination=kooloCanonicalDestination||fortuneDomainDestination(window.location.origin,window.location.pathname,window.location.search,window.location.hash,languagePrefix);
-if(!destination){
- markHomeStartup("entry-ready");
- markHomeStartup(prerenderedPath===pathname&&root.hasChildNodes()?"ssg-present":"spa-shell");
-}
 if(destination){
  window.location.replace(destination);
 } else {
+ markHomeStartup("entry-ready");
+ markHomeStartup(prerenderedPath===pathname&&root.hasChildNodes()?"ssg-present":"spa-shell");
  void localeResourcesReady.then(()=>{
   markHomeStartup("locale-ready");
   // History state can open a different hub screen on reload than the default SSG.
   const hubState=window.history.state?.usr;
-  const barePath=languagePrefix?pathname.slice(languagePrefix.length):pathname;
-  const alternateHub=(barePath==="/chat"&&hubState?.openFriendDirectory)||(barePath==="/learn"&&hubState?.openTeacherPicker);
+  const alternateHub=(initialPath==="/chat"&&hubState?.openFriendDirectory)||(initialPath==="/learn"&&hubState?.openTeacherPicker);
   // Course snapshots contain the public default curriculum, not a saved progress view.
   let alternateCourse=false;
-  if(barePath.startsWith("/teacher/course/")){
+  if(initialPath.startsWith("/teacher/course/")){
    const query=new URLSearchParams(window.location.search);
    alternateCourse=["lesson","briefing","study"].some(key=>query.has(key));
    try{
