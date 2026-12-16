@@ -18,7 +18,7 @@ test("only connected voice calls opt into the keyboard dock, including Shorts",(
  assert.match(read("teacher/TeacherLiveTools.tsx"),/\.closest\("\.friend-phone-stage"\)/);
  assert.match(read("live/callDock.css"),/\.friend-phone-stage>\.teacher-shared-camera\{/);
  assert.match(read("App.tsx"),/withNamespace\(\["voice","homePhoto","lesson"\],import\("\.\/friends\/FriendLivePage"\)\)/);
- assert.match(teacher,/keyboard=\{inputDock\(live,profile,composerDock,sp\.available,p\)\}/);
+ assert.match(teacher,/keyboard=\{homePhoto\.file\?composerDock\.button:inputDock\(live,profile,composerDock,sp\.available,p\)\}/);
  assert.match(teacher,/const voiceConnected=live\.micEnabled&&\(live\.state==="listening"\|\|live\.state==="speaking"\)/);
  for(const page of [teacher,friend])assert.match(page,/\{\.\.\.composerDock\.composerProps\}/);
  const tools=read("teacher/TeacherLiveTools.tsx");

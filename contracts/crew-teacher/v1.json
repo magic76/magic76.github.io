@@ -785,7 +785,7 @@
           "path": "web-spa/src/teacher/LivePage.tsx",
           "contains": [
             "s.learnerSpeakingLevel",
-            "openingPrompt:languageDirective"
+            "openingPrompt:homePhoto.file?\"\":languageDirective"
           ]
         }
       ]
@@ -937,8 +937,14 @@
         {
           "path": "web-spa/src/teacher/LivePage.tsx",
           "contains": [
-            "conversationOpening(intent",
+            "teacherOpening({language:s.targetLanguage",
             "intent!==\"continue\""
+          ]
+        },
+        {
+          "path": "web-spa/src/teacher/teacherCallOpening.ts",
+          "contains": [
+            "conversationOpening(intent"
           ]
         },
         {

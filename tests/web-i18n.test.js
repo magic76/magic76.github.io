@@ -224,7 +224,7 @@ test("route-scoped catalogs load with their route instead of the entry bundle",(
  assert.doesNotMatch(index,/export type RouteNamespace=[^;]*"magic"/);
  assert.match(app,/withNamespace\("games",import\("\.\/games\/NumberGamePage"\)\)/);
  assert.match(app,/withNamespace\("mate",import\("\.\/mate\/MatePage"\)\)/);
- assert.match(app,/withNamespace\(\["lesson","voice"\],import\("\.\/teacher\/TeacherLiveEntry"\)\)/);
+ assert.match(app,/withNamespace\(\["lesson","voice","homePhoto"\],import\("\.\/teacher\/TeacherLiveEntry"\)\)/);
  assert.match(read("web-spa/src/teacher/TeacherLiveEntry.tsx"),/export\s*\{TeacherLivePage\}\s*from\s*"\.\/LivePage";/);
  // Every lazy route that renders LiveControls or DesktopLivePanel preloads the voice catalog.
  for(const page of ["fortune/LivePage","friends/FriendLivePage","story/LivePage","teacher/TeacherLiveEntry","teacher/PronunciationPage","teacher/TeacherBoardPage","teacher/TextbookPage"]){
