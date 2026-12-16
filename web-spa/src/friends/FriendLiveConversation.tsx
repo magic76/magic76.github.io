@@ -39,6 +39,7 @@ import{friendDock}from"../teacher/TeacherLiveTools";
 import{gameRoundStarter,gameRoundContext}from"../live/gameRoundHandoff";
 import{useTranslation}from"react-i18next";
 import{FriendAvatar}from"./FriendAvatar";
+import{CallAvatarStage}from"../live/CallAvatarStage";
 import{getCrewFriend}from"./friendProfiles";
 import{HOME_FRIEND_IDS}from"../pages/homeDeepLink.mjs";
 import{useFriendDailyFortuneContext}from"./useFriendDailyFortuneContext";
@@ -64,6 +65,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
  const [showCallOptions,setShowCallOptions]=useState(false),[leavingCall,setLeavingCall]=useState(false);
  const {enabled:translationEnabled,toggle:toggleTranslation}=useCallTranslationPreference();
  const bubbleEffectiveRef=useRef(false);
+ const avatarAudio=useRef(0);
  const {t,i18n:locale}=useTranslation(["friends","voice"]);const english=locale.language==="en";
  const [params]=useSearchParams();
   useEffect(()=>{clearLegacyFriendChats()},[]);
@@ -134,6 +136,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
   inputLanguageCodes:params.get("asrHints")==="1"?inputTranscriptionLanguageCodes(language,friendNativeLanguage):undefined,
   learningFeedback:true,auxiliaryLearningFeedback:!dailyHandoff&&!canvasEnabled,persistHistory:false,sessionKind:"friend",conversationFlow:"friend",protectOpening:true,
   onMeteredContinuation:grant=>setGuestAuxiliaryToken(grant.auxiliaryToken),
+  onOutputLevel:level=>{avatarAudio.current=level},
   ...canvas.config,
   onInputSpeech:canvasEnabled?()=>canvas.cancel?.():undefined,
   onLocalSpeechStart:canvasEnabled?()=>canvas.cancel?.():undefined,
@@ -230,7 +233,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
    <div className="desktop-live-workspace friend-desktop-workspace"><section ref={textStage} className={"live-stage friend-live-stage"+(active||interruptedCaptions?" friend-phone-stage":" friend-precall-stage")+(active&&shortsPost?" friend-shorts-voice-compact":"")} data-state={live.state} aria-label={t("friendLive.stageAria",{name:friend.name})}>
     <div className="live-identity">
      <div className="friend-voice-avatar-anchor">
-      <div ref={portraitRef} className={"friend-live-avatar "+(live.state==="speaking"?"speaking":"")} data-state={friendVisualState} data-voice-connected={voiceConnected||undefined} data-output-muted={(voiceConnected&&live.volume===0)||undefined}><FriendAvatar friend={friend}/></div>
+      <div ref={portraitRef} className={"friend-live-avatar "+(live.state==="speaking"?"speaking":"")} data-state={friendVisualState} data-voice-connected={voiceConnected||undefined} data-output-muted={(voiceConnected&&live.volume===0)||undefined}>{friend.id==="zoe"&&active?<CallAvatarStage id={friend.id} name={friend.name} fallback={friend.avatar} audio={avatarAudio}><FriendAvatar friend={friend}/></CallAvatarStage>:<FriendAvatar friend={friend}/>}</div>
       {voiceMuteProps&&<FriendVoiceMute {...voiceMuteProps}/>}
      </div>
      <h1>{friend.name}</h1><ConversationSummary role="friend" language={language} mode={friendChatMode} pace={pace} onOpen={()=>setShowCallOptions(true)}/><p>{english?friend.bioEn:friend.bioZh}</p><p className="friend-live-role-promise">{t("liveRolePromise")}</p>
