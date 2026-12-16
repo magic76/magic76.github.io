@@ -37,7 +37,7 @@ export function FriendHomePhoto({photo,live,language}:{photo:Photo;live:ReturnTy
   if(!file||!confirmed||!ready||failed||sending.current)return;
   sending.current=true;
   const prompt="Continue this same conversation as Zoe. In "+targetSpokenLanguage(language)+", ask ONE simple question about this photo and wait for the person's answer. If they get stuck, offer a brief example reply in that language. Help them name things in the photo naturally when asked. Do not greet again, restart the conversation or give a long description.";
-  void send(file,prompt).then(ok=>{if(ok)setFile(current=>current===file?null:current);else setFailed(true)}).catch(()=>setFailed(true)).finally(()=>{sending.current=false});
+  void send(file,prompt,"opening").then(ok=>{if(ok)setFile(current=>current===file?null:current);else setFailed(true)}).catch(()=>setFailed(true)).finally(()=>{sending.current=false});
  },[file,confirmed,ready,failed,send,language,setFile]);
  if(!file||active&&!failed)return null;
  return <section className="home-photo-preview" aria-label={t("photoEntry.photo")}>

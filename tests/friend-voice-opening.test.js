@@ -45,7 +45,7 @@ test("Shorts and creature prompts still work without any saved transcript",()=>{
 });
 test("unified friend page never mounts recap or delays start waiting for one",()=>{
  assert.match(page,/clearLegacyFriendChats\(\)/);
- assert.match(page,/openingPrompt:languageDirective\+"\\n"\+buildFriendVoiceOpening\(\{name:friend\.name,shortsPost:/);
+ assert.match(page,/openingPrompt:homePhoto\.file\?"":languageDirective\+"\\n"\+buildFriendVoiceOpening\(\{name:friend\.name,shortsPost:/);
  assert.doesNotMatch(opener,/languageDirective/);
  assert.match(page,/<LiveComposer live=\{live\}/);
  assert.match(page,/<FriendChatHistory turns=\{live\.captionTurns\}/);
@@ -159,13 +159,20 @@ test("theater opening is scoped to the existing one-time canvas invitation",()=>
  assert.doesNotMatch(opening({canvasTheater:true}),/ZOE CAFE THEATER/);
 });
 
-test("photo handoff keeps the language directive and waits for the actual photo instead of unrelated catch-up",()=>{
- const prompt=opening({homePhoto:true,returning:true,verifiedTopic:true});
- assert.match(prompt,/^Speak Mandarin\n\[HOME PHOTO/);
- assert.match(prompt,/ready to see their photo/);
- assert.match(prompt,/Do not claim to have seen it/);
- assert.doesNotMatch(prompt,/A new day|Let's chat|Verified same-character topic notes/);
- assert.match(opening({homePhoto:false}),/SAME CHARACTER/);
- assert.match(opening({homePhoto:true,shortsPost:true}),/FRIEND POST REACTION/);
- assert.match(page,/openingPrompt:languageDirective\+"\\n"\+buildFriendVoiceOpening\(\{name:friend.name,shortsPost:!!shortsPost,homePhoto:!!homePhoto.file/);
+test("confirmed home photo is the first learner bubble, with no preliminary greeting",()=>{
+ const handoff=read("web-spa/src/friends/FriendHomePhoto.tsx");
+ const session=read("web-spa/src/live/useLiveSession.ts");
+ assert.match(page,/homePhoto\.file\?"\\n"\+languageDirective:""/);
+ assert.match(page,/openingPrompt:homePhoto\.file\?"":languageDirective\+"\\n"\+buildFriendVoiceOpening/);
+ assert.doesNotMatch(opener,/HOME PHOTO|ready to see their photo/);
+ assert.match(opening(),/SAME CHARACTER/);
+ assert.match(opening({shortsPost:true}),/FRIEND POST REACTION/);
+ assert.match(handoff,/if\(!file\|\|!confirmed\|\|!ready\|\|failed\|\|sending\.current\)return/);
+ assert.equal(handoff.match(/send\(file,prompt,"opening"\)/g)?.length,1);
+ assert.match(session,/if\(ok\)\{const preview=.*else if\(mode==="opening"\)showSentPhoto\(preview\)/);
+ assert.match(session,/showSentPhoto\(photo\);setPendingImage\(null\)/);
+ assert.match(session,/sentPhotoRef\.current=photo\.preview;setCurrentPhoto\(photo\.preview\)/);
+ assert.match(session,/captionMedia:\{photo:currentPhoto/);
+ assert.match(session,/photo\?\{\.\.\.turn,photo\}:turn/);
+ assert.match(session,/if\(photo\)\{sentPhotoRef\.current="";setCurrentPhoto\(""\)\}/);
 });
