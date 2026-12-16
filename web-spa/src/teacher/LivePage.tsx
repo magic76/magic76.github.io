@@ -16,11 +16,11 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,custom
  const grammarId=p.get("grammar")||p.get("material")||"";
  const grammarReturn=news?.returnHref||material?.returnHref,grammarTitle=news?.title||(zh?material?.titleZh:material?.titleEn);
  const returnFromGrammar=()=>navigate(grammarReturn||"/learn",{replace:true,state:{grammarScroll:grammar?.grammarScroll(p.get("scroll"))??null}});
- const [reviewFocus]=useState(()=>news?.title||(material?material.titleEn:isReview?consumeReviewFocus(s.targetLanguage):""));
+const [reviewFocus]=useState(()=>news?.title||(material?material.titleEn:isReview?consumeReviewFocus(s.targetLanguage):""));
  const isGuidedCourse=Boolean(course&&(p.get("mode")==="guided-course"||course.specialty)&&!fortuneKind);
  const personalized=Boolean(isGuidedCourse&&course&&p.get("plan")==="1"&&s.targetLanguage==="英文");
  const planPractice=usePersonalizedPractice(personalized?course!.id:null);
-const isRoleplay=!isGuidedCourse&&!isReview&&!fortuneKind&&intent!=="continue"&&(Boolean(mission)||s.conversationMode==="scenario"&&scene!=="Picture");
+const isRoleplay=!isGuidedCourse&&!isReview&&!fortuneKind&&intent!=="continue"&&(Boolean(mission)||s.conversationMode==="scenario"&&!scene.startsWith("Picture"));
 const sp=useCallSpeechMode(!course&&!mission&&!isRoleplay&&!isReview&&!fortuneKind,true);
 const mode=isGuidedCourse||isReview?"practice":intent==="continue"?"natural":s.conversationMode;
 const quiet=!fortuneKind&&!isRoleplay&&mode==="natural";
@@ -35,16 +35,16 @@ const system=useMemo(()=>(buildTeacherSessionPolicy({
  teacherReviewPolicy(reviewFocus):"")),[s.targetLanguage,s.teachingMode,effectiveLevel,mode,s.languageStyle,s.accentStrength,s.customAccent,s.speakingPace,s.nativeLanguage,scene,profile,mission?.rolePrompt,mission?.goals,isRoleplay,fortuneKind,fortuneContext,isReview,reviewFocus,material,news]);
 const homePhoto=useFriendHomePhoto(p.get("from")==="home-photo"&&p.get("intent")==="continue"&&!course&&!mission&&!fortuneKind&&!material&&!news&&!scene);
 const photoPrecall=Boolean(homePhoto.file&&!homePhoto.confirmed);
- const {room,opening}=teacherOpening({language:s.targetLanguage,fortuneKind,fortuneContext,news,material,isReview,previous,isGuidedCourse,course,isRoleplay,mission,scene,intent});
- const display=useTeacherCallDisplay(),replyHints=useSuggestedReplies({language:s.targetLanguage,nativeLanguage:s.nativeLanguage,guestAuxiliary:Boolean(guestAuxiliaryToken)});
- const inlineBoard=useInlineTeacherBoard(!isRoleplay&&!fortuneKind&&(!course||isGuidedCourse),s.targetLanguage,quiet&&!course&&!mission&&s.targetLanguage==="英文");
+const {room,opening}=teacherOpening({language:s.targetLanguage,fortuneKind,fortuneContext,news,material,isReview,previous,isGuidedCourse,course,isRoleplay,mission,scene,intent});
+const display=useTeacherCallDisplay(),replyHints=useSuggestedReplies({language:s.targetLanguage,nativeLanguage:s.nativeLanguage,guestAuxiliary:Boolean(guestAuxiliaryToken)});
+const inlineBoard=useInlineTeacherBoard(!isRoleplay&&!fortuneKind&&(!course||isGuidedCourse),s.targetLanguage,quiet&&!course&&!mission&&s.targetLanguage==="英文");
 const visualMode="reply";
 const visualFallback=isGuidedCourse&&course?"\n"+liveCoursePolicy(course,false,nativeHint):"";
- const visualPolicy=inlineBoard.policy+(isGuidedCourse&&course?"\n"+liveCoursePolicy(course,true,nativeHint):"");
- const memory=useTeacherMemory(profile.id,s.targetLanguage,!isRoleplay&&!fortuneKind&&!isGuidedCourse&&!isReview,inlineBoard,memoryCheckpointRef);
- const showVisual=inlineBoard.enabled&&(!!geminiKey()||granted&&visualGranted);
- const baseSystem=(inlineBoard.enabled?"":visualFallback)+(!isRoleplay&&!fortuneKind?TEACHER_CURRENT_FACTS:"");
- const live=useLiveSession({pageKey:"teacher",...sp.transport,promptRoleId:profile.id,promptMode:isRoleplay?"roleplay":isGuidedCourse?"guided-course":isReview?"review":s.teachingMode,rememberPlaybackVolume:true,protectOpening:true,recoveryCaptionScope:homePhoto.enteredWithPhoto?"":JSON.stringify([profile.id,s.targetLanguage,scene,p.get("lesson"),fortuneKind,grammarId,news?.returnHref]),learningFeedback:quiet||personalized,auxiliaryLearningFeedback:!fortuneKind&&!isGuidedCourse&&!isReview,title:(fortuneKind?"命理聊聊":grammarTitle||(isReview?t("learnToday.reviewTitle"):mission?.title||scene||"口說練習"))+" · "+profile.name+" · "+s.targetLanguage,system:system+baseSystem+(homePhoto.file?"\n"+languageDirective:""),openingPrompt:homePhoto.file?"":languageDirective+"\n"+opening,languageDirective,resolveSessionContext:personalized?()=>({system:system+baseSystem+planPractice.guidance(),openingPrompt:languageDirective+"\n"+opening}):undefined,languageDriftGuard:(text:string)=>unexpectedTeacherKorean(text,s.targetLanguage,s.nativeLanguage,isRoleplay?"immersion":s.teachingMode),voice:normalizeLiveVoice(s.voice),language:s.targetLanguage,teacherReport:false,trackSpeakingLevel:!isRoleplay,nativeLanguage:s.nativeLanguage,missions:course?.missions.map(m=>m.titleZh)||[],courseTeaching:isGuidedCourse,roleplay:isRoleplay,conversationFlow:!isRoleplay&&(intent==="continue"||s.conversationMode==="natural")&&!isGuidedCourse?"teacher":fortuneKind?"teacher":undefined,
+const visualPolicy=inlineBoard.policy+(isGuidedCourse&&course?"\n"+liveCoursePolicy(course,true,nativeHint):"");
+const memory=useTeacherMemory(profile.id,s.targetLanguage,!isRoleplay&&!fortuneKind&&!isGuidedCourse&&!isReview,inlineBoard,memoryCheckpointRef);
+const showVisual=inlineBoard.enabled&&(!!geminiKey()||granted&&visualGranted);
+const baseSystem=(inlineBoard.enabled?"":visualFallback)+(!isRoleplay&&!fortuneKind?TEACHER_CURRENT_FACTS:"");
+const live=useLiveSession({pageKey:"teacher",...sp.transport,promptRoleId:profile.id,promptMode:isRoleplay?"roleplay":isGuidedCourse?"guided-course":isReview?"review":s.teachingMode,rememberPlaybackVolume:true,protectOpening:true,recoveryCaptionScope:homePhoto.enteredWithPhoto?"":JSON.stringify([profile.id,s.targetLanguage,scene,p.get("lesson"),fortuneKind,grammarId,news?.returnHref]),learningFeedback:quiet||personalized,auxiliaryLearningFeedback:!fortuneKind&&!isGuidedCourse&&!isReview,title:(fortuneKind?"命理聊聊":grammarTitle||(isReview?t("learnToday.reviewTitle"):mission?.title||scene||"口說練習"))+" · "+profile.name+" · "+s.targetLanguage,system:system+baseSystem+(homePhoto.file?"\n"+languageDirective:""),openingPrompt:homePhoto.file?"":languageDirective+"\n"+opening,languageDirective,resolveSessionContext:personalized?()=>({system:system+baseSystem+planPractice.guidance(),openingPrompt:languageDirective+"\n"+opening}):undefined,languageDriftGuard:(text:string)=>unexpectedTeacherKorean(text,s.targetLanguage,s.nativeLanguage,isRoleplay?"immersion":s.teachingMode),voice:normalizeLiveVoice(s.voice),language:s.targetLanguage,teacherReport:false,trackSpeakingLevel:!isRoleplay,nativeLanguage:s.nativeLanguage,missions:course?.missions.map(m=>m.titleZh)||[],courseTeaching:isGuidedCourse,roleplay:isRoleplay,conversationFlow:!isRoleplay&&(intent==="continue"||s.conversationMode==="natural")&&!isGuidedCourse?"teacher":fortuneKind?"teacher":undefined,
  teacherVisual:inlineBoard.enabled?{mode:visualMode,policy:visualPolicy,fallbackPolicy:visualFallback,voiceInputEvidence:inlineBoard.conversationFeedback}:undefined,
  onMeteredContinuation:grant=>{setVisualGranted(grant.teacherVisual===visualMode);setGuestAuxiliaryToken(grant.auxiliaryToken)},
  ...memory.config,onToolsUnavailable:inlineBoard.onToolsUnavailable,
@@ -73,7 +73,7 @@ const visualFallback=isGuidedCourse&&course?"\n"+liveCoursePolicy(course,false,n
   if(memory.needsFinal(item.turns))
    void rememberTeacherConversation(s.targetLanguage,item.turns,geminiKey());
  }});
- const guest=live.guestMode;
+const guest=live.guestMode;
  useEffect(()=>{if((live.state==="listening"||live.state==="speaking")&&!usageStartedRef.current){usageStartedRef.current=true;trackUsageEvent("teacher_conversation_start")}},[live.state]);
  useEffect(()=>{if(live.state==="requesting-mic"){courseSavedRef.current=false;setCourseResult(null)}},[live.state]);
  useEffect(()=>{
@@ -83,8 +83,8 @@ const visualFallback=isGuidedCourse&&course?"\n"+liveCoursePolicy(course,false,n
  setCourseResult({durationMs:live.durationMs,exchanges:api!.completedVoiceExchanges(live.turns),recorded:false});
  },[course,api,live.state,live.durationMs,live.turns,guest,personalized]);
  useEffect(()=>{if(personalized&&live.state==="ended"&&!endRequestedRef.current){endRequestedRef.current=true;setLeavingCall(true);navigate("/learn/plan")}},[personalized,live.state,navigate]);
- const autoStart=useVoiceEntryStart(live,!homePhoto.enteredWithPhoto&&!room&&!sp.available);
- const tutorHistoryRecorded=useRef(false);
+const autoStart=useVoiceEntryStart(live,!homePhoto.enteredWithPhoto&&!room&&!sp.available);
+const tutorHistoryRecorded=useRef(false);
  useEffect(()=>{
  if(guest)return;
  if(live.state==="requesting-mic"){tutorHistoryRecorded.current=false;return}

@@ -586,12 +586,19 @@ test("display-only teacher replies and spoken transcripts remain readable on the
 
 test("picture practice prepares five grounded questions without annotation tools",()=>{
  const picture={};
- vm.runInNewContext(strip(read("pictureLessonData.ts"))+"\nObject.assign(picture,{picturePolicy});",{picture});
+ vm.runInNewContext(strip(read("pictureLessonData.ts"))+"\nObject.assign(picture,{picturePolicy,picturePolicyFor,pictureLessonFor});",{picture});
  assert.match(picture.picturePolicy,/at least five distinct questions/);
  assert.match(picture.picturePolicy,/one short question at a time/);
  assert.match(picture.picturePolicy,/window.*lamp.*book.*cup.*cat/i);
  assert.match(picture.picturePolicy,/wait for the learner.s answer/i);
  assert.doesNotMatch(picture.picturePolicy,/focus_teaching_board|picture-room/);
+ for(const id of ["PictureCafe","PictureAirport","PictureMarket"]){
+  assert.ok(picture.pictureLessonFor(id));
+  assert.match(picture.picturePolicyFor(id),/at least five distinct questions/);
+  assert.match(picture.picturePolicyFor(id),/OPTIONAL SCENARIO/);
+ }
+ assert.equal(picture.pictureLessonFor("not-a-scene"),null);
+ assert.equal(picture.picturePolicyFor("not-a-scene"),"");
  const ui=read("PictureLesson.tsx"),board=read("InlineTeacherBoard.tsx");
  assert.doesNotMatch(ui,/picture-focus|strokeDasharray/);
  assert.doesNotMatch(board,/koolo:picture-focus|pictureFocus/);

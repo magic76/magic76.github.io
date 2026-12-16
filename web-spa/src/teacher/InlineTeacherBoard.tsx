@@ -1,5 +1,5 @@
 import {useSearchParams} from "react-router-dom";
-import {picturePolicy} from "./pictureLessonData";
+import {pictureLessonFor,picturePolicyFor} from "./pictureLessonData";
 import {fetchAdminDisplayAccess} from "../lib/adminDisplayAccess";
 import {useEffect,useRef,useState,type ReactNode} from "react";
 import {TeachingCard} from "./TeachingCard";
@@ -23,7 +23,7 @@ type Send=(text:string)=>boolean;
 function withoutConversationNotes(entry:LiveRenderedReply){const blocks=entry.blocks.filter(block=>!isConversationPronunciationTable(block));return blocks.length?[{...entry,blocks}]:[]}
 export function useInlineTeacherBoard(eligible:boolean,target="英文",conversationFeedback=false){
  const [params]=useSearchParams();
- const picture=eligible&&target==="英文"&&params.get("scene")==="Picture"&&!params.has("mission")&&!params.has("material")&&!params.has("intent");
+ const picture=eligible&&target==="英文"&&!!pictureLessonFor(params.get("scene")||"")&&!params.has("mission")&&!params.has("material")&&!params.has("intent");
  const enabled=INLINE_TEACHER_BOARD_ENABLED&&eligible;
  const gate=useRef(newInlineGate());
  const [focus,setFocus]=useState(-1);
@@ -192,7 +192,7 @@ export function useInlineTeacherBoard(eligible:boolean,target="英文",conversat
  function navigate(index:number){quizRef.current=index;setQuizIndex(index);if(activeEntry.current!==null)publish(updateVisualReply(journalRef.current,activeEntry.current,{quizIndex:index}));if(cardRef.current?.type==="steps")setFocus(index)}
  return {
   enabled,conversationFeedback,available,delivery,missingTurn,recover,focus,card,journal,directReplies,latestReplyTurn,activeEntry:activeEntry.current,answers,quizIndex,navigate,reset,markRendered,request,answer,finish,observe,report,diagnostics,guided,lessons,beginLesson,endLesson,nextLesson,submitPractice,answerLiveExercise,
-  policy:enabled?LIVE_RENDER_POLICY+(picture?picturePolicy:"")+"\nTeach "+target+"; use examples in this target language, not English unless English is the target. A guided lesson control from the app supersedes automatic board generation; focus calls remain available."+(conversationFeedback?CONVERSATION_PRONUNCIATION_POLICY:""):"",
+  policy:enabled?LIVE_RENDER_POLICY+(picture?picturePolicyFor(params.get("scene")||""):"")+"\nTeach "+target+"; use examples in this target language, not English unless English is the target. A guided lesson control from the app supersedes automatic board generation; focus calls remain available."+(conversationFeedback?CONVERSATION_PRONUNCIATION_POLICY:""):"",
   tools:enabled?[{functionDeclarations:[RENDER_REPLY_DECLARATION,...INLINE_BOARD_TOOLS[0].functionDeclarations.filter(tool=>tool.name===INLINE_FOCUS_FUNCTION)]}]:undefined,
   onToolCall:tool,
   onToolsUnavailable:unavailable
