@@ -1221,14 +1221,16 @@
     var explicit=this.options.manualSpeaking===true;
     if(explicit&&(attempt.readingOpen||attempt.readingPending||attempt.openingProtected||this.modelSpeaking||this.hasPendingPlayback()||attempt.pendingPhoto&&!options.usePending))return false;
     try{
-      // Explicit still/typed activities use the same reply gate as speech.
-      if(explicit){
-        attempt.socket.send(JSON.stringify({realtimeInput:{activityStart:{}}}));
-        attempt.readingOpen=true;
-      }
+      // A still without speech needs a complete user turn, even with VAD disabled.
       this._writePhoto(attempt,photo,options.prompt,false);
       if(options.usePending)attempt.pendingPhoto=null;
-      if(explicit&&!this.finishReading())return false;
+      if(explicit){
+        attempt.manualReplyOpen=true;
+        attempt.readingPending=true;
+        attempt.autoSpeech=null;
+        if(this.options.onReadingPhase)this.options.onReadingPhase("reviewing");
+        this._armTurnWatchdog(attempt);
+      }
       if(options.learnerText){
         this.inputTurn=String(options.learnerText);
         this.voiceInputSeen=false;
@@ -1247,11 +1249,14 @@
   LiveSession.prototype._writePhoto=function(attempt,photo,prompt,withSpeech){
     this.visionSeq+=1;
     var realtimeInput={video:{data:photo.data,mimeType:photo.mimeType}};
-    // For speech, the learner's audio supplies the question. For typed/photo
-    // turns, keep the still image and instruction in one realtime message.
     if(!withSpeech){
       var instruction=String(prompt||"").trim();
       realtimeInput.text="[NEW PHOTO "+this.visionSeq+"] This photo is the newest visual input. Ignore all earlier photos in this session."+(instruction?" Answer only from this newly attached photo. "+instruction:"");
+      if(this.options.manualSpeaking){
+        var parts=[{inlineData:realtimeInput.video},{text:realtimeInput.text}];
+        attempt.socket.send(JSON.stringify({clientContent:{turns:[{role:"user",parts:parts}],turnComplete:true}}));
+        return;
+      }
     }
     attempt.socket.send(JSON.stringify({realtimeInput:realtimeInput}));
   };
