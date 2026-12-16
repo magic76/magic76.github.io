@@ -89,3 +89,9 @@ export function GuestTrialFinish({expired,failed,name,onRetry,metered=false,paid
 export function PostCallReturn({sentence,paid,name,lang,exitTo}:{sentence:string;paid:boolean;name:string;lang:string;exitTo:string}){
  return <main className="session-shell"><GuestTrialFinish expired={false} failed={false} paid={paid} name={name} lang={lang} turns={[{input:sentence}]} exitTo={exitTo}/></main>;
 }
+
+export function usePostCallReturn(turns:readonly RecapTurn[],paid:boolean,name:string,lang:string,exitTo:string){
+ const [sentence,setSentence]=useState("");
+ const capture=(preserve:boolean)=>{const next=!preserve&&recapSentence(turns);if(next)setSentence(next);return Boolean(next)};
+ return {capture,view:sentence?<PostCallReturn sentence={sentence} paid={paid} name={name} lang={lang} exitTo={exitTo}/>:null};
+}
