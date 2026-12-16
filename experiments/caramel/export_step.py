@@ -66,13 +66,29 @@ def main():
     a = p.parse_args()
     model = load(a.model, "cpu", torch.float32)
     c = model.cfg
-    if not 2 <= a.frames <= c.context:
+    if not 3 <= a.frames <= c.context:
         p.error("frames outside supported context")
     frame = Frame(model, a.frames).eval()
     shape = (c.num_layers, 1, c.num_heads, a.frames, c.dim // c.num_heads)
     args = (torch.full((1, c.n_q), c.card, dtype=torch.long),
             torch.zeros(1, dtype=torch.long), torch.zeros(shape),
             torch.zeros(shape), torch.full((1, c.dep_q), -2, dtype=torch.long))
+    # Compare forced-token execution against the upstream streaming reference.
+    # Upstream step explicitly uses BF16, so use the original precision here.
+    reference = load(a.model, "cpu", torch.bfloat16)
+    state = reference.init_state(1, a.frames)
+    ref_args = args
+    with torch.no_grad():
+        for pos in range(3):
+            inp, _, keys, values, _ = ref_args
+            forced = torch.arange(c.dep_q).reshape(1, -1) + pos
+            expected = reference.step(state, inp, forced, temp=0)
+            got, nk, nv = frame(inp, torch.tensor([pos]), keys, values, forced)
+            torch.testing.assert_close(got, expected)
+            torch.testing.assert_close(nk, torch.stack(state["kc"]).float(), rtol=0.08, atol=0.08)
+            torch.testing.assert_close(nv, torch.stack(state["vc"]).float(), rtol=0.08, atol=0.08)
+            ref_args = (torch.cat((got, got), 1), torch.tensor([pos]), nk, nv, forced)
+    del reference, state, ref_args
     a.out.parent.mkdir(parents=True, exist_ok=True)
     with torch.no_grad():
         torch.onnx.export(frame, args, str(a.out), opset_version=18,
