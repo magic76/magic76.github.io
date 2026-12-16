@@ -254,3 +254,8 @@ body:has(.teacher-call-page) .teacher-call-header:has(.teacher-header-portrait) 
 @media(prefers-reduced-motion:no-preference){
  body:has(.teacher-call-page[data-learn-bridge]) .teacher-header-portrait::after{content:"";position:absolute;inset:-2px;border:2px solid #dcd5ff;border-radius:50%;pointer-events:none;animation:teacher-learn-bridge 200ms ease-out 1 both}
 }
+
+/* Bring the voice-mode switch and caption hints closer to the bottom dock on phones. */
+@media(max-width:640px){
+ .teacher-call-page .friend-phone-controls[data-composer-mode="voice"] .friend-phone-buttons.is-modern{margin-top:14px}
+}
