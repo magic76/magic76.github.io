@@ -169,13 +169,12 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
    trackUsageEvent("home_live_bubble_conversation");
   }
  },[bubbleEntry,live.turns]);
- const [postCall,capturePostCall]=usePostCallReturn(live,friend.name,language,shortsReturnTo||(intent==="speak"?"/learn":"/chat"));
+ const [postCall,finishPostCall]=usePostCallReturn(live,friend.name,language,shortsReturnTo||(intent==="speak"?"/learn":"/chat"));
  const endAndReturn=async(preserve=false)=>{
   if(closingRef.current)return;
   closingRef.current=true;setLeavingCall(true);
-  const line=capturePostCall(preserve);
   canvas.reset?.();
-  try{await live.stop(true,preserve)}finally{if(line){}else navigate(shortsReturnTo|| (intent==="speak"?"/learn":"/chat"),{replace:true})}
+  try{await live.stop(true,preserve)}finally{finishPostCall(preserve,()=>navigate(shortsReturnTo|| (intent==="speak"?"/learn":"/chat"),{replace:true}))}
  };
  useEffect(()=>{if((live.state==="listening"||live.state==="speaking")&&!usageStartedRef.current){usageStartedRef.current=true;trackUsageEvent("friend_conversation_start");if(bubbleEntry){trackUsageEvent("home_live_bubble_connected");advanceHomeFriendJourney(sessionId,"verify")}}},[live.state]);
  useEffect(()=>{if(!geminiKey()||homePhoto.enteredWithPhoto||shortsPost||dailyLookupPending||quotePending)return;const timer=window.setTimeout(()=>{void live.start()},0);return()=>window.clearTimeout(timer)},[live.start,homePhoto.enteredWithPhoto,shortsPost,dailyLookupPending,quotePending]);
