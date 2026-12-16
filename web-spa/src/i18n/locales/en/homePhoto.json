@@ -18,6 +18,8 @@
       "day4": "Photograph today’s lunch",
       "day5": "Photograph something on your desk",
       "day6": "Photograph a view along the way"
-    }
+    },
+    "teacherCta": "Ask with a photo",
+    "teacherStart": "Start learning with this photo"
   }
 }

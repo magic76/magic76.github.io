@@ -14,7 +14,7 @@
     "modes": {
       "free": {
         "label": "自由對談",
-        "description": "想聊什麼都可以",
+        "description": "想學什麼，就開口問",
         "start": "開始對談"
       },
       "course": {
@@ -56,7 +56,7 @@
     "modes": {
       "free": {
         "label": "自由对话",
-        "description": "想聊什么都可以",
+        "description": "想学什么，就开口问",
         "start": "开始对话"
       },
       "course": {
@@ -98,7 +98,7 @@
     "modes": {
       "free": {
         "label": "Free conversation",
-        "description": "Talk about anything you like",
+        "description": "Ask your tutor about anything you want to learn",
         "start": "Start conversation"
       },
       "course": {
@@ -140,7 +140,7 @@
     "modes": {
       "free": {
         "label": "自由会話",
-        "description": "好きな話題で自由に話そう",
+        "description": "学びたいことを講師に聞いてみよう",
         "start": "会話を始める"
       },
       "course": {
@@ -182,7 +182,7 @@
     "modes": {
       "free": {
         "label": "Conversación libre",
-        "description": "Habla de lo que quieras",
+        "description": "Pregunta a tu tutor lo que quieras aprender",
         "start": "Iniciar conversación"
       },
       "course": {
@@ -224,7 +224,7 @@
     "modes": {
       "free": {
         "label": "Conversa livre",
-        "description": "Converse sobre o que quiser",
+        "description": "Pergunte ao tutor o que quiser aprender",
         "start": "Iniciar conversa"
       },
       "course": {
@@ -266,7 +266,7 @@
     "modes": {
       "free": {
         "label": "Obrolan bebas",
-        "description": "Bicarakan apa saja",
+        "description": "Tanyakan apa saja yang ingin kamu pelajari",
         "start": "Mulai mengobrol"
       },
       "course": {
@@ -308,7 +308,7 @@
     "modes": {
       "free": {
         "label": "Conversation libre",
-        "description": "Parlez de ce que vous voulez",
+        "description": "Demandez à votre tuteur ce que vous souhaitez apprendre",
         "start": "Démarrer la conversation"
       },
       "course": {
@@ -350,7 +350,7 @@
     "modes": {
       "free": {
         "label": "Freies Gespräch",
-        "description": "Sprich über alles, was dich interessiert",
+        "description": "Frag deinen Tutor, was du lernen möchtest",
         "start": "Gespräch starten"
       },
       "course": {
@@ -392,7 +392,7 @@
     "modes": {
       "free": {
         "label": "자유 대화",
-        "description": "원하는 주제로 자유롭게 대화하세요",
+        "description": "배우고 싶은 것을 선생님에게 물어보세요",
         "start": "대화 시작"
       },
       "course": {
@@ -434,7 +434,7 @@
     "modes": {
       "free": {
         "label": "Trò chuyện tự do",
-        "description": "Nói về bất cứ chủ đề nào bạn thích",
+        "description": "Hỏi gia sư những điều bạn muốn học",
         "start": "Bắt đầu trò chuyện"
       },
       "course": {
@@ -476,7 +476,7 @@
     "modes": {
       "free": {
         "label": "สนทนาอิสระ",
-        "description": "คุยได้ทุกเรื่องที่คุณสนใจ",
+        "description": "ถามครูในสิ่งที่คุณอยากเรียนรู้",
         "start": "เริ่มสนทนา"
       },
       "course": {
