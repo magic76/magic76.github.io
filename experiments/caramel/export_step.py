@@ -105,7 +105,9 @@ def main():
         with torch.no_grad():
             torch.onnx.export(frame, args, str(a.out), opset_version=18,
                           dynamo=False, input_names=["tokens", "position", "keys", "values", "forced"],
-                          output_names=["output", "next_keys", "next_values"])\n    finally:\n        F.rms_norm = original_rms_norm
+                          output_names=["output", "next_keys", "next_values"])
+    finally:
+        F.rms_norm = original_rms_norm
     import onnxruntime as ort
     import numpy as np
     session = ort.InferenceSession(str(a.out), providers=["CPUExecutionProvider"])
