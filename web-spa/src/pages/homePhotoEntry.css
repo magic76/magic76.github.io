@@ -1,14 +1,9 @@
-.home-photo-entry{box-sizing:border-box;width:calc(100% - 24px);max-width:680px;min-width:0;margin:16px auto;padding:14px;border:1px solid #353b54;border-radius:18px;background:#1b1f33;color:#fff;overflow-wrap:anywhere;text-align:left;display:grid;gap:12px}
-.home-photo-invitation{display:flex;align-items:center;gap:10px;min-width:0}
-.home-photo-invitation img{display:block;flex:0 0 48px;width:48px;height:48px;object-fit:cover;object-position:center 25%;border-radius:50%}
-.home-photo-invitation h2{position:relative;min-width:0;margin:0;padding:10px 12px;border-radius:12px;background:#fff;color:#20243a;font-size:14px;font-weight:600;line-height:1.5}
-.home-photo-invitation h2::before{content:"";position:absolute;left:-6px;bottom:10px;border-top:6px solid transparent;border-bottom:6px solid transparent;border-right:7px solid #fff}
-.home-photo-upload{box-sizing:border-box;width:100%;min-width:0;min-height:76px;padding:10px 12px;border:1px dashed #a6a7c6;border-radius:12px;background:transparent;color:#fff;display:flex;align-items:center;justify-content:center;gap:10px;text-align:left;font:inherit;cursor:pointer}
-.home-photo-plus{font-size:30px;line-height:1;flex:none;color:#c6c0ff}
-.home-photo-upload-label{display:grid;gap:3px;min-width:0}
-.home-photo-upload strong{font-size:15px;line-height:1.4}
-.home-photo-upload small{font-size:12px;line-height:1.5;color:#d5d7e5}
-.home-photo-mission{margin:0;text-align:center;font-size:12px;line-height:1.5;color:#d5d7e5}
+.home-photo-entry{box-sizing:border-box;width:max-content;max-width:100%;margin:8px auto;min-width:0;text-align:center}
+.home-photo-upload{display:grid;justify-items:center;gap:5px;min-width:48px;min-height:48px;max-width:100%;padding:0 3px;border:0;background:transparent;color:inherit;font:inherit;font-size:12px;font-weight:650;line-height:1.25;overflow-wrap:anywhere;cursor:pointer}
+.home-photo-icon{box-sizing:border-box;width:48px;height:48px;display:grid;place-items:center;border:1px solid #85c5dc;border-radius:50%;background:#203849;color:#d7f4ff;box-shadow:0 2px 12px #65cae21f}
+.home-photo-icon svg{width:23px;height:23px}
+.vp-orb-stage .home-photo-entry{position:absolute;top:7%;left:0;z-index:3;pointer-events:auto;max-width:46%;margin:0;color:#cce9f6}
+@media(max-height:660px) and (max-width:767px){.vp-orb-stage .home-photo-entry{top:0}}
 .home-photo-preview button{min-height:44px;padding:8px 12px;font:inherit;font-size:14px;border-radius:12px;border:1px solid var(--line,#d9dce8);cursor:pointer}
 .home-photo-preview .home-photo-cta{background:#6550c8;color:white;border-color:#6550c8;font-weight:700}
 .home-photo-preview button{background:var(--surface,#fff);color:var(--text,#20243a)}

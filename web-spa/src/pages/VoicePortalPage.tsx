@@ -146,9 +146,10 @@ export default function VoicePortalPage(){
   <div className="vp-content">
    <div className="vp-intro"><h1>{copy.title}</h1><div className="vp-mode-descriptions">{MODES.map(item=><p key={item.id} data-active={mode===item.id} aria-hidden={mode!==item.id}>{copy.modes[item.id].description}</p>)}</div></div>
    <div className="vp-orb-stage"><VoicePortalOrb motion={!paused&&visible&&!launching}/>
+    {isHome&&!launching&&<HomePhotoEntry/>}
     {isHome&&!launching&&<a className="vp-free-key-ribbon" href={freeKeyGuideHref(locale)} onClick={()=>trackUsageEvent("home_entry_click","gemini-key-for-ai-practice")}><strong>{copy.freeKeyRibbon}</strong><span>{copy.freeKeyRibbonSub} <span aria-hidden="true">↗</span></span></a>}
    </div>
-   <button type="button" className="vp-teacher-switch" aria-label={t("tutor.change")+" · "+profile.name+" · "+t("learn.targetLabel")+" "+targetCode} aria-haspopup="dialog" aria-expanded={picker} disabled={launching} onClick={()=>setPicker(true)}><TeacherAvatar profile={profile} className="vp-teacher-avatar" decorative/><strong>{profile.name} · {t("learn.targetLabel")} {targetCode}</strong><Chevron/></button>
+   <button type="button" className="vp-teacher-switch" aria-label={t("tutor.change")+" · "+profile.name+" · "+t("learn.targetLabel")+" "+targetCode} aria-haspopup="dialog" aria-expanded={picker} disabled={launching} onClick={()=>setPicker(true)}><TeacherAvatar profile={profile} className="vp-teacher-avatar" decorative/><strong>{profile.name} · {copy.teacher.split(" · ")[0]} {targetCode}</strong><Chevron/></button>
    {picker&&<Suspense fallback={null}><TeacherProfilePicker onClose={()=>setPicker(false)}/></Suspense>}
    <div className="vp-launch-rail" ref={rail} onScroll={syncMode} role="group" aria-label={copy.other} inert={launching}>
     {MODES.map(item=><Link key={item.id} data-choice={item.id} to={destinationFor(item.id)} state={portalState(item.id)} className="vp-start" aria-current={mode===item.id?"true":undefined} aria-label={modeLabel(item.id,"start")} onClick={event=>launch(event,item.id)} aria-disabled={launching||(mode===item.id&&preparing)} tabIndex={mode===item.id&&preparing?-1:undefined}>
@@ -161,7 +162,7 @@ export default function VoicePortalPage(){
 
   </div>
 
- </main>{isHome&&<HomePhotoEntry/>}{showShorts&&<div className="vp-home-shorts" ref={shortsSlot}>
+ </main>{showShorts&&<div className="vp-home-shorts" ref={shortsSlot}>
   <Suspense fallback={<Link className="vp-shorts-fallback" to="/teacher/shorts">{copy.moments}</Link>}>
    {shortsNear?<HomeShortsPreview maxPosts={3} compact motionEnabled={!paused&&visible}/>:<Link className="vp-shorts-fallback" to="/teacher/shorts">{copy.moments}</Link>}
   </Suspense>

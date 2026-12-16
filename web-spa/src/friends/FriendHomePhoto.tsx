@@ -18,7 +18,7 @@ export function useFriendHomePhoto(enabled:boolean){
 }
 type Photo=ReturnType<typeof useFriendHomePhoto>;
 
-export function FriendHomePhoto({photo,live,language}:{photo:Photo;live:ReturnTypeOfLive;language:string}){
+export function FriendHomePhoto({photo,live,language,teacher=false}:{photo:Photo;live:ReturnTypeOfLive;language:string;teacher?:boolean}){
  const {t}=useTranslation("homePhoto");
  const active=isFriendCallActive(live.state);
  const {file,setFile,confirmed,confirm}=photo;
@@ -36,9 +36,9 @@ export function FriendHomePhoto({photo,live,language}:{photo:Photo;live:ReturnTy
  useEffect(()=>{
   if(!file||!confirmed||!ready||failed||sending.current)return;
   sending.current=true;
-  const prompt="Continue this same conversation as Zoe. In "+targetSpokenLanguage(language)+", ask ONE simple question about this photo and wait for the person's answer. If they get stuck, offer a brief example reply in that language. Help them name things in the photo naturally when asked. Do not greet again, restart the conversation or give a long description.";
+  const prompt=teacher?"You are the selected language teacher. Look at this photo as the first learning turn. In "+targetSpokenLanguage(language)+", help the learner understand what is shown, including any visible text if relevant, and ask one concise question. Follow the existing teaching language policy. Do not give a separate greeting. Do not invent unreadable details.":"Continue this same conversation as Zoe. In "+targetSpokenLanguage(language)+", ask ONE simple question about this photo and wait for the person's answer. If they get stuck, offer a brief example reply in that language. Help them name things in the photo naturally when asked. Do not greet again, restart the conversation or give a long description.";
   void send(file,prompt,"opening").then(ok=>{if(ok)setFile(current=>current===file?null:current);else setFailed(true)}).catch(()=>setFailed(true)).finally(()=>{sending.current=false});
- },[file,confirmed,ready,failed,send,language,setFile]);
+ },[file,confirmed,ready,failed,send,language,setFile,teacher]);
  if(!file||active&&!failed)return null;
  return <section className="home-photo-preview" aria-label={t("photoEntry.photo")}>
   {preview&&<img src={preview} alt={t("photoEntry.photo")}/>}
@@ -49,7 +49,7 @@ export function FriendHomePhoto({photo,live,language}:{photo:Photo;live:ReturnTy
     <button type="button" onClick={()=>input.current?.click()}>{t("photoEntry.reselect")}</button>
     <button type="button" onClick={()=>setFile(null)}>{t("photoEntry.remove")}</button>
    </div>}
-   {!confirmed&&<button className="home-photo-cta" type="button" onClick={()=>{confirm();if(geminiKey()&&!live.resumePending)void live.start()}}>{t("photoEntry.start")}</button>}
+   {!confirmed&&<button className="home-photo-cta" type="button" onClick={()=>{confirm();if(geminiKey()&&!live.resumePending)void live.start()}}>{t(teacher?"photoEntry.teacherStart":"photoEntry.start")}</button>}
   </>}
  </section>;
 }
