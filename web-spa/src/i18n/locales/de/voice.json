@@ -336,5 +336,10 @@
     "save": "Satz speichern",
     "saved": "Gespeichert",
     "failed": "Speichern fehlgeschlagen. Erneut versuchen."
+  },
+  "avatarExpand": {
+    "hint": "Tippe auf das Foto, um sie in Bewegung zu sehen",
+    "open": "Animiertes Porträt von {{name}} öffnen",
+    "close": "Animiertes Porträt von {{name}} schließen"
   }
 }

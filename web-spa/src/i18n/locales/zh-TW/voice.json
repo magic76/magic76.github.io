@@ -336,5 +336,10 @@
     "save": "收藏到片語本",
     "saved": "已收藏",
     "failed": "無法收藏，請重試。"
+  },
+  "avatarExpand": {
+    "hint": "點照片展開人物",
+    "open": "展開{{name}}的照片",
+    "close": "收回{{name}}的照片"
   }
 }

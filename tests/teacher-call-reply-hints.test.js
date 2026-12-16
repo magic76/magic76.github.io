@@ -15,7 +15,9 @@ test("teacher call removes status dot from teacher avatar",()=>{
  assert.match(page,/\{!voiceConnected&&!endingCourse&&<div className="live-identity">/);
  assert.match(page,/if\(leavingCall\)return <main[^>]*><p role="status">/);
  assert.match(page,/<TeacherPrecallPortrait profile=\{profile\} state=\{presenceState\} hidden=\{pic\}\/>/);
- assert.match(page,/<TeacherHeaderIdentity live=\{live\} profile=\{profile\} language=\{s.targetLanguage\} connected=\{voiceConnected&&!endingCourse\} movable=\{pic\}\/>/);
+ assert.match(page,/<TeacherHeaderIdentity live=\{live\} profile=\{profile\} language=\{s.targetLanguage\} connected=\{voiceConnected&&!endingCourse\} movable=\{pic\} avatarAudio=\{aa\}\/>/);
+  assert.match(page,/onOutputLevel:l=>aa.current=l/);
+  assert.match(header,/profile.id==="emma"&&connected&&Boolean\(avatarAudio\)/);
  assert.match(header,/export function TeacherPrecallPortrait[\s\S]*?className="teacher-presence-shell" data-state=\{state\}[\s\S]*?className="teacher-presence-orbit" aria-hidden="true"[\s\S]*?<TeacherAvatar profile=\{profile\}\/>/);
  assert.match(header,/className="teacher-header-portrait" data-speaking=\{speaking\}(?:(?!<\/button>)[\s\S])*?<TeacherAvatar profile=\{profile\} decorative\/><\/button>/);
  assert.match(header,/!movable&&connected&&expanded&&createPortal\([\s\S]*?className="teacher-floating-portrait-button" data-speaking=\{speaking\}(?:(?!<\/button>)[\s\S])*?<TeacherAvatar profile=\{profile\} decorative\/><\/button>/);

@@ -3,6 +3,7 @@ import {useEffect,useRef,useState} from "react";
 import {createPortal} from "react-dom";
 import {TeacherAvatar} from "./TeacherAvatar";
 import {TeacherMovablePhoto} from "./TeacherMovablePhoto";
+import {CallAvatarStage,type AvatarAudioRef} from "../live/CallAvatarStage";
 import type {TeacherProfile} from "./teacherProfiles";
 import {formatCallClock} from "../live/paidVoiceContinuation.mjs";
 import type {ReturnTypeOfLive} from "../live/types";
@@ -21,16 +22,17 @@ export function TeacherPrecallPortrait({profile,state,hidden=false}:{profile:Tea
 }
 
 /** Connected portrait and clock replace the second identity row. */
-export function TeacherHeaderIdentity({live,profile,language,connected,movable=false}:{live:ReturnTypeOfLive;profile:TeacherProfile;language:string;connected:boolean;movable?:boolean}){
+export function TeacherHeaderIdentity({live,profile,language,connected,movable=false,avatarAudio}:{live:ReturnTypeOfLive;profile:TeacherProfile;language:string;connected:boolean;movable?:boolean;avatarAudio?:AvatarAudioRef}){
  const {t}=useTranslation("lesson");
  const [expanded,setExpanded]=useState(false),trigger=useRef<HTMLButtonElement>(null);
  const speaking=connected&&live.state==="speaking",showPortrait=connected||movable;
  const close=()=>{setExpanded(false);trigger.current?.focus({preventScroll:true})};
+ const animated=profile.id==="emma"&&connected&&Boolean(avatarAudio);
  useEffect(()=>{setExpanded(false)},[profile.id,movable]);
  useEffect(()=>{if(!showPortrait||movable&&["idle","ended","error","requesting-mic","connecting"].includes(live.state))setExpanded(false)},[showPortrait,movable,live.state]);
  useEffect(()=>{if(!expanded)return;const escape=(event:KeyboardEvent)=>{if(event.key==="Escape"){setExpanded(false);trigger.current?.focus({preventScroll:true})}};window.addEventListener("keydown",escape);return()=>window.removeEventListener("keydown",escape)},[expanded]);
  const label=profile.name+" · "+t(expanded?"textbook.camera.restore":"textbook.camera.enlarge");
- return <>{showPortrait&&<button ref={trigger} type="button" className="teacher-header-portrait" data-speaking={speaking} aria-label={label} title={label} aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}><TeacherAvatar profile={profile} decorative/></button>}<div className="app-title"><strong>{profile.name}</strong><small>{connected?language+" · "+formatCallClock(Math.floor(live.durationMs/1000)):"Koolo Teacher · "+language}</small></div>{movable&&showPortrait&&expanded&&<TeacherMovablePhoto profile={profile} onClose={close}/>}{!movable&&connected&&expanded&&createPortal(<div className="teacher-floating-portrait"><button type="button" className="teacher-floating-portrait-button" data-speaking={speaking} aria-label={label} title={label} onClick={close}><TeacherAvatar profile={profile} decorative/></button></div>,document.body)}</>;
+ return <>{animated&&avatarAudio?<CallAvatarStage id={profile.id} name={profile.name} fallback={profile.avatar} audio={avatarAudio}><TeacherAvatar profile={profile} decorative/></CallAvatarStage>:showPortrait&&<button ref={trigger} type="button" className="teacher-header-portrait" data-speaking={speaking} aria-label={label} title={label} aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}><TeacherAvatar profile={profile} decorative/></button>}<div className="app-title"><strong>{profile.name}</strong><small>{connected?language+" · "+formatCallClock(Math.floor(live.durationMs/1000)):"Koolo Teacher · "+language}</small></div>{!animated&&movable&&showPortrait&&expanded&&<TeacherMovablePhoto profile={profile} onClose={close}/>}{!animated&&!movable&&connected&&expanded&&createPortal(<div className="teacher-floating-portrait"><button type="button" className="teacher-floating-portrait-button" data-speaking={speaking} aria-label={label} title={label} onClick={close}><TeacherAvatar profile={profile} decorative/></button></div>,document.body)}</>;
 }
 
 /** Keep the existing BYOK reconnect action in the options sheet. */

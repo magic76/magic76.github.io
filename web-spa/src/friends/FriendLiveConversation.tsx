@@ -38,7 +38,7 @@ import{LiveComposer,useCallComposerDock}from"../live/LiveComposer";
 import{friendDock}from"../teacher/TeacherLiveTools";
 import{gameRoundStarter,gameRoundContext}from"../live/gameRoundHandoff";
 import{useTranslation}from"react-i18next";
-import{FriendAvatar}from"./FriendAvatar";
+import{FriendCallAvatar}from"./FriendCallAvatar";
 import{getCrewFriend}from"./friendProfiles";
 import{HOME_FRIEND_IDS}from"../pages/homeDeepLink.mjs";
 import{useFriendDailyFortuneContext}from"./useFriendDailyFortuneContext";
@@ -68,7 +68,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
  const [params]=useSearchParams();
   useEffect(()=>{clearLegacyFriendChats()},[]);
  const textStage=useRef<HTMLElement|null>(null);
- const navigate=useNavigate(),closingRef=useRef(false),usageSentRef=useRef(false),usageStartedRef=useRef(false);
+ const avatarAudio=useRef(0),navigate=useNavigate(),closingRef=useRef(false),usageSentRef=useRef(false),usageStartedRef=useRef(false);
  const friend=getCrewFriend(params.get("id"));
  const homePhoto=useFriendHomePhoto(friend.id==="zoe"&&params.get("from")==="home-photo"&&!shortsPost&&!postUnavailable&&!canvasEnabled);
  const bubbleEntry=params.get("entry")==="bubble"&&params.get("from")==="home";
@@ -125,7 +125,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
  };
  const replyHints=useSuggestedReplies({allowed:true,language,nativeLanguage,guestAuxiliary:Boolean(guestAuxiliaryToken)});
  const sp=useCallSpeechMode(!shortsPost&&!canvasEnabled&&!dailyHandoff);
- const live=useLiveSession({
+ const live=useLiveSession({onOutputLevel:l=>avatarAudio.current=l,
   ...sp.transport,
   rememberPlaybackVolume:true,recoveryCaptionScope:homePhoto.enteredWithPhoto?"":JSON.stringify([friend.id,shortsPost?.id,intent,selectedScene?.friendId,language,contentKey||selectedQuote?.id]),
   pageKey:"friend-"+sessionId,promptRoleId:friend.id,promptMode:friendChatMode,promptNativeLanguage:friendNativeLanguage,title:"Koolo 朋友 · "+friend.name,
@@ -230,7 +230,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
    <div className="desktop-live-workspace friend-desktop-workspace"><section ref={textStage} className={"live-stage friend-live-stage"+(active||interruptedCaptions?" friend-phone-stage":" friend-precall-stage")+(active&&shortsPost?" friend-shorts-voice-compact":"")} data-state={live.state} aria-label={t("friendLive.stageAria",{name:friend.name})}>
     <div className="live-identity">
      <div className="friend-voice-avatar-anchor">
-      <div ref={portraitRef} className={"friend-live-avatar "+(live.state==="speaking"?"speaking":"")} data-state={friendVisualState} data-voice-connected={voiceConnected||undefined} data-output-muted={(voiceConnected&&live.volume===0)||undefined}><FriendAvatar friend={friend}/></div>
+      <FriendCallAvatar ref={portraitRef} friend={friend} active={active} state={live.state} visualState={friendVisualState} connected={voiceConnected} muted={voiceConnected&&live.volume===0} audio={avatarAudio}/>
       {voiceMuteProps&&<FriendVoiceMute {...voiceMuteProps}/>}
      </div>
      <h1>{friend.name}</h1><ConversationSummary role="friend" language={language} mode={friendChatMode} pace={pace} onOpen={()=>setShowCallOptions(true)}/><p>{english?friend.bioEn:friend.bioZh}</p><p className="friend-live-role-promise">{t("liveRolePromise")}</p>
