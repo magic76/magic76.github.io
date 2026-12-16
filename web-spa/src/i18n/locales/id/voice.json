@@ -336,5 +336,10 @@
     "save": "Simpan frasa",
     "saved": "Tersimpan",
     "failed": "Gagal menyimpan. Coba lagi."
+  },
+  "avatarExpand": {
+    "hint": "Ketuk foto untuk melihatnya bergerak",
+    "open": "Perbesar potret animasi {{name}}",
+    "close": "Tutup potret animasi {{name}}"
   }
 }
