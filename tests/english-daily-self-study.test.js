@@ -171,3 +171,58 @@ test("Learn modes use compact decorative WebP art and retain scene switching wit
   assert.ok(css.includes("/"+file));assert.equal(bytes.toString("ascii",0,4),"RIFF");assert.equal(bytes.toString("ascii",8,12),"WEBP");assert.ok(bytes.length<=120*1024);
  }
 });
+
+test("daily focus practice uses existing local question banks, due reviews and a resumable bounded flow",()=>{
+ const {stripTypeScriptTypes}=require("node:module");
+ const source=name=>stripTypeScriptTypes(read("teacher/"+name+".ts"),{mode:"strip"}).replace(/^import.*;\s*$/gm,"").replace(/\bexport\s+(?=(?:const|function)\b)/g,"");
+ const load=(name,exports,dependencies={})=>Function(...Object.keys(dependencies),source(name)+"\nreturn {"+exports+"}")(...Object.values(dependencies));
+ const quiz=load("selfStudyQuiz","validateQuiz,quizResult");
+ const history=load("selfStudyHistory","emptyStudyHistory,recordStudyAnswer,dueStudyAnswers",quiz);
+ const bank=load("topicCourseQuizzes","TOPIC_COURSE_QUIZZES");
+ const listening=load("englishListening","ENGLISH_LISTENING_SETS");
+ const order=load("grammarOrder","grammarOrderItem,shuffledGrammarChunks");
+ const confusing=load("confusingWords","CONFUSING_WORDS_TOPICS");
+ const api=load("focusPractice","focusCatalog,buildFocusRun,openFocusRun,decodeFocusRun,answerFocusRun,advanceFocusRun,nextFocusLevel,focusDay",{...history,...bank,...listening,...order,...confusing});
+ const catalog=api.focusCatalog(),byId=new Map(catalog.map(item=>[item.question.id,item]));
+ assert.equal(catalog.length,byId.size);
+ assert.ok(catalog.every(item=>quiz.validateQuiz([item.question])));
+ const now=Date.UTC(2026,11,16,4),empty=history.emptyStudyHistory();
+ for(const level of ["A1","A2","B1","B2"]){
+  const run=api.buildFocusRun(empty,level,now);
+  assert.equal(run.ids.length,6);
+  assert.deepEqual(run.ids.map(id=>byId.get(id).kind),["choice","listening","order","match","listening","choice"]);
+  assert.equal(byId.get(run.ids[3]).pairs.length,2);
+  assert.ok(run.ids.every(id=>byId.get(id).level===level));
+  assert.ok(run.ids.filter(id=>byId.get(id).kind==="listening").every(id=>byId.get(id).transcript));
+ }
+ let run=api.buildFocusRun(empty,"A1",now);
+ const first=byId.get(run.ids[0]);
+ assert.equal(api.advanceFocusRun(run),run);
+ assert.equal(api.answerFocusRun(run,-1,first),run);
+ run=api.answerFocusRun(run,first.question.correctIndex,first);
+ assert.equal(api.answerFocusRun(run,0,first),run);
+ assert.deepEqual(api.decodeFocusRun(JSON.stringify(run)),run);
+ assert.deepEqual(api.openFocusRun(run,empty,now+86400000),run);
+ for(let i=0;i<6;i++){
+  if(i>0){const item=byId.get(run.ids[i]);run=api.answerFocusRun(run,item.question.correctIndex,item)}
+  run=api.advanceFocusRun(run,now);
+ }
+ assert.equal(run.index,6);
+ assert.equal(api.nextFocusLevel(run),"A2");
+ assert.equal(api.openFocusRun(run,empty,now),run);
+ assert.equal(api.openFocusRun(run,empty,now+86400000).level,"A2");
+ assert.equal(api.decodeFocusRun(JSON.stringify({...run,ids:Array(6).fill("invalid")})),null);
+ assert.equal(api.decodeFocusRun(JSON.stringify({...run,answers:[99]})),null);
+ const due=catalog.find(item=>item.kind==="listening"&&item.level==="B2");
+ const wrong=(due.question.correctIndex+1)%due.question.options.length;
+ const recorded=history.recordStudyAnswer(empty,due.question,wrong,"",now,[due.question],{index:0,answers:{[due.question.id]:wrong}});
+ const review=api.buildFocusRun(recorded,"A1",now);
+ assert.equal(review.ids[1],due.question.id);
+ assert.ok(byId.get(review.ids[1]).transcript);
+ const hub=read("pages/LearnSectionPage.tsx"),ui=read("teacher/FocusPractice.tsx");
+ assert.match(hub,/focusOpen&&shownTarget==="英文"&&<QuickDialog/);
+ assert.match(hub,/lazy\(\(\)=>import\("\.\.\/teacher\/FocusPractice"\)/);
+ assert.match(ui,/saveCurrentStudyAnswer\(/);
+ assert.match(ui,/state=\{\{phrase,language:"en"\}\}/);
+ assert.doesNotMatch(ui,/useLiveSession|getUserMedia|fetch\(/);
+});

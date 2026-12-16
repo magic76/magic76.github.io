@@ -22,7 +22,9 @@ test("shared study history survives reload, classifies unresolved mistakes and t
  assert.equal(api.studyHistorySummary(next).wrong,1);
  assert.equal(next.answers.find(a=>a.question.id===retry[0].id).wrong,1);
  assert.equal(next.answers.find(a=>a.question.id===retry[0].id).category,"grammar");
+ s.setItem("koolo_focus_practice_v1","saved progress");
  assert.ok(api.clearStudyHistory(s));
+ assert.equal(s.getItem("koolo_focus_practice_v1"),null);
  assert.equal(api.studyHistorySummary(api.readStudyHistory(s).history).answered,0);
  assert.equal(s.map.get("crew_teacher_learning_deck_v1"),"keep");assert.equal(s.map.get("crew_teacher_vocab_progress_v1"),"keep");assert.equal(s.map.get("crew_course_progress"),"keep");
 });

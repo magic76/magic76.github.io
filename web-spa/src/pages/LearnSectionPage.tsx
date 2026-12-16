@@ -14,11 +14,13 @@ import {friendSpokenLanguage} from "../friends/friendLanguage";
 import {SectionFrame} from "./SectionFrame";
 import {Icon,type IconName} from "../components/Icon";
 
+const FocusPractice=lazy(()=>import("../teacher/FocusPractice").then(m=>({default:m.FocusPractice})));
 const LearningFocusCard=lazy(()=>import("../teacher/LearningFocusCard").then(m=>({default:m.LearningFocusCard})));
 const LearningSnapshot=lazy(()=>import("../teacher/LearningSnapshot").then(m=>({default:m.LearningSnapshot})));
 
 export function LearnSectionPage(){
  const [progressOpen,setProgressOpen]=useState(false);
+ const [focusOpen,setFocusOpen]=useState(false);
  const {t,i18n}=useTranslation("home");
  const {t:tTeacher}=useTranslation("teacher");
  const clientReady=useClientReady();
@@ -28,6 +30,8 @@ export function LearnSectionPage(){
  // Keep the hydration render aligned with the SSG default preferences.
  const shownTarget=clientReady?targetLanguage:"英文",shownNative=clientReady?nativeLanguage:"zh-TW";
  const uiLanguage=i18n.resolvedLanguage||i18n.language;
+ const focusTitle=uiLanguage==="zh-CN"?"每日专注练习":uiLanguage.startsWith("zh")?"每日專注練習":uiLanguage.startsWith("ja")?"今日の集中練習":"Daily focus practice";
+ const focusHint=uiLanguage==="zh-CN"?"约 5 分钟 · 听力、选择、组句、配对":uiLanguage.startsWith("zh")?"約 5 分鐘 · 聽力、選擇、組句、配對":uiLanguage.startsWith("ja")?"約5分 · 聞く・選ぶ・組み立てる・組み合わせる":"About 5 min · Listen, choose, build, match";
  const shownTargetName=t("friends:languages."+shownTarget,{defaultValue:friendSpokenLanguage(shownTarget)});
  const shownNativeName=localizedNativeName(shownNative,uiLanguage);
  const shownHint=t("teacher:languageHint."+(clientReady&&teachingMode==="immersion"?"immersion":"switchHelp"),{native:shownNativeName,target:shownTargetName});
@@ -40,6 +44,8 @@ export function LearnSectionPage(){
    <div className="crew-learn-heading-row"><div className="crew-learn-heading-copy"><h1>{tTeacher("learn.title")}</h1></div><button type="button" className="btn secondary small crew-learn-progress-trigger" aria-haspopup="dialog" aria-expanded={progressOpen} onClick={()=>setProgressOpen(true)}>{tTeacher("my.kicker")}</button></div>
    <RolePreferenceSummary role="teacher"/>
   </header>
+  {shownTarget==="英文"&&<button type="button" className="crew-section-card crew-learn-tool" aria-haspopup="dialog" onClick={()=>setFocusOpen(true)}><span className="crew-section-card-icon"><Icon name="book-open"/></span><span className="crew-section-card-copy"><strong>{focusTitle}</strong><small>{focusHint}</small></span></button>}
+  {focusOpen&&shownTarget==="英文"&&<QuickDialog title={focusTitle} onClose={()=>setFocusOpen(false)}><Suspense fallback={<p className="meta" role="status">{t("common:loading")}</p>}><FocusPractice locale={uiLanguage}/></Suspense></QuickDialog>}
   <LearningPlanEntry withTeacher afterTeacher={banner=><>
    <p className="meta crew-learn-native-help" role="note">{shownHint}</p>
    {shownTarget==="英文"&&<Link className="btn secondary" to="/teacher/live?scene=Bedroom">
