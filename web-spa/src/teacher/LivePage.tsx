@@ -93,7 +93,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,custom
  recordCompletedTutorSession(profile.id,s.targetLanguage,live.durationMs,
   live.turns.filter(turn=>Boolean(turn.input?.trim())).length,isRoleplay);
  },[live.state,live.durationMs,live.turns,profile.id,s.targetLanguage,isRoleplay,guest]);
- const [postCall,finishPostCall]=usePostCallReturn(live,profile,s,Boolean(fortuneKind),navigate);
+ const [postCall,finishPostCall]=usePostCallReturn(live,profile,s,!!fortuneKind,navigate);
  const endAndReturn=async(preserve=false)=>{
  if(endRequestedRef.current||endingCourse){
   if(course&&(courseResult||finishError))navigate("/learn");
