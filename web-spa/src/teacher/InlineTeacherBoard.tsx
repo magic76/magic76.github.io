@@ -1,5 +1,5 @@
 import {useSearchParams} from "react-router-dom";
-import {pictureFocus,picturePolicy} from "./pictureLessonData";
+import {picturePolicy} from "./pictureLessonData";
 import {fetchAdminDisplayAccess} from "../lib/adminDisplayAccess";
 import {useEffect,useRef,useState,type ReactNode} from "react";
 import {TeachingCard} from "./TeachingCard";
@@ -103,7 +103,6 @@ export function useInlineTeacherBoard(eligible:boolean,target="英文",conversat
    return {ok:true,displayed:true};
   }
   if(call.name===INLINE_FOCUS_FUNCTION){
-   if(picture&&(call.args as {cardId?:unknown})?.cardId==="picture-room"){const index=pictureFocus(call.args);if(index===null)return {ok:false,error:"invalid-focus"};window.dispatchEvent(new CustomEvent("koolo:picture-focus",{detail:index}));return {ok:true,index}}
    const index=inlineFocusIndex(cardRef.current,call.args);
    if(index===null)return {ok:false,error:"invalid-focus"};
    setFocus(index);recordInlineEvent(gate.current,"item-focused");return {ok:true,index};

@@ -584,11 +584,15 @@ test("display-only teacher replies and spoken transcripts remain readable on the
 });
 
 
-test("picture lesson focus accepts only a known scene and a valid object index",()=>{
+test("picture practice prepares five grounded questions without annotation tools",()=>{
  const picture={};
- vm.runInNewContext(strip(read("pictureLessonData.ts"))+"\nObject.assign(picture,{pictureLesson,pictureFocus,picturePolicy});",{picture});
- assert.equal(picture.pictureFocus({cardId:"picture-room",index:4}),4);
- for(const args of [null,{}, {cardId:"other",index:0},{cardId:"picture-room",index:-1},{cardId:"picture-room",index:5},{cardId:"picture-room",index:1.5}])assert.equal(picture.pictureFocus(args),null);
- assert.equal(picture.pictureLesson.regions.length,5);
- assert.match(picture.picturePolicy,/one short question at a time/i);
+ vm.runInNewContext(strip(read("pictureLessonData.ts"))+"\nObject.assign(picture,{picturePolicy});",{picture});
+ assert.match(picture.picturePolicy,/at least five distinct questions/);
+ assert.match(picture.picturePolicy,/one short question at a time/);
+ assert.match(picture.picturePolicy,/window.*lamp.*book.*cup.*cat/i);
+ assert.match(picture.picturePolicy,/wait for the learner.s answer/i);
+ assert.doesNotMatch(picture.picturePolicy,/focus_teaching_board|picture-room/);
+ const ui=read("PictureLesson.tsx"),board=read("InlineTeacherBoard.tsx");
+ assert.doesNotMatch(ui,/picture-focus|strokeDasharray/);
+ assert.doesNotMatch(board,/koolo:picture-focus|pictureFocus/);
 });
