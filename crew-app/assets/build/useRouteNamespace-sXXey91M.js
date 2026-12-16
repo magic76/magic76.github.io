@@ -1,0 +1,1 @@
+import{r as e}from"./rolldown-runtime-hePW80VL.js";import{t}from"./react-Cvdyeg_0.js";import{o as n,r}from"./i18n-KFGyKJYA.js";import{t as i}from"./useTranslation-DJEjR809.js";var a=e(t());function o(e){i();let[,t]=(0,a.useReducer)(e=>e+1,0),o=n(e);return(0,a.useEffect)(()=>{o||r(e).then(t,()=>{})},[o,e]),o}export{o as t};

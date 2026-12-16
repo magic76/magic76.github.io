@@ -3,7 +3,7 @@ import {useEffect,useRef,useState} from "react";
 import {createPortal} from "react-dom";
 import {TeacherAvatar} from "./TeacherAvatar";
 import {TeacherMovablePhoto} from "./TeacherMovablePhoto";
-import {CallAvatarStage,type AvatarAudioRef} from "../live/CallAvatarStage";
+import {ANIMATED_AVATAR_IDS,CallAvatarStage,type AvatarAudioRef} from "../live/CallAvatarStage";
 import type {TeacherProfile} from "./teacherProfiles";
 import {formatCallClock} from "../live/paidVoiceContinuation.mjs";
 import type {ReturnTypeOfLive} from "../live/types";
@@ -27,7 +27,7 @@ export function TeacherHeaderIdentity({live,profile,language,connected,movable=f
  const [expanded,setExpanded]=useState(false),trigger=useRef<HTMLButtonElement>(null);
  const speaking=connected&&live.state==="speaking",showPortrait=connected||movable;
  const close=()=>{setExpanded(false);trigger.current?.focus({preventScroll:true})};
- const animated=profile.id==="emma"&&connected&&Boolean(avatarAudio);
+ const animated=ANIMATED_AVATAR_IDS.has(profile.id)&&connected&&Boolean(avatarAudio);
  useEffect(()=>{setExpanded(false)},[profile.id,movable]);
  useEffect(()=>{if(!showPortrait||movable&&["idle","ended","error","requesting-mic","connecting"].includes(live.state))setExpanded(false)},[showPortrait,movable,live.state]);
  useEffect(()=>{if(!expanded)return;const escape=(event:KeyboardEvent)=>{if(event.key==="Escape"){setExpanded(false);trigger.current?.focus({preventScroll:true})}};window.addEventListener("keydown",escape);return()=>window.removeEventListener("keydown",escape)},[expanded]);

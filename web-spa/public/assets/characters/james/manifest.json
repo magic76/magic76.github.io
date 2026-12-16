@@ -1,0 +1,103 @@
+{
+  "id": "james",
+  "width": 1024,
+  "height": 1024,
+  "layers": [
+    {
+      "file": "00-hair-back.webp",
+      "order": 0,
+      "purpose": "hair-back"
+    },
+    {
+      "file": "01-body.webp",
+      "order": 1,
+      "purpose": "body"
+    },
+    {
+      "file": "02-other.webp",
+      "order": 2,
+      "purpose": "other"
+    },
+    {
+      "file": "03-other.webp",
+      "order": 3,
+      "purpose": "other"
+    },
+    {
+      "file": "04-face.webp",
+      "order": 4,
+      "purpose": "face"
+    },
+    {
+      "file": "05-eyes.webp",
+      "order": 5,
+      "purpose": "eyes"
+    },
+    {
+      "file": "06-eyes.webp",
+      "order": 6,
+      "purpose": "eyes"
+    },
+    {
+      "file": "07-eyes.webp",
+      "order": 7,
+      "purpose": "eyes"
+    },
+    {
+      "file": "08-brow.webp",
+      "order": 8,
+      "purpose": "brow"
+    },
+    {
+      "file": "09-other.webp",
+      "order": 9,
+      "purpose": "other"
+    },
+    {
+      "file": "10-nose.webp",
+      "order": 10,
+      "purpose": "nose"
+    },
+    {
+      "file": "11-mouth-upper.webp",
+      "order": 11,
+      "purpose": "mouth-upper"
+    },
+    {
+      "file": "12-mouth-lower.webp",
+      "order": 12,
+      "purpose": "mouth-lower"
+    },
+    {
+      "file": "13-smile-line.webp",
+      "order": 13,
+      "purpose": "smile-line"
+    },
+    {
+      "file": "14-hair-front.webp",
+      "order": 14,
+      "purpose": "hair-front"
+    }
+  ],
+  "mouth": {
+    "cx": 525,
+    "cornerY": 519,
+    "cornerX": 75,
+    "top": 502,
+    "height": 67,
+    "maxOpen": 23,
+    "pivot": [
+      525,
+      519
+    ],
+    "liftRatio": 0.45,
+    "dropRatio": 0.55
+  },
+  "head": {
+    "cx": 520,
+    "eyeY": 680,
+    "maxRotation": 1.5,
+    "maxTranslation": 3
+  },
+  "fallback": "/assets/characters/james/fallback.webp"
+}

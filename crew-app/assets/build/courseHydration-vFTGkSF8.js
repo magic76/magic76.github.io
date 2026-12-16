@@ -1,0 +1,1 @@
+function e(){try{let e=new URLSearchParams(window.location.search);return[`lesson`,`briefing`,`study`].some(t=>e.has(t))||!!(localStorage.getItem(`crew_teacher_course_progress_v1`)||localStorage.getItem(`crew_teacher_course_text_progress_v1`)||(localStorage.getItem(`crew_teacher_lang`)||`英文`)!==`英文`)}catch{return!0}}export{e as hasAlternateCourse};

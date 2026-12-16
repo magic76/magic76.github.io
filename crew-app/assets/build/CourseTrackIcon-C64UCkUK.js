@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-NZYk81nU.js";import{h as t}from"./index-CLDAM7_O.js";var n=e(),r={travel:`scene`,business:`chart`,daily:`chat`,teamwork:`messages-square`,tickets:`cards`,services:`settings`,grammar:`book-open`,writing:`book`};function i({id:e}){return(0,n.jsx)(t,{name:r[e]??`book`})}export{i as t};

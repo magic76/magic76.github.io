@@ -5,7 +5,7 @@ const read=path=>fs.readFileSync(path,"utf8");
 const stage=read("web-spa/src/live/CallAvatarStage.tsx");
 const renderer=read("web-spa/src/live/CallAnimatedPortrait.tsx");
 const css=read("web-spa/src/live/callAvatarStage.css");
-const manifests=["zoe","emma"].map(id=>JSON.parse(read("web-spa/public/assets/characters/"+id+"/manifest.json")));
+const manifests=["zoe","emma","alex","james","mia","sophie","lina","oliver","victor","aria","ruby","leo","nora","kai","olivia","ethan","chloe"].map(id=>JSON.parse(read("web-spa/public/assets/characters/"+id+"/manifest.json")));
 
 test("Zoe and Emma share an accessible tap-to-expand portrait with escape and close controls",()=>{
  assert.match(stage,/aria-expanded=\{expanded&&!blocked\}/);
@@ -35,7 +35,7 @@ test("390x844 mobile expansion reserves transcript flow and cannot cover correct
  assert.match(css,/height:clamp\(180px,40dvh,420px\)/);
  assert.match(css,/prefers-reduced-motion:reduce/);
 });
-test("Zoe and Emma manifests ship real full-canvas WebP layers within budget",()=>{
+test("Zoe and teacher manifests ship real full-canvas WebP layers within budget",()=>{
  for(const manifest of manifests){
   assert.equal(manifest.width,1024);assert.equal(manifest.height,1024);
   assert.ok(manifest.layers.length>=14);

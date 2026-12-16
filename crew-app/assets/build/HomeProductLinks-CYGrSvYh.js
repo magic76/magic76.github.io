@@ -1,0 +1,1 @@
+import{a as e,o as t}from"./localeCatalog-Bjqb3uwj.js";import{t as n}from"./jsx-runtime-NZYk81nU.js";import"./index-CLDAM7_O.js";n();function r(n){let r=t(n)||`zh-TW`;return e(r)+`/guides/gemini-key-for-ai-practice/`}export{r as t};

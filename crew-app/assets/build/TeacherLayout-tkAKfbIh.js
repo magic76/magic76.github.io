@@ -1,0 +1,1 @@
+import{o as e}from"./chunk-OB3PAWPO-7Sf_tGXs.js";import{t}from"./jsx-runtime-NZYk81nU.js";import{o as n}from"./index-CLDAM7_O.js";var r=t();function i(){return(0,r.jsx)(n,{product:`teacher`,children:(0,r.jsx)(e,{})})}export{i as TeacherLayout};
