@@ -20,7 +20,7 @@ export function GuestTrialCountdown({secondsLeft,paid=false}:{secondsLeft:number
 
 type RecapTurn={input?:string;output?:string};
 /** Prefer a responded-to input; a final unresponded input is only a fallback. */
-function recapSentence(turns:readonly RecapTurn[]):string{
+export function recapSentence(turns:readonly RecapTurn[]):string{
  let fallback="";
  for(let i=turns.length-1;i>=0;i--){
   const turn=turns[i],input=turn.input?.trim().replace(/\s+/g," ")||"";
@@ -33,7 +33,7 @@ function recapSentence(turns:readonly RecapTurn[]):string{
 }
 
 /** Keep the recap in session and the original free destinations available. */
-export function GuestTrialFinish({expired,failed,name,onRetry,metered=false,paid=false,turns,lang}:{expired:boolean;failed:boolean;name?:string;onRetry?:()=>void;metered?:boolean;paid?:boolean;turns?:readonly RecapTurn[];lang?:string}){
+export function GuestTrialFinish({expired,failed,name,onRetry,metered=false,paid=false,turns,lang,exitTo}:{expired:boolean;failed:boolean;name?:string;onRetry?:()=>void;metered?:boolean;paid?:boolean;turns?:readonly RecapTurn[];lang?:string;exitTo?:string}){
  const {t,i18n}=useTranslation(["common","voice"]);
  const [shareStatus,setShareStatus]=useState("");
  const locale=i18n.resolvedLanguage||i18n.language;
@@ -43,7 +43,7 @@ export function GuestTrialFinish({expired,failed,name,onRetry,metered=false,paid
  const friendId=new URLSearchParams(location.search).get("id");
  const isFriend=location.pathname.startsWith("/friend/live");
  const displayName=name||(isFriend&&friendId?getCrewFriend(friendId).name:t("guestTrial.aiFriend"));
- const returnCard=!failed&&!paid&&turns!==undefined;
+ const returnCard=!failed&&turns!==undefined;
  const sentence=returnCard?recapSentence(turns):"";
  const share=async()=>{
   setShareStatus("");
@@ -76,6 +76,7 @@ export function GuestTrialFinish({expired,failed,name,onRetry,metered=false,paid
    </div>
   </>}
   <div className="guest-trial-finish-actions" aria-label={t("guestTrial.freeNextTitle")}>
+   {exitTo&&<Link className="btn" replace to={exitTo}>{t("guestTrial.leave")}</Link>}
    {paid&&<Link className="btn secondary" to="/me/voice-credits">{copy("語音額度","Voice credits")}</Link>}
    {metered&&onRetry&&<button type="button" className="btn" onClick={onRetry}>{t("guestTrial.start")}</button>}
    <Link className={returnCard?"guest-trial-free-link":"btn"} to="/games?mode=friend">{t("guestTrial.freeGames")}</Link>
@@ -83,4 +84,8 @@ export function GuestTrialFinish({expired,failed,name,onRetry,metered=false,paid
    <Link className={returnCard?"guest-trial-free-link":"btn secondary"} to="/fortune">{t("guestTrial.freeFortune")}</Link>
   </div>
  </section>;
+}
+
+export function PostCallReturn({sentence,paid,name,lang,exitTo}:{sentence:string;paid:boolean;name:string;lang:string;exitTo:string}){
+ return <main className="session-shell"><GuestTrialFinish expired={false} failed={false} paid={paid} name={name} lang={lang} turns={[{input:sentence}]} exitTo={exitTo}/></main>;
 }
