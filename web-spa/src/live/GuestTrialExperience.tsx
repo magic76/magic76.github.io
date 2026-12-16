@@ -90,8 +90,8 @@ export function PostCallReturn({sentence,paid,name,lang,exitTo}:{sentence:string
  return <main className="session-shell"><GuestTrialFinish expired={false} failed={false} paid={paid} name={name} lang={lang} turns={[{input:sentence}]} exitTo={exitTo}/></main>;
 }
 
-export function usePostCallReturn(live:{captionTurns:readonly RecapTurn[];paidVoice:boolean},profile:{name:string},settings:{targetLanguage:string},fortune:boolean,navigate:(to:string,options?:{replace?:boolean})=>void){
+export function usePostCallReturn(live:{captionTurns:readonly RecapTurn[];paidVoice:boolean},name:string,lang:string,exitTo:string,navigate:(to:string,options?:{replace?:boolean})=>void){
  const [sentence,setSentence]=useState("");
- const finish=(preserve:boolean)=>{const next=!preserve&&recapSentence(live.captionTurns);if(next)setSentence(next);else navigate(fortune?"/teacher/fortune":"/learn",{replace:true})};
- return [sentence?<PostCallReturn sentence={sentence} paid={live.paidVoice} name={profile.name} lang={settings.targetLanguage} exitTo={fortune?"/teacher/fortune":"/learn"}/>:null,finish] as const;
+ const finish=(preserve:boolean)=>{const next=!preserve&&recapSentence(live.captionTurns);if(next)setSentence(next);else navigate(exitTo,{replace:true})};
+ return [sentence?<PostCallReturn sentence={sentence} paid={live.paidVoice} name={name} lang={lang} exitTo={exitTo}/>:null,finish] as const;
 }
