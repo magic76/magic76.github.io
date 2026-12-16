@@ -64,6 +64,7 @@
   },
   "loading": "載入中…",
   "guestTrial": {
+    "leave": "離開",
     "signInToTry": "登入後每日可免費通話 5 分鐘。",
     "signInAction": "登入後開始免費體驗",
     "timeLeft": "剩餘時間",
