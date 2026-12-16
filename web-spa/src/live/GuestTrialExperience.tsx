@@ -90,8 +90,8 @@ export function PostCallReturn({sentence,paid,name,lang,exitTo}:{sentence:string
  return <main className="session-shell"><GuestTrialFinish expired={false} failed={false} paid={paid} name={name} lang={lang} turns={[{input:sentence}]} exitTo={exitTo}/></main>;
 }
 
-export function usePostCallReturn(turns:readonly RecapTurn[],paid:boolean,name:string,lang:string,exitTo:string){
+export function usePostCallReturn(live:{captionTurns:readonly RecapTurn[];paidVoice:boolean},name:string,lang:string,exitTo:string){
  const [sentence,setSentence]=useState("");
- const capture=(preserve:boolean)=>{const next=!preserve&&recapSentence(turns);if(next)setSentence(next);return Boolean(next)};
- return {capture,view:sentence?<PostCallReturn sentence={sentence} paid={paid} name={name} lang={lang} exitTo={exitTo}/>:null};
+ const capture=(preserve:boolean)=>{const next=!preserve&&recapSentence(live.captionTurns);if(next)setSentence(next);return Boolean(next)};
+ return [sentence?<PostCallReturn sentence={sentence} paid={live.paidVoice} name={name} lang={lang} exitTo={exitTo}/>:null,capture] as const;
 }
