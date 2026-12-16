@@ -586,7 +586,7 @@ test("display-only teacher replies and spoken transcripts remain readable on the
 
 test("picture practice prepares five grounded questions without annotation tools",()=>{
  const picture={};
- vm.runInNewContext(strip(read("pictureLessonData.ts"))+"\nObject.assign(picture,{picturePolicy,picturePolicyFor,pictureLessonFor,coursePictureScene,coursePictureContext});",{picture});
+ vm.runInNewContext(strip(read("pictureLessonData.ts"))+"\nObject.assign(picture,{picturePolicy,picturePolicyFor,pictureLessonFor});",{picture});
  assert.match(picture.picturePolicy,/at least five distinct questions/);
  assert.match(picture.picturePolicy,/one short question at a time/);
  assert.match(picture.picturePolicy,/window.*lamp.*book.*cup.*cat/i);
@@ -599,11 +599,6 @@ test("picture practice prepares five grounded questions without annotation tools
  }
  assert.equal(picture.pictureLessonFor("not-a-scene"),null);
  assert.equal(picture.picturePolicyFor("not-a-scene"),"");
- assert.equal(picture.coursePictureScene("travel_u1_l1"),"PictureCafe");
- assert.equal(picture.coursePictureScene("travel_u2_l1"),"PictureAirport");
- assert.equal(picture.coursePictureScene("travel_u1_l2"),null);
- assert.match(picture.coursePictureContext("travel_u1_l1"),/barista/);
- assert.equal(picture.coursePictureContext("travel_u1_l2"),"");
  const ui=read("PictureLesson.tsx"),board=read("InlineTeacherBoard.tsx");
  assert.doesNotMatch(ui,/picture-focus|strokeDasharray|<button/);
  assert.doesNotMatch(board,/koolo:picture-focus|pictureFocus/);
@@ -611,9 +606,9 @@ test("picture practice prepares five grounded questions without annotation tools
 
 
 test("scenario images follow the matching lesson and remove the separate picture controls",()=>{
- const room=read("Room.tsx"),ui=read("PictureLesson.tsx"),brief=read("CourseBriefing.tsx");
- assert.match(room,/coursePictureScene\(params.get\("lesson"\)/);
- assert.match(brief,/coursePictureScene\(lesson.id\)/);
+ const room=read("Room.tsx"),ui=read("PictureLesson.tsx");
+ assert.match(room,/lesson==="travel_u1_l1"\?"PictureCafe"/);
+ assert.match(room,/lesson==="travel_u2_l1"\?"PictureAirport"/);
  assert.doesNotMatch(ui,/<button|看圖說英文 ·/);
  const learn=fs.readFileSync(root+"/web-spa/src/pages/LearnSectionPage.tsx","utf8");
  assert.doesNotMatch(learn,/scene=Picture/);

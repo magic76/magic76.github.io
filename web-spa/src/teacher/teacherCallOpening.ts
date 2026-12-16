@@ -1,5 +1,5 @@
 import {roomOpening} from "./Room";
-import {coursePictureContext,pictureLessonFor,picturePolicyFor} from "./pictureLessonData";
+import {pictureLessonFor,picturePolicyFor} from "./pictureLessonData";
 import {fortuneSpeakingOpening,type FortuneSpeakingKind,type FortuneSpeakingContext} from "./fortuneSpeaking";
 import {liveCourseOpening} from "./liveCourseGuide";
 import {conversationOpening,type ConversationIntent} from "./conversationIntent";
@@ -42,5 +42,5 @@ export function teacherOpening({language,fortuneKind,fortuneContext,news,materia
    :intent==="continue"
     ?conversationOpening(intent,"teacher")
     :DEFAULT_TEACHER_OPENING;
- return {room,opening:opening+(course&&!fortuneKind&&!news&&!material&&!isReview?coursePictureContext(course.id):"")};
+ return {room,opening};
 }

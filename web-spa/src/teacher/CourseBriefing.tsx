@@ -1,4 +1,3 @@
-import {coursePictureScene} from "./pictureLessonData";
 import {readPortalMode,portalState} from "../pages/portalJourney";
 import {liveCourseCopy,liveCourseHref} from "./liveCourseGuide";
 import {SaveStudyItem} from "./LearningStudyNav";
@@ -17,7 +16,6 @@ import {useClientReady} from "../lib/useClientReady";
 import {localizedNativeName} from "./teacherLocale";
 import "./learningFlow.css";
 
-const PictureLesson=lazy(()=>import("./PictureLesson").then(m=>({default:m.PictureLesson})));
 const CourseChineseExplanation=lazy(()=>import("./CourseChineseExplanation"));
 
 /** UI language never changes the spoken practice target or mission evaluation. */
@@ -56,7 +54,6 @@ export function CourseBriefing({lesson}:{lesson:CourseLesson}){
    <span className="kicker">{lesson.specialty?lesson.level+" · "+(zh?"自主學習":ja?"自習教材":"Self-study"):t("briefing.roleplay")}</span>
    <h1 id="crew-briefing-title">{title}</h1>
    {lesson.specialty==="grammar"&&zh&&<p className="crew-grammar-subtitle" lang="en">{lesson.titleEn}</p>}
-   {coursePictureScene(lesson.id)&&<Suspense fallback={null}><PictureLesson scene={coursePictureScene(lesson.id)!} compact={false}/></Suspense>}
    <p className="crew-course-briefing-description">{courseDisplayDescription(lesson,locale)}</p>
    {!lesson.specialty&&<Link className="btn primary crew-learning-full-cta" to={liveCourseHref(lesson.id)} state={startJourney}>
     {liveCourseCopy(locale).start} <Arrow/>
