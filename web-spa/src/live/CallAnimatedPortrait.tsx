@@ -10,31 +10,45 @@ const clamp=(value:number,low:number,high:number)=>Math.min(high,Math.max(low,va
 // instead of sliding. Amplitudes are hard-clamped in the draw loop.
 const depth:Record<string,number>={"hair-back":0.45,body:0.35,other:0.62,face:0.78,eyes:1,brow:1,nose:1,"mouth-upper":1.05,"mouth-lower":1.05,"smile-line":1.05,"hair-front":0.68};
 
+type Loaded={manifest:Manifest;layers:Layer[];images:ImageBitmap[]};
+// Loaded layers are cached per character for the page session: expanding,
+// collapsing and re-expanding never refetches, and the stage preloads the
+// current character while idle so the first tap is usually instant.
+const cache=new Map<string,Promise<Loaded>>();
+export function preloadAvatar(id:string):Promise<Loaded>{
+ const hit=cache.get(id);
+ if(hit)return hit;
+ const job=(async():Promise<Loaded>=>{
+  const response=await fetch(root+encodeURIComponent(id)+"/manifest.json");
+  if(!response.ok)throw Error("manifest unavailable");
+  const manifest=await response.json() as Manifest;
+  if(manifest.id!==id||!Array.isArray(manifest.layers)||!manifest.layers.length||!manifest.width||!manifest.height)throw Error("invalid manifest");
+  const layers=manifest.layers.slice().sort((a,b)=>a.order-b.order);
+  const images=await Promise.all(layers.map(async layer=>{
+   if(!/^[a-z0-9-]+\.webp$/i.test(layer.file))throw Error("invalid layer");
+   const res=await fetch(root+encodeURIComponent(id)+"/layers/"+layer.file);
+   if(!res.ok)throw Error("missing layer");
+   const image=await createImageBitmap(await res.blob());
+   if(image.width!==manifest.width||image.height!==manifest.height){image.close();throw Error("layer size mismatch")}
+   return image;
+  }));
+  return {manifest,layers,images};
+ })();
+ cache.set(id,job);
+ job.catch(()=>{if(cache.get(id)===job)cache.delete(id)});
+ return job;
+}
+
 export default function CallAnimatedPortrait({id,fallback,audio}:{id:string;fallback:string;audio:AvatarAudioRef}){
  const canvas=useRef<HTMLCanvasElement>(null);
  const [ready,setReady]=useState(false);
+ const [fading,setFading]=useState(false);
  useEffect(()=>{
-  let cancelled=false,frame=0;
+  let cancelled=false,frame=0,fadeTimer=0;
   const controller=new AbortController();
-  const loaded:ImageBitmap[]=[];
   async function start(){
    try{
-    const response=await fetch(root+encodeURIComponent(id)+"/manifest.json",{signal:controller.signal});
-    if(!response.ok)throw Error("manifest unavailable");
-    const manifest=await response.json() as Manifest;
-    if(manifest.id!==id||!Array.isArray(manifest.layers)||!manifest.layers.length||!manifest.width||!manifest.height)throw Error("invalid manifest");
-    const layers=manifest.layers.slice().sort((a,b)=>a.order-b.order);
-    const images:ImageBitmap[]=[];
-    for(const layer of layers){
-     if(!/^[a-z0-9-]+\.webp$/i.test(layer.file))throw Error("invalid layer");
-     const path=root+encodeURIComponent(id)+"/layers/"+layer.file;
-     const res=await fetch(path,{signal:controller.signal});
-     if(!res.ok)throw Error("missing layer");
-     const image=await createImageBitmap(await res.blob());
-     if(cancelled){image.close();return}
-     loaded.push(image);images.push(image);
-     if(image.width!==manifest.width||image.height!==manifest.height)throw Error("layer size mismatch");
-    }
+    const {manifest,layers,images}=await preloadAvatar(id);
     if(cancelled)return;
     const element=canvas.current,ctx=element?.getContext("2d",{alpha:true});
     if(!element||!ctx)throw Error("canvas unavailable");
@@ -119,11 +133,15 @@ export default function CallAnimatedPortrait({id,fallback,audio}:{id:string;fall
      frame=requestAnimationFrame(draw);
     };
     frame=requestAnimationFrame(draw);
-    setReady(true);
-   }catch{loaded.splice(0).forEach(image=>image.close());if(!cancelled)setReady(false)}
+    // Crossfade: the photo stays underneath while the first animated
+    // frame fades in over it, then the photo unmounts. No photo flash,
+    // no white frame, no jump cut.
+    setFading(true);
+    fadeTimer=window.setTimeout(()=>{if(!cancelled)setReady(true)},380);
+   }catch{if(!cancelled){setFading(false);setReady(false)}}
   }
   void start();
-  return()=>{cancelled=true;controller.abort();cancelAnimationFrame(frame);loaded.forEach(image=>image.close())};
+  return()=>{cancelled=true;controller.abort();cancelAnimationFrame(frame);window.clearTimeout(fadeTimer)};
  },[id,audio]);
- return <>{!ready&&<img src={fallback} alt="" />}<canvas ref={canvas} aria-hidden="true" style={{display:ready?"block":"none"}} /></>;
+ return <>{!ready&&<img src={fallback} alt="" className="call-avatar-fallback" />}{!fading&&<span className="call-avatar-loading" aria-hidden="true" />}<canvas ref={canvas} aria-hidden="true" className={fading?"call-avatar-canvas is-ready":"call-avatar-canvas"} /></>;
 }

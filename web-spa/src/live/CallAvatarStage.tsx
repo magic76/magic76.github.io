@@ -18,6 +18,18 @@ export function CallAvatarStage({id,name,fallback,audio,active=true,blocked=fals
   if(!active||!ANIMATED_AVATAR_IDS.has(id))return;
   try{if(localStorage.getItem(HINT_KEY))return;localStorage.setItem(HINT_KEY,"1");setHint(true)}catch{/* Private browsing must not prevent calls. */}
  },[active,id]);
+ // Preload this character's layers while the browser is idle, so the
+ // first tap expands straight into the animation instead of showing the
+ // static photo while assets download. Idle-only: never competes with
+ // call startup or the first-load budget.
+ useEffect(()=>{
+  if(!active||!ANIMATED_AVATAR_IDS.has(id))return;
+  let cancelled=false;
+  const run=()=>{if(!cancelled)void import("./CallAnimatedPortrait").then(m=>m.preloadAvatar(id)).catch(()=>{})};
+  const idle=window.requestIdleCallback?.(run,{timeout:3000});
+  const timer=idle===undefined?window.setTimeout(run,1200):0;
+  return()=>{cancelled=true;if(idle!==undefined)window.cancelIdleCallback?.(idle);window.clearTimeout(timer)};
+ },[active,id]);
  useEffect(()=>{if(!expanded)return;const close=(event:KeyboardEvent)=>{if(event.key==="Escape"){setExpanded(false);button.current?.focus({preventScroll:true})}};window.addEventListener("keydown",close);return()=>window.removeEventListener("keydown",close)},[expanded]);
  const stage=expanded&&!blocked?button.current?.closest(".friend-phone-stage")??document.querySelector(".friend-phone-stage")??document.querySelector(".teacher-call-header")??button.current?.closest(".friend-live-page"):null;
  const supported=ANIMATED_AVATAR_IDS.has(id);
