@@ -336,5 +336,10 @@
     "save": "Lưu cụm từ",
     "saved": "Đã lưu",
     "failed": "Không thể lưu. Hãy thử lại."
+  },
+  "avatarExpand": {
+    "hint": "Chạm vào ảnh để xem chân dung",
+    "open": "Mở chân dung {{name}}",
+    "close": "Thu gọn chân dung {{name}}"
   }
 }
