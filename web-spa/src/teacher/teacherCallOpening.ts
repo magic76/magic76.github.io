@@ -23,8 +23,8 @@ type OpeningContext={
 
 /** Select the existing teacher mode and opening without mounting the call or loading course catalogs. */
 export function teacherOpening({language,fortuneKind,fortuneContext,news,material,isReview,previous,isGuidedCourse,course,isRoleplay,mission,scene,intent}:OpeningContext){
- const room=scene==="Bedroom"&&language==="英文"&&!mission&&!material&&!news&&!fortuneKind&&!isReview&&!intent;
- const opening=room?roomOpening:fortuneKind
+ const room=(scene==="Bedroom"||scene==="Picture")&&language==="英文"&&!mission&&!material&&!news&&!fortuneKind&&!isReview&&!intent;
+ const opening=room?(scene==="Picture"?"This is a picture speaking lesson. Ask one question about the room illustration and wait for the learner.":roomOpening):fortuneKind
   ?fortuneSpeakingOpening(fortuneKind,fortuneContext)
   :news
   ?news.opening

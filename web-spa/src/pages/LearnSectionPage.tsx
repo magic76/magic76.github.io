@@ -48,6 +48,7 @@ export function LearnSectionPage(){
   {focusOpen&&shownTarget==="英文"&&<QuickDialog title={focusTitle} onClose={()=>setFocusOpen(false)}><Suspense fallback={<p className="meta" role="status">{t("common:loading")}</p>}><FocusPractice locale={uiLanguage}/></Suspense></QuickDialog>}
   <LearningPlanEntry withTeacher afterTeacher={banner=><>
    <p className="meta crew-learn-native-help" role="note">{shownHint}</p>
+   {shownTarget==="英文"&&<Link className="btn secondary" to="/teacher/live?scene=Picture">{uiLanguage==="zh-TW"?"看圖說英文":uiLanguage==="zh-CN"?"看图说英语":"Picture speaking"}</Link>}
    {shownTarget==="英文"&&<Link className="btn secondary" to="/teacher/live?scene=Bedroom">
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{flex:"0 0 24px"}}><path d="M3 18V6m18 12v-7a2 2 0 0 0-2-2H10v6M3 15h18M3 18v2m18-2v2"/><rect x="5" y="9" width="5" height="6" rx="1"/></svg>{uiLanguage==="zh-TW"?"3D 臥室 · 用英文控制房間":uiLanguage==="zh-CN"?"3D 卧室 · 用英语控制房间":"3D Bedroom · Speak English"}
    </Link>}
