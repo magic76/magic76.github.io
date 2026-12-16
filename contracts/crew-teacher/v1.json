@@ -785,7 +785,7 @@
           "path": "web-spa/src/teacher/LivePage.tsx",
           "contains": [
             "s.learnerSpeakingLevel",
-            "openingPrompt:languageDirective"
+            "openingPrompt:homePhoto.file?\"\":languageDirective"
           ]
         }
       ]
