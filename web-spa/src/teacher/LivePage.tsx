@@ -131,8 +131,8 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,custom
  };
  const sessionActive=["requesting-mic","connecting","listening","speaking","ending","reporting"].includes(live.state);
  useAuxiliaryLiveSession(sessionActive,false,guestAuxiliaryToken);
- const generateHints=replyHints.generate,resetHints=replyHints.reset;
- useEffect(()=>{if(guestAuxiliaryToken&&sessionActive)generateHints(live.turns)},[guestAuxiliaryToken,sessionActive,live.turns,generateHints]);
+ const generateGuestHints=replyHints.generate,resetHints=replyHints.reset;
+ useEffect(()=>{if(guestAuxiliaryToken&&sessionActive)generateGuestHints(live.turns)},[guestAuxiliaryToken,sessionActive,live.turns,generateGuestHints]);
  useEffect(()=>{if(!sessionActive&&guestAuxiliaryToken){setGuestAuxiliaryToken(undefined);resetHints()}},[sessionActive,guestAuxiliaryToken,resetHints]);
  const interrupted=live.state==="error"&&Boolean(live.captionTurns.length||live.input||live.output);
  const presenceState=teacherPresenceState(live),bridge=useAvatarBridge(profile.id,live,sp.available);
