@@ -20,7 +20,7 @@ export function GuestTrialCountdown({secondsLeft,paid=false}:{secondsLeft:number
 
 type RecapTurn={input?:string;output?:string};
 /** Prefer a responded-to input; a final unresponded input is only a fallback. */
-export function recapSentence(turns:readonly RecapTurn[]):string{
+function recapSentence(turns:readonly RecapTurn[]):string{
  let fallback="";
  for(let i=turns.length-1;i>=0;i--){
   const turn=turns[i],input=turn.input?.trim().replace(/\s+/g," ")||"";
