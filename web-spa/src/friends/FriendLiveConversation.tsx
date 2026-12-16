@@ -232,7 +232,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
    <div className="desktop-live-workspace friend-desktop-workspace"><section ref={textStage} className={"live-stage friend-live-stage"+(active||interruptedCaptions?" friend-phone-stage":" friend-precall-stage")+(active&&shortsPost?" friend-shorts-voice-compact":"")} data-state={live.state} aria-label={t("friendLive.stageAria",{name:friend.name})}>
     <div className="live-identity">
      <div className="friend-voice-avatar-anchor">
-      <FriendCallAvatar ref={portraitRef} friend={friend} active={active} state={live.state} visualState={friendVisualState} connected={voiceConnected} muted={voiceConnected&&live.volume===0} audio={avatarAudio}/> 
+      <FriendCallAvatar ref={portraitRef} friend={friend} active={active} state={live.state} visualState={friendVisualState} connected={voiceConnected} muted={voiceConnected&&live.volume===0} audio={avatarAudio}/>
       {voiceMuteProps&&<FriendVoiceMute {...voiceMuteProps}/>}
      </div>
      <h1>{friend.name}</h1><ConversationSummary role="friend" language={language} mode={friendChatMode} pace={pace} onOpen={()=>setShowCallOptions(true)}/><p>{english?friend.bioEn:friend.bioZh}</p><p className="friend-live-role-promise">{t("liveRolePromise")}</p>
