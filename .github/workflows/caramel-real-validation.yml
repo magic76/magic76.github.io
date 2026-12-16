@@ -87,6 +87,5 @@ jobs:
             ${{ runner.temp }}/caramel-reference.wav
             ${{ runner.temp }}/mimi-input.wav
             ${{ runner.temp }}/mimi-export/reconstructed.wav
-            ${{ runner.temp }}/caramel-frame.onnx
           if-no-files-found: warn
           retention-days: 7
