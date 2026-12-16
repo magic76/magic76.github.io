@@ -151,7 +151,7 @@ export interface PreparedLiveImage{
 export interface CrewLiveUIExports{
  prepareImage(file:Blob,options?:{maxSide?:number;quality?:number}):Promise<PreparedLiveImage>;
 }
-export type CrewAICallOptions={signal?:AbortSignal;preferLive?:boolean;temperature?:number;maxOutputTokens?:number;timeoutMs?:number;textBudgetMs?:number;requireComplete?:boolean;thinking?:string;strictModels?:boolean;models?:string[];system?:string;json?:boolean};
+export type CrewAICallOptions={preferLive?:boolean;temperature?:number;maxOutputTokens?:number;timeoutMs?:number;textBudgetMs?:number;requireComplete?:boolean;thinking?:string;strictModels?:boolean;models?:string[];system?:string;json?:boolean};
 export interface CrewAIExports{
  call(prompt:string,opt?:CrewAICallOptions):Promise<string>;
  lastModel():string;
