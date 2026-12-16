@@ -164,7 +164,7 @@ test("teacher opening selection preserves room, fortune, material, resume, cours
  const source=read("web-spa/src/teacher/teacherCallOpening.ts");
  const js=stripTypeScriptTypes(source,{mode:"strip"}).replace(/^import.*;\s*$/gm,"").replace(/\bexport\s+(?=function)/g,"");
  const select=vm.runInNewContext(js+"\nteacherOpening",{
-  roomOpening:"room",fortuneSpeakingOpening:()=>"fortune",
+  roomOpening:"room",pictureLessonFor:scene=>["Picture","PictureCafe","PictureAirport","PictureMarket"].includes(scene)?{}:null,picturePolicyFor:scene=>"picture:"+scene,fortuneSpeakingOpening:()=>"fortune",
   REVIEW_TEACHER_OPENING:"review",DEFAULT_TEACHER_OPENING:"default",
   teacherResumeOpening:()=>"resume",liveCourseOpening:()=>"course",
   teacherRoleplayOpening:title=>"roleplay:"+title,
@@ -174,6 +174,11 @@ test("teacher opening selection preserves room, fortune, material, resume, cours
  const cases=[
   [{},false,"default"],
   [{scene:"Bedroom"},true,"room"],
+  [{scene:"Picture"},true,"picture:Picture"],
+  [{scene:"PictureCafe"},true,"picture:PictureCafe"],
+  [{scene:"PictureAirport"},true,"picture:PictureAirport"],
+  [{scene:"PictureMarket"},true,"picture:PictureMarket"],
+  [{scene:"Picture",intent:"continue"},false,"continue:teacher"],
   [{scene:"Bedroom",language:"日文"},false,"default"],
   [{scene:"Bedroom",intent:"continue"},false,"continue:teacher"],
   [{scene:"Bedroom",mission:{title:"hotel"},isRoleplay:true},false,"roleplay:hotel"],

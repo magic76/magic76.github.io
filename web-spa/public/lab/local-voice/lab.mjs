@@ -16,6 +16,9 @@ el("run").addEventListener("click", async () => {
     if (!adapter) throw Error("No WebGPU adapter");
     log("GPU adapter available");
     const ort = await import("https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.webgpu.min.mjs");
+    ort.env.logLevel = "verbose";
+    const gpuProfileEvents = [];
+    ort.env.webgpu.profiling = {mode:"default", ondata:data => gpuProfileEvents.push(data)};
     const options = {executionProviders:["webgpu"], enableCpuMemArena:false};
     const start = performance.now();
     frame = await ort.InferenceSession.create(await frameFile.arrayBuffer(), options);
@@ -51,7 +54,10 @@ el("run").addEventListener("click", async () => {
     str(0,"RIFF");view.setUint32(4,36+n*4,true);str(8,"WAVE");str(12,"fmt ");view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,2,true);view.setUint32(24,24000,true);view.setUint32(28,96000,true);view.setUint16(32,4,true);view.setUint16(34,16,true);str(36,"data");view.setUint32(40,n*4,true);
     for(let i=0;i<n;i++)for(let s=0;s<2;s++)view.setInt16(44+i*4+s*2,Math.round(Math.max(-1,Math.min(1,channels[s][i]))*32767),true);
     audioUrl=URL.createObjectURL(new Blob([buffer],{type:"audio/wav"}));el("audio").src=audioUrl;el("audio").hidden=false;
-    times.sort((a,b)=>a-b);log("Two-speaker median: "+times[Math.floor(times.length/2)].toFixed(1)+" ms/frame (codec excluded). WebGPU requested; operator placement not verified.");
+    times.sort((a,b)=>a-b);log("Two-speaker median: "+times[Math.floor(times.length/2)].toFixed(1)+" ms/frame (codec excluded).");
+    log("WebGPU profiling events: "+gpuProfileEvents.length);
+    if (gpuProfileEvents.length) log("GPU profile sample: "+JSON.stringify(gpuProfileEvents[0]).slice(0,1200));
+    else throw Error("No WebGPU profiling events were reported; GPU execution is NOT verified (possible CPU fallback or unsupported WebGPU kernels).");
   } catch(error){log("Failed: "+String(error));}
   finally {try{await frame?.release();await decoder?.release();}finally{el("run").disabled=false;}}
 });

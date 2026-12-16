@@ -51,6 +51,12 @@ export function VoiceCreditsPage(){
   finally{grantLock.current=false;setGrantBusy(false)}
  };
  const checkoutHref="/api/voice/checkout?locale="+encodeURIComponent(i18n.resolvedLanguage||i18n.language||"zh-TW");
+ const [checkoutBusy,setCheckoutBusy]=useState<string|null>(null);
+ const checkoutLock=useRef(false);
+ useEffect(()=>{
+  const reset=(event:PageTransitionEvent)=>{if(event.persisted){checkoutLock.current=false;setCheckoutBusy(null)}};
+  window.addEventListener("pageshow",reset);return()=>window.removeEventListener("pageshow",reset);
+ },[]);
  const offerRef=useCommerceOffer(admin&&state==="ready"&&wallet!==null,"voice_admin",checkoutHref);
  const publicOfferRef=useCommerceOffer(state==="ready"&&wallet?.topupsEnabled===true,"voice");
  useEffect(()=>{
@@ -101,18 +107,27 @@ export function VoiceCreditsPage(){
    </section>
    {wallet.topupsEnabled&&wallet.packs?.length===3&&<section className="section koolo-credits-purchase" ref={publicOfferRef}>
     <h2>{copy("購買語音時間","Buy voice time")}</h2>
-    <p>{copy("一次購買，不自動續費。每筆購買獨立計算 30 天效期，未使用額度到期失效，可再次購買。","One-time purchase, no automatic renewal. Each purchase is valid for 30 days; unused time expires. Buy again anytime.")}</p>
+    <p>{copy("一次購買，不自動續費。付款確認後，每筆購買各有 30 天效期，未使用額度到期失效，可再次購買。","One-time purchase, no automatic renewal. Each purchase is valid for 30 days from verified payment; unused time expires. Buy again anytime.")}</p>
+    <p id="voice-checkout-terms">{copy("點選購買即確認所選方案、金額及效期，並前往藍新付款。","Select Buy to confirm the displayed pack, price and validity and continue to NewebPay.")} <Link to="/purchase-info">{copy("購買及退款說明","Purchase and refund information")}</Link></p>
     <div className="koolo-credits-packs">{wallet.packs.map(pack=>{
-     const href="/api/voice/public-checkout?pack="+encodeURIComponent(pack.id)+"&locale="+encodeURIComponent(i18n.resolvedLanguage||i18n.language||"zh-TW");
      return <article key={pack.id} className="panel koolo-credits-pack">
       <strong className="koolo-credits-pack-time">{pack.creditSeconds/60} <small>{copy("分鐘","min")}</small></strong>
       <strong>NT${pack.amountTwd}</strong>
       {pack.validityDays&&<small>{copy("30 天效期","30-day validity")}</small>}
-      <a className="btn" href={href} onClick={()=>trackUsageEvent("commerce_buy_click","voice")}>{copy("購買","Buy")}</a>
+      <form className="koolo-credits-checkout" method="post" action="/api/voice/public-checkout" onSubmit={event=>{
+       if(checkoutLock.current){event.preventDefault();return}
+       checkoutLock.current=true;setCheckoutBusy(pack.id);trackUsageEvent("commerce_buy_click","voice");
+      }}>
+       <input type="hidden" name="pack" value={pack.id}/>
+       <input type="hidden" name="locale" value={locale}/>
+       <input type="hidden" name="confirm" value="yes"/>
+       <button type="submit" className="btn" disabled={checkoutBusy!==null} aria-describedby="voice-checkout-terms">{checkoutBusy===pack.id?copy("前往付款中…","Opening payment…"):copy("立即購買","Buy now")}</button>
+      </form>
       {admin&&<button type="button" className="btn secondary" disabled={grantBusy} onClick={()=>void grantFree(pack)}>{copy("管理員免費取得","Admin · Get free")}</button>}
      </article>;
     })}</div>
-    <p><Link to="/me/orders">{copy("查看訂單","View orders")}</Link> · <Link to="/purchase-info">{copy("購買及退款說明","Purchase and refund information")}</Link></p>
+    {checkoutBusy!==null&&<p role="status">{copy("正在建立訂單並前往藍新，請勿重複操作。","Creating your order and opening NewebPay. Please do not submit again.")}</p>}
+    <p><Link to="/me/orders">{copy("查看訂單","View orders")}</Link></p>
    </section>}
    {admin&&<section className="panel section koolo-credits-summary koolo-credits-purchase" ref={offerRef} aria-label={copy("語音購買驗收（管理員）","Voice purchase acceptance (admin)")}>
     <div className="koolo-credits-purchase-heading">

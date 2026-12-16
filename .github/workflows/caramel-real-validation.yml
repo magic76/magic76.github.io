@@ -93,6 +93,40 @@ jobs:
             ${{ runner.temp }}/mimi-export/mimi_decoder.onnx
           retention-days: 7
           compression-level: 0
+      - name: Quantize INT8 and generate WAV
+        id: int8
+        if: success()
+        run: |
+          mkdir -p "$RUNNER_TEMP/int8"
+          python experiments/caramel/quantize.py --source "$RUNNER_TEMP/caramel-frame.onnx" --out "$RUNNER_TEMP/int8/caramel-frame.onnx" --bits 8
+          python experiments/caramel/run_onnx.py --frame "$RUNNER_TEMP/int8/caramel-frame.onnx" --decoder "$RUNNER_TEMP/mimi-export/mimi_decoder.onnx" --frames 12 --out "$RUNNER_TEMP/int8/generated.wav"
+      - name: Quantize INT4 and generate WAV
+        id: int4
+        if: always() && steps.int8.outcome != 'skipped'
+        run: |
+          mkdir -p "$RUNNER_TEMP/int4"
+          python experiments/caramel/quantize.py --source "$RUNNER_TEMP/caramel-frame.onnx" --out "$RUNNER_TEMP/int4/caramel-frame.onnx" --bits 4
+          python experiments/caramel/run_onnx.py --frame "$RUNNER_TEMP/int4/caramel-frame.onnx" --decoder "$RUNNER_TEMP/mimi-export/mimi_decoder.onnx" --frames 12 --out "$RUNNER_TEMP/int4/generated.wav"
+      - name: Upload INT8 model bundle
+        if: always() && steps.int8.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: caramel-int8-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/int8/*
+            ${{ runner.temp }}/mimi-export/mimi_decoder.onnx
+          retention-days: 7
+          compression-level: 0
+      - name: Upload INT4 model bundle
+        if: always() && steps.int4.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: caramel-int4-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/int4/*
+            ${{ runner.temp }}/mimi-export/mimi_decoder.onnx
+          retention-days: 7
+          compression-level: 0
       - name: Publish measured validation report and WAV artifacts
         if: always()
         uses: actions/upload-artifact@v4

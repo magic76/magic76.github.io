@@ -109,3 +109,18 @@ test("guided lessons never inherit natural chat silence rescue and tools cannot 
   assert.match(policy,/or call a visual tool after inviting the learner to answer/);
  }
 });
+
+
+test("picture practice keeps scenario preference out of roleplay without blocking missions",()=>{
+ const page=read("teacher/LivePage.tsx");
+ const expression=page.match(/const isRoleplay=([^;]+);/);
+ assert.ok(expression);
+ const roleplay=values=>vm.runInNewContext(expression[1],{isGuidedCourse:false,isReview:false,fortuneKind:null,intent:null,mission:null,scene:"Picture",s:{conversationMode:"scenario"},...values});
+ assert.equal(roleplay({}),false);
+ assert.equal(roleplay({scene:"PictureCafe"}),false);
+ assert.equal(roleplay({scene:"PictureAirport"}),false);
+ assert.equal(roleplay({scene:"Cafe"}),true);
+ assert.equal(roleplay({mission:{title:"Mission"}}),true);
+ assert.equal(roleplay({scene:"Cafe",isGuidedCourse:true}),false);
+ assert.equal(roleplay({scene:"Cafe",intent:"continue"}),false);
+});
