@@ -17,7 +17,7 @@ export function CallAvatarStage({id,name,fallback,audio,active=true,blocked=fals
   try{if(localStorage.getItem(HINT_KEY))return;localStorage.setItem(HINT_KEY,"1");setHint(true)}catch{/* Private browsing must not prevent calls. */}
  },[active,id]);
  useEffect(()=>{if(!expanded)return;const close=(event:KeyboardEvent)=>{if(event.key==="Escape"){setExpanded(false);button.current?.focus({preventScroll:true})}};window.addEventListener("keydown",close);return()=>window.removeEventListener("keydown",close)},[expanded]);
- const stage=expanded&&!blocked?button.current?.closest(".friend-phone-stage")??document.querySelector(".friend-phone-stage")??document.querySelector(".teacher-call-header"):null;
+ const stage=expanded&&!blocked?button.current?.closest(".friend-phone-stage")??document.querySelector(".friend-phone-stage")??document.querySelector(".teacher-call-header")??button.current?.closest(".friend-live-page"):null;
  const supported=id==="zoe"||id==="emma";
  if(!supported||!active)return <>{children}</>;
  return <div className="call-avatar-control" data-expanded={expanded&&!blocked}>
