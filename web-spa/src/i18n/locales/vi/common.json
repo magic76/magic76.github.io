@@ -64,6 +64,7 @@
   },
   "loading": "Đang tải…",
   "guestTrial": {
+    "leave": "Rời đi",
     "signInToTry": "Đăng nhập để nhận 5 phút gọi thoại miễn phí mỗi ngày.",
     "signInAction": "Đăng nhập để thử",
     "timeLeft": "Thời gian còn lại",
