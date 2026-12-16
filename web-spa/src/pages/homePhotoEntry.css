@@ -1,7 +1,7 @@
 .home-photo-entry{box-sizing:border-box;width:max-content;max-width:100%;margin:8px auto;min-width:0;text-align:center}
 .home-photo-upload{display:grid;justify-items:center;gap:5px;min-width:48px;min-height:48px;max-width:100%;padding:0 3px;border:0;background:transparent;color:inherit;font:inherit;font-size:12px;font-weight:650;line-height:1.25;overflow-wrap:anywhere;cursor:pointer}
 .home-photo-icon{box-sizing:border-box;width:48px;height:48px;display:grid;place-items:center;border:1px solid #85c5dc;border-radius:50%;background:#203849;color:#d7f4ff;box-shadow:0 2px 12px #65cae21f}
-.home-photo-icon svg{width:23px;height:23px}
+.home-photo-icon svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .vp-orb-stage .home-photo-entry{position:absolute;top:7%;left:0;z-index:3;pointer-events:auto;max-width:46%;margin:0;color:#cce9f6}
 @media(max-height:660px) and (max-width:767px){.vp-orb-stage .home-photo-entry{top:0}}
 .home-photo-preview button{min-height:44px;padding:8px 12px;font:inherit;font-size:14px;border-radius:12px;border:1px solid var(--line,#d9dce8);cursor:pointer}
