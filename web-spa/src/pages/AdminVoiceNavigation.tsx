@@ -39,6 +39,7 @@ export function AdminVoiceNavigation(){
  const [thinking,setThinking]=useState(false);
  const [recommendation,setRecommendation]=useState<Recommendation|null>(null);
  const request=useRef(0);
+ const requestController=useRef<AbortController|null>(null);
  const inFlight=useRef(false);
  const recognition=useRef<Recognition|null>(null);
  const timeout=useRef<number|undefined>(undefined);
@@ -57,16 +58,18 @@ export function AdminVoiceNavigation(){
   return()=>controller.abort();
  },[]);
  useEffect(()=>{
-  const cancel=()=>{stop();setListening(false);request.current++;setThinking(false)};
+  const requestRef=request;
+  const cancel=()=>{stop();setListening(false);requestRef.current++;requestController.current?.abort();requestController.current=null;setThinking(false)};
   const hidden=()=>{if(document.hidden)cancel()};
   document.addEventListener("visibilitychange",hidden);
-  return()=>{document.removeEventListener("visibilitychange",hidden);request.current++;stop()};
+  return()=>{document.removeEventListener("visibilitychange",hidden);requestRef.current++;requestController.current?.abort();requestController.current=null;stop()};
  },[]);
  const execute=async(command:string)=>{
   if(!allowed||inFlight.current||!command.trim())return;
   stop();setListening(false);setRecommendation(null);setStatus("");
   if(!geminiKey()){setStatus("請先在我的頁面設定自己的 Gemini API Key，再使用 AI 推薦。");return}
   const id=++request.current;
+  const controller=new AbortController();requestController.current=controller;
   inFlight.current=true;setThinking(true);
   try{
    await ensureCore();
@@ -82,7 +85,7 @@ export function AdminVoiceNavigation(){
    if(!result)throw new Error("Invalid recommendation");
    setRecommendation(result);
   }catch{if(id===request.current)setStatus("暫時無法取得 AI 推薦，請重試或直接前往學習頁。")}
-  finally{inFlight.current=false;if(id===request.current)setThinking(false)}
+  finally{if(requestController.current===controller)requestController.current=null;inFlight.current=false;if(id===request.current)setThinking(false)}
  };
  const listen=()=>{
   if(!allowed||listening||inFlight.current)return;
