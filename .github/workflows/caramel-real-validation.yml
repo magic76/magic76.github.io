@@ -1,0 +1,85 @@
+name: Caramel-1 real model validation
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - ".github/workflows/caramel-real-validation.yml"
+      - "experiments/caramel/**"
+  pull_request:
+    paths:
+      - ".github/workflows/caramel-real-validation.yml"
+      - "experiments/caramel/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: caramel-real-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install CPU validation dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install numpy transformers==4.46.3 safetensors soundfile huggingface_hub onnx==1.17.0 onnxruntime==1.20.1
+      - name: Download official Caramel-1 weights and verify upstream checksum
+        run: |
+          hf download naklecha/caramel-1 --local-dir "$RUNNER_TEMP/caramel-1"
+          cd "$RUNNER_TEMP/caramel-1"
+          sha256sum -c SHA256SUMS
+          python - <<'PY'
+          import json, os
+          from safetensors import safe_open
+          p = os.path.join(os.environ["RUNNER_TEMP"], "caramel-1")
+          with open(os.path.join(p, "config.json")) as f: cfg=json.load(f)
+          with safe_open(os.path.join(p, "model.safetensors"), framework="pt") as f:
+              keys=list(f.keys())
+              n=sum(f.get_slice(k).get_shape()[0] * __import__("math").prod(f.get_slice(k).get_shape()[1:]) for k in keys)
+          print({"model":"naklecha/caramel-1","config":cfg,"tensor_count":len(keys),"parameter_count":n})
+          PY
+      - name: Run upstream reference generation and write WAV
+        run: |
+          git clone --depth 1 https://github.com/naklecha/caramel.git "$RUNNER_TEMP/upstream-caramel"
+          cd "$RUNNER_TEMP/upstream-caramel"
+          python generate.py --model "$RUNNER_TEMP/caramel-1" --seconds 1 --seed 17 --out "$RUNNER_TEMP/caramel-reference.wav" --realtime
+      - name: Export temporal ONNX and compare upstream cache
+        run: |
+          PYTHONPATH="$RUNNER_TEMP/upstream-caramel" python experiments/caramel/export_step.py --model "$RUNNER_TEMP/caramel-1" --out "$RUNNER_TEMP/caramel-frame.onnx" --frames 8
+      - name: Download Mimi codec and run WAV round-trip export
+        run: |
+          hf download kyutai/mimi --local-dir "$RUNNER_TEMP/mimi"
+          python - <<'PY'
+          import numpy as np, soundfile as sf, os
+          p=os.path.join(os.environ["RUNNER_TEMP"],"caramel-reference.wav")
+          x,sr=sf.read(p,dtype="float32",always_2d=True)
+          # Mimi codec validation accepts one speaker at a time.
+          sf.write(os.path.join(os.environ["RUNNER_TEMP"],"mimi-input.wav"),x[:,0],sr)
+          print({"reference_wav":p,"sample_rate":sr,"samples":len(x),"channels":x.shape[1]})
+          PY
+          python experiments/caramel/export_mimi.py --model "$RUNNER_TEMP/mimi" --wav "$RUNNER_TEMP/mimi-input.wav" --out "$RUNNER_TEMP/mimi-export" --frames 25
+      - name: Publish measured validation report and WAV artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: caramel-1-validation-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/caramel-reference.wav
+            ${{ runner.temp }}/mimi-input.wav
+            ${{ runner.temp }}/mimi-export/reconstructed.wav
+            ${{ runner.temp }}/caramel-frame.onnx
+          if-no-files-found: warn
+          retention-days: 7
