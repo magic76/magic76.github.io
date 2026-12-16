@@ -1,0 +1,101 @@
+"""Experimental CPU reference export; run with upstream caramel on PYTHONPATH.
+
+Exports one greedy frame with explicit temporal KV state. Not a browser runtime.
+"""
+import argparse
+from pathlib import Path
+
+import torch
+from torch import nn
+from model import load
+
+
+class Frame(nn.Module):
+    def __init__(self, model, frames):
+        super().__init__()
+        self.model = model
+        self.frames = frames
+        c = model.cfg
+        from model import rope_tables
+        cos, sin = rope_tables(frames, c.dim // c.num_heads, c.max_period, "cpu")
+        self.register_buffer("cos", cos)
+        self.register_buffer("sin", sin)
+        self.register_buffer("positions", torch.arange(frames))
+
+    def forward(self, tokens, position, keys, values, forced):
+        from model import apply_rope
+        m = self.model
+        c = m.cfg
+        x = m.embed(tokens[:, None])
+        cos = self.cos.index_select(0, position)
+        sin = self.sin.index_select(0, position)
+        slot = (self.positions == position).view(1, 1, -1, 1)
+        mask = (self.positions <= position).view(1, 1, 1, -1)
+        next_keys, next_values = [], []
+        for i, layer in enumerate(m.layers):
+            q, k, v = layer.qkv(layer.norm1(x))
+            q, k = apply_rope(q, cos, sin), apply_rope(k, cos, sin)
+            kc = torch.where(slot, k.transpose(1, 2), keys[i])
+            vc = torch.where(slot, v.transpose(1, 2), values[i])
+            next_keys.append(kc)
+            next_values.append(vc)
+            o = torch.nn.functional.scaled_dot_product_attention(
+                q.transpose(1, 2), kc, vc, attn_mask=mask)
+            x = x + layer.out_proj(o.transpose(1, 2).reshape_as(x))
+            x = x + layer.ffn(layer.norm2(x))
+        h = m.out_norm(x)[:, 0]
+        out = []
+        # Recompute the small causal depth transformer for each codebook.
+        # Future positions cannot affect the selected causal position.
+        for k in range(c.dep_q):
+            prev = torch.stack(out + [
+                torch.zeros_like(tokens[:, 0])
+                for _ in range(c.dep_q - 1 - len(out))
+            ], dim=1)
+            z = m.depformer(h, prev)
+            logits = m.heads.one(z[k], k)
+            out.append(torch.where(forced[:, k] >= 0, forced[:, k], logits.argmax(-1)))
+        return torch.stack(out, 1), torch.stack(next_keys), torch.stack(next_values)
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--model", required=True)
+    p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--frames", type=int, default=128)
+    a = p.parse_args()
+    model = load(a.model, "cpu", torch.float32)
+    c = model.cfg
+    if not 2 <= a.frames <= c.context:
+        p.error("frames outside supported context")
+    frame = Frame(model, a.frames).eval()
+    shape = (c.num_layers, 1, c.num_heads, a.frames, c.dim // c.num_heads)
+    args = (torch.full((1, c.n_q), c.card, dtype=torch.long),
+            torch.zeros(1, dtype=torch.long), torch.zeros(shape),
+            torch.zeros(shape), torch.full((1, c.dep_q), -2, dtype=torch.long))
+    a.out.parent.mkdir(parents=True, exist_ok=True)
+    with torch.no_grad():
+        torch.onnx.export(frame, args, str(a.out), opset_version=18,
+                          dynamo=False, input_names=["tokens", "position", "keys", "values", "forced"],
+                          output_names=["output", "next_keys", "next_values"])
+    import onnxruntime as ort
+    import numpy as np
+    session = ort.InferenceSession(str(a.out), providers=["CPUExecutionProvider"])
+    for position in range(3):
+        tokens, _, keys, values, forced = args
+        args = (tokens, torch.tensor([position]), keys, values, forced)
+        with torch.no_grad():
+            expected = frame(*args)
+        actual = session.run(None, dict(zip(
+            ["tokens", "position", "keys", "values", "forced"],
+            [v.numpy() for v in args])))
+        np.testing.assert_array_equal(actual[0], expected[0].numpy())
+        for got, want in zip(actual[1:], expected[1:]):
+            np.testing.assert_allclose(got, want.numpy(), rtol=1e-3, atol=1e-4)
+        args = (torch.cat((expected[0], expected[0]), dim=1), args[1],
+                expected[1], expected[2], forced)
+    print("Three-frame ONNX wrapper parity passed; upstream and device parity still required.")
+
+
+if __name__ == "__main__":
+    main()
