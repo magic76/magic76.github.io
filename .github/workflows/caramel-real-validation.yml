@@ -1,6 +1,11 @@
 name: Caramel-1 real model validation
 
 on:
+  push:
+    branches: [master]
+    paths:
+      - ".github/workflows/caramel-real-validation.yml"
+      - "experiments/caramel/**"
   pull_request:
     paths:
       - ".github/workflows/caramel-real-validation.yml"
