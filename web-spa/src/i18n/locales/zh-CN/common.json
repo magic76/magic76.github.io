@@ -64,6 +64,7 @@
   },
   "loading": "加载中…",
   "guestTrial": {
+    "leave": "离开",
     "signInToTry": "登录后每天可免费通话 5 分钟。",
     "signInAction": "登录后开始免费体验",
     "timeLeft": "剩余时间",

@@ -64,6 +64,7 @@
   },
   "loading": "Loading…",
   "guestTrial": {
+    "leave": "Leave",
     "signInToTry": "Sign in for 5 free voice minutes per day.",
     "signInAction": "Sign in to try",
     "timeLeft": "Time left",

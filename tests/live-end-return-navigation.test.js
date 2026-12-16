@@ -9,7 +9,7 @@ test("friend End and toolbar Back both close after saving conversation",()=>{
  assert.match(live,/const endAndReturn=async\(preserve=false\)=>/);
  assert.match(live,/await live\.stop\(true,preserve\)/);
  assert.match(live,/shortsReturnTo=shortsPost\?"\/teacher\/shorts\?post="\+encodeURIComponent\(shortsPost\.id\)/);
- assert.match(live,/finally\{navigate\(shortsReturnTo\|\|[^\n]*\{replace:true\}\)\}/);
+ assert.match(live,/finally\{finishPostCall\(preserve(?:\|\|guestStarted)?\)\}/);
  assert.match(live,/closingRef.current=true;setLeavingCall\(true\)/);
  assert.match(live,/if\(leavingCall\)return <main/);
  assert.match(live,/to=\{shortsReturnTo\|\|/);
@@ -26,7 +26,7 @@ test("teacher End uses local practice data without requesting a report or assess
  assert.match(live,/teacherReport:false/);
  assert.match(live,/saveVoicePracticeProgress\(course\.id,saved\.turns\)/);
  assert.match(live,/onEnd=\{endAndReturn\}/);
- assert.match(live,/if\(!course\)navigate\(fortuneKind\?/);
+ assert.match(live,/if\(!course\)finishPostCall\(preserve\)/);
  assert.match(live,/setEndingCourse\(true\)/);
  assert.match(live,/if\(leavingCall\)return <main/);
  assert.match(live,/!voiceConnected&&!endingCourse&&<div className="live-identity">/);

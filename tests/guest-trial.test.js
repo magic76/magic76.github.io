@@ -966,3 +966,22 @@ test("prepared assessment access reuses the first read-only snapshot and refresh
   assert.deepEqual(calls,counts);
  }
 });
+
+ test("manual teacher and friend hangup show a recap only after learner input; paid recap remains available",()=>{
+  const read=p=>fs.readFileSync(path.join(root,"web-spa/src",p),"utf8");
+  const finish=read("live/GuestTrialExperience.tsx");
+  assert.match(finish,/const returnCard=!failed&&turns!==undefined/);
+  assert.match(finish,/nameOrProfile:string\|\{name:string\}/);
+  assert.match(finish,/langOrSettings:string\|\{targetLanguage:string\}/);
+  assert.match(finish,/typeof nameOrProfile==="string"/);
+  assert.match(finish,/typeof langOrSettings==="string"/);
+  assert.match(finish,/exitTo&&<Link className="btn" replace/);
+  assert.match(finish,/recapSentence\(live\.captionTurns\)/);
+  assert.match(finish,/const finish=\(preserve:boolean\)=>/);
+  for(const p of ["teacher/LivePage.tsx","friends/FriendLiveConversation.tsx"]){
+   const page=read(p);
+   assert.match(page,/usePostCallReturn\(live,/);
+   assert.match(page,/finishPostCall\(preserve(?:\|\|guestStarted)?\)/);
+   assert.match(page,/if\(postCall\)return postCall/);
+  }
+ });
