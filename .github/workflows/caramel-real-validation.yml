@@ -52,6 +52,7 @@ jobs:
           print({"model":"naklecha/caramel-1","config":cfg,"tensor_count":len(keys),"parameter_count":n})
           PY
       - name: Run upstream reference generation and write WAV
+        id: reference
         run: |
           git clone --depth 1 https://github.com/naklecha/caramel.git "$RUNNER_TEMP/upstream-caramel"
           cd "$RUNNER_TEMP/upstream-caramel"
@@ -60,17 +61,23 @@ jobs:
         run: |
           PYTHONPATH="$RUNNER_TEMP/upstream-caramel" python experiments/caramel/export_step.py --model "$RUNNER_TEMP/caramel-1" --out "$RUNNER_TEMP/caramel-frame.onnx" --frames 8
       - name: Download Mimi codec and run WAV round-trip export
+        if: always() && steps.reference.outcome == 'success'
         run: |
           hf download kyutai/mimi --local-dir "$RUNNER_TEMP/mimi"
           python - <<'PY'
-          import numpy as np, soundfile as sf, os
+          import soundfile as sf, os
           p=os.path.join(os.environ["RUNNER_TEMP"],"caramel-reference.wav")
           x,sr=sf.read(p,dtype="float32",always_2d=True)
-          # Mimi codec validation accepts one speaker at a time.
+          frames=len(x)//1920
+          if sr != 24000 or frames < 1:
+              raise SystemExit(f"Expected 24 kHz reference WAV, got {sr} Hz / {len(x)} samples")
+          # Mimi codec validation accepts one speaker at a time. Use the complete
+          # available 80 ms frames rather than assuming a longer WAV.
           sf.write(os.path.join(os.environ["RUNNER_TEMP"],"mimi-input.wav"),x[:,0],sr)
-          print({"reference_wav":p,"sample_rate":sr,"samples":len(x),"channels":x.shape[1]})
+          print({"reference_wav":p,"sample_rate":sr,"samples":len(x),"channels":x.shape[1],"mimi_frames":frames})
           PY
-          python experiments/caramel/export_mimi.py --model "$RUNNER_TEMP/mimi" --wav "$RUNNER_TEMP/mimi-input.wav" --out "$RUNNER_TEMP/mimi-export" --frames 25
+          frames=$(python -c 'import soundfile as sf,os; x,s=sf.read(os.path.join(os.environ["RUNNER_TEMP"],"mimi-input.wav")); print(len(x)//1920)')
+          python experiments/caramel/export_mimi.py --model "$RUNNER_TEMP/mimi" --wav "$RUNNER_TEMP/mimi-input.wav" --out "$RUNNER_TEMP/mimi-export" --frames "$frames"
       - name: Publish measured validation report and WAV artifacts
         if: always()
         uses: actions/upload-artifact@v4
