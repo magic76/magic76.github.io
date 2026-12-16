@@ -26,7 +26,7 @@ test("teacher End uses local practice data without requesting a report or assess
  assert.match(live,/teacherReport:false/);
  assert.match(live,/saveVoicePracticeProgress\(course\.id,saved\.turns\)/);
  assert.match(live,/onEnd=\{endAndReturn\}/);
- assert.match(live,/if\(!course\)navigate\(fortuneKind\?/);
+ assert.match(live,/if\(!course\)finishPostCall\(preserve\)/);
  assert.match(live,/setEndingCourse\(true\)/);
  assert.match(live,/if\(leavingCall\)return <main/);
  assert.match(live,/!voiceConnected&&!endingCourse&&<div className="live-identity">/);
