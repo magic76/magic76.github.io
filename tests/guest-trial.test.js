@@ -971,6 +971,7 @@ test("prepared assessment access reuses the first read-only snapshot and refresh
   const read=p=>fs.readFileSync(path.join(root,"web-spa/src",p),"utf8");
   const finish=read("live/GuestTrialExperience.tsx");
   assert.match(finish,/const returnCard=!failed&&turns!==undefined/);
+  assert.match(finish,/usePostCallReturn\(live:\{captionTurns:readonly RecapTurn\[\];paidVoice:boolean\},name:string,lang:string,exitTo:string,navigate:/);
   assert.match(finish,/exitTo&&<Link className="btn" replace/);
   assert.match(finish,/recapSentence\(live\.captionTurns\)/);
   assert.match(finish,/const finish=\(preserve:boolean\)=>/);
