@@ -10,3 +10,7 @@ const commonPolicy="[PICTURE SPEAKING LESSON] Silently prepare at least five dis
 
 export function picturePolicyFor(scene:string){const lesson=pictureLessonFor(scene);return lesson?"[SCENE FACTS] "+lesson.description+" [OPTIONAL SCENARIO] "+lesson.scenario+" "+commonPolicy:""}
 export const picturePolicy=picturePolicyFor("Picture");
+
+/** Only use a scene when its contents match the existing lesson. */
+export function coursePictureScene(id:string){return id==="travel_u1_l1"?"PictureCafe":id==="travel_u2_l1"?"PictureAirport":null}
+export function coursePictureContext(id:string){const scene=coursePictureScene(id),lesson=scene&&pictureLessonFor(scene);return lesson?"\n[OPTIONAL PICTURE CONTEXT] "+lesson.description+" The image is a visual reference. Follow the existing lesson and roleplay; do not claim you can see the screen.":""}

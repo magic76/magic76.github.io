@@ -164,7 +164,7 @@ test("teacher opening selection preserves room, fortune, material, resume, cours
  const source=read("web-spa/src/teacher/teacherCallOpening.ts");
  const js=stripTypeScriptTypes(source,{mode:"strip"}).replace(/^import.*;\s*$/gm,"").replace(/\bexport\s+(?=function)/g,"");
  const select=vm.runInNewContext(js+"\nteacherOpening",{
-  roomOpening:"room",pictureLessonFor:scene=>["Picture","PictureCafe","PictureAirport","PictureMarket"].includes(scene)?{}:null,picturePolicyFor:scene=>"picture:"+scene,fortuneSpeakingOpening:()=>"fortune",
+  roomOpening:"room",coursePictureContext:id=>id==="travel_u1_l1"?" picture context":"",pictureLessonFor:scene=>["Picture","PictureCafe","PictureAirport","PictureMarket"].includes(scene)?{}:null,picturePolicyFor:scene=>"picture:"+scene,fortuneSpeakingOpening:()=>"fortune",
   REVIEW_TEACHER_OPENING:"review",DEFAULT_TEACHER_OPENING:"default",
   teacherResumeOpening:()=>"resume",liveCourseOpening:()=>"course",
   teacherRoleplayOpening:title=>"roleplay:"+title,
@@ -188,6 +188,7 @@ test("teacher opening selection preserves room, fortune, material, resume, cours
   [{isReview:true,previous:{turns:[{input:"hi"}]}},false,"review"],
   [{previous:{turns:[{input:"hi"}]},isGuidedCourse:true,course:{}},false,"resume"],
   [{isGuidedCourse:true,course:{},isRoleplay:true},false,"course"],
+  [{isGuidedCourse:true,course:{id:"travel_u1_l1"},isRoleplay:true},false,"course picture context"],
   [{isRoleplay:true,scene:"hotel",intent:"continue"},false,"roleplay:hotel"],
   [{previous:{turns:[]},intent:"continue"},false,"continue:teacher"]
  ];

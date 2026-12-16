@@ -6,16 +6,16 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,custom
  const navigate=nav(),endRequestedRef=useRef(false),usageSentRef=useRef(false),usageStartedRef=useRef(false),memoryCheckpointRef=useRef(false);
  const[p]=useSearchParams(),s=useTeacherStore(),courseSavedRef=useRef(false),[picker,setPicker]=useState(false),[courseResult,setCourseResult]=useState<VoicePracticeResult|null>(null),[finishError,setFinishError]=useState(false);
  const[endingCourse,setEndingCourse]=useState(false),[leavingCall,setLeavingCall]=useState(false);
- const [callOptions,setCallOptions]=useState(false), [historyOpen,setHistoryOpen]=useDesktopHistory();
- const profile=getTeacherProfile(s.teacherProfile),legacyMission=customScenario?customScenarioMission(customScenario,t("teacher:customScenario.title"),t("teacher:customScenario.goal")):(locale.resolvedLanguage==="ja"?legacyMissionsJa:legacyMissions)[p.get("mission")||""]||null,mission=course?courseMission(course,api!,locale.resolvedLanguage||"en"):legacyMission,scene=p.get("scene")||mission?.scene||"",previous=previousCall(p);
+const [callOptions,setCallOptions]=useState(false), [historyOpen,setHistoryOpen]=useDesktopHistory();
+const profile=getTeacherProfile(s.teacherProfile),legacyMission=customScenario?customScenarioMission(customScenario,t("teacher:customScenario.title"),t("teacher:customScenario.goal")):(locale.resolvedLanguage==="ja"?legacyMissionsJa:legacyMissions)[p.get("mission")||""]||null,mission=course?courseMission(course,api!,locale.resolvedLanguage||"en"):legacyMission,scene=p.get("scene")||mission?.scene||"",previous=previousCall(p);
  useEffect(()=>{document.body.className="teacher-theme session-page";return()=>{document.body.className=""}},[]);
- const fortuneKind:FortuneSpeakingKind|null=p.get("fortune")==="reading"?"reading":p.get("fortune")==="daily"?"daily":p.get("fortune")==="culture"?"culture":null;
- const[fortuneContext]=useState(()=>fortuneKind==="reading"?readFortuneSpeakingContext():null);
- const intent=conversationIntent(p.get("intent"),"teacher");
- const isReview=(p.get("intent")==="review"||!!news)&&!course&&!fortuneKind;
- const grammarId=p.get("grammar")||p.get("material")||"";
- const grammarReturn=news?.returnHref||material?.returnHref,grammarTitle=news?.title||(zh?material?.titleZh:material?.titleEn);
- const returnFromGrammar=()=>navigate(grammarReturn||"/learn",{replace:true,state:{grammarScroll:grammar?.grammarScroll(p.get("scroll"))??null}});
+const fortuneKind:FortuneSpeakingKind|null=p.get("fortune")==="reading"?"reading":p.get("fortune")==="daily"?"daily":p.get("fortune")==="culture"?"culture":null;
+const[fortuneContext]=useState(()=>fortuneKind==="reading"?readFortuneSpeakingContext():null);
+const intent=conversationIntent(p.get("intent"),"teacher");
+const isReview=(p.get("intent")==="review"||!!news)&&!course&&!fortuneKind;
+const grammarId=p.get("grammar")||p.get("material")||"";
+const grammarReturn=news?.returnHref||material?.returnHref,grammarTitle=news?.title||(zh?material?.titleZh:material?.titleEn);
+const returnFromGrammar=()=>navigate(grammarReturn||"/learn",{replace:true,state:{grammarScroll:grammar?.grammarScroll(p.get("scroll"))??null}});
 const [reviewFocus]=useState(()=>news?.title||(material?material.titleEn:isReview?consumeReviewFocus(s.targetLanguage):""));
  const isGuidedCourse=Boolean(course&&(p.get("mode")==="guided-course"||course.specialty)&&!fortuneKind);
  const personalized=Boolean(isGuidedCourse&&course&&p.get("plan")==="1"&&s.targetLanguage==="英文");
@@ -166,11 +166,11 @@ const tutorHistoryRecorded=useRef(false);
  <GroundingSources sources={live.searchSources} searchSuggestions={live.searchSuggestions} english={english}/>
  {live.captionTurns.length?<FriendChatHistory turns={live.captionTurns} friendName={profile.name} youLabel={t("voice:friendLive.youLabel")} summary={t("voice:friendLive.historySummary")}/>:null}
  </FriendCallMenu>
-{room?<Room draft={live.input} turns={live.captionTurns} compact={composerDock.expanded}/>:<>{!voiceConnected&&!endingCourse&&<div className="live-identity">
+<Room active={room} draft={live.input} turns={live.captionTurns} compact={composerDock.expanded}/>{!room&&!voiceConnected&&!endingCourse&&<div className="live-identity">
   <TeacherPrecallPortrait profile={profile} state={presenceState} hidden={pic}/>
   <h1>{fortuneKind?t("live.fortuneTitle",{name:profile.name}):grammarTitle?grammarTitle:mission?mission.title:t("live.teacherName",{name:profile.name})}</h1>
    {!fortuneKind&&<TeacherConversationSummary roleplay={isRoleplay} onOpen={()=>setCallOptions(true)}/>}
- </div>}</>}
+ </div>}
  {isGuidedCourse&&course&&!endingCourse&&<LiveCourseProgress lesson={course} locale={locale.resolvedLanguage||"en"} canSend={live.state==="listening"} send={live.sendControl}/>}
  {!composerDock.expanded&&photo.portrait}
  {homePhoto.file&&<FriendHomePhoto photo={homePhoto} live={live} language={s.targetLanguage} teacher/>}

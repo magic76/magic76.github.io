@@ -1,13 +1,17 @@
 import {lazy, Suspense} from "react";
-import {pictureLessonFor} from "./pictureLessonData";
+import {coursePictureScene,pictureLessonFor} from "./pictureLessonData";
 import {useSearchParams} from "react-router-dom";
 
 export const roomOpening = "In this interactive bedroom, coach short English commands. First invite the learner to say Open the window. Then practice Turn off the lamp, Close the window and Turn on the lamp, one at a time. Ask them to name the book and pillow. Never claim to see the screen.";
 const PictureLesson=lazy(()=>import("./PictureLesson").then(m=>({default:m.PictureLesson})));
 const Bedroom = lazy(() => import("./Bedroom"));
 
-export type RoomProps = {draft?:string; turns: readonly {input?: string}[]; compact: boolean};
+export type RoomProps = {draft?:string; turns: readonly {input?: string}[]; compact: boolean; active?:boolean};
 export function Room(props: RoomProps) {
   const [params]=useSearchParams();
-  return <Suspense fallback={null}>{pictureLessonFor(params.get("scene")||"")?<PictureLesson compact={props.compact} scene={params.get("scene")||"Picture"}/>:<Bedroom {...props}/>}</Suspense>;
+  const scene=params.get("scene")||"";
+  const courseScene=coursePictureScene(params.get("lesson")||"");
+  if(courseScene)return <Suspense fallback={null}><PictureLesson compact={props.compact} scene={courseScene}/></Suspense>;
+  if(!props.active)return null;
+  return <Suspense fallback={null}>{pictureLessonFor(scene)?<PictureLesson compact={props.compact} scene={scene}/>:<Bedroom {...props}/>}</Suspense>;
 }
