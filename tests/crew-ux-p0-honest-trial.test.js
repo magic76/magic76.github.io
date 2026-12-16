@@ -114,7 +114,7 @@ test("Post-call return uses real learner inputs and preserves the paid, failed a
  assert.equal(select([{input:"Good morning"}]),"Good morning");
  assert.equal(select([{input:"!!!",output:"AI"}]),"");
  assert.equal(select([{input:"你".repeat(200),output:"AI"}]),"你".repeat(96)+"…");
- assert.match(finish,/const returnCard=!failed&&!paid&&turns!==undefined/);
+ assert.match(finish,/const returnCard=!failed&&turns!==undefined/);
  assert.match(finish,/const sentence=returnCard\?recapSentence\(turns\):""/);
  assert.match(finish,/\{returnCard&&<>\s*\{sentence&&<div className="guest-trial-recap">/);
  assert.match(finish,/<q dir="auto">\{sentence\}<\/q>/);
