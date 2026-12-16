@@ -64,12 +64,11 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
  const [showCallOptions,setShowCallOptions]=useState(false),[leavingCall,setLeavingCall]=useState(false);
  const {enabled:translationEnabled,toggle:toggleTranslation}=useCallTranslationPreference();
  const bubbleEffectiveRef=useRef(false);
- const avatarAudio=useRef(0);
  const {t,i18n:locale}=useTranslation(["friends","voice"]);const english=locale.language==="en";
  const [params]=useSearchParams();
   useEffect(()=>{clearLegacyFriendChats()},[]);
  const textStage=useRef<HTMLElement|null>(null);
- const navigate=useNavigate(),closingRef=useRef(false),usageSentRef=useRef(false),usageStartedRef=useRef(false);
+ const avatarAudio=useRef(0),navigate=useNavigate(),closingRef=useRef(false),usageSentRef=useRef(false),usageStartedRef=useRef(false);
  const friend=getCrewFriend(params.get("id"));
  const homePhoto=useFriendHomePhoto(friend.id==="zoe"&&params.get("from")==="home-photo"&&!shortsPost&&!postUnavailable&&!canvasEnabled);
  const bubbleEntry=params.get("entry")==="bubble"&&params.get("from")==="home";
@@ -126,7 +125,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
  };
  const replyHints=useSuggestedReplies({allowed:true,language,nativeLanguage,guestAuxiliary:Boolean(guestAuxiliaryToken)});
  const sp=useCallSpeechMode(!shortsPost&&!canvasEnabled&&!dailyHandoff);
- const live=useLiveSession({
+ const live=useLiveSession({onOutputLevel:l=>avatarAudio.current=l,
   ...sp.transport,
   rememberPlaybackVolume:true,recoveryCaptionScope:homePhoto.enteredWithPhoto?"":JSON.stringify([friend.id,shortsPost?.id,intent,selectedScene?.friendId,language,contentKey||selectedQuote?.id]),
   pageKey:"friend-"+sessionId,promptRoleId:friend.id,promptMode:friendChatMode,promptNativeLanguage:friendNativeLanguage,title:"Koolo 朋友 · "+friend.name,
@@ -135,7 +134,6 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
   inputLanguageCodes:params.get("asrHints")==="1"?inputTranscriptionLanguageCodes(language,friendNativeLanguage):undefined,
   learningFeedback:true,auxiliaryLearningFeedback:!dailyHandoff&&!canvasEnabled,persistHistory:false,sessionKind:"friend",conversationFlow:"friend",protectOpening:true,
   onMeteredContinuation:grant=>setGuestAuxiliaryToken(grant.auxiliaryToken),
-  onOutputLevel:level=>{avatarAudio.current=level},
   ...canvas.config,
   onInputSpeech:canvasEnabled?()=>canvas.cancel?.():undefined,
   onLocalSpeechStart:canvasEnabled?()=>canvas.cancel?.():undefined,
