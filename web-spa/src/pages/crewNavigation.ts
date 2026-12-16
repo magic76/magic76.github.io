@@ -19,7 +19,6 @@ export function sectionForRoute(pathname:string,search=""):CrewSection{
  if(root==="chat"||root==="friend")return "learn";
  if(root==="games")return "adventure";
  if(root==="teacher"){
-  if(pathname.startsWith("/teacher/shorts")||pathname.startsWith("/teacher/friends"))return "learn";
   if(pathname.startsWith("/teacher/fortune"))return "home";
   // Personal storage stays in Mine; reports, phrasebook and practice are learning tools.
   if(pathname.startsWith("/teacher/me")||pathname.startsWith("/teacher/memory"))return "me";
@@ -27,8 +26,6 @@ export function sectionForRoute(pathname:string,search=""):CrewSection{
  }
  // Personal collections reached from Mine stay on Mine, not Home.
  if(pathname==="/story/me"||pathname==="/fortune/history"||(pathname==="/fortune/premium"&&!new URLSearchParams(search).has("history"))||pathname.startsWith("/fortune/purchases"))return "me";
- if(root==="lab"||root==="town"||root==="magic"||root==="discover"||root==="orb"||root==="guides")return "home";
- if(["fortune","timeline","story","research","briefing","circle","books","mate","souls"].includes(root))return "home";
  if(["settings","account","privacy","usage","feedback"].includes(root))return "me";
  return "home";
 }
@@ -39,7 +36,7 @@ export function adventureLabel(locale:string){return adventureLabels[locale]??ad
 /** Group the current public destinations by the four shared navigation intents. */
 export function portalSectionForRoute(pathname:string,search=""):CrewSection{
  const active=sectionForRoute(pathname,search);
- if(pathname.startsWith("/explore/translate")||active==="me")return active;
+ if(active==="me")return active;
  if(/^\/(?:explore|adventure|games|chat|friend|fortune)(?:\/|$)/.test(pathname)||/^\/teacher\/(?:shorts|friends)(?:\/|$)/.test(pathname))return "adventure";
  return active;
 }

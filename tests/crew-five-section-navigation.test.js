@@ -30,12 +30,20 @@ test("legacy product routes and contextual bottom-nav selection remain reachable
   assert.ok(app.includes('path="'+route+'"'),route+" disappeared");
  }
  assert.match(app,/portalSectionForRoute\(pathname,search\)/);
- assert.match(model,/pathname\.startsWith\("\/teacher\/shorts"\)/);
  assert.doesNotMatch(model,/\/teacher\/roles/);
  assert.match(model,/\["adventure","learn","me"\]\.includes\(root\)/);
  assert.match(model,/root==="explore"[^\n]*"me":"home"/);
  assert.doesNotMatch(chrome,/id:"explore"/);
- assert.match(model,/\["fortune","timeline","story","research"/);
+ const {stripTypeScriptTypes}=require("node:module"),vm=require("node:vm");
+ const js=stripTypeScriptTypes(model,{mode:"strip"}).replace(/\bexport\s+(?=(?:const|function)\b)/g,"");
+ const routes=vm.runInNewContext(js+"\n({sectionForRoute,portalSectionForRoute})");
+ for(const root of ["lab","town","magic","discover","orb","guides","fortune","timeline","story","research","briefing","circle","books","mate","souls"])assert.equal(routes.sectionForRoute("/"+root),"home",root);
+ assert.equal(routes.sectionForRoute("/story/me"),"me");
+ assert.equal(routes.sectionForRoute("/fortune/history"),"me");
+ assert.equal(routes.portalSectionForRoute("/explore/translate"),"me");
+ assert.equal(routes.sectionForRoute("/teacher/shorts"),"learn");
+ assert.equal(routes.sectionForRoute("/teacher/friends"),"learn");
+ assert.equal(routes.portalSectionForRoute("/teacher/shorts"),"adventure");
  assert.match(model,/\["settings","account","privacy","usage","feedback"\]/);
 });
 
