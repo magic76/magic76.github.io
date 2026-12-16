@@ -35,6 +35,7 @@ test("compact home teacher photo entry has one upload action and preserves confi
  assert.match(entry,/navigate\(HOME_PHOTO_ROUTE,\{state:\{homePhotoId:stageHomePhoto\(file\),portalMode:"free"\}\}\)/);
  const css=read("web-spa/src/pages/homePhotoEntry.css");
  assert.doesNotMatch(css,/\.home-photo-examples/);
+ assert.match(css,/\.home-photo-icon svg\{[^}]*fill:none;stroke:currentColor;stroke-width:1\.8;stroke-linecap:round;stroke-linejoin:round/);
  assert.match(css,/\.home-photo-icon\{[^}]*width:48px;height:48px;[^}]*border-radius:50%/);
  assert.match(css,/\.vp-orb-stage \.home-photo-entry\{[^}]*position:absolute;top:7%;left:0;[^}]*pointer-events:auto/);
  assert.match(css,/\.home-photo-upload\{[^}]*min-width:48px;min-height:48px;[^}]*cursor:pointer/);
