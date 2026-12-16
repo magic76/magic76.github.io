@@ -48,7 +48,8 @@ test("call controls use device volume and give AI playback a separate fine-grain
  assert.doesNotMatch(friend,/type="range"|friend-phone-volume|setVolume\(/);
  assert.doesNotMatch(friendPage,/showPlaybackVolume|playbackVolumeStorageKey/);
  const voiceMute=read("web-spa/src/friends/FriendVoiceMute.tsx");
- assert.match(friendPage,/friend-voice-avatar-anchor[\s\S]*?<FriendAvatar[\s\S]*?<FriendVoiceMute/);
+ assert.match(friendPage,/friend-voice-avatar-anchor[\s\S]*?<FriendCallAvatar[\s\S]*?<FriendVoiceMute/);
+ assert.match(read("web-spa/src/friends/FriendCallAvatar.tsx"),/<FriendAvatar friend=\{friend\}/);
  assert.match(friendPage,/volume:live\.volume,onVolume:live\.setVolume/);
  assert.match(voiceMute,/aria-expanded=\{open\}/);
  assert.match(voiceMute,/type="range" min="0" max="100" step="1"/);
