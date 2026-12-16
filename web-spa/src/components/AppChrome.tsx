@@ -12,7 +12,6 @@ const CrewInstallEntry=lazy(()=>import("./CrewInstallEntry").then(module=>({defa
 import "./mobileNavigation.css";
 import "./desktopNavigation.css";
 import {CREW_SECTIONS,adventureLabel,type CrewSection} from "../pages/crewNavigation";
-import publicHubSeo from "../pages/publicHubSeo.json";
 
 export type Product="home"|"teacher"|"story"|"fortune"|"settings"|"briefing";
 const meta={
@@ -43,8 +42,18 @@ export function AppChrome({product,children,headerAction}:{product:Product;child
  },[theme,fortuneHome]);
  useEffect(()=>{if(!location.pathname.startsWith("/guides/")&&!/^\/teacher\/course\/[^/]+\/?$/.test(location.pathname)&&!/^\/teacher\/confusing-words(?:\/|$)/.test(location.pathname)){
   const path=location.pathname.replace(/\/+$/,"")||"/";
-  const hub=publicHubSeo.find(entry=>entry.path===path&&entry.locale===i18n.resolvedLanguage);
-  document.title=hub?.title??t("seo."+product);
+  const locale=i18n.resolvedLanguage,fallback=t("seo."+product);
+  if(!/^\/(?:chat|learn|explore|features)$/.test(path)||(locale!=="zh-TW"&&locale!=="en")){
+   document.title=fallback;
+   return;
+  }
+  // The static publisher already sets the first-load title. Keep the catalog
+  // out of initial JS and update the title on client navigation.
+  let current=true;
+  void import("../pages/publicHubSeo.json").then(({default:catalog})=>{
+   if(current)document.title=catalog.find(entry=>entry.path===path&&entry.locale===locale)?.title??fallback;
+  },()=>{if(current)document.title=fallback});
+  return()=>{current=false};
  }},[product,t,i18n.resolvedLanguage,location.pathname]);
  return <>
   <a className="crew-skip-link" href="#crew-main-content" onClick={event=>{const main=document.getElementById("crew-main-content");if(main){event.preventDefault();main.focus();main.scrollIntoView({block:"start"})}}}>{t("quickWins.skipMain")}</a>
