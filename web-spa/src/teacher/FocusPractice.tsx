@@ -6,6 +6,8 @@ import {FOCUS_STORAGE_ID,currentStudyHistory,saveCurrentStudyAnswer} from "./sel
 import {speakLearningText,stopLearningSpeech} from "./learningSpeech";
 import {shuffledGrammarChunks} from "./grammarOrder";
 import {FOCUS_LENGTH,focusCatalog,decodeFocusRun,openFocusRun,answerFocusRun,advanceFocusRun,type FocusItem,type FocusRun} from "./focusPractice";
+import {loadEnglishAssessment} from "./englishAssessmentResult";
+import {personalMemoryEnabled} from "./studentMemory";
 import "./focusPractice.css";
 
 const labels={
@@ -62,8 +64,9 @@ function FocusQuestion({item,answer,submit,copy,zh}:{item:FocusItem;answer:numbe
 }
 function initialRun(){
  const {history,available}=currentStudyHistory();
- try{return {run:openFocusRun(decodeFocusRun(localStorage.getItem(FOCUS_STORAGE_ID)),history),available}}
- catch{return {run:openFocusRun(null,history),available:false}}
+ const level=loadEnglishAssessment(personalMemoryEnabled())?.level;
+ try{return {run:openFocusRun(decodeFocusRun(localStorage.getItem(FOCUS_STORAGE_ID)),history,Date.now(),level),available}}
+ catch{return {run:openFocusRun(null,history,Date.now(),level),available:false}}
 }
 export function FocusPractice({locale}:{locale:string}){
  const zh=locale.startsWith("zh"),copy=zh?labels.zh:locale.startsWith("ja")?labels.ja:labels.en;
