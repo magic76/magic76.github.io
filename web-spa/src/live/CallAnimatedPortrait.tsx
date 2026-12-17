@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from "react";
 import type {AvatarAudioRef} from "./CallAvatarStage";
 
 type Layer={file:string;order:number;purpose:string;opacity?:number};
-type Manifest={id:string;width:number;height:number;layers:Layer[];mouth:{pivot:[number,number];cx:number;cornerY:number;cornerX:number;top:number;height:number;maxOpen:number;liftRatio?:number;dropRatio?:number};head:{cx:number;eyeY:number;maxRotation:number;maxTranslation:number};fallback:string};
+type Manifest={id:string;width:number;height:number;layers:Layer[];mouth:{pivot:[number,number];cx:number;cornerY:number;cornerX:number;top:number;height:number;maxOpen:number;liftRatio?:number;dropRatio?:number;cavity?:[number,number,number]};head:{cx:number;eyeY:number;maxRotation:number;maxTranslation:number};fallback:string};
 const root="/assets/characters/";
 const clamp=(value:number,low:number,high:number)=>Math.min(high,Math.max(low,value));
 // Per-purpose parallax depth for the gentle idle head turn. Face features
@@ -76,9 +76,13 @@ export default function CallAnimatedPortrait({id,audio}:{id:string;audio:AvatarA
       if(open<=0.4)return;
       const {cornerX,cornerY}=manifest.mouth,lift=open*(manifest.mouth.liftRatio??0.45),drop=open*(manifest.mouth.dropRatio??0.55);
       const topC=cornerY+2-lift,botC=cornerY+4+drop,alpha=Math.min(1,open/3);
+      // Cavity colour is sampled per character from their lips
+      // (manifest mouth.cavity, darkened); the old fixed pale lens
+      // read as a frame around every teacher's mouth.
+      const cav=manifest.mouth.cavity??[168,102,86];
       const grad=ctx.createLinearGradient(0,cornerY-8,0,cornerY+22);
-      grad.addColorStop(0,`rgba(168,102,86,${alpha})`);
-      grad.addColorStop(1,`rgba(208,140,116,${alpha})`);
+      grad.addColorStop(0,`rgba(${cav[0]},${cav[1]},${cav[2]},${alpha})`);
+      grad.addColorStop(1,`rgba(${Math.min(255,cav[0]+42)},${Math.min(255,cav[1]+34)},${Math.min(255,cav[2]+30)},${alpha})`);
       ctx.beginPath();
       ctx.moveTo(pivotX-cornerX,cornerY);
       ctx.quadraticCurveTo(pivotX,2*topC-cornerY,pivotX+cornerX,cornerY);

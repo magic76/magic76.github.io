@@ -43,6 +43,10 @@ test("Zoe and teacher manifests ship real full-canvas WebP layers within budget"
   for(const purpose of ["hair-back","body","face","eyes","mouth-upper","mouth-lower","smile-line","hair-front"])assert.ok(purposes.includes(purpose),manifest.id+" missing "+purpose);
   assert.ok(manifest.layers.every(layer=>layer.purpose&&Number.isInteger(layer.order)));
   assert.ok(manifest.mouth.pivot[0]>0&&manifest.mouth.cornerX>0&&manifest.mouth.maxOpen>0);
+  assert.ok(manifest.mouth.cornerX<=90,manifest.id+" cornerX "+manifest.mouth.cornerX+" cavity wider than lips");
+  if(!["zoe","emma"].includes(manifest.id)){
+   assert.ok(Array.isArray(manifest.mouth.cavity)&&manifest.mouth.cavity.length===3,manifest.id+" missing sampled cavity colour");
+  }
   assert.ok(manifest.head.eyeY>200&&manifest.head.eyeY<520,manifest.id+" eyeY "+manifest.head.eyeY+" outside face band");
   let total=0;
   for(const layer of manifest.layers){
@@ -66,4 +70,8 @@ test("expanding preloads immediately, caches layers, and fades animation in over
  assert.match(css,/\.call-avatar-canvas\{position:relative;opacity:0;transition:opacity/);
  assert.match(css,/\.call-avatar-canvas\.is-ready\{opacity:1\}/);
  assert.match(css,/\.call-avatar-loading\{/);
+});
+
+test("mouth cavity uses the per-character sampled colour, not a fixed pale lens",()=>{
+ assert.match(renderer,/manifest\.mouth\.cavity/);
 });
