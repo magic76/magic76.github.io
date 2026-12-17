@@ -75,14 +75,17 @@ export default function CallAnimatedPortrait({id,audio}:{id:string;audio:AvatarA
      const drawMouthCavity=()=>{
       if(open<=0.4)return;
       const {cornerX,cornerY}=manifest.mouth,lift=open*(manifest.mouth.liftRatio??0.45),drop=open*(manifest.mouth.dropRatio??0.55);
-      const topC=cornerY+2-lift,botC=cornerY+4+drop,alpha=Math.min(1,open/3);
+      const topC=cornerY-2-lift,botC=cornerY+8+drop*1.45,alpha=Math.min(1,open/3);
       // Cavity colour is sampled per character from their lips
       // (manifest mouth.cavity, darkened); the old fixed pale lens
-      // read as a frame around every teacher's mouth.
+      // read as a frame around every teacher's mouth. The lens tucks
+      // under both lips (botC well past the dropped lower lip) and
+      // darkens downwards: a lens ending at the lower lip's top edge
+      // left a pale skin band above the lower lip when open.
       const cav=manifest.mouth.cavity??[168,102,86];
       const grad=ctx.createLinearGradient(0,cornerY-8,0,cornerY+22);
       grad.addColorStop(0,`rgba(${cav[0]},${cav[1]},${cav[2]},${alpha})`);
-      grad.addColorStop(1,`rgba(${Math.min(255,cav[0]+42)},${Math.min(255,cav[1]+34)},${Math.min(255,cav[2]+30)},${alpha})`);
+      grad.addColorStop(1,`rgba(${Math.round(cav[0]*0.72)},${Math.round(cav[1]*0.72)},${Math.round(cav[2]*0.72)},${alpha})`);
       ctx.beginPath();
       ctx.moveTo(pivotX-cornerX,cornerY);
       ctx.quadraticCurveTo(pivotX,2*topC-cornerY,pivotX+cornerX,cornerY);
