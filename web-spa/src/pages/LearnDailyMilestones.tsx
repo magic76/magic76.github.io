@@ -4,9 +4,10 @@ import {useTranslation} from "react-i18next";
 import {useClientReady} from "../lib/useClientReady";
 import {currentDailyMilestones,EMPTY_MILESTONES,nextMilestoneOption,type DailyMilestones} from "../teacher/dailyMilestones";
 import {learnStartOption,type LearnContinuation} from "../teacher/learnStartOptions";
+import type {TeacherHomeLesson} from "../teacher/CurrentTeacherCard";
 
-type Props={target:string;continuation:LearnContinuation|null;conversationHref:string;conversationState:unknown;dialogOpen:boolean;openFocus:(button:HTMLButtonElement)=>void};
-export function LearnDailyMilestones({target,continuation,conversationHref,conversationState,dialogOpen,openFocus}:Props){
+type Props={target:string;continuation:LearnContinuation|null;personalized?:TeacherHomeLesson|null;conversationHref:string;conversationState:unknown;dialogOpen:boolean;openFocus:(button:HTMLButtonElement)=>void};
+export function LearnDailyMilestones({target,continuation,personalized,conversationHref,conversationState,dialogOpen,openFocus}:Props){
  const ready=useClientReady();
  const [progress,setProgress]=useState(EMPTY_MILESTONES),[option,setOption]=useState(0);
  useEffect(()=>{
@@ -16,13 +17,14 @@ export function LearnDailyMilestones({target,continuation,conversationHref,conve
   refresh();window.addEventListener("focus",refresh);document.addEventListener("visibilitychange",onVisible);
   return()=>{window.removeEventListener("focus",refresh);document.removeEventListener("visibilitychange",onVisible)};
  },[ready,dialogOpen]);
- return <LearnDailyMilestonesView target={target} continuation={continuation} conversationHref={conversationHref} conversationState={conversationState} openFocus={openFocus} progress={progress} option={option} changeOption={()=>setOption(value=>nextMilestoneOption(value,2))}/>;
+ return <LearnDailyMilestonesView target={target} continuation={continuation} personalized={personalized} conversationHref={conversationHref} conversationState={conversationState} openFocus={openFocus} progress={progress} option={option} changeOption={()=>setOption(value=>nextMilestoneOption(value,2))}/>;
 }
 type ViewProps=Omit<Props,"dialogOpen">&{progress:DailyMilestones;option:number;changeOption:()=>void};
-export function LearnDailyMilestonesView({target,continuation,conversationHref,conversationState,openFocus,progress,option,changeOption}:ViewProps){
+export function LearnDailyMilestonesView({target,continuation,personalized,conversationHref,conversationState,openFocus,progress,option,changeOption}:ViewProps){
  const {t}=useTranslation("teacher");
  const scenario=learnStartOption(target,"scenario",continuation),reading=learnStartOption(target,"reading",null);
- const choices=[{href:scenario.href,label:scenario.title||t("learnStart."+scenario.titleKey),state:undefined},{href:conversationHref,label:t("learnDailyMilestones.topicChat"),state:conversationState}];
+ const recommended=target==="英文"&&personalized?{href:personalized.href,label:personalized.title,state:undefined}:{href:scenario.href,label:scenario.title||t("learnStart."+scenario.titleKey),state:undefined};
+ const choices=[recommended,{href:conversationHref,label:t("learnDailyMilestones.topicChat"),state:conversationState}];
  const current=choices[option%choices.length];
  const nodes=[{key:"warmup",minutes:2,done:progress.warmup},{key:"goal",minutes:5,done:progress.goal},{key:"bonus",minutes:10,done:progress.bonus}];
  const cta=progress.goal?"bonusAction":progress.warmup?"continue":"start";

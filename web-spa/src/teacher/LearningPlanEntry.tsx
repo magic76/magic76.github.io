@@ -13,13 +13,13 @@ import {CurrentTeacherCard,type TeacherHomeLesson} from "./CurrentTeacherCard";
 import {unfinishedPracticeBriefing,type LearnContinuation} from "./learnStartOptions";
 
 type AfterTeacher=(banner:ReactNode,continuation:LearnContinuation|null)=>ReactNode;
-type HubActions=(href:string,state:unknown,continuation:LearnContinuation|null)=>ReactNode;
+type HubActions=(href:string,state:unknown,continuation:LearnContinuation|null,personalized:TeacherHomeLesson|null)=>ReactNode;
 type RenderMission=(continuation:LearnContinuation|null)=>ReactNode;
 type PlanLesson=TeacherHomeLesson&{continuation:LearnContinuation|null};
 export function LearningPlanEntry({withTeacher=false,afterTeacher,renderMission,learnHubHint,hubActions}:{withTeacher?:boolean;afterTeacher?:AfterTeacher;renderMission?:RenderMission;learnHubHint?:string;hubActions?:HubActions}={}){
  const ready=useClientReady(),language=useTeacherStore(s=>s.targetLanguage);
  // Keep the public teacher CTA available on the SSG render and for every language.
- return isEnglishPlacement(ready?language:"英文")?<PlanEntry ready={ready} withTeacher={withTeacher} afterTeacher={afterTeacher} renderMission={renderMission} learnHubHint={learnHubHint} hubActions={hubActions}/>:withTeacher?<><CurrentTeacherCard mission={renderMission?.(null)} learnHubHint={learnHubHint} hubActions={hubActions?(href,state)=>hubActions(href,state,null):undefined}/>{afterTeacher?.(null,null)}</>:null;
+ return isEnglishPlacement(ready?language:"英文")?<PlanEntry ready={ready} withTeacher={withTeacher} afterTeacher={afterTeacher} renderMission={renderMission} learnHubHint={learnHubHint} hubActions={hubActions}/>:withTeacher?<><CurrentTeacherCard mission={renderMission?.(null)} learnHubHint={learnHubHint} hubActions={hubActions?(href,state)=>hubActions(href,state,null,null):undefined}/>{afterTeacher?.(null,null)}</>:null;
 }
 export function useLearningPlanRecommendation(ready:boolean,withTeacher:boolean){
  const {i18n}=useTranslation("teacher");
@@ -66,5 +66,5 @@ function PlanEntry({ready,withTeacher,afterTeacher,renderMission,learnHubHint,hu
   <span className="crew-section-card-icon">{result?<strong>{result.level}</strong>:<Icon name="chart"/>}</span>
   <span className="crew-section-card-copy"><strong>{t(member?"planTitle":"reportTitle")}</strong><small>{result?.focus.length? t("practiceNext")+" "+result.focus.map(f=>t(f==="listening"?"listeningSkill":f)).join(" · "):result?t("reportTitle"):t(member?"planStart":"placementSignIn")}</small></span>
  </Link>;
- return <>{withTeacher&&<CurrentTeacherCard next={next} mission={renderMission?.(next?.continuation??null)} learnHubHint={learnHubHint} hubActions={hubActions?(href,state)=>hubActions(href,state,next?.continuation??null):undefined}/>} {withTeacher&&afterTeacher?afterTeacher(banner,next?.continuation??null):banner}</>;
+ return <>{withTeacher&&<CurrentTeacherCard next={next} mission={renderMission?.(next?.continuation??null)} learnHubHint={learnHubHint} hubActions={hubActions?(href,state)=>hubActions(href,state,next?.continuation??null,next):undefined}/>} {withTeacher&&afterTeacher?afterTeacher(banner,next?.continuation??null):banner}</>;
 }
