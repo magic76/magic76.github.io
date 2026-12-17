@@ -1,6 +1,6 @@
 # Caramel-1 local voice experiment
 
-Isolated developer experiment; no production route, dependency, microphone access, quota or backend changes. Upstream: https://github.com/naklecha/caramel (Apache 2.0), weights https://huggingface.co/naklecha/caramel-1.
+Archived developer experiment. The browser lab and its model loader have been removed from the site. The offline reference scripts below are retained; the production voice and quota paths are unchanged. Upstream: https://github.com/naklecha/caramel (Apache 2.0), weights https://huggingface.co/naklecha/caramel-1.
 
 ## Run the first conversion
 
@@ -10,7 +10,7 @@ Use a separate Python 3.12 environment and a recorded upstream commit. Follow up
 
 The exporter uses FP32, greedy sampling, batch one and explicit bounded temporal caches. It compares three sequential frames against the export wrapper, not the upstream BF16 streaming implementation. It is unexecuted as submitted. Do not publish generated weights or artifacts in Git.
 
-## Acceptance handoff
+## Historical acceptance plan (not scheduled)
 
 1. Run export and wrapper parity; fix export incompatibilities without changing upstream semantics. Compare forced-token logits and greedy outputs against upstream streaming reference, including delayed acoustic codebooks and nonzero positions. Record exact upstream revision and dependency versions.
 2. Export Mimi encoder and decoder with eight quantizers and verify 24 kHz audio reconstruction and streaming state. Implement correct one-frame acoustic delay, silence and cross-stream token alignment.
@@ -20,4 +20,4 @@ The exporter uses FP32, greedy sampling, batch one and explicit bounded temporal
 
 Caramel-1 is speech-only and upstream acknowledges poor semantic coherence. It is not a production teacher or a text-to-speech engine.
 
-Rollback: remove the isolated experiments/caramel directory. No runtime migration required.
+To restore the browser lab, revert its removal commit. No runtime migration is required.
