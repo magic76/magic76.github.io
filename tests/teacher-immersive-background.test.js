@@ -27,7 +27,7 @@ test("immersive marker only reaches the expanded portrait of teacher free-speech
 test("every overlay mode restores the existing stacked layout",()=>{
  assert.ok(gate,"immersive gate selector");
  const excluded=gate[1].split(",").map(s=>s.trim());
- for(const selector of [".picture-lesson",".br-practice",".teacher-still-camera",".teacher-shared-camera",".material-live-camera",".teacher-photo-draft",".call-photo-preview",".home-photo-preview",".teacher-visual-reply[data-visual-current]",".inline-lesson-progress"])
+ for(const selector of [".picture-lesson",".br-practice",".teacher-still-camera",".teacher-shared-camera",".material-live-camera",".teacher-photo-draft",".call-photo-preview",".home-photo-preview",".inline-lesson-progress"])
   assert.ok(excluded.includes(selector),selector+" must suspend immersive mode");
  // Every immersive rule is behind the same gate, so removing an overlay restores immersion with CSS only.
  for(const rule of css.replace(/\/\*[\s\S]*?\*\//g,"").split("}").map(r=>r.trim()).filter(r=>r.includes("{")&&!r.startsWith("@keyframes")&&!/^(from|to)\{/.test(r)&&!r.startsWith("@media")))
@@ -67,4 +67,23 @@ test("overlay panels collapse the expanded immersive portrait instead of stackin
  assert.match(hide[2],/(^|;)display:none(;|$)/);
  // Hiding is display-only, so the portal/canvas is never unmounted and the immersive background returns when the overlay closes.
  assert.doesNotMatch(stage,/display/);
+});
+
+test("teacher speaking with a render_reply/whiteboard card keeps the immersive portrait visible",()=>{
+ // Regression: the Live policy asks the teacher to call render_reply before or during speech. That card renders inside the
+ // caption thread as .teacher-visual-reply[data-visual-current="true"]; when it was in the gate the portrait got display:none
+ // exactly while the teacher spoke (and stayed hidden after).
+ const board=read("web-spa/src/teacher/InlineTeacherBoard.tsx");
+ const policy=read("web-spa/src/teacher/liveReplyLayout.ts");
+ assert.match(board,/className="teacher-visual-reply" data-visual-current=\{current\?"true":undefined\}/);
+ assert.match(policy,/CALL render_reply once early, preferably before speaking, or during the explanation if already speaking/);
+ assert.ok(gate,"immersive gate selector");
+ const rules=css.replace(/\/\*[\s\S]*?\*\//g,"");
+ assert.doesNotMatch(rules,/teacher-visual-reply|data-visual-current/,"caption cards must not suspend or collapse immersion");
+ for(const selector of gate[1].split(",").map(x=>x.trim()))
+  assert.doesNotMatch(selector,/visual-reply|speaking|data-state|live-orb|voice-dock|friend-phone-captions|friend-chat-bubbles/,selector+" is present while the teacher speaks");
+ // Nothing tied to the speaking state may hide, fade or move the background portrait.
+ assert.doesNotMatch(rules,/speaking|data-state/);
+ const hide=rules.match(/\{display:none\}/g)||[];
+ assert.equal(hide.length,1,"only the overlay collapse rule hides the portrait");
 });
