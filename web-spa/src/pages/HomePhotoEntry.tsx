@@ -16,9 +16,9 @@ export function HomePhotoEntry(){
    if(!file||!file.type.startsWith("image/"))return;
    navigate(HOME_PHOTO_ROUTE,{state:{homePhotoId:stageHomePhoto(file),portalMode:"free"}});
   }}/>
-  <button className="home-photo-upload" type="button" onClick={choose}>
+  <button className="home-photo-upload" type="button" aria-label={t("photoEntry.teacherCta")} onClick={choose}>
    <span className="home-photo-icon" aria-hidden="true"><Icon name="image"/></span>
-   <span>{t("photoEntry.teacherCta")}</span>
+   <span className="home-photo-label" aria-hidden="true">{t("photoEntry.teacherCta")}</span>
   </button>
  </div>;
 }
