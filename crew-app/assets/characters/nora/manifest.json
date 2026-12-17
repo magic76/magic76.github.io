@@ -77,20 +77,25 @@
   "mouth": {
     "cx": 518,
     "cornerY": 517,
-    "cornerX": 61,
-    "top": 499,
-    "height": 77,
-    "maxOpen": 23,
+    "cornerX": 60,
+    "top": 497,
+    "height": 91,
+    "maxOpen": 20,
     "pivot": [
       518,
       517
     ],
-    "liftRatio": 0.45,
-    "dropRatio": 0.55
+    "liftRatio": 0.5,
+    "dropRatio": 0.8,
+    "cavity": [
+      122,
+      59,
+      47
+    ]
   },
   "head": {
     "cx": 518,
-    "eyeY": 372,
+    "eyeY": 373,
     "maxRotation": 1.5,
     "maxTranslation": 3
   },
