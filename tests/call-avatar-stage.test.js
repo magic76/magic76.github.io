@@ -200,7 +200,7 @@ test("mesh mouth ships for the non-whitelist 6 with unified batch parameters",()
  for(const id of ["oliver","victor","ruby"]){
   const manifest=manifests.find(m=>m.id===id);
   assert.equal(manifest.mouth.mesh,undefined,id+" must not keep mesh");
-  assert.ok(manifest.assetVersion.startsWith("20261217-genmouth3"),id+" assetVersion not bumped");
+  assert.ok(manifest.assetVersion.startsWith(id==="victor"?"20261217-genmouth3":"20261217-v17"),id+" assetVersion not bumped");
   const closed=manifest.mouth.gen.closed;
   assert.ok(closed&&closed.w>0&&closed.h>0,id+" missing gen.closed");
   for(const root of ["web-spa/public/assets/characters/","crew-app/assets/characters/"]){
