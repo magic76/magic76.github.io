@@ -3,7 +3,9 @@ import type {AvatarAudioRef} from "./CallAvatarStage";
 
 type Layer={file:string;order:number;purpose:string;opacity?:number};
 type GenMouth={patch:string;erase:string;x:number;y:number;w:number;h:number;pivot:[number,number];closed?:{patch:string;x:number;y:number;w:number;h:number}};
-type Manifest={id:string;assetVersion?:string;width:number;height:number;layers:Layer[];mouth:{pivot:[number,number];cx:number;cornerY:number;cornerX:number;top:number;height:number;maxOpen:number;liftRatio?:number;dropRatio?:number;cavity?:[number,number,number];gen?:GenMouth};head:{cx:number;eyeY:number;maxRotation:number;maxTranslation:number};fallback:string};
+type MeshBox={file:string;x:number;y:number;w:number;h:number};
+type MeshMouth={base:MeshBox;corners:[number,number];closedY:number;cavityPoly:[number,number][];layers:{upper:MeshBox;cavity:MeshBox;lower:MeshBox};disp:{cavityUp:number;lowerUpTop:number;lowerUpBottom:number;upperDownClosed:number;upperUpOpen:number};clip:{mode:string;closedBottomY?:number;thresholdY?:number;fadeA:[number,number]};vRange?:{upper:[number,number];cavity:[number,number];lower:[number,number]}};
+type Manifest={id:string;assetVersion?:string;width:number;height:number;layers:Layer[];mouth:{pivot:[number,number];cx:number;cornerY:number;cornerX:number;top:number;height:number;maxOpen:number;liftRatio?:number;dropRatio?:number;cavity?:[number,number,number];gen?:GenMouth;mesh?:MeshMouth};head:{cx:number;eyeY:number;maxRotation:number;maxTranslation:number};fallback:string};
 const root="/assets/characters/";
 const clamp=(value:number,low:number,high:number)=>Math.min(high,Math.max(low,value));
 // Per-purpose parallax depth for the gentle idle head turn. Face features
@@ -14,7 +16,7 @@ const clamp=(value:number,low:number,high:number)=>Math.min(high,Math.max(low,va
 // stays close to the face depth (LY nose check, 2026-12-17).
 const depth:Record<string,number>={"hair-back":0.45,body:0.35,other:0.62,face:0.78,eyes:1,brow:1,nose:0.86,"mouth-upper":1.05,"mouth-lower":1.05,"smile-line":1.05,"hair-front":0.68};
 
-type Loaded={manifest:Manifest;layers:Layer[];images:ImageBitmap[];gen?:{patch:ImageBitmap;erase:ImageBitmap;closed?:ImageBitmap}};
+type Loaded={manifest:Manifest;layers:Layer[];images:ImageBitmap[];gen?:{patch:ImageBitmap;erase:ImageBitmap;closed?:ImageBitmap};mesh?:{base:ImageBitmap;upper:ImageBitmap;cavity:ImageBitmap;lower:ImageBitmap}};
 // Loaded layers are cached per character for the page session: expanding,
 // collapsing and re-expanding never refetches, and the stage preloads the
 // current character while idle so the first tap is usually instant.
@@ -52,7 +54,29 @@ export function preloadAvatar(id:string):Promise<Loaded>{
    const load=async(file:string)=>{const res=await fetch(root+encodeURIComponent(id)+"/"+file+version);if(!res.ok)throw Error("missing gen mouth");return createImageBitmap(await res.blob())};
    gen={patch:await load(g.patch),erase:await load(g.erase),closed:g.closed&&/^[a-z0-9-]+\.webp$/i.test(g.closed.patch)?await load(g.closed.patch):undefined};
   }
-  return {manifest,layers,images,gen};
+  // Mesh mouth (2026-12-17, non-whitelist 9): upper/cavity/lower layers
+  // cut from a generated open mouth, warped by a triangle mesh so the
+  // same lips part continuously instead of crossfading patches. The
+  // base patch is the closed-mouth lower face (de-bearded for
+  // James/Victor/Leo) feathered over the layered portrait. Any mesh
+  // load/validation failure falls back to the gen patch path above.
+  let mesh:Loaded["mesh"];
+  const mm=manifest.mouth.mesh;
+  if(mm){
+   try{
+    const loadBox=async(box:MeshBox)=>{
+     if(!/^[a-z0-9-]+\.webp$/i.test(box.file)||!(box.w>0&&box.h>0))throw Error("invalid mesh box");
+     const res=await fetch(root+encodeURIComponent(id)+"/"+box.file+version);
+     if(!res.ok)throw Error("missing mesh asset");
+     const image=await createImageBitmap(await res.blob());
+     if(image.width!==box.w||image.height!==box.h){image.close();throw Error("mesh size mismatch")}
+     return image;
+    };
+    if(!Array.isArray(mm.corners)||mm.corners[1]<=mm.corners[0]||!Array.isArray(mm.cavityPoly)||mm.cavityPoly.length<3)throw Error("invalid mesh geometry");
+    mesh={base:await loadBox(mm.base),upper:await loadBox(mm.layers.upper),cavity:await loadBox(mm.layers.cavity),lower:await loadBox(mm.layers.lower)};
+   }catch{mesh=undefined}
+  }
+  return {manifest,layers,images,gen,mesh};
  })();
  cache.set(id,job);
  job.catch(()=>{if(cache.get(id)===job)cache.delete(id)});
@@ -67,7 +91,7 @@ export default function CallAnimatedPortrait({id,audio}:{id:string;audio:AvatarA
   const controller=new AbortController();
   async function start(){
    try{
-    const {manifest,layers,images,gen}=await preloadAvatar(id);
+    const {manifest,layers,images,gen,mesh}=await preloadAvatar(id);
     if(cancelled)return;
     const element=canvas.current,ctx=element?.getContext("2d",{alpha:true});
     if(!element||!ctx)throw Error("canvas unavailable");
@@ -162,6 +186,81 @@ export default function CallAnimatedPortrait({id,audio}:{id:string;audio:AvatarA
       ctx.drawImage(gen.patch,genMouth.x,genMouth.y,genMouth.w,genMouth.h);
       ctx.restore();
      };
+     const meshMouth=mesh?manifest.mouth.mesh:undefined;
+     const drawMeshMouth=()=>{
+      if(!mesh||!meshMouth)return;
+      // a is the smoothed envelope from #1883; bell pins the mouth
+      // corners, v runs lip-edge to lip-edge (vRange batch) or over
+      // the layer box. 12x6 triangle grid per layer, expanded stage
+      // only, so the warp cost never touches the collapsed call page.
+      const a=mouth,[cornerL,cornerR]=meshMouth.corners,disp=meshMouth.disp;
+      const bell=(x:number)=>Math.pow(Math.sin(Math.PI*clamp((x-cornerL)/(cornerR-cornerL),0,1)),0.7);
+      const vOf=(kind:"upper"|"cavity"|"lower",box:MeshBox,y:number)=>{
+       const range=meshMouth.vRange?.[kind];
+       return range?clamp((y-range[0])/(range[1]-range[0]),0,1):clamp((y-box.y)/box.h,0,1);
+      };
+      const dyOf=(kind:"upper"|"cavity"|"lower",box:MeshBox,x:number,y:number)=>{
+       const v=vOf(kind,box,y),b=bell(x);
+       if(kind==="cavity")return -(1-a)*disp.cavityUp*v*b;
+       if(kind==="lower")return -(1-a)*(disp.lowerUpTop*(1-v)+disp.lowerUpBottom*v)*b;
+       return ((1-a)*disp.upperDownClosed*v*v-a*disp.upperUpOpen*v)*b;
+      };
+      const warpLayer=(image:ImageBitmap,box:MeshBox,kind:"upper"|"cavity"|"lower")=>{
+       const cols=12,rows=6;
+       const point=(i:number,j:number)=>{
+        const sx=box.w*i/cols,sy=box.h*j/rows;
+        return {sx,sy,dx:box.x+sx,dy:box.y+sy+dyOf(kind,box,box.x+sx,box.y+sy)};
+       };
+       const triangle=(p:{sx:number;sy:number;dx:number;dy:number},q:{sx:number;sy:number;dx:number;dy:number},r:{sx:number;sy:number;dx:number;dy:number})=>{
+        const det=(q.sx-p.sx)*(r.sy-p.sy)-(r.sx-p.sx)*(q.sy-p.sy);
+        if(!det)return;
+        const m11=((q.dx-p.dx)*(r.sy-p.sy)-(r.dx-p.dx)*(q.sy-p.sy))/det;
+        const m12=((r.dx-p.dx)*(q.sx-p.sx)-(q.dx-p.dx)*(r.sx-p.sx))/det;
+        const m21=((q.dy-p.dy)*(r.sy-p.sy)-(r.dy-p.dy)*(q.sy-p.sy))/det;
+        const m22=((r.dy-p.dy)*(q.sx-p.sx)-(q.dy-p.dy)*(r.sx-p.sx))/det;
+        // Inflate the clip triangle a hair from its centroid so
+        // neighbouring triangles never leave a hairline gap.
+        const gx=(p.dx+q.dx+r.dx)/3,gy=(p.dy+q.dy+r.dy)/3,pad=0.7;
+        const grow=(pt:{dx:number;dy:number})=>{const vx=pt.dx-gx,vy=pt.dy-gy,len=Math.hypot(vx,vy)||1;return [pt.dx+vx/len*pad,pt.dy+vy/len*pad] as const};
+        const [ax,ay]=grow(p),[bx,by]=grow(q),[cx2,cy2]=grow(r);
+        ctx.save();
+        ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.lineTo(cx2,cy2);ctx.closePath();ctx.clip();
+        ctx.transform(m11,m21,m12,m22,p.dx-m11*p.sx-m12*p.sy,p.dy-m21*p.sx-m22*p.sy);
+        ctx.drawImage(image,0,0);
+        ctx.restore();
+       };
+       for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+        const p00=point(i,j),p10=point(i+1,j),p01=point(i,j+1),p11=point(i+1,j+1);
+        triangle(p00,p10,p01);triangle(p10,p11,p01);
+       }
+      };
+      ctx.globalAlpha=1;
+      ctx.drawImage(mesh.base,meshMouth.base.x,meshMouth.base.y,meshMouth.base.w,meshMouth.base.h);
+      // Cavity clipping: the oral polygon collapses toward the closed
+      // line as a->0 (mode per batch: both edges, bottom half, or
+      // points below a threshold toward closedBottomY), with an
+      // optional alpha fade-in so teeth/tongue never leak at rest.
+      const clip=meshMouth.clip,[fade0,fade1]=clip.fadeA;
+      const cavityAlpha=fade1>fade0?clamp((a-fade0)/(fade1-fade0),0,1):1;
+      if(cavityAlpha>0.01){
+       ctx.save();
+       ctx.globalAlpha=cavityAlpha;
+       ctx.beginPath();
+       meshMouth.cavityPoly.forEach(([px,py],i)=>{
+        let y=py;
+        if(clip.mode==="both")y=meshMouth.closedY+(py-meshMouth.closedY)*Math.pow(a,0.8);
+        else if(clip.mode==="half"&&i>=meshMouth.cavityPoly.length/2)y=meshMouth.closedY+(py-meshMouth.closedY)*a;
+        else if(clip.mode==="bottom"&&py>(clip.thresholdY??Infinity))y=(clip.closedBottomY??meshMouth.closedY)+(py-(clip.closedBottomY??meshMouth.closedY))*a;
+        if(i===0)ctx.moveTo(px,y);else ctx.lineTo(px,y);
+       });
+       ctx.closePath();ctx.clip();
+       warpLayer(mesh.cavity,meshMouth.layers.cavity,"cavity");
+       ctx.restore();
+      }
+      ctx.globalAlpha=1;
+      warpLayer(mesh.lower,meshMouth.layers.lower,"lower");
+      warpLayer(mesh.upper,meshMouth.layers.upper,"upper");
+     };
      layers.forEach((layer,i)=>{
       const image=images[i],d=depth[layer.purpose]??0.7;
       ctx.save();
@@ -176,13 +275,15 @@ export default function CallAnimatedPortrait({id,audio}:{id:string;audio:AvatarA
        ctx.translate(0,eyeY);ctx.scale(1,eyeOpen);ctx.translate(0,-eyeY);
        ctx.drawImage(image,0,0,element.width,element.height);
       }else if(layer.purpose==="mouth-upper"){
-       if(genMouth){drawGenMouth();if(ramp<0.99){ctx.globalAlpha=1-ramp;drawLip(image,0)}}
+       if(meshMouth)drawMeshMouth();
+       else if(genMouth){drawGenMouth();if(ramp<0.99){ctx.globalAlpha=1-ramp;drawLip(image,0)}}
        else{drawMouthCavity();drawLip(image,-open*(manifest.mouth.liftRatio??0.45))}
       }else if(layer.purpose==="mouth-lower"){
-       if(genMouth){if(ramp<0.99){ctx.globalAlpha=1-ramp;drawLip(image,0)}}
+       if(meshMouth){/* mesh lower lip already drawn with the mesh mouth */}
+       else if(genMouth){if(ramp<0.99){ctx.globalAlpha=1-ramp;drawLip(image,0)}}
        else drawLip(image,open*(manifest.mouth.dropRatio??0.55));
       }else if(layer.purpose==="smile-line"){
-       const alpha=genMouth?clamp(1-ramp,0,1):clamp(1-mouth/0.09,0,1);
+       const alpha=meshMouth?0:genMouth?clamp(1-ramp,0,1):clamp(1-mouth/0.09,0,1);
        if(alpha>0.01){ctx.globalAlpha=alpha;ctx.drawImage(image,0,0,element.width,element.height)}
       }else if(layer.purpose==="hair-front"||layer.purpose==="hair-back"){
        const stripH=42;

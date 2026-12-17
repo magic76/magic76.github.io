@@ -1,6 +1,6 @@
 {
   "id": "leo",
-  "assetVersion": "20261217-nonwhite",
+  "assetVersion": "20261217-mesh",
   "width": 1024,
   "height": 1024,
   "layers": [
@@ -104,6 +104,101 @@
         508,
         530
       ]
+    },
+    "mesh": {
+      "base": {
+        "file": "mesh-base.webp",
+        "x": 287,
+        "y": 425,
+        "w": 447,
+        "h": 321
+      },
+      "corners": [
+        440,
+        576
+      ],
+      "closedY": 536,
+      "cavityPoly": [
+        [
+          452,
+          537
+        ],
+        [
+          478,
+          526
+        ],
+        [
+          508,
+          522
+        ],
+        [
+          538,
+          526
+        ],
+        [
+          564,
+          537
+        ],
+        [
+          550,
+          552
+        ],
+        [
+          525,
+          560
+        ],
+        [
+          508,
+          562
+        ],
+        [
+          491,
+          560
+        ],
+        [
+          466,
+          552
+        ]
+      ],
+      "layers": {
+        "upper": {
+          "file": "mesh-upper.webp",
+          "x": 418,
+          "y": 480,
+          "w": 180,
+          "h": 67
+        },
+        "cavity": {
+          "file": "mesh-cavity.webp",
+          "x": 443,
+          "y": 515,
+          "w": 130,
+          "h": 54
+        },
+        "lower": {
+          "file": "mesh-lower.webp",
+          "x": 418,
+          "y": 522,
+          "w": 180,
+          "h": 90
+        }
+      },
+      "disp": {
+        "cavityUp": 32,
+        "lowerUpTop": 38,
+        "lowerUpBottom": 13,
+        "upperDownClosed": 7,
+        "upperUpOpen": 3
+      },
+      "clip": {
+        "mode": "bottom",
+        "closedBottomY": 524,
+        "thresholdY": 543,
+        "fadeA": [
+          0.02,
+          0.18
+        ]
+      }
     }
   },
   "head": {
