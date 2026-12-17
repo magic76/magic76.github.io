@@ -1,6 +1,6 @@
 {
   "id": "kai",
-  "assetVersion": "20261217-frame2",
+  "assetVersion": "20261217-nonwhite",
   "width": 1024,
   "height": 1024,
   "layers": [
@@ -96,13 +96,13 @@
     "gen": {
       "patch": "mouth-open.webp",
       "erase": "mouth-erase.webp",
-      "x": 373,
-      "y": 497,
-      "w": 280,
-      "h": 150,
+      "x": 409,
+      "y": 544,
+      "w": 219,
+      "h": 109,
       "pivot": [
-        513,
-        583
+        518,
+        581
       ]
     }
   },

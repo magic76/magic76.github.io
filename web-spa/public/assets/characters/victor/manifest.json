@@ -1,6 +1,6 @@
 {
   "id": "victor",
-  "assetVersion": "20261217-frame2",
+  "assetVersion": "20261217-nonwhite",
   "width": 1024,
   "height": 1024,
   "layers": [
@@ -103,7 +103,14 @@
       "pivot": [
         502,
         578
-      ]
+      ],
+      "closed": {
+        "patch": "mouth-closed.webp",
+        "x": 375,
+        "y": 500,
+        "w": 270,
+        "h": 215
+      }
     }
   },
   "head": {
