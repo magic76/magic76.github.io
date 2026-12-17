@@ -8,8 +8,11 @@ const root="/assets/characters/";
 const clamp=(value:number,low:number,high:number)=>Math.min(high,Math.max(low,value));
 // Per-purpose parallax depth for the gentle idle head turn. Face features
 // move most, hair and body lag, so the head reads as turning in place
-// instead of sliding. Amplitudes are hard-clamped in the draw loop.
-const depth:Record<string,number>={"hair-back":0.45,body:0.35,other:0.62,face:0.78,eyes:1,brow:1,nose:1,"mouth-upper":1.05,"mouth-lower":1.05,"smile-line":1.05,"hair-front":0.68};
+// instead of sliding. Amplitudes are hard-clamped in the draw loop. The
+// nose shadow is painted shading, not a protruding feature: at depth 1
+// it slid across the face (0.78) and read as a moving pale blob, so it
+// stays close to the face depth (LY nose check, 2026-12-17).
+const depth:Record<string,number>={"hair-back":0.45,body:0.35,other:0.62,face:0.78,eyes:1,brow:1,nose:0.86,"mouth-upper":1.05,"mouth-lower":1.05,"smile-line":1.05,"hair-front":0.68};
 
 type Loaded={manifest:Manifest;layers:Layer[];images:ImageBitmap[];gen?:{patch:ImageBitmap;erase:ImageBitmap}};
 // Loaded layers are cached per character for the page session: expanding,

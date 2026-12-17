@@ -107,6 +107,14 @@ test("asset URLs carry manifest assetVersion so replaced WebPs bust the 4h cache
  assert.match(renderer,/file\+version/);
 });
 
+test("nose parallax depth stays close to face so the nose shadow does not slide",()=>{
+ // 2026-12-17: LY flagged weird noses on the whitelist. The nose layer
+ // is painted shading; at depth 1 against face 0.78 it slid across the
+ // cheek during the idle turn and read as a moving pale blob.
+ assert.match(renderer,/nose:0\.86/);
+ assert.doesNotMatch(renderer,/nose:1[,}]/);
+});
+
 test("live animated expand is whitelisted to LY-approved characters only",()=>{
  // 2026-12-17 verdict: zoe/emma/mia/sophie/lina/aria/nora/olivia go
  // animated; the other 9 keep the static photo until fixed.
