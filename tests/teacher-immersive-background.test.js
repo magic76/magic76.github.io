@@ -58,3 +58,13 @@ test("touched TSX files stay under 26,000 bytes",()=>{
  for(const file of ["web-spa/src/live/CallAvatarStage.tsx","web-spa/src/teacher/TeacherCallHeaderButtons.tsx","web-spa/src/friends/FriendCallBubbleList.tsx"])
   assert.ok(fs.statSync(file).size<26000,file);
 });
+
+test("overlay panels collapse the expanded immersive portrait instead of stacking it back into flow",()=>{
+ assert.ok(gate,"immersive gate selector");
+ const hide=css.match(/body:has\(\.teacher-live-stage>\.call-avatar-expanded\[data-immersive\]\):has\(\.teacher-call-page :is\(([^)]*(?:\([^)]*\))?[^)]*)\)\) \.teacher-live-stage>\.call-avatar-expanded\[data-immersive\]\{([^}]*)\}/);
+ assert.ok(hide,"overlay collapse rule");
+ assert.deepEqual(hide[1].split(",").map(x=>x.trim()),gate[1].split(",").map(x=>x.trim()),"collapse applies to exactly the overlays that suspend immersion");
+ assert.match(hide[2],/(^|;)display:none(;|$)/);
+ // Hiding is display-only, so the portal/canvas is never unmounted and the immersive background returns when the overlay closes.
+ assert.doesNotMatch(stage,/display/);
+});
