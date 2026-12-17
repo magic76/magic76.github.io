@@ -14,6 +14,7 @@ import {friendSpokenLanguage} from "../friends/friendLanguage";
 import {SectionFrame} from "./SectionFrame";
 import {Icon,type IconName} from "../components/Icon";
 
+const PictureTeachingPicker=lazy(()=>import("../teacher/PictureTeachingPicker").then(m=>({default:m.PictureTeachingPicker})));
 const FocusPractice=lazy(()=>import("../teacher/FocusPractice").then(m=>({default:m.FocusPractice})));
 const LearningFocusCard=lazy(()=>import("../teacher/LearningFocusCard").then(m=>({default:m.LearningFocusCard})));
 const LearningSnapshot=lazy(()=>import("../teacher/LearningSnapshot").then(m=>({default:m.LearningSnapshot})));
@@ -21,6 +22,7 @@ const LearningSnapshot=lazy(()=>import("../teacher/LearningSnapshot").then(m=>({
 export function LearnSectionPage(){
  const [progressOpen,setProgressOpen]=useState(false);
  const [focusOpen,setFocusOpen]=useState(false);
+ const [pictureOpen,setPictureOpen]=useState(false);
  const {t,i18n}=useTranslation("home");
  const {t:tTeacher}=useTranslation("teacher");
  const clientReady=useClientReady();
@@ -46,6 +48,8 @@ export function LearnSectionPage(){
   </header>
   {shownTarget==="英文"&&<button type="button" className="crew-section-card crew-learn-tool" aria-haspopup="dialog" onClick={()=>setFocusOpen(true)}><span className="crew-section-card-icon"><Icon name="book-open"/></span><span className="crew-section-card-copy"><strong>{focusTitle}</strong><small>{focusHint}</small></span></button>}
   {focusOpen&&shownTarget==="英文"&&<QuickDialog title={focusTitle} onClose={()=>setFocusOpen(false)}><Suspense fallback={<p className="meta" role="status">{t("common:loading")}</p>}><FocusPractice locale={uiLanguage}/></Suspense></QuickDialog>}
+  {shownTarget==="英文"&&<button type="button" className="crew-section-card crew-learn-tool" aria-haspopup="dialog" onClick={()=>setPictureOpen(true)}><span className="crew-section-card-icon"><Icon name="book-open"/></span><span className="crew-section-card-copy"><strong>{uiLanguage==="zh-CN"?"情境教学":uiLanguage.startsWith("zh")?"情境教學":"Picture conversation"}</strong><small>{uiLanguage==="zh-CN"?"看着照片，和老师自由讨论":uiLanguage.startsWith("zh")?"看著照片，和老師自由討論":"Explore a picture with your teacher"}</small></span></button>}
+  {pictureOpen&&<QuickDialog title={uiLanguage==="zh-CN"?"选择照片":uiLanguage.startsWith("zh")?"選擇照片":"Choose a picture"} onClose={()=>setPictureOpen(false)}><Suspense fallback={<p role="status">{t("common:loading")}</p>}><PictureTeachingPicker locale={uiLanguage}/></Suspense></QuickDialog>}
   <LearningPlanEntry withTeacher afterTeacher={banner=><>
    <p className="meta crew-learn-native-help" role="note">{shownHint}</p>
    {shownTarget==="英文"&&<Link className="btn secondary" to="/teacher/live?scene=Bedroom">

@@ -14,5 +14,5 @@ export function Room(props: RoomProps) {
   const courseScene=lesson==="travel_u1_l1"?"PictureCafe":lesson==="travel_u2_l1"?"PictureAirport":null;
   if(courseScene)return <Suspense fallback={null}><PictureLesson compact={props.compact} scene={courseScene}/></Suspense>;
   if(!props.show)return null;
-  return <Suspense fallback={null}>{pictureLessonFor(scene)?<PictureLesson compact={props.compact} scene={scene}/>:<Bedroom {...props}/>}</Suspense>;
+  return <Suspense fallback={null}>{pictureLessonFor(scene)?<PictureLesson compact={false} scene={scene}/>:<Bedroom {...props}/>}</Suspense>;
 }

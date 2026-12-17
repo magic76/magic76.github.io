@@ -595,7 +595,8 @@ test("picture practice prepares five grounded questions without annotation tools
  for(const id of ["PictureCafe","PictureAirport","PictureMarket"]){
   assert.ok(picture.pictureLessonFor(id));
   assert.match(picture.picturePolicyFor(id),/at least five distinct questions/);
-  assert.match(picture.picturePolicyFor(id),/OPTIONAL SCENARIO/);
+  assert.doesNotMatch(picture.picturePolicyFor(id),/OPTIONAL SCENARIO/);
+  assert.match(picture.picturePolicyFor(id),/do not require a fixed number/);
  }
  assert.equal(picture.pictureLessonFor("not-a-scene"),null);
  assert.equal(picture.picturePolicyFor("not-a-scene"),"");
@@ -605,13 +606,16 @@ test("picture practice prepares five grounded questions without annotation tools
 });
 
 
-test("scenario images follow the matching lesson and remove the separate picture controls",()=>{
+test("scenario images follow the matching lesson and picture teaching has a separate entry",()=>{
  const room=read("Room.tsx"),ui=read("PictureLesson.tsx");
  assert.match(room,/lesson==="travel_u1_l1"\?"PictureCafe"/);
  assert.match(room,/lesson==="travel_u2_l1"\?"PictureAirport"/);
  assert.doesNotMatch(ui,/<button|看圖說英文 ·/);
  const learn=fs.readFileSync(root+"/web-spa/src/pages/LearnSectionPage.tsx","utf8");
- assert.doesNotMatch(learn,/scene=Picture/);
+ assert.match(learn,/PictureTeachingPicker/);
+ const picker=read("PictureTeachingPicker.tsx");
+ for(const scene of ["Picture","PictureCafe","PictureAirport","PictureMarket"])assert.match(picker,new RegExp(scene));
+ assert.match(room,/<PictureLesson compact=\{false\} scene=\{scene\}/);
  const css=read("learningFlow.css");
  assert.match(css,/@media\(max-width:480px\)[^}]*}[^}]*}[^}]*}[^}]*crew-course-resume-header\{gap:9px;flex-direction:column\}/);
 });
