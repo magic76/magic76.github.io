@@ -1,6 +1,6 @@
 {
  "id": "ruby",
- "assetVersion": "20261217-mesh-v15",
+ "assetVersion": "20261217-genmouth3",
  "width": 1024,
  "height": 1024,
  "layers": [
@@ -76,15 +76,15 @@
   }
  ],
  "mouth": {
-  "cx": 522,
-  "cornerY": 509,
+  "cx": 521,
+  "cornerY": 521,
   "cornerX": 72,
   "top": 475,
   "height": 119,
   "maxOpen": 20,
   "pivot": [
-   522,
-   509
+   521,
+   521
   ],
   "liftRatio": 0.5,
   "dropRatio": 0.8,
@@ -96,106 +96,20 @@
   "gen": {
    "patch": "mouth-open.webp",
    "erase": "mouth-erase.webp",
-   "x": 421,
-   "y": 467,
-   "w": 195,
-   "h": 128,
+   "x": 406,
+   "y": 436,
+   "w": 230,
+   "h": 150,
    "pivot": [
-    518,
-    515
-   ]
-  },
-  "mesh": {
-   "base": {
-    "file": "mesh-base.webp",
+    521,
+    521
+   ],
+   "closed": {
+    "patch": "mouth-closed.webp",
     "x": 286,
     "y": 440,
     "w": 471,
     "h": 299
-   },
-   "corners": [
-    451,
-    591
-   ],
-   "closedY": 521,
-   "cavityPoly": [
-    [
-     452,
-     524
-    ],
-    [
-     485,
-     520
-    ],
-    [
-     521,
-     519
-    ],
-    [
-     558,
-     520
-    ],
-    [
-     588,
-     519
-    ],
-    [
-     568,
-     542
-    ],
-    [
-     545,
-     552
-    ],
-    [
-     521,
-     555
-    ],
-    [
-     495,
-     552
-    ],
-    [
-     470,
-     542
-    ]
-   ],
-   "layers": {
-    "upper": {
-     "file": "mesh-upper.webp",
-     "x": 420,
-     "y": 488,
-     "w": 205,
-     "h": 48
-    },
-    "cavity": {
-     "file": "mesh-cavity.webp",
-     "x": 445,
-     "y": 516,
-     "w": 152,
-     "h": 42
-    },
-    "lower": {
-     "file": "mesh-lower.webp",
-     "x": 418,
-     "y": 500,
-     "w": 210,
-     "h": 96
-    }
-   },
-   "disp": {
-    "cavityUp": 38,
-    "lowerUpTop": 24,
-    "lowerUpBottom": 24,
-    "upperDownClosed": 0,
-    "upperUpOpen": 6
-   },
-   "clip": {
-    "mode": "both",
-    "fadeA": [
-     0.08,
-     0.35
-    ]
    }
   }
  },
