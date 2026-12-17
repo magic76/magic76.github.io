@@ -90,7 +90,7 @@ test("generative open-mouth patch ships for every character with Mia v2 blend",(
   assert.ok(gen.w>0&&gen.h>0&&gen.pivot[0]>gen.x&&gen.pivot[0]<gen.x+gen.w,manifest.id+" gen pivot outside patch");
  }
  assert.match(renderer,/scaleY=0\.10\+0\.90\*Math\.pow\(mouth,0\.85\)/);
- assert.match(renderer,/mouth\/0\.14/);
+ assert.match(renderer,/mouth\/0\.30/);
 });
 
 test("asset URLs carry manifest assetVersion so replaced WebPs bust the 4h cache",()=>{
@@ -130,4 +130,18 @@ test("beard closed patch ships for james and victor and renders unscaled",()=>{
   assert.ok(fs.existsSync("web-spa/public/assets/characters/"+id+"/"+closed.patch),id+" closed patch must exist");
  }
  assert.match(renderer,/genMouth\.closed/);
+});
+
+test("mouth envelope smooths the 65ms stepped level instead of chasing it",()=>{
+ // LY 2026-12-17 phone recording: Emma's mouth jerked between the
+ // closed line and a barely-open patch. The meter emits instantaneous
+ // RMS every 65ms and speech sits low on it, so the renderer expands
+ // the range, peak-holds through consonant dips, cascades two
+ // low-pass stages, slew-limits, and widens the crossfade ramp.
+ assert.match(renderer,/Math\.pow\(clamp\(\(target-0\.02\)\/0\.55,0,1\),0\.8\)/);
+ assert.match(renderer,/envelope=Math\.max\(gained,envelope\*Math\.exp\(-dt\*\(silence>0\.12\?9:4\.2\)\)\)/);
+ assert.match(renderer,/stage\+=\(envelope-stage\)/);
+ assert.match(renderer,/smooth=before\+clamp\(smooth-before,-4\.5\*dt,4\.5\*dt\)/);
+ assert.doesNotMatch(renderer,/target>smooth\?22:11/);
+ assert.doesNotMatch(renderer,/mouth\/0\.14/);
 });

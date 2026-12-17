@@ -75,15 +75,30 @@ export default function CallAnimatedPortrait({id,audio}:{id:string;audio:AvatarA
     const motion=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const {cx,eyeY}=manifest.head,[pivotX,pivotY]=manifest.mouth.pivot;
     void pivotY;
-    let smooth=0,started=performance.now(),last=started;
+    let smooth=0,stage=0,envelope=0,silence=0,started=performance.now(),last=started;
     const draw=(now:number)=>{
      if(cancelled)return;
      const dt=clamp((now-last)/1000,0,0.05);last=now;
      const target=motion||!Number.isFinite(audio.current)?0:clamp(audio.current,0,1);
-     // Mouth follows the live output level: fast attack, slower release,
-     // so syllables open clearly and pauses close gently. Interruption
-     // drops the level to zero upstream, which stops the mouth at once.
-     smooth+=(target-smooth)*(1-Math.exp(-dt*(target>smooth?22:11)));
+     // Mouth envelope (LY 2026-12-17: Emma's mouth moved in jerks, not
+     // smoothly). The upstream meter emits an instantaneous RMS level
+     // only every 65ms and normal speech sits low on it (~0.05-0.35),
+     // so the old single fast follower (attack 22/s) chased each 65ms
+     // step and hovered on the crossfade threshold: the mouth flipped
+     // between the closed line and a barely-open patch instead of
+     // opening per syllable. Fix in the renderer only: expand the
+     // usable level range, hold syllable peaks through consonant dips
+     // with a decaying envelope, then two cascaded low-pass stages and
+     // a slew limit so no 65ms step can move the mouth abruptly.
+     // Sustained true silence (pause or interruption, level pinned at
+     // zero upstream) decays faster so the mouth still stops promptly.
+     silence=target<0.005?silence+dt:0;
+     const gained=target>0.02?Math.pow(clamp((target-0.02)/0.55,0,1),0.8):0;
+     envelope=Math.max(gained,envelope*Math.exp(-dt*(silence>0.12?9:4.2)));
+     stage+=(envelope-stage)*(1-Math.exp(-dt*(envelope>stage?18:10)));
+     const before=smooth;
+     smooth+=(stage-smooth)*(1-Math.exp(-dt*(stage>smooth?18:10)));
+     smooth=before+clamp(smooth-before,-4.5*dt,4.5*dt);
      const t=(now-started)/1000;
      const blinkCycle=t%4.7,eyeOpen=motion?1:blinkCycle>4.34?Math.max(0.07,Math.abs((blinkCycle-4.52)/0.18)):1;
      const u=motion?0:Math.sin(t*0.45)*0.28,v=motion?0:Math.sin(t*0.32+1.2)*0.22;
@@ -124,7 +139,9 @@ export default function CallAnimatedPortrait({id,audio}:{id:string;audio:AvatarA
       }
      };
      const genMouth=gen?manifest.mouth.gen:undefined;
-     const ramp=(()=>{const x=clamp(mouth/0.14,0,1);return x*x*(3-2*x)})();
+     // Crossfade spans a wide mouth range: at the old 0.14 width the
+     // closed lips faded in/out whenever the level hovered near it.
+     const ramp=(()=>{const x=clamp(mouth/0.30,0,1);return x*x*(3-2*x)})();
      const drawGenMouth=()=>{
       if(!gen||!genMouth)return;
       // Beard-style closed patch (James/Victor, LY 2026-12-17): the
