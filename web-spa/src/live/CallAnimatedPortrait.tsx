@@ -39,12 +39,11 @@ export function preloadAvatar(id:string):Promise<Loaded>{
  return job;
 }
 
-export default function CallAnimatedPortrait({id,fallback,audio}:{id:string;fallback:string;audio:AvatarAudioRef}){
+export default function CallAnimatedPortrait({id,audio}:{id:string;audio:AvatarAudioRef}){
  const canvas=useRef<HTMLCanvasElement>(null);
- const [ready,setReady]=useState(false);
  const [fading,setFading]=useState(false);
  useEffect(()=>{
-  let cancelled=false,frame=0,fadeTimer=0;
+  let cancelled=false,frame=0;
   const controller=new AbortController();
   async function start(){
    try{
@@ -133,15 +132,14 @@ export default function CallAnimatedPortrait({id,fallback,audio}:{id:string;fall
      frame=requestAnimationFrame(draw);
     };
     frame=requestAnimationFrame(draw);
-    // Crossfade: the photo stays underneath while the first animated
-    // frame fades in over it, then the photo unmounts. No photo flash,
-    // no white frame, no jump cut.
+    // Direct animation: the expanded stage never shows the static
+    // photo. Until layers are ready it is only the brand gradient and
+    // a spinner; the first animated frame fades in over the gradient.
     setFading(true);
-    fadeTimer=window.setTimeout(()=>{if(!cancelled)setReady(true)},380);
-   }catch{if(!cancelled){setFading(false);setReady(false)}}
+   }catch{if(!cancelled)setFading(false)}
   }
   void start();
-  return()=>{cancelled=true;controller.abort();cancelAnimationFrame(frame);window.clearTimeout(fadeTimer)};
+  return()=>{cancelled=true;controller.abort();cancelAnimationFrame(frame);void 0};
  },[id,audio]);
- return <>{!ready&&<img src={fallback} alt="" className="call-avatar-fallback" />}{!fading&&<span className="call-avatar-loading" aria-hidden="true" />}<canvas ref={canvas} aria-hidden="true" className={fading?"call-avatar-canvas is-ready":"call-avatar-canvas"} /></>;
+ return <>{!fading&&<span className="call-avatar-loading" aria-hidden="true" />}<canvas ref={canvas} aria-hidden="true" className={fading?"call-avatar-canvas is-ready":"call-avatar-canvas"} /></>;
 }

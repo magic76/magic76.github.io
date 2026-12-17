@@ -14,12 +14,12 @@ test("Zoe and Emma share an accessible tap-to-expand portrait with escape and cl
  assert.match(stage,/avatarExpand.hint/);
  assert.match(stage,/localStorage.getItem\(HINT_KEY\)/);
 });
-test("portrait renderer validates every full-canvas layer and keeps the static photo until all layers load",()=>{
+test("portrait renderer validates every full-canvas layer and never shows the static photo in the expanded stage",()=>{
  assert.match(renderer,/manifest.id!==id/);
  assert.match(renderer,/image.width!==manifest.width\|\|image.height!==manifest.height/);
  assert.match(renderer,/createImageBitmap/);
- assert.match(renderer,/setReady\(true\)/);
- assert.match(renderer,/!ready&&<img src=\{fallback\}/);
+ assert.doesNotMatch(renderer,/<img/);
+ assert.doesNotMatch(stage,/fallback=\{<img/);
  assert.match(renderer,/controller.abort\(\)/);
 });
 test("audio-driven mouth motion respects reduced motion and manifest pivots",()=>{
@@ -43,6 +43,7 @@ test("Zoe and teacher manifests ship real full-canvas WebP layers within budget"
   for(const purpose of ["hair-back","body","face","eyes","mouth-upper","mouth-lower","smile-line","hair-front"])assert.ok(purposes.includes(purpose),manifest.id+" missing "+purpose);
   assert.ok(manifest.layers.every(layer=>layer.purpose&&Number.isInteger(layer.order)));
   assert.ok(manifest.mouth.pivot[0]>0&&manifest.mouth.cornerX>0&&manifest.mouth.maxOpen>0);
+  assert.ok(manifest.head.eyeY>200&&manifest.head.eyeY<520,manifest.id+" eyeY "+manifest.head.eyeY+" outside face band");
   let total=0;
   for(const layer of manifest.layers){
    const file="web-spa/public/assets/characters/"+manifest.id+"/layers/"+layer.file;
@@ -55,8 +56,8 @@ test("Zoe and teacher manifests ship real full-canvas WebP layers within budget"
   assert.ok(total<1.5*1024*1024,manifest.id+" assets "+total+" over 1.5MB budget");
  }
 });
-test("expanding preloads while idle, caches layers, and crossfades instead of flashing the photo",()=>{
- assert.match(stage,/requestIdleCallback/);
+test("expanding preloads immediately, caches layers, and fades animation in over the gradient",()=>{
+ assert.doesNotMatch(stage,/requestIdleCallback/);
  assert.match(stage,/preloadAvatar\(id\)/);
  assert.match(renderer,/export function preloadAvatar/);
  assert.match(renderer,/const cache=new Map/);
