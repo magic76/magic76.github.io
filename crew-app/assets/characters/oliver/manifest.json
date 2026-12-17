@@ -1,223 +1,123 @@
 {
-  "id": "oliver",
-  "assetVersion": "20261217-mesh-v15",
-  "width": 1024,
-  "height": 1024,
-  "layers": [
-    {
-      "file": "00-hair-back.webp",
-      "order": 0,
-      "purpose": "hair-back"
-    },
-    {
-      "file": "01-body.webp",
-      "order": 1,
-      "purpose": "body"
-    },
-    {
-      "file": "02-other.webp",
-      "order": 2,
-      "purpose": "other"
-    },
-    {
-      "file": "03-other.webp",
-      "order": 3,
-      "purpose": "other"
-    },
-    {
-      "file": "04-face.webp",
-      "order": 4,
-      "purpose": "face"
-    },
-    {
-      "file": "05-eyes.webp",
-      "order": 5,
-      "purpose": "eyes"
-    },
-    {
-      "file": "06-eyes.webp",
-      "order": 6,
-      "purpose": "eyes"
-    },
-    {
-      "file": "07-eyes.webp",
-      "order": 7,
-      "purpose": "eyes"
-    },
-    {
-      "file": "08-brow.webp",
-      "order": 8,
-      "purpose": "brow"
-    },
-    {
-      "file": "09-nose.webp",
-      "order": 9,
-      "purpose": "nose"
-    },
-    {
-      "file": "10-mouth-upper.webp",
-      "order": 10,
-      "purpose": "mouth-upper"
-    },
-    {
-      "file": "11-mouth-lower.webp",
-      "order": 11,
-      "purpose": "mouth-lower"
-    },
-    {
-      "file": "12-smile-line.webp",
-      "order": 12,
-      "purpose": "smile-line"
-    },
-    {
-      "file": "13-hair-front.webp",
-      "order": 13,
-      "purpose": "hair-front"
-    }
+ "id": "oliver",
+ "assetVersion": "20261217-genmouth3",
+ "width": 1024,
+ "height": 1024,
+ "layers": [
+  {
+   "file": "00-hair-back.webp",
+   "order": 0,
+   "purpose": "hair-back"
+  },
+  {
+   "file": "01-body.webp",
+   "order": 1,
+   "purpose": "body"
+  },
+  {
+   "file": "02-other.webp",
+   "order": 2,
+   "purpose": "other"
+  },
+  {
+   "file": "03-other.webp",
+   "order": 3,
+   "purpose": "other"
+  },
+  {
+   "file": "04-face.webp",
+   "order": 4,
+   "purpose": "face"
+  },
+  {
+   "file": "05-eyes.webp",
+   "order": 5,
+   "purpose": "eyes"
+  },
+  {
+   "file": "06-eyes.webp",
+   "order": 6,
+   "purpose": "eyes"
+  },
+  {
+   "file": "07-eyes.webp",
+   "order": 7,
+   "purpose": "eyes"
+  },
+  {
+   "file": "08-brow.webp",
+   "order": 8,
+   "purpose": "brow"
+  },
+  {
+   "file": "09-nose.webp",
+   "order": 9,
+   "purpose": "nose"
+  },
+  {
+   "file": "10-mouth-upper.webp",
+   "order": 10,
+   "purpose": "mouth-upper"
+  },
+  {
+   "file": "11-mouth-lower.webp",
+   "order": 11,
+   "purpose": "mouth-lower"
+  },
+  {
+   "file": "12-smile-line.webp",
+   "order": 12,
+   "purpose": "smile-line"
+  },
+  {
+   "file": "13-hair-front.webp",
+   "order": 13,
+   "purpose": "hair-front"
+  }
+ ],
+ "mouth": {
+  "cx": 512,
+  "cornerY": 615,
+  "cornerX": 64,
+  "top": 602,
+  "height": 34,
+  "maxOpen": 26,
+  "pivot": [
+   512,
+   615
   ],
-  "mouth": {
-    "cx": 512,
-    "cornerY": 605,
-    "cornerX": 64,
-    "top": 602,
-    "height": 34,
-    "maxOpen": 26,
-    "pivot": [
-      512,
-      615
-    ],
-    "liftRatio": 0.5,
-    "dropRatio": 0.8,
-    "cavity": [
-      84,
-      36,
-      32
-    ],
-    "gen": {
-      "patch": "mouth-open.webp",
-      "erase": "mouth-erase.webp",
-      "x": 387,
-      "y": 528,
-      "w": 250,
-      "h": 150,
-      "pivot": [
-        512,
-        615
-      ]
-    },
-    "mesh": {
-      "base": {
-        "file": "mesh-base.webp",
-        "x": 259,
-        "y": 517,
-        "w": 506,
-        "h": 313
-      },
-      "corners": [
-        448,
-        576
-      ],
-      "closedY": 615,
-      "cavityPoly": [
-        [
-          458,
-          609
-        ],
-        [
-          482,
-          611
-        ],
-        [
-          512,
-          610
-        ],
-        [
-          542,
-          611
-        ],
-        [
-          566,
-          609
-        ],
-        [
-          552,
-          628
-        ],
-        [
-          534,
-          634
-        ],
-        [
-          512,
-          636
-        ],
-        [
-          490,
-          634
-        ],
-        [
-          472,
-          628
-        ]
-      ],
-      "layers": {
-        "upper": {
-          "file": "mesh-upper.webp",
-          "x": 440,
-          "y": 596,
-          "w": 144,
-          "h": 20
-        },
-        "cavity": {
-          "file": "mesh-cavity.webp",
-          "x": 444,
-          "y": 604,
-          "w": 136,
-          "h": 40
-        },
-        "lower": {
-          "file": "mesh-lower.webp",
-          "x": 440,
-          "y": 600,
-          "w": 144,
-          "h": 54
-        }
-      },
-      "disp": {
-        "cavityUp": 10,
-        "lowerUpTop": 21,
-        "lowerUpBottom": 14,
-        "upperDownClosed": 5,
-        "upperUpOpen": 2
-      },
-      "vRange": {
-        "upper": [
-          602,
-          610
-        ],
-        "cavity": [
-          610,
-          636
-        ],
-        "lower": [
-          636,
-          650
-        ]
-      },
-      "clip": {
-        "mode": "both",
-        "fadeA": [
-          0,
-          0.18
-        ]
-      }
-    }
-  },
-  "head": {
-    "cx": 512,
-    "eyeY": 432,
-    "maxRotation": 1.5,
-    "maxTranslation": 3
-  },
-  "fallback": "/assets/characters/oliver/fallback.webp"
+  "liftRatio": 0.5,
+  "dropRatio": 0.8,
+  "cavity": [
+   84,
+   36,
+   32
+  ],
+  "gen": {
+   "patch": "mouth-open.webp",
+   "erase": "mouth-erase.webp",
+   "x": 387,
+   "y": 528,
+   "w": 250,
+   "h": 150,
+   "pivot": [
+    512,
+    615
+   ],
+   "closed": {
+    "patch": "mouth-closed.webp",
+    "x": 259,
+    "y": 517,
+    "w": 506,
+    "h": 313
+   }
+  }
+ },
+ "head": {
+  "cx": 512,
+  "eyeY": 432,
+  "maxRotation": 1.5,
+  "maxTranslation": 3
+ },
+ "fallback": "/assets/characters/oliver/fallback.webp"
 }
