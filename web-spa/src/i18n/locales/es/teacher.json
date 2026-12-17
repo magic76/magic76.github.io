@@ -720,5 +720,24 @@
     "cafe": "Cafetería",
     "airport": "Aeropuerto",
     "market": "Tienda de comestibles"
+  },
+  "learnDailyMilestones": {
+    "title": "Metas del día",
+    "warmup": "Calentamiento completado",
+    "goal": "Meta diaria",
+    "bonus": "Desafío extra",
+    "minutes": "Hoy practicaste {{count}} minutos",
+    "streak": "{{count}} días seguidos",
+    "start": "Empezar la lección de hoy",
+    "continue": "Continuar a la siguiente meta",
+    "change": "Cambiar",
+    "bonusAction": "Ir por 10 minutos",
+    "bonusDone": "Extra completado",
+    "goalDone": "Meta diaria alcanzada",
+    "warmupHint": "Empieza con un calentamiento",
+    "topicHint": "Practica unos 3 minutos más",
+    "topicScenario": "Hablar de una situación",
+    "topicPhoto": "Hablar de una foto",
+    "topicChat": "Conversación libre"
   }
 }

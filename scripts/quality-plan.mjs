@@ -58,6 +58,11 @@ export function plan(paths, available) {
     if (p.startsWith(source) && !/^web-spa\/src\/(?:live|teacher|friends|fortune|games|story|timeline|guides|i18n)\//.test(p)) add('shared','live','teacher','friends');
     if (/^(?:crew\.js|crew\.css|crew-live-ui\.js|features\/)/.test(p)) add('shared','live');
   }
+  if (paths.some(p=>/^web-spa\/src\/(?:pages\/(?:LearnDailyMilestones|LearnSectionPage|learnHub)|teacher\/(?:dailyMilestones|learningToday|learnStartOptions))\./.test(p))) {
+    for (const name of ["learn-daily-milestones.test.mjs","learn-daily-milestones-ui.test.mjs"]) {
+      if (available.has(name)) selected.add("tests/"+name); else missing.push(name);
+    }
+  }
   // The native Back event crosses router and call controls, but not every shared UI/Live file.
   if (paths.some(p=>[
     'web-spa/src/App.tsx',

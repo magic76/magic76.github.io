@@ -720,5 +720,24 @@
     "cafe": "Kafe",
     "airport": "Bandara",
     "market": "Toko kelontong"
+  },
+  "learnDailyMilestones": {
+    "title": "Pencapaian harian",
+    "warmup": "Pemanasan selesai",
+    "goal": "Target hari ini",
+    "bonus": "Tantangan bonus",
+    "minutes": "Latihan hari ini {{count}} menit",
+    "streak": "{{count}} hari berturut-turut",
+    "start": "Mulai pelajaran hari ini",
+    "continue": "Lanjut ke pencapaian berikutnya",
+    "change": "Ganti",
+    "bonusAction": "Lanjut hingga 10 menit",
+    "bonusDone": "Bonus selesai",
+    "goalDone": "Target hari ini tercapai",
+    "warmupHint": "Mulai dengan pemanasan",
+    "topicHint": "Lanjut berlatih sekitar 3 menit",
+    "topicScenario": "Bahas situasi",
+    "topicPhoto": "Bahas foto",
+    "topicChat": "Obrolan bebas"
   }
 }

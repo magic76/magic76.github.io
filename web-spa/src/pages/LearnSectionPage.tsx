@@ -9,6 +9,7 @@ import {useTeacherStore} from "../store/teacherStore";
 import {localizedNativeName} from "../teacher/teacherLocale";
 import {friendSpokenLanguage} from "../friends/friendLanguage";
 import {SectionFrame} from "./SectionFrame";
+import {LearnDailyMilestones} from "./LearnDailyMilestones";
 import {Icon,type IconName} from "../components/Icon";
 import type {LearnContinuation} from "../teacher/learnStartOptions";
 import "./learnHub.css";
@@ -39,7 +40,7 @@ export function LearnSectionPage(){
   {panel&&<Suspense fallback={loading}><LearnHubDialog panel={panel} onClose={()=>setPanel(null)} target={shownTarget} locale={uiLanguage} banner={banner} continuation={continuation} returnFocus={panelTrigger.current}/></Suspense>}</>;
  }
  return <SectionFrame section="learn"><header className="crew-section-heading crew-learn-heading"><div className="crew-learn-heading-row"><h1>{teacher("learn.title")}</h1><button type="button" className="btn secondary small crew-learn-progress-trigger" aria-haspopup="dialog" aria-expanded={progressOpen} onClick={()=>setProgressOpen(true)}>{teacher("my.kicker")}</button></div><RolePreferenceSummary role="teacher"/></header>
-  <LearningPlanEntry withTeacher learnHubHint={shownHint} afterTeacher={content}/>
+  <LearningPlanEntry withTeacher learnHubHint={shownHint} afterTeacher={content} hubActions={(href,state,continuation)=><LearnDailyMilestones target={shownTarget} continuation={continuation} conversationHref={href} conversationState={state} dialogOpen={panel!==null} openFocus={button=>{panelTrigger.current=button;setPanel("focus")}}/>}/>
   <noscript><nav aria-label={teacher("learnHub.library")}><Link to="/learn/plan">{teacher("englishAssessment.reportTitle")}</Link>{shownTarget==="英文"&&<><Link to="/teacher/course/grammar">{teacher("hub.englishGrammar")}</Link><Link to="/teacher/course/writing">{teacher("hub.englishWriting")}</Link></>}<Link to="/teacher/textbook">{teacher("learn.textbook")}</Link><Link to="/teacher/reading-library">{teacher("learn.library")}</Link></nav></noscript>
   {progressOpen&&<QuickDialog title={teacher("my.kicker")} onClose={()=>setProgressOpen(false)}><div className="crew-learn-progress-content"><Suspense fallback={loading}><LearningFocusCard/><LearningSnapshot compact/></Suspense></div></QuickDialog>}
  </SectionFrame>;

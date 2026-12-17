@@ -720,5 +720,24 @@
     "cafe": "Quán cà phê",
     "airport": "Sân bay",
     "market": "Cửa hàng tạp hóa"
+  },
+  "learnDailyMilestones": {
+    "title": "Cột mốc hôm nay",
+    "warmup": "Hoàn thành khởi động",
+    "goal": "Mục tiêu hôm nay",
+    "bonus": "Thử thách thêm",
+    "minutes": "Hôm nay đã luyện {{count}} phút",
+    "streak": "{{count}} ngày liên tiếp",
+    "start": "Bắt đầu bài học hôm nay",
+    "continue": "Tiếp tục đến cột mốc tiếp theo",
+    "change": "Đổi chủ đề",
+    "bonusAction": "Thử đạt 10 phút",
+    "bonusDone": "Hoàn thành thử thách thêm",
+    "goalDone": "Đã đạt mục tiêu hôm nay",
+    "warmupHint": "Bắt đầu bằng phần khởi động",
+    "topicHint": "Luyện tiếp khoảng 3 phút",
+    "topicScenario": "Trò chuyện theo tình huống",
+    "topicPhoto": "Thảo luận về ảnh",
+    "topicChat": "Trò chuyện tự do"
   }
 }

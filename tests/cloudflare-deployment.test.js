@@ -1156,7 +1156,11 @@ check("Learn SSG exposes the teacher, practice choices and accessible no-JS libr
   const modes=html.indexOf('class="learn-hub-modes"');
   const library=html.indexOf('class="learn-hub-library"');
   assert.ok(teacher>=0&&modes>teacher&&library>modes,file+" teacher, modes and library order");
-  assert.match(html,/<a\b[^>]*class="crew-learn-teacher-start"[^>]*href="[^"]*\/teacher\/live"/);
+  const milestone=html.match(/<div class="learn-daily-milestones">([\s\S]*?)<\/ol>/)?.[1];
+  assert.ok(milestone,file+" default milestone progress");
+  assert.equal((milestone.match(/class="is-done"/g)||[]).length,0,file+" SSG has no completed milestones");
+  assert.match(milestone,/Today 0|今天已練 0|0 min practiced today/,file+" zero minutes in static HTML");
+  assert.match(html,/<button\b[^>]*class="crew-learn-teacher-start"[^>]*type="button"/,file+" English warm-up opens the focus dialog after hydration");
   assert.equal((html.match(/class="learn-hub-tile"/g)||[]).length,4,file+" four practice choices");
   assert.match(html,/href="[^"]*\/teacher\/pronunciation"/);
   assert.doesNotMatch(html,/class="crew-learn-mission-shortcut"|crew-live-course-recommendation/);

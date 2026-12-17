@@ -720,5 +720,24 @@
     "cafe": "Café",
     "airport": "Aéroport",
     "market": "Épicerie"
+  },
+  "learnDailyMilestones": {
+    "title": "Étapes du jour",
+    "warmup": "Échauffement terminé",
+    "goal": "Objectif du jour",
+    "bonus": "Défi bonus",
+    "minutes": "{{count}} minutes de pratique aujourd’hui",
+    "streak": "{{count}} jours de suite",
+    "start": "Commencer la leçon du jour",
+    "continue": "Passer à l’étape suivante",
+    "change": "Changer",
+    "bonusAction": "Viser 10 minutes",
+    "bonusDone": "Bonus terminé",
+    "goalDone": "Objectif du jour atteint",
+    "warmupHint": "Commencez par un échauffement",
+    "topicHint": "Continuez pendant environ 3 minutes",
+    "topicScenario": "Parler d’une situation",
+    "topicPhoto": "Discuter d’une photo",
+    "topicChat": "Conversation libre"
   }
 }

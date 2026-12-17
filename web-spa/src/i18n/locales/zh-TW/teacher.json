@@ -720,5 +720,24 @@
     "cafe": "咖啡廳",
     "airport": "機場",
     "market": "雜貨店"
+  },
+  "learnDailyMilestones": {
+    "title": "每日里程碑",
+    "warmup": "暖身完成",
+    "goal": "今日達標",
+    "bonus": "加碼挑戰",
+    "minutes": "今天已練 {{count}} 分鐘",
+    "streak": "連續 {{count}} 天",
+    "start": "開始今天的課",
+    "continue": "繼續下個里程碑",
+    "change": "換一個",
+    "bonusAction": "再加碼到 10 分鐘",
+    "bonusDone": "加碼完成",
+    "goalDone": "今日達標",
+    "warmupHint": "先來暖身一下",
+    "topicHint": "接著練習約 3 分鐘",
+    "topicScenario": "聊情境",
+    "topicPhoto": "看照片討論",
+    "topicChat": "自由聊天"
   }
 }

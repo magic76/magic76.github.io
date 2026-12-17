@@ -43,3 +43,24 @@ export function setDailyGoalMinutes(value:number):void{
 export function currentLearningToday(goalMinutes:number):LearningToday{
  return calculateTodayLearning(history("teacher"),goalMinutes);
 }
+
+/** Milestones include all teacher session kinds; the existing daily-goal card
+ * intentionally retains its original teacher-only calculation. */
+export function calculateMilestoneLearning(histories:unknown[],now=new Date()):LearningToday&{learnerTurns:number}{
+ const records=histories.flatMap(value=>Array.isArray(value)?value:[]);
+ const learning=calculateTodayLearning(records,5,now);
+ let learnerTurns=0;
+ for(const item of records){
+  if(!item||typeof item!=="object")continue;
+  const stamp=typeof item.ts==="string"?new Date(item.ts):null;
+  if(!stamp||!Number.isFinite(stamp.getTime())||stamp.toDateString()!==now.toDateString())continue;
+  if(Array.isArray(item.turns))for(const turn of item.turns){
+   if(turn&&typeof turn.input==="string"&&turn.input.trim())learnerTurns++;
+  }
+ }
+ return {...learning,learnerTurns};
+}
+
+export function currentMilestoneLearning(now=new Date()){
+ return calculateMilestoneLearning([history("teacher"),history("teacher_pronunciation"),history("teacher_textbook")],now);
+}

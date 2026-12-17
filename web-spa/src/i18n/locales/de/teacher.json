@@ -720,5 +720,24 @@
     "cafe": "Café",
     "airport": "Flughafen",
     "market": "Lebensmittelgeschäft"
+  },
+  "learnDailyMilestones": {
+    "title": "Tagesetappen",
+    "warmup": "Aufwärmen geschafft",
+    "goal": "Tagesziel",
+    "bonus": "Extra-Challenge",
+    "minutes": "Heute {{count}} Minuten geübt",
+    "streak": "{{count}} Tage in Folge",
+    "start": "Heutige Lektion starten",
+    "continue": "Zur nächsten Etappe",
+    "change": "Andere auswählen",
+    "bonusAction": "Auf 10 Minuten erhöhen",
+    "bonusDone": "Extra geschafft",
+    "goalDone": "Tagesziel erreicht",
+    "warmupHint": "Beginne mit dem Aufwärmen",
+    "topicHint": "Übe etwa 3 Minuten weiter",
+    "topicScenario": "Situation besprechen",
+    "topicPhoto": "Über ein Foto sprechen",
+    "topicChat": "Freies Gespräch"
   }
 }
