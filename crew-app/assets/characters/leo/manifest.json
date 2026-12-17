@@ -91,7 +91,19 @@
       108,
       47,
       31
-    ]
+    ],
+    "gen": {
+      "patch": "mouth-open.webp",
+      "erase": "mouth-erase.webp",
+      "x": 403,
+      "y": 478,
+      "w": 212,
+      "h": 138,
+      "pivot": [
+        508,
+        530
+      ]
+    }
   },
   "head": {
     "cx": 510,
