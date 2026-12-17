@@ -331,12 +331,10 @@ async function verifyLearningResponsiveLayout(browser){
      await page.goBack();await tiles.first().waitFor({state:"visible"});
      await study.focus();await page.keyboard.press("Space");await dialog.waitFor({state:"visible"});
      assert.equal(await dialog.locator('a[href="/teacher/textbook"]').count(),1);
-     const coffee=dialog.locator('a[href="/teacher/scenarios/cafe-order"]');assert.equal(await coffee.count(),1);
-     await coffee.click();await page.waitForURL(url=>url.pathname.endsWith("/teacher/scenarios/cafe-order"));
-     const coffeeHint=page.locator("#crew-coffee-first-step"),fullPlay=page.locator(".crew-scenario-first-play");
-     await coffeeHint.waitFor({state:"visible"});await fullPlay.waitFor({state:"visible"});assert.match(await coffeeHint.textContent(),/3/);
-     await fullPlay.click();await page.locator(".crew-self-study-quiz .quiz-choice").first().click();
-     await page.waitForFunction(()=>document.querySelector(".crew-self-study-quiz .quiz-choice.correct")||document.querySelector(".crew-self-study-heading .meta")?.textContent.includes("2 /"));
+     assert.equal(await dialog.locator('a[href="/teacher/scenarios/cafe-order"]').count(),0,"Study menu no longer lists the café scenario");
+     const grammar=dialog.locator('a[href="/teacher/course/grammar?briefing=grammar_a1_be"]');assert.equal(await grammar.count(),1);
+     await grammar.click();await page.waitForURL(url=>url.pathname.endsWith("/teacher/course/grammar")&&url.searchParams.get("briefing")==="grammar_a1_be");
+     await page.locator("#teaching-material").waitFor({state:"visible"});
      await page.goBack();await tiles.first().waitFor({state:"visible"});
      await focus.click();await dialog.waitFor({state:"visible"});assert.ok(await dialog.locator(".crew-quick-dialog-close").isVisible());
      await page.keyboard.press("Escape");await dialog.waitFor({state:"detached"});

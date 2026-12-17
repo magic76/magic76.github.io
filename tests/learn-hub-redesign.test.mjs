@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {learnStartOption,unfinishedPracticeBriefing} from '../web-spa/src/teacher/learnStartOptions.ts';
 
 test('learn modes use language-specific destinations and real continuations',()=>{
- const expected=[['英文','/teacher/course/travel?briefing=travel_u1_l1','/teacher/scenarios/cafe-order'],['日文','/teacher/japanese/ramen','/teacher/japanese/hira-1'],['中文','/teacher/chinese/travel','/teacher/chinese/pinyin'],['韓文','/teacher/live?intent=continue','/teacher/textbook']];
+ const expected=[['英文','/teacher/course/travel?briefing=travel_u1_l1','/teacher/course/grammar?briefing=grammar_a1_be'],['日文','/teacher/japanese/ramen','/teacher/japanese/hira-1'],['中文','/teacher/chinese/travel','/teacher/chinese/pinyin'],['韓文','/teacher/live?intent=continue','/teacher/textbook']];
  for(const [language,scenario,study] of expected){
   assert.equal(learnStartOption(language,'scenario',null).href,scenario);
   assert.equal(learnStartOption(language,'study',null).href,study);

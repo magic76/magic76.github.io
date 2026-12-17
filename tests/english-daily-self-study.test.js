@@ -55,13 +55,13 @@ test("Learn start modes open existing public material or preparation without voi
  const code=stripTypeScriptTypes(read("teacher/learnStartOptions.ts")).replace(/\bexport\s+(?=function)/g,"");
  const {learnStartOption,unfinishedPracticeBriefing}=Function(code+"\nreturn {learnStartOption,unfinishedPracticeBriefing}")();
  for(const [target,scenario,study,phrase,language] of [
-  ["英文","/teacher/course/travel?briefing=travel_u1_l1","/teacher/scenarios/cafe-order","Could I have a small latte, please?","en"],
+  ["英文","/teacher/course/travel?briefing=travel_u1_l1","/teacher/course/grammar?briefing=grammar_a1_be","Could I have a small latte, please?","en"],
   ["日文","/teacher/japanese/ramen","/teacher/japanese/hira-1","これを一つお願いします。","ja"]
  ]){
   assert.equal(learnStartOption(target,"scenario",null).href,scenario);
   assert.equal(learnStartOption(target,"study",null).href,study);
   assert.equal(learnStartOption(target,"study",null).actionKey,"startLesson");
-  assert.equal(learnStartOption(target,"study",null).detailKey,target==="英文"?"studyHint":"kanaStudyHint");
+  assert.equal(learnStartOption(target,"study",null).detailKey,target==="英文"?"grammarStudyHint":"kanaStudyHint");
   assert.equal(learnStartOption(target,"scenario",null).actionKey,"scenarioAction");
   const reading=learnStartOption(target,"reading",null);
   assert.deepEqual([reading.href,reading.phrase,reading.language],["/teacher/pronunciation",phrase,language]);
