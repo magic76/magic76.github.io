@@ -145,3 +145,64 @@ test("mouth envelope smooths the 65ms stepped level instead of chasing it",()=>{
  assert.doesNotMatch(renderer,/target>smooth\?22:11/);
  assert.doesNotMatch(renderer,/mouth\/0\.14/);
 });
+
+test("mesh mouth ships for the non-whitelist 9 with unified batch parameters",()=>{
+ // 2026-12-17: James/Victor/Leo de-bearded, Oliver beard retained,
+ // Alex/Ruby/Kai/Ethan/Chloe — triangle-mesh warp of upper/cavity/lower
+ // layers over a feathered closed-mouth base patch, driven by the
+ // smoothed envelope. Batches A/B/C unified into mouth.mesh: clip mode
+ // bottom (A, fadeA + closedBottomY), both (B, lipOff baked into alpha,
+ // fade [0,0.18]), half + vRange (C, v is lip-edge to lip-edge, not bbox).
+ const meshIds=["james","victor","leo","oliver","alex","ruby","kai","ethan","chloe"];
+ for(const id of meshIds){
+  const manifest=manifests.find(m=>m.id===id),mesh=manifest.mouth.mesh;
+  assert.ok(mesh,id+" missing mouth.mesh");
+  assert.equal(manifest.assetVersion,"20261217-mesh",id+" assetVersion not bumped");
+  assert.ok(mesh.corners[1]>mesh.corners[0]&&mesh.closedY>0,id+" mesh corners/closedY");
+  assert.ok(Array.isArray(mesh.cavityPoly)&&mesh.cavityPoly.length>=8,id+" cavityPoly");
+  for(const box of [mesh.base,mesh.layers.upper,mesh.layers.cavity,mesh.layers.lower]){
+   assert.ok(box.w>0&&box.h>0,id+" mesh box "+box.file);
+   for(const root of ["web-spa/public/assets/characters/","crew-app/assets/characters/"]){
+    assert.ok(fs.existsSync(root+id+"/"+box.file),root+id+"/"+box.file+" must exist");
+   }
+  }
+  for(const key of ["cavityUp","lowerUpTop","lowerUpBottom","upperDownClosed","upperUpOpen"]){
+   assert.ok(Number.isFinite(mesh.disp[key])&&mesh.disp[key]>0,id+" disp."+key);
+  }
+  assert.ok(Array.isArray(mesh.clip.fadeA)&&mesh.clip.fadeA.length===2,id+" clip.fadeA");
+  const crew=JSON.parse(read("crew-app/assets/characters/"+id+"/manifest.json"));
+  assert.deepEqual(crew.mouth.mesh,mesh,id+" crew-app manifest mesh drift");
+ }
+ const mode=id=>manifests.find(m=>m.id===id).mouth.mesh.clip.mode;
+ for(const id of ["james","victor","leo"]){
+  assert.equal(mode(id),"bottom",id+" clip mode");
+  const clip=manifests.find(m=>m.id===id).mouth.mesh.clip;
+  assert.ok(Number.isFinite(clip.closedBottomY)&&Number.isFinite(clip.thresholdY),id+" clip bottom params");
+ }
+ for(const id of ["oliver","alex","ruby"]){
+  assert.equal(mode(id),"both",id+" clip mode");
+  assert.deepEqual(manifests.find(m=>m.id===id).mouth.mesh.clip.fadeA,[0,0.18],id+" cavity fade");
+ }
+ for(const id of ["kai","ethan","chloe"]){
+  assert.equal(mode(id),"half",id+" clip mode");
+  const vRange=manifests.find(m=>m.id===id).mouth.mesh.vRange;
+  assert.ok(vRange&&vRange.upper[1]>vRange.upper[0]&&vRange.lower[1]>vRange.lower[0],id+" vRange");
+ }
+ // Whitelist 8 keep the gen path untouched: no mesh, no version bump.
+ for(const id of ["zoe","emma","mia","sophie","lina","aria","nora","olivia"]){
+  assert.equal(manifests.find(m=>m.id===id).mouth.mesh,undefined,id+" whitelist must not gain mesh");
+ }
+ // Renderer: 12x6 triangle warp, bell-pinned corners, cavity clip modes,
+ // mesh takes precedence over gen, old mouth/smile layers suppressed.
+ assert.match(renderer,/const cols=12,rows=6/);
+ assert.match(renderer,/Math\.pow\(Math\.sin\(Math\.PI\*clamp\(\(x-cornerL\)\/\(cornerR-cornerL\),0,1\)\),0\.7\)/);
+ assert.match(renderer,/clip\.mode==="both"/);
+ assert.match(renderer,/clip\.mode==="half"/);
+ assert.match(renderer,/clip\.mode==="bottom"/);
+ assert.match(renderer,/meshMouth\.vRange/);
+ assert.match(renderer,/if\(meshMouth\)drawMeshMouth\(\)/);
+ assert.match(renderer,/const alpha=meshMouth\?0:/);
+ assert.match(renderer,/warpLayer\(mesh\.cavity/);
+ assert.match(renderer,/warpLayer\(mesh\.lower/);
+ assert.match(renderer,/warpLayer\(mesh\.upper/);
+});
