@@ -1,6 +1,6 @@
 {
  "id": "oliver",
- "assetVersion": "20261217-genmouth3",
+ "assetVersion": "20261217-v17",
  "width": 1024,
  "height": 1024,
  "layers": [
@@ -78,9 +78,9 @@
  "mouth": {
   "cx": 512,
   "cornerY": 615,
-  "cornerX": 64,
-  "top": 602,
-  "height": 34,
+  "cornerX": 86,
+  "top": 596,
+  "height": 44,
   "maxOpen": 26,
   "pivot": [
    512,
@@ -115,7 +115,7 @@
  },
  "head": {
   "cx": 512,
-  "eyeY": 432,
+  "eyeY": 440,
   "maxRotation": 1.5,
   "maxTranslation": 3
  },
