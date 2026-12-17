@@ -1,0 +1,1 @@
+.picture-teaching-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.picture-teaching-choice{display:flex;flex-direction:column;gap:8px;color:inherit;text-decoration:none}.picture-teaching-choice img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px}.picture-teaching-choice strong{padding:0 2px 4px}
