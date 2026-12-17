@@ -115,10 +115,11 @@ test("nose parallax depth stays close to face so the nose shadow does not slide"
  assert.doesNotMatch(renderer,/nose:1[,}]/);
 });
 
-test("live animated expand is whitelisted to LY-approved characters only",()=>{
- // 2026-12-17 verdict: zoe/emma/mia/sophie/lina/aria/nora/olivia go
- // animated; the other 9 keep the static photo until fixed.
- assert.match(stage,/ANIMATED_AVATAR_IDS=new Set\(\["zoe","emma","mia","sophie","lina","aria","nora","olivia"\]\)/);
+test("live animated expand covers all 17 LY-approved characters",()=>{
+ // 2026-12-17 verdict: the first 8 went animated at midday; the other
+ // 9 (alex/james/oliver/victor/ruby/leo/kai/ethan/chloe) were approved
+ // the same evening after mesh/gen mouth fixes, so all 17 expand.
+ assert.match(stage,/ANIMATED_AVATAR_IDS=new Set\(\["zoe","emma","alex","james","mia","sophie","lina","oliver","victor","aria","ruby","leo","nora","kai","olivia","ethan","chloe"\]\)/);
 });
 
 test("beard closed patch ships for james and victor and renders unscaled",()=>{
