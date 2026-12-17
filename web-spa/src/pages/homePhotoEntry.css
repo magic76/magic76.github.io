@@ -2,8 +2,14 @@
 .home-photo-upload{display:grid;justify-items:center;gap:5px;min-width:48px;min-height:48px;max-width:100%;padding:0 3px;border:0;background:transparent;color:inherit;font:inherit;font-size:12px;font-weight:650;line-height:1.25;overflow-wrap:anywhere;cursor:pointer}
 .home-photo-icon{box-sizing:border-box;width:48px;height:48px;display:grid;place-items:center;border:1px solid #85c5dc;border-radius:50%;background:#203849;color:#d7f4ff;box-shadow:0 2px 12px #65cae21f}
 .home-photo-icon svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.vp-orb-stage .home-photo-entry{position:absolute;top:7%;left:0;z-index:3;pointer-events:auto;max-width:46%;margin:0;color:#cce9f6}
-@media(max-height:660px) and (max-width:767px){.vp-orb-stage .home-photo-entry{top:0}}
+.vp-teacher-anchor .home-photo-entry{position:absolute;bottom:calc(100% - 8px);left:-52px;z-index:3;pointer-events:auto;max-width:calc(100vw - 24px);margin:0}
+.vp-teacher-anchor .home-photo-upload{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;padding:6px 12px;border:1.5px solid #d9a7f7;border-radius:999px;background:#fff;color:#352154;font-size:12px;font-weight:700;line-height:1.2;white-space:nowrap;box-shadow:0 4px 14px #c084fc38;transition:transform .15s,box-shadow .15s}
+.vp-teacher-anchor .home-photo-upload:hover{box-shadow:0 6px 18px #c084fc52}
+.vp-teacher-anchor .home-photo-upload:active{transform:scale(.97)}
+.vp-teacher-anchor .home-photo-icon{width:18px;height:18px;border:0;border-radius:0;background:transparent;color:#9b5de5;box-shadow:none;flex:none}
+.vp-teacher-anchor .home-photo-icon svg{width:18px;height:18px}
+@media(max-width:360px){.vp-teacher-anchor .home-photo-entry{left:-28px}}
+@media(max-height:660px) and (max-width:767px){.vp-teacher-anchor .home-photo-entry{bottom:calc(100% - 10px)}}
 .home-photo-preview button{min-height:44px;padding:8px 12px;font:inherit;font-size:14px;border-radius:12px;border:1px solid var(--line,#d9dce8);cursor:pointer}
 .home-photo-preview .home-photo-cta{background:#6550c8;color:white;border-color:#6550c8;font-weight:700}
 .home-photo-preview button{background:var(--surface,#fff);color:var(--text,#20243a)}
