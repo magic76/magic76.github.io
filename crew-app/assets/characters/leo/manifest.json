@@ -1,6 +1,6 @@
 {
   "id": "leo",
-  "assetVersion": "20261217-mesh",
+  "assetVersion": "20261217-meshfix5",
   "width": 1024,
   "height": 1024,
   "layers": [
@@ -185,7 +185,7 @@
       },
       "disp": {
         "cavityUp": 32,
-        "lowerUpTop": 38,
+        "lowerUpTop": 28,
         "lowerUpBottom": 13,
         "upperDownClosed": 7,
         "upperUpOpen": 3

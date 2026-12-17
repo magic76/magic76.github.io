@@ -1,6 +1,6 @@
 {
   "id": "ruby",
-  "assetVersion": "20261217-mesh",
+  "assetVersion": "20261217-meshfix5",
   "width": 1024,
   "height": 1024,
   "layers": [
@@ -193,8 +193,8 @@
       "clip": {
         "mode": "both",
         "fadeA": [
-          0,
-          0.18
+          0.04,
+          0.34
         ]
       }
     }
