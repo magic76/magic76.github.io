@@ -74,4 +74,8 @@ test("expanding preloads immediately, caches layers, and fades animation in over
 
 test("mouth cavity uses the per-character sampled colour, not a fixed pale lens",()=>{
  assert.match(renderer,/manifest\.mouth\.cavity/);
+ // Lens must tuck under the dropped lower lip and darken downwards,
+ // or a pale skin band shows above the lower lip when the mouth opens.
+ assert.match(renderer,/botC=cornerY\+8\+drop\*1\.45/);
+ assert.doesNotMatch(renderer,/cav\[0\]\+42/);
 });
