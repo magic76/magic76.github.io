@@ -132,6 +132,12 @@ export function FriendCallBubbleList({inlineLearning=false,photo,recognizingPend
   pane.scrollTop=pane.scrollHeight;
   autoTop.current=lastTop.current=pane.scrollTop;
  },[contentKey]);
+ // A caption box that resizes (portrait toggle, immersive growth, keyboard) stays pinned while following.
+ useEffect(()=>{
+  const pane=scrollRef.current;if(!pane||typeof ResizeObserver==="undefined")return;
+  const observer=new ResizeObserver(()=>{if(!followRef.current||touchStart.current!==null)return;pane.scrollTop=pane.scrollHeight;autoTop.current=lastTop.current=pane.scrollTop});
+  observer.observe(pane);return()=>observer.disconnect();
+ },[]);
  function onScroll(pane:HTMLDivElement){
   const top=pane.scrollTop,previous=lastTop.current;
   lastTop.current=top;

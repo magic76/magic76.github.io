@@ -10,7 +10,9 @@ const HINT_KEY="koolo_call_avatar_hint_v1";
 // portrait on the live site.
 export const ANIMATED_AVATAR_IDS=new Set(["zoe","emma","alex","james","mia","sophie","lina","oliver","victor","aria","ruby","leo","nora","kai","olivia","ethan","chloe"]);
 export type AvatarAudioRef={current:number};
-export function CallAvatarStage({id,name,audio,active=true,blocked=false,children}:{id:string;name:string;fallback:string;audio:AvatarAudioRef;active?:boolean;blocked?:boolean;children:ReactNode}){
+// immersive (teacher free speech only) marks the expanded portrait so teacherImmersive.css can turn it
+// into a fixed, non-interactive background; the same portal and canvas stay mounted while captions stream.
+export function CallAvatarStage({id,name,audio,active=true,blocked=false,immersive=false,children}:{id:string;name:string;fallback:string;audio:AvatarAudioRef;active?:boolean;blocked?:boolean;immersive?:boolean;children:ReactNode}){
  const {t}=useTranslation("voice");
  const [expanded,setExpanded]=useState(false);
  const [hint,setHint]=useState(false);
@@ -37,7 +39,7 @@ export function CallAvatarStage({id,name,audio,active=true,blocked=false,childre
    {children}
   </button>
   {hint&&<span className="call-avatar-hint" role="status">{t("avatarExpand.hint")}</span>}
-  {stage&&createPortal(<div className="call-avatar-expanded" aria-label={name}>
+  {stage&&createPortal(<div className="call-avatar-expanded" data-immersive={immersive||undefined} aria-label={name}>
    <button type="button" className="call-avatar-expanded-close" aria-label={t("avatarExpand.close",{name})} onClick={()=>{setExpanded(false);button.current?.focus({preventScroll:true})}}>
     <Suspense fallback={<span className="call-avatar-loading" aria-hidden="true" />}>
      <AnimatedPortrait id={id} audio={audio}/>
