@@ -135,13 +135,13 @@ test('retired story regression coverage follows teacher and shared UI changes, n
 
 test('Souls changes select all feature tests without losing existing coverage',()=>{
   for(const [file,expectedGroups,count] of [
-    ['web-spa/src/souls/SoulsPage.tsx',['friends','live','shared','souls','teacher'],142],
-    ['web-spa/src/analytics/SoulsUsagePanel.tsx',['backend','friends','live','shared','souls','teacher'],184]
+    ['web-spa/src/souls/SoulsPage.tsx',['friends','live','shared','souls','teacher'],143],
+    ['web-spa/src/analytics/SoulsUsagePanel.tsx',['backend','friends','live','shared','souls','teacher'],185]
   ]){
     const p=plan([file],available);
     assert.deepEqual(p.groups,expectedGroups,file);
     for(const required of [
-      'time-mirror.test.js','souls-conversation-metrics.test.js','souls-cutout-compat.test.js','souls-explore-analytics.test.js',
+      'learn-hub-redesign.test.mjs','time-mirror.test.js','souls-conversation-metrics.test.js','souls-cutout-compat.test.js','souls-explore-analytics.test.js',
       'souls-live-scene-cleanup.test.js','souls-mobile-scroll-safe.test.js','souls-mvp.test.js',
       'souls-object-transform.test.js','souls-person-mask-chat.test.js','souls-personality-face.test.js',
       'souls-photo-face.test.js','souls-random-voice.test.js','souls-reliability.test.js'
@@ -184,7 +184,7 @@ test('Android shell back regression follows its actual router, platform and call
 test('unrelated changes retain their existing selection scope',()=>{
   for(const [file,expectedGroups,count] of [
     ['docs/quality-gates.md',[],0],
-    ['web-spa/src/components/Button.tsx',['friends','live','shared','teacher'],129],
+    ['web-spa/src/components/Button.tsx',['friends','live','shared','teacher'],130],
     // Backend coverage retains account linking; the retired sandbox lifecycle suite is removed.
     ['server/koolo-voice-credits.mjs',['backend'],43]
   ]){

@@ -694,5 +694,31 @@
     "coffeeFirstStep": "先聽一遍對話，再答 {{questionCount}} 題。",
     "kanaFirstStep": "先聽第一個例詞，再跟著念。",
     "kanaFirstPlay": "播放第一個例詞"
+  },
+  "learnHub": {
+    "today": "今天想聊什麼？",
+    "start": "直接跟 {{name}} 開聊",
+    "choose": "選擇練習方式",
+    "scenario": "聊情境",
+    "scenarioDesc": "角色扮演、看圖與互動",
+    "pronunciation": "練發音",
+    "pronunciationDesc": "跟著句子朗讀糾音",
+    "study": "讀教材",
+    "studyDesc": "自己的書與內建課程",
+    "focus": "快練習",
+    "focusDesc": "每日五分鐘專注練習",
+    "library": "探索更多教材庫",
+    "libraryDesc": "文法、新聞、單字、寫作、雙 AI 對談",
+    "pictures": "看照片自由討論",
+    "picturesDesc": "挑一張照片，跟老師邊看邊聊",
+    "bedroom": "3D 臥室互動",
+    "bedroomDesc": "用英文口說控制房間物品",
+    "roleplay": "角色扮演情境",
+    "course": "內建聽讀課程",
+    "back": "返回情境選單",
+    "livingRoom": "客廳",
+    "cafe": "咖啡廳",
+    "airport": "機場",
+    "market": "雜貨店"
   }
 }

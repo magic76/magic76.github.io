@@ -14,14 +14,14 @@ test("Removing the checklist preserves direct learning, speaking and review entr
  const hub=read("pages/LearnHubExtras.tsx"),section=read("pages/LearnSectionPage.tsx");
  for(const route of ['/teacher/scenarios','/teacher/course','/teacher/phrasebook?view=review&due=1'])assert.ok(hub.includes('to="'+route+'"'),route);
  const entry=read("teacher/LearningPlanEntry.tsx"),teacher=read("teacher/CurrentTeacherCard.tsx");
- assert.match(section,/<LearningPlanEntry withTeacher afterTeacher=/);
- assert.match(entry,/<CurrentTeacherCard next=\{next\} mission=\{renderMission\?\.\(next\?\.continuation\?\?null\)\}\/>/);
+ assert.match(section,/<LearningPlanEntry withTeacher learnHubHint=\{shownHint\} afterTeacher=\{content\}/);
+ assert.match(entry,/<CurrentTeacherCard next=\{next\} mission=\{renderMission\?\.\(next\?\.continuation\?\?null\)\} learnHubHint=\{learnHubHint\}\/>/);
  assert.match(teacher,/const startPath="\/teacher\/live"\+/);
  assert.match(teacher,/<Link className="crew-learn-teacher-start" to=\{selected.href\} state=\{avatarBridgeState\}>/);
  // The mission card replaces the chooser with direct links; the fallback retains it.
  assert.match(teacher,/\{!mission&&choices.length>1&&<button[^>]*className="crew-learn-teacher-mode"/);
  assert.match(teacher,/\{!mission&&choicesOpen&&<QuickDialog title=\{t\("practice.choose"\)\}/);
- assert.match(teacher,/const choices=teacherHomeChoices\(next,startPath,resume\)/);
+ assert.match(teacher,/const choices=teacherHomeChoices\(learnHubHint!==undefined\?null:next,startPath,resume\)/);
  assert.match(teacher,/const extraChoices=mission\?choices.filter\(choice=>choice.id!==selected.id\):\[\]/);
  assert.match(teacher,/\{extraChoices.map\(choice=><Link key=\{choice.id\} className="crew-learn-mission-shortcut" to=\{choice.href\}/);
  const choicesSource=read("teacher/teacherHomeChoice.mjs").replace(/\bexport\s+(?=function)/g,"");
@@ -46,7 +46,7 @@ test("Removing the checklist preserves direct learning, speaking and review entr
  assert.doesNotMatch(teacher,/crew-learn-teacher-free/);
  assert.doesNotMatch(hub,/to="\/teacher\/live"/);
  assert.match(hub,/to=\{"\/teacher\/course\/"\+topic\.id\}/);
- assert.match(section,/to:"\/teacher\/vocabulary"/);
+ assert.match(read("pages/LearnHubDialog.tsx"),/to:"\/teacher\/vocabulary"/);
  assert.match(section,/<LearningSnapshot compact\/>/);
 });
 
@@ -86,7 +86,8 @@ test("Learn start modes open existing public material or preparation without voi
  assert.match(card,/data-mode=\{value\}/);
  assert.match(card,/state=\{option.phrase\?\{phrase:option.phrase,language:option.language\}:undefined\}/);
  assert.doesNotMatch(card+code,/startVoice|fetch\(|getUserMedia|localStorage/);
- assert.match(hub,/<details className="crew-learn-more crew-learn-all">[\s\S]*?<summary>[\s\S]*?\{banner\}<LearnHubExtras tools=/);
+ assert.match(hub,/<button[^>]*className="learn-hub-library"[^>]*aria-haspopup="dialog"[^>]*onClick=\{event=>\{panelTrigger\.current=event\.currentTarget;setPanel\("library"\)\}\}/);
+ assert.match(read("pages/LearnHubDialog.tsx"),/panel==="library"&&<>\{banner\}<LearnHubExtras tools=/);
  assert.match(entry,/ready&&!loading&&!failed&&account\?\.enabled\?account.user\?\.id:null/);
  assert.match(entry,/if\(!active\|\|getAssessmentMemberId\(\)!==owner\)return/);
  assert.match(entry,/first&&!reviewing\?unfinishedPracticeBriefing\(first,title,progress\[first.id\]\):null/);
@@ -106,46 +107,43 @@ test("Learn start modes open existing public material or preparation without voi
  }
 });
 
-test("Learn directory keeps native disclosure, accessible modes and nonduplicate public routes",()=>{
- const hub=read("pages/LearnSectionPage.tsx"),card=read("pages/LearnStartCard.tsx"),extras=read("pages/LearnHubExtras.tsx"),css=read("pages/crewSections.css"),explore=read("pages/ExploreSectionPage.tsx");
- assert.match(hub,/<details className="crew-learn-more crew-learn-all">\s*<summary><span className="crew-learn-all-label"><Icon name="book-open"\/>\{tTeacher\("learnStart.all"\)\}<\/span><span className="crew-learn-all-status" aria-hidden="true"><span>\{tTeacher\("learnStart.expand"\)\}<\/span><span>\{tTeacher\("learnStart.collapse"\)\}<\/span><\/span><\/summary>/);
- assert.doesNotMatch(hub,/⌄|to:"\/teacher\/pronunciation"/);
- assert.match(card,/\{modes.map\(value=>\{[\s\S]*?learnStartOption\(target,value,continuation\)[\s\S]*?data-mode=\{value\}/);
- assert.doesNotMatch(card+css,/hidden=\{mode!==value\}|crew-learn-start-modes|crew-learn-start-panel\[hidden\]/);
- assert.match(css,/\.crew-section-learn \.crew-learn-all\{border:0;border-radius:14px\}/);
- assert.match(css,/\.crew-learn-all>summary\{min-height:48px;[^}]*border-radius:14px;background:#efedf5/);
- assert.match(css,/\.crew-learn-more>summary:focus-visible\{outline:2px solid var\(--accent\);outline-offset:-3px\}/);
- assert.match(css,/\.crew-learn-all\[open\] \.crew-learn-all-status>span:last-child\{display:inline\}/);
- assert.doesNotMatch(css,/\.crew-learn-more\[open\]>summary span:last-child\{transform:rotate/);
- assert.doesNotMatch(extras,/to="\/chat"|tool\.to==="?\/teacher\/pronunciation/);
+test("Learn directory opens accessible dialogs and keeps distinct public routes",()=>{
+ const hub=read("pages/LearnSectionPage.tsx"),dialog=read("pages/LearnHubDialog.tsx"),extras=read("pages/LearnHubExtras.tsx"),css=read("pages/learnHub.css"),explore=read("pages/ExploreSectionPage.tsx"),quick=read("components/QuickDialog.tsx");
+ assert.match(hub,/className="learn-hub-library" aria-haspopup="dialog" onClick=\{event=>\{panelTrigger\.current=event\.currentTarget;setPanel\("library"\)\}\}/);
+ assert.match(hub,/lazy\(\(\)=>import\("\.\/LearnHubDialog"\)\)/);
+ assert.match(dialog,/panel==="library"&&<>\{banner\}<LearnHubExtras/);
+ assert.match(dialog,/lazy\(\(\)=>import\("\.\/LearnHubExtras"\)/);
+ assert.match(quick,/showModal\(\)/);
+ assert.match(quick,/aria-labelledby=\{titleId\}/);
+ assert.match(quick,/onCancel=/);
+ assert.match(quick,/if\(focused\?\.isConnected\)focused\.focus\(\)/);
+ assert.match(css,/\.learn-hub-tile:focus-visible,\.learn-hub-library:focus-visible/);
+ assert.doesNotMatch(extras,/to="\/chat"|to="\/teacher\/textbook"|to="\/teacher\/level-check"/);
+ assert.match(dialog,/item\("\/teacher\/textbook"/);
  assert.match(explore,/\{kind:"friends",to:"\/chat",detail:"friend"\}/);
  assert.match(extras,/<AiTalkLabEntry locale=\{locale\}\/>/);
- assert.match(extras,/tools\.filter\(tool=>tool\.to==="\/teacher\/textbook"\)/);
  assert.match(extras,/to="\/teacher\/reports"/);
 });
 
-test("Learn separates teacher and three visible practice choices while preserving direct destinations",()=>{
- const hub=read("pages/LearnSectionPage.tsx"),entry=read("teacher/LearningPlanEntry.tsx"),teacher=read("teacher/CurrentTeacherCard.tsx"),card=read("pages/LearnStartCard.tsx"),css=read("pages/crewSections.css");
- assert.match(hub,/renderMission=\{continuation=><LearnStartCard target=\{shownTarget\} continuation=\{continuation\}\/>\}/);
- assert.match(entry,/<CurrentTeacherCard mission=\{renderMission\?\.\(null\)\}\/>/);
- assert.match(entry,/<CurrentTeacherCard next=\{next\} mission=\{renderMission\?\.\(next\?\.continuation\?\?null\)\}\/>/);
- assert.match(teacher,/<section className="crew-learn-teacher-card" data-mission=\{mission\?true:undefined\}[\s\S]*?<TeacherAvatar profile=\{teacher\} decorative\/>[\s\S]*?<Link className="crew-learn-teacher-start" to=\{selected.href\} state=\{avatarBridgeState\}>[\s\S]*?<\/section>\{mission\}/);
- assert.match(teacher,/const extraChoices=mission\?choices.filter\(choice=>choice.id!==selected.id\):\[\]/);
- assert.match(teacher,/\{extraChoices.map\(choice=><Link key=\{choice.id\} className="crew-learn-mission-shortcut" to=\{choice.href\} state=\{ready&&[\s\S]*?choice.id==="conversation"&&choice.href==="\/teacher\/live"\?\{learnAvatarBridge:teacher.id\}:undefined\}/);
- assert.match(teacher,/!mission&&choices.length>1&&<button/);
- assert.match(card,/const modes=\["scenario","reading","study"\] as const/);
- assert.match(card,/data-mode=\{value\}/);
- assert.match(card,/<span className="crew-learn-mode-label">\{t\(value\)\}<\/span>/);
- assert.doesNotMatch(card,/crew_learn_mode_v1|selectMode|hidden=\{/);
- assert.match(card,/coffee\?"challengeAction":option.actionKey/);
- assert.match(card,/coffee\?"coffeeMission":ramen\?"ramenMission":option.detailKey/);
- assert.match(card,/state=\{option.phrase\?\{phrase:option.phrase,language:option.language\}:undefined\}/);
- assert.doesNotMatch(card,/startVoice|useLiveSession|getUserMedia|onTouch|localStorage|recordPersonalized/);
- assert.match(css,/\.crew-section-learn \.crew-learn-start\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)[^}]*background:transparent/);
- assert.match(css,/\.crew-learn-mission-shortcut\{[^}]*min-height:44px;[^}]*background:transparent/);
- assert.match(css,/\.crew-learn-teacher-card\[data-mission\] \.crew-learn-teacher-start\{[^}]*grid-column:2\/-1;grid-row:2;[^}]*background:var\(--accent-soft\)/);
- assert.match(css,/\.crew-learn-start-panel\[data-mode="scenario"\]\{grid-column:1\/-1;[^}]*background:#282546/);
- assert.match(css,/\.crew-learn-start-panel:not\(\[data-mode="scenario"\]\) \.crew-learn-start-action\{background:#fff/);
+test("Learn separates teacher and language-aware practice choices while preserving direct destinations",()=>{
+ const hub=read("pages/LearnSectionPage.tsx"),entry=read("teacher/LearningPlanEntry.tsx"),teacher=read("teacher/CurrentTeacherCard.tsx"),dialog=read("pages/LearnHubDialog.tsx"),css=read("pages/learnHub.css");
+ assert.match(hub,/<LearningPlanEntry withTeacher learnHubHint=\{shownHint\} afterTeacher=\{content\}/);
+ assert.match(entry,/<CurrentTeacherCard mission=\{renderMission\?\.\(null\)\} learnHubHint=\{learnHubHint\}\/>/);
+ assert.match(entry,/<CurrentTeacherCard next=\{next\} mission=\{renderMission\?\.\(next\?\.continuation\?\?null\)\} learnHubHint=\{learnHubHint\}\/>/);
+ assert.match(teacher,/if\(learnHubHint!==undefined\)return <section className="crew-learn-teacher-card crew-learn-hub-teacher"[\s\S]*?<TeacherAvatar profile=\{teacher\} decorative\/>[\s\S]*?<Link className="crew-learn-teacher-start" to=\{selected.href\} state=\{avatarBridgeState\}>/);
+ assert.match(teacher,/teacherHomeChoices\(learnHubHint!==undefined\?null:next,startPath,resume\)/);
+ assert.match(teacher,/learnAvatarBridge:teacher.id/);
+ assert.match(teacher,/\{resume&&<span className="crew-learn-resume"/);
+ for(const id of ["scenario","pronunciation","study","focus"])assert.match(hub,new RegExp('id:"'+id+'"'));
+ assert.match(hub,/shownTarget==="英文"\?\[\{id:"focus"/);
+ assert.match(hub,/id==="pronunciation"\?<Link[^>]*to="\/teacher\/pronunciation"/);
+ assert.match(dialog,/learnStartOption\(target,"scenario",continuation\)/);
+ assert.match(dialog,/learnStartOption\(target,"study",continuation\)/);
+ assert.match(dialog,/study.href!=="\/teacher\/textbook"/);
+ assert.match(dialog,/target==="英文"&&/);
+ assert.match(css,/\.learn-hub-grid\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+ assert.match(css,/\.learn-hub-tile\{[^}]*min-height:100px/);
+ assert.doesNotMatch(hub+dialog,/startVoice|useLiveSession|getUserMedia|recordPersonalized/);
 });
 
 test("Learn scene gestures only change the selected scenario and preserve existing practice modes",()=>{
@@ -229,8 +227,10 @@ test("daily focus practice uses existing local question banks, due reviews and a
  assert.equal(review.ids[1],due.question.id);
  assert.ok(byId.get(review.ids[1]).transcript);
  const hub=read("pages/LearnSectionPage.tsx"),ui=read("teacher/FocusPractice.tsx");
- assert.match(hub,/focusOpen&&shownTarget==="英文"&&<QuickDialog/);
- assert.match(hub,/lazy\(\(\)=>import\("\.\.\/teacher\/FocusPractice"\)/);
+ assert.match(hub,/shownTarget==="英文"\?\[\{id:"focus"/);
+ const dialog=read("pages/LearnHubDialog.tsx");
+ assert.match(dialog,/panel==="focus"&&<FocusPractice locale=\{locale\}\/>/);
+ assert.match(dialog,/lazy\(\(\)=>import\("\.\.\/teacher\/FocusPractice"\)/);
  assert.match(ui,/saveCurrentStudyAnswer\(/);
  assert.match(ui,/state=\{\{phrase,language:"en"\}\}/);
  assert.doesNotMatch(ui,/useLiveSession|getUserMedia|fetch\(/);

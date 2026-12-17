@@ -248,9 +248,9 @@ async function captureCrewVisualQA(browser){
 
 // CSS collision regression: learn, vocabulary, and course all use their full width.
 async function verifyLearningResponsiveLayout(browser){
- for(const width of [360,390,430,1440]){
-  const context=await browser.newContext({viewport:{width,height:width===360?800:width===430?932:844},isMobile:width<500,hasTouch:width<500});
-  await context.addInitScript(()=>localStorage.setItem("crew_onboarding_web_v1","existing"));
+ for(const width of [320,360,390,430,1280]){
+  const context=await browser.newContext({viewport:{width,height:width===1280?800:width===430?932:844},isMobile:width<500,hasTouch:width<500,locale:"zh-TW"});
+  await context.addInitScript(()=>{localStorage.setItem("crew_onboarding_web_v1","existing");localStorage.setItem("crew_learn_language_confirmed_v1","1");localStorage.setItem("crew_teacher_lang","英文")});
   const page=await context.newPage();
   try{
    for(const [path,root,surface] of [
@@ -269,148 +269,97 @@ async function verifyLearningResponsiveLayout(browser){
     assert.ok(geometry.shell>=250&&geometry.card>=geometry.shell*.9,path+" must not become a narrow column at "+width+": "+JSON.stringify(geometry));
     assert.ok(geometry.scroll<=geometry.viewport+2,path+" must not overflow at "+width+": "+JSON.stringify(geometry));
     if(path==="/learn/"){
-     const progress=page.locator(".crew-learn-progress-trigger"),dialog=page.locator("dialog.crew-quick-dialog");
-     assert.equal(await dialog.count(),0);
-     await progress.click();
-     await dialog.waitFor({state:"visible"});
+     const progress=page.locator(".crew-learn-progress-trigger"),dialog=page.locator("dialog.crew-quick-dialog"),tiles=page.locator(".learn-hub-tile"),library=page.locator(".learn-hub-library");
+     assert.equal(await dialog.count(),0,"Dialogs start closed");
+     await progress.click();await dialog.waitFor({state:"visible"});
      assert.equal(await dialog.evaluate(el=>el.open),true);
      const textWidth=await page.locator(".crew-section-focus-card-content").evaluate(el=>el.getBoundingClientRect().width);
-     await dialog.locator(".crew-quick-dialog-close").click();
-     await dialog.waitFor({state:"detached"});
-     assert.equal(await progress.evaluate(el=>document.activeElement===el),true);
-     assert.ok(textWidth>(width<500?160:280),"Learn heading must remain readable at "+width);
+     await dialog.locator(".crew-quick-dialog-close").click();await dialog.waitFor({state:"detached"});
+     assert.equal(await progress.evaluate(el=>document.activeElement===el),true,"Progress returns focus");
+     assert.ok(textWidth>(width<500?140:280),"Learn progress remains readable at "+width);
      const start=await page.locator(".crew-learn-teacher-start").evaluate(el=>{
       const svg=el.querySelector(":scope > svg"),rect=svg.getBoundingClientRect(),style=getComputedStyle(svg),button=el.getBoundingClientRect();
-      return {width:rect.width,height:rect.height,buttonHeight:button.height,fill:style.fill,stroke:style.stroke,color:getComputedStyle(el).color,icons:el.querySelectorAll("svg").length,copyWidth:el.querySelector(".crew-learn-teacher-start-copy").getBoundingClientRect().width,buttonWidth:button.width};
+      return {width:rect.width,height:rect.height,buttonHeight:button.height,fill:style.fill,stroke:style.stroke,color:getComputedStyle(el).color,icons:el.querySelectorAll("svg").length};
      });
-     assert.ok(Math.abs(start.width-20)<1&&Math.abs(start.height-20)<1,"speaking microphone must stay 20px at "+width);
-     assert.equal(start.fill,"none");assert.equal(start.stroke,start.color);
-     assert.equal(start.icons,1,"Primary teacher action has only the microphone");
-     assert.ok(start.copyWidth>0&&start.copyWidth+start.width<=start.buttonWidth,"Teacher action text fits beside microphone at "+width);
-     const portrait=await page.locator(".crew-learn-teacher-portrait").evaluate(el=>{const r=el.getBoundingClientRect();return {width:r.width,height:r.height,radius:getComputedStyle(el).borderTopLeftRadius};});
-     assert.ok(Math.abs(portrait.width-portrait.height)<1&&portrait.radius==="12px","Teacher portrait stays square with rounded corners at "+width);
-     assert.ok(start.buttonHeight>=44&&start.buttonHeight<=88,"speaking CTA must remain compact and touchable at "+width);
-     const intro=await page.locator(".crew-learn-teacher-intro").evaluate(el=>{const a=el.querySelector(".crew-learn-teacher-portrait").getBoundingClientRect(),b=el.querySelector(".crew-learn-teacher-start").getBoundingClientRect();return {portraitRight:a.right,actionLeft:b.left,actionBottom:b.bottom};});
-     assert.ok(intro.portraitRight<=intro.actionLeft+1,"Teacher portrait and action must not overlap at "+width);
-     const missionBox=await page.locator(".crew-learn-start").boundingBox();
-     assert.ok(intro.actionBottom<=missionBox.y+1,"Teacher action must precede mission at "+width);
-     // Three clear groups; one English scenario entry and no duplicate footer.
-     assert.equal(await page.locator(".crew-learn-tools > h2").count(),3);
-     assert.equal(await page.locator(".crew-learn-secondary-links").count(),0);
-     assert.equal(await page.locator('.crew-learn-tool[href$="/teacher/scenarios"]').count(),1);
-     assert.equal(await page.locator('.crew-learn-teacher-shortcuts a[href$="/teacher/course"]').count(),0);
-     assert.equal(await page.locator('.crew-learn-teacher-shortcuts a[href$="/teacher/live"]').count(),0);
+     assert.ok(Math.abs(start.width-20)<1&&Math.abs(start.height-20)<1,"speaking microphone stays 20px at "+width);
+     assert.equal(start.fill,"none");assert.equal(start.stroke,start.color);assert.equal(start.icons,1);
+     assert.ok(start.buttonHeight>=44,"speaking CTA is touchable at "+width);
      assert.equal(await page.locator(".crew-learn-teacher-start").count(),1);
-     assert.equal(await page.locator(".crew-learn-teacher-free").count(),0);
-     assert.equal(await page.locator(".crew-learn-three-minute").count(),0);
-     const disclosure=page.locator(".crew-learn-all"),summary=disclosure.locator("summary");
-     assert.equal(await disclosure.evaluate(el=>el.open),false);
-     const panels=page.locator(".crew-learn-start-panel");
-     const scenario=page.locator('.crew-learn-start-panel[data-mode="scenario"] .crew-learn-start-action'),reading=page.locator('.crew-learn-start-panel[data-mode="reading"] .crew-learn-start-action'),study=page.locator('.crew-learn-start-panel[data-mode="study"] .crew-learn-start-action');
-     assert.equal(await panels.count(),3);
-     assert.equal(await page.locator(".crew-learn-teacher-card .crew-learn-start").count(),0);
-     for(const action of [scenario,reading,study]){
-      assert.equal(await action.isVisible(),true);
-      await action.scrollIntoViewIfNeeded();
-      const rect=await action.boundingBox(),dock=await page.locator(".crew-mobile-dock").boundingBox();
-      assert.ok(rect.height>=48,"practice action must be touchable at "+width);
-      if(width<500&&dock){await action.evaluate(el=>el.scrollIntoView({block:"center"}));const centered=await action.boundingBox();assert.ok(centered.y+centered.height<=dock.y+1,"practice action must not be obscured at "+width);}
+     assert.equal(await page.locator(".crew-learn-mission-shortcut").count(),0);
+     const portrait=await page.locator(".crew-learn-teacher-portrait").boundingBox();
+     assert.ok(Math.abs(portrait.width-portrait.height)<1,"Teacher portrait stays square at "+width);
+     assert.equal(await tiles.count(),4,"English presents four practice modes");
+     const boxes=await tiles.evaluateAll(elements=>elements.map(el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height,tag:el.tagName,focus:getComputedStyle(el).outlineStyle}}));
+     assert.ok(boxes.every(r=>r.width>=44&&r.height>=44),"practice targets are touchable at "+width);
+     assert.ok(Math.abs(boxes[0].top-boxes[1].top)<2&&Math.abs(boxes[2].top-boxes[3].top)<2,"practice modes form rows at "+width);
+     assert.ok(boxes[0].right<=boxes[1].left+1&&boxes[0].bottom<=boxes[2].top+1,"practice cards do not overlap at "+width);
+     assert.ok((await tiles.nth(1).getAttribute("href")).endsWith("/teacher/pronunciation"));
+     if(width===390){
+      const lib=await library.boundingBox(),dock=await page.locator(".crew-mobile-dock").boundingBox();
+      assert.ok(lib.y+lib.height<=dock.y+1,"First screen shows library above bottom navigation");
      }
-     const mainHref=await page.locator(".crew-learn-teacher-start").getAttribute("href");
-     const before=await scenario.getAttribute("href");
-     const scenes=page.locator('.crew-learn-start-panel[data-mode="scenario"] .crew-learn-scene-strip');
-     const sceneUrl=page.url();
-     const sceneLayout=await scenes.evaluate(el=>{
-      const art=el.querySelector(".crew-learn-scene-art"),next=el.querySelector(".crew-learn-scene-peek"),dots=el.querySelector(".crew-learn-scene-dots");
-      const a=art.getBoundingClientRect(),b=next.getBoundingClientRect(),d=dots.getBoundingClientRect();
-      return {artWidth:a.width,artHeight:a.height,artLeft:a.left,artTop:a.top,artBottom:a.bottom,nextWidth:b.width,nextHeight:b.height,nextLeft:b.left,nextTop:b.top,dotsTop:d.top,dotsWidth:d.width,dotsLeft:d.left,background:getComputedStyle(next).backgroundImage};
-     });
-     assert.equal(sceneLayout.background,"none","Scene switch must not render a second thumbnail");
-     assert.ok(Math.abs(sceneLayout.artWidth-sceneLayout.nextWidth)<2&&Math.abs(sceneLayout.artHeight-sceneLayout.nextHeight)<2&&Math.abs(sceneLayout.artLeft-sceneLayout.nextLeft)<2&&Math.abs(sceneLayout.artTop-sceneLayout.nextTop)<2,"Scene art is one full tap target");
-     assert.ok(sceneLayout.dotsTop>=sceneLayout.artBottom-1&&Math.abs(sceneLayout.dotsLeft+sceneLayout.dotsWidth/2-sceneLayout.artLeft-sceneLayout.artWidth/2)<2,"Scene dots are centered below the artwork");
-     await scenes.locator(".crew-learn-scene-peek").click();
-     assert.match(await scenario.getAttribute("href"),/travel_u1_l2$/);
-     assert.equal(page.url(),sceneUrl,"selecting a scene must not navigate");
-     await scenes.locator(".crew-learn-scene-peek").press("ArrowLeft");
-     assert.equal(await scenario.getAttribute("href"),before);
-     if(width<500){
-      const art=scenes.locator(".crew-learn-scene-art");
-      await art.dispatchEvent("pointerdown",{pointerType:"touch",clientX:140,clientY:100});
-      await art.dispatchEvent("pointerup",{pointerType:"touch",clientX:40,clientY:110});
-      assert.match(await scenario.getAttribute("href"),/travel_u1_l2$/);
-      assert.equal(page.url(),sceneUrl,"swiping a scene must not navigate");
-      await scenes.locator(".crew-learn-scene-peek").press("ArrowLeft");
-     }
-     assert.ok((await reading.getAttribute("href")).endsWith("/teacher/pronunciation"));
+     if(width===1280){const shell=await page.locator(".crew-section-learn").boundingBox();assert.ok(Math.abs(shell.x+shell.width/2-width/2)<4&&shell.width<=760,"Desktop content stays centered and bounded");}
+     const scenario=tiles.nth(0),study=tiles.nth(2),focus=tiles.nth(3);
+     for(const button of [scenario,study,focus,library])assert.equal(await button.getAttribute("aria-haspopup"),"dialog");
      await page.emulateMedia({reducedMotion:"reduce"});
-     assert.equal(await panels.evaluateAll(elements=>elements.every(el=>getComputedStyle(el).animationName==="none")),true);
+     await scenario.focus();await page.keyboard.press("Enter");await dialog.waitFor({state:"visible"});
+     assert.equal(await dialog.evaluate(el=>getComputedStyle(el).animationName),"none","Reduced motion disables modal animation");
+     assert.equal(await page.evaluate(()=>document.body.style.overflow),"hidden","Dialog locks background scrolling");
+     assert.equal(await dialog.evaluate(el=>el.contains(document.activeElement)),true,"Opening the menu moves focus inside");
+     assert.equal(await dialog.getAttribute("aria-labelledby")!==null,true);
+     assert.ok(await dialog.locator('a[href="/teacher/course/travel?briefing=travel_u1_l1"]').count());
+     assert.equal(await dialog.locator('a[href="/teacher/course/travel?briefing=travel_u1_l2"]').count(),1);
+     assert.equal(await dialog.locator('a[href="/teacher/live?scene=Bedroom"]').count(),1);
+     for(let i=0;i<8;i++){
+      await page.keyboard.press("Tab");
+      assert.equal(await dialog.evaluate(el=>el.contains(document.activeElement)),true,"Tab remains inside dialog");
+     }
+     const picture=dialog.locator("button.learn-hub-row");await picture.click();
+     await dialog.locator(".picture-teaching-choice").first().waitFor({state:"visible"});
+     assert.equal(await dialog.locator(".picture-teaching-choice").count(),4);
+     for(const name of ["Picture","PictureCafe","PictureAirport","PictureMarket"])assert.equal(await dialog.locator('a[href="/teacher/live?scene='+name+'"]' ).count(),1);
+     await dialog.locator(".learn-hub-back").click();
+     await page.waitForFunction(()=>document.activeElement?.matches("dialog button.learn-hub-row"));
+     assert.equal(await picture.evaluate(el=>document.activeElement===el),true,"Returning from photos restores focus to photos");
+     await page.keyboard.press("Escape");await dialog.waitFor({state:"detached"});
+     assert.equal(await scenario.evaluate(el=>document.activeElement===el),true,"Escape restores focus to scenario");
+     assert.notEqual(await page.evaluate(()=>document.body.style.overflow),"hidden","Closing dialog restores scrolling");
      await page.emulateMedia({reducedMotion:"no-preference"});
-     assert.ok((await study.getAttribute("href")).endsWith("/teacher/scenarios/cafe-order"));
-     await study.focus();await page.keyboard.press("Enter");
-     await page.waitForURL(url=>url.pathname.endsWith("/teacher/scenarios/cafe-order"));
+     await scenario.click();await dialog.waitFor({state:"visible"});
+     await dialog.locator('a[href="/teacher/course/travel?briefing=travel_u1_l1"]').click();
+     await page.waitForURL(url=>url.pathname.endsWith("/teacher/course/travel")&&url.searchParams.get("briefing")==="travel_u1_l1");
+     await page.goBack();await tiles.first().waitFor({state:"visible"});
+     await study.focus();await page.keyboard.press("Space");await dialog.waitFor({state:"visible"});
+     assert.equal(await dialog.locator('a[href="/teacher/textbook"]').count(),1);
+     const coffee=dialog.locator('a[href="/teacher/scenarios/cafe-order"]');assert.equal(await coffee.count(),1);
+     await coffee.click();await page.waitForURL(url=>url.pathname.endsWith("/teacher/scenarios/cafe-order"));
      const coffeeHint=page.locator("#crew-coffee-first-step"),fullPlay=page.locator(".crew-scenario-first-play");
-     await coffeeHint.waitFor({state:"visible"});await fullPlay.waitFor({state:"visible"});
-     assert.match(await coffeeHint.textContent(),/3/);
-     const coffeeRect=await fullPlay.boundingBox();
-     assert.ok(coffeeRect.y>=0&&coffeeRect.y+coffeeRect.height<=await page.evaluate(()=>innerHeight),"coffee first step in viewport");
-     await fullPlay.click();
-     const firstAnswer=page.locator(".crew-self-study-quiz .quiz-choice").first();
-     await firstAnswer.click();
+     await coffeeHint.waitFor({state:"visible"});await fullPlay.waitFor({state:"visible"});assert.match(await coffeeHint.textContent(),/3/);
+     await fullPlay.click();await page.locator(".crew-self-study-quiz .quiz-choice").first().click();
      await page.waitForFunction(()=>document.querySelector(".crew-self-study-quiz .quiz-choice.correct")||document.querySelector(".crew-self-study-heading .meta")?.textContent.includes("2 /"));
-     await page.goBack();await study.waitFor({state:"visible"});
-     assert.ok((await study.getAttribute("href")).endsWith("/teacher/scenarios/cafe-order"));
-     const targetSelect=page.locator(".crew-header-target select");
-     await targetSelect.selectOption("日文");
-     await page.waitForFunction(()=>document.querySelector('.crew-learn-start-panel[data-mode="scenario"] a')?.getAttribute("href")?.endsWith("/teacher/japanese/ramen"));
-     await scenes.locator(".crew-learn-scene-peek").click();
-     assert.ok((await scenario.getAttribute("href")).endsWith("/teacher/japanese/restaurant"));
-     await scenes.locator(".crew-learn-scene-peek").press("ArrowLeft");
-     assert.match(await page.locator('.crew-learn-start-panel[data-mode="reading"] .crew-learn-mission-example').textContent(),/これを一つお願いします。/);
-     assert.ok((await reading.getAttribute("href")).endsWith("/teacher/pronunciation"));
-     assert.ok((await study.getAttribute("href")).endsWith("/teacher/japanese/hira-1"));
-     await study.click();await page.waitForURL(url=>url.pathname.endsWith("/teacher/japanese/hira-1"));
+     await page.goBack();await tiles.first().waitFor({state:"visible"});
+     await focus.click();await dialog.waitFor({state:"visible"});assert.ok(await dialog.locator(".crew-quick-dialog-close").isVisible());
+     await page.keyboard.press("Escape");await dialog.waitFor({state:"detached"});
+     await library.click();await dialog.waitFor({state:"visible"});
+     for(const route of ["/lab/ai-talk","/teacher/reports","/learn/plan"])assert.equal(await dialog.locator('a[href$="'+route+'"]').count(),1,route);
+     assert.equal(await dialog.locator('a[href="/teacher/textbook"],a[href="/teacher/level-check"]').count(),0);
+     await page.keyboard.press("Escape");await dialog.waitFor({state:"detached"});
+     const targetSelect=page.locator(".crew-header-target select");await targetSelect.selectOption("日文");
+     await page.waitForFunction(()=>document.querySelectorAll(".learn-hub-tile").length===3);
+     assert.equal(await tiles.count(),3,"Japanese omits unavailable focus mode");
+     await scenario.click();await dialog.waitFor({state:"visible"});
+     assert.equal(await dialog.locator('a[href="/teacher/japanese/ramen"]').count(),1);
+     assert.equal(await dialog.locator('a[href="/teacher/japanese/restaurant"]').count(),1);
+     assert.equal(await dialog.locator('a[href="/teacher/live?scene=Bedroom"],button.learn-hub-row').count(),0);
+     await page.keyboard.press("Escape");await dialog.waitFor({state:"detached"});
+     await study.click();await dialog.waitFor({state:"visible"});
+     const kana=dialog.locator('a[href="/teacher/japanese/hira-1"]');assert.equal(await kana.count(),1);
+     await kana.click();await page.waitForURL(url=>url.pathname.endsWith("/teacher/japanese/hira-1"));
      const kanaHint=page.locator("#crew-kana-first-step"),firstExample=page.locator("[data-first-example] .crew-lesson-speech-button");
-     await kanaHint.waitFor({state:"visible"});await firstExample.waitFor({state:"visible"});
-     assert.match(await firstExample.getAttribute("aria-label"),/あさ/);
-     const kanaRect=await firstExample.boundingBox();
-     assert.ok(kanaRect.y>=0&&kanaRect.y+kanaRect.height<=await page.evaluate(()=>innerHeight),"kana first example in viewport");
-     await firstExample.click();
-     const nextLesson=page.locator('a.crew-learning-full-cta[href$="/teacher/japanese/hira-2"]');
-     await nextLesson.click();await page.waitForURL(url=>url.pathname.endsWith("/teacher/japanese/hira-2"));
+     await kanaHint.waitFor({state:"visible"});await firstExample.waitFor({state:"visible"});assert.match(await firstExample.getAttribute("aria-label"),/あさ/);
+     await firstExample.click();await page.locator('a.crew-learning-full-cta[href$="/teacher/japanese/hira-2"]').click();
+     await page.waitForURL(url=>url.pathname.endsWith("/teacher/japanese/hira-2"));
      assert.equal(await page.locator("#crew-kana-first-step").count(),0);
-     await page.goBack();await page.waitForURL(url=>url.pathname.endsWith("/teacher/japanese/hira-1"));
-     await page.goBack();await page.waitForFunction(()=>document.querySelector('.crew-learn-start-panel[data-mode="study"] a')?.getAttribute("href")?.endsWith("/teacher/japanese/hira-1"));
-     await targetSelect.selectOption("英文");
-     await page.waitForFunction(()=>document.querySelector('.crew-learn-start-panel[data-mode="study"] a')?.getAttribute("href")?.endsWith("/teacher/scenarios/cafe-order"));
-     assert.equal(await scenario.getAttribute("href"),before);
-     assert.equal(await page.locator(".crew-learn-teacher-start").getAttribute("href"),mainHref);
-     assert.ok((await summary.boundingBox()).height>=48);
-     await summary.focus();await page.keyboard.press("Enter");
-     assert.equal(await disclosure.evaluate(el=>el.open),true);
-     assert.equal(await summary.evaluate(el=>document.activeElement===el),true);
-     assert.notEqual(await summary.evaluate(el=>getComputedStyle(el).outlineStyle),"none");
-     await page.keyboard.press("Space");
-     assert.equal(await disclosure.evaluate(el=>el.open),false);
-     await page.keyboard.press("Space");
-     assert.equal(await disclosure.evaluate(el=>el.open),true);
-     assert.equal(await disclosure.locator('a[href$="/teacher/pronunciation"],a[href$="/chat"]').count(),0);
-     for(const route of ["/teacher/textbook","/lab/ai-talk","/teacher/reports"])assert.equal(await disclosure.locator('a[href$="'+route+'"]').count(),1);
-     const activity=await page.locator(".crew-learn-teacher-shortcuts .crew-learn-tool").evaluateAll(elements=>elements.map(el=>{const r=el.getBoundingClientRect(),icon=el.querySelector(".crew-section-card-icon").getBoundingClientRect(),copy=el.querySelector(".crew-section-card-copy").getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,iconBottom:icon.bottom,copyTop:copy.top,copyRight:copy.right,copyBottom:copy.bottom,iconCenter:icon.left+icon.width/2,copyCenter:copy.left+copy.width/2,textAlign:getComputedStyle(el.querySelector(".crew-section-card-copy")).textAlign,iconWidth:icon.width,iconHeight:icon.height,svgWidth:el.querySelector(".crew-section-card-icon svg").getBoundingClientRect().width,shape:el.querySelector(".crew-section-card-icon svg").innerHTML};}));
-     assert.equal(activity.length,2);
-     assert.ok(activity.every(card=>Math.abs(card.iconCenter-(card.x+card.right)/2)<1&&Math.abs(card.copyCenter-(card.x+card.right)/2)<1&&card.textAlign==="center"),"AI activity icons and copy must be centered at "+width);
-     assert.equal(new Set(activity.map(card=>card.shape)).size,2,"Each AI activity must have a distinct icon");
-     assert.ok(activity.every(card=>Math.abs(card.iconWidth-40)<1&&Math.abs(card.iconHeight-40)<1&&Math.abs(card.svgWidth-26)<1),"AI activity icon badges must be consistent at "+width);
-     assert.ok(activity.every(card=>card.iconBottom<=card.copyTop+1&&card.copyRight<=card.right+1&&card.copyBottom<=card.bottom+1),"AI activity content must fit at "+width);
-     assert.ok(Math.abs(activity[0].y-activity[1].y)<2&&activity[1].x>activity[0].x,"Retained AI activities must share one row");
-     const cards=await page.locator(".crew-learn-tool-grid .crew-learn-tool").evaluateAll(elements=>elements.map(el=>{
-      const icon=el.querySelector(".crew-section-card-icon"),copy=el.querySelector(".crew-section-card-copy");
-      const a=icon.getBoundingClientRect(),b=copy.getBoundingClientRect(),c=el.getBoundingClientRect();
-      return {iconRight:a.right,iconBottom:a.bottom,copyLeft:b.left,copyTop:b.top,copyRight:b.right,copyBottom:b.bottom,cardLeft:c.left,cardTop:c.top,cardRight:c.right,cardBottom:c.bottom,svgCount:el.querySelectorAll("svg").length,shape:icon.querySelector("svg").innerHTML};
-     }));
-     assert.equal(cards.length,8);
-     assert.equal(new Set(cards.map(card=>card.shape)).size,8);
-     assert.ok(cards.every(card=>(card.iconRight<=card.copyLeft+1||card.iconBottom<=card.copyTop+1)&&card.copyRight<=card.cardRight+1&&card.copyLeft>=card.cardLeft-1&&card.copyBottom<=card.cardBottom+1&&card.svgCount===1),"Material cards must not overlap at "+width);
-     if(width>=360&&width<=700)assert.ok(Math.abs(cards[0].cardTop-cards[1].cardTop)<2&&cards[1].cardLeft>cards[0].cardLeft,"Material cards must share two columns at "+width);
     }
     if(path==="/teacher/vocabulary/"){
      const positions=await page.locator(".crew-learning-question .quiz-choice").evaluateAll(elements=>elements.map(el=>el.getBoundingClientRect().top));
