@@ -93,6 +93,20 @@ test("generative open-mouth patch ships for every character with Mia v2 blend",(
  assert.match(renderer,/mouth\/0\.14/);
 });
 
+test("asset URLs carry manifest assetVersion so replaced WebPs bust the 4h cache",()=>{
+ // 2026-12-17: Olivia mouth-frame fix deployed but LY still saw the old
+ // frame — fixed file names + max-age=14400 served the stale patch.
+ // Manifest revalidates (max-age=0), so bumping assetVersion must change
+ // every layer/gen asset URL.
+ for(const manifest of manifests){
+  assert.match(manifest.assetVersion||"",/^[a-z0-9-]+$/i,manifest.id+" missing assetVersion");
+ }
+ assert.match(renderer,/manifest\.assetVersion/);
+ assert.match(renderer,/"\?v="\+manifest\.assetVersion/);
+ assert.match(renderer,/layer\.file\+version/);
+ assert.match(renderer,/file\+version/);
+});
+
 test("live animated expand is whitelisted to LY-approved characters only",()=>{
  // 2026-12-17 verdict: zoe/emma/mia/sophie/lina/aria/nora/olivia go
  // animated; the other 9 keep the static photo until fixed.

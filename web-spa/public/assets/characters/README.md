@@ -22,3 +22,10 @@ envelope (read-only `onOutputLevel`); no microphone data, no phoneme
 lip sync. Missing or invalid layers keep the static profile photo and
 never affect the call. Adding a teacher = new asset directory plus one
 manifest; no code change.
+
+Asset WebPs are served with `Cache-Control: public, max-age=14400` under
+fixed file names. Whenever any layer/patch/erase file changes, bump
+`assetVersion` in every character manifest (both `web-spa/public` and
+`crew-app/assets` copies); the renderer appends `?v=<assetVersion>` to
+asset URLs and the manifest itself revalidates, so clients pick up the
+new files immediately instead of showing the stale copy for up to 4 hours.
