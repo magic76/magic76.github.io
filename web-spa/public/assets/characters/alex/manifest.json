@@ -1,6 +1,6 @@
 {
   "id": "alex",
-  "assetVersion": "20261217-frame2",
+  "assetVersion": "20261217-nonwhite",
   "width": 1024,
   "height": 1024,
   "layers": [
@@ -97,9 +97,9 @@
       "patch": "mouth-open.webp",
       "erase": "mouth-erase.webp",
       "x": 405,
-      "y": 440,
+      "y": 430,
       "w": 222,
-      "h": 120,
+      "h": 140,
       "pivot": [
         516,
         511

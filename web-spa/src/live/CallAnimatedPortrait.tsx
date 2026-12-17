@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from "react";
 import type {AvatarAudioRef} from "./CallAvatarStage";
 
 type Layer={file:string;order:number;purpose:string;opacity?:number};
-type GenMouth={patch:string;erase:string;x:number;y:number;w:number;h:number;pivot:[number,number]};
+type GenMouth={patch:string;erase:string;x:number;y:number;w:number;h:number;pivot:[number,number];closed?:{patch:string;x:number;y:number;w:number;h:number}};
 type Manifest={id:string;assetVersion?:string;width:number;height:number;layers:Layer[];mouth:{pivot:[number,number];cx:number;cornerY:number;cornerX:number;top:number;height:number;maxOpen:number;liftRatio?:number;dropRatio?:number;cavity?:[number,number,number];gen?:GenMouth};head:{cx:number;eyeY:number;maxRotation:number;maxTranslation:number};fallback:string};
 const root="/assets/characters/";
 const clamp=(value:number,low:number,high:number)=>Math.min(high,Math.max(low,value));
@@ -14,7 +14,7 @@ const clamp=(value:number,low:number,high:number)=>Math.min(high,Math.max(low,va
 // stays close to the face depth (LY nose check, 2026-12-17).
 const depth:Record<string,number>={"hair-back":0.45,body:0.35,other:0.62,face:0.78,eyes:1,brow:1,nose:0.86,"mouth-upper":1.05,"mouth-lower":1.05,"smile-line":1.05,"hair-front":0.68};
 
-type Loaded={manifest:Manifest;layers:Layer[];images:ImageBitmap[];gen?:{patch:ImageBitmap;erase:ImageBitmap}};
+type Loaded={manifest:Manifest;layers:Layer[];images:ImageBitmap[];gen?:{patch:ImageBitmap;erase:ImageBitmap;closed?:ImageBitmap}};
 // Loaded layers are cached per character for the page session: expanding,
 // collapsing and re-expanding never refetches, and the stage preloads the
 // current character while idle so the first tap is usually instant.
@@ -50,7 +50,7 @@ export function preloadAvatar(id:string):Promise<Loaded>{
   const g=manifest.mouth.gen;
   if(g&&/^[a-z0-9-]+\.webp$/i.test(g.patch)&&/^[a-z0-9-]+\.webp$/i.test(g.erase)){
    const load=async(file:string)=>{const res=await fetch(root+encodeURIComponent(id)+"/"+file+version);if(!res.ok)throw Error("missing gen mouth");return createImageBitmap(await res.blob())};
-   gen={patch:await load(g.patch),erase:await load(g.erase)};
+   gen={patch:await load(g.patch),erase:await load(g.erase),closed:g.closed&&/^[a-z0-9-]+\.webp$/i.test(g.closed.patch)?await load(g.closed.patch):undefined};
   }
   return {manifest,layers,images,gen};
  })();
@@ -126,7 +126,13 @@ export default function CallAnimatedPortrait({id,audio}:{id:string;audio:AvatarA
      const genMouth=gen?manifest.mouth.gen:undefined;
      const ramp=(()=>{const x=clamp(mouth/0.14,0,1);return x*x*(3-2*x)})();
      const drawGenMouth=()=>{
-      if(!gen||!genMouth||ramp<=0.01)return;
+      if(!gen||!genMouth)return;
+      // Beard-style closed patch (James/Victor, LY 2026-12-17): the
+      // reshaped mustache/beard must look identical closed and open and
+      // never move with the mouth, so it is drawn unscaled at full
+      // alpha under the erase/open patches in every state.
+      if(gen.closed&&genMouth.closed){ctx.globalAlpha=1;ctx.drawImage(gen.closed,genMouth.closed.x,genMouth.closed.y,genMouth.closed.w,genMouth.closed.h)}
+      if(ramp<=0.01)return;
       // Mia sample v2 blend: skin erase covers only the closed lips,
       // the generated mouth scales around its pivot. The patch mask
       // hugs the lip contour and never touches skin above the upper

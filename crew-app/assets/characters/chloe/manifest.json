@@ -1,6 +1,6 @@
 {
   "id": "chloe",
-  "assetVersion": "20261217-frame2",
+  "assetVersion": "20261217-nonwhite",
   "width": 1024,
   "height": 1024,
   "layers": [
@@ -96,13 +96,13 @@
     "gen": {
       "patch": "mouth-open.webp",
       "erase": "mouth-erase.webp",
-      "x": 393,
-      "y": 438,
-      "w": 254,
-      "h": 140,
+      "x": 418,
+      "y": 487,
+      "w": 190,
+      "h": 112,
       "pivot": [
-        520,
-        519
+        512,
+        518
       ]
     }
   },

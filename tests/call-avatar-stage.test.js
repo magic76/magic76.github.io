@@ -120,3 +120,14 @@ test("live animated expand is whitelisted to LY-approved characters only",()=>{
  // animated; the other 9 keep the static photo until fixed.
  assert.match(stage,/ANIMATED_AVATAR_IDS=new Set\(\["zoe","emma","mia","sophie","lina","aria","nora","olivia"\]\)/);
 });
+
+test("beard closed patch ships for james and victor and renders unscaled",()=>{
+ // LY 2026-12-17: mouth moved the mustache/beard. The reshaped beard
+ // is a static closed patch under erase/open; whitelist unchanged.
+ for(const id of ["james","victor"]){
+  const manifest=manifests.find(m=>m.id===id),closed=manifest.mouth.gen.closed;
+  assert.ok(closed,id+" missing gen.closed");
+  assert.ok(fs.existsSync("web-spa/public/assets/characters/"+id+"/"+closed.patch),id+" closed patch must exist");
+ }
+ assert.match(renderer,/genMouth\.closed/);
+});
