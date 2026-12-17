@@ -1,6 +1,6 @@
 {
   "id": "victor",
-  "assetVersion": "20261217-mesh",
+  "assetVersion": "20261217-meshfix5",
   "width": 1024,
   "height": 1024,
   "layers": [
@@ -192,7 +192,7 @@
       },
       "disp": {
         "cavityUp": 41,
-        "lowerUpTop": 50,
+        "lowerUpTop": 37,
         "lowerUpBottom": 17,
         "upperDownClosed": 7,
         "upperUpOpen": 3

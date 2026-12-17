@@ -1,6 +1,6 @@
 {
   "id": "oliver",
-  "assetVersion": "20261217-mesh",
+  "assetVersion": "20261217-meshfix5",
   "width": 1024,
   "height": 1024,
   "layers": [
@@ -77,14 +77,14 @@
   ],
   "mouth": {
     "cx": 512,
-    "cornerY": 603,
-    "cornerX": 72,
-    "top": 570,
-    "height": 108,
+    "cornerY": 601,
+    "cornerX": 88,
+    "top": 590,
+    "height": 62,
     "maxOpen": 18,
     "pivot": [
       512,
-      603
+      612
     ],
     "liftRatio": 0.5,
     "dropRatio": 0.8,
@@ -97,96 +97,96 @@
       "patch": "mouth-open.webp",
       "erase": "mouth-erase.webp",
       "x": 387,
-      "y": 518,
+      "y": 528,
       "w": 250,
       "h": 150,
       "pivot": [
         512,
-        604
+        612
       ]
     },
     "mesh": {
       "base": {
         "file": "mesh-base.webp",
-        "x": 310,
-        "y": 519,
-        "w": 426,
-        "h": 311
+        "x": 259,
+        "y": 517,
+        "w": 506,
+        "h": 313
       },
       "corners": [
-        417,
-        606
+        425,
+        600
       ],
       "closedY": 612,
       "cavityPoly": [
         [
-          420,
-          620
+          428,
+          614
         ],
         [
-          460,
-          610
+          465,
+          606
         ],
         [
           512,
-          604
+          603
         ],
         [
           560,
-          600
+          606
         ],
         [
-          598,
-          594
+          597,
+          614
         ],
         [
-          575,
-          622
-        ],
-        [
-          545,
+          572,
           634
         ],
         [
+          545,
+          642
+        ],
+        [
           512,
-          638
+          645
         ],
         [
-          475,
-          638
+          480,
+          642
         ],
         [
-          440,
+          452,
           634
         ]
       ],
       "layers": {
         "upper": {
           "file": "mesh-upper.webp",
-          "x": 385,
-          "y": 552,
-          "w": 255,
+          "x": 390,
+          "y": 548,
+          "w": 245,
           "h": 72
         },
         "cavity": {
           "file": "mesh-cavity.webp",
-          "x": 412,
-          "y": 588,
-          "w": 198,
-          "h": 54
+          "x": 415,
+          "y": 590,
+          "w": 195,
+          "h": 56
         },
         "lower": {
           "file": "mesh-lower.webp",
-          "x": 383,
+          "x": 388,
           "y": 612,
-          "w": 258,
-          "h": 84
+          "w": 250,
+          "h": 86
         }
       },
       "disp": {
-        "cavityUp": 34,
-        "lowerUpTop": 30,
-        "lowerUpBottom": 7.5,
+        "cavityUp": 30,
+        "lowerUpTop": 26,
+        "lowerUpBottom": 6.5,
         "upperDownClosed": 10,
         "upperUpOpen": 3
       },
@@ -201,7 +201,7 @@
   },
   "head": {
     "cx": 512,
-    "eyeY": 446,
+    "eyeY": 432,
     "maxRotation": 1.5,
     "maxTranslation": 3
   },
