@@ -86,7 +86,19 @@
       517
     ],
     "liftRatio": 0.45,
-    "dropRatio": 0.55
+    "dropRatio": 0.55,
+    "gen": {
+      "patch": "mouth-open.webp",
+      "erase": "mouth-erase.webp",
+      "x": 414,
+      "y": 447,
+      "w": 206,
+      "h": 120,
+      "pivot": [
+        517,
+        518
+      ]
+    }
   },
   "head": {
     "cx": 517,

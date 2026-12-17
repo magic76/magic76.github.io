@@ -2,7 +2,8 @@ import {useEffect,useRef,useState} from "react";
 import type {AvatarAudioRef} from "./CallAvatarStage";
 
 type Layer={file:string;order:number;purpose:string;opacity?:number};
-type Manifest={id:string;width:number;height:number;layers:Layer[];mouth:{pivot:[number,number];cx:number;cornerY:number;cornerX:number;top:number;height:number;maxOpen:number;liftRatio?:number;dropRatio?:number;cavity?:[number,number,number]};head:{cx:number;eyeY:number;maxRotation:number;maxTranslation:number};fallback:string};
+type GenMouth={patch:string;erase:string;x:number;y:number;w:number;h:number;pivot:[number,number]};
+type Manifest={id:string;width:number;height:number;layers:Layer[];mouth:{pivot:[number,number];cx:number;cornerY:number;cornerX:number;top:number;height:number;maxOpen:number;liftRatio?:number;dropRatio?:number;cavity?:[number,number,number];gen?:GenMouth};head:{cx:number;eyeY:number;maxRotation:number;maxTranslation:number};fallback:string};
 const root="/assets/characters/";
 const clamp=(value:number,low:number,high:number)=>Math.min(high,Math.max(low,value));
 // Per-purpose parallax depth for the gentle idle head turn. Face features
@@ -10,7 +11,7 @@ const clamp=(value:number,low:number,high:number)=>Math.min(high,Math.max(low,va
 // instead of sliding. Amplitudes are hard-clamped in the draw loop.
 const depth:Record<string,number>={"hair-back":0.45,body:0.35,other:0.62,face:0.78,eyes:1,brow:1,nose:1,"mouth-upper":1.05,"mouth-lower":1.05,"smile-line":1.05,"hair-front":0.68};
 
-type Loaded={manifest:Manifest;layers:Layer[];images:ImageBitmap[]};
+type Loaded={manifest:Manifest;layers:Layer[];images:ImageBitmap[];gen?:{patch:ImageBitmap;erase:ImageBitmap}};
 // Loaded layers are cached per character for the page session: expanding,
 // collapsing and re-expanding never refetches, and the stage preloads the
 // current character while idle so the first tap is usually instant.
@@ -32,7 +33,17 @@ export function preloadAvatar(id:string):Promise<Loaded>{
    if(image.width!==manifest.width||image.height!==manifest.height){image.close();throw Error("layer size mismatch")}
    return image;
   }));
-  return {manifest,layers,images};
+  // Generative open-mouth patch (LY-approved Mia sample v2): lips,
+  // teeth and tongue are painted in the generated image, only the
+  // mouth region is cut out. Optional: without it the ellipse cavity
+  // lens below remains the fallback.
+  let gen:Loaded["gen"];
+  const g=manifest.mouth.gen;
+  if(g&&/^[a-z0-9-]+\.webp$/i.test(g.patch)&&/^[a-z0-9-]+\.webp$/i.test(g.erase)){
+   const load=async(file:string)=>{const res=await fetch(root+encodeURIComponent(id)+"/"+file);if(!res.ok)throw Error("missing gen mouth");return createImageBitmap(await res.blob())};
+   gen={patch:await load(g.patch),erase:await load(g.erase)};
+  }
+  return {manifest,layers,images,gen};
  })();
  cache.set(id,job);
  job.catch(()=>{if(cache.get(id)===job)cache.delete(id)});
@@ -47,7 +58,7 @@ export default function CallAnimatedPortrait({id,audio}:{id:string;audio:AvatarA
   const controller=new AbortController();
   async function start(){
    try{
-    const {manifest,layers,images}=await preloadAvatar(id);
+    const {manifest,layers,images,gen}=await preloadAvatar(id);
     if(cancelled)return;
     const element=canvas.current,ctx=element?.getContext("2d",{alpha:true});
     if(!element||!ctx)throw Error("canvas unavailable");
@@ -103,6 +114,22 @@ export default function CallAnimatedPortrait({id,audio}:{id:string;audio:AvatarA
        ctx.drawImage(image,pivotX+x,top,w,height,pivotX+x,top+amount*f,w+0.7,height);
       }
      };
+     const genMouth=gen?manifest.mouth.gen:undefined;
+     const ramp=(()=>{const x=clamp(mouth/0.14,0,1);return x*x*(3-2*x)})();
+     const drawGenMouth=()=>{
+      if(!gen||!genMouth||ramp<=0.01)return;
+      // Mia sample v2 blend: skin erase covers only the closed lips,
+      // the generated mouth scales around its pivot. The patch mask
+      // hugs the lip contour and never touches skin above the upper
+      // lip, so no fog band forms there.
+      ctx.globalAlpha=ramp;
+      ctx.drawImage(gen.erase,genMouth.x,genMouth.y,genMouth.w,genMouth.h);
+      const scaleY=0.10+0.90*Math.pow(mouth,0.85),scaleX=1.06-0.06*mouth;
+      ctx.save();
+      ctx.translate(genMouth.pivot[0],genMouth.pivot[1]+3*mouth);ctx.scale(scaleX,scaleY);ctx.translate(-genMouth.pivot[0],-genMouth.pivot[1]);
+      ctx.drawImage(gen.patch,genMouth.x,genMouth.y,genMouth.w,genMouth.h);
+      ctx.restore();
+     };
      layers.forEach((layer,i)=>{
       const image=images[i],d=depth[layer.purpose]??0.7;
       ctx.save();
@@ -117,11 +144,13 @@ export default function CallAnimatedPortrait({id,audio}:{id:string;audio:AvatarA
        ctx.translate(0,eyeY);ctx.scale(1,eyeOpen);ctx.translate(0,-eyeY);
        ctx.drawImage(image,0,0,element.width,element.height);
       }else if(layer.purpose==="mouth-upper"){
-       drawMouthCavity();drawLip(image,-open*(manifest.mouth.liftRatio??0.45));
+       if(genMouth){drawGenMouth();if(ramp<0.99){ctx.globalAlpha=1-ramp;drawLip(image,0)}}
+       else{drawMouthCavity();drawLip(image,-open*(manifest.mouth.liftRatio??0.45))}
       }else if(layer.purpose==="mouth-lower"){
-       drawLip(image,open*(manifest.mouth.dropRatio??0.55));
+       if(genMouth){if(ramp<0.99){ctx.globalAlpha=1-ramp;drawLip(image,0)}}
+       else drawLip(image,open*(manifest.mouth.dropRatio??0.55));
       }else if(layer.purpose==="smile-line"){
-       const alpha=clamp(1-mouth/0.09,0,1);
+       const alpha=genMouth?clamp(1-ramp,0,1):clamp(1-mouth/0.09,0,1);
        if(alpha>0.01){ctx.globalAlpha=alpha;ctx.drawImage(image,0,0,element.width,element.height)}
       }else if(layer.purpose==="hair-front"||layer.purpose==="hair-back"){
        const stripH=42;

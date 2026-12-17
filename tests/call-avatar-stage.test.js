@@ -79,3 +79,16 @@ test("mouth cavity uses the per-character sampled colour, not a fixed pale lens"
  assert.match(renderer,/botC=cornerY\+8\+drop\*1\.45/);
  assert.doesNotMatch(renderer,/cav\[0\]\+42/);
 });
+
+test("generative open-mouth patch ships for every character with Mia v2 blend",()=>{
+ for(const manifest of manifests){
+  const gen=manifest.mouth.gen;
+  assert.ok(gen,manifest.id+" missing generative mouth");
+  for(const file of [gen.patch,gen.erase]){
+   assert.ok(fs.existsSync("web-spa/public/assets/characters/"+manifest.id+"/"+file),manifest.id+" "+file+" must exist");
+  }
+  assert.ok(gen.w>0&&gen.h>0&&gen.pivot[0]>gen.x&&gen.pivot[0]<gen.x+gen.w,manifest.id+" gen pivot outside patch");
+ }
+ assert.match(renderer,/scaleY=0\.10\+0\.90\*Math\.pow\(mouth,0\.85\)/);
+ assert.match(renderer,/mouth\/0\.14/);
+});
