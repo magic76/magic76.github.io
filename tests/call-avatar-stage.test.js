@@ -92,3 +92,9 @@ test("generative open-mouth patch ships for every character with Mia v2 blend",(
  assert.match(renderer,/scaleY=0\.10\+0\.90\*Math\.pow\(mouth,0\.85\)/);
  assert.match(renderer,/mouth\/0\.14/);
 });
+
+test("live animated expand is whitelisted to LY-approved characters only",()=>{
+ // 2026-12-17 verdict: zoe/emma/mia/sophie/lina/aria/nora/olivia go
+ // animated; the other 9 keep the static photo until fixed.
+ assert.match(stage,/ANIMATED_AVATAR_IDS=new Set\(\["zoe","emma","mia","sophie","lina","aria","nora","olivia"\]\)/);
+});

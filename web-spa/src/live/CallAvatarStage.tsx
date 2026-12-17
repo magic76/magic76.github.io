@@ -5,8 +5,10 @@ import "./callAvatarStage.css";
 
 const AnimatedPortrait=lazy(()=>import("./CallAnimatedPortrait"));
 const HINT_KEY="koolo_call_avatar_hint_v1";
-// Characters with shipped animated portrait assets under /assets/characters/.
-export const ANIMATED_AVATAR_IDS=new Set(["zoe","emma","alex","james","mia","sophie","lina","oliver","victor","aria","ruby","leo","nora","kai","olivia","ethan","chloe"]);
+// LY 2026-12-17 per-character verdict: only these 8 expand into the
+// animated portrait on the live site. The other 9 keep the static
+// photo (no expand, no hint, no preload) until their mouths are fixed.
+export const ANIMATED_AVATAR_IDS=new Set(["zoe","emma","mia","sophie","lina","aria","nora","olivia"]);
 export type AvatarAudioRef={current:number};
 export function CallAvatarStage({id,name,audio,active=true,blocked=false,children}:{id:string;name:string;fallback:string;audio:AvatarAudioRef;active?:boolean;blocked?:boolean;children:ReactNode}){
  const {t}=useTranslation("voice");
