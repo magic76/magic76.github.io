@@ -1,7 +1,7 @@
 /* KOOLO_IMMERSIVE_TEACHER_20261217 — immersive teacher background + floating captions.
    Phase 1 scope: CallAvatarStage marks the expanded portrait data-immersive only for teacher
    free-speech calls (TeacherHeaderIdentity movable: no textbook material, course, roleplay,
-   review or fortune). The gate below also restores the existing stacked layout while a picture
+   review or fortune). The gate below suspends immersion while a picture
    scene, still camera, camera share panel, photo draft/preview, active whiteboard card or guided lesson is present.
    AI friend calls never pass immersive. Browsers without :has() keep the existing layout.
    The portrait stays the same portal/canvas: only CSS changes, so caption streaming cannot
@@ -19,6 +19,11 @@ body:has(.teacher-live-stage>.call-avatar-expanded[data-immersive]):not(:has(.te
 body:has(.teacher-live-stage>.call-avatar-expanded[data-immersive]):not(:has(.teacher-call-page :is(.picture-lesson,.br-practice,.teacher-still-camera,.teacher-shared-camera,.material-live-camera,.teacher-photo-draft,.call-photo-preview,.home-photo-preview,.teacher-visual-reply[data-visual-current],.inline-lesson-progress))) .teacher-live-stage>.friend-phone-captions{flex:0 1 auto;max-height:46dvh;margin-top:auto;padding:12px 8px 8px;border-radius:18px;background:rgba(8,10,20,.5)}
 body:has(.teacher-live-stage>.call-avatar-expanded[data-immersive]):not(:has(.teacher-call-page :is(.picture-lesson,.br-practice,.teacher-still-camera,.teacher-shared-camera,.material-live-camera,.teacher-photo-draft,.call-photo-preview,.home-photo-preview,.teacher-visual-reply[data-visual-current],.inline-lesson-progress))) .teacher-live-stage>.teacher-call-voice-dock{margin-top:0}
 body:has(.teacher-live-stage>.call-avatar-expanded[data-immersive]):not(:has(.teacher-call-page :is(.picture-lesson,.br-practice,.teacher-still-camera,.teacher-shared-camera,.material-live-camera,.teacher-photo-draft,.call-photo-preview,.home-photo-preview,.teacher-visual-reply[data-visual-current],.inline-lesson-progress))) .teacher-live-stage .friend-bubble-ai{background:rgba(44,52,98,.8);border-color:rgba(130,145,210,.3)}
+/* Overlay open (camera share panel, still/material camera, photo draft/preview, picture scene, whiteboard card, guided lesson):
+   collapse the expanded immersive portrait out of the flow (0px) instead of restoring it as the stacked block, so the
+   header small avatar, the panel, captions and the dock keep the screen. The portal and canvas stay mounted (display only),
+   so closing the overlay restores the immersive background immediately. */
+body:has(.teacher-live-stage>.call-avatar-expanded[data-immersive]):has(.teacher-call-page :is(.picture-lesson,.br-practice,.teacher-still-camera,.teacher-shared-camera,.material-live-camera,.teacher-photo-draft,.call-photo-preview,.home-photo-preview,.teacher-visual-reply[data-visual-current],.inline-lesson-progress)) .teacher-live-stage>.call-avatar-expanded[data-immersive]{display:none}
 @media(min-aspect-ratio:4/5){
  /* Wide screens: a smaller top-centred portrait keeps the face above the bottom-anchored captions. */
  body:has(.teacher-live-stage>.call-avatar-expanded[data-immersive]):not(:has(.teacher-call-page :is(.picture-lesson,.br-practice,.teacher-still-camera,.teacher-shared-camera,.material-live-camera,.teacher-photo-draft,.call-photo-preview,.home-photo-preview,.teacher-visual-reply[data-visual-current],.inline-lesson-progress))) .teacher-live-stage>.call-avatar-expanded{--teacher-immersive-height:min(100dvh,max(240px,56dvh))}
