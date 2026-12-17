@@ -16,7 +16,8 @@ test("EN-32 exactly 30 vocabulary grammar and reading questions have valid uniqu
 });
 test("EN-32 optional self check gives non-official bands without AI",()=>{
  const app=read("web-spa/src/App.tsx"),hub=read("web-spa/src/pages/LearnHubExtras.tsx"),page=read("web-spa/src/teacher/EnglishLevelCheckPage.tsx");
- assert.match(app,/path="level-check"/);assert.match(hub,/to="\/teacher\/level-check"/);
+ assert.match(app,/path="level-check"/);assert.doesNotMatch(hub,/to="\/teacher\/level-check"/);
+ assert.match(read("web-spa/src/teacher/LearningPlanEntry.tsx"),/to="\/learn\/plan"/);
  assert.match(page,/not an official CEFR/);assert.match(page,/<SelfStudyQuiz/);assert.match(page,/onComplete=/);
  assert.doesNotMatch(page+data,/CrewAI|useLiveSession|mediaDevices|getUserMedia|fetch\s*\(/);
 });

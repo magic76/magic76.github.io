@@ -52,7 +52,8 @@ test("learning hub exposes Japanese UI copy without changing study routes",()=>{
  for(const [key,label] of Object.entries({ai:"AIと一緒に学ぶ",materials:"学習教材",englishGrammar:"英文法",englishWriting:"ライティング・投稿",myLearning:"マイ学習",scenarios:"場面別リスニング・読解クイズ",wordBuilding:"単語の成り立ち",saved:"保存した教材と復習"})){
   assert.ok(hub.includes(key),key);assert.equal(ja[key],label);
  }
- assert.match(section,/tTeacher\("hub.words"\)/);
+ assert.match(section,/LearnHubDialog/);
+ assert.match(read("pages/LearnHubDialog.tsx"),/t\("hub.words"\)/);
  assert.equal(ja.words,"単語・フレーズ");
  assert.ok(read("teacher/VocabularyPage.tsx").includes("間違えやすい英単語"));
  const debate=read("labs/AiTalkLabEntry.tsx");

@@ -49,7 +49,8 @@ test("phrasebook is an audio learning loop with daily phrases, shadowing, listen
  assert.match(phrases,/Sounds good to me\./);
  assert.match(deck,/language\?:string/);
  assert.match(deck,/language\+"\|"\+input\.originalText/);
- assert.match(hub,/to:"\/teacher\/vocabulary"/);
+ assert.match(hub,/LearnHubDialog/);
+ assert.match(read("web-spa/src/pages/LearnHubDialog.tsx"),/target==="英文"\?\[\{to:"\/teacher\/vocabulary"/);
  assert.match(read("web-spa/src/teacher/LearningStudyNav.tsx"),/to:"\/teacher\/phrasebook"/);
 });
 

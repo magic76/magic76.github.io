@@ -18,7 +18,7 @@ const TeacherProfilePicker=lazy(()=>import("./TeacherProfilePicker").then(m=>({d
 
 /** Start speaking with the selected teacher, with teacher selection as an optional action. */
 export type TeacherHomeLesson={href:string;title:string;review:boolean};
-export function CurrentTeacherCard({next=null,mission}:{next?:TeacherHomeLesson|null;mission?:ReactNode}={}){
+export function CurrentTeacherCard({next=null,mission,learnHubHint}:{next?:TeacherHomeLesson|null;mission?:ReactNode;learnHubHint?:string}={}){
  const {t}=useTranslation("teacher");
  const ready=useClientReady();
  const location=useLocation(),navigate=useNavigate();
@@ -46,7 +46,7 @@ export function CurrentTeacherCard({next=null,mission}:{next?:TeacherHomeLesson|
    resume=Boolean(saved&&saved.owner===(account.user?.id??null));
   }catch{/* Optional tab storage must not block practice. */}
  }
- const choices=teacherHomeChoices(next,startPath,resume);
+ const choices=teacherHomeChoices(learnHubHint!==undefined?null:next,startPath,resume);
  const choiceKey=JSON.stringify([teacher.id,targetLanguage,nativeLanguage,teachingMode,account?.user?.id??null,choices.map(choice=>[choice.id,choice.href])]);
  const selected=selectTeacherHomeChoice(choices,selection?.key===choiceKey?selection.id:null);
  const avatarBridgeState=ready&&/^\/learn\/?$/.test(location.pathname)&&selected.id==="conversation"&&selected.href==="/teacher/live"?{learnAvatarBridge:teacher.id}:undefined;
@@ -54,6 +54,12 @@ export function CurrentTeacherCard({next=null,mission}:{next?:TeacherHomeLesson|
 
  const shortcutLabel=(choice:typeof selected)=>choice.id==="free"||choice.id==="conversation"&&choice.href==="/teacher/live"?t("learnStart.freeWithTeacher",{name:teacher.name}):label(choice);
  const extraChoices=mission?choices.filter(choice=>choice.id!==selected.id):[];
+ if(learnHubHint!==undefined)return <section className="crew-learn-teacher-card crew-learn-hub-teacher" aria-label={t("tutor.current")}>
+  <div className="crew-learn-teacher-identity"><span className="crew-learn-teacher-portrait" aria-hidden="true"><TeacherAvatar profile={teacher} decorative/></span><span className="crew-learn-teacher-copy"><strong>{teacher.name}</strong><span>{t("learnHub.today")}</span><small>{learnHubHint}</small></span><button type="button" className="crew-learn-teacher-pick" aria-haspopup="dialog" onClick={()=>setPicker(true)}>{t("tutor.change")}</button></div>
+  <Link className="crew-learn-teacher-start" to={selected.href} state={avatarBridgeState}><Icon name="mic"/>{t("learnHub.start",{name:teacher.name})}</Link>
+  {resume&&<span className="crew-learn-resume"><Icon name="history"/>{t("practiceEntry.continueTitle")}</span>}
+  {picker&&<Suspense fallback={<p role="status" className="meta">{t("common:loading")}</p>}><TeacherProfilePicker onClose={closePicker}/></Suspense>}
+ </section>;
  return <><section className="crew-learn-teacher-card" data-mission={mission?true:undefined} aria-label={t("tutor.current")}>
   <div className="crew-learn-teacher-intro">
   <div className="crew-learn-teacher-identity">

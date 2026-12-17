@@ -694,5 +694,31 @@
     "coffeeFirstStep": "대화를 한 번 듣고 {{questionCount}}문제에 답하세요.",
     "kanaFirstStep": "첫 번째 예시 단어를 듣고 따라 말하세요.",
     "kanaFirstPlay": "첫 번째 예시 재생"
+  },
+  "learnHub": {
+    "today": "오늘은 무엇을 이야기할까요?",
+    "start": "{{name}} 선생님과 대화",
+    "choose": "연습 방법 선택",
+    "scenario": "상황 대화",
+    "scenarioDesc": "역할극, 사진, 체험",
+    "pronunciation": "발음 연습",
+    "pronunciationDesc": "소리 내어 읽고 발음 교정",
+    "study": "교재 읽기",
+    "studyDesc": "내 책과 내장 수업",
+    "focus": "빠른 연습",
+    "focusDesc": "매일 5분 집중 연습",
+    "library": "학습 자료 더 보기",
+    "libraryDesc": "문법, 뉴스, 단어, 작문, AI 대화",
+    "pictures": "사진 보며 이야기",
+    "picturesDesc": "사진을 골라 선생님과 이야기해요",
+    "bedroom": "3D 침실 체험",
+    "bedroomDesc": "영어로 말하며 방의 물건 조작",
+    "roleplay": "역할극 상황",
+    "course": "듣기와 읽기 수업",
+    "back": "상황 메뉴로 돌아가기",
+    "livingRoom": "거실",
+    "cafe": "카페",
+    "airport": "공항",
+    "market": "식료품점"
   }
 }

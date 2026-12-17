@@ -694,5 +694,31 @@
     "coffeeFirstStep": "Dengarkan dialog sekali, lalu jawab {{questionCount}} soal.",
     "kanaFirstStep": "Dengarkan contoh kata pertama, lalu tirukan.",
     "kanaFirstPlay": "Putar contoh pertama"
+  },
+  "learnHub": {
+    "today": "Hari ini ingin membahas apa?",
+    "start": "Mengobrol dengan {{name}}",
+    "choose": "Pilih cara berlatih",
+    "scenario": "Bahas situasi",
+    "scenarioDesc": "Bermain peran, foto, dan interaksi",
+    "pronunciation": "Pelafalan",
+    "pronunciationDesc": "Baca keras dan perbaiki pelafalan",
+    "study": "Baca bersama",
+    "studyDesc": "Buku sendiri atau pelajaran tersedia",
+    "focus": "Latihan singkat",
+    "focusDesc": "Latihan fokus lima menit setiap hari",
+    "library": "Jelajahi pustaka belajar",
+    "libraryDesc": "Tata bahasa, berita, kosakata, menulis, dan dialog AI",
+    "pictures": "Bahas foto",
+    "picturesDesc": "Pilih foto untuk dibahas bersama guru",
+    "bedroom": "Kamar tidur 3D",
+    "bedroomDesc": "Kendalikan ruangan dengan bahasa Inggris",
+    "roleplay": "Bermain peran",
+    "course": "Pelajaran membaca dan menyimak",
+    "back": "Kembali ke situasi",
+    "livingRoom": "Ruang keluarga",
+    "cafe": "Kafe",
+    "airport": "Bandara",
+    "market": "Toko kelontong"
   }
 }

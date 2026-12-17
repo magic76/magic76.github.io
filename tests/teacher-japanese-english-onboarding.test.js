@@ -107,7 +107,8 @@ test("teacher selection and study entry disclose Japanese native help without re
  assert.match(picker,/teacherProfileDisplay\(/);
  assert.match(tutor,/teacherProfileDisplay\(/);
  assert.match(tutor,/t\("tutor\.speakingLevel"\)/);
- assert.match(hub,/crew-learn-native-help/);
+ assert.match(hub,/learnHubHint=\{shownHint\}/);
+ assert.match(fromTeacher("CurrentTeacherCard.tsx"),/\{learnHubHint\}/);
  assert.match(hub,/localizedNativeName\(shownNative/);
  assert.match(read("web-spa/src/components/RolePreferencesDialog.tsx"),/s\.setTargetLanguage\(event\.target\.value\)/);
  assert.doesNotMatch(hub,/setNativeLanguage\(targetLanguage\)/);

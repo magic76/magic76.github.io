@@ -694,5 +694,31 @@
     "coffeeFirstStep": "Escucha el diálogo una vez y responde {{questionCount}} preguntas.",
     "kanaFirstStep": "Escucha la primera palabra de ejemplo y repítela.",
     "kanaFirstPlay": "Reproducir primer ejemplo"
+  },
+  "learnHub": {
+    "today": "¿De qué quieres hablar hoy?",
+    "start": "Hablar con {{name}}",
+    "choose": "Elige cómo practicar",
+    "scenario": "Conversar",
+    "scenarioDesc": "Juegos de rol, fotos e interacción",
+    "pronunciation": "Pronunciación",
+    "pronunciationDesc": "Lee en voz alta y mejora",
+    "study": "Leer juntos",
+    "studyDesc": "Tu libro o un curso",
+    "focus": "Práctica rápida",
+    "focusDesc": "Cinco minutos de práctica diaria",
+    "library": "Explorar la biblioteca",
+    "libraryDesc": "Gramática, noticias, vocabulario, escritura y diálogos con IA",
+    "pictures": "Comentar una foto",
+    "picturesDesc": "Elige una foto para hablar con tu profesor",
+    "bedroom": "Dormitorio 3D",
+    "bedroomDesc": "Controla la habitación hablando inglés",
+    "roleplay": "Juego de rol",
+    "course": "Curso de lectura y escucha",
+    "back": "Volver a situaciones",
+    "livingRoom": "Sala de estar",
+    "cafe": "Cafetería",
+    "airport": "Aeropuerto",
+    "market": "Tienda de comestibles"
   }
 }

@@ -694,5 +694,31 @@
     "coffeeFirstStep": "Listen to the dialogue once, then answer {{questionCount}} questions.",
     "kanaFirstStep": "Listen to the first example word, then repeat it.",
     "kanaFirstPlay": "Play first example"
+  },
+  "learnHub": {
+    "today": "What would you like to talk about?",
+    "start": "Chat with {{name}}",
+    "choose": "Choose a way to practise",
+    "scenario": "Explore a scene",
+    "scenarioDesc": "Role-play, pictures and interaction",
+    "pronunciation": "Pronunciation",
+    "pronunciationDesc": "Read aloud and improve",
+    "study": "Read together",
+    "studyDesc": "Your book or a built-in lesson",
+    "focus": "Quick practice",
+    "focusDesc": "Five minutes of daily practice",
+    "library": "Explore the learning library",
+    "libraryDesc": "Grammar, news, vocabulary, writing and AI talks",
+    "pictures": "Discuss a picture",
+    "picturesDesc": "Choose a photo to discuss with your teacher",
+    "bedroom": "3D bedroom",
+    "bedroomDesc": "Control the room by speaking English",
+    "roleplay": "Role-play scenario",
+    "course": "Built-in listening and reading lesson",
+    "back": "Back to scenarios",
+    "livingRoom": "Living room",
+    "cafe": "Café",
+    "airport": "Airport",
+    "market": "Grocery store"
   }
 }

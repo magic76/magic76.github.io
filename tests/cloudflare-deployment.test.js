@@ -1149,36 +1149,21 @@ check("My account stays a private SPA asset, and its actual React route renders 
  }
 });
 
-check("Learn SSG includes the English plan, current teacher and course entry before hydration",()=>{
+check("Learn SSG exposes the teacher, practice choices and accessible no-JS library links",()=>{
  for(const file of ["learn/index.html","en/learn/index.html"]){
   const html=read(file);
-  assert.match(html,/<a\b[^>]*class="crew-section-card crew-learn-tool crew-learning-plan-entry"[^>]*href="[^"]*\/learn\/plan"/);
-  const teacherCard=html.match(/<section class="crew-learn-teacher-card"[^>]*>([\s\S]*?)<\/section>/)?.[1];
-  assert.ok(teacherCard,"current teacher card is server-rendered: "+file);
-  assert.match(teacherCard,/<a\b[^>]*class="crew-learn-teacher-start"[^>]*href="[^"]*\/teacher\/live"/);
-  const materialsStart=html.indexOf('class="crew-section-grid crew-learn-tool-grid"');
-  const materialsEnd=html.indexOf("</div>",materialsStart);
-  assert.ok(materialsStart>=0&&materialsEnd>materialsStart,"English materials grid is present: "+file);
-  const materials=html.slice(materialsStart,materialsEnd);
-  assert.match(materials,/href="[^"]*\/teacher\/course"/,"English guided course remains available: "+file);
-  assert.doesNotMatch(html,/crew-live-course-recommendation/,"retired duplicate course recommendation stays removed: "+file);
-  const practiceStart=html.indexOf('class="crew-learn-start"');
-  const disclosureStart=html.indexOf('class="crew-learn-more crew-learn-all"');
-  const disclosureEnd=html.indexOf("</details>",disclosureStart);
-  assert.ok(practiceStart>html.indexOf('crew-learn-teacher-card'));
-  assert.ok(practiceStart<html.indexOf('crew-learn-native-help')&&html.indexOf('crew-learn-native-help')<disclosureStart);
-  assert.ok(!teacherCard.includes('class="crew-learn-start"'),"practice is separate from current teacher");
-  const practice=html.slice(practiceStart,disclosureStart);
-  assert.equal((practice.match(/class="crew-learn-start-panel"/g)||[]).length,3);
-  for(const mode of ["scenario","reading","study"])assert.ok(practice.includes('data-mode="'+mode+'"'),mode+" direct entry");
-  assert.doesNotMatch(practice,/class="crew-learn-start-panel"[^>]*hidden=""/);
-  assert.ok(disclosureStart<html.indexOf('crew-learning-plan-entry')&&html.indexOf('crew-learning-plan-entry')<materialsStart&&materialsStart<disclosureEnd);
-  assert.match(html.slice(practiceStart,disclosureStart),/href="[^"]*\/teacher\/course\/travel\?briefing=travel_u1_l1"/);
-  assert.match(html.slice(practiceStart,disclosureStart),/href="[^"]*\/teacher\/pronunciation"/);
-  assert.doesNotMatch(html.slice(disclosureStart,disclosureEnd),/href="[^"]*\/teacher\/pronunciation"|href="[^"]*\/chat"/);
-  for(const route of ["/teacher/textbook","/lab/ai-talk","/teacher/reports"])assert.ok(html.slice(disclosureStart,disclosureEnd).includes(route),file+" "+route);
-  assert.match(html.slice(practiceStart,disclosureStart),/href="[^"]*\/teacher\/scenarios\/cafe-order"/);
-  assert.match(html.slice(disclosureStart,disclosureEnd),/href="[^"]*\/teacher\/scenarios"/);
+  const teacher=html.indexOf('class="crew-learn-teacher-card crew-learn-hub-teacher"');
+  const modes=html.indexOf('class="learn-hub-modes"');
+  const library=html.indexOf('class="learn-hub-library"');
+  assert.ok(teacher>=0&&modes>teacher&&library>modes,file+" teacher, modes and library order");
+  assert.match(html,/<a\b[^>]*class="crew-learn-teacher-start"[^>]*href="[^"]*\/teacher\/live"/);
+  assert.equal((html.match(/class="learn-hub-tile"/g)||[]).length,4,file+" four practice choices");
+  assert.match(html,/href="[^"]*\/teacher\/pronunciation"/);
+  assert.doesNotMatch(html,/class="crew-learn-mission-shortcut"|crew-live-course-recommendation/);
+  const fallback=html.match(/<noscript>([\s\S]*?)<\/noscript>/)?.[1];
+  assert.ok(fallback,file+" no-JavaScript material links");
+  for(const route of ["/learn/plan","/teacher/course/grammar","/teacher/course/writing","/teacher/textbook","/teacher/reading-library"])assert.ok(fallback.includes(route),file+" "+route);
+  assert.doesNotMatch(html,/<a\b[^>]*href="[^"]*\/teacher\/level-check"/);
  }
 });
 

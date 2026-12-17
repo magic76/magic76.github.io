@@ -23,7 +23,8 @@ test("Learning hub UI copy goes through i18n instead of locale ternaries",()=>{
  assert.match(hub,/tTeacher\("hub\.ai"\)/);
  assert.doesNotMatch(hub,/hub\.emperor(?:Desc)?/);
  assert.match(hub,/tTeacher\("hub\.count",\{count:topic.count\}\)/);
- assert.match(section,/tTeacher\("hub\.words"\)/);
+ assert.match(section,/lazy\(\(\)=>import\("\.\/LearnHubDialog"\)\)/);
+ assert.match(read("web-spa/src/pages/LearnHubDialog.tsx"),/t\("hub\.words"\)/);
  assert.match(card,/t\("hub\.profile\."\+teacher\.id\)/);
  assert.match(chrome,/t\("nav\."\+product\)/);
 });

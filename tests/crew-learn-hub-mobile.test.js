@@ -8,7 +8,7 @@ test("Learn tab has exactly one primary recommendation and compact progress",()=
  const source=read("web-spa/src/pages/LearnSectionPage.tsx");
  assert.match(source,/<LearningFocusCard\/>/);
  assert.match(read("web-spa/src/teacher/LearningFocusCard.tsx"),/<TodayLearningCard compact\/>/);
- assert.match(source,/crew-learn-tool-grid/);
+ assert.match(source,/className="learn-hub-grid"/);
  assert.match(read("web-spa/src/pages/ChatSectionPage.tsx"),/className="crew-section-discover"/);
  assert.doesNotMatch(source,/section==="learn"&&<Link className="crew-section-card" to="\/teacher\/board"/);
 });
@@ -50,11 +50,14 @@ test("Learn removes duplicate secondary shortcuts while preserving canonical des
  assert.match(source,/to="\/teacher\/reports"/);
  assert.match(snapshot,/to="\/teacher\/reports"/);
  assert.doesNotMatch(source,/<nav className="crew-learn-teacher-shortcuts"[\s\S]*?to="\/teacher\/live"[\s\S]*?<\/nav>/);
- for(const [route,icon] of [['vocabulary','cards'],['textbook','book']])assert.ok(hub.includes('to:"/teacher/'+route+'",icon:"'+icon+'"'));
+ const dialog=read("web-spa/src/pages/LearnHubDialog.tsx");
+ assert.match(hub,/lazy\(\(\)=>import\("\.\/LearnHubDialog"\)\)/);
+ assert.match(dialog,/target==="英文"\?\[\{to:"\/teacher\/vocabulary",icon:"cards"/);
+ assert.match(dialog,/item\("\/teacher\/textbook",t\("learn.textbook"\)/);
+ assert.doesNotMatch(source,/to="\/teacher\/level-check"|tool=>tool.to==="\/teacher\/textbook"/);
  assert.match(source,/to="\/teacher\/phrasebook\?view=word-building"/);
- assert.doesNotMatch(source,/to="\/teacher\/phrasebook\?view=listening"/);
- assert.match(hub,/LearnHubExtras tools=\{learnTools\.filter\(tool=>learningRouteAvailable\(tool\.to,shownTarget\)\)\}/);
- assert.match(hub,/<p className="meta crew-learn-native-help" role="note">\{shownHint\}<\/p>/);
+ assert.match(hub,/learnHubHint=\{shownHint\}/);
+ assert.match(dialog,/<LearnHubExtras tools=/);
 });
 
 
@@ -66,32 +69,23 @@ test("Learn prioritizes teacher speaking and opens the daily dashboard only on d
  const extras=read("web-spa/src/pages/LearnHubExtras.tsx");
  const css=read("web-spa/src/pages/crewSections.css");
  const entry=read("web-spa/src/teacher/LearningPlanEntry.tsx");
- assert.ok(hub.indexOf("<LearningPlanEntry withTeacher afterTeacher=")>=0&&hub.indexOf("<LearningPlanEntry withTeacher afterTeacher=")<hub.indexOf("<LearnHubExtras tools="));
- assert.match(entry,/<CurrentTeacherCard next=\{next\} mission=\{renderMission\?\.\(next\?\.continuation\?\?null\)\}\/>\}\s*\{withTeacher&&afterTeacher\?afterTeacher\(banner,next\?\.continuation\?\?null\):banner\}/);
- assert.ok(hub.indexOf("<LearnHubExtras tools=")<hub.indexOf("<LearningFocusCard/>"));
- assert.ok(hub.indexOf("<LearningFocusCard/>")<hub.indexOf("<LearningSnapshot compact/>"));
- assert.match(hub,/<button[^>]*className="btn secondary small crew-learn-progress-trigger"[^>]*aria-haspopup="dialog"[^>]*onClick=\{\(\)=>setProgressOpen\(true\)\}>\{tTeacher\("my.kicker"\)\}<\/button>/);
- assert.match(hub,/\{progressOpen&&<QuickDialog title=\{tTeacher\("my.kicker"\)\} onClose=\{\(\)=>setProgressOpen\(false\)\}>/);
- assert.doesNotMatch(hub,/crew-learn-progress-details/);
+ assert.match(hub,/<LearningPlanEntry withTeacher learnHubHint=\{shownHint\} afterTeacher=\{content\}/);
+ assert.match(entry,/<CurrentTeacherCard next=\{next\} mission=\{renderMission\?\.\(next\?\.continuation\?\?null\)\} learnHubHint=\{learnHubHint\}/);
+ assert.match(hub,/crew-learn-progress-trigger[\s\S]*?aria-haspopup="dialog"[\s\S]*?setProgressOpen\(true\)/);
+ assert.match(hub,/progressOpen&&<QuickDialog[\s\S]*?<LearningFocusCard\/>\s*<LearningSnapshot compact\/>/);
  assert.match(picker,/<button[^>]+className="crew-learn-teacher-pick"[^>]+onClick=\{\(\)=>setPicker\(true\)\}/);
  assert.match(picker,/<TeacherProfilePicker onClose=\{closePicker\}/);
- assert.ok(picker.includes('className="crew-learn-teacher-start" to={selected.href}'));
- assert.match(picker,/teacherHomeChoices\(next,startPath,resume\)/);
- assert.equal((picker.match(/className="crew-learn-teacher-start"/g)||[]).length,1);
+ assert.match(picker,/className="crew-learn-teacher-start" to=\{selected.href\} state=\{avatarBridgeState\}/);
+ assert.match(picker,/teacherHomeChoices\(learnHubHint!==undefined\?null:next,startPath,resume\)/);
  assert.match(picker,/const startPath="\/teacher\/live"/);
- assert.ok(picker.includes('t("tutor.start",{name:teacher.name})'));
- assert.match(picker,/<div className="crew-learn-teacher-identity">[\s\S]*?teacher\.name[\s\S]*?crew-learn-teacher-pick[\s\S]*?<\/div>[\s\S]*?<Link className="crew-learn-teacher-start"/);
- assert.match(picker,/crew-learn-teacher-identity/);
- assert.ok(css.includes('.crew-learn-teacher-start{display:flex'));
- assert.ok(css.includes('min-height:48px'));
- assert.doesNotMatch(picker,/crew-learn-teacher-actions/);
+ assert.match(picker,/selected.id==="conversation"&&selected.href==="\/teacher\/live"\?\{learnAvatarBridge:teacher.id\}:undefined/);
+ assert.match(picker,/saved&&saved.owner===\(account.user\?\.id\?\?null\)/);
+ assert.match(picker,/\{resume&&<span className="crew-learn-resume"/);
  assert.match(picker,/crew-learn-teacher-portrait/);
- assert.doesNotMatch(picker,/className="kicker"/);
  assert.match(tutor,/openTeacherPicker/);
  assert.doesNotMatch(focus,/TeacherAvatar/);
  assert.match(focus,/TodayLearningCard compact/);
- assert.ok(extras.includes('to="/teacher/course"'));
- assert.ok(!extras.includes('to="/teacher"'));
+ assert.match(extras,/to="\/teacher\/course"/);
  assert.match(css,/crew-learn-teacher-pick:focus-visible/);
  assert.match(css,/min-height:44px/);
 });
@@ -306,9 +300,11 @@ test("Learn artwork and secondary cards remain readable in the two-column phone 
 
 test("Teacher primary action uses one microphone and a compact text stack without a trailing arrow",()=>{
  const teacher=read("web-spa/src/teacher/CurrentTeacherCard.tsx"),css=read("web-spa/src/pages/crewSections.css");
- const action=teacher.match(/<Link className="crew-learn-teacher-start" to=\{selected.href\} state=\{avatarBridgeState\}>([\s\S]*?)<\/Link>/)[1];
- assert.match(action,/<Icon name="mic"\/><span className="crew-learn-teacher-start-copy"><span>\{mission\?shortcutLabel\(selected\):label\(selected\)\}<\/span>\{mission&&selected.id==="course"&&next&&<small>\{next.title\}<\/small>\}<\/span>/);
- assert.doesNotMatch(action,/<Arrow\b/);
+ const actions=[...teacher.matchAll(/<Link className="crew-learn-teacher-start" to=\{selected.href\} state=\{avatarBridgeState\}>([\s\S]*?)<\/Link>/g)].map(match=>match[1]);
+ assert.equal(actions.length,2);
+ for(const action of actions){assert.match(action,/<Icon name="mic"\/>/);assert.doesNotMatch(action,/<Arrow\b/)}
+ assert.match(actions[0],/t\("learnHub.start",\{name:teacher.name\}\)/);
+ assert.match(actions[1],/crew-learn-teacher-start-copy/);
  assert.match(css,/\.crew-learn-teacher-start-copy\{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere/);
  assert.match(css,/\.crew-learn-teacher-card\[data-mission\] \.crew-learn-teacher-start\{[^}]*flex-wrap:nowrap/);
  assert.match(teacher,/className="crew-learn-mission-shortcut"[\s\S]*?<Arrow\/>/);

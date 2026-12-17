@@ -694,5 +694,31 @@
     "coffeeFirstStep": "Nghe hội thoại một lần rồi trả lời {{questionCount}} câu hỏi.",
     "kanaFirstStep": "Nghe từ ví dụ đầu tiên rồi đọc theo.",
     "kanaFirstPlay": "Phát ví dụ đầu tiên"
+  },
+  "learnHub": {
+    "today": "Hôm nay bạn muốn nói gì?",
+    "start": "Trò chuyện với {{name}}",
+    "choose": "Chọn cách luyện tập",
+    "scenario": "Nói theo tình huống",
+    "scenarioDesc": "Đóng vai, hình ảnh và tương tác",
+    "pronunciation": "Luyện phát âm",
+    "pronunciationDesc": "Đọc thành tiếng và sửa phát âm",
+    "study": "Đọc cùng nhau",
+    "studyDesc": "Sách của bạn hoặc bài học có sẵn",
+    "focus": "Luyện nhanh",
+    "focusDesc": "Năm phút tập trung mỗi ngày",
+    "library": "Khám phá thư viện học tập",
+    "libraryDesc": "Ngữ pháp, tin tức, từ vựng, viết và hội thoại AI",
+    "pictures": "Thảo luận về ảnh",
+    "picturesDesc": "Chọn ảnh để trò chuyện cùng giáo viên",
+    "bedroom": "Phòng ngủ 3D",
+    "bedroomDesc": "Điều khiển đồ vật bằng tiếng Anh",
+    "roleplay": "Tình huống đóng vai",
+    "course": "Bài học nghe và đọc",
+    "back": "Quay lại tình huống",
+    "livingRoom": "Phòng khách",
+    "cafe": "Quán cà phê",
+    "airport": "Sân bay",
+    "market": "Cửa hàng tạp hóa"
   }
 }

@@ -50,13 +50,14 @@ test("legacy product routes and contextual bottom-nav selection remain reachable
 test("new sections link to existing real screens and preserve the main Shorts feed",()=>{
  const hub=["Chat","Learn","Explore","Me"].map(name=>read("web-spa/src/pages/"+name+"SectionPage.tsx")).join("\n");
  const home=read("web-spa/src/pages/HomePage.tsx"),chrome=read("web-spa/src/components/AppChrome.tsx"),app=read("web-spa/src/App.tsx");
- const learn=read("web-spa/src/pages/LearnSectionPage.tsx"),extras=read("web-spa/src/pages/LearnHubExtras.tsx");
+ const learn=read("web-spa/src/pages/LearnSectionPage.tsx"),extras=read("web-spa/src/pages/LearnHubExtras.tsx"),dialog=read("web-spa/src/pages/LearnHubDialog.tsx");
  // Check the mounted learning child instead of reintroducing a Learn shortcut in My.
- assert.match(learn,/<LearnHubExtras tools=\{learnTools\.filter/);
+ assert.match(learn,/lazy\(\(\)=>import\("\.\/LearnHubDialog"\)\)/);
+ assert.match(dialog,/<LearnHubExtras tools=/);
  for(const url of ["/teacher/shorts","/chat","/friend/live?id=",
                    "/fortune","/games","/story","/teacher/textbook",
                    "/fortune/purchases","/story/me","/settings"]){
-  assert.ok(hub.includes(url),"Missing existing route "+url);
+  assert.ok((hub+dialog).includes(url),"Missing existing route "+url);
  }
  assert.match(extras,/to="\/teacher\/phrasebook\?view=review&due=1"/);
  assert.match(chrome,/\{id:"learn",to:"\/learn",icon:"graduation"\}/);

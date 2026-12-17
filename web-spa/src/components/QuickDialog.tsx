@@ -3,12 +3,13 @@ import {useTranslation} from "react-i18next";
 import "./quickDialog.css";
 
 /** Mount only while requested. Keep the native modal active until its exit animation ends. */
-export function QuickDialog({title,onClose,children}:{title:string;onClose:()=>void;children:ReactNode}){
+export function QuickDialog({title,onClose,children,returnFocus}:{title:string;onClose:()=>void;children:ReactNode;returnFocus?:HTMLElement|null}){
  const {t}=useTranslation("common");
  const ref=useRef<HTMLDialogElement>(null),titleId=useId(),closing=useRef(false),timer=useRef<number|null>(null);
+ const returnFocusRef=useRef(returnFocus);
  useEffect(()=>{
   const dialog=ref.current;if(!dialog)return;
-  const focused=document.activeElement instanceof HTMLElement?document.activeElement:null,overflow=document.body.style.overflow;
+  const focused=returnFocusRef.current??(document.activeElement instanceof HTMLElement?document.activeElement:null),overflow=document.body.style.overflow;
   closing.current=false;delete dialog.dataset.closing;
   dialog.showModal();document.body.style.overflow="hidden";
   dialog.querySelector<HTMLButtonElement>(".crew-quick-dialog-close")?.focus();
@@ -22,7 +23,7 @@ export function QuickDialog({title,onClose,children}:{title:string;onClose:()=>v
   dialog.dataset.closing="true";
   timer.current=window.setTimeout(finish,200);
  }
- return <dialog ref={ref} className="crew-quick-dialog" aria-labelledby={titleId} onCancel={event=>{event.preventDefault();requestClose()}} onAnimationEnd={event=>{if(event.target===event.currentTarget&&event.animationName==="crew-quick-dialog-out")finish()}} onClick={event=>{if(event.target===event.currentTarget){const r=event.currentTarget.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)requestClose()}}}>
+ return <dialog ref={ref} className="crew-quick-dialog" role="dialog" aria-modal="true" aria-labelledby={titleId} onCancel={event=>{event.preventDefault();requestClose()}} onAnimationEnd={event=>{if(event.target===event.currentTarget&&event.animationName==="crew-quick-dialog-out")finish()}} onClick={event=>{if(event.target===event.currentTarget){const r=event.currentTarget.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)requestClose()}}}>
   <header className="crew-quick-dialog-header"><h2 id={titleId}>{title}</h2><button type="button" className="btn secondary small crew-quick-dialog-close" onClick={requestClose} aria-label={t("language.close")}>×</button></header>
   <div className="crew-quick-dialog-body">{children}</div>
  </dialog>;

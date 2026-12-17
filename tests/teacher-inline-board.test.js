@@ -612,7 +612,10 @@ test("scenario images follow the matching lesson and picture teaching has a sepa
  assert.match(room,/lesson==="travel_u2_l1"\?"PictureAirport"/);
  assert.doesNotMatch(ui,/<button|看圖說英文 ·/);
  const learn=fs.readFileSync(root+"/web-spa/src/pages/LearnSectionPage.tsx","utf8");
- assert.match(learn,/PictureTeachingPicker/);
+ assert.match(learn,/lazy\(\(\)=>import\("\.\/LearnHubDialog"\)\)/);
+ const learnDialog=fs.readFileSync(root+"/web-spa/src/pages/LearnHubDialog.tsx","utf8");
+ assert.match(learnDialog,/<PictureTeachingPicker/);
+ assert.match(learnDialog,/target==="英文"&&<>[\s\S]*?setPictures\(true\)/);
  const picker=read("PictureTeachingPicker.tsx");
  for(const scene of ["Picture","PictureCafe","PictureAirport","PictureMarket"])assert.match(picker,new RegExp(scene));
  assert.match(room,/<PictureLesson compact=\{false\} scene=\{scene\}/);

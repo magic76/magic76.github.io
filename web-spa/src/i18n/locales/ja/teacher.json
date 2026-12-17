@@ -694,5 +694,31 @@
     "coffeeFirstStep": "まず会話を一度聞いてから、{{questionCount}}問に答えましょう。",
     "kanaFirstStep": "まず最初の例の単語を聞いて、まねして読みましょう。",
     "kanaFirstPlay": "最初の例を再生"
+  },
+  "learnHub": {
+    "today": "今日は何を話しましょう？",
+    "start": "{{name}} と話す",
+    "choose": "練習方法を選ぶ",
+    "scenario": "場面で話す",
+    "scenarioDesc": "ロールプレイ・写真・体験",
+    "pronunciation": "発音練習",
+    "pronunciationDesc": "音読して発音を確認",
+    "study": "教材を読む",
+    "studyDesc": "自分の本と内蔵レッスン",
+    "focus": "かんたん練習",
+    "focusDesc": "毎日５分の集中練習",
+    "library": "教材ライブラリを見る",
+    "libraryDesc": "文法・ニュース・単語・作文・AI対話",
+    "pictures": "写真を見て話す",
+    "picturesDesc": "写真を選んで先生と話そう",
+    "bedroom": "3D寝室で会話",
+    "bedroomDesc": "英語で部屋の物を操作",
+    "roleplay": "ロールプレイ",
+    "course": "内蔵の読解・リスニング",
+    "back": "場面メニューに戻る",
+    "livingRoom": "リビング",
+    "cafe": "カフェ",
+    "airport": "空港",
+    "market": "食料品店"
   }
 }
