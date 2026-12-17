@@ -727,6 +727,7 @@
     "goal": "Daily goal",
     "bonus": "Bonus challenge",
     "minutes": "{{count}} min practiced today",
+    "duration": "{{count}} min",
     "streak": "{{count}} day streak",
     "start": "Start today’s lesson",
     "continue": "Continue to the next milestone",

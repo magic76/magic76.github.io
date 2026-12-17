@@ -727,6 +727,7 @@
     "goal": "Tagesziel",
     "bonus": "Extra-Challenge",
     "minutes": "Heute {{count}} Minuten geübt",
+    "duration": "{{count}} Min.",
     "streak": "{{count}} Tage in Folge",
     "start": "Heutige Lektion starten",
     "continue": "Zur nächsten Etappe",

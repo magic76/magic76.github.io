@@ -727,6 +727,7 @@
     "goal": "Mục tiêu hôm nay",
     "bonus": "Thử thách thêm",
     "minutes": "Hôm nay đã luyện {{count}} phút",
+    "duration": "{{count}} phút",
     "streak": "{{count}} ngày liên tiếp",
     "start": "Bắt đầu bài học hôm nay",
     "continue": "Tiếp tục đến cột mốc tiếp theo",

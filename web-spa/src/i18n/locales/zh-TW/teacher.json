@@ -727,6 +727,7 @@
     "goal": "今日達標",
     "bonus": "加碼挑戰",
     "minutes": "今天已練 {{count}} 分鐘",
+    "duration": "{{count}} 分鐘",
     "streak": "連續 {{count}} 天",
     "start": "開始今天的課",
     "continue": "繼續下個里程碑",

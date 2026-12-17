@@ -727,6 +727,7 @@
     "goal": "오늘의 목표",
     "bonus": "추가 도전",
     "minutes": "오늘 {{count}}분 연습",
+    "duration": "{{count}}분",
     "streak": "{{count}}일 연속",
     "start": "오늘의 수업 시작",
     "continue": "다음 이정표로 계속",

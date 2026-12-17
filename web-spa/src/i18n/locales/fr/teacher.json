@@ -727,6 +727,7 @@
     "goal": "Objectif du jour",
     "bonus": "Défi bonus",
     "minutes": "{{count}} minutes de pratique aujourd’hui",
+    "duration": "{{count}} min",
     "streak": "{{count}} jours de suite",
     "start": "Commencer la leçon du jour",
     "continue": "Passer à l’étape suivante",

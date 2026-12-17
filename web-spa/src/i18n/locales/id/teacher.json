@@ -727,6 +727,7 @@
     "goal": "Target hari ini",
     "bonus": "Tantangan bonus",
     "minutes": "Latihan hari ini {{count}} menit",
+    "duration": "{{count}} menit",
     "streak": "{{count}} hari berturut-turut",
     "start": "Mulai pelajaran hari ini",
     "continue": "Lanjut ke pencapaian berikutnya",

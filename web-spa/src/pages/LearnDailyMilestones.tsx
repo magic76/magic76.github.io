@@ -1,6 +1,7 @@
 import {useEffect,useState} from "react";
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
+import {Icon} from "../components/Icon";
 import {useClientReady} from "../lib/useClientReady";
 import {currentDailyMilestones,EMPTY_MILESTONES,nextMilestoneOption,type DailyMilestones} from "../teacher/dailyMilestones";
 import {learnStartOption,type LearnContinuation} from "../teacher/learnStartOptions";
@@ -30,8 +31,8 @@ export function LearnDailyMilestonesView({target,continuation,personalized,conve
  const cta=progress.goal?"bonusAction":progress.warmup?"continue":"start";
  return <div className="learn-daily-milestones">
   <div className="learn-daily-heading"><strong>{t("learnDailyMilestones.title")}</strong><span>{t("learnDailyMilestones.minutes",{count:Math.floor(progress.practiceSeconds/60)})}</span></div>
-  <ol className="learn-daily-nodes">{nodes.map(node=><li key={node.key} className={node.done?"is-done":""}><span className="learn-daily-dot" aria-hidden="true">{node.done?"✓":node.minutes}</span><strong>{t("learnDailyMilestones."+node.key)}</strong><small>{node.minutes} min</small></li>)}</ol>
+  <ol className="learn-daily-nodes">{nodes.map(node=><li key={node.key} className={node.done?"is-done":""}><span className="learn-daily-dot" aria-hidden="true">{node.done?"✓":node.minutes}</span><strong>{t("learnDailyMilestones."+node.key)}</strong><small>{t("learnDailyMilestones.duration",{count:node.minutes})}</small></li>)}</ol>
   {progress.goal?<p className="learn-daily-description">{t(progress.bonus?"learnDailyMilestones.bonusDone":"learnDailyMilestones.goalDone")} · {t("learnDailyMilestones.streak",{count:progress.streak})}</p>:<div className="learn-daily-next"><span>{progress.warmup?<>{t("learnDailyMilestones.topicHint")} · <strong>{current.label}</strong></>:t("learnDailyMilestones.warmupHint")}</span>{progress.warmup&&<button type="button" onClick={changeOption}>{t("learnDailyMilestones.change")}</button>}</div>}
-  {!progress.bonus&&(progress.warmup||target!=="英文"?<Link className={progress.goal?"learn-daily-bonus":"crew-learn-teacher-start"} to={progress.warmup?current.href:reading.href} state={progress.warmup?current.state:undefined}>{t("learnDailyMilestones."+cta)}</Link>:<button className="crew-learn-teacher-start" type="button" onClick={event=>openFocus(event.currentTarget)}>{t("learnDailyMilestones.start")}</button>)}
+  {!progress.bonus&&(progress.warmup||target!=="英文"?<Link className={progress.goal?"learn-daily-bonus":"crew-learn-teacher-start"} to={progress.warmup?current.href:reading.href} state={progress.warmup?current.state:undefined}>{!progress.goal&&<Icon name="mic"/>}{t("learnDailyMilestones."+cta)}</Link>:<button className="crew-learn-teacher-start" type="button" onClick={event=>openFocus(event.currentTarget)}><Icon name="mic"/>{t("learnDailyMilestones.start")}</button>)}
  </div>;
 }
