@@ -720,5 +720,25 @@
     "cafe": "カフェ",
     "airport": "空港",
     "market": "食料品店"
+  },
+  "learnDailyMilestones": {
+    "title": "今日のマイルストーン",
+    "warmup": "ウォームアップ完了",
+    "goal": "今日の目標",
+    "bonus": "追加チャレンジ",
+    "minutes": "今日の練習 {{count}} 分",
+    "duration": "{{count}} 分",
+    "streak": "{{count}} 日連続",
+    "start": "今日のレッスンを始める",
+    "continue": "次の目標へ進む",
+    "change": "別の内容にする",
+    "bonusAction": "10分に挑戦",
+    "bonusDone": "追加チャレンジ完了",
+    "goalDone": "今日の目標達成",
+    "warmupHint": "まずはウォームアップ",
+    "topicHint": "次は約3分練習しましょう",
+    "topicScenario": "場面で会話",
+    "topicPhoto": "写真について話す",
+    "topicChat": "自由に会話"
   }
 }

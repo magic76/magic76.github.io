@@ -720,5 +720,25 @@
     "cafe": "카페",
     "airport": "공항",
     "market": "식료품점"
+  },
+  "learnDailyMilestones": {
+    "title": "오늘의 이정표",
+    "warmup": "준비 운동 완료",
+    "goal": "오늘의 목표",
+    "bonus": "추가 도전",
+    "minutes": "오늘 {{count}}분 연습",
+    "duration": "{{count}}분",
+    "streak": "{{count}}일 연속",
+    "start": "오늘의 수업 시작",
+    "continue": "다음 이정표로 계속",
+    "change": "다른 주제",
+    "bonusAction": "10분까지 더 도전",
+    "bonusDone": "추가 도전 완료",
+    "goalDone": "오늘의 목표 달성",
+    "warmupHint": "먼저 가볍게 몸을 풀어요",
+    "topicHint": "이어서 약 3분간 연습해요",
+    "topicScenario": "상황 대화",
+    "topicPhoto": "사진 보고 이야기",
+    "topicChat": "자유 대화"
   }
 }

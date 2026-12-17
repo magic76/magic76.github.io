@@ -15,7 +15,7 @@ test("Removing the checklist preserves direct learning, speaking and review entr
  for(const route of ['/teacher/scenarios','/teacher/course','/teacher/phrasebook?view=review&due=1'])assert.ok(hub.includes('to="'+route+'"'),route);
  const entry=read("teacher/LearningPlanEntry.tsx"),teacher=read("teacher/CurrentTeacherCard.tsx");
  assert.match(section,/<LearningPlanEntry withTeacher learnHubHint=\{shownHint\} afterTeacher=\{content\}/);
- assert.match(entry,/<CurrentTeacherCard next=\{next\} mission=\{renderMission\?\.\(next\?\.continuation\?\?null\)\} learnHubHint=\{learnHubHint\}\/>/);
+ assert.match(entry,/<CurrentTeacherCard next=\{next\} mission=\{renderMission\?\.\(next\?\.continuation\?\?null\)\} learnHubHint=\{learnHubHint\} hubActions=\{hubActions\?\(href,state\)=>hubActions\(href,state,next\?\.continuation\?\?null,next\):undefined\}\/\>/);
  assert.match(teacher,/const startPath="\/teacher\/live"\+/);
  assert.match(teacher,/<Link className="crew-learn-teacher-start" to=\{selected.href\} state=\{avatarBridgeState\}>/);
  // The mission card replaces the chooser with direct links; the fallback retains it.
@@ -128,9 +128,10 @@ test("Learn directory opens accessible dialogs and keeps distinct public routes"
 test("Learn separates teacher and language-aware practice choices while preserving direct destinations",()=>{
  const hub=read("pages/LearnSectionPage.tsx"),entry=read("teacher/LearningPlanEntry.tsx"),teacher=read("teacher/CurrentTeacherCard.tsx"),dialog=read("pages/LearnHubDialog.tsx"),css=read("pages/learnHub.css");
  assert.match(hub,/<LearningPlanEntry withTeacher learnHubHint=\{shownHint\} afterTeacher=\{content\}/);
- assert.match(entry,/<CurrentTeacherCard mission=\{renderMission\?\.\(null\)\} learnHubHint=\{learnHubHint\}\/>/);
- assert.match(entry,/<CurrentTeacherCard next=\{next\} mission=\{renderMission\?\.\(next\?\.continuation\?\?null\)\} learnHubHint=\{learnHubHint\}\/>/);
- assert.match(teacher,/if\(learnHubHint!==undefined\)return <section className="crew-learn-teacher-card crew-learn-hub-teacher"[\s\S]*?<TeacherAvatar profile=\{teacher\} decorative\/>[\s\S]*?<Link className="crew-learn-teacher-start" to=\{selected.href\} state=\{avatarBridgeState\}>/);
+ assert.match(entry,/<CurrentTeacherCard mission=\{renderMission\?\.\(null\)\} learnHubHint=\{learnHubHint\} hubActions=\{hubActions\?\(href,state\)=>hubActions\(href,state,null,null\):undefined\}\/\>/);
+ assert.match(entry,/<CurrentTeacherCard next=\{next\} mission=\{renderMission\?\.\(next\?\.continuation\?\?null\)\} learnHubHint=\{learnHubHint\} hubActions=\{hubActions\?\(href,state\)=>hubActions\(href,state,next\?\.continuation\?\?null,next\):undefined\}\/\>/);
+ assert.match(teacher,/if\(learnHubHint!==undefined\)return <section className="crew-learn-teacher-card crew-learn-hub-teacher"[\s\S]*?<TeacherAvatar profile=\{teacher\} decorative\/>[\s\S]*?hubActions\?hubActions\(selected.href,avatarBridgeState\):<Link className="crew-learn-teacher-start" to=\{selected.href\} state=\{avatarBridgeState\}>/);
+ assert.match(hub,/<LearnDailyMilestones target=\{shownTarget\} continuation=\{continuation\} personalized=\{personalized\} conversationHref=\{href\} conversationState=\{state\}/);
  assert.match(teacher,/teacherHomeChoices\(learnHubHint!==undefined\?null:next,startPath,resume\)/);
  assert.match(teacher,/learnAvatarBridge:teacher.id/);
  assert.match(teacher,/\{resume&&<span className="crew-learn-resume"/);

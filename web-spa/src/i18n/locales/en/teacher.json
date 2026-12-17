@@ -720,5 +720,25 @@
     "cafe": "Café",
     "airport": "Airport",
     "market": "Grocery store"
+  },
+  "learnDailyMilestones": {
+    "title": "Daily milestones",
+    "warmup": "Warm-up complete",
+    "goal": "Daily goal",
+    "bonus": "Bonus challenge",
+    "minutes": "{{count}} min practiced today",
+    "duration": "{{count}} min",
+    "streak": "{{count}} day streak",
+    "start": "Start today’s lesson",
+    "continue": "Continue to the next milestone",
+    "change": "Try another",
+    "bonusAction": "Go for 10 minutes",
+    "bonusDone": "Bonus complete",
+    "goalDone": "Daily goal reached",
+    "warmupHint": "Start with a warm-up",
+    "topicHint": "Practice for about 3 more minutes",
+    "topicScenario": "Scenario",
+    "topicPhoto": "Discuss a photo",
+    "topicChat": "Free conversation"
   }
 }
