@@ -58,7 +58,9 @@ test("desktop and call headers use Koolo branding",()=>{
  const panel=read("web-spa/src/components/DesktopLivePanel.tsx");
  for(const name of ["Koolo Teacher","Koolo Friends","Koolo Story"])assert.ok(panel.includes(name),name);
  assert.doesNotMatch(panel,/\bCrew (?:Teacher|Friends|Story)\b/);
- assert.match(read("web-spa/src/teacher/LivePage.tsx"),/<small>Koolo Teacher ·/);
+ const teacher=read("web-spa/src/teacher/LivePage.tsx"),header=read("web-spa/src/teacher/TeacherCallHeaderButtons.tsx");
+ assert.match(teacher,/<TeacherHeaderIdentity live=\{live\} profile=\{profile\} language=\{s.targetLanguage\}/);
+ assert.match(header,/<small>\{connected\?language\+" · "\+formatCallClock\(Math.floor\(live.durationMs\/1000\)\):"Koolo Teacher · "\+language\}<\/small>/);
  assert.match(read("web-spa/src/story/LivePage.tsx"),/<small>Koolo Story<\/small>/);
 });
 
@@ -77,19 +79,21 @@ test("teacher desktop uses independent bounded scroll areas and readable dark ca
 test("teacher desktop history is opt-in and shares the existing call without a blank column",()=>{
  const page=read("web-spa/src/teacher/LivePage.tsx");
  const css=read("web-spa/src/teacher/teacherCall.css");
- assert.match(page,/\[historyOpen,setHistoryOpen\]=useState\(false\)/);
- assert.match(page,/<TeacherCallHeaderButtons live=\{live\} endingCourse=\{endingCourse\} historyOpen=\{historyOpen\} onHistoryToggle=\{\(\)=>setHistoryOpen\(v=>!v\)\}/);
  const header=read("web-spa/src/teacher/TeacherCallHeaderButtons.tsx");
+ assert.match(page,/\[historyOpen,setHistoryOpen\]=useDesktopHistory\(\)/);
+ assert.match(header,/export function useDesktopHistory\(\)\{\s*const \[historyOpen,setHistoryOpen\]=useState\(false\)/);
+ assert.match(page,/<TeacherCallHeaderButtons live=\{live\} endingCourse=\{endingCourse\} historyOpen=\{historyOpen\} onHistoryToggle=\{\(\)=>setHistoryOpen\(v=>!v\)\}/);
  assert.match(header,/className="teacher-history-toggle" aria-expanded=\{historyOpen\}/);
  assert.match(header,/onClick=\{onHistoryToggle\}/);
- assert.match(header,/canRefresh&&<button type="button" className="friend-call-menu-trigger teacher-call-refresh"/);
- assert.match(header,/disabled=\{live.state!=="listening"&&live.state!=="speaking"\} onClick=\{\(\)=>live.refreshConnection\(\)\}/);
+ assert.match(page,/canRefresh&&<TeacherCallReconnect live=\{live\} onClose=\{\(\)=>setCallOptions\(false\)\}/);
+ assert.match(header,/export function TeacherCallReconnect[\s\S]*?className="teacher-call-refresh"/);
+ assert.match(header,/disabled=\{live.state!=="listening"&&live.state!=="speaking"\} onClick=\{\(\)=>\{live.refreshConnection\(\);onClose\(\)\}\}/);
  assert.match(header,/onClick=\{onHistoryToggle\}/);
  assert.match(page,/\{historyOpen&&!endingCourse&&<DesktopLivePanel kind="teacher"/);
  assert.equal((page.match(/<DesktopLivePanel\b/g)||[]).length,1);
- assert.match(page,/if\(!desktop.matches\)setHistoryOpen\(false\)/);
- assert.match(page,/desktop\.addEventListener\("change",closeOnMobile\)/);
- assert.match(page,/desktop\.removeEventListener\("change",closeOnMobile\)/);
+ assert.match(header,/if\(!desktop.matches\)setHistoryOpen\(false\)/);
+ assert.match(header,/desktop\.addEventListener\("change",closeOnMobile\)/);
+ assert.match(header,/desktop\.removeEventListener\("change",closeOnMobile\)/);
  assert.match(page,/<FriendChatHistory turns=\{live\.captionTurns\}/);
  assert.match(page,/<FriendCallCaptions[\s\S]*?turns=\{live\.captionTurns\}/);
  assert.match(css,/\.teacher-history-toggle\{display:none\}/);
