@@ -26,7 +26,7 @@ test("compact home teacher photo entry has one upload action and preserves confi
  assert.doesNotMatch(entry,/home-photo-examples|homePhotoQuestions|\/features\/teacher\/shorts\/media\//);
  assert.doesNotMatch(entry,/zoePhoto|home-photo-invitation|home-photo-mission/);
  assert.match(entry,/<Icon name="image"\/>/);
- assert.match(entry,/<button className="home-photo-upload" type="button" onClick=\{choose\}>/);
+ assert.match(entry,/<button className="home-photo-upload" type="button" aria-label=\{t\("photoEntry\.teacherCta"\)\} onClick=\{choose\}>/);
  assert.match(entry,/t\("photoEntry\.teacherCta"\)/);
  assert.doesNotMatch(entry,/<button className="home-photo-mission"/);
  assert.match(entry,/accept="image\/\*" hidden/);
@@ -37,7 +37,7 @@ test("compact home teacher photo entry has one upload action and preserves confi
  assert.doesNotMatch(css,/\.home-photo-examples/);
  assert.match(css,/\.home-photo-icon svg\{[^}]*fill:none;stroke:currentColor;stroke-width:1\.8;stroke-linecap:round;stroke-linejoin:round/);
  assert.match(css,/\.home-photo-icon\{[^}]*width:48px;height:48px;[^}]*border-radius:50%/);
- assert.match(css,/\.vp-orb-stage \.home-photo-entry\{[^}]*position:absolute;top:7%;left:0;[^}]*pointer-events:auto/);
+ assert.match(css,/\.vp-teacher-anchor \.home-photo-entry\{[^}]*position:absolute;bottom:calc\(100% - 16px\);left:-22px;[^}]*pointer-events:auto/);
  assert.match(css,/\.home-photo-upload\{[^}]*min-width:48px;min-height:48px;[^}]*cursor:pointer/);
  assert.match(css,/\.home-photo-preview button\{min-height:44px/);
  assert.match(css,/\.home-photo-entry button:focus-visible,\.home-photo-preview button:focus-visible\{outline:/);
@@ -61,7 +61,7 @@ test("compact home teacher photo entry has one upload action and preserves confi
  assert.equal((entry.match(/<button\b/g)||[]).length,1);
  for(const name of ["VoicePortalPage","MobileHomePage","DesktopHomePage","HomePage"])assert.match(read("web-spa/src/pages/"+name+".tsx"),/<HomePhotoEntry\/>/);
  const portal=read("web-spa/src/pages/VoicePortalPage.tsx");
- assert.match(portal,/<div className="vp-orb-stage"><VoicePortalOrb[^>]*\/>\s*\{isHome&&!launching&&<HomePhotoEntry\/>\}/);
+ assert.match(portal,/<div className="vp-teacher-anchor">\s*<button type="button" className="vp-teacher-switch"[\s\S]*?<\/button>\s*\{isHome&&!launching&&<HomePhotoEntry\/>\}/);
  assert.equal((portal.match(/<HomePhotoEntry\/>/g)||[]).length,1);
  const teacher=read("web-spa/src/teacher/LivePage.tsx");
  assert.match(teacher,/useFriendHomePhoto\(p\.get\("from"\)==="home-photo"&&p\.get\("intent"\)==="continue"/);

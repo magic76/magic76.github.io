@@ -42,6 +42,7 @@ body:has(.voice-portal) #root{padding:0;width:100%;max-width:none}
 @keyframes vp-mist-breathe{from{opacity:.46}to{opacity:.82}}
 @keyframes vp-specular-travel{from{stroke-dashoffset:12}to{stroke-dashoffset:-88}}
 @keyframes vp-pearl-shimmer{from{opacity:.2}to{opacity:.65}}
+.vp-teacher-anchor{position:relative;display:inline-flex;align-items:center;justify-content:center;max-width:100%}
 .vp-teacher-switch{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;max-width:100%;padding:3px 8px 3px 3px;border:1px solid transparent;border-radius:999px;background:transparent;color:#ecf1ff;font:inherit;font-size:14px;cursor:pointer;transition:background .2s,border-color .2s}
 .vp-teacher-switch strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;font-weight:650}
 .vp-teacher-switch[aria-expanded="true"],.vp-teacher-switch:hover{background:#ffffff0a;border-color:#ffffff18}

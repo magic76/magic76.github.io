@@ -191,12 +191,12 @@ test("home photo entry reaches the real portal and all legacy layouts without by
  assert.match(entry,/trackUsageEvent\("home_entry_click","learn"\)/);
  assert.doesNotMatch(entry,/crew_friend_zoe\.webp|home-photo-mission/);
  assert.match(entry,/photoEntry\.teacherCta/);
- assert.match(entry,/<button className="home-photo-upload" type="button" onClick=\{choose\}>/);
+ assert.match(entry,/<button className="home-photo-upload" type="button" aria-label=\{t\("photoEntry\.teacherCta"\)\} onClick=\{choose\}>/);
  assert.match(entry,/<Icon name="image"\/>/);
  assert.doesNotMatch(entry,/home-photo-examples|homePhotoQuestions|photoEntry\.questions|photoEntry\.footnote/);
  const css=read("web-spa/src/pages/homePhotoEntry.css");
  assert.match(css,/\.home-photo-upload\{[^}]*min-width:48px;min-height:48px/);
- assert.match(css,/\.vp-orb-stage \.home-photo-entry\{[^}]*position:absolute;top:7%;left:0/);
+ assert.match(css,/\.vp-teacher-anchor \.home-photo-entry\{[^}]*position:absolute;bottom:calc\(100% - 16px\);left:-22px/);
  assert.match(css,/\.home-photo-preview\{/);
  assert.match(call,/!homePhoto.file\|\|homePhoto.confirmed/);
  assert.match(call,/homePhoto.enteredWithPhoto\|\|shortsPost/);
