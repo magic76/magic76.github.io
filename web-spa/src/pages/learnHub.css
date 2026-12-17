@@ -36,3 +36,9 @@
 .learn-daily-milestones .crew-learn-teacher-start,.learn-daily-bonus{box-sizing:border-box;min-height:44px;width:100%;font:inherit;font-weight:700;cursor:pointer}
 .learn-daily-bonus{display:flex;justify-content:center;align-items:center;border:1px solid var(--accent);border-radius:12px;color:var(--accent);text-decoration:none;background:transparent}
 .learn-daily-next button:focus-visible,.learn-daily-bonus:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media(max-width:430px){
+ .crew-section-learn{gap:6px}
+ .crew-section-learn .crew-learn-hub-teacher{gap:4px;padding:8px}
+ .learn-daily-milestones{gap:4px}
+ .learn-hub-modes h2{margin-bottom:4px}
+}
