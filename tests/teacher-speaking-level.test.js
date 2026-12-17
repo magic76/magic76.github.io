@@ -11,7 +11,7 @@ function subject(data=new Map()){
  const storage={getItem:k=>data.has(k)?data.get(k):null,setItem:(k,v)=>data.set(k,String(v)),
   removeItem:k=>data.delete(k),key:i=>[...data.keys()][i]??null,get length(){return data.size}};
  const module={exports:{}};
- vm.runInNewContext(compiled+"\nObject.assign(exports,{verifiedSpeakingQuote,nextStableSpeakingLevel,recordSpeakingLevel,storedSpeakingLevel,effectiveSpeakingLevel,clearSpeakingLevel,clearAllSpeakingLevels,clearLegacySpeakingLevels});",{module,exports:module.exports,localStorage:storage,getAssessmentMemberId:()=>memberId});
+ vm.runInNewContext(compiled+"\nObject.assign(exports,{verifiedSpeakingQuote,nextStableSpeakingLevel,recordSpeakingLevel,storedSpeakingLevel,effectiveSpeakingLevel,placementSpeakingLevel,clearSpeakingLevel,clearAllSpeakingLevels,clearLegacySpeakingLevels});",{module,exports:module.exports,localStorage:storage,getAssessmentMemberId:()=>memberId});
  return Object.assign(module.exports,{data,setMember:id=>{memberId=id}});
 }
 test("evidence from one student turn, not tutor or split turns",()=>{
@@ -55,4 +55,33 @@ test("member speaking levels survive logout and reload without cross-member read
  assert.equal(reload.storedSpeakingLevel("英文",false),null);assert.equal(reload.recordSpeakingLevel("英文","disabled",{level:"A1",quote},[quote],false),false);
  reload.clearAllSpeakingLevels();assert.equal(reload.storedSpeakingLevel("英文"),null);
  reload.setMember("B");assert.equal(reload.storedSpeakingLevel("英文"),"A2");reload.clearSpeakingLevel("英文");assert.equal(reload.storedSpeakingLevel("英文"),null);
+});
+
+test("free speech level: manual > three-session speaking > saved assessment > auto, and memory off ignores the assessment",()=>{
+ const p=subject(),quote="I visited the museum yesterday",assessment="crew_teacher_speaking_level_v1_member:A:placement_en_assessment";
+ assert.equal(p.effectiveSpeakingLevel("英文","auto"),"auto");
+ p.data.set(assessment,JSON.stringify({level:"A2",grammar:"A2",vocabulary:"A2",interaction:"A2",focus:[],evidenceTurns:3}));
+ assert.equal(p.placementSpeakingLevel("英文"),"A2");
+ assert.equal(p.effectiveSpeakingLevel("英文","auto"),"A2");
+ assert.equal(p.effectiveSpeakingLevel("English","auto"),"A2");
+ assert.equal(p.effectiveSpeakingLevel("英文","auto",false),"auto");
+ assert.equal(p.placementSpeakingLevel("英文",false),null);
+ assert.equal(p.effectiveSpeakingLevel("英文","B2"),"B2");
+ assert.equal(p.effectiveSpeakingLevel("日文","auto"),"auto");
+ for(let i=0;i<3;i++)assert.equal(p.recordSpeakingLevel("英文",String(i),{level:"B1",quote},[quote],true),true);
+ assert.equal(p.effectiveSpeakingLevel("英文","auto"),"B1");
+ assert.equal(p.effectiveSpeakingLevel("英文","A1"),"A1");
+ p.clearSpeakingLevel("英文");
+ assert.equal(p.data.has(assessment),false);
+ assert.equal(p.effectiveSpeakingLevel("英文","auto"),"auto");
+});
+test("saved assessment fallback clamps C1/C2 to B2 and rejects invalid or missing records",()=>{
+ const p=subject(),assessment="crew_teacher_speaking_level_v1_member:A:placement_en_assessment";
+ p.data.set(assessment,JSON.stringify({level:"C2"}));assert.equal(p.effectiveSpeakingLevel("英文","auto"),"B2");
+ p.data.set(assessment,JSON.stringify({level:"Z9"}));assert.equal(p.effectiveSpeakingLevel("英文","auto"),"auto");
+ p.data.set(assessment,"{not json");assert.equal(p.effectiveSpeakingLevel("英文","auto"),"auto");
+ p.data.set(assessment,"null");assert.equal(p.effectiveSpeakingLevel("英文","auto"),"auto");
+ p.data.set(assessment,JSON.stringify({level:"B1"}));p.setMember(null);
+ assert.equal(p.effectiveSpeakingLevel("英文","auto"),"auto");
+ p.setMember("A");p.clearAllSpeakingLevels();assert.equal(p.effectiveSpeakingLevel("英文","auto"),"auto");
 });

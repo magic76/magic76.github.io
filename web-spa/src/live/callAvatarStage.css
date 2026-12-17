@@ -2,6 +2,7 @@
    No fixed overlay may cover a correction card, reply hint or the call controls. */
 .call-avatar-control{position:relative;display:inline-flex;align-items:center;flex:none;min-width:44px;min-height:44px}
 .call-avatar-trigger{display:grid;place-items:center;min-width:44px;min-height:44px;padding:0;border:0;background:transparent;color:inherit;cursor:pointer}
+.call-avatar-hide-icon{display:none}
 .call-avatar-trigger:focus-visible,.call-avatar-expanded-close:focus-visible{outline:3px solid #aac7fa;outline-offset:2px}
 .call-avatar-hint{position:absolute;z-index:2;top:100%;left:0;white-space:nowrap;max-width:calc(100vw - 28px);padding:5px 9px;border-radius:9px;background:#26334b;color:#fff;font-size:12px;pointer-events:none}
 .friend-phone-stage>.call-avatar-expanded{order:2;flex:0 0 auto;height:clamp(180px,40dvh,420px);min-height:0;width:100%;box-sizing:border-box;animation:call-avatar-appear .3s ease-out}

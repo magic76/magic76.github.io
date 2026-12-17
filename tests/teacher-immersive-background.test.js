@@ -84,6 +84,34 @@ test("teacher speaking with a render_reply/whiteboard card keeps the immersive p
   assert.doesNotMatch(selector,/visual-reply|speaking|data-state|live-orb|voice-dock|friend-phone-captions|friend-chat-bubbles/,selector+" is present while the teacher speaks");
  // Nothing tied to the speaking state may hide, fade or move the background portrait.
  assert.doesNotMatch(rules,/speaking|data-state/);
- const hide=rules.match(/\{display:none\}/g)||[];
+ const hide=rules.split("}").filter(r=>/\.call-avatar-expanded(\[data-immersive\])?\{display:none$/.test(r.trim()));
  assert.equal(hide.length,1,"only the overlay collapse rule hides the portrait");
+});
+
+test("teacher free speech opens the immersive background by default and remembers when the learner hides it",()=>{
+ assert.match(stage,/const HIDDEN_PREF="koolo_teacher_immersive_hidden_v1"/);
+ assert.match(stage,/try\{return localStorage\.getItem\(HIDDEN_PREF\)==="1"\}catch\{return false\}/);
+ assert.match(stage,/if\(show\)localStorage\.removeItem\(HIDDEN_PREF\);else localStorage\.setItem\(HIDDEN_PREF,"1"\)/);
+ assert.match(stage,/const autoOpen=immersive&&active&&!blocked&&ANIMATED_AVATAR_IDS\.has\(id\);/);
+ assert.match(stage,/useState\(\(\)=>autoOpen&&!immersiveHidden\(\)\)/);
+ assert.match(stage,/setExpanded\(autoOpen&&!immersiveHidden\(\)\)\},\[id,active,blocked,autoOpen\]/);
+ // Only immersive calls persist the choice; AI friend calls never pass immersive, so they start collapsed and never touch HIDDEN_PREF.
+ assert.match(stage,/if\(immersive\)rememberImmersive\(show\)/);
+ // The one-time tap hint is skipped when the background already opened.
+ assert.match(stage,/\|\|autoOpen&&!immersiveHidden\(\)\)return;/);
+});
+
+test("immersive background is the only teacher face: header shows a hide icon and captions keep only the name",()=>{
+ assert.ok(gate,"immersive gate selector");
+ const g=gate[0];
+ assert.match(stage,/aria-label=\{label\} title=\{label\}/);
+ assert.match(stage,/avatarExpand\.close":"avatarExpand\.open"/);
+ assert.match(stage,/\{immersive&&<svg className="call-avatar-hide-icon"[^>]*aria-hidden="true"/);
+ const iconCss=read("web-spa/src/live/callAvatarStage.css");
+ assert.match(iconCss,/\.call-avatar-hide-icon\{display:none\}/,"icon hidden unless the gate shows it (no :has support keeps the avatar)");
+ assert.ok(css.includes(g+' .teacher-call-header .call-avatar-control[data-expanded="true"]>.call-avatar-trigger>:not(.call-avatar-hide-icon){display:none}'));
+ assert.ok(css.includes(g+' .teacher-call-header .call-avatar-control[data-expanded="true"] .call-avatar-hide-icon{display:block}'));
+ assert.match(css,/call-avatar-control\[data-expanded="true"\]>\.call-avatar-trigger\{width:44px;height:44px/);
+ assert.ok(css.includes(g+" .teacher-live-stage .friend-caption-avatar.teacher-call-caption-avatar{display:none}"));
+ assert.match(bubbles,/className="friend-caption-avatar teacher-call-caption-avatar"/);
 });

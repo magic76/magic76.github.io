@@ -40,9 +40,18 @@ function load(language:string):Profile{
 export function storedSpeakingLevel(language:string,enabled=true):SpeakingLevel|null{
  return enabled?load(language).stable:null;
 }
+// Fallback before "auto": the saved assessment level (coursePlacementStorageKey + "_assessment"); C1/C2 clamp to B2.
+export function placementSpeakingLevel(language:string,enabled=true):SpeakingLevel|null{
+ if(!enabled)return null;
+ try{
+  const placement=coursePlacementStorageKey(language);if(!placement)return null;
+  const level=JSON.parse(localStorage.getItem(placement+"_assessment")||"null")?.level;
+  return validLevel(level)?level:level==="C1"||level==="C2"?"B2":null;
+ }catch{return null}
+}
 export function effectiveSpeakingLevel(language:string,selected:string,enabled=true):SpeakingLevel|"auto"{
  if(validLevel(selected))return selected;
- return storedSpeakingLevel(language,enabled)||"auto";
+ return storedSpeakingLevel(language,enabled)||placementSpeakingLevel(language,enabled)||"auto";
 }
 export function recordSpeakingLevel(language:string,sessionId:string,evidence:any,
  utterances:string[],enabled:boolean,canPersist:()=>boolean=()=>true):boolean{
