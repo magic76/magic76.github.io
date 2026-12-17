@@ -3,7 +3,7 @@ import type {AvatarAudioRef} from "./CallAvatarStage";
 
 type Layer={file:string;order:number;purpose:string;opacity?:number};
 type GenMouth={patch:string;erase:string;x:number;y:number;w:number;h:number;pivot:[number,number]};
-type Manifest={id:string;width:number;height:number;layers:Layer[];mouth:{pivot:[number,number];cx:number;cornerY:number;cornerX:number;top:number;height:number;maxOpen:number;liftRatio?:number;dropRatio?:number;cavity?:[number,number,number];gen?:GenMouth};head:{cx:number;eyeY:number;maxRotation:number;maxTranslation:number};fallback:string};
+type Manifest={id:string;assetVersion?:string;width:number;height:number;layers:Layer[];mouth:{pivot:[number,number];cx:number;cornerY:number;cornerX:number;top:number;height:number;maxOpen:number;liftRatio?:number;dropRatio?:number;cavity?:[number,number,number];gen?:GenMouth};head:{cx:number;eyeY:number;maxRotation:number;maxTranslation:number};fallback:string};
 const root="/assets/characters/";
 const clamp=(value:number,low:number,high:number)=>Math.min(high,Math.max(low,value));
 // Per-purpose parallax depth for the gentle idle head turn. Face features
@@ -25,9 +25,15 @@ export function preloadAvatar(id:string):Promise<Loaded>{
   const manifest=await response.json() as Manifest;
   if(manifest.id!==id||!Array.isArray(manifest.layers)||!manifest.layers.length||!manifest.width||!manifest.height)throw Error("invalid manifest");
   const layers=manifest.layers.slice().sort((a,b)=>a.order-b.order);
+  // Asset WebPs are served with a 4-hour Cache-Control and fixed file
+  // names, so a replaced layer/patch would keep showing the stale copy
+  // (Olivia mouth frame, 2026-12-17). The manifest itself revalidates
+  // (max-age=0); bump assetVersion whenever any asset file changes and
+  // every asset URL changes with it.
+  const version=typeof manifest.assetVersion==="string"&&/^[a-z0-9-]+$/i.test(manifest.assetVersion)?"?v="+manifest.assetVersion:"";
   const images=await Promise.all(layers.map(async layer=>{
    if(!/^[a-z0-9-]+\.webp$/i.test(layer.file))throw Error("invalid layer");
-   const res=await fetch(root+encodeURIComponent(id)+"/layers/"+layer.file);
+   const res=await fetch(root+encodeURIComponent(id)+"/layers/"+layer.file+version);
    if(!res.ok)throw Error("missing layer");
    const image=await createImageBitmap(await res.blob());
    if(image.width!==manifest.width||image.height!==manifest.height){image.close();throw Error("layer size mismatch")}
@@ -40,7 +46,7 @@ export function preloadAvatar(id:string):Promise<Loaded>{
   let gen:Loaded["gen"];
   const g=manifest.mouth.gen;
   if(g&&/^[a-z0-9-]+\.webp$/i.test(g.patch)&&/^[a-z0-9-]+\.webp$/i.test(g.erase)){
-   const load=async(file:string)=>{const res=await fetch(root+encodeURIComponent(id)+"/"+file);if(!res.ok)throw Error("missing gen mouth");return createImageBitmap(await res.blob())};
+   const load=async(file:string)=>{const res=await fetch(root+encodeURIComponent(id)+"/"+file+version);if(!res.ok)throw Error("missing gen mouth");return createImageBitmap(await res.blob())};
    gen={patch:await load(g.patch),erase:await load(g.erase)};
   }
   return {manifest,layers,images,gen};
