@@ -61,7 +61,7 @@ export function GuidePage(){
      {(!isGemini||index<5)&&<span className="crew-guide-step">{isGemini?<><span className="crew-gemini-step-label">{ui?.step??(english?"STEP":"步驟")}</span>{index+1}</>:<>0{index+1}</>}</span>}
      <h2>{section.heading}</h2>
      {section.paragraphs.map(p=><p key={p}>{p}</p>)}
-     {slug==="ai-english-speaking"&&!english&&section.heading==="不知道自己的英文程度？先做口說評估"&&<Link className="btn secondary" to="/teacher/live?intent=assessment" onClick={trackPractice}>測測我的英文程度 <Arrow direction="right"/></Link>}
+     {section.link&&<Link className="btn secondary" to={section.link.target} onClick={trackPractice}>{section.link.label} <Arrow direction="right"/></Link>}
      {section.image&&<figure className={isGemini?"crew-gemini-screenshot":"crew-guide-image"}><img className="crew-guide-screenshot" src={section.image.src} alt={section.image.alt} width={section.image.width} height={section.image.height} loading="lazy" decoding="async"/>{isGemini&&<figcaption>{section.image.alt}</figcaption>}</figure>}
      {isGemini&&index===4&&<Link className="btn crew-gemini-setup-cta" to={guide.target} onClick={trackPractice}>{guide.cta} <Arrow direction="right"/></Link>}
      {section.sample&&<div className="crew-guide-sample">
