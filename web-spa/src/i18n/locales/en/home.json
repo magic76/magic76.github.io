@@ -488,7 +488,10 @@
     }
   },
   "sectionExplore": {
-    "friends": {"title":"AI friends","desc":"Share your day, vent and get to know each other over time."},
+    "friends": {
+      "title": "AI friends",
+      "desc": "Share your day, vent and get to know each other over time."
+    },
     "title": "Explore",
     "intro": "Beyond learning, share life, unwind and discover more fun.",
     "destinations": "Explore destinations",
@@ -657,6 +660,10 @@
         "reports": {
           "title": "Learning reports",
           "desc": "Review past speaking feedback."
+        },
+        "gifts": {
+          "title": "Gift collection",
+          "desc": "See the little friends Zoe has sent you."
         }
       },
       "footnote": "Some readings and learning records are stored in this browser, not synced across devices."

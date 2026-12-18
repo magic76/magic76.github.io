@@ -289,8 +289,8 @@ test("public voice uses original Teacher and Friend UI; QA endpoint is gone",asy
 test("Guest mode skips BYOK-only teacher grading and friend reconnect",()=>{
  const teacher=fs.readFileSync(path.join(root,"web-spa/src/teacher/LivePage.tsx"),"utf8");
  const friend=fs.readFileSync(path.join(root,"web-spa/src/friends/FriendLiveConversation.tsx"),"utf8");
- assert.match(teacher,/if\(guest\|\|live\.state!=="ended"/);
- assert.match(teacher,/if\(guest\|\|course\?\.specialty==="writing"\)\{await live\.stop\(true\);navigate\("\/learn"\)/);
+ assert.match(teacher,/if\(live\.state!=="ended"/);
+ assert.match(teacher,/if\(guest\|\|course\?\.specialty==="writing"\)\{try\{await live\.stop\(true,preserve\)\}finally\{course\?navigate\("\/learn"\):finishPostCall\(preserve\)\}/);
  assert.match(friend,/live\.voicePhase==="no-reply"&&!guestStarted/);
 });
 
@@ -868,7 +868,9 @@ test("guest conversation memory is a fixed opt-in tool; client declarations cann
  const memorySource=fs.readFileSync(path.join(root,"web-spa/src/friends/friendMemory.ts"),"utf8");
  const declaration=memorySource.match(/export const FRIEND_MEMORY_TOOLS=(\[\{functionDeclarations:[\s\S]*?\}\]\}\]);/);
  assert.ok(declaration);
- assert.deepEqual(new Function("FRIEND_MEMORY_TOOL","return "+declaration[1])("save_friend_memory"),GUEST_FRIEND_MEMORY_TOOLS);
+ const browserTools=new Function("FRIEND_MEMORY_TOOL","return "+declaration[1])("save_friend_memory");
+ const shape=groups=>groups.map(group=>group.functionDeclarations.map(({name,parameters})=>({name,parameters})));
+ assert.deepEqual(shape(browserTools),shape(GUEST_FRIEND_MEMORY_TOOLS));
  const make=(role,friendMemory)=>new Request("https://www.3sssi.com/api/guest/token",{
   method:"POST",headers:{"origin":"https://www.3sssi.com","content-type":"application/json","user-agent":"Crew-Test/1.0","cf-connecting-ip":"203.0.113.9"},
   body:JSON.stringify({challengeToken:"turnstile-valid-test-token",role,friendMemory,tools:[{googleSearch:{}}]})

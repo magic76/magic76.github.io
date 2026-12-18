@@ -488,7 +488,10 @@
     }
   },
   "sectionExplore": {
-    "friends": {"title":"AI フレンド","desc":"日常や愚痴を話しながら、少しずつ理解を深めよう。"},
+    "friends": {
+      "title": "AI フレンド",
+      "desc": "日常や愚痴を話しながら、少しずつ理解を深めよう。"
+    },
     "title": "探索する",
     "intro": "学習の合間に、日常を語り、気軽に楽しもう。",
     "destinations": "探索できるコンテンツ",
@@ -657,6 +660,10 @@
         "reports": {
           "title": "学習レポート",
           "desc": "過去の会話練習のフィードバックを確認できます。"
+        },
+        "gifts": {
+          "title": "Gift collection",
+          "desc": "See the little friends Zoe has sent you."
         }
       },
       "footnote": "一部の学習履歴と鑑定結果はこのブラウザにのみ保存され、端末間では同期されません。"
