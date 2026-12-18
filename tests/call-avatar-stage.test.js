@@ -144,7 +144,12 @@ test("mouth envelope smooths the 65ms stepped level instead of chasing it",()=>{
  // the range, peak-holds through consonant dips, cascades two
  // low-pass stages and slew-limits; gen blend now ends by mouth=0.10.
  assert.match(renderer,/Math\.pow\(clamp\(\(target-0\.02\)\/0\.55,0,1\),0\.8\)/);
- assert.match(renderer,/envelope=Math\.max\(gained,envelope\*Math\.exp\(-dt\*\(silence>0\.12\?9:4\.2\)\)\)/);
+ assert.match(renderer,/MOUTH_HOLD_SECONDS=0\.30,MOUTH_HOLD_FLOOR=0\.12/);
+ assert.match(renderer,/const decay=silence>MOUTH_HOLD_SECONDS\?9:4\.2/);
+ assert.match(renderer,/envelope=Math\.max\(gained,envelope\*Math\.exp\(-dt\*decay\)\)/);
+ assert.match(renderer,/if\(silence>0&&silence<=MOUTH_HOLD_SECONDS&&wasSpeaking\)envelope=Math\.max\(envelope,MOUTH_HOLD_FLOOR\)/);
+ assert.match(renderer,/if\(gained>MOUTH_HOLD_FLOOR\)wasSpeaking=true/);
+ assert.match(renderer,/if\(silence>MOUTH_HOLD_SECONDS&&envelope<0\.02\)wasSpeaking=false/);
  assert.match(renderer,/stage\+=\(envelope-stage\)/);
  assert.match(renderer,/smooth=before\+clamp\(smooth-before,-4\.5\*dt,4\.5\*dt\)/);
  assert.doesNotMatch(renderer,/target>smooth\?22:11/);
