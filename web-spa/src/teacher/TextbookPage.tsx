@@ -29,7 +29,7 @@ export function TextbookPage(){const navigate=useNavigate(),location=useLocation
  const page=session?.plan?.pages?.[current]||{},image=session?.images?.[current];
  const {nativeLanguage,teachingMode,learnerSpeakingLevel,speakingPace,targetLanguage,languageStyle,accentStrength,customAccent}=useTeacherStore();
  const language=session?.targetLanguage||lang;
- const [expanded,setExpanded]=useState(false),[regionOverride,setRegionOverride]=useState<{language:string;preference:RegionalPreference}|null>(null);
+ const [regionOverride,setRegionOverride]=useState<{language:string;preference:RegionalPreference}|null>(null);
  const display=useTeacherCallDisplay();
  const region=language===targetLanguage?{region:languageStyle,strength:accentStrength,custom:customAccent}:regionOverride?.language===language?regionOverride.preference:readRegionalPreference(localStorage,language,"teacher");
  const changeRegion=(preference:RegionalPreference)=>{
@@ -109,7 +109,7 @@ export function TextbookPage(){const navigate=useNavigate(),location=useLocation
  async function setPage(n:number){if(!session)return;const idx=Math.max(0,Math.min(n,session.images.length-1));setCurrent(idx);sentRef.current="";session.currentPage=idx;await window.CrewTextbookStore?.save(session)}
  async function completeMaterial(){if(!session)return;await live.stop(true);await window.CrewTextbookStore?.remove?.(session.id);setLast(null);setSession(null);setDraft([]);sentRef.current="";navigate("/learn",{replace:true});}
  useAuxiliaryLiveSession(callRequested&&textbookCallActive(live.state),false,auxiliaryToken);
- const active=textbookCallActive(live.state),immersive=callRequested||active||live.state==="error"||expanded;
+ const active=textbookCallActive(live.state),immersive=callRequested||active||live.state==="error";
  const endingRef=useRef(false);
  const endAndReturn=async()=>{if(endingRef.current)return;endingRef.current=true;try{await live.stop(true)}finally{navigate("/learn",{replace:true})}};
  const goBack=()=>{if(cameraPreview&&!immersive){navigate("/",{replace:true});return}if(immersive||mode==="choose"){void endAndReturn();return}cancelOperation();setBusy(false);setPicking(false);setSourceError("");setSession(null);setMode("choose")};
@@ -132,7 +132,7 @@ export function TextbookPage(){const navigate=useNavigate(),location=useLocation
   {last&&<div className="textbook-resume"><div><strong>{t("textbook.resume")}</strong><small>{last.plan?.title||t("textbook.myMaterial")} · {t("textbook.pageOf",{page:(last.currentPage||0)+1,total:last.images.length})}</small></div><button className="btn small" onClick={()=>startCall("photos",last)}>{t("textbook.continue")}</button></div>}
  </>}
  {memberGate&&<GuestLiveStarter role="teacher" memberOnly teacherAuxiliary autoStart={memberAutoStart} onGrant={async grant=>{setAuxiliaryToken(grant.auxiliaryToken);setMemberGranted(true);await live.start(grant)}}/>}
- {callRequested&&mode==="camera"&&!memberGate&&<MaterialLiveCamera live={live} expanded={expanded} setExpanded={setExpanded}/>}
+ {callRequested&&mode==="camera"&&!memberGate&&<MaterialLiveCamera live={live}/>}
  {sourceError&&<p className="vision-error" role="alert">{sourceError}</p>}
  {!session?(mode==="photos"&&<section className="textbook-panel section"><div className="section-head"><h2>{t("textbook.materials")}</h2><small>{draft.length} / 4</small></div><div className="textbook-toolbar"><label className="btn secondary textbook-upload"><span>{t("textbook.pickImages")}</span><input key={inputKey} className="textbook-file-input" type="file" accept="image/*" multiple aria-label={t("textbook.pickImagesAria")} disabled={draft.length>=4||busy||picking} onChange={e=>void add(e.target.files)}/></label></div>
  <div className="textbook-pages" aria-busy={picking}>{picking?<div className="textbook-empty" role="status">{t("textbook.loading")}</div>:draft.length?draft.map((img,i)=><div className="textbook-page-row" key={img.preview+i}><img src={img.preview} alt={t("textbook.materialN",{n:i+1})}/><div><strong>{t("textbook.materialN",{n:i+1})}</strong></div><div className="textbook-order"><button disabled={busy||i===0} onClick={()=>void move(i,-1)}>↑</button><button disabled={busy||i===draft.length-1} onClick={()=>void move(i,1)}>↓</button><button disabled={busy} onClick={()=>setDraft(draft.filter((_,x)=>x!==i))}>×</button></div></div>):<div className="textbook-empty">{t("textbook.empty")}</div>}</div>
