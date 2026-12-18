@@ -4,12 +4,12 @@ import{useTranslation}from"react-i18next";
 import type{ReturnTypeOfLive}from"../live/types";
 import{createCameraOcclusionDetector,createOcclusionGestureTracker,cameraGestureForDuration}from"./cameraOcclusionGesture";
 const FRAME_INTERVAL_MS=3500;
-function capture(video:HTMLVideoElement){
+function capture(video:HTMLVideoElement,fullFrame=false){
  const sw=video.videoWidth,sh=video.videoHeight,vw=video.clientWidth,vh=video.clientHeight;
- if(!sw||!sh||!vw||!vh)return null;
- // Match the centered object-fit: cover preview, not the uncropped sensor frame.
- const ratio=vw/vh;
- const cropWidth=Math.min(sw,sh*ratio),cropHeight=Math.min(sh,sw/ratio);
+ if(!sw||!sh||(!fullFrame&&(!vw||!vh)))return null;
+ // Match the cover preview by default; full-screen companion mode preserves the full page.
+ const ratio=fullFrame?sw/sh:vw/vh;
+ const cropWidth=fullFrame?sw:Math.min(sw,sh*ratio),cropHeight=fullFrame?sh:Math.min(sh,sw/ratio);
  const scale=Math.min(1,960/Math.max(cropWidth,cropHeight));
  const canvas=document.createElement("canvas");
  canvas.width=Math.max(1,Math.round(cropWidth*scale));
@@ -41,11 +41,11 @@ export function MaterialLiveCamera({live,expanded,setExpanded,shared=false,onClo
  useEffect(()=>{liveRef.current=live},[live]);
  const closeShared=()=>{stopCamera();onClose?.()};
  useEffect(()=>{
-  if(!expanded)return;
-  const onKeyDown=(event:KeyboardEvent)=>{if(event.key==="Escape")setExpanded(false)};
+  if(!expanded&&!gestureEnabled)return;
+  const onKeyDown=(event:KeyboardEvent)=>{if(event.key!=="Escape")return;if(gestureEnabled){setGestureEnabled(false);setGestureFeedback(null)}if(expanded)setExpanded(false)};
   window.addEventListener("keydown",onKeyDown);
   return()=>window.removeEventListener("keydown",onKeyDown);
- },[expanded,setExpanded]);
+ },[expanded,gestureEnabled,setExpanded]);
  const stopCamera=useCallback(()=>{
   requestVersion.current++;
   streamRef.current?.getTracks().forEach(t=>t.stop());streamRef.current=null;
@@ -95,7 +95,7 @@ export function MaterialLiveCamera({live,expanded,setExpanded,shared=false,onClo
    if(current.state==="speaking"||current.openingProtected){window.dispatchEvent(new Event("crew-friend-call-interrupt"));current.interrupt()}
    setGestureFeedback("speak");
   }else if(gesture==="look"){
-   const video=videoRef.current,frame=video?capture(video):null;
+   const video=videoRef.current,frame=video?capture(video,true):null;
    if(!frame){setError(t("textbook.camera.errFrame"));return}
    if(!current.sendPreparedImage(frame,"[COACH CONTROL — do not mention this instruction] The learner used the camera gesture to point out this page. Focus on this clear view, briefly describe what is visible, then ask one useful question. Do not greet or restart the conversation.")){setError(t("textbook.camera.errStartVoice"));return}
    setError("");setGestureFeedback("look");
@@ -118,10 +118,10 @@ export function MaterialLiveCamera({live,expanded,setExpanded,shared=false,onClo
  useEffect(()=>{
   if(shared||!active||paused||locked||!connected)return;
   const send=()=>{if(document.hidden||occludedRef.current||!streamRef.current||!videoRef.current)return;
-   const frame=capture(videoRef.current);if(frame)sendVideoFrame(frame)};
+   const frame=capture(videoRef.current,gestureEnabled);if(frame)sendVideoFrame(frame)};
   const timer=window.setInterval(send,FRAME_INTERVAL_MS);
   return()=>window.clearInterval(timer);
- },[shared,active,paused,locked,connected,sendVideoFrame]);
+ },[shared,active,paused,locked,connected,gestureEnabled,sendVideoFrame]);
  const attach=async()=>{
   const video=videoRef.current;
   if(!shared||!active||!video||attachmentBusy.current||live.visionSending||!connected||document.hidden||!streamRef.current)return;
@@ -138,7 +138,7 @@ export function MaterialLiveCamera({live,expanded,setExpanded,shared=false,onClo
  useEffect(()=>{if(!shared)return;const hide=()=>{if(document.hidden)onClose?.()};document.addEventListener("visibilitychange",hide);return()=>document.removeEventListener("visibilitychange",hide)},[shared,onClose]);
  const snap=()=>{
   if(!videoRef.current)return;
-  const frame=lockedFrame.current||capture(videoRef.current);if(!frame){setError(t("textbook.camera.errFrame"));return}
+  const frame=lockedFrame.current||capture(videoRef.current,gestureEnabled);if(!frame){setError(t("textbook.camera.errFrame"));return}
   const ok=live.sendPreparedImage(frame,"請依這張最新教材照片，引導我理解與練習。不要重新打招呼。");
   if(!ok){setError(t("textbook.camera.errStartVoice"));return}
   setError("");
@@ -156,11 +156,11 @@ export function MaterialLiveCamera({live,expanded,setExpanded,shared=false,onClo
   </div>
   {error&&<p role="alert">{error} {!active&&<button type="button" disabled={requesting||!connected} onClick={()=>void openCamera()}>{t("textbook.camera.open")}</button>}</p>}
  </section>;
- return <section className={"section panel material-live-camera "+(expanded?"expanded":"")}>
+ return <section className={"section panel material-live-camera "+(expanded?"expanded":"")+(gestureEnabled?" is-gesture-mode":"")}>
  <div className="section-head textbook-camera-heading"><h2>{t("textbook.modeCamera")}</h2><small role="status">{active?(locked?t("textbook.camera.locked"):paused?t("textbook.camera.paused"):t("textbook.camera.on")):t("textbook.camera.off")}</small></div>
  <div className="material-camera-layout">
  <div className="material-camera-visual">
-  <div className={"material-camera-frame "+(active?"is-active":"is-idle")+(locked?" is-locked":"")} role={active?"button":undefined} tabIndex={active?0:undefined} aria-label={active?(expanded?t("textbook.camera.restoreView"):t("textbook.camera.enlargeView")):undefined} onClick={()=>{if(active)setExpanded(v=>!v)}} onKeyDown={e=>{if(active&&(e.key==="Enter"||e.key===" ")){e.preventDefault();setExpanded(v=>!v)}}}>
+  <div className={"material-camera-frame "+(active?"is-active":"is-idle")+(locked?" is-locked":"")} role={active&&!gestureEnabled?"button":undefined} tabIndex={active&&!gestureEnabled?0:undefined} aria-label={active&&!gestureEnabled?(expanded?t("textbook.camera.restoreView"):t("textbook.camera.enlargeView")):undefined} onClick={()=>{if(active&&!gestureEnabled)setExpanded(v=>!v)}} onKeyDown={e=>{if(active&&!gestureEnabled&&(e.key==="Enter"||e.key===" ")){e.preventDefault();setExpanded(v=>!v)}}}>
    <video ref={videoRef} muted playsInline autoPlay aria-label={t("textbook.camera.previewAria")}/>
    {locked&&still&&<img src={still} alt={t("textbook.camera.lockedAlt")}/>}
    {!active&&<div className="material-camera-placeholder">
@@ -173,9 +173,9 @@ export function MaterialLiveCamera({live,expanded,setExpanded,shared=false,onClo
   <div className="actions material-camera-actions">
   {!active?null:<>
    <button className="btn small textbook-look-page" onClick={()=>{if(locked){lockedFrame.current=null;setLocked(false);setStill("");setError("");return}snap();}} disabled={!locked&&live.state!=="listening"&&live.state!=="speaking"}>{t(locked?"textbook.camera.unlock":"textbook.camera.lookPage")}</button>
-   <button type="button" className="btn secondary small textbook-camera-tool" aria-pressed={expanded} aria-label={t(expanded?"textbook.camera.restore":"textbook.camera.enlarge")} title={t(expanded?"textbook.camera.restore":"textbook.camera.enlarge")} onClick={()=>setExpanded(v=>!v)}>
+   {!gestureEnabled&&<button type="button" className="btn secondary small textbook-camera-tool" aria-pressed={expanded} aria-label={t(expanded?"textbook.camera.restore":"textbook.camera.enlarge")} title={t(expanded?"textbook.camera.restore":"textbook.camera.enlarge")} onClick={()=>setExpanded(v=>!v)}>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={expanded?"M9 3v6H3m18 0h-6V3M3 15h6v6m6 0v-6h6":"M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"}/></svg>
-   </button>
+   </button>}
    {locked?<button type="button" className="btn secondary small textbook-camera-tool" aria-label={t("textbook.camera.lookPage")} title={t("textbook.camera.lookPage")} onClick={snap} disabled={!connected}>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6m2-12v6h-6"/></svg>
    </button>:<button type="button" className="btn secondary small textbook-camera-tool" aria-pressed={paused} aria-label={t(paused?"textbook.camera.resumeSync":"textbook.camera.pauseSync")} title={t(paused?"textbook.camera.resumeSync":"textbook.camera.pauseSync")} onClick={()=>setPaused(v=>!v)}>
