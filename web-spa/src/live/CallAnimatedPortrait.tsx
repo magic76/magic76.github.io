@@ -163,9 +163,10 @@ export default function CallAnimatedPortrait({id,audio}:{id:string;audio:AvatarA
       }
      };
      const genMouth=gen?manifest.mouth.gen:undefined;
-     // Crossfade spans a wide mouth range: at the old 0.14 width the
-     // closed lips faded in/out whenever the level hovered near it.
-     const ramp=(()=>{const x=clamp(mouth/0.30,0,1);return x*x*(3-2*x)})();
+     // Finish the gen mouth transition early to avoid two translucent
+     // lip shapes ghosting through normal speech. Mesh motion is unchanged.
+     const ramp=(()=>{const x=clamp((mouth-0.02)/0.08,0,1);return x*x*(3-2*x)})();
+     const eraseAlpha=(()=>{const x=clamp((mouth-0.02)/0.04,0,1);return x*x*(3-2*x)})();
      const drawGenMouth=()=>{
       if(!gen||!genMouth)return;
       // Beard-style closed patch (James/Victor, LY 2026-12-17): the
@@ -178,8 +179,9 @@ export default function CallAnimatedPortrait({id,audio}:{id:string;audio:AvatarA
       // the generated mouth scales around its pivot. The patch mask
       // hugs the lip contour and never touches skin above the upper
       // lip, so no fog band forms there.
-      ctx.globalAlpha=ramp;
+      ctx.globalAlpha=eraseAlpha;
       ctx.drawImage(gen.erase,genMouth.x,genMouth.y,genMouth.w,genMouth.h);
+      ctx.globalAlpha=ramp;
       const scaleY=0.10+0.90*Math.pow(mouth,0.85),scaleX=1.06-0.06*mouth;
       ctx.save();
       ctx.translate(genMouth.pivot[0],genMouth.pivot[1]+3*mouth);ctx.scale(scaleX,scaleY);ctx.translate(-genMouth.pivot[0],-genMouth.pivot[1]);
