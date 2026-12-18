@@ -124,7 +124,7 @@ test("Learn directory opens accessible dialogs and keeps distinct public routes"
  assert.match(quick,/if\(focused\?\.isConnected\)focused\.focus\(\)/);
  assert.match(css,/\.learn-hub-tile:focus-visible,\.learn-hub-library:focus-visible/);
  assert.doesNotMatch(extras,/to="\/chat"|to="\/teacher\/textbook"|to="\/teacher\/level-check"/);
- assert.match(dialog,/item\("\/teacher\/textbook"/);
+ assert.match(dialog,/to="\/teacher\/textbook\?entry=camera"/);
  assert.match(explore,/\{kind:"friends",to:"\/chat",detail:"friend"\}/);
  assert.match(extras,/<AiTalkLabEntry locale=\{locale\}\/>/);
  assert.match(extras,/to="\/teacher\/reports"/);
