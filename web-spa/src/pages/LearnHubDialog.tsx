@@ -1,4 +1,4 @@
-import {lazy,Suspense,useEffect,useRef,useState,type ReactNode} from "react";
+import {lazy,Suspense,useEffect,useRef,useState} from "react";
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {QuickDialog} from "../components/QuickDialog";
@@ -7,7 +7,7 @@ import {learnStartOption,type LearnContinuation} from "../teacher/learnStartOpti
 const FocusPractice=lazy(()=>import("../teacher/FocusPractice").then(m=>({default:m.FocusPractice})));
 const PictureTeachingPicker=lazy(()=>import("../teacher/PictureTeachingPicker").then(m=>({default:m.PictureTeachingPicker})));
 const LearnHubExtras=lazy(()=>import("./LearnHubExtras").then(m=>({default:m.LearnHubExtras})));
-export default function LearnHubDialog({panel,onClose,target,locale,banner,continuation,returnFocus}:{panel:"scenario"|"study"|"focus"|"library";onClose:()=>void;target:string;locale:string;banner:ReactNode;continuation:LearnContinuation|null;returnFocus:HTMLElement|null}){
+export default function LearnHubDialog({panel,onClose,target,locale,continuation,returnFocus}:{panel:"scenario"|"study"|"focus"|"library";onClose:()=>void;target:string;locale:string;continuation:LearnContinuation|null;returnFocus:HTMLElement|null}){
  const {t}=useTranslation("teacher"),[pictures,setPictures]=useState(false);
  const backRef=useRef<HTMLButtonElement>(null),pictureRef=useRef<HTMLButtonElement>(null),switched=useRef(false);
  useEffect(()=>{if(!switched.current)return;(pictures?backRef.current:pictureRef.current)?.focus()},[pictures]);
@@ -25,6 +25,6 @@ export default function LearnHubDialog({panel,onClose,target,locale,banner,conti
   </div>)}
   {panel==="study"&&<div className="learn-hub-rows">{item("/teacher/textbook",t("learn.textbook"),t("learn.textbookDesc"))}{study.href!=="/teacher/textbook"&&item(study.href,study.title||t("learnStart."+study.titleKey),t("learnHub.course"))}</div>}
   {panel==="focus"&&<FocusPractice locale={locale}/>}
-  {panel==="library"&&<>{banner}<LearnHubExtras tools={target==="英文"?[{to:"/teacher/vocabulary",icon:"cards",title:t("hub.words"),desc:t("hub.wordsDesc")}]:[]}/></>}
+  {panel==="library"&&<LearnHubExtras tools={target==="英文"?[{to:"/teacher/vocabulary",icon:"cards",title:t("hub.words"),desc:t("hub.wordsDesc")}]:[]}/>}
  </Suspense></div></QuickDialog>;
 }

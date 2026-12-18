@@ -87,7 +87,9 @@ test("Learn start modes open existing public material or preparation without voi
  assert.match(card,/state=\{option.phrase\?\{phrase:option.phrase,language:option.language\}:undefined\}/);
  assert.doesNotMatch(card+code,/startVoice|fetch\(|getUserMedia|localStorage/);
  assert.match(hub,/<button[^>]*className="learn-hub-library"[^>]*aria-haspopup="dialog"[^>]*onClick=\{event=>\{panelTrigger\.current=event\.currentTarget;setPanel\("library"\)\}\}/);
- assert.match(read("pages/LearnHubDialog.tsx"),/panel==="library"&&<>\{banner\}<LearnHubExtras tools=/);
+ assert.match(hub,/<div className="learn-hub-assessment-entry">\{banner\}<\/div>/);
+ assert.ok(hub.indexOf("learn-hub-assessment-entry")<hub.indexOf("learn-hub-modes"));
+ assert.match(read("pages/LearnHubDialog.tsx"),/panel==="library"&&<LearnHubExtras tools=/);
  assert.match(entry,/ready&&!loading&&!failed&&account\?\.enabled\?account.user\?\.id:null/);
  assert.match(entry,/if\(!active\|\|getAssessmentMemberId\(\)!==owner\)return/);
  assert.match(entry,/first&&!reviewing\?unfinishedPracticeBriefing\(first,title,progress\[first.id\]\):null/);
@@ -111,7 +113,10 @@ test("Learn directory opens accessible dialogs and keeps distinct public routes"
  const hub=read("pages/LearnSectionPage.tsx"),dialog=read("pages/LearnHubDialog.tsx"),extras=read("pages/LearnHubExtras.tsx"),css=read("pages/learnHub.css"),explore=read("pages/ExploreSectionPage.tsx"),quick=read("components/QuickDialog.tsx");
  assert.match(hub,/className="learn-hub-library" aria-haspopup="dialog" onClick=\{event=>\{panelTrigger\.current=event\.currentTarget;setPanel\("library"\)\}\}/);
  assert.match(hub,/lazy\(\(\)=>import\("\.\/LearnHubDialog"\)\)/);
- assert.match(dialog,/panel==="library"&&<>\{banner\}<LearnHubExtras/);
+ assert.match(hub,/<div className="learn-hub-assessment-entry">\{banner\}<\/div>/);
+ assert.ok(hub.indexOf("learn-hub-assessment-entry")<hub.indexOf("learn-hub-modes"));
+ assert.match(dialog,/panel==="library"&&<LearnHubExtras/);
+ assert.doesNotMatch(dialog,/banner/);
  assert.match(dialog,/lazy\(\(\)=>import\("\.\/LearnHubExtras"\)/);
  assert.match(quick,/showModal\(\)/);
  assert.match(quick,/aria-labelledby=\{titleId\}/);
