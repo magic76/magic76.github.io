@@ -172,7 +172,7 @@ function linePwaDisplay(request){
   "X-Content-Type-Options":"nosniff","X-Robots-Tag":"noindex, nofollow","Content-Type":"text/html; charset=utf-8",
   "Content-Security-Policy":"default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; style-src 'unsafe-inline'"});
  headers.append("Set-Cookie",set(PWA_DISPLAY,"",0));
- return new Response('<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Koolo · LINE</title><style>body{font:1rem/1.6 system-ui;margin:2rem auto;padding:0 1rem;max-width:28rem;color:#20252b;background:#faf9f6}code{display:block;font-size:1.8rem;letter-spacing:.12em}</style><main><h1>LINE 驗證完成</h1><p>請手動切回手機桌面上的 Koolo，在「輸入 LINE 接力碼」輸入下方代碼。不要分享給別人。</p><code>'+code+'</code><p lang="en">Return to your installed Koolo app and enter this code under “Enter LINE handoff code”. Do not share it.</p><p>2 分鐘內有效 · Expires in 2 minutes</p></main></html>',{headers});
+ return new Response('<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Koolo · LINE</title><style>body{font:1rem/1.6 system-ui;margin:2rem auto;padding:0 1rem;max-width:28rem;color:#20252b;background:#faf9f6}code{display:block;font-size:1.8rem;letter-spacing:.12em}</style><main><h1>LINE 驗證完成</h1><p>請手動切回手機桌面上的 Koolo，在「輸入 LINE 驗證碼」輸入下方驗證碼。不要分享給別人。</p><code>'+code+'</code><p lang="en">Return to your installed Koolo app and enter this code under “Enter LINE verification code”. Do not share it.</p><p>2 分鐘內有效 · Expires in 2 minutes</p></main></html>',{headers});
 }
 
 async function linePwaCallback(request,env,args,bounce){

@@ -138,8 +138,7 @@
     "dailyReset": "Täglicher Reset um 00:00 Uhr Taipeh-Zeit."
   },
   "auth": {
-    "lineBrowser": "LINE im Browser",
-    "lineHandoffTitle": "LINE-Übergabecode eingeben",
+    "lineHandoffTitle": "LINE-Bestätigungscode eingeben",
     "lineHandoffHint": "Gib den 10-stelligen Code ein, den der Browser nach der LINE-Bestätigung anzeigt.",
     "lineHandoffFinish": "Anmeldung abschließen",
     "lineHandoffError": "Der Code ist ungültig oder abgelaufen. Starte die LINE-Anmeldung erneut.",

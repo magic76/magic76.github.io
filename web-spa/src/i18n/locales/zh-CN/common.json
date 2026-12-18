@@ -138,8 +138,7 @@
     "dailyReset": "台湾时间每天 00:00 重置。"
   },
   "auth": {
-    "lineBrowser": "改用网页 LINE 登录",
-    "lineHandoffTitle": "输入 LINE 接力码",
+    "lineHandoffTitle": "输入 LINE 验证码",
     "lineHandoffHint": "输入 LINE 验证完成后浏览器显示的 10 位代码。",
     "lineHandoffFinish": "完成登录",
     "lineHandoffError": "代码不正确或已过期，请重新使用 LINE 登录。",

@@ -138,8 +138,7 @@
     "dailyReset": "Se reinicia cada día a las 00:00, hora de Taipéi."
   },
   "auth": {
-    "lineBrowser": "LINE en el navegador",
-    "lineHandoffTitle": "Introduce el código de LINE",
+    "lineHandoffTitle": "Introduce el código de verificación de LINE",
     "lineHandoffHint": "Introduce el código de 10 caracteres que aparece en el navegador tras verificar tu cuenta de LINE.",
     "lineHandoffFinish": "Completar el inicio de sesión",
     "lineHandoffError": "El código no es válido o ha caducado. Vuelve a iniciar sesión con LINE.",
