@@ -93,8 +93,8 @@ test("Traditional Chinese speaking guide links to the existing member-only Engli
  assert.match(guide,/target:"\/learn"/);
  assert.match(guide,/secondaryTarget:"\/guides\/gemini-key-for-ai-practice"/);
  const page=read("web-spa/src/guides/GuidePage.tsx");
- assert.ok(page.includes('slug==="ai-english-speaking"&&!english&&section.heading==="不知道自己的英文程度？先做口說評估"'));
- assert.ok(page.includes('to="/teacher/live?intent=assessment" onClick={trackPractice}>測測我的英文程度'));
+ assert.ok(guide.includes('link:{label:"測測我的英文程度",target:"/teacher/live?intent=assessment"}'));
+ assert.ok(page.includes('section.link&&<Link className="btn secondary" to={section.link.target} onClick={trackPractice}>{section.link.label}'));
  assert.match(page,/to=\{practiceTarget\}/);
  assert.match(read("web-spa/src/teacher/EnglishAssessmentPage.tsx"),/if\(!account\?\.user\)/);
 });
