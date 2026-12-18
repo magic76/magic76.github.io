@@ -4,7 +4,9 @@ const{readFileSync,readdirSync}=require("node:fs");
 const{stripTypeScriptTypes}=require("node:module");
 const vm=require("node:vm");
 const source=readFileSync("web-spa/src/teacher/cameraHandPointer.ts","utf8");
-const api=vm.runInNewContext(stripTypeScriptTypes(source.replaceAll("export function","function"),{mode:"strip"})+";({mapCameraHandPoint,isCameraHandPinching,createCameraHandPressTracker})",{});
+const api=vm.runInNewContext(stripTypeScriptTypes(source.replace(/^export /gm,""),{mode:"strip"})+";({CAMERA_HAND_CONNECTIONS,mapCameraHandPoint,mapCameraHandLandmarks,isCameraHandPinching,createCameraHandPressTracker})",{});
+const focusSource=readFileSync("web-spa/src/teacher/cameraFocus.ts","utf8");
+const focusApi=vm.runInNewContext(stripTypeScriptTypes(focusSource.replace(/^export /gm,""),{mode:"strip"})+";({applyContinuousFocus,triggerCameraRefocus,readCameraZoomCapability,applyCameraZoom,describeCameraCapabilities})",{setTimeout});
 
 test("hand pointer maps normalized points to the contain preview and centered zoom",()=>{
  const point=api.mapCameraHandPoint(.25,.25,1600,900,300,600,1);
@@ -33,21 +35,18 @@ test("pinch uses palm-relative distance and target presses require dwell plus a 
  assert.equal(tracker.update("speak",true,1000),null);
 });
 
-test("AR hand tracking is opt-in, local to the active camera and exposes two virtual actions",()=>{
+test("AR hand tracking runs in immersive camera mode and exposes two virtual actions",()=>{
  const camera=readFileSync("web-spa/src/teacher/MaterialLiveCamera.tsx","utf8");
  const hook=readFileSync("web-spa/src/teacher/useCameraHandPointer.ts","utf8");
  const overlay=readFileSync("web-spa/src/teacher/CameraHandPointerOverlay.tsx","utf8");
  const css=readFileSync("features/teacher/textbook/styles.css","utf8");
- assert.match(camera,/useCameraHandPointer\(\{enabled:handPointerEnabled&&gestureEnabled&&active&&!paused&&!locked&&connected/);
+ assert.match(camera,/useCameraHandPointer\(\{enabled:immersive&&!paused&&!locked&&connected/);
  assert.match(hook,/if\(!enabled\)\{reset\(\);setStatus\(null\);return\}/);
  assert.match(hook,/createHandLandmarker\(\)/);
  assert.match(hook,/detectForVideo\(video,performance\.now\(\)\)/);
  assert.match(hook,/actionRef\.current\(activated as TargetName\)/);
- assert.match(camera,/setGestureEnabled\(true\);setHandPointerEnabled\(v=>!v\)/);
  assert.match(overlay,/camera-hand-target-look/);
  assert.match(overlay,/camera-hand-target-speak/);
- assert.match(camera,/handPointerEnabled\?t\("textbook\.camera\.handPointerHint"\)/);
- assert.match(camera,/if\(handPointerEnabled\)\{occludedRef\.current=false;stabilizer\.reset\(\);return\}/);
  assert.match(css,/\.camera-hand-targets\{position:absolute;inset:0/);
  assert.match(css,/\.camera-hand-cursor\{position:absolute/);
  for(const locale of readdirSync("web-spa/src/i18n/locales")){
@@ -55,4 +54,62 @@ test("AR hand tracking is opt-in, local to the active camera and exposes two vir
   for(const key of ["handPointerEnable","handPointerDisable","handPointerHint","handPointerLoading","handPointerNoHand","handPointerReady","handPointerError","handTargets","handLook","handSpeak"])
    assert.equal(typeof json.textbook.camera[key],"string",`${locale} missing camera.${key}`);
  }
+ assert.match(overlay,/camera-hand-skeleton/);
+ assert.match(overlay,/camera-hand-bone/);
+ assert.match(overlay,/camera-hand-joint/);
+ assert.match(overlay,/camera-hand-pinch-line/);
+ assert.match(hook,/mapCameraHandLandmarks/);
+ assert.match(camera,/applyContinuousFocus/);
+ assert.match(camera,/triggerCameraRefocus/);
+ assert.match(camera,/camera-focus-ring/);
+ assert.match(camera,/toggleFacing/);
+ assert.match(camera,/cycleRearLens/);
+});
+
+test("hand skeleton maps all 21 landmarks with frame offset and hides out-of-crop joints",()=>{
+ assert.equal(api.CAMERA_HAND_CONNECTIONS.length,21);
+ const landmarks=Array.from({length:21},(_,i)=>({x:i===0?.1:.5,y:.5}));
+ const mapped=api.mapCameraHandLandmarks(landmarks,1600,900,300,600,2,10,20);
+ assert.equal(mapped.length,21);
+ assert.equal(mapped[0],null,"out-of-crop joint is omitted");
+ assert.deepEqual({...mapped[8]},{x:160,y:320});
+});
+
+test("camera focus enables continuous autofocus and falls back gracefully on refocus",async()=>{
+ const calls=[];
+ const track={
+  getCapabilities:()=>({focusMode:["continuous","single-shot"]}),
+  applyConstraints:async c=>{
+   calls.push(c);
+   if(c.pointsOfInterest||c.advanced?.[0]?.pointsOfInterest)throw new Error("pointsOfInterest unsupported");
+  }
+ };
+ const init=await focusApi.applyContinuousFocus(track);
+ assert.deepEqual({...init},{ok:true,supported:true,mode:"continuous",usedPoint:false,reason:undefined});
+ const refocus=await focusApi.triggerCameraRefocus(track,{x:.3,y:.7});
+ assert.deepEqual({...refocus},{ok:true,supported:true,mode:"single-shot",usedPoint:false});
+ assert.equal(calls.length,4);
+ const unsupported=await focusApi.triggerCameraRefocus({getCapabilities:()=>({}),applyConstraints:async()=>{throw new Error("no")}},{x:.5,y:.5});
+ assert.equal(unsupported.ok,false);
+ assert.equal(unsupported.mode,"unsupported");
+});
+
+test("camera focus nudges manual to continuous on Android tracks without single-shot and supports hardware zoom",async()=>{
+ const applied=[];
+ const track={
+  getCapabilities:()=>({focusMode:["continuous","manual"],focusDistance:{min:.1,max:10,step:.1},zoom:{min:1,max:8,step:.1}}),
+  getSettings:()=>({focusMode:"continuous",zoom:1}),
+  applyConstraints:async c=>{applied.push(c)}
+ };
+ const res=await focusApi.triggerCameraRefocus(track,{x:.5,y:.5});
+ assert.equal(res.ok,true);
+ assert.equal(res.mode,"continuous");
+ assert.equal(applied[0].advanced[0].focusMode,"manual");
+ assert.equal(applied[1].advanced[0].focusMode,"continuous");
+ const zCap=focusApi.readCameraZoomCapability(track);
+ assert.equal(zCap.supported,true);
+ assert.equal(zCap.max,8);
+ const zRes=await focusApi.applyCameraZoom(track,2.5);
+ assert.deepEqual({...zRes},{applied:true,zoom:2.5,hardware:true});
+ assert.match(focusApi.describeCameraCapabilities(track),/AF:continuous,manual.*Zoom:1\.0-8\.0x/);
 });

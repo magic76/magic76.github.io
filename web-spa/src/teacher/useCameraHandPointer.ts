@@ -1,5 +1,5 @@
 import{useCallback,useEffect,useRef,useState}from"react";
-import{createCameraHandPressTracker,isCameraHandPinching,mapCameraHandPoint}from"./cameraHandPointer";
+import{createCameraHandPressTracker,isCameraHandPinching,mapCameraHandLandmarks,type CameraPointerPoint}from"./cameraHandPointer";
 
 const TASKS="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.0/vision_bundle.mjs";
 const WASM="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.0/wasm";
@@ -14,10 +14,10 @@ async function createHandLandmarker():Promise<HandLandmarker>{
 }
 type Options={enabled:boolean;videoRef:{current:HTMLVideoElement|null};frameRef:{current:HTMLElement|null};zoomRef:{current:number};targetRef:(target:TargetName)=>HTMLButtonElement|null;onAction:(target:TargetName)=>void};
 export function useCameraHandPointer({enabled,videoRef,frameRef,zoomRef,targetRef,onAction}:Options){
- const[status,setStatus]=useState<"loading"|"ready"|"noHand"|"error"|null>(null),[point,setPoint]=useState<{x:number;y:number}|null>(null),[target,setTarget]=useState<TargetName|null>(null),[pinching,setPinching]=useState(false);
+ const[status,setStatus]=useState<"loading"|"ready"|"noHand"|"error"|null>(null),[point,setPoint]=useState<CameraPointerPoint|null>(null),[skeleton,setSkeleton]=useState<(CameraPointerPoint|null)[]|null>(null),[target,setTarget]=useState<TargetName|null>(null),[pinching,setPinching]=useState(false);
  const actionRef=useRef(onAction),tracker=useRef(createCameraHandPressTracker()),pressTracker=tracker.current;
  actionRef.current=onAction;
- const reset=useCallback(()=>{tracker.current.reset();setPoint(null);setTarget(null);setPinching(false)},[]);
+ const reset=useCallback(()=>{tracker.current.reset();setPoint(null);setSkeleton(null);setTarget(null);setPinching(false)},[]);
  useEffect(()=>{
   if(!enabled){reset();setStatus(null);return}
   let cancelled=false,landmarker:HandLandmarker|undefined,lastVideoTime=-1,timer:number|undefined;
@@ -34,9 +34,15 @@ export function useCameraHandPointer({enabled,videoRef,frameRef,zoomRef,targetRe
      try{
       const landmarks=landmarker!.detectForVideo(video,performance.now()).landmarks?.[0];
       if(!landmarks){reset();setStatus("noHand");pressTracker.update(null,false,performance.now());return}
-      const point=mapCameraHandPoint(landmarks[8].x,landmarks[8].y,video.videoWidth,video.videoHeight,video.clientWidth,video.clientHeight,zoomRef.current),videoRect=video.getBoundingClientRect(),frameRect=frame.getBoundingClientRect();
-      if(!point){reset();setStatus("ready");pressTracker.update(null,false,performance.now());return}
-      const x=videoRect.left-frameRect.left+point.x,y=videoRect.top-frameRect.top+point.y;
+      const videoRect=video.getBoundingClientRect(),frameRect=frame.getBoundingClientRect();
+      // Account for CSS transform: scale(zoom) centered on the video element so zoomed coordinates stay aligned.
+      const offsetX=videoRect.left+videoRect.width/2-frameRect.left-video.clientWidth/2;
+      const offsetY=videoRect.top+videoRect.height/2-frameRect.top-video.clientHeight/2;
+      const mappedSkeleton=mapCameraHandLandmarks(landmarks,video.videoWidth,video.videoHeight,video.clientWidth,video.clientHeight,zoomRef.current,offsetX,offsetY);
+      const tip=mappedSkeleton[8]??null;
+      setSkeleton(mappedSkeleton.some(Boolean)?mappedSkeleton:null);
+      if(!tip){tracker.current.reset();setPoint(null);setTarget(null);setPinching(false);setStatus("ready");pressTracker.update(null,false,performance.now());return}
+      const x=tip.x,y=tip.y;
       let hit:TargetName|null=null;
       for(const name of ["look","speak"] as const){const button=targetRef(name),rect=button?.getBoundingClientRect();if(rect&&x>=rect.left-frameRect.left-28&&x<=rect.right-frameRect.left+28&&y>=rect.top-frameRect.top-28&&y<=rect.bottom-frameRect.top+28){hit=name;break}}
       const isPinching=isCameraHandPinching(landmarks),activated=pressTracker.update(hit,isPinching,performance.now());
@@ -50,5 +56,5 @@ export function useCameraHandPointer({enabled,videoRef,frameRef,zoomRef,targetRe
   void start();
   return()=>{cancelled=true;if(timer!==undefined)window.clearInterval(timer);landmarker?.close();pressTracker.reset()};
  },[enabled,videoRef,frameRef,zoomRef,targetRef,reset,pressTracker]);
- return{status,point,target,pinching,reset};
+ return{status,point,skeleton,target,pinching,reset};
 }
