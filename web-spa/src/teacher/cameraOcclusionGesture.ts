@@ -73,9 +73,30 @@ export function createOcclusionGestureTracker(){
   get isActive(){return startedAt!==null}
  };
 }
-export function cameraGestureForDuration(durationMs:number):"speak"|"ambiguous"|"look"|null{
+/** Detect a changed camera view, then emit once after it remains still. */
+export function createCameraSceneStabilizer(stableMs=3000){
+ let previous:TileStats[]|null=null,changedAt:number|null=null,lastMotionAt:number|null=null,emitted=false;
+ return{
+  sample(data:Uint8ClampedArray,width:number,height:number,now:number){
+   const current=collectTiles(data,width,height);
+   if(!previous){previous=current;return false}
+   let changed=0;
+   for(let index=0;index<current.length;index++){
+    const tile=current[index],prior=previous[index];
+    const colorShift=Math.max(Math.abs(tile.r-prior.r),Math.abs(tile.g-prior.g),Math.abs(tile.b-prior.b))>=12;
+    if(colorShift||Math.abs(tile.edge-prior.edge)>=7)changed++;
+   }
+   if(changed>=4){changedAt??=now;lastMotionAt=now;emitted=false}
+   previous=current;
+   if(changedAt!==null&&!emitted&&lastMotionAt!==null&&now-lastMotionAt>=stableMs){emitted=true;return true}
+   return false;
+  },
+  reset(){previous=null;changedAt=null;lastMotionAt=null;emitted=false}
+ };
+}
+export function cameraGestureForDuration(durationMs:number):"speak"|"ambiguous"|null{
  if(durationMs<650)return null;
  if(durationMs<=1550)return"speak";
  if(durationMs<2650)return"ambiguous";
- return"look";
+ return null;
 }

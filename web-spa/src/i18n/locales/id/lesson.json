@@ -340,11 +340,14 @@
       "outputPlaceholder": "Jawaban guru akan muncul di sini.",
       "gesturesEnable": "Aktifkan gestur kamera",
       "gesturesDisable": "Nonaktifkan gestur kamera",
-      "gesturesHint": "Tutup sebagian lensa sekitar 1 dtk untuk bicara atau 3 dtk untuk menunjukkan halaman kepada guru. Tidak perlu menutup seluruh tampilan.",
+      "gesturesHint": "Tutup sebagian lensa sekitar 1 detik untuk berbicara. Setelah memindahkan atau membalik halaman, tahan gambar tetap selama 3 detik agar kamera mengambil foto otomatis.",
       "gesturePrivacy": "Deteksi penghalang diproses hanya di perangkat ini.",
       "gestureSpeak": "Sekarang giliran Anda berbicara.",
-      "gestureLook": "Tampilan yang jelas telah dikirim ke guru.",
-      "gestureAmbiguous": "Gesturnya kurang jelas. Coba sekitar 1 dtk atau 3 dtk."
+      "gestureLook": "Halaman berhasil difoto dan dikirim ke guru.",
+      "gestureAmbiguous": "Tutup lensa sekitar 1 detik untuk berbicara. Setelah memindahkan atau membalik halaman, tahan gambar tetap 3 detik agar foto diambil otomatis.",
+      "zoomControls": "Kontrol zoom kamera",
+      "zoomOut": "Perkecil",
+      "zoomIn": "Perbesar"
     }
   },
   "learnToday": {

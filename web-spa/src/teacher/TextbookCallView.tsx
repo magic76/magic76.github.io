@@ -60,6 +60,6 @@ export function TextbookCallPanel({live,profile,language,translationEnabled,onEn
  const showCaptions=active||live.state==="error"&&Boolean(live.captionTurns.length||live.input||live.output);
  return <>
   {showCaptions&&<div className="textbook-call-captions" role="log" aria-label={t("textbook.camera.transcriptAria")}><FriendCallCaptions name={profile.name} turns={live.captionTurns} input={live.input} output={live.output} learningLanguage={language} nativeLanguage={native} speaking={live.state==="speaking"} speakerAvatar={<TeacherAvatar profile={profile} decorative/>} translationEnabled={translationEnabled} recognitionInterrupted={live.state==="error"} waitingText={t("voice:callCaptions.waitingForTeacher")}/></div>}
-  <div className="textbook-call-dock">{active?<FriendCallControls live={live} onEnd={onEnd}/>:<LiveControls live={live} onEnd={onEnd}/>}</div>
+  <div className="textbook-call-dock">{active?<FriendCallControls live={live} onEnd={onEnd} splitSideControls/>:<LiveControls live={live} onEnd={onEnd}/>}</div>
  </>;
 }
