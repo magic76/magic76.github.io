@@ -337,7 +337,14 @@
       "transcriptAria": "Transcrição da aula",
       "inputPlaceholder": "Quando a voz começar, pergunte ao professor sobre o material à sua frente.",
       "teacher": "Professor",
-      "outputPlaceholder": "As respostas do professor aparecem aqui."
+      "outputPlaceholder": "As respostas do professor aparecem aqui.",
+      "gesturesEnable": "Ativar gestos da câmera",
+      "gesturesDisable": "Desativar gestos da câmera",
+      "gesturesHint": "Cubra parte da lente por cerca de 1 s para falar ou 3 s para mostrar a página ao professor. Não precisa cobrir toda a imagem.",
+      "gesturePrivacy": "A detecção de obstrução acontece neste dispositivo.",
+      "gestureSpeak": "Agora é sua vez de falar.",
+      "gestureLook": "Imagem nítida enviada ao professor.",
+      "gestureAmbiguous": "O gesto não ficou claro. Tente por cerca de 1 s ou 3 s."
     }
   },
   "learnToday": {

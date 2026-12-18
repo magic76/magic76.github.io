@@ -337,7 +337,14 @@
       "transcriptAria": "授業の文字起こし",
       "inputPlaceholder": "音声が始まったら、目の前の教材について先生に直接質問できます。",
       "teacher": "先生",
-      "outputPlaceholder": "先生の回答がここに表示されます。"
+      "outputPlaceholder": "先生の回答がここに表示されます。",
+      "gesturesEnable": "カメラ操作ジェスチャーを有効にする",
+      "gesturesDisable": "カメラ操作ジェスチャーをオフにする",
+      "gesturesHint": "レンズの一部を約1秒覆うと話す番、約3秒覆うと先生にページを見せられます。画面全体を覆う必要はありません。",
+      "gesturePrivacy": "遮りの検出はこの端末内で行います。",
+      "gestureSpeak": "あなたが話す番です。",
+      "gestureLook": "鮮明な画面を先生に送りました。",
+      "gestureAmbiguous": "ジェスチャーがはっきりしません。約1秒または約3秒覆ってください。"
     }
   },
   "learnToday": {

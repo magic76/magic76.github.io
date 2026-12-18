@@ -337,7 +337,14 @@
       "transcriptAria": "Lesson transcript",
       "inputPlaceholder": "Once voice starts, ask the teacher about the material in front of you.",
       "teacher": "Teacher",
-      "outputPlaceholder": "The teacher's replies will appear here."
+      "outputPlaceholder": "The teacher's replies will appear here.",
+      "gesturesEnable": "Enable camera gestures",
+      "gesturesDisable": "Disable camera gestures",
+      "gesturesHint": "Partly cover the lens for about 1 sec to speak or 3 sec to show the page. You do not need to cover the whole view.",
+      "gesturePrivacy": "Occlusion detection runs only on this device.",
+      "gestureSpeak": "It's your turn to speak.",
+      "gestureLook": "Clear view sent to the teacher.",
+      "gestureAmbiguous": "Gesture unclear. Try about 1 sec or 3 sec."
     }
   },
   "learnToday": {

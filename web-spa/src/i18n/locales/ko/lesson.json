@@ -337,7 +337,14 @@
       "transcriptAria": "수업 대화 기록",
       "inputPlaceholder": "음성이 시작되면 눈앞의 교재에 대해 선생님께 바로 물어보세요.",
       "teacher": "선생님",
-      "outputPlaceholder": "선생님 답변이 여기에 표시돼요."
+      "outputPlaceholder": "선생님 답변이 여기에 표시돼요.",
+      "gesturesEnable": "카메라 제스처 켜기",
+      "gesturesDisable": "카메라 제스처 끄기",
+      "gesturesHint": "렌즈 일부를 약 1초 가리면 말할 차례이고, 약 3초 가리면 선생님에게 페이지를 보여 줍니다. 화면 전체를 가릴 필요는 없습니다.",
+      "gesturePrivacy": "가림 감지는 이 기기에서만 처리됩니다.",
+      "gestureSpeak": "이제 말할 차례예요.",
+      "gestureLook": "선명한 화면을 선생님에게 보냈어요.",
+      "gestureAmbiguous": "제스처가 분명하지 않아요. 약 1초 또는 3초 동안 가려 주세요."
     }
   },
   "learnToday": {

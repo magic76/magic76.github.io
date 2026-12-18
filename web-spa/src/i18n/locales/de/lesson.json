@@ -337,7 +337,14 @@
       "transcriptAria": "Unterrichtsprotokoll",
       "inputPlaceholder": "Sobald die Sprache läuft, frag die Lehrkraft direkt zum Material vor dir.",
       "teacher": "Lehrkraft",
-      "outputPlaceholder": "Die Antworten der Lehrkraft erscheinen hier."
+      "outputPlaceholder": "Die Antworten der Lehrkraft erscheinen hier.",
+      "gesturesEnable": "Kameragesten aktivieren",
+      "gesturesDisable": "Kameragesten deaktivieren",
+      "gesturesHint": "Decke einen Teil der Linse etwa 1 Sekunde ab, um zu sprechen, oder 3 Sekunden, um der Lehrkraft die Seite zu zeigen. Das ganze Bild muss nicht verdeckt sein.",
+      "gesturePrivacy": "Die Erkennung von Abdeckungen läuft nur auf diesem Gerät.",
+      "gestureSpeak": "Du bist dran.",
+      "gestureLook": "Klares Bild an die Lehrkraft gesendet.",
+      "gestureAmbiguous": "Geste nicht eindeutig. Versuche es etwa 1 oder 3 Sekunden."
     }
   },
   "learnToday": {
