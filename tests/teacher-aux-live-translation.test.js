@@ -164,3 +164,15 @@ test("guest teacher generates hints from completed turns without enabling persis
  assert.match(captions,/useKey=guestAuxiliary\|\|!!geminiKey\(\)/);
  assert.match(read("web-spa/src/live/useLiveSession.ts"),/if\(!guestModeRef\.current\)configRef\.current\.onTurnComplete/);
 });
+
+test("textbook captions use the call-scoped auxiliary provider for BYOK and signed-in grants",()=>{
+ const textbook=read("web-spa/src/teacher/TextbookPage.tsx");
+ const view=read("web-spa/src/teacher/TextbookCallView.tsx");
+ assert.match(textbook,/useAuxiliaryLiveSession\(callRequested&&textbookCallActive\(live\.state\),false,auxiliaryToken\)/);
+ assert.match(textbook,/<GuestLiveStarter role="teacher" memberOnly teacherAuxiliary/);
+ assert.match(textbook,/onGrant=\{async grant=>\{setAuxiliaryToken\(grant\.auxiliaryToken\);setMemberGranted\(true\);await live\.start\(grant\)/);
+ assert.match(textbook,/onMeteredContinuation:grant=>setAuxiliaryToken\(grant\.auxiliaryToken\)/);
+ assert.match(textbook,/memberAutoStarted\.current=false;setAuxiliaryToken\(undefined\);setMemberGranted\(false\)/);
+ assert.match(textbook,/guestAuxiliary=\{Boolean\(auxiliaryToken\)\}/);
+ assert.match(view,/<FriendCallCaptions guestAuxiliary=\{guestAuxiliary\}/);
+});

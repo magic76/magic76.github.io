@@ -55,12 +55,12 @@ export function TextbookCallHeader({live,profile,language,level,region,onRegion,
  </header>;
 }
 
-export function TextbookCallPanel({live,profile,language,translationEnabled,onEnd,manualSpeaking=false,speechMode,statusLabel}:Pick<Props,"live"|"profile"|"language"|"translationEnabled"|"onEnd">&{manualSpeaking?:boolean;speechMode?:(manual:boolean)=>boolean;statusLabel?:string}){
+export function TextbookCallPanel({live,profile,language,translationEnabled,onEnd,guestAuxiliary=false,manualSpeaking=false,speechMode,statusLabel}:Pick<Props,"live"|"profile"|"language"|"translationEnabled"|"onEnd">&{guestAuxiliary?:boolean;manualSpeaking?:boolean;speechMode?:(manual:boolean)=>boolean;statusLabel?:string}){
  const {t}=useTranslation(["lesson","teacher","voice"]),native=useTeacherStore(s=>s.nativeLanguage);
  const active=textbookCallActive(live.state);
  const showCaptions=active||live.state==="error"&&Boolean(live.captionTurns.length||live.input||live.output);
  return <>
-  {showCaptions&&<div className="textbook-call-captions" role="log" aria-label={t("textbook.camera.transcriptAria")}><FriendCallCaptions name={profile.name} turns={live.captionTurns} input={live.input} output={live.output} learningLanguage={language} nativeLanguage={native} speaking={live.state==="speaking"} speakerAvatar={<TeacherAvatar profile={profile} decorative/>} translationEnabled={translationEnabled} recognitionInterrupted={live.state==="error"} waitingText={t("voice:callCaptions.waitingForTeacher")}/></div>}
+  {showCaptions&&<div className="textbook-call-captions" role="log" aria-label={t("textbook.camera.transcriptAria")}><FriendCallCaptions guestAuxiliary={guestAuxiliary} name={profile.name} turns={live.captionTurns} input={live.input} output={live.output} learningLanguage={language} nativeLanguage={native} speaking={live.state==="speaking"} speakerAvatar={<TeacherAvatar profile={profile} decorative/>} translationEnabled={translationEnabled} recognitionInterrupted={live.state==="error"} waitingText={t("voice:callCaptions.waitingForTeacher")}/></div>}
   <div className="textbook-call-dock">{active?<FriendCallControls live={live} onEnd={onEnd} manualSpeaking={manualSpeaking} speechMode={speechMode} statusLabel={statusLabel} header/>:<LiveControls live={live} onEnd={onEnd}/>}</div>
  </>;
 }
