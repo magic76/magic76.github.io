@@ -12,12 +12,10 @@ test("textbook photo picker uses a directly tappable input for Android WebView",
  assert.match(styles,/\.textbook-file-input\{position:absolute;inset:0;display:block;width:100%;height:100%;opacity:0/);
 });
 
-test("expanded live material camera fills viewport and restores on Escape",()=>{
+test("expanded live material camera fills viewport in shared mode",()=>{
  const camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx");
  const styles=read("web-spa/src/styles.css");
  assert.match(camera,/setExpanded\(v=>!v\)/);
- assert.match(camera,/event\.key!=="Escape"/);
- assert.match(camera,/if\(gestureEnabled\)\{setGestureEnabled\(false\);setGestureFeedback\(null\)\}if\(expanded\)setExpanded\(false\)/);
  assert.match(camera,/aria-pressed=\{expanded\}/);
  assert.match(styles,/\.material-live-camera\.expanded\{position:fixed;inset:0;z-index:10000/);
  assert.match(styles,/\.material-live-camera\.expanded \.material-camera-frame\{width:100%;height:65vh;height:65dvh/);
@@ -37,9 +35,8 @@ test("camera captures exactly the centered cover preview in portrait and landsca
  assert.deepEqual(drawn,[555,0,810,1080,0,0,720,960]);
  assert.equal(frame.width,720);assert.equal(frame.height,960);
  assert.equal(capture({videoWidth:720,videoHeight:1280,clientWidth:0,clientHeight:200}),null);
- assert.match(camera,/lockedFrame.current\|\|capture\(videoRef.current,gestureEnabled,digitalZoom\(\)\)/);
- assert.match(camera,/lockedFrame.current=frame;setStill\(frame.preview\)/);
- assert.match(camera,/capture\(videoRef.current,gestureEnabled,digitalZoom\(\)\)/);
+ assert.match(camera,/lockedFrame.current\|\|capture\(videoRef.current,true,zoomRef.current\)/);
+ assert.match(camera,/capture\(videoRef.current,true,zoomRef.current\)/);
  frame=capture({videoWidth:1920,videoHeight:1080,clientWidth:300,clientHeight:700},true,2);
  assert.deepEqual(drawn,[480,270,960,540,0,0,960,540],"zoomed captures must crop around the visible center");
  assert.match(camera,/live.sendPreparedImage\(frame,/);
@@ -52,18 +49,14 @@ test("camera captures exactly the centered cover preview in portrait and landsca
  assert.equal(frame.width,960);assert.equal(frame.height,540);
 });
 
-test("gesture mode uses a full-screen camera with captions and call controls overlaid",()=>{
+test("immersive camera mode uses full-screen view with captions, hand gestures, and call controls overlaid",()=>{
  const camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx"),css=read("features/teacher/textbook/styles.css");
- assert.match(camera,/gestureEnabled\?" is-gesture-mode":""/);
- assert.match(camera,/video\?capture\(video,true,digitalZoom\(\)\):null/);
- assert.match(camera,/createCameraSceneStabilizer\(3000\)/);
- assert.match(camera,/autoPhotoRef\.current\(\)/);
- assert.match(camera,/style=\{\{transform:`scale\(\$\{lens.hardwareZoom\?1:zoom\}\)`\}\}/);
+ assert.match(camera,/immersive\?" is-gesture-mode":""/);
+ assert.match(camera,/style=\{\{transform:`scale\(\$\{zoom\}\)`\}\}/);
  assert.match(camera,/onTouchMove=\{onCameraTouchMove\}/);
  assert.match(camera,/className="material-camera-zoom"/);
- assert.match(camera,/!gestureEnabled&&<button[^>]*aria-pressed=\{expanded\}/);
  assert.match(css,/:has\(\.material-live-camera\.is-gesture-mode\) \.textbook-call-stage\{position:absolute;inset:0/);
- assert.match(css,/\.material-live-camera\.is-camera-active \.material-camera-frame\.is-active video\{object-fit:cover/);
+ assert.match(css,/\.material-live-camera\.is-gesture-mode \.material-camera-frame\.is-active video\{object-fit:contain/);
  assert.match(css,/:has\(\.material-live-camera\.is-gesture-mode\) \.textbook-call-captions\{position:absolute/);
  assert.match(css,/:has\(\.material-live-camera\.is-gesture-mode\) \.textbook-call-dock\{position:absolute/);
  assert.match(css,/max-height:560px\)\{[^}]*\.textbook-call-stage\.friend-phone-stage\{position:absolute;inset:0;display:block/);
@@ -75,7 +68,8 @@ test("textbook camera and photo share the teacher immersive call workspace and r
  assert.match(page,/callRequested&&<TextbookCallPanel/);
  assert.match(page,/immersive=callRequested\|\|active\|\|live.state==="error"\|\|expanded/);
  assert.match(page,/data-call=\{immersive\?"true":undefined\}/);
- assert.match(view,/<FriendCallControls live=\{live\} onEnd=\{onEnd\} splitSideControls/);
+ assert.match(view,/<FriendCallEnd live=\{live\} onEnd=\{onEnd\}\/>/);
+ assert.match(view,/<FriendCallControls live=\{live\} onEnd=\{onEnd\} manualSpeaking=\{manualSpeaking\} speechMode=\{speechMode\} statusLabel=\{statusLabel\} header\/>/);
  const controls=read("web-spa/src/friends/FriendCallControls.tsx");
  assert.match(controls,/splitSideControls&&!speechMode&&!manualSpeaking&&interrupt/);
  assert.match(controls,/!splitSideControls&&!manualSpeaking&&interrupt/);
@@ -130,10 +124,7 @@ test("direct photo prompts work without a preparation request and saved plans re
 test("camera actions remain a single accessible toolbar with no overflow menu",()=>{
  const camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx"),css=read("features/teacher/textbook/styles.css");
  assert.doesNotMatch(camera,/textbook-camera-more|<details/);
- assert.match(camera,/aria-pressed=\{expanded\} aria-label=\{t\(expanded\?"textbook.camera.restore":"textbook.camera.enlarge"\)\}/);
- assert.match(camera,/aria-pressed=\{paused\} aria-label=\{t\(paused\?"textbook.camera.resumeSync":"textbook.camera.pauseSync"\)\}/);
  assert.match(camera,/aria-label=\{t\("textbook.camera.close"\)\}[^>]*onClick=\{stopCamera\}/);
- assert.match(camera,/\{locked\?<button[^>]*aria-label=\{t\("textbook.camera.lookPage"\)\}[^>]*onClick=\{snap\}/);
  assert.match(css,/\.material-camera-actions\{display:grid;grid-template-columns:repeat\(4,44px\)/);
  assert.match(css,/\.textbook-camera-tool\{[^}]*width:44px;min-width:44px;min-height:44px/);
  assert.doesNotMatch(css,/textbook-camera-more/);
@@ -192,58 +183,18 @@ test("camera companion gestures recognize partial local occlusion and ignore ful
  assert.equal(stabilizer.sample(render(),96,72,6000),false,"a reset establishes a fresh baseline");
 });
 
-test("textbook camera exposes an opt-in local gesture mode while preserving existing camera controls",()=>{
+test("textbook camera keeps immersive gesture controls, 5s scene-change auto-capture, no continuous video stream, pinch zoom, tap focus, and lens switching",()=>{
  const camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx");
- assert.match(camera,/setGestureEnabled\(v=>!v\)/);
- assert.match(camera,/getImageData\(0,0,canvas\.width,canvas\.height\)/);
- assert.match(camera,/occludedRef\.current\|\|/);
  assert.match(camera,/current\.interrupt\(\)/);
  assert.match(camera,/cameraGestureForDuration/);
  assert.match(camera,/sendPreparedImage\(frame,/);
- assert.match(camera,/gesturesHint/);
- assert.match(camera,/material-camera-zoom-step/);
- assert.doesNotMatch(camera,/zoomOut|zoomIn/);
-});
-
-
-test("textbook camera HUD: full-screen background, one-row toolbar, fading hint and focal-length pill",()=>{
- const camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx"),css=read("features/teacher/textbook/styles.css");
- assert.match(camera,/\+\(active\?" is-camera-active":""\)/);
- assert.match(css,/\[data-call="true"\]:has\(\.material-live-camera\.is-camera-active\) \.textbook-tutor-header\{position:absolute;inset:0 0 auto/);
- assert.match(css,/is-camera-active\) \.textbook-tutor-header\{[^}]*background:linear-gradient/);
- assert.match(css,/\.material-live-camera\.is-camera-active \.material-camera-actions\{[^}]*display:flex;flex-wrap:nowrap/);
- assert.match(camera,/material-camera-gesture-toggle/);
- assert.doesNotMatch(camera,/className="material-camera-gesture"/);
- assert.match(camera,/setTimeout\(\(\)=>setHintVisible\(false\),5000\)/);
- assert.match(camera,/className=\{"material-camera-hint"/);
- assert.match(camera,/\[1,1\.5,2,/);
- assert.match(css,/\.material-camera-zoom-step\{[^}]*min-width:44px;height:44px/);
-});
-
-test("camera lens helpers use hardware zoom/focus when exposed and fall back safely",async()=>{
- const vm=require("node:vm"),{stripTypeScriptTypes}=require("node:module");
- const source=stripTypeScriptTypes(read("web-spa/src/teacher/cameraLensControls.ts"),{mode:"strip"}).replace(/^export /gm,"");
- const api=vm.runInNewContext(source+";({readLensInfo,applyHardwareZoom,refocusLens})",{window:{setTimeout:(f)=>f()}});
- const applied=[];
- const track=(caps,fail=false)=>({getCapabilities:()=>caps,applyConstraints:async c=>{if(fail)throw Error("nope");applied.push(JSON.parse(JSON.stringify(c)))}});
- const stream=t=>({getVideoTracks:()=>[t]});
- let info=api.readLensInfo(stream({}));
- assert.equal(info.hardwareZoom,false);assert.equal(info.maxZoom,3);
- assert.equal(await api.applyHardwareZoom(stream({}),2),false);
- const hw=track({zoom:{min:1,max:8,step:.1},focusMode:["continuous","single-shot"]});
- info=api.readLensInfo(stream(hw));
- assert.equal(info.hardwareZoom,true);assert.equal(info.maxZoom,3);
- assert.equal(await api.applyHardwareZoom(stream(hw),5),true);
- assert.equal(applied.pop().advanced[0].zoom,3);
- assert.equal(await api.refocusLens(stream(hw),info.focusModes),true);
- assert.equal(applied.shift().advanced[0].focusMode,"single-shot");
- assert.equal(applied.shift().advanced[0].focusMode,"continuous");
- assert.equal(await api.applyHardwareZoom(stream(track({zoom:{min:1,max:4}},true)),2),false);
- assert.equal(await api.refocusLens(stream(track({})),[]),false);
- assert.equal(api.readLensInfo(null).hardwareZoom,false);
- const camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx");
- assert.match(camera,/const digitalZoom=\(\)=>hardwareZoomRef\.current\?1:zoomRef\.current/);
- assert.match(camera,/material-camera-focus-ring/);
- const css=read("features/teacher/textbook/styles.css");
- assert.match(css,/prefers-reduced-motion:reduce\)\{\.material-camera-frame \.material-camera-focus-ring\{animation:none\}/);
+ assert.match(camera,/AUTO_CAPTURE_STABLE_MS=5000/);
+ assert.match(camera,/createCameraSceneStabilizer\(AUTO_CAPTURE_STABLE_MS\)/);
+ assert.doesNotMatch(camera,/sendVideoFrame\(/);
+ assert.match(camera,/onCameraTouchMove/);
+ assert.match(camera,/focusAt/);
+ assert.match(camera,/flipFacing/);
+ assert.match(camera,/switchLens/);
+ assert.match(camera,/fetchAdminDisplayAccess/);
+ assert.match(camera,/camera-admin-capture-toast/);
 });

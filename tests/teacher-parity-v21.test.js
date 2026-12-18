@@ -12,8 +12,8 @@ test("Teacher has separate camera mode and photo preparation mode",()=>{
  const page=read("web-spa/src/teacher/TextbookPage.tsx"),camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx");
  assert.ok(page.includes('mode==="camera"')&&page.includes('mode==="photos"'));
  assert.ok(page.includes("teacherReport:true"));
- assert.ok(camera.includes("visibilitychange")&&camera.includes("sendVideoFrame"));
- assert.ok(camera.includes("snap()")&&camera.includes('aria-label={t(locked?"textbook.camera.unlock":"textbook.camera.lookPage")}')&&read("web-spa/src/teacher/TextbookCallView.tsx").includes('role="log"'));
+ assert.ok(camera.includes("visibilitychange")&&camera.includes("sendPreparedImage"));
+ assert.ok(camera.includes("snap()")&&camera.includes('lookLabel={t("textbook.camera.handLook")}')&&read("web-spa/src/teacher/TextbookCallView.tsx").includes('role="log"'));
 });
 test("Recovered Live transport continues only unanswered student reply",()=>{
  const runtime=read("crew-live.js"),hook=read("web-spa/src/live/useLiveSession.ts");
