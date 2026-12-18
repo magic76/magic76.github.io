@@ -86,7 +86,7 @@
     "micTextFallback": "麦克风无法使用，可以免费打字和 {{name}} 聊。",
     "micNotFound": "找不到可用的麦克风。",
     "retryMic": "我已打开麦克风，再试一次",
-    "micSitePermission": "请在网址列旁的网站设置（锁头／调整图标）允许使用麦克风。",
+    "micSitePermission": "请在手机设置中允许浏览器使用麦克风，再在浏览器的网站权限中允许此网站使用麦克风，然后重试。",
     "microphoneNotice": "开始语音聊天时，浏览器会使用你的麦克风。",
     "micHelpMac": "Mac：系统设置 → 隐私权与安全性 → 麦克风，允许 Microsoft Edge／Chrome；再确认网址列左侧的网站权限。修改后请完全结束浏览器并重新打开。",
     "micHelpWindows": "Windows：设置 → 隐私权与安全性 → 麦克风，激活麦克风访问与桌面应用程序访问；再确认 Edge／Chrome 的网站麦克风权限。",

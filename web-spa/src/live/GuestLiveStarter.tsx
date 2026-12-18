@@ -2,7 +2,7 @@ import {fetchAccountSession,type AccountSession} from "../lib/accountSession";
 import {useEffect,useRef,useState} from "react";
 import {Link,useLocation} from "react-router-dom";
 import {canRetryGuestMicrophone,isGuestVoiceVerificationExpired,guestStartDeadline,guestStartRequest,prepareGuestRuntime} from "./guestMicRetry";
-import {clearGuestChallengeHandoff} from "./guestTextChallenge";
+import {clearGuestChallengeHandoff,offerGuestChallengeToken} from "./guestTextChallenge";
 import {useTranslation} from "react-i18next";
 import {formatPaidVoiceTime} from "../lib/voiceHistory.mjs";
 import {ensureLive,preloadLiveResources} from "../lib/runtime";
@@ -20,7 +20,7 @@ export type PreparedGuestAccess={account:AccountSession;config:GuestTrialConfig;
 const turnstile=()=> (window as Window&{turnstile?:WidgetApi}).turnstile;
 /** Guest start gate in the normal Teacher/Friend UI. Never persists credentials.
  * teacherAuxiliary is the existing wire flag for either role’s silent language assistant. */
-export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerified=false,linksInNewTab=false,friendMemory=false,learningFeedback=false,teacherVisual,teacherAuxiliary=false,allowPaid=false,preparedAccess,wordGame,startLabel,autoStart}:{onGrant:(grant:GuestTrialGrant)=>Promise<void>;role:"teacher"|"friend";precall?:boolean;focusStartOnVerified?:boolean;linksInNewTab?:boolean;friendMemory?:boolean;learningFeedback?:boolean;teacherVisual?:GuestTeacherVisualMode;teacherAuxiliary?:boolean;allowPaid?:boolean;preparedAccess?:PreparedGuestAccess;wordGame?:GuestWordGame;startLabel?:string;autoStart?:()=>boolean}){
+export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerified=false,linksInNewTab=false,friendMemory=false,learningFeedback=false,teacherVisual,teacherAuxiliary=false,allowPaid=false,preparedAccess,wordGame,startLabel,autoStart,onTextFallback,friendName}:{onGrant:(grant:GuestTrialGrant)=>Promise<void>;role:"teacher"|"friend";precall?:boolean;focusStartOnVerified?:boolean;linksInNewTab?:boolean;friendMemory?:boolean;learningFeedback?:boolean;teacherVisual?:GuestTeacherVisualMode;teacherAuxiliary?:boolean;allowPaid?:boolean;preparedAccess?:PreparedGuestAccess;wordGame?:GuestWordGame;startLabel?:string;autoStart?:()=>boolean;onTextFallback?:()=>void;friendName?:string}){
  const {t,i18n}=useTranslation(["common","voice"]);
  const zh=/^zh(?:-|$)/i.test(i18n.resolvedLanguage||i18n.language);
  const copy=(a:string,b:string)=>zh?a:b;
@@ -29,7 +29,7 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
  const linkTarget=linksInNewTab?{target:"_blank",rel:"noopener noreferrer"}:{};
  const [micUnavailable,setMicUnavailable]=useState(false);
  const [micPermissionDenied,setMicPermissionDenied]=useState(false);
- const microphoneHelp=()=>t(window.matchMedia?.("(display-mode: standalone)").matches?"guestTrial.micHelpGeneric":"guestTrial.micSitePermission");
+ const microphoneHelp=()=>t("guestTrial.micSitePermission");
  const [siteKey,setSiteKey]=useState("");
  const verificationRequired=Boolean(siteKey);
  const [signinRequired,setSigninRequired]=useState(false);
@@ -273,8 +273,8 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
  // The caller has already explicitly selected Start. Keep verification and paid
  // authorization unchanged; a free grant still goes through begin() exactly once.
  useEffect(()=>{
-  if(phase!=="ready"||wordGame||!autoStart)return;
-  if(paidStart||verificationRequired){autoStart();return}
+  if(phase!=="ready"||wordGame||!autoStart||paidStart)return;
+  if(verificationRequired&&!challenge)return;
   const startExplicit=()=>{if(document.visibilityState!=="hidden"&&!busy.current&&autoStart())void begin()};
   startExplicit();
   document.addEventListener("visibilitychange",startExplicit);
@@ -302,7 +302,7 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
     <p className={"friend-precall-verification"+(challenge?" is-verified":"")} role="status" aria-live="polite">{t(challenge?"voice:friendLive.preCallVerified":"voice:friendLive.preCallWaiting")}</p></>}
     <p style={{fontSize:13,lineHeight:1.5,margin:0}}>{t("guestTrial.microphoneNotice")}</p>
     {location.pathname.replace(/\/$/,"")==="/teacher/pronunciation"&&!precall&&verificationRequired&&!challenge&&<p className="crew-verification-hint" role="status">{t("quickWins.verifyFirst")}</p>}
-    {paidStart&&!wordGame?<p role="status" aria-live="polite">{copy("正在使用購買時間連線…","Connecting with purchased time…")}</p>:<button ref={startButton} type="button" className="btn" disabled={!paidStart&&verificationRequired&&!challenge} onClick={()=>{autoStart?.();void begin()}}>{startLabel??(precall?t("voice:friendLive.preCallStart"):t("guestTrial.start"))}</button>}</>}
+    {paidStart&&!wordGame?<p role="status" aria-live="polite">{copy("正在使用購買時間連線…","Connecting with purchased time…")}</p>:autoStart?<p role="status">{t(verificationRequired&&!challenge?"guestTrial.checking":"guestTrial.connecting")}</p>:<button ref={startButton} type="button" className="btn" disabled={!paidStart&&verificationRequired&&!challenge} onClick={()=>void begin()}>{startLabel??(precall?t("voice:friendLive.preCallStart"):t("guestTrial.start"))}</button>}</>}
    {phase==="starting"&&<p role="status">{t(startStage==="microphone"?"guestTrial.startingMic":startStage==="runtime"?"loading":startStage==="ticket"||startStage==="token"?"guestTrial.checking":"guestTrial.connecting")}</p>}
    {phase==="login"&&<><p role="status">{t("guestTrial.signInToTry")}</p>
     <Link className="btn" to="/account" {...linkTarget}>{t("guestTrial.signInAction")}</Link></>}
@@ -321,6 +321,7 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
     clearGuestChallengeHandoff();setChallenge("");setMicPermissionDenied(false);setMicUnavailable(false);setPhase("ready");
    }}>{t(micUnavailable?"guestTrial.retryMic":"guestTrial.retry")}</button>}
    {phase==="error"&&micPermissionDenied&&<p style={{fontSize:13,lineHeight:1.6,margin:0,overflowWrap:"anywhere"}}>{microphoneHelp()}</p>}
+   {role==="friend"&&phase==="error"&&micUnavailable&&onTextFallback&&<button type="button" className="btn secondary friend-precall-text-fallback" onClick={()=>{if(challenge)offerGuestChallengeToken(challenge);onTextFallback()}}>{t("guestTrial.chatByText",{name:friendName||t("guestTrial.aiFriend")})}</button>}
   </div>
  </div>;
 }

@@ -3,12 +3,14 @@ import {Navigate,useSearchParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {fetchShortsPost,type ShortPost} from "../teacher/shortsFeed";
 import {FriendLiveConversation} from "./FriendLiveConversation";
+import {FriendGuestTextFallback} from "./FriendGuestTextFallback";
 import {FriendCanvasGate} from "./FriendCanvasGate";
 const CustomFriendCallPage=lazy(()=>import("../souls/CustomFriendCallPage"));
 const TimeMirrorCallPage=lazy(()=>import("../souls/TimeMirrorCallPage"));
 export function FriendLivePage(){
  const [params]=useSearchParams();
  if(params.get("canvas")==="1"&&params.get("theater")==="1")return <Navigate to="/explore" replace/>;
+ if(params.get("text")==="1"&&!params.has("custom"))return <FriendGuestTextFallback/>;
  if(params.get("custom")==="1"&&params.get("mirror")==="1")return <TimeMirrorCallPage/>;
  return params.get("custom")==="1"?<CustomFriendCallPage/>:<StandardFriendLivePage/>;
 }

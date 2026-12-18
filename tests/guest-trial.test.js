@@ -795,20 +795,22 @@ test("authorized paid call starts without a second click, but not while hidden o
  assert.match(render,/if\(allowPaid&&\(phase==="checking"\|\|paidStart&&\(!wordGame\|\|phase==="starting"\)&&\(phase==="ready"\|\|phase==="starting"\)\)\)return <p className="guest-call-connecting" role="status" aria-live="polite">\{t\("guestTrial.connecting"\)\}/);
  assert.match(render,/\{paidStart&&!wordGame\?<p role="status"/);
  assert.match(render,/\{!paidStart&&remaining!==null/);
- const manual=render.match(/disabled=\{(!paidStart&&verificationRequired&&!challenge)\} onClick=\{(\(\)=>\{autoStart\?\.\(\);void begin\(\)\})\}/);
- assert.ok(manual,"manual start retains verification and consumes any pending explicit intent");
+ const manual=render.match(/disabled=\{(!paidStart&&verificationRequired&&!challenge)\} onClick=\{(\(\)=>void begin\(\))\}/);
+ assert.ok(manual,"manual start retains verification and invokes begin");
  const disabled=new Function("paidStart","verificationRequired","challenge","return "+manual[1]);
  for(const [paid,verify,proof,expected] of [[false,true,"",true],[false,true,"verified",false],[true,true,"",false],[false,false,"",false]])assert.equal(disabled(paid,verify,proof),expected);
- const makeClick=new Function("autoStart","begin","return "+manual[2]);
- for(const claim of [undefined,()=>false,()=>true]){
-  let starts=0,claims=0;
-  makeClick(claim?()=>{claims++;return claim()}:undefined,()=>{starts++})();
-  assert.equal(starts,1,"manual retry/start must never depend on an unused auto-start intent");
-  assert.equal(claims,claim?1:0);
+ let starts=0;
+ new Function("begin","return "+manual[2])(()=>{starts++})();
+ assert.equal(starts,1,"manual start invokes begin exactly once");
+ const explicitStart=starter.indexOf(' useEffect(()=>{\n  if(phase!=="ready"||wordGame||!autoStart||paidStart)return;');
+ assert.ok(explicitStart>=0&&explicitStart<start);
+ const explicit=new Function("useEffect","phase","wordGame","autoStart","paidStart","verificationRequired","challenge","document","busy","begin",starter.slice(explicitStart,starter.indexOf("\n // Only the dedicated paid",explicitStart)));
+ for(const [phase,paid,verify,proof,hidden,busy,expected] of [["ready",false,true,"",false,false,0],["ready",false,true,"verified",false,false,1],["ready",false,false,"",true,false,0],["error",false,false,"",false,false,0],["ready",true,false,"",false,false,0],["ready",false,false,"",false,true,0]]){
+  let calls=0,claims=0;
+  const doc={visibilityState:hidden?"hidden":"visible",addEventListener(){},removeEventListener(){}};
+  explicit(fn=>fn(),phase,false,()=>{claims++;return true},paid,verify,proof,doc,{current:busy},()=>{calls++});
+  assert.equal(calls,expected);assert.equal(claims,expected);
  }
- const order=[];
- makeClick(()=>order.push("claim"),()=>order.push("begin"))();
- assert.deepEqual(order,["claim","begin"]);
  assert.match(render,/canRetryGuestMicrophone\(phase,micUnavailable,challenge,verificationRequired\)\|\|paidStart&&micUnavailable/);
  const paidBranch=starter.indexOf("if(paidStart){",starter.indexOf("async function begin()"));
  const grant=starter.indexOf("await requestPaidVoiceGrant(",paidBranch);
