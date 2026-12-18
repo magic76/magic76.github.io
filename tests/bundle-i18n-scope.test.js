@@ -43,6 +43,10 @@ test("eager Traditional Chinese base catalogs do not also enter the dynamic impo
  assert.match(source,/namespace==="homePhoto"\?\(\)=>import\("\.\/homePhotoCatalog"\)/);
  assert.doesNotMatch(source,/^import .* from "\.\/locales\/.*\/lesson\.json"/m);
  assert.match(source,/const routeNamespaceImports=import\.meta\.glob\("\.\/locales\/\*\/\{[^}]*lesson[^}]*\}\.json",\{import:"default"\}\)/);
+ assert.match(source,/namespace==="gifts"\?\(\)=>import\("\.\/giftCatalog"\)/);
+ assert.doesNotMatch(source,/import\.meta\.glob[^\n]*gifts/);
+ const gifts=read("web-spa/src/i18n/giftCatalog.ts");
+ assert.match(gifts,/import\.meta\.glob\("\.\/locales\/\*\/gifts\.json"/);
  const photoCatalog=read("web-spa/src/i18n/homePhotoCatalog.ts");
  assert.match(photoCatalog,/import\.meta\.glob\("\.\/locales\/\*\/homePhoto\.json",\{import:"default"\}\)/);
  const app=read("web-spa/src/App.tsx");
