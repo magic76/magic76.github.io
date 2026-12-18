@@ -69,11 +69,11 @@ test("textbook camera and photo share the teacher immersive call workspace and r
 
 test("textbook sources are explicit one-action calls; new photos start directly without planning",()=>{
  const page=read("web-spa/src/teacher/TextbookPage.tsx"),camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx");
- assert.match(page,/useState<"choose"\|"camera"\|"photos">\("choose"\)/);
+ assert.match(page,/useState<"choose"\|"camera"\|"photos">\(entry===/);
  assert.match(page,/onClick=\{\(\)=>startCall\("camera"\)\}/);
  assert.match(page,/callRequested&&mode==="camera"&&<MaterialLiveCamera/);
  assert.match(page,/flushSync\(\(\)=>\{setMode\(kind\);setSession\(material\);[^}]*setCallRequested\(true\);/);
- assert.match(page,/sentRef.current="";\s*void live.start\(\)/);
+ assert.match(page,/sentRef.current="";\s*void liveStartRef.current\(\)/);
  assert.doesNotMatch(page,/CrewTextbookLesson\.prepare|textbook\.prepare"|withPlan|geminiKey/);
  assert.match(page,/images:draft.slice\(\),plan:null,currentPage:0/);
  assert.match(page,/await window.CrewTextbookStore.save\(s\);\s*if\(operation.current!==id\)return;\s*setLast\(s\);\s*startCall\("photos",s\)/);
@@ -110,4 +110,16 @@ test("camera actions remain a single accessible toolbar with no overflow menu",(
  assert.match(css,/\.material-camera-actions\{display:grid;grid-template-columns:minmax\(0,1fr\) repeat\(3,44px\)/);
  assert.match(css,/\.textbook-camera-tool\{[^}]*width:44px;min-width:44px;min-height:44px/);
  assert.doesNotMatch(css,/textbook-camera-more/);
+});
+
+test("Learn textbook popup opens the camera or carries selected material into the lesson",()=>{
+ const dialog=read("web-spa/src/pages/LearnHubDialog.tsx"),page=read("web-spa/src/teacher/TextbookPage.tsx");
+ assert.ok(dialog.includes('to="/teacher/textbook?entry=camera"'));
+ assert.ok(dialog.includes("textbookFiles:files"));
+ assert.ok(dialog.includes("lesson:textbook.resume"));
+ assert.ok(page.includes('entry==="camera"'));
+ assert.ok(page.includes('entry==="photos"'));
+ assert.ok(page.includes('entry==="resume"'));
+ assert.ok(page.includes("add(routeFiles.slice(0,4))"));
+ assert.ok(page.includes("navigate(location.pathname,{replace:true,state:null})"));
 });

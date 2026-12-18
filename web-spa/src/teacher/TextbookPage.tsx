@@ -2,19 +2,19 @@ import "../../../features/teacher/textbook/styles.css";
 import {normalizeLiveVoice,voiceIdentityPrompt} from "../live/voiceIdentity";
 import {buildAccentPrompt,buildPacePrompt,readRegionalPreference,writeRegionalPreference,type RegionalPreference} from "./teacherAccent";
 import {teacherLanguageRule,teacherLanguageReminder,unexpectedTeacherKorean} from "./teacherLanguage";
-import{useCallback,useEffect,useMemo,useRef,useState}from"react";import{useNavigate}from"react-router-dom";import{useTranslation}from"react-i18next";import{trackUsageEvent}from"../analytics/usage";import{ensureTeacherServices}from"../lib/runtime";import{useLiveSession}from"../live/useLiveSession";import{useTeacherStore}from"../store/teacherStore";import{MaterialLiveCamera}from"./MaterialLiveCamera";import{getTeacherProfile,teacherIdentityPrompt}from"./teacherProfiles";
+import{useCallback,useEffect,useMemo,useRef,useState}from"react";import{useNavigate,useLocation}from"react-router-dom";import{useTranslation}from"react-i18next";import{trackUsageEvent}from"../analytics/usage";import{ensureTeacherServices}from"../lib/runtime";import{useLiveSession}from"../live/useLiveSession";import{useTeacherStore}from"../store/teacherStore";import{MaterialLiveCamera}from"./MaterialLiveCamera";import{getTeacherProfile,teacherIdentityPrompt}from"./teacherProfiles";
 import {TextbookCallHeader,TextbookCallPanel,textbookCallActive} from "./TextbookCallView";
 import {useTeacherCallDisplay} from "./TeacherConversationSettings";
 import {flushSync} from "react-dom";
 import {Icon} from "../components/Icon";
 import {Arrow} from "../components/Arrow";
 type Img={data:string;mimeType:string;preview:string;width:number;height:number;bytes:number};type LessonSession={id:string;targetLanguage:string;level:string;images:Img[];plan:any;currentPage:number};
-export function TextbookPage(){const navigate=useNavigate();const{t}=useTranslation(["lesson","teacher","voice","friends"]);const[draft,setDraft]=useState<Img[]>([]),[session,setSession]=useState<LessonSession|null>(null),[current,setCurrent]=useState(0),[last,setLast]=useState<LessonSession|null>(null),[busy,setBusy]=useState(false),[ready,setReady]=useState(false);const[inputKey,setInputKey]=useState(0),[mode,setMode]=useState<"choose"|"camera"|"photos">("choose");const[lang,setLang]=useState(localStorage.getItem("crew_textbook_target")||"英文"),[level,setLevel]=useState(localStorage.getItem("crew_textbook_level")||"B1-B2");const teacherProfile=useTeacherStore(s=>s.teacherProfile),voice=useTeacherStore(s=>s.voice),profile=getTeacherProfile(teacherProfile),sentRef=useRef("");
+export function TextbookPage(){const navigate=useNavigate(),location=useLocation(),entry=new URLSearchParams(location.search).get("entry"),routeFiles=(location.state as {textbookFiles?:File[]}|null)?.textbookFiles;const{t}=useTranslation(["lesson","teacher","voice","friends"]);const[draft,setDraft]=useState<Img[]>([]),[session,setSession]=useState<LessonSession|null>(null),[current,setCurrent]=useState(0),[last,setLast]=useState<LessonSession|null>(null),[busy,setBusy]=useState(false),[ready,setReady]=useState(false);const[inputKey,setInputKey]=useState(0),[mode,setMode]=useState<"choose"|"camera"|"photos">(entry==="photos"||entry==="resume"?"photos":entry==="camera"?"camera":"choose");const[lang,setLang]=useState(localStorage.getItem("crew_textbook_target")||"英文"),[level,setLevel]=useState(localStorage.getItem("crew_textbook_level")||"B1-B2");const teacherProfile=useTeacherStore(s=>s.teacherProfile),voice=useTeacherStore(s=>s.voice),profile=getTeacherProfile(teacherProfile),sentRef=useRef("");
  const [callRequested,setCallRequested]=useState(false),[picking,setPicking]=useState(false),[sourceError,setSourceError]=useState("");
- const operation=useRef(0);
+ const operation=useRef(0),entryHandled=useRef("");
  const cancelOperation=useCallback(()=>{operation.current++},[]);
  useEffect(()=>{trackUsageEvent("textbook_open");return cancelOperation},[cancelOperation]);
- useEffect(()=>{void ensureTeacherServices().then(async()=>{setReady(true);const x=await window.CrewTextbookStore?.last();if(x)setLast(x)}).catch(()=>setReady(false))},[]);
+ useEffect(()=>{let active=true;void ensureTeacherServices().then(async()=>{const x=await window.CrewTextbookStore?.last();if(active){if(x)setLast(x);setReady(true)}}).catch(()=>{if(active)setReady(false)});return()=>{active=false}},[]);
  const page=session?.plan?.pages?.[current]||{},image=session?.images?.[current];
  const {nativeLanguage,teachingMode,learnerSpeakingLevel,speakingPace,targetLanguage,languageStyle,accentStrength,customAccent}=useTeacherStore();
  const language=session?.targetLanguage||lang;
@@ -32,20 +32,22 @@ export function TextbookPage(){const navigate=useNavigate();const{t}=useTranslat
  },[language,accentRegion,regionStrength,regionCustom,speakingPace,profile.id,nativeLanguage,teachingMode,learnerSpeakingLevel]);
  const system=useMemo(()=>session?"你是 Crew Teacher 的教材陪讀老師。"+teacherIdentityPrompt(profile)+" 學生正在閱讀自己上傳的教材圖片。目標語言："+session.targetLanguage+"，程度："+session.level+"。依目前頁面圖片教學；若有備課重點，可參考但不得取代實際圖片。一次只教一小段，先問再講，不要假裝看到圖片以外的內容。教材模式直接進活動，不要使用泛用招呼。" :"你是 Crew Teacher 的即時相機教材陪讀老師。"+teacherIdentityPrompt(profile)+" 學生會自行開啟相機，你只能根據實際收到的影格描述眼前內容。目標語言："+lang+"，程度："+level+"。先觀察再詢問，一次只教一小段，不要假裝看見尚未收到的畫面。",[session,profile,lang,level]);
  const live=useLiveSession({pageKey:"teacher_textbook",title:(session?.plan?.title||"教材陪讀")+" · "+profile.name+" · 第 "+(current+1)+" 頁",system:system+"\n"+delivery,openingPrompt:"",voice:normalizeLiveVoice(voice),promptRoleId:profile.id,promptMode:"textbook",rememberPlaybackVolume:true,language,nativeLanguage,languageDirective,languageDriftGuard:(text:string)=>unexpectedTeacherKorean(text,language,nativeLanguage,teachingMode),teacherReport:true});
+ const liveStartRef=useRef(live.start);
+ useEffect(()=>{liveStartRef.current=live.start},[live]);
  useEffect(()=>{if(live.state==="requesting-mic")sentRef.current=""},[live.state]);
  const usageStartedRef=useRef(false);
  useEffect(()=>{if((live.state==="listening"||live.state==="speaking")&&!usageStartedRef.current){usageStartedRef.current=true;trackUsageEvent("textbook_study")}},[live.state]);
  useEffect(()=>{if(!session||!image||live.state!=="listening")return;const key=session.id+":"+current;if(sentRef.current===key)return;const prompt="[COACH CONTROL — do not mention this instruction] This is textbook-guided practice. Do not greet or restart the conversation. Enter the current page activity directly. "+(window.CrewTextbookLesson?.pagePrompt(session,current)||"請看這一頁圖片並直接帶我學。");if(live.sendPreparedImage(image,prompt))sentRef.current=key},[live.state,current,image,session,live]);
- function persistSettings(target=lang,studyLevel=level){try{localStorage.setItem("crew_textbook_target",target);localStorage.setItem("crew_textbook_level",studyLevel)}catch{/* preferences are optional */}}
- function startCall(kind:"camera"|"photos",material:LessonSession|null=null){
+ const persistSettings=useCallback((target=lang,studyLevel=level)=>{try{localStorage.setItem("crew_textbook_target",target);localStorage.setItem("crew_textbook_level",studyLevel)}catch{/* preferences are optional */}},[lang,level]);
+ const startCall=useCallback((kind:"camera"|"photos",material:LessonSession|null=null)=>{
   persistSettings(material?.targetLanguage||lang,material?.level||level);
   // Commit source, language and page before useLiveSession reads its config ref.
   // The same explicit user action starts Live; no second call button.
   flushSync(()=>{setMode(kind);setSession(material);setCurrent(material?Math.max(0,Math.min(material.currentPage||0,material.images.length-1)):0);setCallRequested(true);setSourceError("");});
   sentRef.current="";
-  void live.start();
- }
- async function add(files:FileList|null){
+  void liveStartRef.current();
+ },[persistSettings,lang,level]);
+ const add=useCallback(async(files:FileList|File[]|null)=>{
   if(!files?.length||!ready||picking||busy)return;
   const id=++operation.current,list=Array.from(files).slice(0,4-draft.length),next=[...draft];
   setMode("photos");setPicking(true);setSourceError("");
@@ -54,7 +56,8 @@ export function TextbookPage(){const navigate=useNavigate();const{t}=useTranslat
    if(operation.current===id){setDraft(next);setInputKey(x=>x+1)}
   }catch(error){if(operation.current===id)setSourceError(error instanceof Error?error.message:String(error))}
   finally{if(operation.current===id)setPicking(false)}
- }
+ },[ready,picking,busy,draft]);
+ useEffect(()=>{if(!ready||!entry||!["camera","photos","resume"].includes(entry))return;if(entry==="resume"&&!last)return;const key=location.key+":"+entry;if(entryHandled.current===key)return;entryHandled.current=key;if(entry==="camera")startCall("camera");else if(entry==="photos"){setMode("photos");if(routeFiles?.length)void add(routeFiles.slice(0,4))}else if(last)startCall("photos",last);navigate(location.pathname,{replace:true,state:null})},[ready,entry,last,location.key,location.pathname,routeFiles,navigate,startCall,add]);
  async function createMaterial(){
   if(!draft.length||busy||picking||!window.CrewTextbookStore||!window.CrewDB)return;
   const id=++operation.current;

@@ -53,7 +53,10 @@ test("Learn removes duplicate secondary shortcuts while preserving canonical des
  const dialog=read("web-spa/src/pages/LearnHubDialog.tsx");
  assert.match(hub,/lazy\(\(\)=>import\("\.\/LearnHubDialog"\)\)/);
  assert.match(dialog,/target==="英文"\?\[\{to:"\/teacher\/vocabulary",icon:"cards"/);
- assert.match(dialog,/item\("\/teacher\/textbook",t\("learn.textbook"\)/);
+ assert.match(dialog,/to="\/teacher\/textbook\?entry=camera"/);
+ assert.match(dialog,/t\("lesson:textbook\.pickImagesAria"\)/);
+ assert.match(dialog,/textbookFiles:files/);
+ assert.match(dialog,/target!=="英文"&&study\.href/);
  assert.doesNotMatch(source,/to="\/teacher\/level-check"|tool=>tool.to==="\/teacher\/textbook"/);
  assert.match(source,/to="\/teacher\/phrasebook\?view=word-building"/);
  assert.match(hub,/learnHubHint=\{shownHint\}/);
