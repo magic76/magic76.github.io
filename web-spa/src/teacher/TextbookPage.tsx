@@ -36,16 +36,16 @@ export function TextbookPage(){const navigate=useNavigate(),location=useLocation
  const usageStartedRef=useRef(false);
  useEffect(()=>{if((live.state==="listening"||live.state==="speaking")&&!usageStartedRef.current){usageStartedRef.current=true;trackUsageEvent("textbook_study")}},[live.state]);
  useEffect(()=>{if(!session||!image||live.state!=="listening")return;const key=session.id+":"+current;if(sentRef.current===key)return;const prompt="[COACH CONTROL — do not mention this instruction] This is textbook-guided practice. Do not greet or restart the conversation. Enter the current page activity directly. "+(window.CrewTextbookLesson?.pagePrompt(session,current)||"請看這一頁圖片並直接帶我學。");if(live.sendPreparedImage(image,prompt))sentRef.current=key},[live.state,current,image,session,live]);
- function persistSettings(target=lang,studyLevel=level){try{localStorage.setItem("crew_textbook_target",target);localStorage.setItem("crew_textbook_level",studyLevel)}catch{/* preferences are optional */}}
- function startCall(kind:"camera"|"photos",material:LessonSession|null=null){
+ const persistSettings=useCallback((target=lang,studyLevel=level)=>{try{localStorage.setItem("crew_textbook_target",target);localStorage.setItem("crew_textbook_level",studyLevel)}catch{/* preferences are optional */}},[lang,level]);
+ const startCall=useCallback((kind:"camera"|"photos",material:LessonSession|null=null)=>{
   persistSettings(material?.targetLanguage||lang,material?.level||level);
   // Commit source, language and page before useLiveSession reads its config ref.
   // The same explicit user action starts Live; no second call button.
   flushSync(()=>{setMode(kind);setSession(material);setCurrent(material?Math.max(0,Math.min(material.currentPage||0,material.images.length-1)):0);setCallRequested(true);setSourceError("");});
   sentRef.current="";
   void live.start();
- }
- async function add(files:FileList|File[]|null){
+ },[persistSettings,lang,level,live.start]);
+ const add=useCallback(async(files:FileList|File[]|null)=>{
   if(!files?.length||!ready||picking||busy)return;
   const id=++operation.current,list=Array.from(files).slice(0,4-draft.length),next=[...draft];
   setMode("photos");setPicking(true);setSourceError("");
@@ -54,7 +54,7 @@ export function TextbookPage(){const navigate=useNavigate(),location=useLocation
    if(operation.current===id){setDraft(next);setInputKey(x=>x+1)}
   }catch(error){if(operation.current===id)setSourceError(error instanceof Error?error.message:String(error))}
   finally{if(operation.current===id)setPicking(false)}
- }
+ },[ready,picking,busy,draft]);
  useEffect(()=>{if(!ready||!entry||!["camera","photos","resume"].includes(entry))return;if(entry==="resume"&&!last)return;const key=location.key+":"+entry;if(entryHandled.current===key)return;entryHandled.current=key;if(entry==="camera")startCall("camera");else if(entry==="photos"){setMode("photos");if(routeFiles?.length)void add(routeFiles.slice(0,4))}else if(last)startCall("photos",last);navigate(location.pathname,{replace:true,state:null})},[ready,entry,last,location.key,location.pathname,routeFiles,navigate,startCall,add]);
  async function createMaterial(){
   if(!draft.length||busy||picking||!window.CrewTextbookStore||!window.CrewDB)return;
