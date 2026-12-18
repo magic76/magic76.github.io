@@ -181,8 +181,8 @@ test("home photo mission rotates on Taipei midnight, and handoff is memory-only 
  const source=read("web-spa/src/pages/homePhotoHandoff.ts");
  assert.doesNotMatch(source,/localStorage|sessionStorage|indexedDB|fetch\(/);
 });
-test("home photo entry reaches the real portal and all legacy layouts without bypassing precall",()=>{
- for(const name of ["VoicePortalPage","MobileHomePage","DesktopHomePage","HomePage"])assert.match(read("web-spa/src/pages/"+name+".tsx"),/<HomePhotoEntry\/>/);
+test("legacy home photo entry retains file handoff without bypassing precall",()=>{
+ for(const name of ["MobileHomePage","DesktopHomePage","HomePage"])assert.match(read("web-spa/src/pages/"+name+".tsx"),/<HomePhotoEntry\/>/);
  const entry=read("web-spa/src/pages/HomePhotoEntry.tsx"),call=read("web-spa/src/friends/FriendLiveConversation.tsx");
  assert.match(entry,/useTranslation\("homePhoto"\)/);
  assert.match(read("web-spa/src/friends/FriendHomePhoto.tsx"),/useTranslation\("homePhoto"\)/);

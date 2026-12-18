@@ -241,3 +241,18 @@ test("companion retains only latest pointing frame during speech and discards pe
  controller.point();now+=16000;tick();assert.equal(sent.length,1);
  controller.point();controller.stop();assert.equal(tick,null);assert.equal(sent.length,1);
 });
+
+test("home companion preview requires an explicit start and preserves direct Learn camera entry",()=>{
+ const page=read("web-spa/src/teacher/TextbookPage.tsx");
+ const route=read("web-spa/src/teacher/cameraCompanionEntry.ts");
+ assert.match(route,/CAMERA_COMPANION_PREVIEW_ENTRY="camera-preview"/);
+ assert.match(route,/CAMERA_COMPANION_PREVIEW_ROUTE="\/teacher\/textbook\?entry="\+CAMERA_COMPANION_PREVIEW_ENTRY/);
+ assert.match(page,/cameraPreview=entry===CAMERA_COMPANION_PREVIEW_ENTRY/);
+ assert.match(page,/!\["camera","photos","resume"\]\.includes\(entry\)\)return/);
+ const preview=page.slice(page.indexOf('cameraPreview&&<section'),page.indexOf('!cameraPreview&&<>'));
+ assert.match(preview,/onClick=\{\(\)=>startCall\("camera"\)\}>\{previewStart\}/);
+ assert.doesNotMatch(preview,/MaterialLiveCamera|getUserMedia|\.start\(/);
+ assert.match(page,/callRequested&&mode==="camera"&&<MaterialLiveCamera/);
+ const locales=JSON.parse(read("config/ui-locales.json")).locales.map(item=>item.code);
+ for(const locale of locales)assert.ok(route.includes(JSON.stringify(locale)+":[")||route.includes("\n "+locale+":["),locale);
+});
