@@ -115,3 +115,36 @@ test("immersive background is the only teacher face: header shows a hide icon an
  assert.ok(css.includes(g+" .teacher-live-stage .friend-caption-avatar.teacher-call-caption-avatar{display:none}"));
  assert.match(bubbles,/className="friend-caption-avatar teacher-call-caption-avatar"/);
 });
+
+test("free-speech animated teacher mounts the immersive stage while connecting, so connecting and connected share one layout",()=>{
+ // Before: the stage only mounted once connected, so the connecting screen showed the pre-call layout and the portrait/captions jumped on connect.
+ assert.match(header,/const connecting=movable&&\["requesting-mic","connecting"\]\.includes\(live\.state\);/);
+ assert.match(header,/const animated=ANIMATED_AVATAR_IDS\.has\(profile\.id\)&&\(connected\|\|connecting\)&&Boolean\(avatarAudio\);/);
+ assert.match(header,/<CallAvatarStage id=\{profile\.id\} name=\{profile\.name\} fallback=\{profile\.avatar\} audio=\{avatarAudio\} immersive=\{movable\}>/);
+ // movable is false for course, mission/roleplay, review, fortune and material calls, so they keep mounting only when connected.
+ assert.match(live,/movable=\{pic\}/);
+ // Idle / pre-call, ended and error are not connecting states, and the stage is still gated on the animated ids and avatar audio.
+ const states=header.match(/const connecting=movable&&\[([^\]]*)\]\.includes/)[1].split(",").map(s=>s.trim().replace(/"/g,""));
+ assert.deepEqual(states,["requesting-mic","connecting"]);
+ // The header identity is only rendered by the teacher call page.
+ assert.match(live,/<TeacherHeaderIdentity live=\{live\} profile=\{profile\} language=\{s\.targetLanguage\} connected=\{voiceConnected&&!endingCourse\} movable=\{pic\} avatarAudio=\{aa\}\/>/);
+});
+
+test("immersive mode hides the pre-call identity, raises the portrait to the header and floats the camera tip without pushing captions",()=>{
+ assert.ok(gate,"immersive gate selector");
+ const g=gate[0];
+ // The pre-call identity block (mode summary) exists until the mic is ready; it must not sit over the hair while connecting.
+ assert.ok(css.includes(g+" .teacher-live-stage>.live-identity{display:none!important}"));
+ assert.match(live,/!voiceConnected&&!endingCourse&&<div className="live-identity">/);
+ // Phone portrait: top of the hair sits about halfway up the header bar (was max(44px, safe-area)).
+ const phone=css.slice(css.indexOf("@media(max-aspect-ratio:4/5){"));
+ assert.match(phone,/--teacher-immersive-size:min\(94vw,46dvh\);--teacher-immersive-top:calc\(env\(safe-area-inset-top,0px\) \+ 12px\);height:calc\(var\(--teacher-immersive-top\) \+ var\(--teacher-immersive-size\) \+ 40px\)/);
+ assert.doesNotMatch(css,/--teacher-immersive-top:max\(44px/);
+ // First-run camera tip: keep the normal 46px dock gap instead of the 100px reserve, and do not lift the dock status.
+ const call=read("web-spa/src/teacher/teacherCall.css");
+ assert.match(call,/friend-phone-buttons\.is-modern:has\(\.teacher-camera-tip\)\{margin-top:100px\}/);
+ assert.match(call,/friend-phone-controls\[data-composer-mode="voice"\] \.friend-phone-buttons\.is-modern\{margin-top:46px\}/);
+ assert.match(call,/:has\(\.teacher-camera-tip\) \.friend-call-dock-status\{transform:translateY\(-64px\)\}/);
+ assert.ok(css.includes(g+' .teacher-call-page .friend-phone-controls[data-composer-mode="voice"] .friend-phone-buttons.is-modern:has(.teacher-camera-tip){margin-top:46px}'));
+ assert.ok(css.includes(g+' .teacher-call-page .friend-phone-controls[data-composer-mode="voice"]:has(.teacher-camera-tip) .friend-call-dock-status{transform:none}'));
+});

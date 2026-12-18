@@ -28,7 +28,9 @@ export function TeacherHeaderIdentity({live,profile,language,connected,movable=f
  const [expanded,setExpanded]=useState(false),trigger=useRef<HTMLButtonElement>(null);
  const speaking=connected&&live.state==="speaking",showPortrait=connected||movable;
  const close=()=>{setExpanded(false);trigger.current?.focus({preventScroll:true})};
- const animated=ANIMATED_AVATAR_IDS.has(profile.id)&&connected&&Boolean(avatarAudio);
+ // Free speech mounts the stage while connecting too, so the immersive portrait and bottom captions are already in place when the call connects.
+ const connecting=movable&&["requesting-mic","connecting"].includes(live.state);
+ const animated=ANIMATED_AVATAR_IDS.has(profile.id)&&(connected||connecting)&&Boolean(avatarAudio);
  useEffect(()=>{setExpanded(false)},[profile.id,movable]);
  useEffect(()=>{if(!showPortrait||movable&&["idle","ended","error","requesting-mic","connecting"].includes(live.state))setExpanded(false)},[showPortrait,movable,live.state]);
  useEffect(()=>{if(!expanded)return;const escape=(event:KeyboardEvent)=>{if(event.key==="Escape"){setExpanded(false);trigger.current?.focus({preventScroll:true})}};window.addEventListener("keydown",escape);return()=>window.removeEventListener("keydown",escape)},[expanded]);
