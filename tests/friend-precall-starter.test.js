@@ -7,10 +7,10 @@ test("Friend precall starter shares one target-language intent with the opening 
  const page=read(root+"friends/FriendLiveConversation.tsx");
  const card=read(root+"friends/FriendPrecallStarter.tsx");
  assert.ok(Buffer.byteLength(page)<=26000);
- assert.match(page,/useFriendPrecallStarter\(friend,language,!geminiKey\(\)&&!\(shortsPost\|\|postUnavailable\|\|intent\|\|dailyTopic\|\|selectedQuote\|\|selectedScene\|\|dailyEntry\|\|canvasEnabled\|\|gameStarter\|\|params.get\("from"\)==="fortune"\)\)/);
- assert.match(page,/!active&&!live.resumePending&&!guestStarted&&starter.card/);
+ assert.match(page,/useFriendPrecallStarter\(friend,language,!geminiKey\(\)&&!\(homePhoto\.file\|\|shortsPost\|\|postUnavailable\|\|intent\|\|dailyTopic\|\|selectedQuote\|\|selectedScene\|\|dailyEntry\|\|canvasEnabled\|\|gameStarter\|\|params.get\("from"\)==="fortune"\),\(\)=>setCardStart\(true\)\)/);
+ assert.match(page,/!active&&!live.resumePending&&!guestStarted&&\(contentCard\|\|starter.card\)/);
  assert.ok(page.indexOf("starter.card")<page.indexOf("{sceneLabel&&!active"));
- assert.match(page,/lifeOpening:starter.hint\|\|selectedScene/);
+ assert.match(page,/lifeOpening:starter.hint\|\|dailyTopic\|\|selectedScene/);
  assert.match(page,/conversationHint:starter.hint\|\|fortuneContinue/);
  assert.match(card,/friendStarterTopics\(friend.id\)/);
  assert.match(card,/targetStarterPhrase\(target.code,intent,friend.name\)/);
@@ -18,6 +18,10 @@ test("Friend precall starter shares one target-language intent with the opening 
  assert.match(card,/\+1\)%topics.length/);
  assert.match(card,/aria-live="polite"/);
  assert.match(card,/uiCode!==targetCode/);
+ assert.match(card,/onClick=\{onStart\}/);
+ assert.match(card,/guestTrial.homeDesc/);
+ assert.match(card,/friendLive.footnote/);
+ assert.match(page,/autoStart=\{homeFirstAction\|\|cardStart\?\(\)=>true:undefined\}/);
 });
 test("All registered UI locales provide both precall starter strings",()=>{
  const {locales}=JSON.parse(read("config/ui-locales.json"));
