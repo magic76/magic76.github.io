@@ -65,7 +65,7 @@ test("immersive camera mode uses full-screen view with captions, hand gestures, 
 test("textbook camera and photo share the teacher immersive call workspace and reachable controls",()=>{
  const camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx"),page=read("web-spa/src/teacher/TextbookPage.tsx"),view=read("web-spa/src/teacher/TextbookCallView.tsx");
  assert.match(page,/<MaterialLiveCamera live=\{live\} expanded=\{expanded\} setExpanded=\{setExpanded\}/);
- assert.match(page,/callRequested&&<TextbookCallPanel/);
+ assert.match(page,/callRequested&&!memberGate&&<TextbookCallPanel/);
  assert.match(page,/immersive=callRequested\|\|active\|\|live.state==="error"\|\|expanded/);
  assert.match(page,/data-call=\{immersive\?"true":undefined\}/);
  assert.match(view,/<FriendCallEnd live=\{live\} onEnd=\{onEnd\}\/>/);
@@ -92,10 +92,11 @@ test("textbook sources are explicit one-action calls; new photos start directly 
  const page=read("web-spa/src/teacher/TextbookPage.tsx"),camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx");
  assert.match(page,/useState<"choose"\|"camera"\|"photos">\(entry===/);
  assert.match(page,/onClick=\{\(\)=>startCall\("camera"\)\}/);
- assert.match(page,/callRequested&&mode==="camera"&&<MaterialLiveCamera/);
+ assert.match(page,/callRequested&&mode==="camera"&&!memberGate&&<MaterialLiveCamera/);
  assert.match(page,/flushSync\(\(\)=>\{setMode\(kind\);setSession\(material\);[^}]*setCallRequested\(true\);/);
- assert.match(page,/sentRef.current="";\s*void liveStartRef.current\(\)/);
- assert.doesNotMatch(page,/CrewTextbookLesson\.prepare|textbook\.prepare"|withPlan|geminiKey/);
+ assert.match(page,/sentRef.current="";\s*memberAutoStarted.current=false;\s*if\(!useMemberGrant\)void liveStartRef.current\(\)/);
+ assert.doesNotMatch(page,/CrewTextbookLesson\.prepare|textbook\.prepare"|withPlan/);
+ assert.doesNotMatch(page.slice(page.indexOf("async function createMaterial"),page.indexOf("async function move")),/geminiKey|fetchAccountSession/);
  assert.match(page,/images:draft.slice\(\),plan:null,currentPage:0/);
  assert.match(page,/await window.CrewTextbookStore.save\(s\);\s*if\(operation.current!==id\)return;\s*setLast\(s\);\s*startCall\("photos",s\)/);
  assert.match(page,/onClick=\{\(\)=>void createMaterial\(\)\}/);
@@ -246,13 +247,24 @@ test("home companion preview requires an explicit start and preserves direct Lea
  const page=read("web-spa/src/teacher/TextbookPage.tsx");
  const route=read("web-spa/src/teacher/cameraCompanionEntry.ts");
  assert.match(route,/CAMERA_COMPANION_PREVIEW_ENTRY="camera-preview"/);
- assert.match(route,/CAMERA_COMPANION_PREVIEW_ROUTE="\/teacher\/textbook\?entry="\+CAMERA_COMPANION_PREVIEW_ENTRY/);
+ assert.match(route,/CAMERA_COMPANION_HOME_ROUTE="\/teacher\/textbook\?entry="\+CAMERA_COMPANION_HOME_ENTRY/);
  assert.match(page,/cameraPreview=entry===CAMERA_COMPANION_PREVIEW_ENTRY/);
  assert.match(page,/!\["camera","photos","resume"\]\.includes\(entry\)\)return/);
  const preview=page.slice(page.indexOf('cameraPreview&&<section'),page.indexOf('!cameraPreview&&<>'));
  assert.match(preview,/onClick=\{\(\)=>startCall\("camera"\)\}>\{previewStart\}/);
  assert.doesNotMatch(preview,/MaterialLiveCamera|getUserMedia|\.start\(/);
- assert.match(page,/callRequested&&mode==="camera"&&<MaterialLiveCamera/);
+ assert.match(page,/callRequested&&mode==="camera"&&!memberGate&&<MaterialLiveCamera/);
  const locales=JSON.parse(read("config/ui-locales.json")).locales.map(item=>item.code);
  for(const locale of locales)assert.ok(route.includes(JSON.stringify(locale)+":[")||route.includes("\n "+locale+":["),locale);
+});
+
+test("home camera checks the server session before starting, and OAuth resumes only the fixed companion route",()=>{
+ const page=read("web-spa/src/teacher/TextbookPage.tsx"),account=read("web-spa/src/pages/AccountPage.tsx");
+ const guard=page.slice(page.indexOf("if(!cameraHome||callRequested)"),page.indexOf("const add=useCallback"));
+ const check=guard.indexOf("fetchAccountSession()"),deny=guard.indexOf("!account.enabled||!account.user?.id"),start=guard.indexOf('startCall("camera",null,!geminiKey())');
+ assert.ok(check>=0&&deny>check&&start>deny);
+ assert.ok(guard.includes("entryHandled.current=key"));
+ assert.match(account,/if\(authNotice\)\{takeCameraCompanionSignIn\(\);return\}/);
+ assert.match(account,/state\?\.enabled&&state\.user\?\.id/);
+ assert.match(account,/navigate\(CAMERA_COMPANION_HOME_ROUTE,\{replace:true\}\)/);
 });

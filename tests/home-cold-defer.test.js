@@ -62,7 +62,7 @@ test("compact home teacher photo entry has one upload action and preserves confi
  for(const name of ["MobileHomePage","DesktopHomePage","HomePage"])assert.match(read("web-spa/src/pages/"+name+".tsx"),/<HomePhotoEntry\/>/);
  const portal=read("web-spa/src/pages/VoicePortalPage.tsx");
  assert.doesNotMatch(portal,/HomePhotoEntry|stageHomePhoto/);
- assert.match(portal,/isHome&&!launching&&<Link className="vp-camera-companion" to=\{CAMERA_COMPANION_PREVIEW_ROUTE\}/);
+ assert.match(portal,/isHome&&!launching&&<Link className="vp-camera-companion" to=\{CAMERA_COMPANION_HOME_ROUTE\}/);
  assert.equal((portal.match(/className="vp-camera-companion"/g)||[]).length,1);
  const portalCss=read("web-spa/src/pages/voicePortal.css");
  assert.match(portalCss,/\.vp-camera-companion\{[^}]*position:absolute;[^}]*inset-block-end:calc\(100% \+ 1px\);inset-inline-start:-8px;[^}]*min-height:44px/);

@@ -1,5 +1,7 @@
 export const CAMERA_COMPANION_PREVIEW_ENTRY="camera-preview";
-export const CAMERA_COMPANION_PREVIEW_ROUTE="/teacher/textbook?entry="+CAMERA_COMPANION_PREVIEW_ENTRY;
+export const CAMERA_COMPANION_HOME_ENTRY="camera-home";
+export const CAMERA_COMPANION_HOME_ROUTE="/teacher/textbook?entry="+CAMERA_COMPANION_HOME_ENTRY;
+export const CAMERA_COMPANION_SIGN_IN_ROUTE="/account?continue=camera-companion";
 
 const copy:Record<string,readonly [string,string,string]>={
  "zh-TW":["老師，看這裡","把課本、作業或筆記對準相機。","開始伴讀"],

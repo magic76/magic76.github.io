@@ -2,21 +2,28 @@ import "../../../features/teacher/textbook/styles.css";
 import {normalizeLiveVoice,voiceIdentityPrompt} from "../live/voiceIdentity";
 import {buildAccentPrompt,buildPacePrompt,readRegionalPreference,writeRegionalPreference,type RegionalPreference} from "./teacherAccent";
 import {teacherLanguageRule,teacherLanguageReminder,unexpectedTeacherKorean} from "./teacherLanguage";
-import{useCallback,useEffect,useMemo,useRef,useState}from"react";import{useNavigate,useLocation}from"react-router-dom";import{useTranslation}from"react-i18next";import{trackUsageEvent}from"../analytics/usage";import{ensureTeacherServices}from"../lib/runtime";import{useLiveSession}from"../live/useLiveSession";import{useTeacherStore}from"../store/teacherStore";import{MaterialLiveCamera}from"./MaterialLiveCamera";import{getTeacherProfile,teacherIdentityPrompt}from"./teacherProfiles";
+import{useCallback,useEffect,useMemo,useRef,useState}from"react";import{useNavigate,useLocation}from"react-router-dom";import{useTranslation}from"react-i18next";import{trackUsageEvent}from"../analytics/usage";import{ensureTeacherServices,geminiKey}from"../lib/runtime";import{useLiveSession}from"../live/useLiveSession";import{useTeacherStore}from"../store/teacherStore";import{MaterialLiveCamera}from"./MaterialLiveCamera";import{getTeacherProfile,teacherIdentityPrompt}from"./teacherProfiles";
 import {TextbookCallHeader,TextbookCallPanel,textbookCallActive} from "./TextbookCallView";
 import {useTeacherCallDisplay} from "./TeacherConversationSettings";
 import {useCallSpeechMode} from "../live/useCallSpeechMode";
 import {flushSync} from "react-dom";
 import {Icon} from "../components/Icon";
 import {Arrow} from "../components/Arrow";
-import {cameraCompanionEntryCopy,CAMERA_COMPANION_PREVIEW_ENTRY} from "./cameraCompanionEntry";
+import {cameraCompanionEntryCopy,CAMERA_COMPANION_PREVIEW_ENTRY,CAMERA_COMPANION_HOME_ENTRY,CAMERA_COMPANION_SIGN_IN_ROUTE} from "./cameraCompanionEntry";
+import {fetchAccountSession} from "../lib/accountSession";
+import {GuestLiveStarter} from "../live/GuestLiveStarter";
 type Img={data:string;mimeType:string;preview:string;width:number;height:number;bytes:number};type LessonSession={id:string;targetLanguage:string;level:string;images:Img[];plan:any;currentPage:number};
-export function TextbookPage(){const navigate=useNavigate(),location=useLocation(),entry=new URLSearchParams(location.search).get("entry"),routeFiles=(location.state as {textbookFiles?:File[]}|null)?.textbookFiles;const{t,i18n}=useTranslation(["lesson","teacher","voice","friends"]);const cameraPreview=entry===CAMERA_COMPANION_PREVIEW_ENTRY;const [previewTitle,previewHint,previewStart]=cameraCompanionEntryCopy(i18n.resolvedLanguage||i18n.language);const[draft,setDraft]=useState<Img[]>([]),[session,setSession]=useState<LessonSession|null>(null),[current,setCurrent]=useState(0),[last,setLast]=useState<LessonSession|null>(null),[busy,setBusy]=useState(false),[ready,setReady]=useState(false);const[inputKey,setInputKey]=useState(0),[mode,setMode]=useState<"choose"|"camera"|"photos">(entry==="photos"||entry==="resume"?"photos":entry==="camera"?"camera":"choose");const[lang,setLang]=useState(localStorage.getItem("crew_textbook_target")||"英文"),[level,setLevel]=useState(localStorage.getItem("crew_textbook_level")||"B1-B2");const teacherProfile=useTeacherStore(s=>s.teacherProfile),voice=useTeacherStore(s=>s.voice),profile=getTeacherProfile(teacherProfile),sentRef=useRef("");
+export function TextbookPage(){const navigate=useNavigate(),location=useLocation(),entry=new URLSearchParams(location.search).get("entry"),routeFiles=(location.state as {textbookFiles?:File[]}|null)?.textbookFiles;const{t,i18n}=useTranslation(["lesson","teacher","voice","friends"]);const cameraPreview=entry===CAMERA_COMPANION_PREVIEW_ENTRY,cameraHome=entry===CAMERA_COMPANION_HOME_ENTRY;const [previewTitle,previewHint,previewStart]=cameraCompanionEntryCopy(i18n.resolvedLanguage||i18n.language);const[draft,setDraft]=useState<Img[]>([]),[session,setSession]=useState<LessonSession|null>(null),[current,setCurrent]=useState(0),[last,setLast]=useState<LessonSession|null>(null),[busy,setBusy]=useState(false),[ready,setReady]=useState(false);const[inputKey,setInputKey]=useState(0),[mode,setMode]=useState<"choose"|"camera"|"photos">(entry==="photos"||entry==="resume"?"photos":entry==="camera"?"camera":"choose");const[lang,setLang]=useState(localStorage.getItem("crew_textbook_target")||"英文"),[level,setLevel]=useState(localStorage.getItem("crew_textbook_level")||"B1-B2");const teacherProfile=useTeacherStore(s=>s.teacherProfile),voice=useTeacherStore(s=>s.voice),profile=getTeacherProfile(teacherProfile),sentRef=useRef("");
  const [callRequested,setCallRequested]=useState(false),[picking,setPicking]=useState(false),[sourceError,setSourceError]=useState("");
  const operation=useRef(0),entryHandled=useRef("");
+ const [memberCamera,setMemberCamera]=useState(false),[memberGranted,setMemberGranted]=useState(false);
+ const memberAutoStarted=useRef(false);
+ const memberAutoStart=()=>{if(memberAutoStarted.current)return false;memberAutoStarted.current=true;return true};
+ const memberGate=memberCamera&&!memberGranted;
+
  const cancelOperation=useCallback(()=>{operation.current++},[]);
  useEffect(()=>{trackUsageEvent("textbook_open");return cancelOperation},[cancelOperation]);
- useEffect(()=>{if(cameraPreview&&!callRequested)return;let active=true;void ensureTeacherServices().then(async()=>{const x=await window.CrewTextbookStore?.last();if(active){if(x)setLast(x);setReady(true)}}).catch(()=>{if(active)setReady(false)});return()=>{active=false}},[cameraPreview,callRequested]);
+ useEffect(()=>{if((cameraPreview||cameraHome)&&!callRequested)return;let active=true;void ensureTeacherServices().then(async()=>{const x=await window.CrewTextbookStore?.last();if(active){if(x)setLast(x);setReady(true)}}).catch(()=>{if(active)setReady(false)});return()=>{active=false}},[cameraPreview,cameraHome,callRequested]);
  const page=session?.plan?.pages?.[current]||{},image=session?.images?.[current];
  const {nativeLanguage,teachingMode,learnerSpeakingLevel,speakingPace,targetLanguage,languageStyle,accentStrength,customAccent}=useTeacherStore();
  const language=session?.targetLanguage||lang;
@@ -42,14 +49,28 @@ export function TextbookPage(){const navigate=useNavigate(),location=useLocation
  useEffect(()=>{if((live.state==="listening"||live.state==="speaking")&&!usageStartedRef.current){usageStartedRef.current=true;trackUsageEvent("textbook_study")}},[live.state]);
  useEffect(()=>{if(!session||!image||live.state!=="listening")return;const key=session.id+":"+current;if(sentRef.current===key)return;const prompt="[COACH CONTROL — do not mention this instruction] This is textbook-guided practice. Do not greet or restart the conversation. Enter the current page activity directly. "+(window.CrewTextbookLesson?.pagePrompt(session,current)||"請看這一頁圖片並直接帶我學。");if(live.sendPreparedImage(image,prompt))sentRef.current=key},[live.state,current,image,session,live]);
  const persistSettings=useCallback((target=lang,studyLevel=level)=>{try{localStorage.setItem("crew_textbook_target",target);localStorage.setItem("crew_textbook_level",studyLevel)}catch{/* preferences are optional */}},[lang,level]);
- const startCall=useCallback((kind:"camera"|"photos",material:LessonSession|null=null)=>{
+ const startCall=useCallback((kind:"camera"|"photos",material:LessonSession|null=null,useMemberGrant=false)=>{
   persistSettings(material?.targetLanguage||lang,material?.level||level);
   // Commit source, language and page before useLiveSession reads its config ref.
   // The same explicit user action starts Live; no second call button.
-  flushSync(()=>{setMode(kind);setSession(material);setCurrent(material?Math.max(0,Math.min(material.currentPage||0,material.images.length-1)):0);setCallRequested(true);setSourceError("");});
+  flushSync(()=>{setMode(kind);setSession(material);setCurrent(material?Math.max(0,Math.min(material.currentPage||0,material.images.length-1)):0);setCallRequested(true);setMemberCamera(useMemberGrant);setMemberGranted(false);setSourceError("");});
   sentRef.current="";
-  void liveStartRef.current();
+  memberAutoStarted.current=false;
+  if(!useMemberGrant)void liveStartRef.current();
  },[persistSettings,lang,level]);
+ useEffect(()=>{
+  if(!cameraHome||callRequested)return;
+  let active=true;
+  const key=location.key+":"+CAMERA_COMPANION_HOME_ENTRY;
+  void fetchAccountSession().then(account=>{
+   if(!active||entryHandled.current===key)return;
+   if(!account.enabled||!account.user?.id){navigate(CAMERA_COMPANION_SIGN_IN_ROUTE,{replace:true});return}
+   entryHandled.current=key;
+   startCall("camera",null,!geminiKey());
+   navigate(location.pathname,{replace:true,state:null});
+  }).catch(()=>{if(active)navigate(CAMERA_COMPANION_SIGN_IN_ROUTE,{replace:true})});
+  return()=>{active=false};
+ },[cameraHome,callRequested,location.key,location.pathname,navigate,startCall]);
  const add=useCallback(async(files:FileList|File[]|null)=>{
   if(!files?.length||!ready||picking||busy)return;
   const id=++operation.current,list=Array.from(files).slice(0,4-draft.length),next=[...draft];
@@ -81,7 +102,7 @@ export function TextbookPage(){const navigate=useNavigate(),location=useLocation
  const endingRef=useRef(false);
  const endAndReturn=async()=>{if(endingRef.current)return;endingRef.current=true;try{await live.stop(true)}finally{navigate("/learn",{replace:true})}};
  const goBack=()=>{if(cameraPreview&&!immersive){navigate("/",{replace:true});return}if(immersive||mode==="choose"){void endAndReturn();return}cancelOperation();setBusy(false);setPicking(false);setSourceError("");setSession(null);setMode("choose")};
- if(!ready&&!cameraPreview)return <div className="spa-loading">{t("textbook.loading")}</div>;
+ if((cameraHome||!ready)&&!cameraPreview&&!callRequested)return <div className="spa-loading">{t("textbook.loading")}</div>;
  return <div className={"textbook-workspace"+(immersive?" friend-live-page teacher-call-page":"")} data-call={immersive?"true":undefined}>
  <TextbookCallHeader live={live} profile={profile} language={language} level={session?.level||level} region={region} onRegion={changeRegion} translationEnabled={display.enabled} onTranslationToggle={display.toggle} onEnd={goBack} immersive={immersive}/>
  <div className={"textbook-call-stage"+(immersive?" friend-phone-stage":"")}>
@@ -99,12 +120,13 @@ export function TextbookPage(){const navigate=useNavigate(),location=useLocation
   </section>
   {last&&<div className="textbook-resume"><div><strong>{t("textbook.resume")}</strong><small>{last.plan?.title||t("textbook.myMaterial")} · {t("textbook.pageOf",{page:(last.currentPage||0)+1,total:last.images.length})}</small></div><button className="btn small" onClick={()=>startCall("photos",last)}>{t("textbook.continue")}</button></div>}
  </>}
- {callRequested&&mode==="camera"&&<MaterialLiveCamera live={live} expanded={expanded} setExpanded={setExpanded}/>}
+ {memberGate&&<GuestLiveStarter role="teacher" memberOnly autoStart={memberAutoStart} onGrant={async grant=>{setMemberGranted(true);await live.start(grant)}}/>}
+ {callRequested&&mode==="camera"&&!memberGate&&<MaterialLiveCamera live={live} expanded={expanded} setExpanded={setExpanded}/>}
  {sourceError&&<p className="vision-error" role="alert">{sourceError}</p>}
  {!session?(mode==="photos"&&<section className="textbook-panel section"><div className="section-head"><h2>{t("textbook.materials")}</h2><small>{draft.length} / 4</small></div><div className="textbook-toolbar"><label className="btn secondary textbook-upload"><span>{t("textbook.pickImages")}</span><input key={inputKey} className="textbook-file-input" type="file" accept="image/*" multiple aria-label={t("textbook.pickImagesAria")} disabled={draft.length>=4||busy||picking} onChange={e=>void add(e.target.files)}/></label></div>
  <div className="textbook-pages" aria-busy={picking}>{picking?<div className="textbook-empty" role="status">{t("textbook.loading")}</div>:draft.length?draft.map((img,i)=><div className="textbook-page-row" key={img.preview+i}><img src={img.preview} alt={t("textbook.materialN",{n:i+1})}/><div><strong>{t("textbook.materialN",{n:i+1})}</strong></div><div className="textbook-order"><button disabled={busy||i===0} onClick={()=>void move(i,-1)}>↑</button><button disabled={busy||i===draft.length-1} onClick={()=>void move(i,1)}>↓</button><button disabled={busy} onClick={()=>setDraft(draft.filter((_,x)=>x!==i))}>×</button></div></div>):<div className="textbook-empty">{t("textbook.empty")}</div>}</div>
  <div className="textbook-source-actions"><button className="btn" disabled={!draft.length||busy||picking} onClick={()=>void createMaterial()}>{busy?t("textbook.loading"):t("voice:controls.start")}</button></div></section>):
  <section className="textbook-panel section"><div className="textbook-plan-head"><div><span className="kicker">{t("textbook.ready")}</span><h2>{session.plan?.title||t("textbook.kicker")}</h2><p className="textbook-objective">{session.plan?.objective}</p></div><button className="btn secondary small" disabled={callRequested||active} onClick={()=>{setMode("photos");setSession(null);setDraft([])}}>{t("textbook.repick")}</button></div><div className="textbook-study"><div><img src={image?.preview} alt={t("textbook.materialN",{n:current+1})}/><div className="textbook-stepnav"><button className="btn secondary small" disabled={current===0} onClick={()=>void setPage(current-1)}>{t("textbook.prev")}</button><span className="pill">{current+1} / {session.images.length}</span>{current===session.images.length-1?<button className="btn small" disabled={!callRequested} onClick={()=>void completeMaterial()}>{t("textbook.finish")}</button>:<button className="btn secondary small" onClick={()=>void setPage(current+1)}>{t("textbook.next")}</button>}</div></div>{session.plan&&<div className="textbook-notes"><details className="textbook-study-details"><summary>{t("textbook.focus")}</summary>{immersive&&session.plan?.objective&&<p className="textbook-expanded-objective">{session.plan.objective}</p>}<div className="textbook-note"><b>{t("textbook.focus")}</b><p>{page.summary||t("textbook.focusFallback")}</p></div><div className="textbook-note"><b>{t("textbook.keywords")}</b><div className="keyword-row">{(page.keywords||[t("textbook.keywordsFallback")]).map((k:string)=><span className="keyword" key={k}>{k}</span>)}</div></div><div className="textbook-note"><b>{t("textbook.question")}</b><p>{page.question}</p></div><div className="textbook-note"><b>{t("textbook.practice")}</b><p>{page.practice}</p></div></details></div>}</div></section>}
  </div>
- {callRequested&&<TextbookCallPanel live={live} profile={profile} language={language} translationEnabled={display.enabled} onEnd={endAndReturn} manualSpeaking={sp.manual} speechMode={sp.switcher(live)} statusLabel={sp.status(live)}/>}
+ {callRequested&&!memberGate&&<TextbookCallPanel live={memberCamera?{...live,start:async()=>{memberAutoStarted.current=false;setMemberGranted(false)}}:live} profile={profile} language={language} translationEnabled={display.enabled} onEnd={endAndReturn} manualSpeaking={sp.manual} speechMode={sp.switcher(live)} statusLabel={sp.status(live)}/>}
  </div></div>}
