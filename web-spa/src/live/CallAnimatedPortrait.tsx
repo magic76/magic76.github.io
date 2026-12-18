@@ -7,6 +7,8 @@ type MeshBox={file:string;x:number;y:number;w:number;h:number};
 type MeshMouth={base:MeshBox;corners:[number,number];closedY:number;cavityPoly:[number,number][];layers:{upper:MeshBox;cavity:MeshBox;lower:MeshBox};disp:{cavityUp:number;lowerUpTop:number;lowerUpBottom:number;upperDownClosed:number;upperUpOpen:number};clip:{mode:string;closedBottomY?:number;thresholdY?:number;fadeA:[number,number]};vRange?:{upper:[number,number];cavity:[number,number];lower:[number,number]}};
 type Manifest={id:string;assetVersion?:string;width:number;height:number;layers:Layer[];mouth:{pivot:[number,number];cx:number;cornerY:number;cornerX:number;top:number;height:number;maxOpen:number;liftRatio?:number;dropRatio?:number;cavity?:[number,number,number];gen?:GenMouth;mesh?:MeshMouth};head:{cx:number;eyeY:number;maxRotation:number;maxTranslation:number};fallback:string};
 const root="/assets/characters/";
+// LY pause-hold tuning: keep short syllable gaps slightly open; tune together after device review.
+const MOUTH_HOLD_SECONDS=0.30,MOUTH_HOLD_FLOOR=0.12;
 const clamp=(value:number,low:number,high:number)=>Math.min(high,Math.max(low,value));
 // Per-purpose parallax depth for the gentle idle head turn. Face features
 // move most, hair and body lag, so the head reads as turning in place
@@ -100,6 +102,7 @@ export default function CallAnimatedPortrait({id,audio}:{id:string;audio:AvatarA
     const {cx,eyeY}=manifest.head,[pivotX,pivotY]=manifest.mouth.pivot;
     void pivotY;
     let smooth=0,stage=0,envelope=0,silence=0,started=performance.now(),last=started;
+    let wasSpeaking=false;
     const draw=(now:number)=>{
      if(cancelled)return;
      const dt=clamp((now-last)/1000,0,0.05);last=now;
@@ -114,11 +117,15 @@ export default function CallAnimatedPortrait({id,audio}:{id:string;audio:AvatarA
      // usable level range, hold syllable peaks through consonant dips
      // with a decaying envelope, then two cascaded low-pass stages and
      // a slew limit so no 65ms step can move the mouth abruptly.
-     // Sustained true silence (pause or interruption, level pinned at
-     // zero upstream) decays faster so the mouth still stops promptly.
+     // Hold short silent gaps only after speech; sustained silence
+     // releases quickly so sentence endings and interruptions close.
      silence=target<0.005?silence+dt:0;
      const gained=target>0.02?Math.pow(clamp((target-0.02)/0.55,0,1),0.8):0;
-     envelope=Math.max(gained,envelope*Math.exp(-dt*(silence>0.12?9:4.2)));
+     if(gained>MOUTH_HOLD_FLOOR)wasSpeaking=true;
+     const decay=silence>MOUTH_HOLD_SECONDS?9:4.2;
+     envelope=Math.max(gained,envelope*Math.exp(-dt*decay));
+     if(silence>0&&silence<=MOUTH_HOLD_SECONDS&&wasSpeaking)envelope=Math.max(envelope,MOUTH_HOLD_FLOOR);
+     if(silence>MOUTH_HOLD_SECONDS&&envelope<0.02)wasSpeaking=false;
      stage+=(envelope-stage)*(1-Math.exp(-dt*(envelope>stage?18:10)));
      const before=smooth;
      smooth+=(stage-smooth)*(1-Math.exp(-dt*(stage>smooth?18:10)));
