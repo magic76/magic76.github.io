@@ -128,7 +128,7 @@ export function MaterialLiveCamera({live,expanded,setExpanded,shared=false,onClo
     :{facingMode:{ideal:nextFacing},width:{ideal:1280},...(shared?{aspectRatio:{ideal:16/9}}:{})};
    let stream:MediaStream;
    try{
-    stream=await navigator.mediaDevices.getUserMedia({video:{...baseVideo,zoom:true} as MediaTrackConstraints,audio:false});
+    stream=await navigator.mediaDevices.getUserMedia({video:{...baseVideo,zoom:true} as unknown as MediaTrackConstraints,audio:false});
    }catch(zoomErr){
     const name=zoomErr instanceof Error?zoomErr.name:"";
     if(name==="NotAllowedError"||name==="PermissionDeniedError"||name==="NotFoundError"||name==="NotReadableError")throw zoomErr;
