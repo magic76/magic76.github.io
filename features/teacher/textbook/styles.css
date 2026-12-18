@@ -161,3 +161,52 @@ body:has(.textbook-workspace[data-call="true"]) #crew-main-content{transform:non
  .textbook-workspace[data-call="true"] .material-live-camera.is-gesture-mode .material-camera-actions{inset-block-start:calc(48px + env(safe-area-inset-top,0px));}
  .textbook-workspace[data-call="true"]:has(.material-live-camera.is-gesture-mode) .textbook-call-captions{inset-block-end:calc(148px + env(safe-area-inset-bottom,0px));max-height:15dvh;}
 }
+
+/* KOOLO textbook camera HUD: any open camera becomes the full-screen background behind a transparent header. */
+.textbook-workspace[data-call="true"]:has(.material-live-camera.is-camera-active) .textbook-tutor-header{position:absolute;inset:0 0 auto;z-index:10;box-sizing:border-box;width:auto;max-width:none;margin:0;padding:calc(8px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 26px max(12px,env(safe-area-inset-left,0px));border-radius:0;background:linear-gradient(180deg,rgba(0,0,0,.74),rgba(0,0,0,.42) 60%,transparent);}
+.textbook-workspace[data-call="true"]:has(.material-live-camera.is-camera-active) .textbook-tutor-header .textbook-back{background:rgba(20,20,20,.42);border-color:rgba(255,255,255,.28);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.textbook-workspace[data-call="true"]:has(.material-live-camera.is-camera-active) .textbook-call-stage{position:absolute;inset:0;display:block;overflow:hidden;gap:0;}
+.textbook-workspace[data-call="true"]:has(.material-live-camera.is-camera-active) .textbook-material-scroll{position:absolute;inset:0;display:block;max-height:none;overflow:hidden;}
+.textbook-workspace[data-call="true"] .material-live-camera.is-camera-active{position:absolute;inset:0;z-index:1;display:block;box-sizing:border-box;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:0;background:#000;color:#fff;}
+.textbook-workspace[data-call="true"] .material-live-camera.is-camera-active .textbook-camera-heading{display:none;}
+.textbook-workspace[data-call="true"] .material-live-camera.is-camera-active .material-camera-layout,.textbook-workspace[data-call="true"] .material-live-camera.is-camera-active .material-camera-visual{position:relative;display:block;width:100%;height:100%;min-height:0;}
+.textbook-workspace[data-call="true"] .material-live-camera.is-camera-active .material-camera-frame{position:absolute;inset:0;width:100%;height:100%;max-height:none;aspect-ratio:auto;border-radius:0;background:#000;overflow:hidden;touch-action:none;}
+.textbook-workspace[data-call="true"] .material-live-camera.is-camera-active .material-camera-frame.is-active{height:100%;}
+.textbook-workspace[data-call="true"] .material-live-camera.is-camera-active .material-camera-frame.is-active video{object-fit:cover;object-position:center;transform-origin:center;}
+.textbook-workspace[data-call="true"] .material-live-camera.is-camera-active .material-camera-expand{display:none;}
+/* Single-row frosted toolbar right under the header. */
+.textbook-workspace[data-call="true"] .material-live-camera.is-camera-active .material-camera-actions{position:absolute;inset:calc(62px + env(safe-area-inset-top,0px)) auto auto 50%;z-index:7;display:flex;flex-wrap:nowrap;align-items:center;justify-content:center;gap:6px;width:max-content;max-width:calc(100% - 24px);margin:0;padding:4px;border:1px solid rgba(255,255,255,.14);border-radius:999px;background:rgba(14,16,24,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(12px);transform:translateX(-50%);}
+.textbook-workspace[data-call="true"] .material-live-camera.is-camera-active .material-camera-actions .btn{min-height:44px;border:0;border-radius:50%;background:transparent;color:#fff;box-shadow:none;}
+.textbook-workspace[data-call="true"] .material-live-camera.is-camera-active .material-camera-actions .textbook-camera-tool{width:44px;min-width:44px;height:44px;min-height:44px;}
+.textbook-workspace[data-call="true"] .material-live-camera.is-camera-active .material-camera-actions .textbook-camera-tool[aria-pressed="true"]{background:rgba(255,255,255,.2);color:#fff;}
+/* #1912 hand-pointer toggle: same 44×44 round button as the rest of the single-row toolbar. */
+.textbook-workspace .material-camera-actions .camera-hand-toggle,.textbook-workspace[data-call="true"] .material-live-camera.is-gesture-mode .material-camera-actions .camera-hand-toggle{display:grid;place-items:center;box-sizing:border-box;flex:none;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:50%;background:transparent;color:#fff;box-shadow:none;cursor:pointer;}
+.textbook-workspace .material-camera-actions .camera-hand-toggle svg{display:block;width:20px;height:20px;flex:none}
+.textbook-workspace .material-camera-actions .camera-hand-toggle[aria-pressed="true"],.textbook-workspace[data-call="true"] .material-live-camera.is-gesture-mode .material-camera-actions .camera-hand-toggle[aria-pressed="true"]{border-color:transparent;background:rgba(255,255,255,.2);color:#fff;}
+.textbook-workspace .material-camera-actions .camera-hand-toggle:disabled{opacity:.45;cursor:default}
+.textbook-workspace[data-call="true"] .material-live-camera.is-camera-active .material-camera-gesture-toggle{border:1.5px dashed rgba(255,255,255,.55)!important;}
+.textbook-workspace[data-call="true"] .material-live-camera.is-camera-active .material-camera-gesture-toggle[aria-pressed="true"]{border:1.5px solid #8fd3ff!important;background:rgba(64,140,220,.55);box-shadow:0 0 0 3px rgba(143,211,255,.28);}
+/* Slim hint / feedback pill below the toolbar, never overlapping buttons. */
+.textbook-workspace .material-live-camera .material-camera-hint{display:block;box-sizing:border-box;max-width:min(340px,calc(100% - 32px));margin:8px auto 0;padding:6px 12px;border:1px solid rgba(255,255,255,.14);border-radius:14px;background:rgba(14,16,24,.78);color:#f3f3f3;font:inherit;font-size:11.5px;line-height:1.4;text-align:center;cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);}
+.textbook-workspace[data-call="true"] .material-live-camera.is-camera-active .material-camera-hint{position:absolute;inset:calc(120px + env(safe-area-inset-top,0px)) 0 auto;z-index:6;width:max-content;margin:0 auto;}
+.textbook-workspace .material-live-camera .material-camera-hint.is-feedback{border-color:rgba(143,211,255,.6);background:rgba(24,48,78,.78);font-weight:700;}
+/* Native-camera style focal length pill. */
+.textbook-workspace .material-live-camera .material-camera-zoom{position:absolute;inset:auto auto 12px 50%;z-index:6;display:flex;flex-wrap:nowrap;align-items:center;gap:2px;padding:3px;border:1px solid rgba(255,255,255,.14);border-radius:999px;background:rgba(14,16,24,.78);transform:translateX(-50%);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(12px);}
+.textbook-workspace .material-live-camera .material-camera-zoom .material-camera-zoom-step{display:grid;place-items:center;box-sizing:border-box;min-width:44px;height:44px;min-height:44px;padding:0 8px;border:0;border-radius:999px;background:transparent;color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer;}
+.textbook-workspace .material-live-camera .material-camera-zoom .material-camera-zoom-step[aria-pressed="true"]{background:rgba(255,255,255,.92);color:#1b1b1b;}
+.textbook-workspace[data-call="true"] .material-live-camera.is-camera-active .material-camera-zoom{inset:auto auto calc(292px + env(safe-area-inset-bottom,0px)) 50%;z-index:6;}
+.textbook-workspace[data-call="true"]:has(.material-live-camera.is-camera-active) .textbook-call-captions{position:absolute;inset:auto 8px calc(160px + env(safe-area-inset-bottom,0px));z-index:4;box-sizing:border-box;max-height:min(22dvh,190px);padding:20px 8px 6px;overflow:hidden;border-radius:14px;background:linear-gradient(180deg,transparent,rgba(0,0,0,.78) 25%);pointer-events:auto;}
+.textbook-workspace[data-call="true"]:has(.material-live-camera.is-camera-active) .textbook-call-captions .friend-phone-captions{max-height:100%;background:transparent;}
+.textbook-workspace[data-call="true"]:has(.material-live-camera.is-camera-active) .textbook-call-dock{position:absolute;inset:auto 0 calc(4px + env(safe-area-inset-bottom,0px));z-index:11;box-sizing:border-box;width:min(460px,100%);margin:0 auto;padding:0;border:0;border-radius:0;background:transparent;color:#f5f5f5;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;}
+.material-camera-frame .material-camera-focus-ring{position:absolute;z-index:3;width:68px;height:68px;margin:-34px 0 0 -34px;border:2px solid #ffd75a;border-radius:50%;pointer-events:none;animation:material-camera-focus .9s ease-out both;}
+@keyframes material-camera-focus{0%{opacity:0;transform:scale(1.35)}25%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.material-camera-frame .material-camera-focus-ring{animation:none}}
+@media(max-height:560px){
+ .textbook-workspace[data-call="true"].friend-live-page:has(.material-live-camera.is-camera-active) .textbook-call-stage.friend-phone-stage{position:absolute;inset:0;display:block;overflow:hidden;}
+ .textbook-workspace[data-call="true"] .material-live-camera.is-camera-active .material-camera-actions{inset-block-start:calc(54px + env(safe-area-inset-top,0px));}
+ .textbook-workspace[data-call="true"] .material-live-camera.is-camera-active .material-camera-hint{inset-block-start:calc(110px + env(safe-area-inset-top,0px));}
+ .textbook-workspace[data-call="true"]:has(.material-live-camera.is-camera-active) .textbook-call-captions{inset-block-end:calc(148px + env(safe-area-inset-bottom,0px));max-height:15dvh;}
+}
+/* Bottom scrim + text shadow keep the call timer and status readable over bright textbook pages. */
+.textbook-workspace[data-call="true"] .material-live-camera.is-camera-active .material-camera-frame.is-active::after{content:"";position:absolute;inset:auto 0 0;z-index:2;height:calc(190px + env(safe-area-inset-bottom,0px));pointer-events:none;background:linear-gradient(180deg,transparent,rgba(0,0,0,.38) 45%,rgba(0,0,0,.66));}
+.textbook-workspace[data-call="true"]:has(.material-live-camera.is-camera-active) .textbook-call-dock :is(.friend-phone-duration,.friend-call-dock-status){color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.9),0 0 10px rgba(0,0,0,.7);}
