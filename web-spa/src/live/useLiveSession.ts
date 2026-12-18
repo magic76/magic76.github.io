@@ -419,7 +419,7 @@ export function useLiveSession(config:Config){
    };
    // Local voice does not imply Gemini accepted a turn: show retry instead of
    // inventing speech or forcing activityEnd in server-VAD mode.
-   const sharedVoiceWatchdog=configRef.current.pageKey==="teacher"||configRef.current.pageKey==="teacher_pronunciation"||configRef.current.sessionKind==="friend";
+   const sharedVoiceWatchdog=configRef.current.pageKey==="teacher"||configRef.current.pageKey==="teacher_pronunciation"||configRef.current.pageKey==="teacher_textbook"||configRef.current.sessionKind==="friend";
    const scheduleUnrecognizedSpeechCheck=()=>{
     cancelUnrecognizedSpeechTimer();
     if(configRef.current.sessionKind!=="friend")return;
@@ -523,10 +523,10 @@ export function useLiveSession(config:Config){
     allowMicUpgrade:configRef.current.sessionKind==="friend",
     trackTextTurns:configRef.current.sessionKind==="friend",
     includeVoiceInputEvidence:memoryConfig.pageKey==="teacher"&&visualMode==="reply"&&memoryConfig.teacherVisual?.voiceInputEvidence===true&&(!grant||guestVisualAllowed),
-    turnWatchdog:sharedVoiceWatchdog||configRef.current.manualReading===true,
+    turnWatchdog:sharedVoiceWatchdog||configRef.current.manualReading===true||configRef.current.manualSpeaking===true,
     manualReading:configRef.current.manualReading,
     manualSpeaking:configRef.current.manualSpeaking,
-    teacherReconnectDirective:!grant&&memoryConfig.pageKey==="teacher"&&memoryConfig.manualSpeaking?()=>configRef.current.languageDirective||"":undefined,
+    teacherReconnectDirective:!grant&&(memoryConfig.pageKey==="teacher"||memoryConfig.pageKey==="teacher_textbook")&&memoryConfig.manualSpeaking?()=>configRef.current.languageDirective||"":undefined,
     automaticSpeaking:configRef.current.automaticSpeaking,
     onReadingPhase:phase=>{
      if(!isActive())return;

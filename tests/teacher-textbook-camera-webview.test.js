@@ -223,6 +223,9 @@ test("textbook camera keeps immersive gesture controls, 3s scene-change auto-cap
  assert.match(camera,/switchLens/);
  assert.match(camera,/fetchAdminDisplayAccess/);
  assert.match(camera,/camera-admin-capture-toast/);
+ const liveHook=read("web-spa/src/live/useLiveSession.ts");
+ assert.match(liveHook,/pageKey==="teacher_textbook"/);
+ assert.match(liveHook,/turnWatchdog:sharedVoiceWatchdog\|\|configRef\.current\.manualReading===true\|\|configRef\.current\.manualSpeaking===true/);
 });
 
 test("companion retains only latest pointing frame during speech and discards pending work on stop",()=>{
