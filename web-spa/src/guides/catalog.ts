@@ -14,7 +14,7 @@ export type GuideSlug=typeof guideSlugs[number];
 export type GuideLocale="zh"|"en";
 export type GuideContent={
  title:string;description:string;label:string;headline:string;intro:string;
- bullets:string[];sections:{heading:string;paragraphs:string[];sample?:{label:string;text:string;note:string};image?:{src:string;alt:string;width:number;height:number}}[];
+ bullets:string[];sections:{heading:string;paragraphs:string[];sample?:{label:string;text:string;note:string};link?:{label:string;target:string};image?:{src:string;alt:string;width:number;height:number}}[];
  faq:{question:string;answer:string}[];cta:string;target:string;secondary:string;secondaryTarget:string;
 };
 export const guides:Record<GuideSlug,Record<GuideLocale,GuideContent>>={
@@ -28,7 +28,7 @@ export const guides:Record<GuideSlug,Record<GuideLocale,GuideContent>>={
    sections:[
     {heading:"5 分鐘的練習流程",paragraphs:["前 1 分鐘：用英文說明今天做了什麼，說錯也繼續。接下來 3 分鐘：讓 AI 針對同一個主題延伸對話。最後 1 分鐘：請老師指出一個最影響理解的地方，換句話重說一次。","對初學者來說，能持續開口，比一次記住所有文法更重要。"]},
     {heading:"第一句可以怎麼說？",paragraphs:["不要只說「陪我練英文」，把練習需求講具體：場景、難度、回饋方式。這能減少 AI 一直出題或追問的情況。"],sample:{label:"可以直接使用的開場",text:"I want to practice talking about my weekend. Please keep it casual, ask one question at a time, and correct only the biggest mistake.",note:"想更自然聊天，選 Koolo 朋友；想要糾正與回饋，選 Koolo 老師。"}},
-    {heading:"不知道自己的英文程度？先做口說評估",paragraphs:["如果不知道該從哪個難度開始，可以登入 Koolo，進行約四分鐘的 AI 英文口說評估（另有最多一分鐘收尾時間）。依實際英文回答取得程度估計，作為選擇練習難度的參考，而非正式英語檢定。語音使用資格與額度以網站顯示為準。"]},
+    {heading:"不知道自己的英文程度？先做口說評估",paragraphs:["如果不知道該從哪個難度開始，可以登入 Koolo，進行約四分鐘的 AI 英文口說評估（另有最多一分鐘收尾時間）。依實際英文回答取得程度估計，作為選擇練習難度的參考，而非正式英語檢定。語音使用資格與額度以網站顯示為準。"],link:{label:"測測我的英文程度",target:"/teacher/live?intent=assessment"}},
     {heading:"怎麼知道有沒有進步？",paragraphs:["用同樣主題每週重說一次，觀察能不能減少停頓、使用更完整的句子，以及能不能主動追問對方。不要只用文法錯誤數量評分。","Koolo 提供每日免費 AI 語音額度，不需要先設定 Gemini API Key。額度與登入後可用方案以網站顯示為準；BYOK 是進階選項。"]}
    ],
    faq:[
