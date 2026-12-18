@@ -73,7 +73,7 @@ test("textbook sources are explicit one-action calls; new photos start directly 
  assert.match(page,/onClick=\{\(\)=>startCall\("camera"\)\}/);
  assert.match(page,/callRequested&&mode==="camera"&&<MaterialLiveCamera/);
  assert.match(page,/flushSync\(\(\)=>\{setMode\(kind\);setSession\(material\);[^}]*setCallRequested\(true\);/);
- assert.match(page,/sentRef.current="";\s*void live.start\(\)/);
+ assert.match(page,/sentRef.current="";\s*void liveStartRef.current\(\)/);
  assert.doesNotMatch(page,/CrewTextbookLesson\.prepare|textbook\.prepare"|withPlan|geminiKey/);
  assert.match(page,/images:draft.slice\(\),plan:null,currentPage:0/);
  assert.match(page,/await window.CrewTextbookStore.save\(s\);\s*if\(operation.current!==id\)return;\s*setLast\(s\);\s*startCall\("photos",s\)/);

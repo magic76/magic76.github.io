@@ -32,6 +32,8 @@ export function TextbookPage(){const navigate=useNavigate(),location=useLocation
  },[language,accentRegion,regionStrength,regionCustom,speakingPace,profile.id,nativeLanguage,teachingMode,learnerSpeakingLevel]);
  const system=useMemo(()=>session?"你是 Crew Teacher 的教材陪讀老師。"+teacherIdentityPrompt(profile)+" 學生正在閱讀自己上傳的教材圖片。目標語言："+session.targetLanguage+"，程度："+session.level+"。依目前頁面圖片教學；若有備課重點，可參考但不得取代實際圖片。一次只教一小段，先問再講，不要假裝看到圖片以外的內容。教材模式直接進活動，不要使用泛用招呼。" :"你是 Crew Teacher 的即時相機教材陪讀老師。"+teacherIdentityPrompt(profile)+" 學生會自行開啟相機，你只能根據實際收到的影格描述眼前內容。目標語言："+lang+"，程度："+level+"。先觀察再詢問，一次只教一小段，不要假裝看見尚未收到的畫面。",[session,profile,lang,level]);
  const live=useLiveSession({pageKey:"teacher_textbook",title:(session?.plan?.title||"教材陪讀")+" · "+profile.name+" · 第 "+(current+1)+" 頁",system:system+"\n"+delivery,openingPrompt:"",voice:normalizeLiveVoice(voice),promptRoleId:profile.id,promptMode:"textbook",rememberPlaybackVolume:true,language,nativeLanguage,languageDirective,languageDriftGuard:(text:string)=>unexpectedTeacherKorean(text,language,nativeLanguage,teachingMode),teacherReport:true});
+ const liveStartRef=useRef(live.start);
+ useEffect(()=>{liveStartRef.current=live.start},[live]);
  useEffect(()=>{if(live.state==="requesting-mic")sentRef.current=""},[live.state]);
  const usageStartedRef=useRef(false);
  useEffect(()=>{if((live.state==="listening"||live.state==="speaking")&&!usageStartedRef.current){usageStartedRef.current=true;trackUsageEvent("textbook_study")}},[live.state]);
@@ -43,8 +45,8 @@ export function TextbookPage(){const navigate=useNavigate(),location=useLocation
   // The same explicit user action starts Live; no second call button.
   flushSync(()=>{setMode(kind);setSession(material);setCurrent(material?Math.max(0,Math.min(material.currentPage||0,material.images.length-1)):0);setCallRequested(true);setSourceError("");});
   sentRef.current="";
-  void live.start();
- },[persistSettings,lang,level,live.start]);
+  void liveStartRef.current();
+ },[persistSettings,lang,level]);
  const add=useCallback(async(files:FileList|File[]|null)=>{
   if(!files?.length||!ready||picking||busy)return;
   const id=++operation.current,list=Array.from(files).slice(0,4-draft.length),next=[...draft];
