@@ -114,6 +114,14 @@ export function MaterialLiveCamera({live,expanded,setExpanded,shared=false,onClo
   };
   const timer=window.setInterval(sample,120);return()=>{window.clearInterval(timer);occludedRef.current=false;detector.reset()};
  },[gestureEnabled,active,locked,connected]);
+ // Keep live video observations running, but never send frames while a cover gesture is in progress.
+ useEffect(()=>{
+  if(shared||!active||paused||locked||!connected)return;
+  const send=()=>{if(document.hidden||occludedRef.current||!streamRef.current||!videoRef.current)return;
+   const frame=capture(videoRef.current);if(frame)sendVideoFrame(frame)};
+  const timer=window.setInterval(send,FRAME_INTERVAL_MS);
+  return()=>window.clearInterval(timer);
+ },[shared,active,paused,locked,connected,sendVideoFrame]);
  const attach=async()=>{
   const video=videoRef.current;
   if(!shared||!active||!video||attachmentBusy.current||live.visionSending||!connected||document.hidden||!streamRef.current)return;
