@@ -90,7 +90,11 @@ test("generative open-mouth patch ships for every character with Mia v2 blend",(
   assert.ok(gen.w>0&&gen.h>0&&gen.pivot[0]>gen.x&&gen.pivot[0]<gen.x+gen.w,manifest.id+" gen pivot outside patch");
  }
  assert.match(renderer,/scaleY=0\.10\+0\.90\*Math\.pow\(mouth,0\.85\)/);
- assert.match(renderer,/mouth\/0\.30/);
+ assert.match(renderer,/clamp\(\(mouth-0\.02\)\/0\.08,0,1\)/);
+ assert.match(renderer,/clamp\(\(mouth-0\.02\)\/0\.04,0,1\)/);
+ assert.match(renderer,/ctx\.globalAlpha=eraseAlpha;\s*ctx\.drawImage\(gen\.erase/);
+ assert.match(renderer,/ctx\.globalAlpha=ramp;\s*const scaleY=/);
+ assert.doesNotMatch(renderer,/mouth\/0\.30/);
 });
 
 test("asset URLs carry manifest assetVersion so replaced WebPs bust the 4h cache",()=>{
@@ -138,7 +142,7 @@ test("mouth envelope smooths the 65ms stepped level instead of chasing it",()=>{
  // closed line and a barely-open patch. The meter emits instantaneous
  // RMS every 65ms and speech sits low on it, so the renderer expands
  // the range, peak-holds through consonant dips, cascades two
- // low-pass stages, slew-limits, and widens the crossfade ramp.
+ // low-pass stages and slew-limits; gen blend now ends by mouth=0.10.
  assert.match(renderer,/Math\.pow\(clamp\(\(target-0\.02\)\/0\.55,0,1\),0\.8\)/);
  assert.match(renderer,/envelope=Math\.max\(gained,envelope\*Math\.exp\(-dt\*\(silence>0\.12\?9:4\.2\)\)\)/);
  assert.match(renderer,/stage\+=\(envelope-stage\)/);
