@@ -200,8 +200,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
  const voiceConnected=live.micEnabled&&(live.state==="listening"||live.state==="speaking");
  const composerDock=useCallComposerDock(voiceConnected);
  const photo=usePhotoPreview(voiceConnected&&!shortsPost&&!canvasEnabled,locale.language.startsWith("zh"),setShowCallOptions,"friend",friend);
- const voiceMuteProps=voiceConnected
-  ?{volume:live.volume,onVolume:live.setVolume}:null;
+ const voiceMuteProps=voiceConnected?{volume:live.volume,onVolume:live.setVolume}:null;
  useFriendTextViewport(true,textStage);
  const portraitRef=useZoePortraitTransition(friend.id);
  const changeFriendChatMode=(chosen:FriendChatLanguageMode)=>{
