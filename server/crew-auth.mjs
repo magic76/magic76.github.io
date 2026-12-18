@@ -5,7 +5,7 @@ const ORIGIN="https://www.3sssi.com",NEW_ORIGIN="https://koolo.app",OAUTH="__Hos
 const LINK="__Host-crew_link";
 const APP_CLIENTS=new Set(["com.crewpocket.teacher","com.crewpocket.teacher.dev"]),APP_GRANT_TTL=120;
 const appProof=value=>typeof value==="string"&&value.length===43&&/^[A-Za-z0-9_-]{43}$/.test(value);
-const TTL=30*86400,PROVIDERS=["google","github"],COOKIE="Path=/; Secure; HttpOnly; SameSite=Lax";
+const TTL=30*86400,APP_PROVIDERS=["google","github"],PROVIDERS=[...APP_PROVIDERS,"line"],COOKIE="Path=/; Secure; HttpOnly; SameSite=Lax";
 const json=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store","Referrer-Policy":"no-referrer"}});
 const go=(url,cookie)=>{const h=new Headers({"Location":url,"Cache-Control":"no-store","Referrer-Policy":"no-referrer","X-Frame-Options":"DENY"});if(cookie)h.append("Set-Cookie",cookie);return new Response(null,{status:302,headers:h})};
 const set=(name,value,age)=>name+"="+value+"; Max-Age="+age+"; "+COOKIE;
@@ -17,7 +17,13 @@ const random=()=>b64(crypto.getRandomValues(new Uint8Array(32)));
 const digest=async s=>new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)));
 const hash=async s=>Array.from(await digest(s),b=>b.toString(16).padStart(2,"0")).join("");
 const equal=(a,b)=>typeof a==="string"&&typeof b==="string"&&a.length===b.length&&a.length>0&&Array.from(a).reduce((n,c,i)=>n|(c.charCodeAt(0)^b.charCodeAt(i)),0)===0;
+const lineNonce=verifier=>hash("koolo-line-nonce-v1:"+verifier);
 function creds(env,p){
+ if(p==="line"){
+  if(env?.CREW_AUTH_LINE_ENABLED!=="1")return null;
+  const id=env.CREW_AUTH_LINE_CLIENT_ID,secret=env.CREW_AUTH_LINE_CLIENT_SECRET;
+  return typeof id==="string"&&/^\d+$/.test(id.trim())&&typeof secret==="string"&&secret.trim()?{id:id.trim(),secret:secret.trim()}:null;
+ }
  const provider=p==="google"?"GOOGLE":"GITHUB";
  // Accept both the already documented Crew names and the original setup
  // guide's GOOGLE_OAUTH_*/GITHUB_OAUTH_* secrets. Keep each pair together.
@@ -74,7 +80,7 @@ const failStage=(bounce,provider,stage,tokenReason)=>{
 };
 export async function health({request,env}){
  if(!validHost(request))return json({error:"Not found"},404);
- const providers={google:Boolean(creds(env,"google")),github:Boolean(creds(env,"github"))};
+ const providers={google:Boolean(creds(env,"google")),github:Boolean(creds(env,"github")),...(requestOrigin(request)===NEW_ORIGIN&&creds(env,"line")?{line:true}:{})};
  const result={providers,database:{binding:Boolean(env?.CREW_AUTH_DB),tables:{}}};
  if(!env?.CREW_AUTH_DB)return json(result,503);
  let allReady=true;
@@ -95,12 +101,14 @@ export async function start({request,env},provider,linkSession=null){
  const origin=requestOrigin(request);
  const args=new URL(request.url).searchParams,client=args.get("app_client"),appChallenge=args.get("app_challenge");
  const wantsApp=args.has("app_client")||args.has("app_challenge");
- if(wantsApp&&(origin!==NEW_ORIGIN||linkSession||!APP_CLIENTS.has(client)||!appProof(appChallenge)||args.getAll("app_client").length!==1||args.getAll("app_challenge").length!==1))return json({error:"Invalid app request"},400);
+ if(provider==="line"&&origin!==NEW_ORIGIN)return json({error:"Not found"},404);
+ if(wantsApp&&(!APP_PROVIDERS.includes(provider)||origin!==NEW_ORIGIN||linkSession||!APP_CLIENTS.has(client)||!appProof(appChallenge)||args.getAll("app_client").length!==1||args.getAll("app_challenge").length!==1))return json({error:"Invalid app request"},400);
  const c=PROVIDERS.includes(provider)?creds(env,provider):null;
  if(!c||!env?.CREW_AUTH_DB)return wantsApp&&PROVIDERS.includes(provider)?appReturn(new Headers(),provider,client,appChallenge,null,"failed"):fail("unavailable",origin);
  const state=random(),verifier=random(),challenge=b64(await digest(verifier));
  const q=new URLSearchParams({client_id:c.id,redirect_uri:callback(provider,origin),state,response_type:"code",code_challenge:challenge,code_challenge_method:"S256"});
  if(provider==="google"){q.set("scope","openid email profile");if(linkSession||wantsApp)q.set("prompt","select_account");}
+ if(provider==="line"){q.set("scope","openid profile");q.set("nonce",await lineNonce(verifier));}
  if(linkSession){
   try{
    const db=env.CREW_AUTH_DB,now=Math.floor(Date.now()/1000);
@@ -111,13 +119,13 @@ export async function start({request,env},provider,linkSession=null){
    ]);
   }catch{return go(origin+"/account?link=unavailable")}
  }
- const url=provider==="google"?"https://accounts.google.com/o/oauth2/v2/auth":"https://github.com/login/oauth/authorize";
+ const url=provider==="line"?"https://access.line.me/oauth2/v2.1/authorize":provider==="google"?"https://accounts.google.com/o/oauth2/v2/auth":"https://github.com/login/oauth/authorize";
  return go(url+"?"+q,set(OAUTH,state+"."+verifier+"."+provider+(linkSession?".link":wantsApp?".app."+(client.endsWith(".dev")?"dev":"release")+"."+appChallenge:""),600));
 }
 async function exchange(provider,c,code,verifier,origin=ORIGIN){
  const q=new URLSearchParams({client_id:c.id,client_secret:c.secret,code,redirect_uri:callback(provider,origin),code_verifier:verifier});
- if(provider==="google")q.set("grant_type","authorization_code");
- const url=provider==="google"?"https://oauth2.googleapis.com/token":"https://github.com/login/oauth/access_token";
+ if(provider!=="github")q.set("grant_type","authorization_code");
+ const url=provider==="line"?"https://api.line.me/oauth2/v2.1/token":provider==="google"?"https://oauth2.googleapis.com/token":"https://github.com/login/oauth/access_token";
  let r;
  try{
   r=await fetch(url,{method:"POST",headers:{"Accept":"application/json","Content-Type":"application/x-www-form-urlencoded"},body:q,redirect:"manual"});
@@ -127,10 +135,22 @@ async function exchange(provider,c,code,verifier,origin=ORIGIN){
  if(r.status>=300&&r.status<400)return {token:null,reason:"provider_rejected"};
  let body;
  try{body=await r.json()}catch{return {token:null,reason:"invalid_token_response"}}
+ if(provider==="line")
+  return r.ok&&typeof body?.id_token==="string"&&body.id_token.length>0&&body.id_token.length<=8192?{token:body.id_token,reason:null}:{token:null,reason:r.ok?"invalid_token_response":"provider_rejected"};
  if(r.ok&&typeof body?.access_token==="string"&&body.access_token)
   return {token:body.access_token,reason:null};
  const known=typeof body?.error==="string"&&oauthTokenReasons.has(body.error)?body.error:null;
  return {token:null,reason:known||(r.status===429?"provider_rate_limited":r.status>=500?"provider_unavailable":r.ok?"invalid_token_response":"provider_rejected")};
+}
+async function lineProfile(idToken,clientId,verifier){
+ const nonce=await lineNonce(verifier);
+ const body=new URLSearchParams({id_token:idToken,client_id:clientId,nonce});
+ const response=await fetch("https://api.line.me/oauth2/v2.1/verify",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded","Accept":"application/json"},body,redirect:"manual"});
+ if(!response.ok)return null;
+ const claims=await response.json();
+ if(!claims||claims.iss!=="https://access.line.me"||claims.aud!==clientId||!equal(claims.nonce,nonce)||
+    !Number.isSafeInteger(claims.exp)||claims.exp<=Math.floor(Date.now()/1000)||typeof claims.sub!=="string"||!/^U[0-9a-f]{32}$/.test(claims.sub))return null;
+ return {id:claims.sub,name:(typeof claims.name==="string"?claims.name.trim().slice(0,100):"")||"LINE",verifiedEmail:null};
 }
 async function profile(provider,token){
  const url=provider==="google"?"https://openidconnect.googleapis.com/v1/userinfo":"https://api.github.com/user";
@@ -156,12 +176,13 @@ async function account(db,provider,p){
 export async function callbackHandler({request,env},provider){
  if(!validHost(request))return json({error:"Not found"},404);
  const origin=requestOrigin(request);
+ if(provider==="line"&&origin!==NEW_ORIGIN)return json({error:"Not found"},404);
  const h=new Headers({"Cache-Control":"no-store","Referrer-Policy":"no-referrer","X-Frame-Options":"DENY"});
  h.append("Set-Cookie",set(OAUTH,"",0));
  const args=new URL(request.url).searchParams,parts=read(request,OAUTH).split("."),code=args.get("code"),state=args.get("state");
  const linking=parts.length===4&&parts[3]==="link";
  const appClient=parts[4]==="release"?"com.crewpocket.teacher":parts[4]==="dev"?"com.crewpocket.teacher.dev":null;
- const app=parts.length===6&&parts[3]==="app"&&appClient&&appProof(parts[5])&&origin===NEW_ORIGIN&&parts[2]===provider&&PROVIDERS.includes(provider)&&equal(parts[0],state)&&appProof(parts[1]);
+ const app=parts.length===6&&parts[3]==="app"&&appClient&&appProof(parts[5])&&origin===NEW_ORIGIN&&parts[2]===provider&&APP_PROVIDERS.includes(provider)&&equal(parts[0],state)&&appProof(parts[1]);
  const bounce=(reason,stage,tokenReason)=>{
   if(app)return appReturn(h,provider,appClient,parts[5],null,reason==="cancelled"?"cancelled":"failed");
   const dest=new URL(origin+"/account");
@@ -182,7 +203,7 @@ export async function callbackHandler({request,env},provider){
   const exchangeResult=await exchange(provider,c,code,parts[1],origin);
   if(!exchangeResult.token)return failStage(bounce,provider,stage,exchangeResult.reason);
   stage="profile";
-  const info=await profile(provider,exchangeResult.token);
+  const info=provider==="line"?await lineProfile(exchangeResult.token,c.id,parts[1]):await profile(provider,exchangeResult.token);
   if(!info)return failStage(bounce,provider,stage);
   stage="account";
   if(linking){
@@ -214,11 +235,14 @@ export async function callbackHandler({request,env},provider){
    return appReturn(h,provider,appClient,parts[5],grant,null);
   }
   const session=random(),now=Math.floor(Date.now()/1000);
-  await env.CREW_AUTH_DB.prepare("INSERT INTO crew_auth_sessions(token_hash,user_id,created_at,expires_at) VALUES(?,?,?,?)")
-   .bind(await hash(session),uid,now,now+TTL).run();
-  // Additive migration: legacy single-provider sign-in remains available.
-  // Linked administrator authorization requires an actual Google session marker.
-  try{await env.CREW_AUTH_DB.prepare("INSERT INTO crew_auth_session_providers(token_hash,provider) VALUES(?,?)").bind(await hash(session),provider).run()}catch{/* Fail closed for linked admin, not ordinary sign-in. */}
+  const sessionHash=await hash(session);
+  const createSession=env.CREW_AUTH_DB.prepare("INSERT INTO crew_auth_sessions(token_hash,user_id,created_at,expires_at) VALUES(?,?,?,?)").bind(sessionHash,uid,now,now+TTL);
+  const markProvider=()=>env.CREW_AUTH_DB.prepare("INSERT INTO crew_auth_session_providers(token_hash,provider) VALUES(?,?)").bind(sessionHash,provider);
+  if(provider==="line")await env.CREW_AUTH_DB.batch([createSession,markProvider()]);
+  else{
+   await createSession.run();
+   try{await markProvider().run()}catch{/* Preserve pre-migration Google/GitHub compatibility. */}
+  }
   h.set("Location",origin+"/account");h.append("Set-Cookie",set(SESSION,session,TTL));
   return new Response(null,{status:302,headers:h});
  }catch{return failStage(bounce,provider,stage)}
@@ -230,7 +254,7 @@ export async function callbackHandler({request,env},provider){
 export async function appExchange({request,env},provider){
  if(requestOrigin(request)!==NEW_ORIGIN)return json({error:"Not found"},404);
  if(request.method!=="POST"||request.headers.get("X-Koolo-App-Exchange")!=="1"||request.headers.has("Origin")||request.headers.get("Sec-Fetch-Site")==="cross-site")return json({error:"Origin rejected"},403);
- if(!PROVIDERS.includes(provider)||!request.headers.get("Content-Type")?.startsWith("application/x-www-form-urlencoded"))return json({error:"Invalid app request"},400);
+ if(!APP_PROVIDERS.includes(provider)||!request.headers.get("Content-Type")?.startsWith("application/x-www-form-urlencoded"))return json({error:"Invalid app request"},400);
  const c=creds(env,provider),db=env?.CREW_AUTH_DB;
  if(!c||!db)return json({error:"Sign-in unavailable"},503);
  try{
@@ -253,8 +277,8 @@ export async function appExchange({request,env},provider){
 }
 export async function sessionInfo({request,env}){
  if(!validHost(request))return json({error:"Not found"},404);
- const providers={google:Boolean(creds(env,"google")),github:Boolean(creds(env,"github"))};
- if(!env?.CREW_AUTH_DB||(!providers.google&&!providers.github))return json({enabled:false,providers:{google:false,github:false},user:null});
+ const providers={google:Boolean(creds(env,"google")),github:Boolean(creds(env,"github")),...(requestOrigin(request)===NEW_ORIGIN&&creds(env,"line")?{line:true}:{})};
+ if(!env?.CREW_AUTH_DB||(!providers.google&&!providers.github&&!providers.line))return json({enabled:false,providers:{google:false,github:false},user:null});
  const token=read(request,SESSION);let user=null;
  if(/^[A-Za-z0-9_-]{43}$/.test(token)){
   try{

@@ -10,10 +10,11 @@ const dir=new URL("../migrations/crew-auth/",import.meta.url);
 const load=n=>readFileSync(new URL(n,dir),"utf8");
 const hash=s=>createHash("sha256").update(s).digest("hex");
 const host="https://koolo.app",raw="a".repeat(43),cookie="__Host-crew_session="+raw,now=()=>Math.floor(Date.now()/1000);
-function setup(){
+function setup({includeLine=true}={}){
  const sql=new DatabaseSync(":memory:");
  sql.exec("PRAGMA foreign_keys=ON");
  for(const n of readdirSync(dir).filter(n=>n.endsWith(".sql")).sort()){
+  if(!includeLine&&n==="0105_line_sign_in.sql")continue;
   sql.exec("BEGIN");try{sql.exec(load(n));if(n==="0092_unify_billing_orders.sql")sql.exec(load("0007_fortune_report_immutable_trigger.sql"));sql.exec("COMMIT")}catch(e){sql.exec("ROLLBACK");throw e}
  }
  sql.exec("INSERT INTO crew_auth_users VALUES ('keep','Keep',1),('other','Other',1); INSERT INTO crew_auth_identities VALUES ('google','g','keep',1),('github','7','other',1)");
@@ -249,6 +250,81 @@ test("native OAuth starts in the browser and rotates a short-lived grant exactly
   assert.match(invalid.headers.get("Location"),/auth_error=failed/);
   assert.equal((await start(f.ctx("/api/auth/google/start?app_client=evil&app_challenge="+challenge),"google")).status,400);
   assert.equal((await start({env:f.env,request:new Request("https://fortune.koolo.app/api/auth/google/start?app_client=com.crewpocket.teacher&app_challenge="+challenge)},"google")).status,400);
+  assert.deepEqual(f.sql.prepare("PRAGMA foreign_key_check").all(),[]);
+ }finally{globalThis.fetch=original;f.sql.close()}
+});
+
+test("LINE schema upgrade on nonempty auth data preserves identities, verified email, session markers and requests",()=>{
+ const f=setup({includeLine:false});try{
+  f.sql.exec("INSERT INTO crew_auth_verified_emails VALUES ('google','g','admin@example.com',9)");
+  f.sql.prepare("INSERT INTO crew_auth_session_providers VALUES (?,?)").run(hash(raw),"google");
+  f.pending();
+  const tables=["crew_auth_users","crew_auth_identities","crew_auth_verified_emails","crew_auth_session_providers","crew_auth_sessions","koolo_account_link_requests"];
+  const rows=()=>tables.map(table=>f.sql.prepare("SELECT * FROM "+table+" ORDER BY 1,2").all());
+  const before=rows();
+  f.sql.exec("BEGIN;"+load("0105_line_sign_in.sql")+"COMMIT;");
+  assert.deepEqual(rows(),before);
+  assert.deepEqual(f.sql.prepare("PRAGMA foreign_key_check").all(),[]);
+  f.sql.exec("INSERT INTO crew_auth_identities VALUES ('line','U0123456789abcdef0123456789abcdef','keep',1)");
+  assert.throws(()=>f.sql.exec("INSERT INTO crew_auth_verified_emails VALUES ('line','U0123456789abcdef0123456789abcdef','admin@example.com',1)"),/CHECK constraint/);
+ }finally{f.sql.close()}
+});
+
+test("LINE web OAuth validates nonce, links explicitly, and cannot inherit Google admin privileges",async()=>{
+ const f=setup(),original=globalThis.fetch;
+ try{
+  const callback="/api/auth/line/callback";
+  const begin=await start(f.ctx("/api/auth/line/start"),"line");
+  assert.match(begin.headers.get("Location"),/auth_error=unavailable/);
+  Object.assign(f.env,{CREW_AUTH_LINE_ENABLED:"1",CREW_AUTH_LINE_CLIENT_ID:"1234567890",CREW_AUTH_LINE_CLIENT_SECRET:"fixture-line-client-secret"});
+  assert.equal((await start(f.ctx("/api/auth/line/start?app_client=com.crewpocket.teacher&app_challenge="+"a".repeat(43)),"line")).status,400);
+  assert.equal((await start({request:new Request("https://fortune.koolo.app/api/auth/line/start"),env:f.env},"line")).status,404);
+  f.sql.exec("INSERT INTO crew_auth_identities VALUES ('github','9','keep',1); INSERT INTO crew_auth_verified_emails VALUES ('google','g','admin@example.com',1)");
+  f.sql.prepare("INSERT INTO crew_auth_session_providers VALUES (?,?)").run(hash(raw),"google");
+  const subject="U0123456789abcdef0123456789abcdef";
+  const opts=new URL((await linkStart(f.ctx("/api/auth/link/start",{}, {provider:"line"}))).headers.get("Location"));
+  assert.equal(opts.origin,"https://access.line.me");
+  assert.equal(opts.searchParams.get("scope"),"openid profile");
+  assert.equal(opts.searchParams.get("redirect_uri"),host+callback);
+  assert.equal(opts.searchParams.get("code_challenge_method"),"S256");
+  let expectedNonce="",wrongNonce=false;
+  globalThis.fetch=async(url,request)=>{
+   const u=String(url);
+   assert.equal(request.method,"POST"); assert.equal(request.redirect,"manual");
+   if(u.endsWith("/token")){
+    assert.equal(request.body.get("grant_type"),"authorization_code");
+    assert.match(request.body.get("code_verifier"),/^[\w-]{43}$/);
+    return Response.json({id_token:"fixture-line-id-token"});
+   }
+   assert.equal(u,"https://api.line.me/oauth2/v2.1/verify");
+   assert.equal(request.body.get("client_id"),"1234567890");
+   assert.equal(request.body.get("nonce"),expectedNonce);
+   return Response.json({iss:"https://access.line.me",aud:"1234567890",nonce:wrongNonce?"wrong":expectedNonce,sub:subject,exp:now()+60,name:"LINE student",email:"admin@example.com"});
+  };
+  const flow=async(link=false)=>{
+   const res=link?await linkStart(f.ctx("/api/auth/link/start",{}, {provider:"line"})):await start(f.ctx("/api/auth/line/start"),"line");
+   const u=new URL(res.headers.get("Location"));expectedNonce=u.searchParams.get("nonce");
+   const oauth=res.headers.getSetCookie().find(c=>c.startsWith("__Host-crew_oauth=")).split(";")[0];
+   return callbackHandler(f.ctx(callback+"?state="+u.searchParams.get("state")+"&code=sample",{Cookie:cookie+"; "+oauth}),"line");
+  };
+  wrongNonce=true;
+  assert.match((await flow()).headers.get("Location"),/auth_error=failed/);
+  assert.equal(f.sql.prepare("SELECT COUNT(*) AS n FROM crew_auth_identities WHERE provider='line'").get().n,0);
+  wrongNonce=false;
+  const review=await flow(true);
+  assert.match(review.headers.get("Location"),/link=review/);
+  assert.equal(f.sql.prepare("SELECT COUNT(*) AS n FROM crew_auth_identities WHERE provider='line'").get().n,0);
+  const challenge=review.headers.getSetCookie().find(c=>c.startsWith("__Host-crew_link=")).split(";")[0];
+  const done=await linkConfirm(f.ctx("/api/auth/link",{Cookie:cookie+"; "+challenge},{action:"confirm"}));
+  assert.match(done.headers.get("Location"),/link=done/);
+  assert.equal(f.sql.prepare("SELECT user_id FROM crew_auth_identities WHERE provider='line'").get().user_id,"keep");
+  const login=await flow();
+  const sessionCookie=login.headers.getSetCookie().find(c=>c.startsWith("__Host-crew_session=")).split(";")[0];
+  const me=await(await sessionInfo(f.ctx("/api/auth/session",{Cookie:sessionCookie}))).json();
+  assert.equal(me.user.id,"keep");assert.equal(me.user.provider,"line");assert.equal(me.providers.line,true);
+  assert.equal((await adminVoiceCredits(f.ctx("/api/usage/voice-credits?q=keep",{Cookie:sessionCookie}))).status,403);
+  assert.equal((await adminVoiceCredits(f.ctx("/api/usage/voice-credits?q=keep"))).status,200);
+  assert.equal(f.sql.prepare("SELECT COUNT(*) AS n FROM crew_auth_verified_emails").get().n,1);
   assert.deepEqual(f.sql.prepare("PRAGMA foreign_key_check").all(),[]);
  }finally{globalThis.fetch=original;f.sql.close()}
 });
