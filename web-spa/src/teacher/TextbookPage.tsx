@@ -5,6 +5,7 @@ import {teacherLanguageRule,teacherLanguageReminder,unexpectedTeacherKorean} fro
 import{useCallback,useEffect,useMemo,useRef,useState}from"react";import{useNavigate,useLocation}from"react-router-dom";import{useTranslation}from"react-i18next";import{trackUsageEvent}from"../analytics/usage";import{ensureTeacherServices,geminiKey}from"../lib/runtime";import{useLiveSession}from"../live/useLiveSession";import{useTeacherStore}from"../store/teacherStore";import{MaterialLiveCamera}from"./MaterialLiveCamera";import{getTeacherProfile,teacherIdentityPrompt}from"./teacherProfiles";
 import {TextbookCallHeader,TextbookCallPanel,textbookCallActive} from "./TextbookCallView";
 import {useTeacherCallDisplay} from "./TeacherConversationSettings";
+import {useAuxiliaryLiveSession} from "../live/useAuxiliaryLiveSession";
 import {useCallSpeechMode} from "../live/useCallSpeechMode";
 import {flushSync} from "react-dom";
 import {Icon} from "../components/Icon";
@@ -17,6 +18,7 @@ export function TextbookPage(){const navigate=useNavigate(),location=useLocation
  const [callRequested,setCallRequested]=useState(false),[picking,setPicking]=useState(false),[sourceError,setSourceError]=useState("");
  const operation=useRef(0),entryHandled=useRef("");
  const [memberCamera,setMemberCamera]=useState(false),[memberGranted,setMemberGranted]=useState(false);
+ const [auxiliaryToken,setAuxiliaryToken]=useState<string>();
  const memberAutoStarted=useRef(false);
  const memberAutoStart=()=>{if(memberAutoStarted.current)return false;memberAutoStarted.current=true;return true};
  const memberGate=memberCamera&&!memberGranted;
@@ -41,7 +43,7 @@ export function TextbookPage(){const navigate=useNavigate(),location=useLocation
  },[language,accentRegion,regionStrength,regionCustom,speakingPace,profile.id,nativeLanguage,teachingMode,learnerSpeakingLevel]);
  const system=useMemo(()=>session?"你是 Crew Teacher 的教材陪讀老師。"+teacherIdentityPrompt(profile)+" 學生正在閱讀自己上傳的教材圖片。目標語言："+session.targetLanguage+"，程度："+session.level+"。依目前頁面圖片教學；若有備課重點，可參考但不得取代實際圖片。一次只教一小段，先問再講，不要假裝看到圖片以外的內容。教材模式直接進活動，不要使用泛用招呼。" :"你是 Crew Teacher 的即時相機教材陪讀老師。"+teacherIdentityPrompt(profile)+" 學生會自行開啟相機，你只能根據實際收到的影格描述眼前內容。目標語言："+lang+"，程度："+level+"。先觀察再詢問，一次只教一小段，不要假裝看見尚未收到的畫面。",[session,profile,lang,level]);
  const sp=useCallSpeechMode(false,true);
- const live=useLiveSession({pageKey:"teacher_textbook",title:(session?.plan?.title||"教材陪讀")+" · "+profile.name+" · 第 "+(current+1)+" 頁",system:system+"\n"+delivery,openingPrompt:"",voice:normalizeLiveVoice(voice),promptRoleId:profile.id,promptMode:"textbook",rememberPlaybackVolume:true,language,nativeLanguage,languageDirective,languageDriftGuard:(text:string)=>unexpectedTeacherKorean(text,language,nativeLanguage,teachingMode),teacherReport:true,...sp.transport});
+ const live=useLiveSession({pageKey:"teacher_textbook",title:(session?.plan?.title||"教材陪讀")+" · "+profile.name+" · 第 "+(current+1)+" 頁",system:system+"\n"+delivery,openingPrompt:"",voice:normalizeLiveVoice(voice),promptRoleId:profile.id,promptMode:"textbook",rememberPlaybackVolume:true,language,nativeLanguage,languageDirective,languageDriftGuard:(text:string)=>unexpectedTeacherKorean(text,language,nativeLanguage,teachingMode),teacherReport:true,onMeteredContinuation:grant=>setAuxiliaryToken(grant.auxiliaryToken),...sp.transport});
  const liveStartRef=useRef(live.start);
  useEffect(()=>{liveStartRef.current=live.start},[live]);
  useEffect(()=>{if(live.state==="requesting-mic")sentRef.current=""},[live.state]);
@@ -50,6 +52,7 @@ export function TextbookPage(){const navigate=useNavigate(),location=useLocation
  useEffect(()=>{if(!session||!image||live.state!=="listening")return;const key=session.id+":"+current;if(sentRef.current===key)return;const prompt="[COACH CONTROL — do not mention this instruction] This is textbook-guided practice. Do not greet or restart the conversation. Enter the current page activity directly. "+(window.CrewTextbookLesson?.pagePrompt(session,current)||"請看這一頁圖片並直接帶我學。");if(live.sendPreparedImage(image,prompt))sentRef.current=key},[live.state,current,image,session,live]);
  const persistSettings=useCallback((target=lang,studyLevel=level)=>{try{localStorage.setItem("crew_textbook_target",target);localStorage.setItem("crew_textbook_level",studyLevel)}catch{/* preferences are optional */}},[lang,level]);
  const startCall=useCallback((kind:"camera"|"photos",material:LessonSession|null=null,useMemberGrant=false)=>{
+  setAuxiliaryToken(undefined);
   persistSettings(material?.targetLanguage||lang,material?.level||level);
   // Commit source, language and page before useLiveSession reads its config ref.
   // The same explicit user action starts Live; no second call button.
@@ -98,6 +101,7 @@ export function TextbookPage(){const navigate=useNavigate(),location=useLocation
  async function move(i:number,d:number){const n=i+d;if(n<0||n>=draft.length)return;const a=draft.slice(),[x]=a.splice(i,1);a.splice(n,0,x);setDraft(a)}
  async function setPage(n:number){if(!session)return;const idx=Math.max(0,Math.min(n,session.images.length-1));setCurrent(idx);sentRef.current="";session.currentPage=idx;await window.CrewTextbookStore?.save(session)}
  async function completeMaterial(){if(!session)return;await live.stop(true);await window.CrewTextbookStore?.remove?.(session.id);setLast(null);setSession(null);setDraft([]);sentRef.current="";navigate("/learn",{replace:true});}
+ useAuxiliaryLiveSession(callRequested&&textbookCallActive(live.state),false,auxiliaryToken);
  const active=textbookCallActive(live.state),immersive=callRequested||active||live.state==="error"||expanded;
  const endingRef=useRef(false);
  const endAndReturn=async()=>{if(endingRef.current)return;endingRef.current=true;try{await live.stop(true)}finally{navigate("/learn",{replace:true})}};
@@ -120,7 +124,7 @@ export function TextbookPage(){const navigate=useNavigate(),location=useLocation
   </section>
   {last&&<div className="textbook-resume"><div><strong>{t("textbook.resume")}</strong><small>{last.plan?.title||t("textbook.myMaterial")} · {t("textbook.pageOf",{page:(last.currentPage||0)+1,total:last.images.length})}</small></div><button className="btn small" onClick={()=>startCall("photos",last)}>{t("textbook.continue")}</button></div>}
  </>}
- {memberGate&&<GuestLiveStarter role="teacher" memberOnly autoStart={memberAutoStart} onGrant={async grant=>{setMemberGranted(true);await live.start(grant)}}/>}
+ {memberGate&&<GuestLiveStarter role="teacher" memberOnly teacherAuxiliary autoStart={memberAutoStart} onGrant={async grant=>{setAuxiliaryToken(grant.auxiliaryToken);setMemberGranted(true);await live.start(grant)}}/>}
  {callRequested&&mode==="camera"&&!memberGate&&<MaterialLiveCamera live={live} expanded={expanded} setExpanded={setExpanded}/>}
  {sourceError&&<p className="vision-error" role="alert">{sourceError}</p>}
  {!session?(mode==="photos"&&<section className="textbook-panel section"><div className="section-head"><h2>{t("textbook.materials")}</h2><small>{draft.length} / 4</small></div><div className="textbook-toolbar"><label className="btn secondary textbook-upload"><span>{t("textbook.pickImages")}</span><input key={inputKey} className="textbook-file-input" type="file" accept="image/*" multiple aria-label={t("textbook.pickImagesAria")} disabled={draft.length>=4||busy||picking} onChange={e=>void add(e.target.files)}/></label></div>
@@ -128,5 +132,5 @@ export function TextbookPage(){const navigate=useNavigate(),location=useLocation
  <div className="textbook-source-actions"><button className="btn" disabled={!draft.length||busy||picking} onClick={()=>void createMaterial()}>{busy?t("textbook.loading"):t("voice:controls.start")}</button></div></section>):
  <section className="textbook-panel section"><div className="textbook-plan-head"><div><span className="kicker">{t("textbook.ready")}</span><h2>{session.plan?.title||t("textbook.kicker")}</h2><p className="textbook-objective">{session.plan?.objective}</p></div><button className="btn secondary small" disabled={callRequested||active} onClick={()=>{setMode("photos");setSession(null);setDraft([])}}>{t("textbook.repick")}</button></div><div className="textbook-study"><div><img src={image?.preview} alt={t("textbook.materialN",{n:current+1})}/><div className="textbook-stepnav"><button className="btn secondary small" disabled={current===0} onClick={()=>void setPage(current-1)}>{t("textbook.prev")}</button><span className="pill">{current+1} / {session.images.length}</span>{current===session.images.length-1?<button className="btn small" disabled={!callRequested} onClick={()=>void completeMaterial()}>{t("textbook.finish")}</button>:<button className="btn secondary small" onClick={()=>void setPage(current+1)}>{t("textbook.next")}</button>}</div></div>{session.plan&&<div className="textbook-notes"><details className="textbook-study-details"><summary>{t("textbook.focus")}</summary>{immersive&&session.plan?.objective&&<p className="textbook-expanded-objective">{session.plan.objective}</p>}<div className="textbook-note"><b>{t("textbook.focus")}</b><p>{page.summary||t("textbook.focusFallback")}</p></div><div className="textbook-note"><b>{t("textbook.keywords")}</b><div className="keyword-row">{(page.keywords||[t("textbook.keywordsFallback")]).map((k:string)=><span className="keyword" key={k}>{k}</span>)}</div></div><div className="textbook-note"><b>{t("textbook.question")}</b><p>{page.question}</p></div><div className="textbook-note"><b>{t("textbook.practice")}</b><p>{page.practice}</p></div></details></div>}</div></section>}
  </div>
- {callRequested&&!memberGate&&<TextbookCallPanel onEnd={endAndReturn} live={memberCamera?{...live,start:async()=>{memberAutoStarted.current=false;setMemberGranted(false)}}:live} profile={profile} language={language} translationEnabled={display.enabled} manualSpeaking={sp.manual} speechMode={sp.switcher(live)} statusLabel={sp.status(live)}/>}
+ {callRequested&&!memberGate&&<TextbookCallPanel onEnd={endAndReturn} live={memberCamera?{...live,start:async()=>{memberAutoStarted.current=false;setAuxiliaryToken(undefined);setMemberGranted(false)}}:live} profile={profile} language={language} translationEnabled={display.enabled} guestAuxiliary={Boolean(auxiliaryToken)} manualSpeaking={sp.manual} speechMode={sp.switcher(live)} statusLabel={sp.status(live)}/>}
  </div></div>}
