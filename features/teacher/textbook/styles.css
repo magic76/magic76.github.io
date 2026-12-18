@@ -145,23 +145,10 @@ body:has(.textbook-workspace[data-call="true"]) #crew-main-content{transform:non
 .textbook-workspace[data-call="true"] .material-live-camera.is-gesture-mode .material-camera-zoom .textbook-camera-tool{width:40px;min-width:40px;height:40px;min-height:40px}
 .camera-immersive-toast{position:absolute;left:50%;top:calc(58px + env(safe-area-inset-top,0px));z-index:6;transform:translateX(-50%);padding:4px 11px;border-radius:999px;background:rgba(0,0,0,.68);color:#fff;font-size:12px;line-height:1.35;white-space:nowrap;pointer-events:none;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .camera-admin-capture-toast{position:absolute;left:50%;top:calc(90px + env(safe-area-inset-top,0px));z-index:10;transform:translateX(-50%);padding:4px 11px;border:1px solid rgba(74,222,128,.55);border-radius:999px;background:rgba(12,28,18,.86);color:#bbf7d0;font-family:monospace;font-size:11px;line-height:1.35;white-space:nowrap;pointer-events:none;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-.camera-hand-skeleton{position:absolute;inset:0;z-index:4;width:100%;height:100%;pointer-events:none;overflow:visible;filter:drop-shadow(0 0 8px rgba(56,189,248,.45))}
-.camera-hand-skeleton.is-pinching{filter:drop-shadow(0 0 10px rgba(74,222,128,.65))}
-.camera-hand-palm{stroke:rgba(224,242,254,.78);stroke-width:2.2;stroke-linejoin:round}
-.camera-hand-skeleton.is-pinching .camera-hand-palm{stroke:rgba(167,243,208,.9)}
-.camera-hand-finger-rim{stroke:rgba(224,242,254,.55);stroke-linecap:round}
-.camera-hand-skeleton.is-pinching .camera-hand-finger-rim{stroke:rgba(167,243,208,.75)}
-.camera-hand-bone{stroke:rgba(125,211,252,.34);stroke-linecap:round}
-.camera-hand-skeleton.is-pinching .camera-hand-bone{stroke:rgba(74,222,128,.38)}
-.camera-hand-wire{stroke:rgba(224,242,254,.24);stroke-width:1.1;stroke-linecap:round}
-.camera-hand-joint{fill:rgba(240,249,255,.55)}
-.camera-hand-joint.is-fingertip{fill:rgba(224,242,254,.85);stroke:rgba(56,189,248,.6);stroke-width:1.2}
-.camera-hand-joint.is-tip{fill:#fff;stroke:#38bdf8;stroke-width:2}
-.camera-hand-joint.is-tip.is-pinching{fill:#bbf7d0;stroke:#22c55e}
-.camera-hand-pinch-line{stroke:rgba(186,230,253,.75);stroke-width:1.8;stroke-dasharray:3 4;stroke-linecap:round}
-.camera-hand-pinch-line.is-pinching{stroke:#4ade80;stroke-dasharray:none;stroke-width:2.6}
-.camera-hand-pinch-halo{fill:rgba(186,230,253,.2);stroke:rgba(224,242,254,.75);stroke-width:1.5;transition:r .1s ease}
-.camera-hand-pinch-halo.is-pinching{fill:rgba(74,222,128,.35);stroke:#4ade80;stroke-width:2.2}
+.camera-hand-skeleton{position:absolute;inset:0;z-index:4;width:100%;height:100%;pointer-events:none;overflow:visible;filter:drop-shadow(0 0 6px rgba(125,211,252,.65))}
+.camera-hand-skeleton.is-pinching{filter:drop-shadow(0 0 8px rgba(74,222,128,.85))}
+.camera-hand-outline{fill:rgba(224,242,254,.9)}
+.camera-hand-skeleton.is-pinching .camera-hand-outline{fill:rgba(134,239,172,.95)}
 .camera-focus-ring{position:absolute;z-index:6;width:62px;height:62px;border:2px solid #fde047;border-radius:14px;box-shadow:0 0 0 2px rgba(0,0,0,.35);pointer-events:none;transform:translate(-50%,-50%);transition:border-color .16s,transform .16s}
 .camera-focus-ring.is-ok{border-color:#4ade80;transform:translate(-50%,-50%) scale(.9)}
 .camera-focus-ring.is-unsupported{border-color:#f87171}

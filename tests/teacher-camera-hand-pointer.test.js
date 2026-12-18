@@ -55,9 +55,8 @@ test("AR hand tracking runs in immersive camera mode and exposes two virtual act
    assert.equal(typeof json.textbook.camera[key],"string",`${locale} missing camera.${key}`);
  }
  assert.match(overlay,/camera-hand-skeleton/);
- assert.match(overlay,/camera-hand-bone/);
- assert.match(overlay,/camera-hand-joint/);
- assert.match(overlay,/camera-hand-pinch-line/);
+ assert.match(overlay,/camera-hand-outline-mask/);
+ assert.match(overlay,/camera-hand-outline/);
  assert.match(hook,/mapCameraHandLandmarks/);
  assert.match(camera,/applyContinuousFocus/);
  assert.match(camera,/triggerCameraRefocus/);
