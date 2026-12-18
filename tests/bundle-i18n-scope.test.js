@@ -47,7 +47,7 @@ test("eager Traditional Chinese base catalogs do not also enter the dynamic impo
  assert.match(photoCatalog,/import\.meta\.glob\("\.\/locales\/\*\/homePhoto\.json",\{import:"default"\}\)/);
  const app=read("web-spa/src/App.tsx");
  assert.match(app,/VoicePortalPage=lazy\(\(\)=>withNamespace\("homePhoto",import\("\.\/pages\/VoicePortalPage"\)\)\)/);
- assert.match(app,/FriendLivePage=lazy\(\(\)=>withNamespace\(\["voice","homePhoto","lesson"\],import\("\.\/friends\/FriendLivePage"\)\)/);
+ assert.match(app,/FriendLivePage=lazy\(\(\)=>withNamespace\(\["voice","homePhoto","lesson","gifts"\],import\("\.\/friends\/FriendLivePage"\)\)/);
  for(const locale of ["de","en","es","fr","id","ja","ko","pt-BR","th","vi","zh-CN","zh-TW"]){
   const root="web-spa/src/i18n/locales/"+locale+"/";
   assert.equal(JSON.parse(read(root+"home.json")).photoEntry,undefined);

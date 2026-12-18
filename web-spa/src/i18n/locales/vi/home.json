@@ -488,7 +488,10 @@
     }
   },
   "sectionExplore": {
-    "friends": {"title":"Bạn AI","desc":"Chia sẻ cuộc sống, tâm sự và dần hiểu nhau hơn."},
+    "friends": {
+      "title": "Bạn AI",
+      "desc": "Chia sẻ cuộc sống, tâm sự và dần hiểu nhau hơn."
+    },
     "title": "Khám phá",
     "intro": "Ngoài học tập, hãy trò chuyện, thư giãn và khám phá niềm vui.",
     "destinations": "Các mục khám phá",
@@ -657,6 +660,10 @@
         "reports": {
           "title": "Báo cáo học tập",
           "desc": "Xem nhận xét từ những buổi luyện nói trước."
+        },
+        "gifts": {
+          "title": "Gift collection",
+          "desc": "See the little friends Zoe has sent you."
         }
       },
       "footnote": "Một số dữ liệu học tập và lá số chỉ lưu trong trình duyệt này, chưa đồng bộ giữa các thiết bị."

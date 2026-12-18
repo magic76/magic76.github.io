@@ -1,4 +1,6 @@
-import{useState}from"react";
+import{useEffect,useRef,useState}from"react";
+import{completeGiftCall,getGiftState,voiceExchange,type GiftState}from"./giftCollection";
+import{GiftCollectionJourney}from"./GiftCollection";
 import{Link,useLocation}from"react-router-dom";
 import{useTranslation}from"react-i18next";
 import{getCrewFriend}from"../friends/friendProfiles";
@@ -33,9 +35,10 @@ function recapSentence(turns:readonly RecapTurn[]):string{
 }
 
 /** Keep the recap in session and the original free destinations available. */
-export function GuestTrialFinish({expired,failed,name,onRetry,metered=false,paid=false,turns,lang,exitTo}:{expired:boolean;failed:boolean;name?:string;onRetry?:()=>void;metered?:boolean;paid?:boolean;turns?:readonly RecapTurn[];lang?:string;exitTo?:string}){
+export function GuestTrialFinish({expired,failed,name,onRetry,metered=false,paid=false,turns,lang,exitTo,durationMs=0}:{expired:boolean;failed:boolean;name?:string;onRetry?:()=>void;metered?:boolean;paid?:boolean;turns?:readonly RecapTurn[];lang?:string;exitTo?:string;durationMs?:number}){
  const {t,i18n}=useTranslation(["common","voice"]);
  const [shareStatus,setShareStatus]=useState("");
+ const [guestGift,setGuestGift]=useState<{state:GiftState;autoBoxId?:string;cameBack:boolean}|null>(null);const claimedGift=useRef("");
  const locale=i18n.resolvedLanguage||i18n.language;
  const zh=/^zh(?:-|$)/i.test(locale),labels=shareLabels(locale);
  const copy=(a:string,b:string)=>zh?a:b;
@@ -44,6 +47,7 @@ export function GuestTrialFinish({expired,failed,name,onRetry,metered=false,paid
  const isFriend=location.pathname.startsWith("/friend/live");
  const displayName=name||(isFriend&&friendId?getCrewFriend(friendId).name:t("guestTrial.aiFriend"));
  const returnCard=!failed&&turns!==undefined;
+ useEffect(()=>{if(failed||!turns||!voiceExchange(turns))return;const key=[Math.floor(durationMs/1000),turns.length,turns.map(turn=>turn.input?.trim()+"/"+turn.output?.trim()).join("|")].join(":");if(claimedGift.current===key)return;claimedGift.current=key;const result=completeGiftCall(getGiftState(),turns,durationMs);const autoBoxId=result.milestone?[...result.state.pending].reverse().find(box=>box.kind==="milestone"&&box.milestone===result.milestone)?.id:undefined;setGuestGift({state:result.state,autoBoxId,cameBack:result.cameBack})},[failed,turns,durationMs]);
  const sentence=returnCard?recapSentence(turns):"";
  const share=async()=>{
   setShareStatus("");
@@ -59,6 +63,7 @@ export function GuestTrialFinish({expired,failed,name,onRetry,metered=false,paid
   <div className="guest-trial-finish-actions">
    <button className="btn" type="button" onClick={onRetry}>{t("voice:controls.reconnect")}</button>
   </div>
+  {guestGift&&<GiftCollectionJourney initialState={guestGift.state} autoBoxId={guestGift.autoBoxId} evidence={sentence} relationshipDays={guestGift.state.relationshipDates.length} returning={guestGift.cameBack}/>}
  </section>;
  return <section className={"guest-trial-finish"+(returnCard?" is-return":"")} data-target-language={returnCard?lang:undefined} role="region" aria-labelledby="guest-trial-finish-title">
   <div className="guest-trial-finish-icon" aria-hidden="true">✦</div>
@@ -83,16 +88,17 @@ export function GuestTrialFinish({expired,failed,name,onRetry,metered=false,paid
    <Link className={returnCard?"guest-trial-free-link":"btn secondary"} to="/teacher/vocabulary">{t("guestTrial.freeVocabulary")}</Link>
    <Link className={returnCard?"guest-trial-free-link":"btn secondary"} to="/fortune">{t("guestTrial.freeFortune")}</Link>
   </div>
+  {guestGift&&<GiftCollectionJourney initialState={guestGift.state} autoBoxId={guestGift.autoBoxId} evidence={sentence} relationshipDays={guestGift.state.relationshipDates.length} returning={guestGift.cameBack}/>}
  </section>;
 }
 
-export function PostCallReturn({sentence,paid,name,lang,exitTo}:{sentence:string;paid:boolean;name:string;lang:string;exitTo:string}){
- return <main className="session-shell"><GuestTrialFinish expired={false} failed={false} paid={paid} name={name} lang={lang} turns={[{input:sentence}]} exitTo={exitTo}/></main>;
+export function PostCallReturn({sentence,paid,name,lang,exitTo,gifts,evidence,autoBoxId,relationshipDays,returning}:{sentence:string;paid:boolean;name:string;lang:string;exitTo:string;gifts:GiftState;evidence:string;autoBoxId?:string;relationshipDays:number;returning:boolean}){
+ return <main className="session-shell"><GuestTrialFinish expired={false} failed={false} paid={paid} name={name} lang={lang} turns={[{input:sentence}]} exitTo={exitTo}/><GiftCollectionJourney initialState={gifts} autoBoxId={autoBoxId} evidence={evidence} relationshipDays={relationshipDays} returning={returning}/></main>;
 }
 
-export function usePostCallReturn(live:{captionTurns:readonly RecapTurn[];paidVoice:boolean},nameOrProfile:string|{name:string},langOrSettings:string|{targetLanguage:string},exitOrFortune:string|boolean,navigate:(to:string,options?:{replace?:boolean})=>void){
- const [sentence,setSentence]=useState("");
+export function usePostCallReturn(live:{captionTurns:readonly RecapTurn[];paidVoice:boolean;durationMs?:number},nameOrProfile:string|{name:string},langOrSettings:string|{targetLanguage:string},exitOrFortune:string|boolean,navigate:(to:string,options?:{replace?:boolean})=>void){
+ const [postCall,setPostCall]=useState<{sentence:string;gifts:GiftState;evidence:string;autoBoxId?:string;relationshipDays:number;returning:boolean}|null>(null);
  const name=typeof nameOrProfile==="string"?nameOrProfile:nameOrProfile.name,lang=typeof langOrSettings==="string"?langOrSettings:langOrSettings.targetLanguage,exitTo=typeof exitOrFortune==="string"?exitOrFortune:exitOrFortune?"/teacher/fortune":"/learn";
- const finish=(preserve:boolean)=>{const next=!preserve&&recapSentence(live.captionTurns);if(next)setSentence(next);else navigate(exitTo,{replace:true})};
- return [sentence?<PostCallReturn sentence={sentence} paid={live.paidVoice} name={name} lang={lang} exitTo={exitTo}/>:null,finish] as const;
+ const finish=(preserve:boolean)=>{const turns=live.captionTurns,next=!preserve&&recapSentence(live.captionTurns);if(next){const previous=getGiftState(),reward=voiceExchange(turns)?completeGiftCall(previous,turns,live.durationMs||0):{state:previous,added:[],milestone:undefined,cameBack:false};const autoBoxId=reward.milestone?[...reward.state.pending].reverse().find(box=>box.kind==="milestone"&&box.milestone===reward.milestone)?.id:undefined;setPostCall({sentence:next,gifts:reward.state,evidence:next,autoBoxId,relationshipDays:reward.state.relationshipDates.length,returning:reward.cameBack})}else navigate(exitTo,{replace:true})};
+ return [postCall?<PostCallReturn sentence={postCall.sentence} paid={live.paidVoice} name={name} lang={lang} exitTo={exitTo} gifts={postCall.gifts} evidence={postCall.evidence} autoBoxId={postCall.autoBoxId} relationshipDays={postCall.relationshipDays} returning={postCall.returning}/>:null,finish] as const;
 }

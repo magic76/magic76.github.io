@@ -115,6 +115,8 @@ test("Post-call return uses real learner inputs and preserves the paid, failed a
  assert.equal(select([{input:"!!!",output:"AI"}]),"");
  assert.equal(select([{input:"你".repeat(200),output:"AI"}]),"你".repeat(96)+"…");
  assert.match(finish,/const returnCard=!failed&&turns!==undefined/);
+ assert.match(finish,/voiceExchange\(turns\)\?completeGiftCall/);
+ assert.match(finish,/GiftCollectionJourney initialState=/);
  assert.match(finish,/const sentence=returnCard\?recapSentence\(turns\):""/);
  assert.match(finish,/\{returnCard&&<>\s*\{sentence&&<div className="guest-trial-recap">/);
  assert.match(finish,/<q dir="auto">\{sentence\}<\/q>/);
@@ -130,7 +132,7 @@ test("Post-call return uses real learner inputs and preserves the paid, failed a
   const page=read("web-spa/src/"+path+".tsx");
   assert.match(page,/usePostCallReturn\(live,/);
   assert.match(page,/finishPostCall\(preserve\)/);
-  assert.match(page,/<GuestTrialFinish [^\n]*turns=\{live\.captionTurns\} lang=\{(?:s\.targetLanguage|language)\}/);
+  assert.match(page,/<GuestTrialFinish [^\n]*turns=\{live\.captionTurns\} durationMs=\{live\.durationMs\} lang=\{(?:s\.targetLanguage|language)\}/);
  }
  assert.match(finish,/returnCard\?"guest-trial-free-link":"btn"/);
  for(const lang of ["zh-TW","zh-CN","en","de","es","fr","id","ja","ko","pt-BR","th","vi"]){

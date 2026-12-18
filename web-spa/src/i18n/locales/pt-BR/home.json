@@ -488,7 +488,10 @@
     }
   },
   "sectionExplore": {
-    "friends": {"title":"Amigos de IA","desc":"Conte como foi seu dia, desabafe e deixe que conheçam você aos poucos."},
+    "friends": {
+      "title": "Amigos de IA",
+      "desc": "Conte como foi seu dia, desabafe e deixe que conheçam você aos poucos."
+    },
     "title": "Explorar",
     "intro": "Além de aprender, converse, relaxe e descubra novas diversões.",
     "destinations": "Opções para explorar",
@@ -657,6 +660,10 @@
         "reports": {
           "title": "Relatórios de aprendizado",
           "desc": "Confira comentários sobre conversas anteriores."
+        },
+        "gifts": {
+          "title": "Gift collection",
+          "desc": "See the little friends Zoe has sent you."
         }
       },
       "footnote": "Alguns resultados e registros ficam salvos somente neste navegador e não são sincronizados entre dispositivos."

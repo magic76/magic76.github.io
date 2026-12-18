@@ -62,11 +62,11 @@ test("end control allows navigation on conversation pages without changing inlin
 });
 
 test("call exit replaces the current entry and retains the allowlisted portal and grammar state",()=>{
- const {transformSync}=require("esbuild"),vm=require("node:vm");
- const journey=source("web-spa/src/pages/portalJourney.ts").replace(/^import .*;$/gm,"");
+ const {stripTypeScriptTypes}=require("node:module"),vm=require("node:vm");
+ const journey=stripTypeScriptTypes(source("web-spa/src/pages/portalJourney.ts").replace(/^import .*;$/gm,"").replace(/\bexport\s+/g,""))+"\nmodule.exports.usePortalNavigate=usePortalNavigate;";
  const module={exports:{}},history=["/","/teacher/live"];let mode={portalMode:"free"};
  const navigate=(to,options)=>{if(options?.replace)history[history.length-1]=to;else history.push(to);return options};
- vm.runInNewContext(transformSync(journey,{loader:"ts",format:"cjs"}).code,{module,exports:module.exports,useCallback:fn=>fn,useLocation:()=>({state:mode}),useNavigate:()=>navigate});
+ vm.runInNewContext(journey,{module,exports:module.exports,useCallback:fn=>fn,useLocation:()=>({state:mode}),useNavigate:()=>navigate});
  const exit=()=>module.exports.usePortalNavigate();
  assert.equal(exit()("/learn").replace,true);
  assert.deepEqual(history,["/","/"]);
@@ -92,12 +92,15 @@ function guestManualExit(role,captionTurns,options={}){
  const page=source(role==="teacher"?"web-spa/src/teacher/LivePage.tsx":"web-spa/src/friends/FriendLiveConversation.tsx");
  const shared=source("web-spa/src/live/GuestTrialExperience.tsx");
  const recap=shared.slice(shared.indexOf("type RecapTurn="),shared.indexOf("/** Keep the recap"));
- const hook=shared.slice(shared.indexOf(" const [sentence,setSentence]"),shared.indexOf(" return [sentence?<PostCallReturn"));
- assert.match(shared,/return \[sentence\?<PostCallReturn sentence=\{sentence\}[^\n]*exitTo=\{exitTo\}.*:null,finish\]/);
- const navigation=[],sentences=[],stops=[],leaving=[];
+ const hook=shared.slice(shared.indexOf(" const [postCall,setPostCall]"),shared.indexOf(" return [postCall?<PostCallReturn"));
+ assert.match(shared,/return \[postCall\?<PostCallReturn sentence=\{postCall\.sentence\}[^\n]*exitTo=\{exitTo\}.*:null,finish\]/);
+ const navigation=[],postCalls=[],stops=[],leaving=[];
  const live={guestMode:true,paidVoice:false,captionTurns,turns:[{input:"Not an in-session caption"}],state:"listening",durationMs:1000,stop:async(...args)=>{stops.push(args);return null}};
  const navigate=(to,opts)=>navigation.push([to,opts?.replace??false]);
- const usePostCallReturn=vm.runInNewContext(stripTypeScriptTypes(recap)+"\n(live,nameOrProfile,langOrSettings,exitOrFortune,navigate)=>{"+stripTypeScriptTypes(hook)+"return [sentence,finish]}",{useState:()=>["",value=>sentences.push(value)]});
+ const saved={collection:{},stars:0,relationshipDates:[],milestones:[],pending:[],today:"2026-12-18",dailyBoxes:0,dailySeconds:0,lastDropDate:""};
+ const completeGiftCall=state=>({state:{...state,relationshipDates:["2026-12-18"]},milestone:undefined,cameBack:false,added:[]});
+ const voiceExchange=turns=>turns.some(turn=>Boolean(turn.input?.trim()&&turn.output?.trim()));
+ const usePostCallReturn=vm.runInNewContext(stripTypeScriptTypes(recap)+"\n(live,nameOrProfile,langOrSettings,exitOrFortune,navigate)=>{"+stripTypeScriptTypes(hook)+"return [postCall,finish]}",{useState:value=>[value,value=>postCalls.push(value)],completeGiftCall,getGiftState:()=>saved,voiceExchange,PostCallReturn:()=>null});
  const scope={live,navigate,usePostCallReturn,guestStarted:true,friend:{name:"Zoe"},language:"English",shortsReturnTo:null,intent:"chat",canvas:{reset(){}},closingRef:{current:false},
   guest:true,profile:{name:"Emma"},s:{targetLanguage:"English"},fortuneKind:options.fortuneKind??null,course:options.course??null,customScenario:null,personalized:false,grammarReturn:null,
   endRequestedRef:{current:false},endingCourse:false,courseResult:null,finishError:false,usageStartedRef:{current:true},setLeavingCall:value=>leaving.push(value),
@@ -106,7 +109,7 @@ function guestManualExit(role,captionTurns,options={}){
  const end=page.indexOf(role==="teacher"?" const sessionActive=":" useEffect(",start);
  assert.ok(start>=0&&end>start);
  const run=vm.runInNewContext(stripTypeScriptTypes(page.slice(start,end))+"\nendAndReturn",scope);
- return {run,navigation,sentences,stops,leaving};
+ return {run,navigation,postCalls,stops,leaving};
 }
 
 for(const [role,destination] of [["teacher","/learn"],["friend","/chat"]]){
@@ -114,14 +117,14 @@ for(const [role,destination] of [["teacher","/learn"],["friend","/chat"]]){
   const turns=[{input:"I would like to practice.",output:"Sure!"}];
   const spoke=guestManualExit(role,turns);
   await spoke.run();await spoke.run();
-  assert.deepEqual(spoke.sentences,[turns[0].input]);
+  assert.equal(spoke.postCalls[0].sentence,turns[0].input);
   assert.deepEqual(spoke.navigation,[]);
   assert.deepEqual(spoke.stops,[[true,false]]);
   assert.deepEqual(spoke.leaving,[true]);
   for(const [captions,preserve] of [[[{output:"Hello!"},{input:"!!!"}],false],[turns,true]]){
    const exit=guestManualExit(role,captions);
    await exit.run(preserve);
-   assert.deepEqual(exit.sentences,[]);
+   assert.deepEqual(exit.postCalls,[]);
    assert.deepEqual(exit.navigation,[[destination,true]]);
    assert.deepEqual(exit.stops,[[true,preserve]]);
   }
@@ -133,7 +136,7 @@ test("guest teacher course and writing exits stay direct; guest fortune Back sti
  for(const specialty of ["speaking","writing"]){
   const exit=guestManualExit("teacher",turns,{course:{specialty}});
   await exit.run();
-  assert.deepEqual(exit.sentences,[]);
+  assert.deepEqual(exit.postCalls,[]);
   assert.deepEqual(exit.navigation,[["/learn",false]]);
  }
  const exit=guestManualExit("teacher",turns,{fortuneKind:"culture"});

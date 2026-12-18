@@ -96,7 +96,7 @@ test("lazy route navigation shares the warmed promise and namespace; no hidden c
  const app=read("web-spa/src/App.tsx");
  assert.match(app,/reactLazy\(preload\)/);
  assert.match(app,/pending=undefined;throw error/);
- assert.match(app,/withNamespace\(\["lesson","voice","homePhoto"\],import\("\.\/teacher\/TeacherLiveEntry"\)\)/);
+ assert.match(app,/withNamespace\(\["lesson","voice","homePhoto","gifts"\],import\("\.\/teacher\/TeacherLiveEntry"\)\)/);
  assert.match(app,/<Route path="\/teacher\/live" element=\{new URLSearchParams\(search\)\.get\("intent"\)==="assessment"\?<EnglishAssessmentPage\/>:<TeacherLivePage\/>\}\/>/);
  const entry=read("web-spa/src/teacher/TeacherLiveEntry.tsx");
  assert.match(entry,/export \{TeacherLivePage\} from "\.\/LivePage"/);
@@ -131,7 +131,7 @@ test("lazy route navigation shares the warmed promise and namespace; no hidden c
  const warmed=route.preload(),navigation=route.loadForNavigation();
  assert.equal(warmed,navigation,"navigation must use the exact warmed promise");
  assert.deepEqual(imports,["./teacher/TeacherLiveEntry"]);
- assert.deepEqual(namespaces,["lesson","voice","homePhoto"]);
+ assert.deepEqual(namespaces,["lesson","voice","homePhoto","gifts"]);
  let ready=false;void navigation.then(()=>{ready=true});
  resolveModule({TeacherLivePage:component});
  await turn();

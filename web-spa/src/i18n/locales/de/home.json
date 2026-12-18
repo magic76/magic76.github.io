@@ -488,7 +488,10 @@
     }
   },
   "sectionExplore": {
-    "friends": {"title":"KI-Freunde","desc":"Erzähle von deinem Alltag, lass Frust raus und lernt euch besser kennen."},
+    "friends": {
+      "title": "KI-Freunde",
+      "desc": "Erzähle von deinem Alltag, lass Frust raus und lernt euch besser kennen."
+    },
     "title": "Entdecken",
     "intro": "Auch abseits des Lernens: plaudern, entspannen und Neues entdecken.",
     "destinations": "Entdeckungsbereiche",
@@ -657,6 +660,10 @@
         "reports": {
           "title": "Lernberichte",
           "desc": "Lies Rückmeldungen aus früheren Sprechübungen."
+        },
+        "gifts": {
+          "title": "Gift collection",
+          "desc": "See the little friends Zoe has sent you."
         }
       },
       "footnote": "Manche Deutungen und Lernaufzeichnungen werden nur in diesem Browser gespeichert und nicht zwischen Geräten synchronisiert."
