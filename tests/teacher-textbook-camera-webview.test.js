@@ -125,7 +125,7 @@ test("direct photo prompts work without a preparation request and saved plans re
 test("camera actions remain a single accessible toolbar with no overflow menu",()=>{
  const camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx"),css=read("features/teacher/textbook/styles.css");
  assert.doesNotMatch(camera,/textbook-camera-more|<details/);
- assert.match(camera,/aria-label=\{t\("textbook.camera.close"\)\}[^>]*onClick=\{stopCamera\}/);
+ assert.match(camera,/aria-label=\{t\("textbook.camera.close"\)\}[^>]*onClick=\{shared\?closeShared:stopCamera\}/);
  assert.match(css,/\.material-camera-actions\{display:grid;grid-template-columns:repeat\(4,44px\)/);
  assert.match(css,/\.textbook-camera-tool\{[^}]*width:44px;min-width:44px;min-height:44px/);
  assert.doesNotMatch(css,/textbook-camera-more/);

@@ -1,3 +1,4 @@
+import {runInNewContext as evaluateMode} from "node:vm";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {test} from "node:test";
@@ -260,17 +261,29 @@ test("connected teacher header uses one identity row and optional non-modal spea
 });
 
 
-test("shared material camera is explicit, direct-key and manual-attachment only",()=>{
+test("shared material camera is explicit, direct-key and manual until teacher auto-send opt-in",()=>{
  const tools=read("web-spa/src/teacher/TeacherLiveTools.tsx"),camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx"),engine=read("crew-live.js");
  assert.match(tools,/const canShare=!live.guestMode&&!live.paidVoice&&!!geminiKey\(\)/);
  assert.match(tools,/if\(canShare\)\{if\(sharing\)closeShared\(\);else setSharing\(true\)\}else setOpen\(true\)/);
  assert.doesNotMatch(tools,/teacher-share-camera-action/);
  assert.match(tools,/if\(f&&connected\)void live\.sendImageFile\(f,"",true\)/);
  assert.match(tools,/createPortal\(<MaterialLiveCamera[^>]* shared onClose=\{closeShared\}/);
- assert.match(camera,/if\(shared\|\|!active\|\|paused\|\|locked\|\|!connected\)return/);
- assert.match(camera,/const \{state,sendVideoFrame\}=live/);
- assert.match(camera,/\[shared,active,paused,locked,connected,sendVideoFrame\]/);
- assert.equal((camera.match(/window\.setInterval\(/g)||[]).length,1,"only original textbook observation timer remains, disabled in shared mode");
+ assert.match(camera,/const \[autoSend,setAutoSend\]=useState\(false\)/);
+ assert.match(camera,/!friendMode&&<button[^>]*disabled=\{!active\|\|requesting\|\|attaching\|\|live.visionSending\|\|!!live.pendingImage\|\|!connected\} onClick=\{\(\)=>void enableAutoSend\(\)\}/);
+ assert.match(camera,/version===requestVersion.current&&streamRef.current&&!document.hidden&&!attachmentBusy.current&&!current.pendingImage&&!current.visionSending/);
+ assert.match(camera,/resetZoom\(\);setAutoSend\(false\)/);
+ assert.match(camera,/video.srcObject!==stream\)video.srcObject=stream/);
+ assert.match(camera,/if\(manual\|\|requesting\|\|!active\|\|paused\|\|locked\|\|!connected\|\|!video\)return/);
+ assert.match(camera,/return\(\)=>\{controller.stop\(\);companion.current=null\}/);
+ assert.equal((camera.match(/startCameraCompanion\(/g)||[]).length,1);
+ assert.doesNotMatch(camera,/sendVideoFrame|window\.setInterval/);
+ const controller=read("web-spa/src/teacher/cameraCompanion.ts");
+ assert.equal((controller.match(/window\.setInterval\(/g)||[]).length,1);
+ assert.match(controller,/window\.clearInterval\(timer\)/);
+ const mode=camera.match(/const manual=(.*?);/)[1];
+ for(const [shared,friendMode,autoSend,expected] of [[false,false,false,false],[true,true,false,true],[true,true,true,true],[true,false,false,true],[true,false,true,false]]){
+  assert.equal(evaluateMode(mode,{shared,friendMode,autoSend}),expected);
+ }
  assert.match(camera,/canvas\.toBlob\(resolve,"image\/jpeg",\.84\)/);
  assert.match(camera,/<button type="button" className="teacher-shared-attach"[^>]*onClick=\{\(\)=>void attach\(\)\}[^>]*><video/);
  assert.match(camera,/live\.visionSending\|\|!connected\|\|document\.hidden/);
@@ -285,7 +298,7 @@ test("shared material camera is explicit, direct-key and manual-attachment only"
  assert.match(style,/\.teacher-shared-preview video\{[^}]*object-fit:cover;object-position:center/);
  assert.match(style,/\.teacher-shared-camera\.is-expanded\{position:fixed;inset:0/);
  assert.doesNotMatch(camera+engine,/setSharedCameraFrame|_sharedCameraPhoto/);
- assert.match(engine,/if\(options.stage\)\{\s*if\(!this.options.manualSpeaking\)return false;\s*attempt.pendingPhoto=photo;\s*return true/);
+ assert.match(engine,/if\(options.stage\)\{\s*if\(!this.options.manualSpeaking\)return false;\s*(?:\/\/[^\n]*\s*)?if\(attempt.readingOpen&&attempt.audioStreamOpen\)return false;\s*attempt.pendingPhoto=photo;\s*return true/);
  assert.match(engine,/if\(photo\)attempt.pendingPhoto=null/);
 });
 
