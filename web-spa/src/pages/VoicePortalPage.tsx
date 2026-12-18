@@ -150,6 +150,10 @@ export default function VoicePortalPage(){
    </div>
    <div className="vp-teacher-anchor">
     <button type="button" className="vp-teacher-switch" aria-label={t("tutor.change")+" · "+profile.name+" · "+t("learn.targetLabel")+" "+targetCode} aria-haspopup="dialog" aria-expanded={picker} disabled={launching} onClick={()=>setPicker(true)}><TeacherAvatar profile={profile} className="vp-teacher-avatar" decorative/><strong>{profile.name} · {copy.teacher.split(" · ")[0]} {targetCode}</strong><Chevron/></button>
+    {isHome&&!launching&&<Link className="vp-camera-companion" to={CAMERA_COMPANION_PREVIEW_ROUTE} onClick={()=>trackUsageEvent("home_entry_click","learn")}>
+     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 7V4h3m12 0h3v3m0 10v3h-3M6 20H3v-3M7 8h3l2 1.5L14 8h3v8h-3l-2 1.5L10 16H7zm5 1.5v8"/></svg>
+     <span>{cameraCompanionEntryCopy(locale)[0]}</span>
+    </Link>}
    </div>
    {picker&&<Suspense fallback={null}><TeacherProfilePicker onClose={()=>setPicker(false)}/></Suspense>}
    <div className="vp-launch-rail" ref={rail} onScroll={syncMode} role="group" aria-label={copy.other} inert={launching}>
@@ -158,10 +162,6 @@ export default function VoicePortalPage(){
     </Link>)}
    </div>
    <div className="vp-launch-dots" aria-hidden="true">{MODES.map(item=><i key={item.id} data-active={mode===item.id}/>)}</div>
-   {isHome&&!launching&&<Link className="vp-camera-companion" to={CAMERA_COMPANION_PREVIEW_ROUTE} onClick={()=>trackUsageEvent("home_entry_click","learn")}>
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 7V4h3m12 0h3v3m0 10v3h-3M6 20H3v-3M7 8h3l2 1.5L14 8h3v8h-3l-2 1.5L10 16H7zm5 1.5v8"/></svg>
-    <span>{cameraCompanionEntryCopy(locale)[0]}</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>
-   </Link>}
    <p className="vp-next-lesson">{mode==="course"&&english&&next?<>{t(next.review?"course.review":"course.nextLesson")} · {next.title}</>:null}</p>
    <p className="vp-status" role="status">{launching?copy.warp:""}</p>
 
