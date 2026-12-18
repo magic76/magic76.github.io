@@ -94,22 +94,22 @@ function guestManualExit(role,captionTurns,options={}){
  const recap=shared.slice(shared.indexOf("type RecapTurn="),shared.indexOf("/** Keep the recap"));
  const hook=shared.slice(shared.indexOf(" const [postCall,setPostCall]"),shared.indexOf(" return [postCall?<PostCallReturn"));
  assert.match(shared,/return \[postCall\?<PostCallReturn sentence=\{postCall\.sentence\}[^\n]*exitTo=\{exitTo\}.*:null,finish\]/);
- const navigation=[],postCalls=[],stops=[],leaving=[];
+ const navigation=[],postCalls=[],stops=[],leaving=[],rewardCalls=[];
  const live={guestMode:true,paidVoice:false,captionTurns,turns:[{input:"Not an in-session caption"}],state:"listening",durationMs:1000,stop:async(...args)=>{stops.push(args);return null}};
  const navigate=(to,opts)=>navigation.push([to,opts?.replace??false]);
- const saved={collection:{},stars:0,relationshipDates:[],milestones:[],pending:[],today:"2026-12-18",dailyBoxes:0,dailySeconds:0,lastDropDate:""};
- const completeGiftCall=state=>({state:{...state,relationshipDates:["2026-12-18"]},milestone:undefined,cameBack:false,added:[]});
+ let saved={collection:{},stars:0,relationshipDates:[],milestones:[],pending:[],today:"2026-12-18",dailyBoxes:0,dailySeconds:0,lastDropDate:""};
+ const completeGiftCall=(state,turns,duration)=>{rewardCalls.push({turns,duration});saved={...state,relationshipDates:["2026-12-18"],pending:[{id:"pending-gift",kind:"daily",createdAt:"2026-12-18"}]};return {state:saved,milestone:undefined,cameBack:false,added:saved.pending}};
  const voiceExchange=turns=>turns.some(turn=>Boolean(turn.input?.trim()&&turn.output?.trim()));
  const usePostCallReturn=vm.runInNewContext(stripTypeScriptTypes(recap)+"\n(live,nameOrProfile,langOrSettings,exitOrFortune,navigate)=>{"+stripTypeScriptTypes(hook)+"return [postCall,finish]}",{useState:value=>[value,value=>postCalls.push(value)],completeGiftCall,getGiftState:()=>saved,voiceExchange,PostCallReturn:()=>null});
  const scope={live,navigate,usePostCallReturn,guestStarted:true,friend:{name:"Zoe"},language:"English",shortsReturnTo:null,intent:"chat",canvas:{reset(){}},closingRef:{current:false},
-  guest:true,profile:{name:"Emma"},s:{targetLanguage:"English"},fortuneKind:options.fortuneKind??null,course:options.course??null,customScenario:null,personalized:false,grammarReturn:null,
+  guest:options.guest??true,profile:{name:"Emma",id:"teacher-1"},s:{targetLanguage:"English"},fortuneKind:options.fortuneKind??null,course:options.course??null,customScenario:null,personalized:false,grammarReturn:null,tutorHistoryRecorded:{current:false},
   endRequestedRef:{current:false},endingCourse:false,courseResult:null,finishError:false,usageStartedRef:{current:true},setLeavingCall:value=>leaving.push(value),
-  recordCompletedTutorSession:()=>assert.fail("guest must not record tutor history"),api:{saveVoicePracticeProgress:()=>assert.fail("guest must not record course progress")}};
+  recordCompletedTutorSession:()=>{if(options.guest!==false)assert.fail("guest must not record tutor history")},api:{saveVoicePracticeProgress:()=>assert.fail("guest must not record course progress")}};
  const start=page.indexOf(" const [postCall,finishPostCall]=usePostCallReturn(");
  const end=page.indexOf(role==="teacher"?" const sessionActive=":" useEffect(",start);
  assert.ok(start>=0&&end>start);
  const run=vm.runInNewContext(stripTypeScriptTypes(page.slice(start,end))+"\nendAndReturn",scope);
- return {run,navigation,postCalls,stops,leaving};
+ return {run,navigation,postCalls,stops,leaving,rewardCalls,getSaved:()=>saved};
 }
 
 for(const [role,destination] of [["teacher","/learn"],["friend","/chat"]]){
@@ -127,9 +127,27 @@ for(const [role,destination] of [["teacher","/learn"],["friend","/chat"]]){
    assert.deepEqual(exit.postCalls,[]);
    assert.deepEqual(exit.navigation,[[destination,true]]);
    assert.deepEqual(exit.stops,[[true,preserve]]);
+   assert.equal(exit.rewardCalls.length,preserve&&captions===turns?1:0);
   }
  });
 }
+
+test("preserve Back silently banks a real exchange for visitors and members",async()=>{
+ const turns=[{input:"I practiced.",output:"Great."}];
+ for(const role of ["teacher","friend"])for(const guest of [true,false]){
+  const exit=guestManualExit(role,turns,{guest});await exit.run(true);
+  assert.deepEqual(exit.postCalls,[]);
+  assert.deepEqual(exit.navigation,[[role==="teacher"?"/learn":"/chat",true]]);
+  assert.deepEqual(exit.stops,[[true,true]]);
+  assert.equal(exit.rewardCalls.length,1);
+  assert.deepEqual(exit.getSaved().relationshipDates,["2026-12-18"]);
+  assert.equal(exit.getSaved().pending.length,1);
+ }
+ for(const role of ["teacher","friend"]){
+  const exit=guestManualExit(role,[{input:"Hello"},{output:"Hi"}],{guest:false});await exit.run(true);
+  assert.equal(exit.rewardCalls.length,0);
+ }
+});
 
 test("guest teacher course and writing exits stay direct; guest fortune Back still goes to Learn",async()=>{
  const turns=[{input:"I practiced.",output:"Great."}];
