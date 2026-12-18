@@ -4,13 +4,26 @@ const fs=require("node:fs");
 const vm=require("node:vm");
 const {stripTypeScriptTypes}=require("node:module");
 const read=p=>fs.readFileSync(require("node:path").join(__dirname,"..","web-spa/src",p),"utf8");
-const api={};
-vm.runInNewContext(stripTypeScriptTypes(read("teacher/liveCourseGuide.ts"),{mode:"strip"}).replace(/^import .*;\s*$/gm,"").replace(/\bexport\s+(?=(?:const|function)\b)/g,"")+"\nObject.assign(api,{liveCourseHref,liveCoursePolicy,COURSE_STAGES})",{api});
+const api={lessons:[]};
+vm.runInNewContext(stripTypeScriptTypes(read("teacher/liveCourseGuide.ts"),{mode:"strip"}).replace(/^import .*;\s*$/gm,"").replace(/\bexport\s+(?=(?:const|function)\b)/g,"")+"\nObject.assign(api,{liveCourseHref,liveCoursePolicy,COURSE_STAGES})",{api,lessonsForTrack:(trackId)=>api.lessons.filter(item=>item.trackId===trackId)});
 test("guided course policy uses native visual tool only when available",()=>{
  const lesson={titleEn:"Coffee",scene:"Cafe",missions:[{titleEn:"Order coffee"}]};
  assert.match(api.liveCoursePolicy(lesson,true),/Call render_reply proactively/);
  assert.doesNotMatch(api.liveCoursePolicy(lesson,false),/Call render_reply proactively/);
  assert.equal(api.liveCourseHref("a b"),"/teacher/live?mode=guided-course&lesson=a%20b");
+});
+test("guided course keeps the exchange moving and bridges to the next lesson",()=>{
+ const current={id:"daily-weekends",trackId:"daily",titleEn:"Weekend plans",titleZh:"週末計畫",scene:"Small talk",missions:[{titleEn:"Describe weekend plans"}]};
+ const next={id:"daily-food",trackId:"daily",titleEn:"Food preferences",titleZh:"食物偏好",scene:"Small talk",missions:[{titleEn:"Explain food preferences"}]};
+ api.lessons=[current,next];
+ const policy=api.liveCoursePolicy(current,false);
+ assert.match(policy,/after responding to the learner's answer or short reaction/);
+ assert.match(policy,/Do not end an active exchange with praise, correction or a recap alone/);
+ assert.match(policy,/Food preferences/);
+ assert.match(policy,/When the learner has practiced the current goal and signals they are ready to wrap up/);
+ assert.match(policy,/ask if they would like to try its first prompt now/);
+ api.lessons=[current];
+ assert.doesNotMatch(api.liveCoursePolicy(current,false),/NEXT LESSON OPTION/);
 });
 test("guided course is additive and roleplay remains accessible",()=>{
  const page=read("teacher/LivePage.tsx"),brief=read("teacher/CourseBriefing.tsx");
