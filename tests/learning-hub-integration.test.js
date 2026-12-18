@@ -119,3 +119,16 @@ test("curated material pages offer explicit AI topic practice before quizzes and
   assert.match(source,/onClick=\{stop\}/,name);
  }
 });
+
+test("English assessment entry is visible in the main learning hub with clear assessment-first copy",()=>{
+ const section=read("pages/LearnSectionPage.tsx"),entry=read("teacher/LearningPlanEntry.tsx"),dialog=read("pages/LearnHubDialog.tsx");
+ const content=section.slice(section.indexOf("function content("),section.indexOf("return <SectionFrame"));
+ const card=content.indexOf("learn-hub-assessment-entry"),modes=content.indexOf("learn-hub-modes");
+ assert.ok(card>=0&&modes>card,"assessment entry appears on the main learning page before practice choices");
+ assert.match(section,/LearningPlanEntry withTeacher learnHubHint=\{shownHint\} afterTeacher=\{content\}/);
+ assert.match(entry,/<strong>\{t\(result\?"planTitle":"reportTitle"\)\}<\/strong>/);
+ assert.match(entry,/member\?"duration":"placementSignIn"/);
+ assert.match(entry,/to="\/learn\/plan"/);
+ assert.doesNotMatch(section,/LearnHubDialog[^>]+banner=/);
+ assert.doesNotMatch(dialog,/panel==="library"&&<>\{banner\}/);
+});
