@@ -65,7 +65,8 @@ test("compact home teacher photo entry has one upload action and preserves confi
  assert.match(portal,/isHome&&!launching&&<Link className="vp-camera-companion" to=\{CAMERA_COMPANION_PREVIEW_ROUTE\}/);
  assert.equal((portal.match(/className="vp-camera-companion"/g)||[]).length,1);
  const portalCss=read("web-spa/src/pages/voicePortal.css");
- assert.match(portalCss,/\.vp-camera-companion\{[^}]*width:min\(100%,420px\);min-height:52px/);
+ assert.match(portalCss,/\.vp-camera-companion\{[^}]*position:absolute;[^}]*inset-block-end:calc\(100% \+ 1px\);inset-inline-start:-8px;[^}]*min-height:44px/);
+ assert.match(portal,/<div className="vp-teacher-anchor">[^]*?<\/button>\s*\{isHome&&!launching&&<Link className="vp-camera-companion"[^]*?<\/Link>\}\s*<\/div>/);
  const teacher=read("web-spa/src/teacher/LivePage.tsx");
  assert.match(teacher,/useFriendHomePhoto\(p\.get\("from"\)==="home-photo"&&p\.get\("intent"\)==="continue"/);
  assert.match(teacher,/const photoPrecall=Boolean\(homePhoto\.file&&!homePhoto\.confirmed\)/);
