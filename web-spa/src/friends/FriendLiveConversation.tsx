@@ -221,7 +221,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
    :guestStarted&&(live.state==="ended"||live.state==="error")?<GuestTrialFinish expired={live.guestExpired} failed={live.state==="error"} onRetry={reopenGuestGate} metered={live.guestMetered} paid={live.paidVoice} name={friend.name} turns={live.captionTurns} lang={language}/>
    :<div className={shortsPost&&live.state==="idle"?"friend-shorts-controls is-ready":"friend-shorts-controls"}>{active?<FriendCallControls live={live} onEnd={endAndReturn} keyboard={friendDock(live,friend,composerDock,sp.available&&!homePhoto.file)} dock={composerDock} manualSpeaking={sp.manual} speechMode={sp.switcher(live)} statusLabel={friendVoiceStatus} header interruptLabel={t("friendLive.interrupt")} showVoiceBalance/>:<LiveControls live={live} onEnd={endAndReturn} prominentInterrupt interruptLabel={t("friendLive.interrupt")}/>}</div>}</ResumeGate>
  </>;
- if(micTextFallback)return <main className="session-shell friend-live-page"><div className="desktop-live-workspace friend-desktop-workspace"><section ref={textStage} className="live-stage friend-live-stage friend-text-stage" aria-label={t("friendLive.stageAria",{name:friend.name})}><FriendGuestTextFallback id={friend.id} name={friend.name} language={language} nativeLanguage={friendNativeLanguage} mode={friendChatMode} onBack={()=>setMicTextFallback(false)}/></section></div></main>;
+ if(micTextFallback)return <FriendGuestTextFallback id={friend.id} name={friend.name} language={language} nativeLanguage={friendNativeLanguage} mode={friendChatMode} onBack={()=>setMicTextFallback(false)}/>;
  if(postCall)return postCall;
  if(leavingCall)return <main className="session-shell"><p role="status">{t("compact.finishing")}</p></main>;
  return <>
