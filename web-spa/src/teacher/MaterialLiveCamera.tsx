@@ -195,7 +195,7 @@ export function MaterialLiveCamera({live,expanded,setExpanded,shared=false,onClo
   setError("");setGestureFeedback("look");
   if(feedbackTimer.current!==null)window.clearTimeout(feedbackTimer.current);
   feedbackTimer.current=window.setTimeout(()=>{setGestureFeedback(null);feedbackTimer.current=null},2200);
- },[t]);
+ },[t,notifyAdminCapture]);
  useEffect(()=>{autoPhotoRef.current=captureStablePage},[captureStablePage]);
  // Send one photo only after the scene changes and remains steady for 5s (zero background video streaming).
  useEffect(()=>{
