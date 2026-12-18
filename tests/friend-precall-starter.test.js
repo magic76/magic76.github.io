@@ -19,7 +19,10 @@ test("Friend precall starter shares one target-language intent with the opening 
  assert.match(card,/aria-live="polite"/);
  assert.match(card,/uiCode!==targetCode/);
  assert.match(card,/onClick=\{onStart\}/);
- assert.match(card,/guestTrial.homeDesc/);
+ assert.doesNotMatch(card,/guestTrial\.homeDesc/);
+ const gate=read(root+"live/GuestLiveStarter.tsx");
+ assert.match(gate,/phase==="login"&&[\s\S]*?guestTrial\.signInToTry[\s\S]*?guestTrial\.signInAction/);
+ assert.match(gate,/guestTrial\.dailyTime/);
  assert.match(card,/friendLive.footnote/);
  assert.match(page,/\{\.\.\.starter\.gateProps\}/);
  assert.match(card,/autoStart:eligible&&cardStart\?\(\)=>\{setCardStart\(false\);return true\}:undefined/);

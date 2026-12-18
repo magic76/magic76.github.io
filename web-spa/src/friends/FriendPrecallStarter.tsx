@@ -23,7 +23,7 @@ function FriendPrecallStarter({phrase,intent,targetCode,name,onNext,onStart}:{ph
   <div aria-live="polite" aria-atomic="true">
    <button className="friend-precall-phrase" type="button" onClick={onStart} lang={targetCode}>{phrase}</button>
    {uiCode!==targetCode&&<small>{t("textStarters.meaning."+intent,{name})}</small>}
-   <small>{t("common:guestTrial.homeDesc")}</small><small>{t("voice:friendLive.footnote")}</small>
+   <small>{t("voice:friendLive.footnote")}</small>
   </div>
  </section>;
 }
