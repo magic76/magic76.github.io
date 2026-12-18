@@ -150,3 +150,9 @@ body:has(.voice-portal) #root{padding:0;width:100%;max-width:none}
 .voice-portal .vp-free-key-ribbon>span{font-size:11px;font-weight:650;line-height:1.3}
 .voice-portal .vp-free-key-ribbon:hover{box-shadow:0 6px 22px #ffad4966}
 @media(max-height:660px) and (max-width:767px){.voice-portal .vp-free-key-ribbon{top:0;padding:6px 8px}}
+
+.vp-camera-companion{box-sizing:border-box;display:grid;grid-template-columns:24px minmax(0,1fr) 14px;align-items:center;gap:10px;width:min(100%,420px);min-height:52px;flex:none;padding:8px 14px;border-radius:14px;background:#e8dcff;color:#382460;font-size:14px;font-weight:700;text-align:start;text-decoration:none}
+.vp-camera-companion:active{background:#d9c8fa}
+.vp-camera-companion:focus-visible{outline:2px solid #f4ebff;outline-offset:3px}
+.vp-camera-companion svg{width:100%;height:auto;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.vp-camera-companion+.vp-next-lesson:empty{display:none}
