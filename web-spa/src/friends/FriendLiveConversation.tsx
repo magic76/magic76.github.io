@@ -141,8 +141,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
   onInputSpeech:canvasEnabled?()=>canvas.cancel?.():undefined,
   onLocalSpeechStart:canvasEnabled?()=>canvas.cancel?.():undefined,
   onObservedExchange:()=>{
-   // Activity metadata only.
-   recordFriendActivity(sessionId,"voice");
+    recordFriendActivity(sessionId,"voice");
    recordFriendVoiceExchange(sessionId,language);
    if(bubbleEntry)advanceHomeFriendJourney(sessionId,"reply");
   },
