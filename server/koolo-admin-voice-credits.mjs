@@ -12,7 +12,7 @@ async function administrator(ctx){
  const auth=await authenticatedVoiceOwner(ctx);
  if(auth.error)return auth;
  const allow=new Set((ctx.env.KOOLO_ADMIN_EMAILS||"").split(",").map(x=>x.trim().toLowerCase()).filter(Boolean));
- const rows=await auth.db.prepare("SELECT v.email,EXISTS(SELECT 1 FROM crew_auth_identities j WHERE j.user_id=i.user_id AND j.provider='github') AS linked FROM crew_auth_identities i JOIN crew_auth_verified_emails v ON v.provider=i.provider AND v.provider_id=i.provider_id WHERE i.user_id=? AND i.provider='google'").bind(auth.userId).all();
+ const rows=await auth.db.prepare("SELECT v.email,EXISTS(SELECT 1 FROM crew_auth_identities j WHERE j.user_id=i.user_id AND j.provider<>'google') AS linked FROM crew_auth_identities i JOIN crew_auth_verified_emails v ON v.provider=i.provider AND v.provider_id=i.provider_id WHERE i.user_id=? AND i.provider='google'").bind(auth.userId).all();
  const allowed=rows.results?.find(r=>typeof r.email==="string"&&allow.has(r.email.toLowerCase()));
  if(!allowed)return {error:reply({error:"FORBIDDEN"},403)};
  if(allowed.linked){

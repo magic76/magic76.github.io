@@ -1,6 +1,6 @@
 import {clearLegacySpeakingLevels} from "../teacher/speakingLevelMemory";
 import {invalidateAdminDisplayAccess} from "../lib/adminDisplayAccess";
-import {fetchAccountSession,invalidateAccountSession,type AccountSession} from "../lib/accountSession";
+import {accountProviderName,fetchAccountSession,invalidateAccountSession,type AccountSession} from "../lib/accountSession";
 import{useEffect,useState,type MouseEvent}from"react";
 import {rememberCameraCompanionSignIn,takeCameraCompanionSignIn} from "../lib/cameraCompanionSignIn";
 import {CAMERA_COMPANION_HOME_ROUTE} from "../teacher/cameraCompanionEntry";
@@ -64,11 +64,12 @@ export function AccountPage(){
  const noticeKey=!loading&&state?accountAuthNoticeKey(authNotice,Boolean(state.user)):null;
  const signInPanel=<><section className="panel section crew-account-panel" aria-label={t("auth.title")}>
    {loading?<p role="status">{t("auth.loading")}</p>:
-   state?.user?<><div className="crew-account-identity"><div className="crew-account-avatar" aria-hidden="true">{state.user.name.slice(0,1).toUpperCase()}</div><div><strong>{state.user.name}</strong><small>{t("auth.signedIn")} · {state.user.provider==="google"?"Google":"GitHub"}</small></div></div>
+   state?.user?<><div className="crew-account-identity"><div className="crew-account-avatar" aria-hidden="true">{state.user.name.slice(0,1).toUpperCase()}</div><div><strong>{state.user.name}</strong><small>{t("auth.signedIn")} · {accountProviderName(state.user.provider)}</small></div></div>
     <button className="btn secondary" disabled={busy} type="button" onClick={()=>void signOut()}>{t("auth.signOut")}</button></>:
    state?.enabled?<><h2>{t("auth.choose")}</h2><div className="crew-account-buttons">
     {state.providers.google&&<a className="btn crew-account-provider" href="/api/auth/google/start" onClick={markCameraContinuation}>Google</a>}
     {state.providers.github&&<a className="btn secondary crew-account-provider" href="/api/auth/github/start" onClick={markCameraContinuation}>GitHub</a>}
+    {state.providers.line&&<a className="btn secondary crew-account-provider" href="/api/auth/line/start" onClick={markCameraContinuation}>LINE</a>}
    </div></>:<p role="status">{t("auth.unavailable")}</p>}
    {noticeKey&&<p role="alert" className="crew-account-error">{t(noticeKey)}</p>}
    {error&&<p role="alert" className="crew-account-error">{error}</p>}

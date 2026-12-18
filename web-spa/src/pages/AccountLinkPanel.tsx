@@ -1,7 +1,7 @@
 import {useEffect,useState} from "react";
 import {useSearchParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
-type Provider="google"|"github";
+import {accountProviders,accountProviderName,type AccountProvider as Provider} from "../lib/accountSession";
 type LinkInfo={providers:Provider[];pending:null|{provider:Provider;name:string;merge:boolean}};
 const labels:Record<string,string[]> = {
  "zh-TW":["登入方式","已綁定","綁定","確認綁定","取消","已完成帳號綁定。","請結束通話、等待付款或命書生成完成後再試。","無法完成綁定，請重新驗證。","即將連結的帳號","保留目前帳號並合併另一帳號的餘額、訂單及命書；其他裝置需重新登入。","之後可以使用任一方式登入同一個帳號。"],
@@ -17,8 +17,7 @@ const labels:Record<string,string[]> = {
  th:["วิธีเข้าสู่ระบบ","เชื่อมแล้ว","เชื่อมบัญชี","ยืนยัน","ยกเลิก","เชื่อมบัญชีแล้ว","สิ้นสุดการโทร การชำระเงิน หรือการสร้างรายงานก่อนลองอีกครั้ง","เชื่อมบัญชีไม่ได้ โปรดยืนยันใหม่","บัญชีที่จะเชื่อม","เก็บบัญชีปัจจุบันและรวมยอดคงเหลือ คำสั่งซื้อ และรายงาน อุปกรณ์อื่นต้องเข้าสู่ระบบใหม่","ใช้ทั้งสองวิธีเข้าสู่บัญชีเดียวกัน"],
  vi:["Cách đăng nhập","Đã liên kết","Liên kết","Xác nhận","Hủy","Đã liên kết tài khoản.","Hoàn tất cuộc gọi, thanh toán hoặc báo cáo rồi thử lại.","Không thể liên kết. Hãy xác minh lại.","Tài khoản sẽ liên kết","Giữ tài khoản này và gộp số dư, đơn hàng, báo cáo. Thiết bị khác cần đăng nhập lại.","Cả hai cách đăng nhập dùng cùng một tài khoản."]
 };
-const providerName=(provider:Provider)=>provider==="google"?"Google":"GitHub";
-export function AccountLinkPanel({available}:{available:Record<Provider,boolean>}){
+export function AccountLinkPanel({available}:{available:Partial<Record<Provider,boolean>>}){
  const {i18n}=useTranslation();
  const copy=labels[i18n.resolvedLanguage||i18n.language]||labels.en;
  const [query]=useSearchParams(),[info,setInfo]=useState<LinkInfo|null>(null);
@@ -35,14 +34,14 @@ export function AccountLinkPanel({available}:{available:Record<Provider,boolean>
   <h2>{copy[0]}</h2>
   {message&&<p role="status">{message}</p>}
   {info.pending?<div className="crew-account-link-review">
-   <p>{copy[8]}: <strong>{providerName(info.pending.provider)} · {info.pending.name}</strong></p>
+   <p>{copy[8]}: <strong>{accountProviderName(info.pending.provider)} · {info.pending.name}</strong></p>
    <p>{info.pending.merge?copy[9]:copy[10]}</p>
    <form action="/api/auth/link" method="post" className="crew-account-buttons">
     <button className="btn" name="action" value="confirm" type="submit">{copy[3]}</button>
     <button className="btn secondary" name="action" value="cancel" type="submit">{copy[4]}</button>
    </form>
-  </div>:<>{(["google","github"] as const).filter(provider=>available[provider]||info.providers.includes(provider)).map(provider=><div className="crew-account-link-row" key={provider}>
-   <strong>{providerName(provider)}</strong>
+  </div>:<>{accountProviders.filter(provider=>available[provider]||info.providers.includes(provider)).map(provider=><div className="crew-account-link-row" key={provider}>
+   <strong>{accountProviderName(provider)}</strong>
    {info.providers.includes(provider)?<span>{copy[1]}</span>:<form action="/api/auth/link/start" method="post"><button className="btn secondary" name="provider" value={provider} type="submit">{copy[2]}</button></form>}
   </div>)}<p className="crew-account-privacy">{copy[10]}</p></>}
  </section>;
