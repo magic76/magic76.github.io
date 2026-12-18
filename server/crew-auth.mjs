@@ -5,7 +5,7 @@ const ORIGIN="https://www.3sssi.com",NEW_ORIGIN="https://koolo.app",FORTUNE_ORIG
 const LINK="__Host-crew_link";
 const APP_CLIENTS=new Set(["com.crewpocket.teacher","com.crewpocket.teacher.dev"]),APP_GRANT_TTL=120;
 const appProof=value=>typeof value==="string"&&value.length===43&&/^[A-Za-z0-9_-]{43}$/.test(value);
-const TTL=30*86400,APP_PROVIDERS=["google","github"],PROVIDERS=[...APP_PROVIDERS,"line"],COOKIE="Path=/; Secure; HttpOnly; SameSite=Lax";
+const TTL=30*86400,APP_PROVIDERS=["google","github","line"],PROVIDERS=APP_PROVIDERS,COOKIE="Path=/; Secure; HttpOnly; SameSite=Lax";
 const json=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store","Referrer-Policy":"no-referrer"}});
 const go=(url,cookie)=>{const h=new Headers({"Location":url,"Cache-Control":"no-store","Referrer-Policy":"no-referrer","X-Frame-Options":"DENY"});if(cookie)h.append("Set-Cookie",cookie);return new Response(null,{status:302,headers:h})};
 const set=(name,value,age)=>name+"="+value+"; Max-Age="+age+"; "+COOKIE;
