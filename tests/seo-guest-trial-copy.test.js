@@ -85,3 +85,16 @@ test("all ten additional Gemini tutorial translations preserve the original five
  assert.match(read("web-spa/src/pages/HomeProductLinks.tsx"),/return localePrefix\(locale\)\+guide/);
  assert.match(read("web-spa/src/pages/FeaturesLandingPage.tsx"),/cta\(freeKeyGuideHref\(locale\)\)/);
 });
+
+test("Traditional Chinese speaking guide links to the existing member-only English assessment without replacing practice or key setup",()=>{
+ const guide=read("web-spa/src/guides/catalog.ts").split('"ai-english-speaking":{')[1].split('  en:{')[0];
+ assert.match(guide,/不知道自己的英文程度？先做口說評估/);
+ assert.match(guide,/登入 Koolo.*約四分鐘.*而非正式英語檢定/);
+ assert.match(guide,/target:"\/learn"/);
+ assert.match(guide,/secondaryTarget:"\/guides\/gemini-key-for-ai-practice"/);
+ const page=read("web-spa/src/guides/GuidePage.tsx");
+ assert.ok(page.includes('slug==="ai-english-speaking"&&!english&&section.heading==="不知道自己的英文程度？先做口說評估"'));
+ assert.ok(page.includes('to="/teacher/live?intent=assessment" onClick={trackPractice}>測測我的英文程度'));
+ assert.match(page,/to=\{practiceTarget\}/);
+ assert.match(read("web-spa/src/teacher/EnglishAssessmentPage.tsx"),/if\(!account\?\.user\)/);
+});
