@@ -488,10 +488,7 @@
     }
   },
   "sectionExplore": {
-    "friends": {
-      "title": "Teman AI",
-      "desc": "Ceritakan keseharian, curhat, dan saling mengenal seiring waktu."
-    },
+    "friends": {"title":"Teman AI","desc":"Ceritakan keseharian, curhat, dan saling mengenal seiring waktu."},
     "title": "Jelajahi",
     "intro": "Di luar belajar, berbagi cerita, bersantai, dan bersenang-senang.",
     "destinations": "Pilihan eksplorasi",
@@ -660,10 +657,6 @@
         "reports": {
           "title": "Laporan belajar",
           "desc": "Baca ulasan dari latihan percakapan sebelumnya."
-        },
-        "gifts": {
-          "title": "Gift collection",
-          "desc": "See the little friends Zoe has sent you."
         }
       },
       "footnote": "Sebagian catatan belajar dan ramalan disimpan hanya di browser ini, belum disinkronkan antarperangkat."

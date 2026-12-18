@@ -426,7 +426,7 @@ check("deep interactive routes keep their URLs and noindex SPA shell, including 
 
  // Physical files are served by Pages at their clean, extensionless paths.
  // /teacher/roles?mode=friends must never become /_app-noindex?mode=friends.
- for(const route of ["/me","/magic","/settings","/teacher/live","/teacher/roles","/learn/plan","/me/voice-credits","/me/gifts","/fortune/purchases"]){
+ for(const route of ["/me","/magic","/settings","/teacher/live","/teacher/roles","/learn/plan","/me/voice-credits","/fortune/purchases"]){
   for(const prefix of ["","/en"]){
    const publicPath=prefix+route;
    const file=publicPath.slice(1)+".html";

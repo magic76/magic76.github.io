@@ -488,10 +488,7 @@
     }
   },
   "sectionExplore": {
-    "friends": {
-      "title": "Amis IA",
-      "desc": "Racontez votre journée, confiez vos frustrations et apprenez à vous connaître."
-    },
+    "friends": {"title":"Amis IA","desc":"Racontez votre journée, confiez vos frustrations et apprenez à vous connaître."},
     "title": "Explorer",
     "intro": "Au-delà de l’apprentissage, discutez, détendez-vous et amusez-vous.",
     "destinations": "Destinations à explorer",
@@ -660,10 +657,6 @@
         "reports": {
           "title": "Bilans d'apprentissage",
           "desc": "Retrouvez les retours de vos entraînements précédents."
-        },
-        "gifts": {
-          "title": "Gift collection",
-          "desc": "See the little friends Zoe has sent you."
         }
       },
       "footnote": "Certaines données d'apprentissage et lectures sont enregistrées uniquement dans ce navigateur et ne sont pas synchronisées entre appareils."

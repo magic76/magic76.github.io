@@ -488,10 +488,7 @@
     }
   },
   "sectionExplore": {
-    "friends": {
-      "title": "AI 朋友",
-      "desc": "分享生活、听你倾诉，慢慢更了解你。"
-    },
+    "friends": {"title":"AI 朋友","desc":"分享生活、听你倾诉，慢慢更了解你。"},
     "title": "探索",
     "intro": "学习之外，聊聊生活、放松一下，发现更多乐趣。",
     "destinations": "探索功能",
@@ -660,10 +657,6 @@
         "reports": {
           "title": "学习回顾",
           "desc": "查看老师提供的历史练习报告。"
-        },
-        "gifts": {
-          "title": "礼物图鉴",
-          "desc": "See the little friends Zoe has sent you."
         }
       },
       "footnote": "部分进度与命盘记录保存在目前设备的浏览器，不代表跨设备同步。"

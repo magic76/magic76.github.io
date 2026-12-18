@@ -80,15 +80,15 @@ function initialHomeRoute(){
 // entry bundle. Routes await loadUiNamespace() inside their lazy() import, so
 // the strings exist before the first render and raw keys never flash.
 const routeNamespaceImports=import.meta.glob("./locales/*/{games,mate,lesson,voice,fortuneReport,fortuneDaily,feedback}.json",{import:"default"});
-export type RouteNamespace="games"|"mate"|"lesson"|"voice"|"fortuneReport"|"fortuneDaily"|"feedback"|"homePhoto"|"gifts";
+export type RouteNamespace="games"|"mate"|"lesson"|"voice"|"fortuneReport"|"fortuneDaily"|"feedback"|"homePhoto";
 const wantedRouteNamespaces=new Set<RouteNamespace>();
 const loadingRouteNamespaces=new Map<string,Promise<void>>();
 function loadRouteBundle(locale:string,namespace:RouteNamespace):Promise<void>{
  const id=locale+"/"+namespace;
  const cached=loadingRouteNamespaces.get(id);
  if(cached)return cached;
- // Keep both optional catalog lookup tables out of the browser entry.
- const load=namespace==="homePhoto"?()=>import("./homePhotoCatalog").then(m=>m.loadHomePhotoCatalog(locale)):namespace==="gifts"?()=>import("./giftCatalog").then(m=>m.loadGiftCatalog(locale)):routeNamespaceImports["./locales/"+id+".json"];
+ // Photo copy is shared by the home and friend routes, not the browser entry.
+ const load=namespace==="homePhoto"?()=>import("./homePhotoCatalog").then(m=>m.loadHomePhotoCatalog(locale)):routeNamespaceImports["./locales/"+id+".json"];
  if(!load)return Promise.resolve();
  const promise=load().then(bundle=>{i18n.addResourceBundle(locale,namespace,bundle,true,true)});
  loadingRouteNamespaces.set(id,promise);
