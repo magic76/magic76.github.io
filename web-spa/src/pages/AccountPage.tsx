@@ -7,7 +7,7 @@ import{useEffect,useRef,useState,type MouseEvent}from"react";
 import {rememberCameraCompanionSignIn,takeCameraCompanionSignIn} from "../lib/cameraCompanionSignIn";
 import {CAMERA_COMPANION_HOME_ROUTE} from "../teacher/cameraCompanionEntry";
 import{useLocation,useNavigate,useSearchParams}from"react-router-dom";
-import{accountAuthNoticeKey,consumeAccountAuthError}from"../lib/accountAuthNotice";
+import{accountAuthNoticeKey,consumeAccountAuthError,readLineAuthCode}from"../lib/accountAuthNotice";
 import{useTranslation}from"react-i18next";
 import"./account.css";
 import{GeminiConnectionPanel}from"./GeminiConnectionPanel";
@@ -46,11 +46,14 @@ export function AccountPage(){
   return()=>{active=false;document.removeEventListener("visibilitychange",recheck);window.removeEventListener("pageshow",recheck);};
  },[geminiFirst,pwaLineFallback]);
  const [authNotice,setAuthNotice]=useState(()=>query.get("auth_error"));
+ const [lineAuthCode,setLineAuthCode]=useState(()=>readLineAuthCode(query));
  useEffect(()=>{
   if(geminiFirst)return;
   const next=consumeAccountAuthError(new URLSearchParams(location.search));
   if(!next)return;
-  setAuthNotice(new URLSearchParams(location.search).get("auth_error"));
+  const params=new URLSearchParams(location.search);
+  setAuthNotice(params.get("auth_error"));
+  setLineAuthCode(readLineAuthCode(params));
   const search=next.toString();
   navigate({pathname:location.pathname,search:search?"?"+search:"",hash:location.hash},{replace:true,state:location.state});
  },[geminiFirst,location,navigate]);
@@ -93,7 +96,7 @@ export function AccountPage(){
     {state.providers.line&&<><a className="btn secondary crew-account-provider" href="/api/auth/line/start" onClick={markLineAttempt}>LINE</a>
      {pwaLineFallback&&<a className="crew-account-back" href="/api/auth/line/start?pwa=1" onClick={markLineAttempt}>{t("auth.lineBrowser")}</a>}</>}
    </div></>:<p role="status">{t("auth.unavailable")}</p>}
-   {noticeKey&&<p role="alert" className="crew-account-error">{t(noticeKey)}</p>}
+   {noticeKey&&<p role="alert" className="crew-account-error">{t(noticeKey)}{lineAuthCode&&<> <code>LINE {lineAuthCode}</code></>}</p>}
    {error&&<p role="alert" className="crew-account-error">{error}</p>}
    <p className="crew-account-privacy">{t("auth.localData")}</p>
   </section>

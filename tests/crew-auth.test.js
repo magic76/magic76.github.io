@@ -392,3 +392,23 @@ test("session endpoint tolerates unmigrated optional member quota without breaki
  assert.equal(data.trial,undefined,"missing optional schema must not stop sign-in");
  assert.equal(data.freeVoiceTime,undefined,"unavailable balance must never be reported as a new allowance");
 });
+
+test("LINE callback distinguishes missing context from state mismatch without exposing OAuth values",async()=>{
+ const {start,callbackHandler}=await lib(),host="https://koolo.app";
+ const db=new FakeDB(),env={...config(),CREW_AUTH_DB:db,CREW_AUTH_LINE_ENABLED:"1",CREW_AUTH_LINE_CLIENT_ID:"1234567890",CREW_AUTH_LINE_CLIENT_SECRET:"line-test-secret"};
+ const begin=await start({request:new Request(host+"/api/auth/line/start"),env},"line");
+ const state=new URL(begin.headers.get("Location")).searchParams.get("state");
+ const cookie=begin.headers.get("Set-Cookie").split(";")[0];
+ const cb=async(provider,qs,c)=>callbackHandler({request:new Request(host+"/api/auth/"+provider+"/callback?"+qs,{headers:c?{Cookie:c}:{}}),env},provider);
+ for(const [qs,c,expected] of [["code=synthetic&state="+state,null,"L11"],["code=synthetic&state=wrong",cookie,"L12"],["state="+state,cookie,"L13"]]){
+  const r=await cb("line",qs,c);
+  const loc=new URL(r.headers.get("Location"));
+  assert.equal(loc.pathname,"/account");
+  assert.equal(loc.searchParams.get("auth_diag"),expected);
+  assert.equal(loc.searchParams.has("state"),false);
+  assert.equal(loc.searchParams.has("code"),false);
+  assert.ok(!r.headers.get("Set-Cookie").includes("__Host-crew_session"));
+ }
+ assert.equal(new URL((await cb("google","code=synthetic&state=wrong",null)).headers.get("Location")).searchParams.has("auth_diag"),false);
+ assert.equal(db.sessions.size,0);
+});

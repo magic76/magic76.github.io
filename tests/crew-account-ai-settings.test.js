@@ -78,7 +78,10 @@ test("guest account prompt is a single label and balance status uses the compact
 test("Account distinguishes failed OAuth verification from an existing session and consumes only failure parameters",()=>{
  const {stripTypeScriptTypes}=require("node:module");
  const source=stripTypeScriptTypes(read("web-spa/src/lib/accountAuthNotice.ts"),{mode:"strip"}).replace(/^export /gm,"");
- const {accountAuthNoticeKey,consumeAccountAuthError}=new Function(source+"\nreturn {accountAuthNoticeKey,consumeAccountAuthError};")();
+ const {accountAuthNoticeKey,consumeAccountAuthError,readLineAuthCode}=new Function(source+"\nreturn {accountAuthNoticeKey,consumeAccountAuthError,readLineAuthCode};")();
+ assert.equal(readLineAuthCode(new URLSearchParams("auth_error=failed&auth_diag=L11")),"L11");
+ assert.equal(readLineAuthCode(new URLSearchParams("auth_error=failed&auth_diag=anything")),null);
+ assert.equal(readLineAuthCode(new URLSearchParams("auth_diag=L11")),null);
  for(const reason of ["failed","cancelled","unavailable","unexpected"]){
   assert.equal(accountAuthNoticeKey(reason,true),"auth.verificationIncomplete");
  }
@@ -86,7 +89,7 @@ test("Account distinguishes failed OAuth verification from an existing session a
  assert.equal(accountAuthNoticeKey("cancelled",false),"auth.cancelled");
  assert.equal(accountAuthNoticeKey("unavailable",false),"auth.unavailable");
  assert.equal(accountAuthNoticeKey(null,true),null);
- const query=new URLSearchParams("auth_error=failed&auth_stage=state&auth_reason=invalid_grant&link=review&other=keep");
+ const query=new URLSearchParams("auth_error=failed&auth_stage=state&auth_reason=invalid_grant&auth_diag=L12&link=review&other=keep");
  assert.equal(consumeAccountAuthError(query).toString(),"link=review&other=keep");
  assert.equal(query.get("auth_error"),"failed","do not mutate router search params");
  assert.equal(consumeAccountAuthError(new URLSearchParams("link=failed")),null);
