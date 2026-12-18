@@ -139,6 +139,10 @@
   },
   "auth": {
     "lineBrowser": "LINE dans le navigateur",
+    "lineHandoffTitle": "Saisir le code de transfert LINE",
+    "lineHandoffHint": "Saisissez le code à 10 caractères affiché dans le navigateur après la vérification LINE.",
+    "lineHandoffFinish": "Terminer la connexion",
+    "lineHandoffError": "Le code est incorrect ou a expiré. Relancez la connexion avec LINE.",
     "byokTitle": "Mes réglages IA",
     "byokBenefit": "Utilisez votre propre clé API Gemini pour davantage de fonctions IA, dont les chats vocaux et écrits et l’apprentissage interactif, sans le quota gratuit quotidien de Koolo.",
     "byokSetup": "Configurer ma clé API Gemini",

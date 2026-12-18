@@ -18,6 +18,11 @@ const random=()=>b64(crypto.getRandomValues(new Uint8Array(32)));
 const digest=async s=>new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)));
 const hash=async s=>Array.from(await digest(s),b=>b.toString(16).padStart(2,"0")).join("");
 const equal=(a,b)=>typeof a==="string"&&typeof b==="string"&&a.length===b.length&&a.length>0&&Array.from(a).reduce((n,c,i)=>n|(c.charCodeAt(0)^b.charCodeAt(i)),0)===0;
+const PWA_PROOF="__Host-koolo_line_pwa",PWA_DISPLAY="__Host-koolo_line_pwa_display";
+const PWA_TTL=600,PWA_CONFIRM_TTL=120;
+const pwaState=value=>typeof value==="string"&&/^[0-9a-f]{64}$/.test(value);
+const pwaCode=value=>typeof value==="string"&&/^[A-HJ-NP-Z2-9]{10}$/.test(value);
+const pwaNow=()=>Math.floor(Date.now()/1000);
 const lineNonce=verifier=>hash("koolo-line-nonce-v1:"+verifier);
 function creds(env,p){
  if(p==="line"){
@@ -128,6 +133,114 @@ export async function start({request,env},provider,linkSession=null){
  const url=provider==="line"?"https://access.line.me/oauth2/v2.1/authorize":provider==="google"?"https://accounts.google.com/o/oauth2/v2/auth":"https://github.com/login/oauth/authorize";
  return go(url+"?"+q,set(OAUTH,state+"."+verifier+"."+provider+(linkSession?".link":wantsApp?".app."+(client.endsWith(".dev")?"dev":"release")+"."+appChallenge:""),600));
 }
+// Only a same-origin user action can create or redeem a PWA attempt.
+const pwaPost=request=>requestOrigin(request)===NEW_ORIGIN&&request.method==="POST"&&
+ request.headers.get("Origin")===NEW_ORIGIN&&request.headers.get("Sec-Fetch-Site")!=="cross-site";
+export async function linePwaStart({request,env}){
+ if(!pwaPost(request))return json({error:"Origin rejected"},403);
+ const c=creds(env,"line"),db=env?.CREW_AUTH_DB;
+ if(!c||!db)return fail("unavailable",NEW_ORIGIN);
+ const state=await hash(random()),verifier=random(),proof=random(),now=pwaNow();
+ try{
+  await db.batch([
+   db.prepare("DELETE FROM koolo_line_pwa_handoffs WHERE expires_at<=?").bind(now),
+   db.prepare("DELETE FROM koolo_line_pwa_handoffs WHERE proof_hash=?").bind(await hash(read(request,PWA_PROOF))),
+   db.prepare("INSERT INTO koolo_line_pwa_handoffs(state_hash,proof_hash,verifier,expires_at) VALUES(?,?,?,?)")
+    .bind(await hash(state),await hash(proof),verifier,now+PWA_TTL)
+  ]);
+ }catch{return fail("unavailable",NEW_ORIGIN)}
+ const query=new URLSearchParams({client_id:c.id,redirect_uri:callback("line",NEW_ORIGIN),state,response_type:"code",
+  scope:"openid profile",nonce:await lineNonce(verifier),code_challenge:b64(await digest(verifier)),code_challenge_method:"S256"});
+ const r=go("https://access.line.me/oauth2/v2.1/authorize?"+query,set(PWA_PROOF,proof,PWA_TTL));
+ return new Response(null,{status:303,headers:r.headers});
+}
+
+async function issuePwaSession(db,info,headers){
+ const uid=await account(db,"line",info),session=random(),sessionHash=await hash(session),now=pwaNow();
+ await db.batch([
+  db.prepare("INSERT INTO crew_auth_sessions(token_hash,user_id,created_at,expires_at) VALUES(?,?,?,?)").bind(sessionHash,uid,now,now+TTL),
+  db.prepare("INSERT INTO crew_auth_session_providers(token_hash,provider) VALUES(?,?)").bind(sessionHash,"line")
+ ]);
+ headers.append("Set-Cookie",set(PWA_PROOF,"",0));
+ headers.append("Set-Cookie",set(SESSION,session,TTL));
+}
+
+function linePwaDisplay(request){
+ const code=read(request,PWA_DISPLAY);
+ if(!pwaCode(code))return fail("failed",NEW_ORIGIN);
+ const headers=new Headers({"Cache-Control":"no-store","Referrer-Policy":"no-referrer","X-Frame-Options":"DENY",
+  "X-Content-Type-Options":"nosniff","X-Robots-Tag":"noindex, nofollow","Content-Type":"text/html; charset=utf-8",
+  "Content-Security-Policy":"default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; style-src 'unsafe-inline'"});
+ headers.append("Set-Cookie",set(PWA_DISPLAY,"",0));
+ return new Response('<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Koolo · LINE</title><style>body{font:1rem/1.6 system-ui;margin:2rem auto;padding:0 1rem;max-width:28rem;color:#20252b;background:#faf9f6}code{display:block;font-size:1.8rem;letter-spacing:.12em}</style><main><h1>LINE 驗證完成</h1><p>請手動切回手機桌面上的 Koolo，在「輸入 LINE 接力碼」輸入下方代碼。不要分享給別人。</p><code>'+code+'</code><p lang="en">Return to your installed Koolo app and enter this code under “Enter LINE handoff code”. Do not share it.</p><p>2 分鐘內有效 · Expires in 2 minutes</p></main></html>',{headers});
+}
+
+async function linePwaCallback(request,env,args,bounce){
+ const state=args.get("state"),code=args.get("code"),c=creds(env,"line"),db=env?.CREW_AUTH_DB;
+ if(!c||!db)return bounce("unavailable");
+ if(args.getAll("state").length!==1)return failStage(bounce,"line","state",null,"L12");
+ if(args.has("error"))return bounce("cancelled");
+ if(!code||code.length>2048||args.getAll("code").length!==1)return failStage(bounce,"line","state",null,"L13");
+ const key=await hash(state);
+ let stage="state";
+ try{
+  // Claim a pending callback atomically; the same authorization can never publish a second code.
+  const pending=await db.prepare("UPDATE koolo_line_pwa_handoffs SET tries=-1 WHERE state_hash=? AND expires_at>? AND tries=0 AND verifier IS NOT NULL RETURNING verifier,proof_hash")
+   .bind(key,pwaNow()).first();
+  if(!appProof(pending?.verifier))return failStage(bounce,"line","state",null,"L12");
+  stage="token";
+  const result=await exchange("line",c,code,pending.verifier,NEW_ORIGIN);
+  if(!result.token)return failStage(bounce,"line",stage,result.reason);
+  stage="profile";
+  const info=await lineProfile(result.token,c.id,pending.verifier);
+  if(!info)return failStage(bounce,"line",stage);
+  stage="session";
+  const proof=read(request,PWA_PROOF),now=pwaNow();
+  if(appProof(proof)&&equal(await hash(proof),pending.proof_hash)){
+   const row=await db.prepare("DELETE FROM koolo_line_pwa_handoffs WHERE state_hash=? AND tries=-1 AND expires_at>? RETURNING state_hash").bind(key,now).first();
+   if(!row)return failStage(bounce,"line",stage);
+   const r=go(NEW_ORIGIN+"/account"),headers=new Headers(r.headers);
+   await issuePwaSession(db,info,headers);
+   return new Response(null,{status:302,headers});
+  }
+  // The return window is not signed in. The user transfers a short-lived code
+  // back to the originating PWA; neither OAuth state nor the code alone suffices.
+  const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const confirmation=Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>alphabet[b&31]).join("");
+  const row=await db.prepare("UPDATE koolo_line_pwa_handoffs SET verifier=NULL,confirmation_hash=?,line_subject=?,display_name=?,expires_at=?,tries=0 WHERE state_hash=? AND tries=-1 AND expires_at>? RETURNING state_hash")
+   .bind(await hash(confirmation),info.id,info.name,now+PWA_CONFIRM_TTL,key,now).first();
+  if(!row)return failStage(bounce,"line",stage);
+  return go(callback("line",NEW_ORIGIN)+"?handoff=1",set(PWA_DISPLAY,confirmation,PWA_CONFIRM_TTL));
+ }catch{return failStage(bounce,"line",stage)}
+}
+
+export async function linePwaFinish({request,env}){
+ if(!pwaPost(request)||request.headers.get("X-Koolo-PWA-Exchange")!=="1")return json({error:"Origin rejected"},403);
+ const proof=read(request,PWA_PROOF),db=env?.CREW_AUTH_DB;
+ if(!appProof(proof)||!db||!creds(env,"line"))return json({error:"Sign-in expired"},401);
+ if(!request.headers.get("Content-Type")?.startsWith("application/x-www-form-urlencoded")||
+    Number(request.headers.get("Content-Length"))>128)return json({error:"Invalid request"},400);
+ const text=await request.text();
+ if(text.length>128)return json({error:"Invalid request"},400);
+ const form=new URLSearchParams(text),code=form.get("code")?.trim().toUpperCase();
+ if([...form].length!==1||!pwaCode(code))return json({error:"Invalid request"},400);
+ try{
+  const key=await hash(proof),now=pwaNow(),confirmation=await hash(code);
+  // Reject an expired grant, cap typos, and consume the matching grant atomically.
+  const [hit]=await db.batch([
+   db.prepare("DELETE FROM koolo_line_pwa_handoffs WHERE proof_hash=? AND confirmation_hash=? AND expires_at>? AND tries BETWEEN 0 AND 4 RETURNING line_subject,display_name")
+    .bind(key,confirmation,now),
+   db.prepare("UPDATE koolo_line_pwa_handoffs SET tries=tries+1 WHERE proof_hash=? AND confirmation_hash IS NOT NULL AND expires_at>? AND tries BETWEEN 0 AND 4")
+    .bind(key,now)
+  ]);
+  const verified=hit.results?.[0];
+  if(!verified?.line_subject)return json({error:"Code invalid or expired"},401);
+  const result=json({ok:true});
+  await issuePwaSession(db,{id:verified.line_subject,name:verified.display_name},result.headers);
+  return result;
+ }catch{return json({error:"Sign-in unavailable"},503)}
+}
+
 async function exchange(provider,c,code,verifier,origin=ORIGIN){
  const q=new URLSearchParams({client_id:c.id,client_secret:c.secret,code,redirect_uri:callback(provider,origin),code_verifier:verifier});
  if(provider!=="github")q.set("grant_type","authorization_code");
@@ -201,6 +314,10 @@ export async function callbackHandler({request,env},provider){
   h.set("Location",dest.toString());
   return new Response(null,{status:302,headers:h});
  };
+ if(provider==="line"&&origin===NEW_ORIGIN){
+  if(!state&&!code&&args.size===1&&args.get("handoff")==="1")return linePwaDisplay(request);
+  if(pwaState(state))return linePwaCallback(request,env,args,bounce);
+ }
  if((parts.length!==3&&!linking&&!app)||parts[2]!==provider||!PROVIDERS.includes(provider)||!equal(parts[0],state)||
     !/^[A-Za-z0-9_-]{43}$/.test(parts[1]||"")||!code||code.length>2048)
   return args.has("error")?bounce("cancelled"):failStage(bounce,provider,"state",null,
