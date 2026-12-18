@@ -57,8 +57,7 @@ test("unified friend page never mounts recap or delays start waiting for one",()
  // BYOK starts directly after the existing route-specific content checks.
  assert.match(page,/useEffect\(\(\)=>\{if\(!geminiKey\(\)\|\|homePhoto.enteredWithPhoto\|\|shortsPost\|\|dailyLookupPending\|\|quotePending\)return;const timer=window\.setTimeout\(\(\)=>\{void live\.start\(\)\},0\);return\(\)=>window\.clearTimeout\(timer\)\},\[live\.start,homePhoto.enteredWithPhoto,shortsPost,dailyLookupPending,quotePending\]\)/);
  // Guest and paid sessions retain the exact granted credential and auxiliary token.
- assert.ok(page.includes("<GuestLiveStarter role=\"friend\" friendName={friend.name} onTextFallback={()=>navigate(\"?text=1&id=\"+friend.id)} autoStart={homeFirstAction||cardStart?()=>true:undefined} allowPaid learningFeedback precall teacherAuxiliary friendMemory={topicMemoryEnabled} onGrant={async grant=>{setGuestStarted(true);resetGuestHints();setGuestAuxiliaryToken(grant.auxiliaryToken);await live.start(grant)}}/>"));
- assert.match(page,/onTextFallback=\{\(\)=>navigate\("\?text=1&id="\+friend.id\)\}/);
+ assert.match(page,/<GuestLiveStarter role="friend" allowPaid learningFeedback precall teacherAuxiliary friendMemory=\{topicMemoryEnabled\} \{\.\.\.starter\.gateProps\} focusStartOnVerified=\{homeFirstAction\} startLabel=\{homePhoto.file\?t\("homePhoto:photoEntry.start"\):undefined\} onGrant=\{async grant=>\{setGuestStarted\(true\);resetGuestHints\(\);setGuestAuxiliaryToken\(grant\.auxiliaryToken\);await live\.start\(grant\)\}\}\/>/);
  assert.equal((page.match(/sp\.blocked\(live\)/g)||[]).length,1,"turn guard belongs only to the composer");
  const composer=read("web-spa/src/live/LiveComposer.tsx");
  assert.match(composer,/if\(blocked\)return;/);
