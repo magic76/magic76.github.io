@@ -344,7 +344,17 @@
       "gesturePrivacy": "Deteksi penghalang diproses hanya di perangkat ini.",
       "gestureSpeak": "Sekarang giliran Anda berbicara.",
       "gestureLook": "Halaman berhasil difoto dan dikirim ke guru.",
-      "gestureAmbiguous": "Tutup lensa sekitar 1 detik untuk berbicara. Setelah memindahkan atau membalik halaman, tahan gambar tetap 3 detik agar foto diambil otomatis.",
+      "gestureAmbiguous": "Tutup lensa sekitar 1 detik untuk berbicara. Setelah memindahkan atau membalik halaman, tahan gambar tetap 3 detik agar foto diambil otomatis.",      "handPointerEnable": "Aktifkan penunjuk jari",
+      "handPointerDisable": "Nonaktifkan penunjuk jari",
+      "handPointerHint": "Arahkan jari ke target, tunggu sebentar, lalu cubit untuk mengonfirmasi. Pemrosesan dilakukan di perangkat ini.",
+      "handPointerLoading": "Memuat pelacakan tangan…",
+      "handPointerNoHand": "Tunjukkan jari telunjuk ke kamera.",
+      "handPointerReady": "Jari terdeteksi. Arahkan ke target lalu cubit.",
+      "handPointerError": "Pelacakan tangan tidak dapat dimulai. Coba lagi.",
+      "handTargets": "Kontrol gestur",
+      "handLook": "Lihat di sini / foto",
+      "handSpeak": "Saya ingin bicara",
+
       "zoomControls": "Kontrol zoom kamera",
       "zoomOut": "Perkecil",
       "zoomIn": "Perbesar"

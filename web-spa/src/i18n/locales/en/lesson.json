@@ -344,7 +344,17 @@
       "gesturePrivacy": "Occlusion detection runs only on this device.",
       "gestureSpeak": "It's your turn to speak.",
       "gestureLook": "Page captured and sent to the teacher.",
-      "gestureAmbiguous": "Cover the lens for about 1 second to speak. After moving or turning a page, hold still for 3 seconds to take a photo automatically.",
+      "gestureAmbiguous": "Cover the lens for about 1 second to speak. After moving or turning a page, hold still for 3 seconds to take a photo automatically.",      "handPointerEnable": "Enable finger pointer",
+      "handPointerDisable": "Disable finger pointer",
+      "handPointerHint": "Point at a target, wait briefly, then pinch to confirm. Processed on this device.",
+      "handPointerLoading": "Loading hand tracking…",
+      "handPointerNoHand": "Show your index finger to the camera.",
+      "handPointerReady": "Hand detected. Aim at a target, then pinch.",
+      "handPointerError": "Hand tracking could not start. Try again.",
+      "handTargets": "Hand controls",
+      "handLook": "Look at this page",
+      "handSpeak": "I want to speak",
+
       "zoomControls": "Camera zoom controls",
       "zoomOut": "Zoom out",
       "zoomIn": "Zoom in"

@@ -344,7 +344,17 @@
       "gesturePrivacy": "Die Erkennung von Abdeckungen läuft nur auf diesem Gerät.",
       "gestureSpeak": "Du bist dran.",
       "gestureLook": "Die Seite wurde automatisch aufgenommen und an die Lehrkraft gesendet.",
-      "gestureAmbiguous": "Zum Sprechen die Linse etwa 1 Sekunde abdecken. Nach dem Umblättern 3 Sekunden stillhalten, dann wird automatisch ein Foto aufgenommen.",
+      "gestureAmbiguous": "Zum Sprechen die Linse etwa 1 Sekunde abdecken. Nach dem Umblättern 3 Sekunden stillhalten, dann wird automatisch ein Foto aufgenommen.",      "handPointerEnable": "Fingerzeiger aktivieren",
+      "handPointerDisable": "Fingerzeiger deaktivieren",
+      "handPointerHint": "Zeige auf ein Ziel, warte kurz und bestätige mit einer Pinch-Geste. Die Verarbeitung erfolgt auf diesem Gerät.",
+      "handPointerLoading": "Handerkennung wird geladen…",
+      "handPointerNoHand": "Halte deinen Zeigefinger in die Kamera.",
+      "handPointerReady": "Finger erkannt. Ziele auf eine Schaltfläche und bestätige mit Pinch.",
+      "handPointerError": "Handerkennung konnte nicht gestartet werden. Bitte erneut versuchen.",
+      "handTargets": "Gestensteuerung",
+      "handLook": "Hier ansehen / Foto",
+      "handSpeak": "Ich möchte sprechen",
+
       "zoomControls": "Kamerazoom",
       "zoomOut": "Verkleinern",
       "zoomIn": "Vergrößern"
