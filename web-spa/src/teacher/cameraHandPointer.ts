@@ -48,3 +48,37 @@ export function createCameraHandPressTracker(dwellMs=350){
   reset(){target=null;since=0;wasPinching=false}
  };
 }
+
+/** Check extension relative to each knuckle so either hand can point in any direction. */
+export function isCameraHandPointing(hand:CameraPointerPoint[],aspect=1){
+ if(hand.length<21||isCameraHandPinching(hand))return false;
+ const distance=(a:number,b:number)=>Math.hypot((hand[a].x-hand[b].x)*aspect,hand[a].y-hand[b].y);
+ const extended=(base:number)=>distance(base,base+3)>1.5*distance(base,base+1)
+  &&distance(0,base+3)>distance(0,base+1);
+ return extended(5)&&!extended(9)&&!extended(13)&&!extended(17);
+}
+
+/** Use a fixed anchor to reject slow sweeps. Tolerate brief detection loss after a capture. */
+export function createCameraPointTracker(){
+ let anchor:CameraPointerPoint|null=null,sent:CameraPointerPoint|null=null;
+ let since=0,lastSample=0,lastPoint=0;
+ return{
+  update(tip:CameraPointerPoint|null,now:number){
+   if(now-lastSample>450)anchor=null;
+   lastSample=now;
+   if(!tip){
+    anchor=null;
+    if(now-lastPoint>=400)sent=null;
+    return false;
+   }
+   lastPoint=now;
+   const distance=(p:CameraPointerPoint)=>Math.hypot(tip.x-p.x,tip.y-p.y);
+   if(sent&&distance(sent)<16){anchor=null;return false}
+   if(!anchor||distance(anchor)>8){anchor=tip;since=now;return false}
+   if(now-since<1500)return false;
+   sent=tip;anchor=null;
+   return true;
+  },
+  reset(){anchor=null;sent=null}
+ };
+}

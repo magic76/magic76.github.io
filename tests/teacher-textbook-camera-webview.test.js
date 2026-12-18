@@ -172,24 +172,49 @@ test("camera companion gestures recognize partial local occlusion and ignore ful
  assert.equal(cameraGestureForDuration(2100),"ambiguous");
  assert.equal(cameraGestureForDuration(3000),null,"a long camera cover must not trigger a photo");
  const stabilizer=createCameraSceneStabilizer(3000);
- assert.equal(stabilizer.sample(render(),96,72,0),false,"the initial view is not a page-change signal");
- assert.equal(stabilizer.sample(render(),96,72,1200),false);
- assert.equal(stabilizer.sample(render(false,20),96,72,1500),false,"a changed page starts the stillness timer");
- assert.equal(stabilizer.sample(render(false,40),96,72,2000),false,"continued motion restarts the stillness timer");
- assert.equal(stabilizer.sample(render(false,40),96,72,4999),false);
- assert.equal(stabilizer.sample(render(false,40),96,72,5000),true,"capture only after 3 seconds without movement");
- assert.equal(stabilizer.sample(render(false,40),96,72,5100),false,"one scene change produces one photo");
+ const page=n=>{
+  const data=render();
+  for(let y=12;y<60;y++)for(let x=12*n;x<12*n+24;x++){
+   const i=(y*96+x)*4;
+   for(let channel=0;channel<3;channel++)data[i+channel]-=65;
+  }
+  return data;
+ };
+ const sample=(data,time)=>stabilizer.sample(data,96,72,time);
+ assert.equal(sample(render(),0),false);
+ assert.equal(sample(render(),1200),false);
+ assert.equal(sample(page(1),1500),false);
+ assert.equal(sample(page(3),2000),false);
+ assert.equal(sample(page(3),4999),false);
+ assert.equal(sample(page(3),5000),true);
+ assert.equal(sample(page(3),5100),false);
+ stabilizer.pause();
+ assert.equal(sample(page(3),9000),false);
+ assert.equal(sample(page(3),12100),false,"hand removal is not a new page");
+ assert.equal(sample(page(5),13000),false);
+ assert.equal(sample(page(5),16000),true);
+ assert.equal(sample(render(),17000),false);
+ assert.equal(sample(render(),20000),true);
+ assert.equal(sample(render(false,18),21000),false);
+ assert.equal(sample(render(false,18),24500),false,"exposure change alone");
+ const blur=render().fill(170);
+ assert.equal(sample(blur,25000),false);
+ assert.equal(sample(blur,29000),false);
  stabilizer.reset();
  assert.equal(stabilizer.sample(render(),96,72,6000),false,"a reset establishes a fresh baseline");
 });
 
-test("textbook camera keeps immersive gesture controls, 5s scene-change auto-capture, no continuous video stream, pinch zoom, tap focus, and lens switching",()=>{
+test("textbook camera keeps immersive gesture controls, 3s scene-change auto-capture, no continuous video stream, pinch zoom, tap focus, and lens switching",()=>{
  const camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx");
  assert.match(camera,/current\.interrupt\(\)/);
  assert.match(camera,/cameraGestureForDuration/);
  assert.match(camera,/sendPreparedImage\(frame,/);
- assert.match(camera,/AUTO_CAPTURE_STABLE_MS=5000/);
- assert.match(camera,/createCameraSceneStabilizer\(AUTO_CAPTURE_STABLE_MS\)/);
+ const companion=read("web-spa/src/teacher/cameraCompanion.ts");
+ assert.match(camera,/onPoint:.*companion\.current\?\.point/);
+ assert.match(camera,/skeleton=\{null\}/);
+ assert.match(companion,/AUTO_CAPTURE_STABLE_MS=3000/);
+ assert.doesNotMatch(companion,/sendVideoFrame\(|\.interrupt\(/);
+ assert.match(companion,/createCameraSceneStabilizer\(AUTO_CAPTURE_STABLE_MS\)/);
  assert.doesNotMatch(camera,/sendVideoFrame\(/);
  assert.match(camera,/onCameraTouchMove/);
  assert.match(camera,/focusAt/);
@@ -197,4 +222,22 @@ test("textbook camera keeps immersive gesture controls, 5s scene-change auto-cap
  assert.match(camera,/switchLens/);
  assert.match(camera,/fetchAdminDisplayAccess/);
  assert.match(camera,/camera-admin-capture-toast/);
+});
+
+test("companion retains only latest pointing frame during speech and discards pending work on stop",()=>{
+ const vm=require("node:vm"),{stripTypeScriptTypes}=require("node:module");
+ const code=["cameraOcclusionGesture","cameraCompanion"].map(name=>read("web-spa/src/teacher/"+name+".ts").replace(/^import.*$/gm,"").replace(/^export /gm,"")).join("\n");
+ let tick,now=2000,playing=true,id=0;
+ const sent=[],video={readyState:3,srcObject:{}},live={state:"speaking",hasPendingPlayback:()=>playing,sendPreparedImage:(frame,prompt)=>{sent.push([frame.id,prompt]);return true}};
+ const start=vm.runInNewContext(stripTypeScriptTypes(code,{mode:"strip"})+";startCameraCompanion",{
+  document:{createElement:()=>({getContext:()=>null})},performance:{now:()=>now},
+  window:{setInterval:fn=>{tick=fn;return 1},clearInterval:()=>{tick=null}}
+ });
+ const controller=start(video,{current:1},{current:true},{current:live},{current:0},()=>({id:++id}),()=>{});
+ controller.point();tick();controller.point();tick();
+ live.state="listening";tick();assert.equal(sent.length,0);
+ playing=false;tick();tick();assert.equal(sent.length,1);
+ assert.equal(sent[0][0],2);assert.match(sent[0][1],/index fingertip/);
+ controller.point();now+=16000;tick();assert.equal(sent.length,1);
+ controller.point();controller.stop();assert.equal(tick,null);assert.equal(sent.length,1);
 });

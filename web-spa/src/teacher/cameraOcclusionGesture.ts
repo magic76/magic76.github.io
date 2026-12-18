@@ -73,25 +73,33 @@ export function createOcclusionGestureTracker(){
   get isActive(){return startedAt!==null}
  };
 }
-/** Detect a changed camera view, then emit once after it remains still. */
+// Compare local contrast after removing a global exposure shift.
+function differentPage(a:TileStats[],b:TileStats[]){
+ const delta=a.map((tile,i)=>tile.g-b[i].g);
+ const shift=[...delta].sort((x,y)=>x-y)[Math.floor(delta.length/2)];
+ return a.filter((tile,i)=>Math.abs(delta[i]-shift)>=10||Math.abs(tile.edge-b[i].edge)>=5).length>=4;
+}
 export function createCameraSceneStabilizer(stableMs=3000){
- let previous:TileStats[]|null=null,changedAt:number|null=null,lastMotionAt:number|null=null,emitted=false;
+ let baseline:TileStats[]|null=null,candidate:TileStats[]|null=null,since=0;
+ let skipNext=false,lastClear:TileStats[]|null=null;
  return{
   sample(data:Uint8ClampedArray,width:number,height:number,now:number){
    const current=collectTiles(data,width,height);
-   if(!previous){previous=current;return false}
-   let changed=0;
-   for(let index=0;index<current.length;index++){
-    const tile=current[index],prior=previous[index];
-    const colorShift=Math.max(Math.abs(tile.r-prior.r),Math.abs(tile.g-prior.g),Math.abs(tile.b-prior.b))>=12;
-    if(colorShift||Math.abs(tile.edge-prior.edge)>=7)changed++;
-   }
-   if(changed>=4){changedAt??=now;lastMotionAt=now;emitted=false}
-   previous=current;
-   if(changedAt!==null&&!emitted&&lastMotionAt!==null&&now-lastMotionAt>=stableMs){emitted=true;return true}
-   return false;
+   // Ignore letterbox boundaries and frames with almost no readable detail.
+   const detail=current.filter((tile,i)=>i%8>0&&i%8<7&&i>=8&&i<40&&tile.edge>=3);
+   if(detail.length<3){candidate=null;return false}
+   lastClear=current;
+   if(baseline&&!differentPage(current,baseline)){candidate=null;skipNext=false;return false}
+   if(!candidate||differentPage(current,candidate)){candidate=current;since=now;return false}
+   if(now-since<stableMs)return false;
+   baseline=current;candidate=null;
+   if(skipNext){skipNext=false;return false}
+   return true;
   },
-  reset(){previous=null;changedAt=null;lastMotionAt=null;emitted=false}
+  get changing(){return candidate!==null},
+  pause(){candidate=null},
+  acknowledge(){candidate=null;baseline=lastClear;skipNext=!baseline},
+  reset(){lastClear=null;baseline=null;candidate=null;skipNext=false}
  };
 }
 export function cameraGestureForDuration(durationMs:number):"speak"|"ambiguous"|null{

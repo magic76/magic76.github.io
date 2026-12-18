@@ -1,5 +1,5 @@
 import{useCallback,useEffect,useRef,useState}from"react";
-import{createCameraHandPressTracker,isCameraHandPinching,mapCameraHandLandmarks,type CameraPointerPoint}from"./cameraHandPointer";
+import{createCameraPointTracker,isCameraHandPointing,createCameraHandPressTracker,isCameraHandPinching,mapCameraHandLandmarks,type CameraPointerPoint}from"./cameraHandPointer";
 
 const TASKS="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.0/vision_bundle.mjs";
 const WASM="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.0/wasm";
@@ -12,12 +12,14 @@ async function createHandLandmarker():Promise<HandLandmarker>{
  const fileset=await api.FilesetResolver.forVisionTasks(WASM);
  return api.HandLandmarker.createFromOptions(fileset,{baseOptions:{modelAssetPath:MODEL,delegate:"CPU"},runningMode:"VIDEO",numHands:1,minHandDetectionConfidence:.55,minHandPresenceConfidence:.5,minTrackingConfidence:.5});
 }
-type Options={enabled:boolean;videoRef:{current:HTMLVideoElement|null};frameRef:{current:HTMLElement|null};zoomRef:{current:number};targetRef:(target:TargetName)=>HTMLButtonElement|null;onAction:(target:TargetName)=>void};
-export function useCameraHandPointer({enabled,videoRef,frameRef,zoomRef,targetRef,onAction}:Options){
+type Options={enabled:boolean;videoRef:{current:HTMLVideoElement|null};frameRef:{current:HTMLElement|null};zoomRef:{current:number};targetRef:(target:TargetName)=>HTMLButtonElement|null;onPoint?:()=>void;onAction:(target:TargetName)=>void};
+export function useCameraHandPointer({enabled,videoRef,frameRef,zoomRef,targetRef,onAction,onPoint}:Options){
  const[status,setStatus]=useState<"loading"|"ready"|"noHand"|"error"|null>(null),[point,setPoint]=useState<CameraPointerPoint|null>(null),[skeleton,setSkeleton]=useState<(CameraPointerPoint|null)[]|null>(null),[target,setTarget]=useState<TargetName|null>(null),[pinching,setPinching]=useState(false);
  const actionRef=useRef(onAction),tracker=useRef(createCameraHandPressTracker()),pressTracker=tracker.current;
- actionRef.current=onAction;
- const reset=useCallback(()=>{tracker.current.reset();setPoint(null);setSkeleton(null);setTarget(null);setPinching(false)},[]);
+ const pointRef=useRef(onPoint),dwell=useRef(createCameraPointTracker());
+ actionRef.current=onAction;pointRef.current=onPoint;
+ const clearHand=useCallback(()=>{tracker.current.reset();setPoint(null);setSkeleton(null);setTarget(null);setPinching(false)},[]);
+ const reset=useCallback(()=>{dwell.current.reset();clearHand()},[clearHand]);
  useEffect(()=>{
   if(!enabled){reset();setStatus(null);return}
   let cancelled=false,landmarker:HandLandmarker|undefined,lastVideoTime=-1,timer:number|undefined;
@@ -33,7 +35,7 @@ export function useCameraHandPointer({enabled,videoRef,frameRef,zoomRef,targetRe
      lastVideoTime=video.currentTime;
      try{
       const landmarks=landmarker!.detectForVideo(video,performance.now()).landmarks?.[0];
-      if(!landmarks){reset();setStatus("noHand");pressTracker.update(null,false,performance.now());return}
+      if(!landmarks){dwell.current.update(null,performance.now());clearHand();setStatus("noHand");return}
       const videoRect=video.getBoundingClientRect(),frameRect=frame.getBoundingClientRect();
       // Account for CSS transform: scale(zoom) centered on the video element so zoomed coordinates stay aligned.
       const offsetX=videoRect.left+videoRect.width/2-frameRect.left-video.clientWidth/2;
@@ -41,12 +43,14 @@ export function useCameraHandPointer({enabled,videoRef,frameRef,zoomRef,targetRe
       const mappedSkeleton=mapCameraHandLandmarks(landmarks,video.videoWidth,video.videoHeight,video.clientWidth,video.clientHeight,zoomRef.current,offsetX,offsetY);
       const tip=mappedSkeleton[8]??null;
       setSkeleton(mappedSkeleton.some(Boolean)?mappedSkeleton:null);
-      if(!tip){tracker.current.reset();setPoint(null);setTarget(null);setPinching(false);setStatus("ready");pressTracker.update(null,false,performance.now());return}
+      if(!tip){dwell.current.update(null,performance.now());tracker.current.reset();setPoint(null);setTarget(null);setPinching(false);setStatus("ready");pressTracker.update(null,false,performance.now());return}
       const x=tip.x,y=tip.y;
       let hit:TargetName|null=null;
       for(const name of ["look","speak"] as const){const button=targetRef(name),rect=button?.getBoundingClientRect();if(rect&&x>=rect.left-frameRect.left-28&&x<=rect.right-frameRect.left+28&&y>=rect.top-frameRect.top-28&&y<=rect.bottom-frameRect.top+28){hit=name;break}}
       const isPinching=isCameraHandPinching(landmarks),activated=pressTracker.update(hit,isPinching,performance.now());
       setPoint({x,y});setTarget(hit);setPinching(isPinching);setStatus("ready");
+      const pointing=!hit&&isCameraHandPointing(landmarks,video.videoWidth/video.videoHeight);
+      if(dwell.current.update(pointing?tip:null,performance.now()))pointRef.current?.();
       if(activated)actionRef.current(activated as TargetName);
      }catch{setStatus("error");reset()}
     };
@@ -55,6 +59,6 @@ export function useCameraHandPointer({enabled,videoRef,frameRef,zoomRef,targetRe
   };
   void start();
   return()=>{cancelled=true;if(timer!==undefined)window.clearInterval(timer);landmarker?.close();pressTracker.reset()};
- },[enabled,videoRef,frameRef,zoomRef,targetRef,reset,pressTracker]);
+ },[enabled,videoRef,frameRef,zoomRef,targetRef,reset,clearHand,pressTracker]);
  return{status,point,skeleton,target,pinching,reset};
 }
