@@ -272,3 +272,16 @@ test("home camera allows local BYOK key directly, checks server session otherwis
  assert.match(account,/state\?\.enabled&&state\.user\?\.id/);
  assert.match(account,/navigate\(CAMERA_COMPANION_HOME_ROUTE,\{replace:true\}\)/);
 });
+
+test("teacher auto-send fills the call and keeps the original controls above the camera",()=>{
+ const css=read("features/teacher/textbook/styles.css"),dock=read("web-spa/src/live/callDock.css");
+ const camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx");
+ assert.match(camera,/className="textbook-workspace call-camera-companion" data-call="true" role="region" aria-label=\{t\("textbook.camera.autoSend"\)\}/);
+ assert.doesNotMatch(dock,/\.call-camera-companion/);
+ assert.match(css,/\.friend-phone-stage:has\(>\.call-camera-companion\)\{position:fixed;inset:0;[^}]*height:100dvh/);
+ assert.match(css,/>\.call-camera-companion\[data-call="true"\]\{position:absolute;inset:0;z-index:1;/);
+ assert.match(css,/body:has\(\.call-camera-companion\) \.app-header\.teacher-call-header\{display:block;position:fixed;z-index:1510/);
+ assert.match(css,/\.friend-phone-captions\.friend-chat-bubbles,\s*[^{}]+\.textbook-call-captions\{[^}]+z-index:4;[^}]+max-height:min\(22dvh,190px\)/);
+ assert.match(css,/\.teacher-call-voice-dock,\s*[^{}]+\.textbook-call-dock\{[^}]+z-index:11/);
+ assert.match(css,/\.friend-phone-captions\.friend-chat-bubbles\{[^}]*overflow-y:auto/);
+});

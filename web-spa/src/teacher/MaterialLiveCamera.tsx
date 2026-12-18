@@ -336,5 +336,5 @@ export function MaterialLiveCamera({live,expanded,setExpanded,shared=false,onClo
   {error&&<p className="vision-error" role="alert">{error}</p>}
  </div>
  </div></section>;
- return shared?<div className="textbook-workspace call-camera-companion" data-call="true"><span className="call-auto-status">{t("textbook.camera.autoSend")}</span>{view}</div>:view;
+ return shared?<div className="textbook-workspace call-camera-companion" data-call="true" role="region" aria-label={t("textbook.camera.autoSend")}>{view}</div>:view;
 }
