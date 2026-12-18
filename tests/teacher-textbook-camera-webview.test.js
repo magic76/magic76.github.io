@@ -37,9 +37,9 @@ test("camera captures exactly the centered cover preview in portrait and landsca
  assert.deepEqual(drawn,[555,0,810,1080,0,0,720,960]);
  assert.equal(frame.width,720);assert.equal(frame.height,960);
  assert.equal(capture({videoWidth:720,videoHeight:1280,clientWidth:0,clientHeight:200}),null);
- assert.match(camera,/lockedFrame.current\|\|capture\(videoRef.current,gestureEnabled,zoomRef.current\)/);
+ assert.match(camera,/lockedFrame.current\|\|capture\(videoRef.current,gestureEnabled,digitalZoom\(\)\)/);
  assert.match(camera,/lockedFrame.current=frame;setStill\(frame.preview\)/);
- assert.match(camera,/capture\(videoRef.current,gestureEnabled,zoomRef.current\)/);
+ assert.match(camera,/capture\(videoRef.current,gestureEnabled,digitalZoom\(\)\)/);
  frame=capture({videoWidth:1920,videoHeight:1080,clientWidth:300,clientHeight:700},true,2);
  assert.deepEqual(drawn,[480,270,960,540,0,0,960,540],"zoomed captures must crop around the visible center");
  assert.match(camera,/live.sendPreparedImage\(frame,/);
@@ -55,15 +55,15 @@ test("camera captures exactly the centered cover preview in portrait and landsca
 test("gesture mode uses a full-screen camera with captions and call controls overlaid",()=>{
  const camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx"),css=read("features/teacher/textbook/styles.css");
  assert.match(camera,/gestureEnabled\?" is-gesture-mode":""/);
- assert.match(camera,/video\?capture\(video,true,zoomRef\.current\):null/);
+ assert.match(camera,/video\?capture\(video,true,digitalZoom\(\)\):null/);
  assert.match(camera,/createCameraSceneStabilizer\(3000\)/);
  assert.match(camera,/autoPhotoRef\.current\(\)/);
- assert.match(camera,/style=\{\{transform:`scale\(\$\{zoom\}\)`\}\}/);
+ assert.match(camera,/style=\{\{transform:`scale\(\$\{lens.hardwareZoom\?1:zoom\}\)`\}\}/);
  assert.match(camera,/onTouchMove=\{onCameraTouchMove\}/);
  assert.match(camera,/className="material-camera-zoom"/);
  assert.match(camera,/!gestureEnabled&&<button[^>]*aria-pressed=\{expanded\}/);
  assert.match(css,/:has\(\.material-live-camera\.is-gesture-mode\) \.textbook-call-stage\{position:absolute;inset:0/);
- assert.match(css,/\.material-live-camera\.is-gesture-mode \.material-camera-frame\.is-active video\{object-fit:contain/);
+ assert.match(css,/\.material-live-camera\.is-camera-active \.material-camera-frame\.is-active video\{object-fit:cover/);
  assert.match(css,/:has\(\.material-live-camera\.is-gesture-mode\) \.textbook-call-captions\{position:absolute/);
  assert.match(css,/:has\(\.material-live-camera\.is-gesture-mode\) \.textbook-call-dock\{position:absolute/);
  assert.match(css,/max-height:560px\)\{[^}]*\.textbook-call-stage\.friend-phone-stage\{position:absolute;inset:0;display:block/);
@@ -201,6 +201,49 @@ test("textbook camera exposes an opt-in local gesture mode while preserving exis
  assert.match(camera,/cameraGestureForDuration/);
  assert.match(camera,/sendPreparedImage\(frame,/);
  assert.match(camera,/gesturesHint/);
- assert.match(camera,/zoomOut/);
- assert.match(camera,/zoomIn/);
+ assert.match(camera,/material-camera-zoom-step/);
+ assert.doesNotMatch(camera,/zoomOut|zoomIn/);
+});
+
+
+test("textbook camera HUD: full-screen background, one-row toolbar, fading hint and focal-length pill",()=>{
+ const camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx"),css=read("features/teacher/textbook/styles.css");
+ assert.match(camera,/\+\(active\?" is-camera-active":""\)/);
+ assert.match(css,/\[data-call="true"\]:has\(\.material-live-camera\.is-camera-active\) \.textbook-tutor-header\{position:absolute;inset:0 0 auto/);
+ assert.match(css,/is-camera-active\) \.textbook-tutor-header\{[^}]*background:linear-gradient/);
+ assert.match(css,/\.material-live-camera\.is-camera-active \.material-camera-actions\{[^}]*display:flex;flex-wrap:nowrap/);
+ assert.match(camera,/material-camera-gesture-toggle/);
+ assert.doesNotMatch(camera,/className="material-camera-gesture"/);
+ assert.match(camera,/setTimeout\(\(\)=>setHintVisible\(false\),5000\)/);
+ assert.match(camera,/className=\{"material-camera-hint"/);
+ assert.match(camera,/\[1,1\.5,2,/);
+ assert.match(css,/\.material-camera-zoom-step\{[^}]*min-width:44px;height:44px/);
+});
+
+test("camera lens helpers use hardware zoom/focus when exposed and fall back safely",async()=>{
+ const vm=require("node:vm"),{stripTypeScriptTypes}=require("node:module");
+ const source=stripTypeScriptTypes(read("web-spa/src/teacher/cameraLensControls.ts"),{mode:"strip"}).replace(/^export /gm,"");
+ const api=vm.runInNewContext(source+";({readLensInfo,applyHardwareZoom,refocusLens})",{window:{setTimeout:(f)=>f()}});
+ const applied=[];
+ const track=(caps,fail=false)=>({getCapabilities:()=>caps,applyConstraints:async c=>{if(fail)throw Error("nope");applied.push(JSON.parse(JSON.stringify(c)))}});
+ const stream=t=>({getVideoTracks:()=>[t]});
+ let info=api.readLensInfo(stream({}));
+ assert.equal(info.hardwareZoom,false);assert.equal(info.maxZoom,3);
+ assert.equal(await api.applyHardwareZoom(stream({}),2),false);
+ const hw=track({zoom:{min:1,max:8,step:.1},focusMode:["continuous","single-shot"]});
+ info=api.readLensInfo(stream(hw));
+ assert.equal(info.hardwareZoom,true);assert.equal(info.maxZoom,3);
+ assert.equal(await api.applyHardwareZoom(stream(hw),5),true);
+ assert.equal(applied.pop().advanced[0].zoom,3);
+ assert.equal(await api.refocusLens(stream(hw),info.focusModes),true);
+ assert.equal(applied.shift().advanced[0].focusMode,"single-shot");
+ assert.equal(applied.shift().advanced[0].focusMode,"continuous");
+ assert.equal(await api.applyHardwareZoom(stream(track({zoom:{min:1,max:4}},true)),2),false);
+ assert.equal(await api.refocusLens(stream(track({})),[]),false);
+ assert.equal(api.readLensInfo(null).hardwareZoom,false);
+ const camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx");
+ assert.match(camera,/const digitalZoom=\(\)=>hardwareZoomRef\.current\?1:zoomRef\.current/);
+ assert.match(camera,/material-camera-focus-ring/);
+ const css=read("features/teacher/textbook/styles.css");
+ assert.match(css,/prefers-reduced-motion:reduce\)\{\.material-camera-frame \.material-camera-focus-ring\{animation:none\}/);
 });
