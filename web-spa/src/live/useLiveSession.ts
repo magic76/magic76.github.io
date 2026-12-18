@@ -19,6 +19,7 @@ import {extractGroundingSources,extractSearchSuggestions,mergeGroundingSources,t
 
 import type {GuestTrialGrant,GuestTeacherVisualMode} from "../lib/guestTrial";
 import {isMeteredVoiceToken,meteredGuestOptions} from "../lib/meteredGuestVoice";
+import {reconnectMemberVoice} from "./reconnectMemberVoice";
 import {requestPaidVoiceGrant} from "../lib/paidVoice";
 import {canContinueMeteredVoice,paidRemainingTime} from "./paidVoiceContinuation.mjs";
 import {createCallQualityMonitor} from "./callConnectionQuality.mjs";
@@ -29,12 +30,13 @@ export type LiveErrorKind="key"|"mic"|"network"|"generic"|null;
 type LiveImage={preview:string;name?:string;width?:number;height?:number};
 type VisibleCaption=LiveTurn&{photo?:string};
 type LiveAttempt={active:boolean;assessmentMemberId?:string|null;captionScope?:string;captionOffset:number;failed?:boolean;topicMemoryAllowed?:boolean;topicMemoryComplete?:Config["onGuestMemoryTurn"]};
-type VoiceContinuation={turns:LiveTurn[];durationMs:number;muted:boolean;context:string};
+type VoiceContinuation={turns:LiveTurn[];durationMs:number;muted:boolean;context:string;networkRetry?:true;networkDeadline?:number};
 type Config={
  createPlaybackRoute?:LiveSessionOptions["createPlaybackRoute"];
  separateCaptureContext?:boolean;
  rememberPlaybackVolume?:boolean;
  recoveryCaptionScope?:string;
+ reconnectMemberFreeVoice?:string;
  checkpointEpoch?:()=>string|null;
  inputLanguageCodes?:LiveSessionOptions["inputLanguageCodes"];
  pageKey:string;title:string;system:string;openingPrompt:string;voice:string;
@@ -301,17 +303,21 @@ export function useLiveSession(config:Config){
   turnsRef.current=continuation?.turns.slice()||[];setTurns(turnsRef.current);setInput("");setOutput("");
   if(!keepCaptions)setLearningFeedback({});
   setErrorKind(null);setState(textOnly||continuation?"connecting":"requesting-mic");
-  setStatus(continuation?"正在接續購買時間…":textOnly?"正在連線…":"正在準備麥克風…");
+  setStatus(continuation?.networkRetry?"正在重新連線…":continuation?"正在接續購買時間…":textOnly?"正在連線…":"正在準備麥克風…");
   attemptRef.current=attempt;
   const isActive=()=>attempt.active&&attemptRef.current===attempt;
   const priorTurns=continuation?.turns||[];
   durationBaseRef.current=continuation?.durationMs||0;
+  let activeMeterDeadline=0,relayClosing=false;
   let restoreMute=Boolean(continuation?.muted),limitClosing=false,confirmedSettlement=false,settledBalance:unknown;
   const continuePaid=Boolean(grant?.paidContinuation&&isMeteredVoiceToken(grant.token)&&!textOnly&&!geminiKey());
   let memoryConfig=configRef.current;
   // Only the Teacher page changes its record policy; keep other relay consumers unchanged.
   const guestMode=Boolean(grant)&&!(grant?.source==="paid"&&memoryConfig.pageKey==="teacher");
   guestModeRef.current=guestMode;guestPaidRef.current=grant?.source==="paid";
+  const reconnectEligible=Boolean(memoryConfig.reconnectMemberFreeVoice&&grant?.meteredVoice===true&&
+   !grant.source&&!grant.paidContinuation&&!grant.partnerToken&&!grant.wordGame&&!grant.teacherVisual&&!grant.friendMemory&&
+   !grant.learningFeedback&&!textOnly&&!continuation?.networkRetry&&!geminiKey());
   const freeVoiceTrial=Boolean(grant)&&grant?.source!=="paid"&&!textOnly;
   freeVoiceTrialRef.current=freeVoiceTrial;
   if(!continuation){guestConnectedAtRef.current=0;guestEndedReportedRef.current=false;guestConnectFailedReportedRef.current=false;guestEffectiveReportedRef.current=false;}
@@ -495,11 +501,23 @@ export function useLiveSession(config:Config){
     remoteMic:configRef.current.pageKey==="teacher"?getLgRemoteMic():undefined,
     createPlaybackRoute:configRef.current.createPlaybackRoute,
     separateCaptureContext:configRef.current.separateCaptureContext,
-    guestAccessToken:grant?.token,
+    guestAccessToken:grant?.token,recoverMemberTransport:reconnectEligible,
     ...meteredGuestOptions(grant?.token,event=>{
      if(!isActive())return;
+     if(event.type==="closing"||event.type==="settled"||event.type==="error")relayClosing=true;
      if(event.type==="active"&&Number.isFinite(event.deadlineMs)&&Number.isFinite(event.serverNowMs)){
-      guestDeadlineRef.current=performance.now()+Math.max(0,event.deadlineMs-event.serverNowMs);
+      activeMeterDeadline=performance.now()+Math.max(0,event.deadlineMs-event.serverNowMs);
+      guestDeadlineRef.current=Math.min(activeMeterDeadline,continuation?.networkDeadline??Infinity);
+      if(continuation?.networkDeadline!==undefined&&continuation.networkDeadline<=activeMeterDeadline){
+       clearGuestTimer();
+       guestTimerRef.current=setTimeout(()=>{
+        if(!isActive())return;
+        attempt.active=false;clearGuestTimer();guestDeadlineRef.current=0;setGuestSecondsLeft(0);setGuestExpired(true);
+        cancelRescue();cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();
+        const item=snapshot("guest-limit"),finishedConfig=configRef.current;
+        void closeSession(session,"guest-limit").then(()=>finish(item,attempt,finishedConfig,true));
+       },Math.max(0,guestDeadlineRef.current-performance.now()));
+      }
       const left=Math.max(0,Math.ceil((guestDeadlineRef.current-performance.now())/1000));
       setGuestSecondsLeft(left);
       if(guestPaidRef.current){
@@ -517,6 +535,7 @@ export function useLiveSession(config:Config){
       }
      }
     }),
+    ...(continuation?.networkRetry?{connectTimeoutMs:8000}:{}),
     inputLanguageCodes:configRef.current.inputLanguageCodes,
     textOnly:textOnly&&configRef.current.sessionKind==="friend",
     playbackSuppressed:playbackSuppressedRef.current,
@@ -780,6 +799,25 @@ export function useLiveSession(config:Config){
      onTerminal:info=>{
       if(!isActive())return;
       setRecognizingPending(false);stagedImageRef.current=null;setPendingImage(null);
+      const owner=memoryConfig.reconnectMemberFreeVoice;
+      if(info.reason==="transport-lost"&&reconnectEligible&&owner&&grant&&!relayClosing&&activeMeterDeadline>performance.now()&&!geminiKey()){
+       const carry:VoiceContinuation={turns:turnsRef.current.slice(),durationMs:durationBaseRef.current+session.getDurationMs(),muted:session.micMuted,context:continuityContext(turnsRef.current.slice(-10),10),networkRetry:true,networkDeadline:activeMeterDeadline};
+       const stillCurrent=()=>isActive()&&mountedRef.current&&sameCallScope()&&configRef.current.reconnectMemberFreeVoice===owner&&(getAssessmentMemberId()===null||getAssessmentMemberId()===owner);
+       clearGuestTimer();guestDeadlineRef.current=0;setGuestSecondsLeft(0);setMicEnabled(false);
+       cancelRescue();cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();setFriendPhase("idle");
+       setState("connecting");setStatus("正在重新連線…");
+       void reconnectMemberVoice(owner,grant,stillCurrent,activeMeterDeadline).then(async next=>{
+        if(!isActive()||!mountedRef.current)return;
+        if(next&&stillCurrent()&&!geminiKey()&&getAssessmentMemberId()===owner){
+         attempt.active=false;sessionRef.current=null;
+         configRef.current.onMeteredContinuation?.(next);
+         await startSegment(next,false,true,carry);return;
+        }
+        attempt.active=false;attempt.failed=true;sessionRef.current=null;
+        setErrorKind("network");setState("error");setStatus("語音重新連線失敗，請手動重試。");
+       });
+       return;
+      }
       if(continuePaid&&canContinueMeteredVoice({source:grant?.source,limitClosing,confirmedSettlement,balance:settledBalance})){
        const carry:VoiceContinuation={turns:turnsRef.current.slice(),durationMs:durationBaseRef.current+session.getDurationMs(),muted:session.micMuted,context:continuityContext([...turnsRef.current.slice(-10),pendingCaption.current],10)};
        clearGuestTimer();guestDeadlineRef.current=0;setGuestSecondsLeft(0);setMicEnabled(false);

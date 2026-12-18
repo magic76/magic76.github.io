@@ -24,6 +24,7 @@ function harness({
   storage = new Map(),
   key = "test-key",
   requestPaidVoiceGrant = async () => null,
+  reconnectMemberVoice = async () => null,
   memoryEnabled = false,
   checkpointStorage = new Map(), memberId = null,
 } = {}) {
@@ -122,6 +123,7 @@ function harness({
     // Execute the actual relay adapter below; mock only its guest-config I/O.
     "../lib/meteredGuestVoice": relayAdapter,
     "../lib/paidVoice": {requestPaidVoiceGrant},
+    "./reconnectMemberVoice": {reconnectMemberVoice},
     "./paidVoiceContinuation.mjs": require("../web-spa/src/live/paidVoiceContinuation.mjs"),
     "./callConnectionQuality.mjs":require("../web-spa/src/live/callConnectionQuality.mjs"),
     "./conversationFlow": { ConversationFlowState: class { observe() {} } },
@@ -764,3 +766,97 @@ test("paid-only friend and guest text do not enter the free voice funnel",async(
   assert.deepEqual(guestEvents(app),[]);assert.equal(app.saved.length,0);
  }
 });
+
+const reconnectFree={...freeGrant,paidContinuation:undefined,learningFeedback:undefined};
+const reconnectNew={...reconnectFree,token:reconnectFree.token.replace("aaaa","cccc")};
+const reconnectOwner="member-reconnect";
+function activateReconnectMeter(app){
+ app.sockets.at(-1).receive({kooloMeter:{type:"active",deadlineMs:20000,serverNowMs:0}});
+}
+test("free textbook relay reconnects once in place, with transcript, mute, and no paid call",async()=>{
+ let requests=0;
+ const app=harness({memberId:reconnectOwner,key:"",requestPaidVoiceGrant:async()=>assert.fail("paid grant"),reconnectMemberVoice:async(owner,previous,active)=>{
+  requests++;
+  assert.equal(owner,reconnectOwner);assert.equal(previous.token,reconnectFree.token);assert.equal(active(),true);
+  return reconnectNew;
+ }});
+ const live=app.render({pageKey:"teacher_textbook",reconnectMemberFreeVoice:reconnectOwner,openingPrompt:"Original welcome"});
+ await live.start(reconnectFree);activateReconnectMeter(app);
+ const first=app.sessions[0],turn={input:"Hello",output:"Hi"};
+ first.micMuted=true;first.options.onTranscriptTurn(turn,[turn]);
+ first.options.onTerminal({state:"error",reason:"transport-lost"});
+ assert.equal(app.render().state,"connecting");
+ await new Promise(setImmediate);
+ assert.equal(app.sessions.length,2);assert.equal(app.render().state,"listening");assert.equal(app.render().paidVoice,false);
+ assert.equal(app.sessions[1].options.openingPrompt,"");assert.equal(app.sessions[1].micMuted,true);
+ assert.deepEqual(Array.from(app.render().captionTurns,t=>t.input),["Hello"]);
+ activateReconnectMeter(app);
+ app.sessions[1].options.onTerminal({state:"error",reason:"transport-lost"});
+ assert.equal(app.render().state,"error");assert.equal(requests,1);
+});
+test("hanging up during a free reconnect blocks the next session",async()=>{
+ const next=deferred();
+ const app=harness({memberId:reconnectOwner,key:"",reconnectMemberVoice:()=>next.promise});
+ const live=app.render({pageKey:"teacher_textbook",reconnectMemberFreeVoice:reconnectOwner});
+ await live.start(reconnectFree);activateReconnectMeter(app);
+ app.sessions[0].options.onTerminal({state:"error",reason:"transport-lost"});
+ await app.render().stop();next.resolve(reconnectNew);await new Promise(setImmediate);
+ assert.equal(app.sessions.length,1);
+});
+
+// The public signed-member grant helper uses the real request and quota policy.
+{
+const test=require("node:test"),assert=require("node:assert/strict");
+const vm=require("node:vm"),fs=require("node:fs"),{transformSync}=require("esbuild");
+const source=path=>fs.readFileSync(path,"utf8");
+const helper=transformSync(source("web-spa/src/live/reconnectMemberVoice.ts"),{loader:"ts",format:"cjs",target:"es2022"}).code;
+const response=(x,status=200)=>Response.json(x,{status});
+function setup({reserved=[0],tokenStatus=200,owner="alice",ticketOwner=owner,admin=false,visible=true,cancelBeforeMint=false}={}){
+ const calls=[],module={exports:{}},navigator={onLine:true},document={visibilityState:visible?"visible":"hidden"};
+ let current=true;
+ const endpoint="https://worker.invalid/api/guest/token",ticket=btoa(JSON.stringify({sub:ticketOwner}))+".signature";
+ const fixtures={
+  "../lib/accountSession":{fetchAccountSession:async()=>({user:{id:owner}})},
+  "../lib/guestTrial":{fetchGuestTrialConfig:async()=>({enabled:true,meteredVoice:true,meteredAdmin:admin}),GUEST_TOKEN_ENDPOINT:endpoint,requiresGuestVoiceVerification:config=>config.meteredAdmin},
+  "../lib/meteredGuestSocket.mjs":{isMeteredVoiceToken:s=>typeof s==="string"&&s.startsWith("free.")}
+ };
+ vm.runInNewContext(helper,{module,exports:module.exports,require:n=>fixtures[n],performance,navigator,document,AbortSignal,atob,setTimeout:fn=>queueMicrotask(fn),fetch:async(url,opts)=>{
+  calls.push([url,opts.body]);
+  if(url==="/api/auth/session")return response({user:{id:owner},freeVoiceTime:{status:"ready",reservedSeconds:reserved.length>1?reserved.shift():reserved[0],availableSeconds:120}});
+  if(url==="/api/auth/guest-ticket"){if(cancelBeforeMint)current=false;return response({ticket})}
+  assert.equal(url,endpoint);
+  return response({token:"free.new",model:"gemini-4-live",meteredVoice:true,auxiliaryToken:"free.new.aux"},tokenStatus);
+ }});
+ return {calls,run:()=>module.exports.reconnectMemberVoice("alice",{token:"free.old",model:"gemini-4-live",auxiliaryToken:"free.old.aux"},()=>current,performance.now()+9000)};
+}
+test("waits until the old reservation settles before requesting exactly one new free grant",async()=>{
+ const a=setup({reserved:[100,100,0]});
+ assert.equal((await a.run()).token,"free.new");
+ assert.deepEqual(a.calls.map(x=>x[0]),["/api/auth/session","/api/auth/session","/api/auth/session","/api/auth/guest-ticket","https://worker.invalid/api/guest/token"]);
+ const sent=JSON.parse(a.calls.at(-1)[1]);
+ assert.deepEqual(Object.keys(sent).sort(),["authTicket","meteredVoice","role","teacherAuxiliary"]);
+ assert.equal(sent.teacherAuxiliary,true);
+});
+test("no grant while the first reservation remains, after cancel, or on account change",async()=>{
+ for(const options of [{reserved:[100]},{owner:"bob"},{ticketOwner:"bob"},{visible:false},{cancelBeforeMint:true},{admin:true}]){
+  const a=setup(options);assert.equal(await a.run(),null);
+  assert.ok(a.calls.every(x=>!x[0].includes("worker.invalid")));
+ }
+});
+test("does not retry a failed grant or fall through to a paid grant",async()=>{
+ const a=setup({tokenStatus:503});assert.equal(await a.run(),null);
+ assert.equal(a.calls.filter(x=>x[0].includes("worker.invalid")).length,1);
+ assert.ok(a.calls.every(x=>!x[0].includes("paid")));
+});
+test("close classification and shared call recovery preserve the existing call and cap the retry",()=>{
+ const core=source("crew-live.js"),hook=source("web-spa/src/live/useLiveSession.ts"),page=source("web-spa/src/teacher/TextbookPage.tsx");
+ assert.match(core,/event\.code===1006&&self\.options\.recoverMemberTransport/);
+ assert.match(core,/if\(self\.options\.recoverMemberTransport\)return;\s*self\._beginRecovery\(attempt,"socket-error"/);
+ assert.match(hook,/!continuation\?\.networkRetry&&!geminiKey\(\)/);
+ assert.match(hook,/reconnectEligible&&owner&&grant&&!relayClosing&&activeMeterDeadline>performance\.now\(\)/);
+ assert.match(hook,/if\(!isActive\(\)\|\|!mountedRef\.current\)return;\s*if\(next&&stillCurrent/);
+ assert.match(hook,/await startSegment\(next,false,true,carry\)/);
+ assert.match(page,/reconnectMemberFreeVoice:memberCamera/);
+ assert.match(page,/mode==="camera"&&!memberGate&&<MaterialLiveCamera/);
+});
+}
