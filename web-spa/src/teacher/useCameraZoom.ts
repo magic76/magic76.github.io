@@ -33,7 +33,7 @@ export function useCameraZoom(active:boolean,streamRef:RefObject<MediaStream|nul
     }
    }
   }finally{zoomApplyingRef.current=false}
- },[]);
+ },[streamRef]);
  const setZoomLevel=(value:number)=>{
   const hw=hardwareZoomCapRef.current;
   if(hw?.supported){
