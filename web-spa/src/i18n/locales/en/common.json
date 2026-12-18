@@ -138,6 +138,7 @@
     "dailyReset": "Resets daily at 00:00 Taipei time."
   },
   "auth": {
+    "lineBrowser": "LINE in browser",
     "byokTitle": "My AI settings",
     "byokBenefit": "Use your own Gemini API key for more AI features, including voice chat, text chat and interactive learning, without Koolo's daily free quota.",
     "byokSetup": "Set up my Gemini API key",

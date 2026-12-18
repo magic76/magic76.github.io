@@ -138,6 +138,7 @@
     "dailyReset": "매일 타이베이 시간 00:00에 초기화됩니다."
   },
   "auth": {
+    "lineBrowser": "브라우저에서 LINE 로그인",
     "byokTitle": "내 AI 설정",
     "byokBenefit": "자신의 Gemini API 키로 음성 채팅, 문자 채팅, 대화형 학습 등 더 많은 AI 기능을 Koolo의 일일 무료 한도 없이 이용하세요.",
     "byokSetup": "내 Gemini API 키 설정",

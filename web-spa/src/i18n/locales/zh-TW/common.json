@@ -138,6 +138,7 @@
     "dailyReset": "台灣時間每日 00:00 重置。"
   },
   "auth": {
+    "lineBrowser": "改用網頁 LINE 登入",
     "byokTitle": "我的 AI 設定",
     "byokBenefit": "自備 Gemini API Key，即可使用更多 AI 功能，包括語音聊天、文字對話及互動學習，不受 Koolo 每日免費額度限制。",
     "byokSetup": "設定我的 Gemini API Key",

@@ -25,9 +25,9 @@ export function invalidateAccountSession(){
  pending=null;
  setAssessmentMember(null);
 }
-export function fetchAccountSession():Promise<AccountSession>{
+export function fetchAccountSession({fresh=false}: {fresh?:boolean}={}):Promise<AccountSession>{
  const now=Date.now();
- if(cached&&now>=cached.at&&now-cached.at<TTL&&day(now)===day(cached.at))return Promise.resolve(cached.value);
+ if(!fresh&&cached&&now>=cached.at&&now-cached.at<TTL&&day(now)===day(cached.at))return Promise.resolve(cached.value);
  if(pending)return pending;
  const version=revision;
  const request=(async()=>{
