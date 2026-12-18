@@ -4,7 +4,7 @@ const{readFileSync,readdirSync}=require("node:fs");
 const{stripTypeScriptTypes}=require("node:module");
 const vm=require("node:vm");
 const source=readFileSync("web-spa/src/teacher/cameraHandPointer.ts","utf8");
-const api=vm.runInNewContext(stripTypeScriptTypes(source.replace(/^export /gm,""),{mode:"strip"})+";({CAMERA_HAND_CONNECTIONS,mapCameraHandPoint,mapCameraHandLandmarks,isCameraHandPinching,createCameraHandPressTracker})",{});
+const api=vm.runInNewContext(stripTypeScriptTypes(source.replace(/^export /gm,""),{mode:"strip"})+";({CAMERA_HAND_CONNECTIONS,mapCameraHandPoint,mapCameraHandLandmarks,isCameraHandPinching,createCameraHandPressTracker,createCameraPointTracker,isCameraHandPointing})",{});
 const focusSource=readFileSync("web-spa/src/teacher/cameraFocus.ts","utf8");
 const focusApi=vm.runInNewContext(stripTypeScriptTypes(focusSource.replace(/^export /gm,""),{mode:"strip"})+";({applyContinuousFocus,triggerCameraRefocus,readCameraZoomCapability,applyCameraZoom,describeCameraCapabilities})",{setTimeout});
 
@@ -111,4 +111,41 @@ test("camera focus nudges manual to continuous on Android tracks without single-
  const zRes=await focusApi.applyCameraZoom(track,2.5);
  assert.deepEqual({...zRes},{applied:true,zoom:2.5,hardware:true});
  assert.match(focusApi.describeCameraCapabilities(track),/AF:continuous,manual.*Zoom:1\.0-8\.0x/);
+});
+
+test("index-only pointing excludes open hands, folded fingers and pinch",()=>{
+ const hand=Array.from({length:21},()=>({x:0,y:0}));
+ hand[5]={x:0,y:1};hand[6]={x:0,y:2};hand[8]={x:0,y:3};hand[17]={x:1,y:1};
+ hand[18]={x:1,y:2};hand[20]={x:1,y:1};
+ assert.equal(api.isCameraHandPointing(hand),true);
+ hand[9]={x:.5,y:1};hand[10]={x:.5,y:2};hand[12]={x:.5,y:3};
+ assert.equal(api.isCameraHandPointing(hand),false);
+ hand[12]=hand[9];hand[4]=hand[8];
+ assert.equal(api.isCameraHandPointing(hand),false);
+ hand[4]=hand[0];hand[8]=hand[5];
+ assert.equal(api.isCameraHandPointing(hand),false);
+});
+
+test("five stable points fire once each, including jitter and short hand loss",()=>{
+ const tracker=api.createCameraPointTracker();
+ let t=0;
+ for(let x=50;x<=250;x+=50){
+  for(let i=0;i<30;i++){
+   const tip=i===18?null:{x:x+i%4,y:100};
+   assert.equal(tracker.update(tip,t),i===15);
+   t+=100;
+  }
+ }
+ for(let i=0;i<5;i++){tracker.update(null,t);t+=100}
+ for(let i=0;i<=15;i++){assert.equal(tracker.update({x:250,y:100},t),i===15);t+=100}
+});
+
+test("sweeping, interrupted and stale hand samples never count toward dwell",()=>{
+ const tracker=api.createCameraPointTracker();
+ for(let i=0;i<40;i++)assert.equal(tracker.update({x:i*3,y:100},i*100),false);
+ const tip={x:117,y:100};
+ assert.equal(tracker.update(tip,6000),false);
+ for(let i=1;i<=20;i++)assert.equal(tracker.update(i===10?null:tip,6000+i*100),false);
+ tracker.reset();
+ assert.equal(tracker.update(tip,8300),false);
 });
