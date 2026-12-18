@@ -64,7 +64,7 @@ function PlanEntry({ready,withTeacher,afterTeacher,renderMission,learnHubHint,hu
  const {next,result,member}=useLearningPlanRecommendation(ready,withTeacher);
  const banner=<Link className="crew-section-card crew-learn-tool crew-learning-plan-entry" to="/learn/plan">
   <span className="crew-section-card-icon">{result?<strong>{result.level}</strong>:<Icon name="chart"/>}</span>
-  <span className="crew-section-card-copy"><strong>{t(member?"planTitle":"reportTitle")}</strong><small>{result?.focus.length? t("practiceNext")+" "+result.focus.map(f=>t(f==="listening"?"listeningSkill":f)).join(" · "):result?t("reportTitle"):t(member?"planStart":"placementSignIn")}</small></span>
+  <span className="crew-section-card-copy"><strong>{t(result?"planTitle":"reportTitle")}</strong><small>{result?.focus.length? t("practiceNext")+" "+result.focus.map(f=>t(f==="listening"?"listeningSkill":f)).join(" · "):result?t("reportTitle"):t(member?"duration":"placementSignIn")}</small></span>
  </Link>;
  return <>{withTeacher&&<CurrentTeacherCard next={next} mission={renderMission?.(next?.continuation??null)} learnHubHint={learnHubHint} hubActions={hubActions?(href,state)=>hubActions(href,state,next?.continuation??null,next):undefined}/>} {withTeacher&&afterTeacher?afterTeacher(banner,next?.continuation??null):banner}</>;
 }
