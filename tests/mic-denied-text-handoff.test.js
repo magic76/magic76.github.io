@@ -214,7 +214,7 @@ test('voice verification bounds stalled scripts, exposes a retry without refetch
  assert.match(starter,/cancelled=true;clearWait\(\)/);
  assert.match(starter,/if\(phase==="ready"\)\{setChallenge\(""\);setVerificationFailed\(false\);setVerificationAttempt\(count=>count\+1\);return\}/);
  assert.match(starter,/\[siteKey,phase,verificationAttempt,paidStart\]/);
- const disabled=starter.match(/disabled=\{(!paidStart&&verificationRequired&&!challenge)\} onClick=\{\(\)=>\{autoStart\?\.\(\);void begin\(\)\}\}/);
+ const disabled=starter.match(/disabled=\{(!paidStart&&verificationRequired&&!challenge)\} onClick=\{\(\)=>void begin\(\)\}/);
  assert.ok(disabled,'explicit start must require verification unless server-authorized paid access is active');
  const isDisabled=new Function('paidStart','verificationRequired','challenge','return '+disabled[1]);
  assert.equal(isDisabled(false,true,''),true,'unverified free start stays disabled');
