@@ -283,6 +283,14 @@ test("LINE web OAuth validates nonce, links explicitly, and cannot inherit Googl
    const context={request:new Request(legacy+"/api/auth/line/"+route),env:f.env};
    assert.equal((await (route==="start"?start:callbackHandler)(context,"line")).status,404);
   }
+  const pwaStart=await start(f.ctx("/api/auth/line/start?pwa=1"),"line");
+  const plainStart=await start(f.ctx("/api/auth/line/start"),"line");
+  const pwaParams=new URL(pwaStart.headers.get("Location")).searchParams;
+  assert.equal(pwaParams.get("disable_auto_login"),"true");
+  assert.equal(pwaParams.get("redirect_uri"),"https://koolo.app/api/auth/line/callback");
+  assert.equal(pwaParams.get("code_challenge_method"),"S256");
+  assert.ok(pwaParams.get("state")&&pwaParams.get("nonce"));
+  assert.ok(!new URL(plainStart.headers.get("Location")).searchParams.has("disable_auto_login"));
   const fortuneStart=await start({request:new Request(fortune+"/api/auth/line/start"),env:f.env},"line");
   assert.equal(new URL(fortuneStart.headers.get("Location")).searchParams.get("redirect_uri"),fortune+callback);
   f.sql.exec("INSERT INTO crew_auth_identities VALUES ('github','9','keep',1); INSERT INTO crew_auth_verified_emails VALUES ('google','g','admin@example.com',1)");

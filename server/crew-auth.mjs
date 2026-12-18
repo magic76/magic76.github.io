@@ -109,7 +109,11 @@ export async function start({request,env},provider,linkSession=null){
  const state=random(),verifier=random(),challenge=b64(await digest(verifier));
  const q=new URLSearchParams({client_id:c.id,redirect_uri:callback(provider,origin),state,response_type:"code",code_challenge:challenge,code_challenge_method:"S256"});
  if(provider==="google"){q.set("scope","openid email profile");if(linkSession||wantsApp)q.set("prompt","select_account");}
- if(provider==="line"){q.set("scope","openid profile");q.set("nonce",await lineNonce(verifier));}
+ if(provider==="line"){
+  q.set("scope","openid profile");q.set("nonce",await lineNonce(verifier));
+  // Keep installed-web login in its browser context instead of opening the LINE app.
+  if(!linkSession&&args.get("pwa")==="1")q.set("disable_auto_login","true");
+ }
  if(linkSession){
   try{
    const db=env.CREW_AUTH_DB,now=Math.floor(Date.now()/1000);
