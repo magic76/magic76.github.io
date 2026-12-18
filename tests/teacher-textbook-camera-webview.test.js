@@ -16,7 +16,8 @@ test("expanded live material camera fills viewport and restores on Escape",()=>{
  const camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx");
  const styles=read("web-spa/src/styles.css");
  assert.match(camera,/setExpanded\(v=>!v\)/);
- assert.match(camera,/event\.key==="Escape"\)setExpanded\(false\)/);
+ assert.match(camera,/event\.key!=="Escape"/);
+ assert.match(camera,/if\(gestureEnabled\)\{setGestureEnabled\(false\);setGestureFeedback\(null\)\}if\(expanded\)setExpanded\(false\)/);
  assert.match(camera,/aria-pressed=\{expanded\}/);
  assert.match(styles,/\.material-live-camera\.expanded\{position:fixed;inset:0;z-index:10000/);
  assert.match(styles,/\.material-live-camera\.expanded \.material-camera-frame\{width:100%;height:65vh;height:65dvh/);
@@ -36,13 +37,29 @@ test("camera captures exactly the centered cover preview in portrait and landsca
  assert.deepEqual(drawn,[555,0,810,1080,0,0,720,960]);
  assert.equal(frame.width,720);assert.equal(frame.height,960);
  assert.equal(capture({videoWidth:720,videoHeight:1280,clientWidth:0,clientHeight:200}),null);
- assert.match(camera,/lockedFrame.current\|\|capture\(videoRef.current\)/);
+ assert.match(camera,/lockedFrame.current\|\|capture\(videoRef.current,gestureEnabled\)/);
  assert.match(camera,/lockedFrame.current=frame;setStill\(frame.preview\)/);
+ assert.match(camera,/capture\(videoRef.current,gestureEnabled\)/);
  assert.match(camera,/live.sendPreparedImage\(frame,/);
  assert.match(camera,/if\(document.hidden\|\|!videoRef.current\)\{stream.getTracks\(\).forEach\(t=>t.stop\(\)\);return\}/);
  const css=read("features/teacher/textbook/styles.css");
  assert.match(css,/\.material-camera-frame.is-active video\{[^}]*object-fit:cover;object-position:center/);
  assert.match(css,/\.material-camera-frame.is-locked img\{object-fit:contain;object-position:center/);
+ frame=capture({videoWidth:1920,videoHeight:1080,clientWidth:300,clientHeight:700},true);
+ assert.deepEqual(drawn,[0,0,1920,1080,0,0,960,540],"hands-free camera photos must preserve the full sensor frame");
+ assert.equal(frame.width,960);assert.equal(frame.height,540);
+});
+
+test("gesture mode uses a full-screen camera with captions and call controls overlaid",()=>{
+ const camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx"),css=read("features/teacher/textbook/styles.css");
+ assert.match(camera,/gestureEnabled\?" is-gesture-mode":""/);
+ assert.match(camera,/const video=videoRef\.current,frame=video\?capture\(video,true\):null/);
+ assert.match(camera,/!gestureEnabled&&<button[^>]*aria-pressed=\{expanded\}/);
+ assert.match(css,/:has\(\.material-live-camera\.is-gesture-mode\) \.textbook-call-stage\{position:absolute;inset:0/);
+ assert.match(css,/\.material-live-camera\.is-gesture-mode \.material-camera-frame\.is-active video\{object-fit:contain/);
+ assert.match(css,/:has\(\.material-live-camera\.is-gesture-mode\) \.textbook-call-captions\{position:absolute/);
+ assert.match(css,/:has\(\.material-live-camera\.is-gesture-mode\) \.textbook-call-dock\{position:absolute/);
+ assert.match(css,/max-height:560px\)\{[^}]*\.textbook-call-stage\.friend-phone-stage\{position:absolute;inset:0;display:block/);
 });
 
 test("textbook camera and photo share the teacher immersive call workspace and reachable controls",()=>{
