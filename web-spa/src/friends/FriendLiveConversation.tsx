@@ -63,7 +63,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
  const [guestStarted,setGuestStarted]=useState(false),[guestAuxiliaryToken,setGuestAuxiliaryToken]=useState<string>();
 
 
- const [showCallOptions,setShowCallOptions]=useState(false),[leavingCall,setLeavingCall]=useState(false);
+ const [showCallOptions,setShowCallOptions]=useState(false),[leavingCall,setLeavingCall]=useState(false),[cardStart,setCardStart]=useState(false);
  const {enabled:translationEnabled,toggle:toggleTranslation}=useCallTranslationPreference();
  const bubbleEffectiveRef=useRef(false);
  const {t,i18n:locale}=useTranslation(["friends","voice"]);const english=locale.language==="en";
@@ -111,7 +111,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
  const topicMemoryEnabled=friendMemoryEnabled()&&!selectedScene&&!dailyEntry&&!shortsPost;
  const canvas=useFriendCanvas(canvasEnabled,friendLiveMemoryConfig(liveMemory,topicMemoryEnabled),english);
  const gameStarter=gameRoundStarter(language,friend.name,params.toString());
- const starter=useFriendPrecallStarter(friend,language,!geminiKey()&&!(homePhoto.file||shortsPost||postUnavailable||intent||dailyTopic||selectedQuote||selectedScene||dailyEntry||canvasEnabled||gameStarter||params.get("from")==="fortune"));
+ const starter=useFriendPrecallStarter(friend,language,!geminiKey()&&!(homePhoto.file||shortsPost||postUnavailable||intent||dailyTopic||selectedQuote||selectedScene||dailyEntry||canvasEnabled||gameStarter||params.get("from")==="fortune"),()=>setCardStart(true));
  const [lifeOpening]=useState(()=>!starter.hint&&!shortsPost&&!intent&&!selectedScene&&!dailyTopic?nextFriendLifeOpening(friend.id):"");
  const languageDirective=useMemo(()=>friendLanguageReminder(language,friendNativeLanguage,friendChatMode)+"\n"+buildPacePrompt(pace),[language,friendNativeLanguage,friendChatMode,pace]);
  const resolveSessionContext=()=>{
@@ -216,7 +216,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
  const homeStarters=useHomeFriendStarters(fromHome&&voiceConnected&&live.turns.length===0,friend.id,language);
  const voiceStart=!active&&(dailyLookupPending||quotePending)?<p role="status">{t("friendLive.preparingPost")}</p>:<>
   {shortsPost&&geminiKey()&&live.state==="idle"?<p className="friend-shorts-start-hint" role="status">{t("home:shorts.startVoiceHint",{name:friend.name})}</p>:null}
-  <ResumeGate live={live}>{!geminiKey()&&!guestStarted?<GuestLiveStarter role="friend" friendName={friend.name} onTextFallback={()=>navigate("/friend/text?id="+friend.id)} autoStart={homeFirstAction?()=>true:undefined} allowPaid learningFeedback precall teacherAuxiliary friendMemory={topicMemoryEnabled} onGrant={async grant=>{setGuestStarted(true);resetGuestHints();setGuestAuxiliaryToken(grant.auxiliaryToken);await live.start(grant)}}/>
+  <ResumeGate live={live}>{!geminiKey()&&!guestStarted?<GuestLiveStarter role="friend" friendName={friend.name} onTextFallback={()=>navigate("/friend/live?text=1&id="+friend.id)} autoStart={homeFirstAction||cardStart?()=>true:undefined} allowPaid learningFeedback precall teacherAuxiliary friendMemory={topicMemoryEnabled} onGrant={async grant=>{setGuestStarted(true);resetGuestHints();setGuestAuxiliaryToken(grant.auxiliaryToken);await live.start(grant)}}/>
    :guestStarted&&(live.state==="ended"||live.state==="error")?<GuestTrialFinish expired={live.guestExpired} failed={live.state==="error"} onRetry={reopenGuestGate} metered={live.guestMetered} paid={live.paidVoice} name={friend.name} turns={live.captionTurns} lang={language}/>
    :<div className={shortsPost&&live.state==="idle"?"friend-shorts-controls is-ready":"friend-shorts-controls"}>{active?<FriendCallControls live={live} onEnd={endAndReturn} keyboard={friendDock(live,friend,composerDock,sp.available&&!homePhoto.file)} dock={composerDock} manualSpeaking={sp.manual} speechMode={sp.switcher(live)} statusLabel={friendVoiceStatus} header interruptLabel={t("friendLive.interrupt")} showVoiceBalance/>:<LiveControls live={live} onEnd={endAndReturn} prominentInterrupt interruptLabel={t("friendLive.interrupt")}/>}</div>}</ResumeGate>
  </>;
