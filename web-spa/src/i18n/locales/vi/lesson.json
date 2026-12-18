@@ -344,7 +344,17 @@
       "gesturePrivacy": "Việc nhận diện che khuất chỉ xử lý trên thiết bị này.",
       "gestureSpeak": "Đến lượt bạn nói.",
       "gestureLook": "Đã chụp trang và gửi cho giáo viên.",
-      "gestureAmbiguous": "Che ống kính khoảng 1 giây để nói. Sau khi di chuyển hoặc lật trang, giữ hình ảnh ổn định 3 giây để tự động chụp.",
+      "gestureAmbiguous": "Che ống kính khoảng 1 giây để nói. Sau khi di chuyển hoặc lật trang, giữ hình ảnh ổn định 3 giây để tự động chụp.",      "handPointerEnable": "Bật con trỏ ngón tay",
+      "handPointerDisable": "Tắt con trỏ ngón tay",
+      "handPointerHint": "Chỉ vào mục tiêu, đợi một chút rồi chụm ngón tay để xác nhận. Xử lý trên thiết bị này.",
+      "handPointerLoading": "Đang tải tính năng nhận diện bàn tay…",
+      "handPointerNoHand": "Đưa ngón trỏ vào trước camera.",
+      "handPointerReady": "Đã nhận diện ngón tay. Hướng vào mục tiêu rồi chụm để xác nhận.",
+      "handPointerError": "Không thể khởi động tính năng nhận diện bàn tay. Hãy thử lại.",
+      "handTargets": "Điều khiển bằng cử chỉ",
+      "handLook": "Xem chỗ này / chụp ảnh",
+      "handSpeak": "Tôi muốn nói",
+
       "zoomControls": "Điều khiển thu phóng camera",
       "zoomOut": "Thu nhỏ",
       "zoomIn": "Phóng to"

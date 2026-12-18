@@ -344,7 +344,17 @@
       "gesturePrivacy": "La détection d’obstruction est traitée sur cet appareil uniquement.",
       "gestureSpeak": "À vous de parler.",
       "gestureLook": "Page photographiée et envoyée au professeur.",
-      "gestureAmbiguous": "Couvrez l’objectif 1 seconde pour parler. Après avoir déplacé ou tourné une page, gardez l’image stable 3 secondes pour prendre une photo automatiquement.",
+      "gestureAmbiguous": "Couvrez l’objectif 1 seconde pour parler. Après avoir déplacé ou tourné une page, gardez l’image stable 3 secondes pour prendre une photo automatiquement.",      "handPointerEnable": "Activer le pointeur du doigt",
+      "handPointerDisable": "Désactiver le pointeur du doigt",
+      "handPointerHint": "Visez une cible, attendez un instant puis pincez pour confirmer. Le traitement reste sur cet appareil.",
+      "handPointerLoading": "Chargement du suivi des mains…",
+      "handPointerNoHand": "Montrez votre index à la caméra.",
+      "handPointerReady": "Doigt détecté. Visez une cible puis pincez.",
+      "handPointerError": "Impossible de démarrer le suivi des mains. Réessayez.",
+      "handTargets": "Commandes gestuelles",
+      "handLook": "Regarder ici / photo",
+      "handSpeak": "Je veux parler",
+
       "zoomControls": "Commandes du zoom",
       "zoomOut": "Dézoomer",
       "zoomIn": "Zoomer"

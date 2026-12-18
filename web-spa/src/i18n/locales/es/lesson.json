@@ -344,7 +344,17 @@
       "gesturePrivacy": "La detección de obstrucciones se procesa en este dispositivo.",
       "gestureSpeak": "Es tu turno de hablar.",
       "gestureLook": "Página capturada y enviada al profesor.",
-      "gestureAmbiguous": "Cubre la lente 1 segundo para hablar. Tras mover o pasar una página, deja la imagen quieta 3 segundos para que se haga una foto automáticamente.",
+      "gestureAmbiguous": "Cubre la lente 1 segundo para hablar. Tras mover o pasar una página, deja la imagen quieta 3 segundos para que se haga una foto automáticamente.",      "handPointerEnable": "Activar puntero de dedo",
+      "handPointerDisable": "Desactivar puntero de dedo",
+      "handPointerHint": "Apunta a un objetivo, espera un momento y pellizca para confirmar. El procesamiento es local.",
+      "handPointerLoading": "Cargando el seguimiento de manos…",
+      "handPointerNoHand": "Muestra el índice a la cámara.",
+      "handPointerReady": "Dedo detectado. Apunta a un objetivo y pellizca.",
+      "handPointerError": "No se pudo iniciar el seguimiento de manos. Inténtalo de nuevo.",
+      "handTargets": "Controles gestuales",
+      "handLook": "Mira aquí / foto",
+      "handSpeak": "Quiero hablar",
+
       "zoomControls": "Controles de zoom de la cámara",
       "zoomOut": "Alejar",
       "zoomIn": "Acercar"
