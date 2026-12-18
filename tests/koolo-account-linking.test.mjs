@@ -278,7 +278,13 @@ test("LINE web OAuth validates nonce, links explicitly, and cannot inherit Googl
   assert.match(begin.headers.get("Location"),/auth_error=unavailable/);
   Object.assign(f.env,{CREW_AUTH_LINE_ENABLED:"1",CREW_AUTH_LINE_CLIENT_ID:"1234567890",CREW_AUTH_LINE_CLIENT_SECRET:"fixture-line-client-secret"});
   assert.equal((await start(f.ctx("/api/auth/line/start?app_client=com.crewpocket.teacher&app_challenge="+"a".repeat(43)),"line")).status,400);
-  assert.equal((await start({request:new Request("https://fortune.koolo.app/api/auth/line/start"),env:f.env},"line")).status,404);
+  const fortune="https://fortune.koolo.app",legacy="https://www.3sssi.com";
+  for(const route of ["start","callback"]){
+   const context={request:new Request(legacy+"/api/auth/line/"+route),env:f.env};
+   assert.equal((await (route==="start"?start:callbackHandler)(context,"line")).status,404);
+  }
+  const fortuneStart=await start({request:new Request(fortune+"/api/auth/line/start"),env:f.env},"line");
+  assert.equal(new URL(fortuneStart.headers.get("Location")).searchParams.get("redirect_uri"),fortune+callback);
   f.sql.exec("INSERT INTO crew_auth_identities VALUES ('github','9','keep',1); INSERT INTO crew_auth_verified_emails VALUES ('google','g','admin@example.com',1)");
   f.sql.prepare("INSERT INTO crew_auth_session_providers VALUES (?,?)").run(hash(raw),"google");
   const subject="U0123456789abcdef0123456789abcdef";
@@ -287,13 +293,14 @@ test("LINE web OAuth validates nonce, links explicitly, and cannot inherit Googl
   assert.equal(opts.searchParams.get("scope"),"openid profile");
   assert.equal(opts.searchParams.get("redirect_uri"),host+callback);
   assert.equal(opts.searchParams.get("code_challenge_method"),"S256");
-  let expectedNonce="",wrongNonce=false;
+  let expectedNonce="",expectedOrigin=host,wrongNonce=false;
   globalThis.fetch=async(url,request)=>{
    const u=String(url);
    assert.equal(request.method,"POST"); assert.equal(request.redirect,"manual");
    if(u.endsWith("/token")){
     assert.equal(request.body.get("grant_type"),"authorization_code");
     assert.match(request.body.get("code_verifier"),/^[\w-]{43}$/);
+    assert.equal(request.body.get("redirect_uri"),expectedOrigin+callback);
     return Response.json({id_token:"fixture-line-id-token"});
    }
    assert.equal(u,"https://api.line.me/oauth2/v2.1/verify");
@@ -322,6 +329,16 @@ test("LINE web OAuth validates nonce, links explicitly, and cannot inherit Googl
   const sessionCookie=login.headers.getSetCookie().find(c=>c.startsWith("__Host-crew_session=")).split(";")[0];
   const me=await(await sessionInfo(f.ctx("/api/auth/session",{Cookie:sessionCookie}))).json();
   assert.equal(me.user.id,"keep");assert.equal(me.user.provider,"line");assert.equal(me.providers.line,true);
+  const fortuneArgs=new URL(fortuneStart.headers.get("Location"));
+  const fortuneCookie=fortuneStart.headers.getSetCookie()[0].split(";")[0];
+  expectedNonce=fortuneArgs.searchParams.get("nonce");expectedOrigin=fortune;
+  const fortuneLogin=await callbackHandler({request:new Request(fortune+callback+"?state="+fortuneArgs.searchParams.get("state")+"&code=sample",{headers:{Cookie:fortuneCookie}}),env:f.env},"line");
+  assert.equal(fortuneLogin.headers.get("Location"),fortune+"/account");
+  const fortuneSession=fortuneLogin.headers.getSetCookie().find(c=>c.startsWith("__Host-crew_session="));
+  assert.doesNotMatch(fortuneSession,/Domain=/i);
+  const fortuneMe=await(await sessionInfo({request:new Request(fortune+"/api/auth/session",{headers:{Cookie:fortuneSession.split(";")[0]}}),env:f.env})).json();
+  assert.deepEqual(fortuneMe.user,me.user);
+  assert.equal(fortuneMe.providers.line,true);
   assert.equal((await adminVoiceCredits(f.ctx("/api/usage/voice-credits?q=keep",{Cookie:sessionCookie}))).status,403);
   assert.equal((await adminVoiceCredits(f.ctx("/api/usage/voice-credits?q=keep"))).status,200);
   assert.equal(f.sql.prepare("SELECT COUNT(*) AS n FROM crew_auth_verified_emails").get().n,1);

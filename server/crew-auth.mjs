@@ -1,7 +1,7 @@
 import {readSessionToken,isSessionTokenFormat,findValidSession} from "./koolo-session.mjs";
 import {freeVoiceRolloutBalance} from "./free-voice-meter.mjs";
 /** Minimal server-side OAuth for Cloudflare Pages. Provider tokens are never stored. */
-const ORIGIN="https://www.3sssi.com",NEW_ORIGIN="https://koolo.app",OAUTH="__Host-crew_oauth",SESSION="__Host-crew_session";
+const ORIGIN="https://www.3sssi.com",NEW_ORIGIN="https://koolo.app",FORTUNE_ORIGIN="https://fortune.koolo.app",OAUTH="__Host-crew_oauth",SESSION="__Host-crew_session";
 const LINK="__Host-crew_link";
 const APP_CLIENTS=new Set(["com.crewpocket.teacher","com.crewpocket.teacher.dev"]),APP_GRANT_TTL=120;
 const appProof=value=>typeof value==="string"&&value.length===43&&/^[A-Za-z0-9_-]{43}$/.test(value);
@@ -10,7 +10,8 @@ const json=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{"Cont
 const go=(url,cookie)=>{const h=new Headers({"Location":url,"Cache-Control":"no-store","Referrer-Policy":"no-referrer","X-Frame-Options":"DENY"});if(cookie)h.append("Set-Cookie",cookie);return new Response(null,{status:302,headers:h})};
 const set=(name,value,age)=>name+"="+value+"; Max-Age="+age+"; "+COOKIE;
 const read=(req,name)=>(req.headers.get("Cookie")||"").split(";").map(s=>s.trim()).find(s=>s.startsWith(name+"="))?.slice(name.length+1)||"";
-const requestOrigin=req=>{const origin=new URL(req.url).origin;return origin===ORIGIN||origin===NEW_ORIGIN||origin==="https://fortune.koolo.app"?origin:null};
+const requestOrigin=req=>{const origin=new URL(req.url).origin;return origin===ORIGIN||origin===NEW_ORIGIN||origin===FORTUNE_ORIGIN?origin:null};
+const lineWebOrigin=origin=>origin===NEW_ORIGIN||origin===FORTUNE_ORIGIN;
 const validHost=req=>Boolean(requestOrigin(req));
 const b64=b=>btoa(String.fromCharCode(...b)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const random=()=>b64(crypto.getRandomValues(new Uint8Array(32)));
@@ -80,7 +81,7 @@ const failStage=(bounce,provider,stage,tokenReason)=>{
 };
 export async function health({request,env}){
  if(!validHost(request))return json({error:"Not found"},404);
- const providers={google:Boolean(creds(env,"google")),github:Boolean(creds(env,"github")),...(requestOrigin(request)===NEW_ORIGIN&&creds(env,"line")?{line:true}:{})};
+ const providers={google:Boolean(creds(env,"google")),github:Boolean(creds(env,"github")),...(lineWebOrigin(requestOrigin(request))&&creds(env,"line")?{line:true}:{})};
  const result={providers,database:{binding:Boolean(env?.CREW_AUTH_DB),tables:{}}};
  if(!env?.CREW_AUTH_DB)return json(result,503);
  let allReady=true;
@@ -101,7 +102,7 @@ export async function start({request,env},provider,linkSession=null){
  const origin=requestOrigin(request);
  const args=new URL(request.url).searchParams,client=args.get("app_client"),appChallenge=args.get("app_challenge");
  const wantsApp=args.has("app_client")||args.has("app_challenge");
- if(provider==="line"&&origin!==NEW_ORIGIN)return json({error:"Not found"},404);
+ if(provider==="line"&&!lineWebOrigin(origin))return json({error:"Not found"},404);
  if(wantsApp&&(!APP_PROVIDERS.includes(provider)||origin!==NEW_ORIGIN||linkSession||!APP_CLIENTS.has(client)||!appProof(appChallenge)||args.getAll("app_client").length!==1||args.getAll("app_challenge").length!==1))return json({error:"Invalid app request"},400);
  const c=PROVIDERS.includes(provider)?creds(env,provider):null;
  if(!c||!env?.CREW_AUTH_DB)return wantsApp&&PROVIDERS.includes(provider)?appReturn(new Headers(),provider,client,appChallenge,null,"failed"):fail("unavailable",origin);
@@ -176,7 +177,7 @@ async function account(db,provider,p){
 export async function callbackHandler({request,env},provider){
  if(!validHost(request))return json({error:"Not found"},404);
  const origin=requestOrigin(request);
- if(provider==="line"&&origin!==NEW_ORIGIN)return json({error:"Not found"},404);
+ if(provider==="line"&&!lineWebOrigin(origin))return json({error:"Not found"},404);
  const h=new Headers({"Cache-Control":"no-store","Referrer-Policy":"no-referrer","X-Frame-Options":"DENY"});
  h.append("Set-Cookie",set(OAUTH,"",0));
  const args=new URL(request.url).searchParams,parts=read(request,OAUTH).split("."),code=args.get("code"),state=args.get("state");
@@ -277,7 +278,7 @@ export async function appExchange({request,env},provider){
 }
 export async function sessionInfo({request,env}){
  if(!validHost(request))return json({error:"Not found"},404);
- const providers={google:Boolean(creds(env,"google")),github:Boolean(creds(env,"github")),...(requestOrigin(request)===NEW_ORIGIN&&creds(env,"line")?{line:true}:{})};
+ const providers={google:Boolean(creds(env,"google")),github:Boolean(creds(env,"github")),...(lineWebOrigin(requestOrigin(request))&&creds(env,"line")?{line:true}:{})};
  if(!env?.CREW_AUTH_DB||(!providers.google&&!providers.github&&!providers.line))return json({enabled:false,providers:{google:false,github:false},user:null});
  const token=read(request,SESSION);let user=null;
  if(/^[A-Za-z0-9_-]{43}$/.test(token)){
