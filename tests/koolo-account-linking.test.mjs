@@ -4,6 +4,7 @@ import {DatabaseSync} from "node:sqlite";
 import {readdirSync,readFileSync} from "node:fs";
 import {createHash} from "node:crypto";
 import {linkStart,linkConfirm,linkInfo,callbackHandler,start,sessionInfo,appExchange,logout} from "../server/crew-auth.mjs";
+import {onRequestPost as lineAppExchange} from "../functions/api/auth/line/callback.js";
 import {adminVoiceCredits,setAdminFreeVoice} from "../server/koolo-admin-voice-credits.mjs";
 import {freeVoiceBalance,reserveFreeVoice,activateFreeVoice,settleFreeVoice} from "../server/free-voice-meter.mjs";
 const dir=new URL("../migrations/crew-auth/",import.meta.url);
@@ -179,6 +180,7 @@ test("native OAuth starts in the browser and rotates a short-lived grant exactly
  const f=setup(),original=globalThis.fetch;
  const verifier=Buffer.alloc(32,41).toString("base64url"),challenge=createHash("sha256").update(verifier).digest("base64url");
  const wrongVerifier=Buffer.alloc(32,42).toString("base64url");
+ let lineExpectedNonce;
  const request=(provider,code,v=verifier,client="com.crewpocket.teacher",headers={})=>({env:f.env,request:new Request(host+"/api/auth/"+provider+"/callback",{method:"POST",headers:{"X-Koolo-App-Exchange":"1",...headers},body:new URLSearchParams({app_client:client,code,verifier:v})})});
  async function begin(provider,client="com.crewpocket.teacher"){
   const startResponse=await start(f.ctx("/api/auth/"+provider+"/start?"+new URLSearchParams({app_client:client,app_challenge:challenge})),provider);
@@ -187,10 +189,11 @@ test("native OAuth starts in the browser and rotates a short-lived grant exactly
   assert.equal(authorize.searchParams.get("code_challenge_method"),"S256");
   assert.notEqual(authorize.searchParams.get("code_challenge"),challenge);
   const flow=startResponse.headers.get("Set-Cookie").split(";")[0];
-  return {state:authorize.searchParams.get("state"),flow};
+  return {state:authorize.searchParams.get("state"),nonce:authorize.searchParams.get("nonce"),flow};
  }
  async function complete(provider,client="com.crewpocket.teacher"){
-  const {state,flow}=await begin(provider,client);
+  const {state,nonce,flow}=await begin(provider,client);
+  if(provider==="line")lineExpectedNonce=nonce;
   const result=await callbackHandler(f.ctx("/api/auth/"+provider+"/callback?state="+state+"&code=provider-code",{Cookie:cookie+"; "+flow}),provider);
   assert.equal(result.status,200);
   assert.equal(result.headers.get("Cache-Control"),"no-store");
@@ -210,8 +213,22 @@ test("native OAuth starts in the browser and rotates a short-lived grant exactly
   return code;
  }
  try{
-  globalThis.fetch=async url=>String(url).includes("token")?Response.json({access_token:"private-provider-token"}):String(url).includes("googleapis")?Response.json({sub:"g",name:"Keep"}):Response.json({id:7,name:"Other"});
-  for(const [provider,client,uid] of [["google","com.crewpocket.teacher","keep"],["github","com.crewpocket.teacher.dev","other"]]){
+  Object.assign(f.env,{CREW_AUTH_LINE_ENABLED:"1",CREW_AUTH_LINE_CLIENT_ID:"1234567890",CREW_AUTH_LINE_CLIENT_SECRET:"fixture-line-client-secret"});
+  f.sql.exec("INSERT INTO crew_auth_identities VALUES ('line','U0123456789abcdef0123456789abcdef','keep',1)");
+  globalThis.fetch=async (url,request)=>{
+   if(url==="https://api.line.me/oauth2/v2.1/token"){
+    assert.equal(request.body.get("redirect_uri"),host+"/api/auth/line/callback");
+    assert.equal(request.redirect,"manual");
+    return Response.json({id_token:"line-private-provider-token"});
+   }
+   if(url==="https://api.line.me/oauth2/v2.1/verify"){
+    assert.ok(lineExpectedNonce);
+    assert.equal(request.body.get("nonce"),lineExpectedNonce);
+    return Response.json({iss:"https://access.line.me",aud:"1234567890",nonce:lineExpectedNonce,sub:"U0123456789abcdef0123456789abcdef",exp:now()+60,name:"LINE student"});
+   }
+   return String(url).includes("token")?Response.json({access_token:"private-provider-token"}):String(url).includes("googleapis")?Response.json({sub:"g",name:"Keep"}):Response.json({id:7,name:"Other"});
+  };
+  for(const [provider,client,uid] of [["google","com.crewpocket.teacher","keep"],["github","com.crewpocket.teacher.dev","other"],["line","com.crewpocket.teacher","keep"],["line","com.crewpocket.teacher.dev","keep"]]){
    const code=await complete(provider,client);
    const temp=f.sql.prepare("SELECT token_hash,expires_at FROM crew_auth_sessions WHERE expires_at<=?").all(now()+120);
    assert.equal(temp.length,1);
@@ -222,7 +239,8 @@ test("native OAuth starts in the browser and rotates a short-lived grant exactly
    assert.equal((await appExchange(request(provider,code,verifier,client,{Origin:host}),provider)).status,403);
    assert.equal((await appExchange(request(provider,code,verifier,client==="com.crewpocket.teacher"?"com.crewpocket.teacher.dev":"com.crewpocket.teacher"),provider)).status,401);
    assert.equal((await appExchange(request(provider==="google"?"github":"google",code,verifier,client),provider==="google"?"github":"google")).status,401);
-   const responses=await Promise.all([appExchange(request(provider,code,verifier,client),provider),appExchange(request(provider,code,verifier,client),provider)]);
+   const redeem=()=>provider==="line"?lineAppExchange(request(provider,code,verifier,client)):appExchange(request(provider,code,verifier,client),provider);
+   const responses=await Promise.all([redeem(),redeem()]);
    assert.deepEqual(responses.map(r=>r.status).sort(),[200,401]);
    const sessionCookie=responses.find(r=>r.ok).headers.get("Set-Cookie");
    assert.match(sessionCookie,/^__Host-crew_session=[A-Za-z0-9_-]{43}; Max-Age=2592000; Path=\/; Secure; HttpOnly; SameSite=Lax$/);
@@ -234,7 +252,10 @@ test("native OAuth starts in the browser and rotates a short-lived grant exactly
    const browser=await sessionInfo(f.ctx("/api/auth/session"));
    assert.equal((await browser.json()).user.id,"keep");
    const app=await sessionInfo(f.ctx("/api/auth/session",{Cookie:sessionCookie.split(";")[0]}));
-   assert.equal((await app.json()).user.id,uid);
+   const member=(await app.json()).user;
+   assert.equal(member.id,uid);
+   assert.equal(member.provider,provider);
+   if(provider==="line")assert.equal((await adminVoiceCredits(f.ctx("/api/usage/voice-credits?q=keep",{Cookie:sessionCookie.split(";")[0]}))).status,403);
    assert.equal((await logout(f.ctx("/api/auth/logout",{Cookie:sessionCookie.split(";")[0]},{action:"logout"}))).status,200);
    assert.equal((await appExchange(request(provider,code,verifier,client),provider)).status,401,"logout must not resurrect a consumed grant");
   }
@@ -277,7 +298,7 @@ test("LINE web OAuth validates nonce, links explicitly, and cannot inherit Googl
   const begin=await start(f.ctx("/api/auth/line/start"),"line");
   assert.match(begin.headers.get("Location"),/auth_error=unavailable/);
   Object.assign(f.env,{CREW_AUTH_LINE_ENABLED:"1",CREW_AUTH_LINE_CLIENT_ID:"1234567890",CREW_AUTH_LINE_CLIENT_SECRET:"fixture-line-client-secret"});
-  assert.equal((await start(f.ctx("/api/auth/line/start?app_client=com.crewpocket.teacher&app_challenge="+"a".repeat(43)),"line")).status,400);
+  assert.equal((await start(f.ctx("/api/auth/line/start?app_client=unrecognized&app_challenge="+"a".repeat(43)),"line")).status,400);
   const fortune="https://fortune.koolo.app",legacy="https://www.3sssi.com";
   for(const route of ["start","callback"]){
    const context={request:new Request(legacy+"/api/auth/line/"+route),env:f.env};
