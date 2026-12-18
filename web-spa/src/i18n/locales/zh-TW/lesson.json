@@ -337,7 +337,14 @@
       "transcriptAria": "課堂逐字紀錄",
       "inputPlaceholder": "語音開始後，可以直接問老師眼前的教材。",
       "teacher": "老師",
-      "outputPlaceholder": "老師的回答會顯示在這裡。"
+      "outputPlaceholder": "老師的回答會顯示在這裡。",
+      "gesturesEnable": "啟用鏡頭手勢",
+      "gesturesDisable": "關閉鏡頭手勢",
+      "gesturesHint": "局部遮住鏡頭約 1 秒可接話，約 3 秒請老師看這裡；不用遮滿畫面。",
+      "gesturePrivacy": "遮擋辨識只在這台裝置本機進行。",
+      "gestureSpeak": "輪到你說了。",
+      "gestureLook": "已把清晰畫面傳給老師。",
+      "gestureAmbiguous": "手勢時間不明確；請短遮約 1 秒或長遮約 3 秒。"
     }
   },
   "learnToday": {

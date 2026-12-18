@@ -123,3 +123,46 @@ test("Learn textbook popup opens the camera or carries selected material into th
  assert.ok(page.includes("add(routeFiles.slice(0,4))"));
  assert.ok(page.includes("navigate(location.pathname,{replace:true,state:null})"));
 });
+
+
+test("camera companion gestures recognize partial local occlusion and ignore full-scene texture changes",()=>{
+ const vm=require("node:vm"),{stripTypeScriptTypes}=require("node:module");
+ const source=stripTypeScriptTypes(read("web-spa/src/teacher/cameraOcclusionGesture.ts"),{mode:"strip"}).replace(/^export /gm,"");
+ const api=vm.runInNewContext(source+";({createCameraOcclusionDetector,createOcclusionGestureTracker,cameraGestureForDuration})");
+ const {createCameraOcclusionDetector,createOcclusionGestureTracker,cameraGestureForDuration}=api;
+ const render=(cover=false,shift=0)=>{
+  const width=96,height=72,data=new Uint8ClampedArray(width*height*4);
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+   const covered=cover&&x<48&&y<36,value=covered?165:((x+y)%2?235:205)+shift,index=(y*width+x)*4;
+   data[index]=value;data[index+1]=value;data[index+2]=value;data[index+3]=255;
+  }
+  return data;
+ };
+ const detector=createCameraOcclusionDetector();
+ assert.equal(detector.sample(render(),96,72),false);
+ assert.equal(detector.sample(render(false,18),96,72),false);
+ detector.reset();detector.sample(render(),96,72);
+ assert.equal(detector.sample(render(true),96,72),true,"a connected patch covering one quarter of the preview should count");
+ const tracker=createOcclusionGestureTracker();
+ assert.equal(tracker.update(true,0),null);assert.equal(tracker.update(true,220).type,"start");
+ tracker.update(true,800);tracker.update(false,1000);tracker.update(true,1100);
+ tracker.update(false,1200);
+ const released=tracker.update(false,1380);
+ assert.equal(released.type,"end");assert.equal(released.durationMs,1200);
+ assert.equal(cameraGestureForDuration(500),null);
+ assert.equal(cameraGestureForDuration(1000),"speak");
+ assert.equal(cameraGestureForDuration(2100),"ambiguous");
+ assert.equal(cameraGestureForDuration(3000),"look");
+});
+
+test("textbook camera exposes an opt-in local gesture mode while preserving existing camera controls",()=>{
+ const camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx");
+ assert.match(camera,/setGestureEnabled\(v=>!v\)/);
+ assert.match(camera,/getImageData\(0,0,canvas\.width,canvas\.height\)/);
+ assert.match(camera,/occludedRef\.current\|\|/);
+ assert.match(camera,/current\.interrupt\(\)/);
+ assert.match(camera,/cameraGestureForDuration/);
+ assert.match(camera,/sendPreparedImage\(frame,/);
+ assert.match(camera,/gesturesHint/);
+ assert.match(camera,/gesturePrivacy/);
+});

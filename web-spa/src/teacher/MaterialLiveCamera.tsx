@@ -2,6 +2,7 @@ import {Arrow} from "../components/Arrow";
 import{useCallback,useEffect,useRef,useState,type Dispatch,type SetStateAction}from"react";
 import{useTranslation}from"react-i18next";
 import type{ReturnTypeOfLive}from"../live/types";
+import{createCameraOcclusionDetector,createOcclusionGestureTracker,cameraGestureForDuration}from"./cameraOcclusionGesture";
 const FRAME_INTERVAL_MS=3500;
 function capture(video:HTMLVideoElement){
  const sw=video.videoWidth,sh=video.videoHeight,vw=video.clientWidth,vh=video.clientHeight;
@@ -33,10 +34,11 @@ export function MaterialLiveCamera({live,expanded,setExpanded,shared=false,onClo
  const{t}=useTranslation(["lesson","teacher","voice"]);
  const videoRef=useRef<HTMLVideoElement>(null),streamRef=useRef<MediaStream|null>(null),lockedFrame=useRef<ReturnType<typeof capture>>(null);
  const [active,setActive]=useState(false),[paused,setPaused]=useState(false),[locked,setLocked]=useState(false),[requesting,setRequesting]=useState(false);
- const [still,setStill]=useState(""),[error,setError]=useState(""),[attaching,setAttaching]=useState(false);
- const autoOpened=useRef(false),requestVersion=useRef(0),attachmentBusy=useRef(false);
+ const [still,setStill]=useState(""),[error,setError]=useState(""),[attaching,setAttaching]=useState(false),[gestureEnabled,setGestureEnabled]=useState(false),[gestureFeedback,setGestureFeedback]=useState<"speak"|"look"|"ambiguous"|null>(null);
+ const autoOpened=useRef(false),requestVersion=useRef(0),attachmentBusy=useRef(false),occludedRef=useRef(false),feedbackTimer=useRef<number|null>(null),liveRef=useRef(live),gestureActionRef=useRef<(durationMs:number)=>void>(()=>{});
  const {state,sendVideoFrame}=live;
  const connected=state==="listening"||state==="speaking";
+ useEffect(()=>{liveRef.current=live},[live]);
  const closeShared=()=>{stopCamera();onClose?.()};
  useEffect(()=>{
   if(!expanded)return;
@@ -47,7 +49,8 @@ export function MaterialLiveCamera({live,expanded,setExpanded,shared=false,onClo
  const stopCamera=useCallback(()=>{
   requestVersion.current++;
   streamRef.current?.getTracks().forEach(t=>t.stop());streamRef.current=null;
-  setRequesting(false);setAttaching(false);
+  setRequesting(false);setAttaching(false);setGestureEnabled(false);setGestureFeedback(null);occludedRef.current=false;
+  if(feedbackTimer.current!==null){window.clearTimeout(feedbackTimer.current);feedbackTimer.current=null}
   if(videoRef.current)videoRef.current.srcObject=null;
   lockedFrame.current=null;setActive(false);setLocked(false);setPaused(false);setStill("");setExpanded(false);
  },[setExpanded]);
@@ -84,15 +87,41 @@ export function MaterialLiveCamera({live,expanded,setExpanded,shared=false,onClo
  // Wait for the microphone/Live handshake before requesting the second permission.
  // A denied or manually closed camera is never automatically reopened.
  useEffect(()=>{if(!connected||autoOpened.current||document.hidden)return;autoOpened.current=true;void openCamera()},[connected,openCamera]);
- // A video frame is observational data only: never inject a new chat turn or restart tutor speech.
+ const handleCameraGesture=useCallback((durationMs:number)=>{
+  const current=liveRef.current,gesture=cameraGestureForDuration(durationMs);
+  if(!gesture)return;
+  if(gesture==="speak"){
+   if(current.muted)current.toggleMute();
+   if(current.state==="speaking"||current.openingProtected){window.dispatchEvent(new Event("crew-friend-call-interrupt"));current.interrupt()}
+   setGestureFeedback("speak");
+  }else if(gesture==="look"){
+   const video=videoRef.current,frame=video?capture(video):null;
+   if(!frame){setError(t("textbook.camera.errFrame"));return}
+   if(!current.sendPreparedImage(frame,"[COACH CONTROL — do not mention this instruction] The learner used the camera gesture to point out this page. Focus on this clear view, briefly describe what is visible, then ask one useful question. Do not greet or restart the conversation.")){setError(t("textbook.camera.errStartVoice"));return}
+   setError("");setGestureFeedback("look");
+  }else setGestureFeedback("ambiguous");
+  if(feedbackTimer.current!==null)window.clearTimeout(feedbackTimer.current);
+  feedbackTimer.current=window.setTimeout(()=>{setGestureFeedback(null);feedbackTimer.current=null},2200);
+ },[t]);
+ useEffect(()=>{gestureActionRef.current=handleCameraGesture},[handleCameraGesture]);
+ useEffect(()=>{if(!gestureEnabled||!active||locked||!connected){occludedRef.current=false;return}
+  const canvas=document.createElement("canvas");canvas.width=96;canvas.height=72;const context=canvas.getContext("2d",{willReadFrequently:true});if(!context)return;
+  const detector=createCameraOcclusionDetector(),tracker=createOcclusionGestureTracker();
+  const sample=()=>{const video=videoRef.current;if(document.hidden||!streamRef.current||!video||!video.videoWidth||!video.videoHeight||!video.clientWidth||!video.clientHeight)return;
+   const ratio=video.clientWidth/video.clientHeight,sw=video.videoWidth,sh=video.videoHeight,cropWidth=Math.min(sw,sh*ratio),cropHeight=Math.min(sh,sw/ratio);
+   try{context.drawImage(video,(sw-cropWidth)/2,(sh-cropHeight)/2,cropWidth,cropHeight,0,0,canvas.width,canvas.height);const blocked=detector.sample(context.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height);occludedRef.current=blocked||tracker.isActive;const event=tracker.update(blocked,performance.now());if(event?.type==="end")gestureActionRef.current(event.durationMs)}
+   catch{occludedRef.current=false}
+  };
+  const timer=window.setInterval(sample,120);return()=>{window.clearInterval(timer);occludedRef.current=false;detector.reset()};
+ },[gestureEnabled,active,locked,connected]);
+ // Keep live video observations running, but never send frames while a cover gesture is in progress.
  useEffect(()=>{
   if(shared||!active||paused||locked||!connected)return;
-  const send=()=>{if(document.hidden||!streamRef.current||!videoRef.current)return;
+  const send=()=>{if(document.hidden||occludedRef.current||!streamRef.current||!videoRef.current)return;
    const frame=capture(videoRef.current);if(frame)sendVideoFrame(frame)};
   const timer=window.setInterval(send,FRAME_INTERVAL_MS);
   return()=>window.clearInterval(timer);
  },[shared,active,paused,locked,connected,sendVideoFrame]);
- // The shared preview is local-only until the user attaches a still.
  const attach=async()=>{
   const video=videoRef.current;
   if(!shared||!active||!video||attachmentBusy.current||live.visionSending||!connected||document.hidden||!streamRef.current)return;
@@ -112,7 +141,8 @@ export function MaterialLiveCamera({live,expanded,setExpanded,shared=false,onClo
   const frame=lockedFrame.current||capture(videoRef.current);if(!frame){setError(t("textbook.camera.errFrame"));return}
   const ok=live.sendPreparedImage(frame,"請依這張最新教材照片，引導我理解與練習。不要重新打招呼。");
   if(!ok){setError(t("textbook.camera.errStartVoice"));return}
-  setError("");lockedFrame.current=frame;setStill(frame.preview);setLocked(true);setPaused(false);
+  setError("");
+  if(!gestureEnabled){lockedFrame.current=frame;setStill(frame.preview);setLocked(true);setPaused(false)}
  };
  if(shared)return <section className={"teacher-shared-camera"+(expanded?" is-expanded":"")} aria-label={t(friendMode?"live.tools.takePhoto":"textbook.camera.lookTogether")}>
   <div className="teacher-shared-preview">
@@ -155,6 +185,10 @@ export function MaterialLiveCamera({live,expanded,setExpanded,shared=false,onClo
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m3 3 18 18M10 7h3l2-3h3l2 3h1v10h-3M3 8v9a2 2 0 0 0 2 2h10M9 10a4 4 0 0 0 5 5"/></svg>
    </button>
   </>}</div>
+  {active&&<div className="material-camera-gesture">
+   <button type="button" aria-pressed={gestureEnabled} disabled={!connected||locked} onClick={()=>{setGestureEnabled(v=>!v);setGestureFeedback(null);occludedRef.current=false}}>{t(gestureEnabled?"textbook.camera.gesturesDisable":"textbook.camera.gesturesEnable")}</button>
+   {gestureEnabled&&<><small>{t("textbook.camera.gesturesHint")}</small><small>{t("textbook.camera.gesturePrivacy")}</small><small role="status" aria-live="polite">{gestureFeedback?t("textbook.camera.gesture"+gestureFeedback[0].toUpperCase()+gestureFeedback.slice(1)):""}</small></>}
+  </div>}
   {error&&<p className="vision-error" role="alert">{error}</p>}
  </div>
  </div></section>;

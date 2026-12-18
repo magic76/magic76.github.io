@@ -114,3 +114,9 @@ body:has(.textbook-workspace[data-call="true"]) #crew-main-content{transform:non
  .textbook-workspace[data-call="true"] .textbook-call-captions{grid-column:2;grid-row:1}
  .textbook-workspace[data-call="true"] .textbook-call-dock{grid-column:2;grid-row:2}
 }
+
+.material-camera-gesture{display:grid;justify-items:start;gap:4px;margin-top:7px}
+.material-camera-gesture button{min-height:40px;padding:7px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-alt);color:var(--text);font:inherit;font-size:12px;cursor:pointer}
+.material-camera-gesture button[aria-pressed="true"]{border-color:#aac7fa;background:#293a55;color:#eaf1ff}
+.material-camera-gesture small{color:var(--muted);font-size:11px;line-height:1.4}
+.textbook-workspace[data-call="true"] .material-camera-gesture button{background:#242424;border-color:#555;color:#f5f5f5}

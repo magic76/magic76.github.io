@@ -337,7 +337,14 @@
       "transcriptAria": "课堂逐字纪录",
       "inputPlaceholder": "语音开始后，可以直接问老师眼前的教材。",
       "teacher": "老师",
-      "outputPlaceholder": "老师的回答会显示在这里。"
+      "outputPlaceholder": "老师的回答会显示在这里。",
+      "gesturesEnable": "启用镜头手势",
+      "gesturesDisable": "关闭镜头手势",
+      "gesturesHint": "局部遮住镜头约 1 秒即可接话，约 3 秒请老师看这里；无需遮住整个画面。",
+      "gesturePrivacy": "遮挡识别仅在这台设备本地进行。",
+      "gestureSpeak": "轮到你说了。",
+      "gestureLook": "已将清晰画面发送给老师。",
+      "gestureAmbiguous": "手势时长不明确；请短遮约 1 秒或长遮约 3 秒。"
     }
   },
   "learnToday": {
