@@ -69,7 +69,7 @@ test("textbook camera and photo share the teacher immersive call workspace and r
 
 test("textbook sources are explicit one-action calls; new photos start directly without planning",()=>{
  const page=read("web-spa/src/teacher/TextbookPage.tsx"),camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx");
- assert.match(page,/useState<"choose"\|"camera"\|"photos">\("choose"\)/);
+ assert.match(page,/useState<"choose"\|"camera"\|"photos">\(entry===/);
  assert.match(page,/onClick=\{\(\)=>startCall\("camera"\)\}/);
  assert.match(page,/callRequested&&mode==="camera"&&<MaterialLiveCamera/);
  assert.match(page,/flushSync\(\(\)=>\{setMode\(kind\);setSession\(material\);[^}]*setCallRequested\(true\);/);
