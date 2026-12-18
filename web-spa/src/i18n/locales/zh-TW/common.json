@@ -139,6 +139,10 @@
   },
   "auth": {
     "lineBrowser": "改用網頁 LINE 登入",
+    "lineHandoffTitle": "輸入 LINE 接力碼",
+    "lineHandoffHint": "輸入 LINE 驗證完成後，瀏覽器顯示的 10 碼代碼。",
+    "lineHandoffFinish": "完成登入",
+    "lineHandoffError": "代碼不符或已過期。請重新用 LINE 登入。",
     "byokTitle": "我的 AI 設定",
     "byokBenefit": "自備 Gemini API Key，即可使用更多 AI 功能，包括語音聊天、文字對話及互動學習，不受 Koolo 每日免費額度限制。",
     "byokSetup": "設定我的 Gemini API Key",

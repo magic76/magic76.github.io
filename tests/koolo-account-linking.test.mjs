@@ -4,6 +4,8 @@ import {DatabaseSync} from "node:sqlite";
 import {readdirSync,readFileSync} from "node:fs";
 import {createHash} from "node:crypto";
 import {linkStart,linkConfirm,linkInfo,callbackHandler,start,sessionInfo,appExchange,logout} from "../server/crew-auth.mjs";
+import {onRequestPost as pwaStart} from "../functions/api/auth/line/pwa.js";
+import {onRequestPost as pwaFinish} from "../functions/api/auth/line/pwa-finish.js";
 import {onRequestPost as lineAppExchange} from "../functions/api/auth/line/callback.js";
 import {adminVoiceCredits,setAdminFreeVoice} from "../server/koolo-admin-voice-credits.mjs";
 import {freeVoiceBalance,reserveFreeVoice,activateFreeVoice,settleFreeVoice} from "../server/free-voice-meter.mjs";
@@ -21,7 +23,7 @@ function setup({includeLine=true}={}){
  sql.exec("INSERT INTO crew_auth_users VALUES ('keep','Keep',1),('other','Other',1); INSERT INTO crew_auth_identities VALUES ('google','g','keep',1),('github','7','other',1)");
  sql.prepare("INSERT INTO crew_auth_sessions VALUES (?,?,?,?)").run(hash(raw),"keep",now(),now()+3600);
  sql.prepare("INSERT INTO crew_auth_sessions VALUES (?,?,?,?)").run(hash("b".repeat(43)),"other",now(),now()+3600);
- const db={prepare(query){let args=[];return {bind(...v){args=v;return this},async first(){return sql.prepare(query).get(...args)||null},async all(){return {results:sql.prepare(query).all(...args)}},async run(){return this.execute()},execute(){return /^SELECT\b/.test(query)?{results:sql.prepare(query).all(...args)}:{meta:{changes:Number(sql.prepare(query).run(...args).changes)}}}}},async batch(statements){sql.exec("BEGIN");try{const result=statements.map(s=>s.execute());sql.exec("COMMIT");return result}catch(e){sql.exec("ROLLBACK");throw e}}};
+ const db={prepare(query){let args=[];return {bind(...v){args=v;return this},async first(){return sql.prepare(query).get(...args)||null},async all(){return {results:sql.prepare(query).all(...args)}},async run(){return this.execute()},execute(){return /^SELECT\b|\bRETURNING\b/.test(query)?{results:sql.prepare(query).all(...args)}:{meta:{changes:Number(sql.prepare(query).run(...args).changes)}}}}},async batch(statements){sql.exec("BEGIN");try{const result=statements.map(s=>s.execute());sql.exec("COMMIT");return result}catch(e){sql.exec("ROLLBACK");throw e}}};
  const env={CREW_AUTH_DB:db,CREW_AUTH_GOOGLE_CLIENT_ID:"g",CREW_AUTH_GOOGLE_CLIENT_SECRET:"gs",CREW_AUTH_GITHUB_CLIENT_ID:"h",CREW_AUTH_GITHUB_CLIENT_SECRET:"hs",KOOLO_ADMIN_EMAILS:"admin@example.com"};
  const request=(path,headers={},body)=>new Request(host+path,{method:body?"POST":"GET",headers:{Cookie:cookie,...headers,...(body?{Origin:host}: {})},body:body?new URLSearchParams(body):undefined});
  const ctx=(path,headers,body)=>({request:request(path,headers,body),env});
@@ -372,5 +374,82 @@ test("LINE web OAuth validates nonce, links explicitly, and cannot inherit Googl
   assert.equal((await adminVoiceCredits(f.ctx("/api/usage/voice-credits?q=keep"))).status,200);
   assert.equal(f.sql.prepare("SELECT COUNT(*) AS n FROM crew_auth_verified_emails").get().n,1);
   assert.deepEqual(f.sql.prepare("PRAGMA foreign_key_check").all(),[]);
+ }finally{globalThis.fetch=original;f.sql.close()}
+});
+
+test("LINE PWA completes in the originating browser or via an explicit one-time code after a cookie-less return",async()=>{
+ const f=setup(),original=globalThis.fetch;
+ try{
+  const callback="/api/auth/line/callback",subject="U0123456789abcdef0123456789abcdef";
+  const secret="fixture-line-client-secret";
+  Object.assign(f.env,{CREW_AUTH_LINE_ENABLED:"1",CREW_AUTH_LINE_CLIENT_ID:"1234567890",CREW_AUTH_LINE_CLIENT_SECRET:secret});
+  let nonce="",challenge="",tokenCalls=0,wrongNonce=false;
+  globalThis.fetch=async(url,{body})=>{
+   if(String(url).endsWith("/token")){
+    tokenCalls++;
+    assert.equal(body.get("redirect_uri"),host+callback);
+    assert.equal(createHash("sha256").update(body.get("code_verifier")).digest("base64url"),challenge);
+    return Response.json({id_token:"fixture-pwa-id-token"});
+   }
+   assert.equal(String(url),"https://api.line.me/oauth2/v2.1/verify");
+   assert.equal(body.get("nonce"),nonce);
+   return Response.json({iss:"https://access.line.me",aud:"1234567890",nonce:wrongNonce?"wrong":nonce,sub:subject,exp:now()+60,name:"PWA learner"});
+  };
+  const begin=async()=>{
+   const response=await pwaStart(f.ctx("/api/auth/line/pwa",{Cookie:""},{}));
+   assert.equal(response.status,303);
+   const opt=new URL(response.headers.get("Location")).searchParams;
+   assert.equal(opt.get("disable_auto_login"),null);
+   assert.equal(opt.get("code_challenge_method"),"S256");
+   const proof=response.headers.getSetCookie()[0].split(";")[0];
+   assert.match(response.headers.get("Set-Cookie"),/Secure; HttpOnly; SameSite=Lax/);
+   assert.doesNotMatch(String(opt),new RegExp(proof.split("=")[1]));
+   challenge=opt.get("code_challenge"); nonce=opt.get("nonce");
+   return {proof,path:callback+"?"+new URLSearchParams({code:"fixture-provider-code",state:opt.get("state")})};
+  };
+  const counts=()=>f.sql.prepare("SELECT count(*) AS n FROM crew_auth_sessions").get().n;
+  const finish=(proof,code)=>pwaFinish(f.ctx("/api/auth/line/pwa-finish",{Cookie:proof,"X-Koolo-PWA-Exchange":"1"},{code}));
+  const split=async(attempt)=>{
+   const r=await callbackHandler(f.ctx(attempt.path,{Cookie:""}),"line");
+   assert.equal(r.headers.get("Location"),host+callback+"?handoff=1");
+   assert.doesNotMatch(r.headers.get("Set-Cookie"),/__Host-crew_session=/);
+   const delivery=r.headers.getSetCookie()[0].split(";")[0];
+   const screen=await callbackHandler(f.ctx(callback+"?handoff=1",{Cookie:delivery}),"line");
+   assert.equal(screen.headers.get("Cache-Control"),"no-store");
+   const html=await screen.text();
+   assert.match(html,/不要分享給別人/);
+   assert.doesNotMatch(html,/fixture-provider-code|fixture-pwa-id-token/);
+   return html.match(/<code>([A-Z2-9]{10})<\/code>/)[1];
+  };
+  const crossOrigin=new Request(host+"/api/auth/line/pwa",{method:"POST",headers:{Origin:"https://other.example"}});
+  assert.equal((await pwaStart({request:crossOrigin,env:f.env})).status,403);
+  const attempt=await begin(),base=counts();
+  const returnCode=await split(attempt);
+  assert.equal(counts(),base);
+  assert.equal((await finish("",returnCode)).status,401);
+  assert.equal((await finish("__Host-koolo_line_pwa="+"Z".repeat(43),returnCode)).status,401);
+  assert.equal((await finish(attempt.proof,returnCode==="AAAAAAAAAA"?"BBBBBBBBBB":"AAAAAAAAAA")).status,401);
+  const finishes=await Promise.all([finish(attempt.proof,returnCode),finish(attempt.proof,returnCode)]);
+  assert.deepEqual(finishes.map(s=>s.status).sort(),[200,401]);
+  const session=finishes.find(s=>s.ok).headers.getSetCookie().find(c=>c.startsWith("__Host-crew_session=")).split(";")[0];
+  const auth=await (await sessionInfo(f.ctx("/api/auth/session",{Cookie:session}))).json();
+  assert.equal(auth.user.provider,"line");assert.equal(auth.user.name,"PWA learner");
+  assert.equal(counts(),base+1);
+  const before=tokenCalls;
+  assert.match((await callbackHandler(f.ctx(attempt.path,{Cookie:""}),"line")).headers.get("Location"),/auth_diag=L12/);
+  assert.equal(tokenCalls,before);
+  const same=await begin();
+  const signed=await callbackHandler(f.ctx(same.path,{Cookie:same.proof}),"line");
+  assert.equal(signed.headers.get("Location"),host+"/account");
+  assert.match(signed.headers.get("Set-Cookie"),/__Host-crew_session=/);
+  const expired=await begin(),expiredCode=await split(expired);
+  f.sql.exec("UPDATE koolo_line_pwa_handoffs SET expires_at=0");
+  assert.equal((await finish(expired.proof,expiredCode)).status,401);
+  const locked=await begin(),lockedCode=await split(locked);
+  for(let i=0;i<5;i++)assert.equal((await finish(locked.proof,lockedCode==="AAAAAAAAAA"?"BBBBBBBBBB":"AAAAAAAAAA")).status,401);
+  assert.equal((await finish(locked.proof,lockedCode)).status,401);
+  const invalid=await begin();wrongNonce=true;
+  assert.match((await callbackHandler(f.ctx(invalid.path,{Cookie:""}),"line")).headers.get("Location"),/auth_diag=L30/);
+  assert.equal(counts(),base+2);
  }finally{globalThis.fetch=original;f.sql.close()}
 });

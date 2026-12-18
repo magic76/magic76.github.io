@@ -139,6 +139,10 @@
   },
   "auth": {
     "lineBrowser": "LINE di browser",
+    "lineHandoffTitle": "Masukkan kode penghubung LINE",
+    "lineHandoffHint": "Masukkan kode 10 karakter yang muncul di browser setelah verifikasi LINE.",
+    "lineHandoffFinish": "Selesaikan proses masuk",
+    "lineHandoffError": "Kode salah atau sudah kedaluwarsa. Mulai ulang proses masuk dengan LINE.",
     "byokTitle": "Pengaturan AI saya",
     "byokBenefit": "Gunakan API key Gemini sendiri untuk fitur AI lainnya, termasuk obrolan suara, teks, dan pembelajaran interaktif, tanpa batas kuota harian gratis Koolo.",
     "byokSetup": "Atur API key Gemini saya",

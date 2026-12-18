@@ -12,6 +12,8 @@ import{useTranslation}from"react-i18next";
 import"./account.css";
 import{GeminiConnectionPanel}from"./GeminiConnectionPanel";
 import{AccountLinkPanel}from"./AccountLinkPanel";
+import{LinePwaSignIn}from"./LinePwaSignIn";
+const locationOriginIsKoolo=()=>window.location.origin==="https://koolo.app";
 export function AccountPage(){
  const {t}=useTranslation(["common","voice"]);const [query]=useSearchParams();const location=useLocation(),navigate=useNavigate();
  const geminiFirst=location.hash==="#settings-gemini"||query.has("returnTo");
@@ -32,6 +34,7 @@ export function AccountPage(){
  },[t,geminiFirst]);
  const lineAttemptUntil=useRef(0);
  const pwaLineFallback=isCrewStandalone()&&!isCrewAndroidShell();
+ const pwaLineHandoff=pwaLineFallback&&locationOriginIsKoolo();
  useEffect(()=>{
   if(geminiFirst||!pwaLineFallback)return;
   let active=true;
@@ -93,7 +96,14 @@ export function AccountPage(){
    state?.enabled?<><h2>{t("auth.choose")}</h2><div className="crew-account-buttons">
     {state.providers.google&&<a className="btn crew-account-provider" href="/api/auth/google/start" onClick={markCameraContinuation}>Google</a>}
     {state.providers.github&&<a className="btn secondary crew-account-provider" href="/api/auth/github/start" onClick={markCameraContinuation}>GitHub</a>}
-    {state.providers.line&&<><a className="btn secondary crew-account-provider" href="/api/auth/line/start" onClick={markLineAttempt}>LINE</a>
+    {state.providers.line&&<>{pwaLineHandoff?<LinePwaSignIn
+     onStart={()=>{if(cameraContinuation)rememberCameraCompanionSignIn();}}
+     onSignedIn={async()=>{
+      invalidateAccountSession();
+      const session=await fetchAccountSession({fresh:true});
+      if(!session.user)throw Error("LINE session missing");
+      setAuthNotice(null);setLineAuthCode(null);setError("");setState(session);
+     }}/>:<a className="btn secondary crew-account-provider" href="/api/auth/line/start" onClick={markLineAttempt}>LINE</a>}
      {pwaLineFallback&&<a className="crew-account-back" href="/api/auth/line/start?pwa=1" onClick={markLineAttempt}>{t("auth.lineBrowser")}</a>}</>}
    </div></>:<p role="status">{t("auth.unavailable")}</p>}
    {noticeKey&&<p role="alert" className="crew-account-error">{t(noticeKey)}{lineAuthCode&&<> <code>LINE {lineAuthCode}</code></>}</p>}
