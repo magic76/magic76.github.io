@@ -146,6 +146,8 @@ test("Learn separates teacher and language-aware practice choices while preservi
  assert.match(dialog,/learnStartOption\(target,"scenario",continuation\)/);
  assert.match(dialog,/learnStartOption\(target,"study",continuation\)/);
  assert.match(dialog,/study.href!=="\/teacher\/textbook"/);
+ assert.match(dialog,/target!=="英文"&&study\.href/);
+ assert.doesNotMatch(dialog,/target==="英文"&&item\(study\.href/);
  assert.match(dialog,/target==="英文"&&/);
  assert.match(css,/\.learn-hub-grid\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
  assert.match(css,/\.learn-hub-tile\{[^}]*min-height:100px/);

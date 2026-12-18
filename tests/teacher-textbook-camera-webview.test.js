@@ -111,3 +111,15 @@ test("camera actions remain a single accessible toolbar with no overflow menu",(
  assert.match(css,/\.textbook-camera-tool\{[^}]*width:44px;min-width:44px;min-height:44px/);
  assert.doesNotMatch(css,/textbook-camera-more/);
 });
+
+test("Learn textbook popup opens the camera or carries selected material into the lesson",()=>{
+ const dialog=read("web-spa/src/pages/LearnHubDialog.tsx"),page=read("web-spa/src/teacher/TextbookPage.tsx");
+ assert.ok(dialog.includes('to="/teacher/textbook?entry=camera"'));
+ assert.ok(dialog.includes("textbookFiles:files"));
+ assert.ok(dialog.includes("lesson:textbook.resume"));
+ assert.ok(page.includes('entry==="camera"'));
+ assert.ok(page.includes('entry==="photos"'));
+ assert.ok(page.includes('entry==="resume"'));
+ assert.ok(page.includes("add(routeFiles.slice(0,4))"));
+ assert.ok(page.includes("navigate(location.pathname,{replace:true,state:null})"));
+});
