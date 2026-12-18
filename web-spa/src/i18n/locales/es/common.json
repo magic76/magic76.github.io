@@ -138,6 +138,7 @@
     "dailyReset": "Se reinicia cada día a las 00:00, hora de Taipéi."
   },
   "auth": {
+    "lineBrowser": "LINE en el navegador",
     "byokTitle": "Mis ajustes de IA",
     "byokBenefit": "Usa tu propia clave API de Gemini para más funciones de IA, como chat de voz, texto y aprendizaje interactivo, sin el límite diario gratuito de Koolo.",
     "byokSetup": "Configurar mi clave API de Gemini",

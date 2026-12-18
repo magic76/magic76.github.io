@@ -75,3 +75,25 @@ test("assessment member is confirmed in memory only and stale responses cannot r
  assert.equal(s.getAssessmentMemberId(),"B");s.invalidateAccountSession();id=null;await s.fetchAccountSession();assert.equal(s.getAssessmentMemberId(),null);
  assert.deepEqual(changes,["A",null,"B",null]);unsubscribe();
 });
+
+test("installed app can refresh a cached guest after browser LINE sign-in",async()=>{
+ let calls=0, release;
+ const gate=new Promise(resolve=>{release=resolve});
+ const {fetchAccountSession:get}=compile(async()=>{
+  if(++calls===1)return response({...value,user:null});
+  await gate;return response({...value,user:{id:"line-user",name:"LINE user",provider:"line"}});
+ },{now:()=>1000});
+ assert.equal((await get()).user,null);
+ assert.equal((await get()).user,null);
+ const a=get({fresh:true}),b=get({fresh:true});
+ assert.equal(a,b);assert.equal(calls,2);release();
+ assert.equal((await a).user.provider,"line");
+ assert.equal((await get()).user.id,"line-user");
+});
+
+test("installed Koolo offers regular LINE and an explicit in-browser fallback",()=>{
+ const s=fs.readFileSync(path.join(__dirname,"../web-spa/src/pages/AccountPage.tsx"),"utf8");
+ assert.match(s,/href="\/api\/auth\/line\/start" onClick=\{markLineAttempt\}/);
+ assert.match(s,/pwaLineFallback&&<a [^>]*href="\/api\/auth\/line\/start\?pwa=1"/);
+ assert.match(s,/fetchAccountSession\(\{fresh:true\}\)/);
+});

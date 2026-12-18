@@ -3,7 +3,7 @@ import {invalidateAdminDisplayAccess} from "../lib/adminDisplayAccess";
 import {isCrewAndroidShell} from "../lib/platform";
 import {isCrewStandalone} from "../runtime/pwa";
 import {accountProviderName,fetchAccountSession,invalidateAccountSession,type AccountSession} from "../lib/accountSession";
-import{useEffect,useState,type MouseEvent}from"react";
+import{useEffect,useRef,useState,type MouseEvent}from"react";
 import {rememberCameraCompanionSignIn,takeCameraCompanionSignIn} from "../lib/cameraCompanionSignIn";
 import {CAMERA_COMPANION_HOME_ROUTE} from "../teacher/cameraCompanionEntry";
 import{useLocation,useNavigate,useSearchParams}from"react-router-dom";
@@ -30,6 +30,21 @@ export function AccountPage(){
    .finally(()=>{if(!controller.signal.aborted)setLoading(false)});
   return()=>controller.abort();
  },[t,geminiFirst]);
+ const lineAttemptUntil=useRef(0);
+ const pwaLineFallback=isCrewStandalone()&&!isCrewAndroidShell();
+ useEffect(()=>{
+  if(geminiFirst||!pwaLineFallback)return;
+  let active=true;
+  const recheck=()=>{
+   if(document.visibilityState!=="visible"||lineAttemptUntil.current<=Date.now())return;
+   void fetchAccountSession({fresh:true}).then(s=>{
+    if(active&&s.enabled&&s.user){lineAttemptUntil.current=0;setState(s);setError("");setAuthNotice(null);}
+   }).catch(()=>{/* The account page remains available for a manual retry. */});
+  };
+  document.addEventListener("visibilitychange",recheck);
+  window.addEventListener("pageshow",recheck);
+  return()=>{active=false;document.removeEventListener("visibilitychange",recheck);window.removeEventListener("pageshow",recheck);};
+ },[geminiFirst,pwaLineFallback]);
  const [authNotice,setAuthNotice]=useState(()=>query.get("auth_error"));
  useEffect(()=>{
   if(geminiFirst)return;
@@ -55,6 +70,10 @@ export function AccountPage(){
  const markCameraContinuation=(event:MouseEvent<HTMLAnchorElement>)=>{
   if(cameraContinuation&&event.button===0&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey)rememberCameraCompanionSignIn();
  };
+ const markLineAttempt=(event:MouseEvent<HTMLAnchorElement>)=>{
+  markCameraContinuation(event);
+  if(pwaLineFallback&&event.button===0&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey)lineAttemptUntil.current=Date.now()+600_000;
+ };
  useEffect(()=>{
   if(geminiFirst||loading)return;
   if(authNotice){takeCameraCompanionSignIn();return}
@@ -71,7 +90,8 @@ export function AccountPage(){
    state?.enabled?<><h2>{t("auth.choose")}</h2><div className="crew-account-buttons">
     {state.providers.google&&<a className="btn crew-account-provider" href="/api/auth/google/start" onClick={markCameraContinuation}>Google</a>}
     {state.providers.github&&<a className="btn secondary crew-account-provider" href="/api/auth/github/start" onClick={markCameraContinuation}>GitHub</a>}
-    {state.providers.line&&<a className="btn secondary crew-account-provider" href={isCrewStandalone()&&!isCrewAndroidShell()?"/api/auth/line/start?pwa=1":"/api/auth/line/start"} onClick={markCameraContinuation}>LINE</a>}
+    {state.providers.line&&<><a className="btn secondary crew-account-provider" href="/api/auth/line/start" onClick={markLineAttempt}>LINE</a>
+     {pwaLineFallback&&<a className="crew-account-back" href="/api/auth/line/start?pwa=1" onClick={markLineAttempt}>{t("auth.lineBrowser")}</a>}</>}
    </div></>:<p role="status">{t("auth.unavailable")}</p>}
    {noticeKey&&<p role="alert" className="crew-account-error">{t(noticeKey)}</p>}
    {error&&<p role="alert" className="crew-account-error">{error}</p>}
