@@ -39,7 +39,7 @@ test("chat hub surfaces daily topics and voice uses the same gated Live session 
  assert.match(live,/useFriendPrecallStarter\(friend,language,!geminiKey\(\)&&!\(homePhoto.file\|\|shortsPost\|\|postUnavailable\|\|intent\|\|dailyTopic\|\|selectedQuote\|\|selectedScene\|\|dailyEntry\|\|canvasEnabled\|\|gameStarter\|\|params.get\("from"\)==="fortune"\)\)/);
  assert.match(live,/conversationHint:starter.hint\|\|fortuneContinue\|\|gameStarter\|\|scenePrompt\|\|openingHint\|\|topicOpening\(dailyQuoteStarter\|\|dailyTopicStarter\)\|\|conversationOpening\(intent,"friend"\)/);
  const precall=source("web-spa/src/friends/FriendPrecallStarter.tsx");
- assert.match(precall,/if\(!eligible\)return \{hint:"",card:null\}/);
+ assert.match(precall,/if\(!eligible\)return \{hint:"",card:null,gateProps\}/);
  assert.match(live,/system\+\(scenePrompt\?"\\n"\+scenePrompt:""\)/);
  assert.match(live,/buildFriendVoiceOpening\(\{/);
  assert.match(live,/const \[lifeOpening\]=useState\(\(\)=>!starter.hint&&!shortsPost&&!intent&&!selectedScene&&!dailyTopic\?nextFriendLifeOpening\(friend.id\):""\)/);
