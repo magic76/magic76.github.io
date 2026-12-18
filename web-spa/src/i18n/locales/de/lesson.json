@@ -340,11 +340,14 @@
       "outputPlaceholder": "Die Antworten der Lehrkraft erscheinen hier.",
       "gesturesEnable": "Kameragesten aktivieren",
       "gesturesDisable": "Kameragesten deaktivieren",
-      "gesturesHint": "Decke einen Teil der Linse etwa 1 Sekunde ab, um zu sprechen, oder 3 Sekunden, um der Lehrkraft die Seite zu zeigen. Das ganze Bild muss nicht verdeckt sein.",
+      "gesturesHint": "Decke einen Teil der Linse etwa 1 Sekunde ab, um zu sprechen. Bewege oder wende die Seite; sobald das Bild 3 Sekunden ruhig bleibt, nimmt die Kamera automatisch ein Foto auf.",
       "gesturePrivacy": "Die Erkennung von Abdeckungen läuft nur auf diesem Gerät.",
       "gestureSpeak": "Du bist dran.",
-      "gestureLook": "Klares Bild an die Lehrkraft gesendet.",
-      "gestureAmbiguous": "Geste nicht eindeutig. Versuche es etwa 1 oder 3 Sekunden."
+      "gestureLook": "Die Seite wurde automatisch aufgenommen und an die Lehrkraft gesendet.",
+      "gestureAmbiguous": "Zum Sprechen die Linse etwa 1 Sekunde abdecken. Nach dem Umblättern 3 Sekunden stillhalten, dann wird automatisch ein Foto aufgenommen.",
+      "zoomControls": "Kamerazoom",
+      "zoomOut": "Verkleinern",
+      "zoomIn": "Vergrößern"
     }
   },
   "learnToday": {

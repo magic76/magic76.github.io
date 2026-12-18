@@ -340,11 +340,14 @@
       "outputPlaceholder": "Câu trả lời của giáo viên sẽ hiện ở đây.",
       "gesturesEnable": "Bật cử chỉ camera",
       "gesturesDisable": "Tắt cử chỉ camera",
-      "gesturesHint": "Che một phần ống kính khoảng 1 giây để nói hoặc 3 giây để cho giáo viên xem trang. Không cần che toàn bộ khung hình.",
+      "gesturesHint": "Che một phần ống kính khoảng 1 giây để nói. Sau khi di chuyển hoặc lật trang, giữ hình ảnh ổn định trong 3 giây để máy ảnh tự chụp.",
       "gesturePrivacy": "Việc nhận diện che khuất chỉ xử lý trên thiết bị này.",
       "gestureSpeak": "Đến lượt bạn nói.",
-      "gestureLook": "Đã gửi hình ảnh rõ nét cho giáo viên.",
-      "gestureAmbiguous": "Cử chỉ chưa rõ. Hãy thử che khoảng 1 giây hoặc 3 giây."
+      "gestureLook": "Đã chụp trang và gửi cho giáo viên.",
+      "gestureAmbiguous": "Che ống kính khoảng 1 giây để nói. Sau khi di chuyển hoặc lật trang, giữ hình ảnh ổn định 3 giây để tự động chụp.",
+      "zoomControls": "Điều khiển thu phóng camera",
+      "zoomOut": "Thu nhỏ",
+      "zoomIn": "Phóng to"
     }
   },
   "learnToday": {

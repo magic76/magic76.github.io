@@ -340,11 +340,14 @@
       "outputPlaceholder": "Las respuestas del profesor aparecerán aquí.",
       "gesturesEnable": "Activar gestos de cámara",
       "gesturesDisable": "Desactivar gestos de cámara",
-      "gesturesHint": "Cubre parte de la lente durante aprox. 1 s para hablar o 3 s para mostrar la página al profesor. No hace falta cubrir toda la imagen.",
+      "gesturesHint": "Cubre parcialmente la lente durante 1 segundo para hablar. Después de mover o pasar una página, mantén la imagen quieta 3 segundos y la cámara hará una foto automáticamente.",
       "gesturePrivacy": "La detección de obstrucciones se procesa en este dispositivo.",
       "gestureSpeak": "Es tu turno de hablar.",
-      "gestureLook": "Vista nítida enviada al profesor.",
-      "gestureAmbiguous": "El gesto no está claro. Prueba con 1 s o 3 s."
+      "gestureLook": "Página capturada y enviada al profesor.",
+      "gestureAmbiguous": "Cubre la lente 1 segundo para hablar. Tras mover o pasar una página, deja la imagen quieta 3 segundos para que se haga una foto automáticamente.",
+      "zoomControls": "Controles de zoom de la cámara",
+      "zoomOut": "Alejar",
+      "zoomIn": "Acercar"
     }
   },
   "learnToday": {

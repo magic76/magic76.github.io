@@ -37,9 +37,11 @@ test("camera captures exactly the centered cover preview in portrait and landsca
  assert.deepEqual(drawn,[555,0,810,1080,0,0,720,960]);
  assert.equal(frame.width,720);assert.equal(frame.height,960);
  assert.equal(capture({videoWidth:720,videoHeight:1280,clientWidth:0,clientHeight:200}),null);
- assert.match(camera,/lockedFrame.current\|\|capture\(videoRef.current,gestureEnabled\)/);
+ assert.match(camera,/lockedFrame.current\|\|capture\(videoRef.current,gestureEnabled,zoomRef.current\)/);
  assert.match(camera,/lockedFrame.current=frame;setStill\(frame.preview\)/);
- assert.match(camera,/capture\(videoRef.current,gestureEnabled\)/);
+ assert.match(camera,/capture\(videoRef.current,gestureEnabled,zoomRef.current\)/);
+ frame=capture({videoWidth:1920,videoHeight:1080,clientWidth:300,clientHeight:700},true,2);
+ assert.deepEqual(drawn,[480,270,960,540,0,0,960,540],"zoomed captures must crop around the visible center");
  assert.match(camera,/live.sendPreparedImage\(frame,/);
  assert.match(camera,/if\(document.hidden\|\|!videoRef.current\)\{stream.getTracks\(\).forEach\(t=>t.stop\(\)\);return\}/);
  const css=read("features/teacher/textbook/styles.css");
@@ -53,7 +55,12 @@ test("camera captures exactly the centered cover preview in portrait and landsca
 test("gesture mode uses a full-screen camera with captions and call controls overlaid",()=>{
  const camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx"),css=read("features/teacher/textbook/styles.css");
  assert.match(camera,/gestureEnabled\?" is-gesture-mode":""/);
- assert.match(camera,/const video=videoRef\.current,frame=video\?capture\(video,true\):null/);
+ assert.match(camera,/video\?capture\(video,true,zoomRef\.current\):null/);
+ assert.match(camera,/createCameraSceneStabilizer\(3000\)/);
+ assert.match(camera,/autoPhotoRef\.current\(\)/);
+ assert.match(camera,/style=\{\{transform:`scale\(\$\{zoom\}\)`\}\}/);
+ assert.match(camera,/onTouchMove=\{onCameraTouchMove\}/);
+ assert.match(camera,/className="material-camera-zoom"/);
  assert.match(camera,/!gestureEnabled&&<button[^>]*aria-pressed=\{expanded\}/);
  assert.match(css,/:has\(\.material-live-camera\.is-gesture-mode\) \.textbook-call-stage\{position:absolute;inset:0/);
  assert.match(css,/\.material-live-camera\.is-gesture-mode \.material-camera-frame\.is-active video\{object-fit:contain/);
@@ -68,7 +75,10 @@ test("textbook camera and photo share the teacher immersive call workspace and r
  assert.match(page,/callRequested&&<TextbookCallPanel/);
  assert.match(page,/immersive=callRequested\|\|active\|\|live.state==="error"\|\|expanded/);
  assert.match(page,/data-call=\{immersive\?"true":undefined\}/);
- assert.match(view,/<FriendCallControls live=\{live\} onEnd=\{onEnd\}/);
+ assert.match(view,/<FriendCallControls live=\{live\} onEnd=\{onEnd\} splitSideControls/);
+ const controls=read("web-spa/src/friends/FriendCallControls.tsx");
+ assert.match(controls,/splitSideControls&&!speechMode&&!manualSpeaking&&interrupt/);
+ assert.match(controls,/!splitSideControls&&!manualSpeaking&&interrupt/);
  assert.match(view,/<LiveControls live=\{live\} onEnd=\{onEnd\}/);
  assert.match(view,/<FriendCallCaptions/);
  assert.match(view,/<FriendCallMenu /);
@@ -124,7 +134,7 @@ test("camera actions remain a single accessible toolbar with no overflow menu",(
  assert.match(camera,/aria-pressed=\{paused\} aria-label=\{t\(paused\?"textbook.camera.resumeSync":"textbook.camera.pauseSync"\)\}/);
  assert.match(camera,/aria-label=\{t\("textbook.camera.close"\)\}[^>]*onClick=\{stopCamera\}/);
  assert.match(camera,/\{locked\?<button[^>]*aria-label=\{t\("textbook.camera.lookPage"\)\}[^>]*onClick=\{snap\}/);
- assert.match(css,/\.material-camera-actions\{display:grid;grid-template-columns:minmax\(0,1fr\) repeat\(3,44px\)/);
+ assert.match(css,/\.material-camera-actions\{display:grid;grid-template-columns:repeat\(4,44px\)/);
  assert.match(css,/\.textbook-camera-tool\{[^}]*width:44px;min-width:44px;min-height:44px/);
  assert.doesNotMatch(css,/textbook-camera-more/);
 });
@@ -145,8 +155,8 @@ test("Learn textbook popup opens the camera or carries selected material into th
 test("camera companion gestures recognize partial local occlusion and ignore full-scene texture changes",()=>{
  const vm=require("node:vm"),{stripTypeScriptTypes}=require("node:module");
  const source=stripTypeScriptTypes(read("web-spa/src/teacher/cameraOcclusionGesture.ts"),{mode:"strip"}).replace(/^export /gm,"");
- const api=vm.runInNewContext(source+";({createCameraOcclusionDetector,createOcclusionGestureTracker,cameraGestureForDuration})");
- const {createCameraOcclusionDetector,createOcclusionGestureTracker,cameraGestureForDuration}=api;
+ const api=vm.runInNewContext(source+";({createCameraOcclusionDetector,createCameraSceneStabilizer,createOcclusionGestureTracker,cameraGestureForDuration})");
+ const {createCameraOcclusionDetector,createCameraSceneStabilizer,createOcclusionGestureTracker,cameraGestureForDuration}=api;
  const render=(cover=false,shift=0)=>{
   const width=96,height=72,data=new Uint8ClampedArray(width*height*4);
   for(let y=0;y<height;y++)for(let x=0;x<width;x++){
@@ -169,7 +179,17 @@ test("camera companion gestures recognize partial local occlusion and ignore ful
  assert.equal(cameraGestureForDuration(500),null);
  assert.equal(cameraGestureForDuration(1000),"speak");
  assert.equal(cameraGestureForDuration(2100),"ambiguous");
- assert.equal(cameraGestureForDuration(3000),"look");
+ assert.equal(cameraGestureForDuration(3000),null,"a long camera cover must not trigger a photo");
+ const stabilizer=createCameraSceneStabilizer(3000);
+ assert.equal(stabilizer.sample(render(),96,72,0),false,"the initial view is not a page-change signal");
+ assert.equal(stabilizer.sample(render(),96,72,1200),false);
+ assert.equal(stabilizer.sample(render(false,20),96,72,1500),false,"a changed page starts the stillness timer");
+ assert.equal(stabilizer.sample(render(false,40),96,72,2000),false,"continued motion restarts the stillness timer");
+ assert.equal(stabilizer.sample(render(false,40),96,72,4999),false);
+ assert.equal(stabilizer.sample(render(false,40),96,72,5000),true,"capture only after 3 seconds without movement");
+ assert.equal(stabilizer.sample(render(false,40),96,72,5100),false,"one scene change produces one photo");
+ stabilizer.reset();
+ assert.equal(stabilizer.sample(render(),96,72,6000),false,"a reset establishes a fresh baseline");
 });
 
 test("textbook camera exposes an opt-in local gesture mode while preserving existing camera controls",()=>{
@@ -181,5 +201,6 @@ test("textbook camera exposes an opt-in local gesture mode while preserving exis
  assert.match(camera,/cameraGestureForDuration/);
  assert.match(camera,/sendPreparedImage\(frame,/);
  assert.match(camera,/gesturesHint/);
- assert.match(camera,/gesturePrivacy/);
+ assert.match(camera,/zoomOut/);
+ assert.match(camera,/zoomIn/);
 });

@@ -340,11 +340,14 @@
       "outputPlaceholder": "老师的回答会显示在这里。",
       "gesturesEnable": "启用镜头手势",
       "gesturesDisable": "关闭镜头手势",
-      "gesturesHint": "局部遮住镜头约 1 秒即可接话，约 3 秒请老师看这里；无需遮住整个画面。",
+      "gesturesHint": "局部遮住镜头约 1 秒即可接话。移动或翻页后保持画面稳定 3 秒，相机会自动拍照。",
       "gesturePrivacy": "遮挡识别仅在这台设备本地进行。",
       "gestureSpeak": "轮到你说了。",
-      "gestureLook": "已将清晰画面发送给老师。",
-      "gestureAmbiguous": "手势时长不明确；请短遮约 1 秒或长遮约 3 秒。"
+      "gestureLook": "已自动拍下页面并发送给老师。",
+      "gestureAmbiguous": "遮住镜头约 1 秒即可接话；移动或翻页后保持画面稳定 3 秒，相机会自动拍照。",
+      "zoomControls": "相机缩放控制",
+      "zoomOut": "缩小",
+      "zoomIn": "放大"
     }
   },
   "learnToday": {

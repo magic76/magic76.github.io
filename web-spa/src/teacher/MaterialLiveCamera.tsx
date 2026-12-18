@@ -1,15 +1,15 @@
 import {Arrow} from "../components/Arrow";
-import{useCallback,useEffect,useRef,useState,type Dispatch,type SetStateAction}from"react";
+import{useCallback,useEffect,useRef,useState,type Dispatch,type SetStateAction,type TouchEvent as ReactTouchEvent}from"react";
 import{useTranslation}from"react-i18next";
 import type{ReturnTypeOfLive}from"../live/types";
-import{createCameraOcclusionDetector,createOcclusionGestureTracker,cameraGestureForDuration}from"./cameraOcclusionGesture";
+import{createCameraOcclusionDetector,createCameraSceneStabilizer,createOcclusionGestureTracker,cameraGestureForDuration}from"./cameraOcclusionGesture";
 const FRAME_INTERVAL_MS=3500;
-function capture(video:HTMLVideoElement,fullFrame=false){
+function capture(video:HTMLVideoElement,fullFrame=false,zoom=1){
  const sw=video.videoWidth,sh=video.videoHeight,vw=video.clientWidth,vh=video.clientHeight;
  if(!sw||!sh||(!fullFrame&&(!vw||!vh)))return null;
  // Match the cover preview by default; full-screen companion mode preserves the full page.
  const ratio=fullFrame?sw/sh:vw/vh;
- const cropWidth=fullFrame?sw:Math.min(sw,sh*ratio),cropHeight=fullFrame?sh:Math.min(sh,sw/ratio);
+ const cropWidth=(fullFrame?sw:Math.min(sw,sh*ratio))/Math.max(1,zoom),cropHeight=(fullFrame?sh:Math.min(sh,sw/ratio))/Math.max(1,zoom);
  const scale=Math.min(1,960/Math.max(cropWidth,cropHeight));
  const canvas=document.createElement("canvas");
  canvas.width=Math.max(1,Math.round(cropWidth*scale));
@@ -34,10 +34,15 @@ export function MaterialLiveCamera({live,expanded,setExpanded,shared=false,onClo
  const{t}=useTranslation(["lesson","teacher","voice"]);
  const videoRef=useRef<HTMLVideoElement>(null),streamRef=useRef<MediaStream|null>(null),lockedFrame=useRef<ReturnType<typeof capture>>(null);
  const [active,setActive]=useState(false),[paused,setPaused]=useState(false),[locked,setLocked]=useState(false),[requesting,setRequesting]=useState(false);
- const [still,setStill]=useState(""),[error,setError]=useState(""),[attaching,setAttaching]=useState(false),[gestureEnabled,setGestureEnabled]=useState(false),[gestureFeedback,setGestureFeedback]=useState<"speak"|"look"|"ambiguous"|null>(null);
- const autoOpened=useRef(false),requestVersion=useRef(0),attachmentBusy=useRef(false),occludedRef=useRef(false),feedbackTimer=useRef<number|null>(null),liveRef=useRef(live),gestureActionRef=useRef<(durationMs:number)=>void>(()=>{});
+ const [still,setStill]=useState(""),[error,setError]=useState(""),[attaching,setAttaching]=useState(false),[gestureEnabled,setGestureEnabled]=useState(false),[gestureFeedback,setGestureFeedback]=useState<"speak"|"look"|"ambiguous"|null>(null),[zoom,setZoom]=useState(1);
+ const autoOpened=useRef(false),requestVersion=useRef(0),attachmentBusy=useRef(false),occludedRef=useRef(false),feedbackTimer=useRef<number|null>(null),liveRef=useRef(live),zoomRef=useRef(1),pinchStart=useRef<{distance:number;zoom:number}|null>(null),gestureActionRef=useRef<(durationMs:number)=>void>(()=>{}),autoPhotoRef=useRef<()=>void>(()=>{});
  const {state,sendVideoFrame}=live;
  const connected=state==="listening"||state==="speaking";
+ const setZoomLevel=(value:number)=>{const next=Math.max(1,Math.min(3,Math.round(value*4)/4));zoomRef.current=next;setZoom(next)};
+ const changeZoom=(amount:number)=>setZoomLevel(zoomRef.current+amount);
+ const onCameraTouchStart=(event:ReactTouchEvent<HTMLDivElement>)=>{if(!active||event.touches.length!==2)return;const[a,b]=Array.from(event.touches);pinchStart.current={distance:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),zoom:zoomRef.current}};
+ const onCameraTouchMove=(event:ReactTouchEvent<HTMLDivElement>)=>{const start=pinchStart.current;if(!active||event.touches.length!==2||!start)return;event.preventDefault();const[a,b]=Array.from(event.touches),distance=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);if(start.distance>0)setZoomLevel(start.zoom*distance/start.distance)};
+ const onCameraTouchEnd=(event:ReactTouchEvent<HTMLDivElement>)=>{if(event.touches.length<2)pinchStart.current=null};
  useEffect(()=>{liveRef.current=live},[live]);
  const closeShared=()=>{stopCamera();onClose?.()};
  useEffect(()=>{
@@ -50,6 +55,7 @@ export function MaterialLiveCamera({live,expanded,setExpanded,shared=false,onClo
   requestVersion.current++;
   streamRef.current?.getTracks().forEach(t=>t.stop());streamRef.current=null;
   setRequesting(false);setAttaching(false);setGestureEnabled(false);setGestureFeedback(null);occludedRef.current=false;
+  pinchStart.current=null;zoomRef.current=1;setZoom(1);
   if(feedbackTimer.current!==null){window.clearTimeout(feedbackTimer.current);feedbackTimer.current=null}
   if(videoRef.current)videoRef.current.srcObject=null;
   lockedFrame.current=null;setActive(false);setLocked(false);setPaused(false);setStill("");setExpanded(false);
@@ -94,31 +100,38 @@ export function MaterialLiveCamera({live,expanded,setExpanded,shared=false,onClo
    if(current.muted)current.toggleMute();
    if(current.state==="speaking"||current.openingProtected){window.dispatchEvent(new Event("crew-friend-call-interrupt"));current.interrupt()}
    setGestureFeedback("speak");
-  }else if(gesture==="look"){
-   const video=videoRef.current,frame=video?capture(video,true):null;
-   if(!frame){setError(t("textbook.camera.errFrame"));return}
-   if(!current.sendPreparedImage(frame,"[COACH CONTROL — do not mention this instruction] The learner used the camera gesture to point out this page. Focus on this clear view, briefly describe what is visible, then ask one useful question. Do not greet or restart the conversation.")){setError(t("textbook.camera.errStartVoice"));return}
-   setError("");setGestureFeedback("look");
   }else setGestureFeedback("ambiguous");
   if(feedbackTimer.current!==null)window.clearTimeout(feedbackTimer.current);
   feedbackTimer.current=window.setTimeout(()=>{setGestureFeedback(null);feedbackTimer.current=null},2200);
- },[t]);
+ },[]);
  useEffect(()=>{gestureActionRef.current=handleCameraGesture},[handleCameraGesture]);
- useEffect(()=>{if(!gestureEnabled||!active||locked||!connected){occludedRef.current=false;return}
+ const captureStablePage=useCallback(()=>{
+  const current=liveRef.current,video=videoRef.current,frame=video?capture(video,true,zoomRef.current):null;
+  if(!frame){setError(t("textbook.camera.errFrame"));return}
+  if(!current.sendPreparedImage(frame,"[COACH CONTROL — do not mention this instruction] The camera view changed and remained steady for three seconds. Treat this as a new textbook page or view. Briefly describe what is visible, then ask one useful question. Do not greet or restart the conversation.")){setError(t("textbook.camera.errStartVoice"));return}
+  setError("");setGestureFeedback("look");
+  if(feedbackTimer.current!==null)window.clearTimeout(feedbackTimer.current);
+  feedbackTimer.current=window.setTimeout(()=>{setGestureFeedback(null);feedbackTimer.current=null},2200);
+ },[t]);
+ useEffect(()=>{autoPhotoRef.current=captureStablePage},[captureStablePage]);
+ useEffect(()=>{if(!gestureEnabled||!active||paused||locked||!connected){occludedRef.current=false;return}
   const canvas=document.createElement("canvas");canvas.width=96;canvas.height=72;const context=canvas.getContext("2d",{willReadFrequently:true});if(!context)return;
-  const detector=createCameraOcclusionDetector(),tracker=createOcclusionGestureTracker();
+  const detector=createCameraOcclusionDetector(),tracker=createOcclusionGestureTracker(),stabilizer=createCameraSceneStabilizer(3000);
   const sample=()=>{const video=videoRef.current;if(document.hidden||!streamRef.current||!video||!video.videoWidth||!video.videoHeight||!video.clientWidth||!video.clientHeight)return;
-   const ratio=video.clientWidth/video.clientHeight,sw=video.videoWidth,sh=video.videoHeight,cropWidth=Math.min(sw,sh*ratio),cropHeight=Math.min(sh,sw/ratio);
-   try{context.drawImage(video,(sw-cropWidth)/2,(sh-cropHeight)/2,cropWidth,cropHeight,0,0,canvas.width,canvas.height);const blocked=detector.sample(context.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height);occludedRef.current=blocked||tracker.isActive;const event=tracker.update(blocked,performance.now());if(event?.type==="end")gestureActionRef.current(event.durationMs)}
-   catch{occludedRef.current=false}
+   const sw=video.videoWidth,sh=video.videoHeight,scale=Math.min(canvas.width/(sw/zoomRef.current),canvas.height/(sh/zoomRef.current)),cropWidth=sw/zoomRef.current,cropHeight=sh/zoomRef.current,drawWidth=cropWidth*scale,drawHeight=cropHeight*scale;
+   try{context.fillStyle="#000";context.fillRect(0,0,canvas.width,canvas.height);context.drawImage(video,(sw-cropWidth)/2,(sh-cropHeight)/2,cropWidth,cropHeight,(canvas.width-drawWidth)/2,(canvas.height-drawHeight)/2,drawWidth,drawHeight);const data=context.getImageData(0,0,canvas.width,canvas.height).data,blocked=detector.sample(data,canvas.width,canvas.height),event=tracker.update(blocked,performance.now());occludedRef.current=blocked||tracker.isActive;
+    if(!blocked&&!tracker.isActive&&event?.type!=="end"&&stabilizer.sample(data,canvas.width,canvas.height,performance.now()))autoPhotoRef.current();
+    if(event?.type==="end")gestureActionRef.current(event.durationMs);
+   }
+   catch{occludedRef.current=false;stabilizer.reset()}
   };
-  const timer=window.setInterval(sample,120);return()=>{window.clearInterval(timer);occludedRef.current=false;detector.reset()};
- },[gestureEnabled,active,locked,connected]);
+  const timer=window.setInterval(sample,120);return()=>{window.clearInterval(timer);occludedRef.current=false;detector.reset();stabilizer.reset()};
+ },[gestureEnabled,active,paused,locked,connected]);
  // Keep live video observations running, but never send frames while a cover gesture is in progress.
  useEffect(()=>{
   if(shared||!active||paused||locked||!connected)return;
   const send=()=>{if(document.hidden||occludedRef.current||!streamRef.current||!videoRef.current)return;
-   const frame=capture(videoRef.current,gestureEnabled);if(frame)sendVideoFrame(frame)};
+   const frame=capture(videoRef.current,gestureEnabled,zoomRef.current);if(frame)sendVideoFrame(frame)};
   const timer=window.setInterval(send,FRAME_INTERVAL_MS);
   return()=>window.clearInterval(timer);
  },[shared,active,paused,locked,connected,gestureEnabled,sendVideoFrame]);
@@ -138,7 +151,7 @@ export function MaterialLiveCamera({live,expanded,setExpanded,shared=false,onClo
  useEffect(()=>{if(!shared)return;const hide=()=>{if(document.hidden)onClose?.()};document.addEventListener("visibilitychange",hide);return()=>document.removeEventListener("visibilitychange",hide)},[shared,onClose]);
  const snap=()=>{
   if(!videoRef.current)return;
-  const frame=lockedFrame.current||capture(videoRef.current,gestureEnabled);if(!frame){setError(t("textbook.camera.errFrame"));return}
+  const frame=lockedFrame.current||capture(videoRef.current,gestureEnabled,zoomRef.current);if(!frame){setError(t("textbook.camera.errFrame"));return}
   const ok=live.sendPreparedImage(frame,"請依這張最新教材照片，引導我理解與練習。不要重新打招呼。");
   if(!ok){setError(t("textbook.camera.errStartVoice"));return}
   setError("");
@@ -160,8 +173,8 @@ export function MaterialLiveCamera({live,expanded,setExpanded,shared=false,onClo
  <div className="section-head textbook-camera-heading"><h2>{t("textbook.modeCamera")}</h2><small role="status">{active?(locked?t("textbook.camera.locked"):paused?t("textbook.camera.paused"):t("textbook.camera.on")):t("textbook.camera.off")}</small></div>
  <div className="material-camera-layout">
  <div className="material-camera-visual">
-  <div className={"material-camera-frame "+(active?"is-active":"is-idle")+(locked?" is-locked":"")} role={active&&!gestureEnabled?"button":undefined} tabIndex={active&&!gestureEnabled?0:undefined} aria-label={active&&!gestureEnabled?(expanded?t("textbook.camera.restoreView"):t("textbook.camera.enlargeView")):undefined} onClick={()=>{if(active&&!gestureEnabled)setExpanded(v=>!v)}} onKeyDown={e=>{if(active&&!gestureEnabled&&(e.key==="Enter"||e.key===" ")){e.preventDefault();setExpanded(v=>!v)}}}>
-   <video ref={videoRef} muted playsInline autoPlay aria-label={t("textbook.camera.previewAria")}/>
+  <div className={"material-camera-frame "+(active?"is-active":"is-idle")+(locked?" is-locked":"")} role={active&&!gestureEnabled?"button":undefined} tabIndex={active&&!gestureEnabled?0:undefined} aria-label={active&&!gestureEnabled?(expanded?t("textbook.camera.restoreView"):t("textbook.camera.enlargeView")):undefined} onClick={()=>{if(active&&!gestureEnabled)setExpanded(v=>!v)}} onKeyDown={e=>{if(active&&!gestureEnabled&&(e.key==="Enter"||e.key===" ")){e.preventDefault();setExpanded(v=>!v)}}} onTouchStart={onCameraTouchStart} onTouchMove={onCameraTouchMove} onTouchEnd={onCameraTouchEnd} onTouchCancel={()=>{pinchStart.current=null}}>
+   <video ref={videoRef} muted playsInline autoPlay style={{transform:`scale(${zoom})`}} aria-label={t("textbook.camera.previewAria")}/>
    {locked&&still&&<img src={still} alt={t("textbook.camera.lockedAlt")}/>}
    {!active&&<div className="material-camera-placeholder">
     <span className="material-camera-orbit" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none"><rect x="9" y="20" width="46" height="34" rx="10" stroke="currentColor" strokeWidth="2.5"/><path d="M22 20l4-7h12l4 7" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round"/><circle cx="32" cy="36.5" r="10" stroke="currentColor" strokeWidth="2.5"/><circle cx="32" cy="36.5" r="4" fill="currentColor" opacity=".32"/></svg></span>
@@ -170,9 +183,15 @@ export function MaterialLiveCamera({live,expanded,setExpanded,shared=false,onClo
     <small>{t("textbook.camera.consent")}</small>
    </div>}
   </div>
+  {active&&!locked&&<div className="material-camera-zoom" role="group" aria-label={t("textbook.camera.zoomControls")}>
+   <button type="button" className="textbook-camera-tool" onClick={()=>changeZoom(-.25)} disabled={zoom<=1} aria-label={t("textbook.camera.zoomOut")} title={t("textbook.camera.zoomOut")}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.4"/><path d="m16 16 4.3 4.3M8.3 10.8h5"/></svg></button>
+   <button type="button" className="textbook-camera-tool" onClick={()=>changeZoom(.25)} disabled={zoom>=3} aria-label={t("textbook.camera.zoomIn")} title={t("textbook.camera.zoomIn")}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.4"/><path d="m16 16 4.3 4.3M8.3 10.8h5m-2.5-2.5v5"/></svg></button>
+  </div>}
   <div className="actions material-camera-actions">
   {!active?null:<>
-   <button className="btn small textbook-look-page" onClick={()=>{if(locked){lockedFrame.current=null;setLocked(false);setStill("");setError("");return}snap();}} disabled={!locked&&live.state!=="listening"&&live.state!=="speaking"}>{t(locked?"textbook.camera.unlock":"textbook.camera.lookPage")}</button>
+   <button type="button" className="btn secondary small textbook-camera-tool" onClick={()=>{if(locked){lockedFrame.current=null;setLocked(false);setStill("");setError("");return}snap()}} disabled={!locked&&live.state!=="listening"&&live.state!=="speaking"} aria-label={t(locked?"textbook.camera.unlock":"textbook.camera.lookPage")} title={t(locked?"textbook.camera.unlock":"textbook.camera.lookPage")}>
+    {locked?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6m2-12v6h-6"/></svg>:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>}
+   </button>
    {!gestureEnabled&&<button type="button" className="btn secondary small textbook-camera-tool" aria-pressed={expanded} aria-label={t(expanded?"textbook.camera.restore":"textbook.camera.enlarge")} title={t(expanded?"textbook.camera.restore":"textbook.camera.enlarge")} onClick={()=>setExpanded(v=>!v)}>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={expanded?"M9 3v6H3m18 0h-6V3M3 15h6v6m6 0v-6h6":"M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"}/></svg>
    </button>}
@@ -186,8 +205,8 @@ export function MaterialLiveCamera({live,expanded,setExpanded,shared=false,onClo
    </button>
   </>}</div>
   {active&&<div className="material-camera-gesture">
-   <button type="button" aria-pressed={gestureEnabled} disabled={!connected||locked} onClick={()=>{setGestureEnabled(v=>!v);setGestureFeedback(null);occludedRef.current=false}}>{t(gestureEnabled?"textbook.camera.gesturesDisable":"textbook.camera.gesturesEnable")}</button>
-   {gestureEnabled&&<><small>{t("textbook.camera.gesturesHint")}</small><small>{t("textbook.camera.gesturePrivacy")}</small><small role="status" aria-live="polite">{gestureFeedback?t("textbook.camera.gesture"+gestureFeedback[0].toUpperCase()+gestureFeedback.slice(1)):""}</small></>}
+   <button type="button" className="textbook-camera-tool" aria-pressed={gestureEnabled} aria-label={t(gestureEnabled?"textbook.camera.gesturesDisable":"textbook.camera.gesturesEnable")} title={t(gestureEnabled?"textbook.camera.gesturesDisable":"textbook.camera.gesturesEnable")} disabled={!connected||locked} onClick={()=>{setGestureEnabled(v=>!v);setGestureFeedback(null);occludedRef.current=false}}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 12V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v6-3a1.5 1.5 0 0 1 3 0v6a7 7 0 0 1-7 7h-1a6 6 0 0 1-4.7-2.3L3.5 14a1.5 1.5 0 0 1 2.2-2L8 14"/></svg></button>
+   {gestureEnabled&&<><small>{t("textbook.camera.gesturesHint")}</small><small role="status" aria-live="polite">{gestureFeedback?t("textbook.camera.gesture"+gestureFeedback[0].toUpperCase()+gestureFeedback.slice(1)):""}</small></>}
   </div>}
   {error&&<p className="vision-error" role="alert">{error}</p>}
  </div>
