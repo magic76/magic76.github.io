@@ -55,8 +55,11 @@ test("the return card and album keep the gift interaction accessible and reduced
  const album=fs.readFileSync(path.join(root,"web-spa/src/live/GiftCollection.tsx"),"utf8");
  const css=fs.readFileSync(path.join(root,"web-spa/src/live/giftCollection.css"),"utf8");
  const app=fs.readFileSync(path.join(root,"web-spa/src/App.tsx"),"utf8");
- assert.match(call,/completeGiftCall\(previous,turns/);assert.match(call,/voiceExchange\(turns\)/);
+ assert.match(call,/completeGiftCall\(getGiftState\(\),turns/);assert.match(call,/voiceExchange\(turns\)/);
  assert.match(album,/aria-modal="true"/);assert.match(album,/state\.collection\[creature\.id\]/);
+ assert.match(album,/isDuplicate\?t\("duplicateReveal"\):t\("revealTitle"\)/);
+ assert.match(album,/t\("duplicateStars",\{count:STARS_BY_RARITY\[reward\.rarity\]\}\)/);
+ assert.match(css,/\.gift-album-creature time,\.gift-album-creature small\{font-size:12px/);
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);assert.match(css,/min-height:44px/);
  assert.match(app,/path="\/me\/gifts"/);
 });

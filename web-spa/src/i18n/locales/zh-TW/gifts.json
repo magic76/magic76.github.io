@@ -54,5 +54,7 @@
     "star-dragon": "把星光留給每一次重新開始。",
     "first-light": "每次你回來，牠都會第一個跑來迎接你。"
   },
-  "welcomeBack": "你回來啦"
+  "welcomeBack": "你回來啦",
+  "duplicateReveal": "又遇見一位熟悉的朋友！",
+  "duplicateStars": "重複的朋友變成 {{count}} 顆星星！"
 }

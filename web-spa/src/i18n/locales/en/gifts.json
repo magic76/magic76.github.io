@@ -54,5 +54,7 @@
     "star-dragon": "Keeps a little starlight for every new beginning.",
     "first-light": "The first to greet you whenever you return."
   },
-  "welcomeBack": "Welcome back!"
+  "welcomeBack": "Welcome back!",
+  "duplicateReveal": "A friend you already know!",
+  "duplicateStars": "This duplicate became {{count}} stars!"
 }
