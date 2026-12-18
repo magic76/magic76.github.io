@@ -982,8 +982,7 @@ test("prepared assessment access reuses the first read-only snapshot and refresh
   assert.match(finish,/typeof nameOrProfile==="string"/);
   assert.match(finish,/typeof langOrSettings==="string"/);
   assert.match(finish,/exitTo&&<Link className="btn" replace/);
-  assert.match(finish,/next=!preserve&&recapSentence\(turns\)/);
-  assert.match(finish,/reward=voiceExchange\(turns\)\?completeGiftCall\(getGiftState\(\),turns/);
+  assert.match(finish,/next=!preserve&&recapSentence\(live\.captionTurns\)/);
   assert.match(finish,/const finish=\(preserve:boolean\)=>/);
   for(const p of ["teacher/LivePage.tsx","friends/FriendLiveConversation.tsx"]){
    const page=read(p);

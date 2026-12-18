@@ -488,10 +488,7 @@
     }
   },
   "sectionExplore": {
-    "friends": {
-      "title": "Amigos IA",
-      "desc": "Cuenta tu día, desahógate y deja que te conozcan poco a poco."
-    },
+    "friends": {"title":"Amigos IA","desc":"Cuenta tu día, desahógate y deja que te conozcan poco a poco."},
     "title": "Explorar",
     "intro": "Más allá del aprendizaje, comparte tu día, relájate y diviértete.",
     "destinations": "Destinos para explorar",
@@ -660,10 +657,6 @@
         "reports": {
           "title": "Informes de aprendizaje",
           "desc": "Consulta los comentarios de prácticas anteriores."
-        },
-        "gifts": {
-          "title": "Gift collection",
-          "desc": "See the little friends Zoe has sent you."
         }
       },
       "footnote": "Algunos resultados y registros se guardan solo en este navegador y no se sincronizan entre dispositivos."

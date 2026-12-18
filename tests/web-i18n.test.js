@@ -14,7 +14,7 @@ function keys(value,prefix=""){
 
 test("i18n provides matching translation keys for all published UI locales",()=>{
  const eagerNamespaces=["common","home","settings","teacher","friends","story","fortune"];
- const routeNamespaces=["games","mate","lesson","voice","fortuneReport","fortuneDaily","homePhoto","gifts"];
+ const routeNamespaces=["games","mate","lesson","voice","fortuneReport","fortuneDaily","homePhoto"];
  for(const ns of [...eagerNamespaces,...routeNamespaces]){
   const zh=load("zh-TW",ns),en=load("en",ns);
   assert.deepEqual(keys(zh),keys(en),ns+" translation keys must match");
@@ -215,7 +215,6 @@ test("route-scoped catalogs load with their route instead of the entry bundle",(
  assert.match(index,/react:\{useSuspense:false,nsMode:"fallback"\}/,"multi-namespace useTranslation must fall back across namespaces");
  assert.doesNotMatch(index,/import \w+ from "\.\/locales\/[^"]+\/(games|mate|lesson|voice|magic)\.json"/);
  assert.match(index,/import\.meta\.glob\("\.\/locales\/\*\/\{games,mate,lesson,voice,fortuneReport,fortuneDaily,feedback\}\.json"/);
- assert.match(index,/namespace==="gifts"\?\(\)=>import\("\.\/giftCatalog"\)/);
  // Retired Magic must not ship as a route namespace.
  assert.doesNotMatch(index,/import\s+\w+\s+from\s+["'][^"']*\/magic\.json["']/);
  assert.doesNotMatch(app,/import\s+\w+\s+from\s+["'][^"']*\/magic\.json["']/);
@@ -225,7 +224,7 @@ test("route-scoped catalogs load with their route instead of the entry bundle",(
  assert.doesNotMatch(index,/export type RouteNamespace=[^;]*"magic"/);
  assert.match(app,/withNamespace\("games",import\("\.\/games\/NumberGamePage"\)\)/);
  assert.match(app,/withNamespace\("mate",import\("\.\/mate\/MatePage"\)\)/);
- assert.match(app,/withNamespace\(\["lesson","voice","homePhoto","gifts"\],import\("\.\/teacher\/TeacherLiveEntry"\)\)/);
+ assert.match(app,/withNamespace\(\["lesson","voice","homePhoto"\],import\("\.\/teacher\/TeacherLiveEntry"\)\)/);
  assert.match(read("web-spa/src/teacher/TeacherLiveEntry.tsx"),/export\s*\{TeacherLivePage\}\s*from\s*"\.\/LivePage";/);
  // Every lazy route that renders LiveControls or DesktopLivePanel preloads the voice catalog.
  for(const page of ["fortune/LivePage","friends/FriendLivePage","story/LivePage","teacher/TeacherLiveEntry","teacher/PronunciationPage","teacher/TeacherBoardPage","teacher/TextbookPage"]){
