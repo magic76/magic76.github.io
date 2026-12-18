@@ -66,6 +66,7 @@ const callback=(p,origin=ORIGIN)=>origin+"/api/auth/"+p+"/callback";
 const fail=(why,origin=ORIGIN)=>go(origin+"/account?auth_error="+why);
 // Public diagnostic codes contain no credentials, account data, or provider errors.
 const authStages=new Set(["state","token","profile","account","session"]);
+const lineStageCodes={token:"L20",profile:"L30",account:"L40",session:"L50"};
 // Only allow fixed, provider-neutral error identifiers. Never expose response bodies,
 // OAuth codes, access tokens, or credentials to the browser or logs.
 const oauthTokenReasons=new Set([
@@ -74,10 +75,10 @@ const oauthTokenReasons=new Set([
  "expired_token","unsupported_grant_type","provider_rejected","provider_unavailable",
  "provider_rate_limited","invalid_token_response","token_transport"
 ]);
-const failStage=(bounce,provider,stage,tokenReason)=>{
+const failStage=(bounce,provider,stage,tokenReason,lineStateCode)=>{
  const reason=stage==="token"&&oauthTokenReasons.has(tokenReason)?tokenReason:null;
  console.warn("crew_auth_callback_failure",{provider,stage,...(reason?{reason}:{})});
- return bounce("failed",stage,reason);
+ return bounce("failed",stage,reason,lineStateCode);
 };
 export async function health({request,env}){
  if(!validHost(request))return json({error:"Not found"},404);
@@ -188,11 +189,13 @@ export async function callbackHandler({request,env},provider){
  const linking=parts.length===4&&parts[3]==="link";
  const appClient=parts[4]==="release"?"com.crewpocket.teacher":parts[4]==="dev"?"com.crewpocket.teacher.dev":null;
  const app=parts.length===6&&parts[3]==="app"&&appClient&&appProof(parts[5])&&origin===NEW_ORIGIN&&parts[2]===provider&&APP_PROVIDERS.includes(provider)&&equal(parts[0],state)&&appProof(parts[1]);
- const bounce=(reason,stage,tokenReason)=>{
+ const bounce=(reason,stage,tokenReason,lineStateCode)=>{
   if(app)return appReturn(h,provider,appClient,parts[5],null,reason==="cancelled"?"cancelled":"failed");
   const dest=new URL(origin+"/account");
   dest.searchParams.set("auth_error",reason);
   if(authStages.has(stage))dest.searchParams.set("auth_stage",stage);
+  const lineCode=provider==="line"&&(lineStateCode||lineStageCodes[stage]);
+  if(lineCode)dest.searchParams.set("auth_diag",lineCode);
   if(stage==="token"&&oauthTokenReasons.has(tokenReason))
    dest.searchParams.set("auth_reason",tokenReason);
   h.set("Location",dest.toString());
@@ -200,7 +203,8 @@ export async function callbackHandler({request,env},provider){
  };
  if((parts.length!==3&&!linking&&!app)||parts[2]!==provider||!PROVIDERS.includes(provider)||!equal(parts[0],state)||
     !/^[A-Za-z0-9_-]{43}$/.test(parts[1]||"")||!code||code.length>2048)
-  return args.has("error")?bounce("cancelled"):failStage(bounce,provider,"state");
+  return args.has("error")?bounce("cancelled"):failStage(bounce,provider,"state",null,
+   !parts[0]?"L11":!equal(parts[0],state)?"L12":!code||code.length>2048?"L13":"L14");
  const c=creds(env,provider);
  if(!c||!env?.CREW_AUTH_DB)return bounce("unavailable");
  let stage="token";
