@@ -488,7 +488,7 @@ test("an explicit voice launch skips duplicate Start without replaying on reload
 
 test("launch expands the same glass orb from its current center and fades the home chrome with synchronized navigation",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),css=read("web-spa/src/pages/voicePortal.css"),orb=read("web-spa/src/pages/VoicePortalOrb.tsx");
- assert.match(page,/<div className="vp-orb-stage"><VoicePortalOrb motion=\{!paused&&visible&&!launching\}\/>\s*\{isHome&&!launching&&<a className="vp-free-key-ribbon"[^]*?<\/a>\}\s*<\/div>\s*<div className="vp-teacher-anchor">\s*<button type="button" className="vp-teacher-switch"[^]*?<\/button>\s*\{isHome&&!launching&&<HomePhotoEntry\/>\}\s*<\/div>/);
+ assert.match(page,/<div className="vp-orb-stage"><VoicePortalOrb motion=\{!paused&&visible&&!launching\}\/>\s*\{isHome&&!launching&&<a className="vp-free-key-ribbon"[^]*?<\/a>\}\s*<\/div>\s*<div className="vp-teacher-anchor">\s*<button type="button" className="vp-teacher-switch"[^]*?<\/button>\s*\{isHome&&!launching&&<Link className="vp-camera-companion"[^]*?<\/Link>\}\s*<\/div>/);
  assert.equal((page.match(/<VoicePortalOrb /g)||[]).length,1,"reuse the mounted orb");
  assert.doesNotMatch(page+css,/vp-warp|repeating-conic-gradient/,"no separate tunnel overlay");
  assert.match(orb,/viewBox="0 0 360 320"/);

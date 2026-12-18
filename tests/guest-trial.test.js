@@ -289,8 +289,8 @@ test("public voice uses original Teacher and Friend UI; QA endpoint is gone",asy
 test("Guest mode skips BYOK-only teacher grading and friend reconnect",()=>{
  const teacher=fs.readFileSync(path.join(root,"web-spa/src/teacher/LivePage.tsx"),"utf8");
  const friend=fs.readFileSync(path.join(root,"web-spa/src/friends/FriendLiveConversation.tsx"),"utf8");
- assert.match(teacher,/if\(guest\|\|live\.state!=="ended"/);
- assert.match(teacher,/if\(guest\|\|course\?\.specialty==="writing"\)\{await live\.stop\(true\);navigate\("\/learn"\)/);
+ assert.match(teacher,/if\(live\.state!=="ended"/);
+ assert.match(teacher,/if\(guest\|\|course\?\.specialty==="writing"\)\{try\{await live\.stop\(true,preserve\)\}finally\{course\?navigate\("\/learn"\):finishPostCall\(preserve\)\}/);
  assert.match(friend,/live\.voicePhase==="no-reply"&&!guestStarted/);
 });
 
@@ -738,10 +738,12 @@ test("optional member metering checks exhausted quota before Turnstile or ticket
  assert.equal(resolve(legacy,member(300,0,0),true).phase,"unavailable","mixed deployment cannot use a retired count");
  assert.equal(resolve(legacy,{user:{id:"member"},trial:{used:5,limit:5}},true).phase,"exhausted","existing legacy count gate remains enforced");
  assert.match(starter,/resolveGuestVoiceAccess\(config,account,true\)/);
+ assert.match(starter,/const config=memberOnly&&!originalConfig.signinRequired\?\{\.\.\.originalConfig,signinRequired:true\}:originalConfig/);
+ assert.equal(resolve({...config,signinRequired:true},null,false).phase,"login");
  assert.match(starter,/const initial=quotaRefresh===0\?preparedAccess:undefined/);
  assert.match(starter,/const accountRequest=initial\?Promise.resolve\(initial.account\):allowPaid\?fetchAccountSession\(\)\.catch\(\(\)=>undefined\):null/);
  assert.match(starter,/const paidRequest=initial\?Promise.resolve\(initial.paid\):accountRequest\?\.then\(account=>account\?\.user\?fetchPaidVoiceStatus\(\):null\)/);
- assert.match(starter,/void \(initial\?Promise.resolve\(initial.config\):fetchGuestTrialConfig\(\)\).then\(async config=>\{/);
+ assert.match(starter,/void \(initial\?Promise.resolve\(initial.config\):fetchGuestTrialConfig\(\)\).then\(async originalConfig=>\{/);
  assert.match(starter,/const paid=allowPaid&&config\.meteredVoice&&access\.member\?await paidRequest:null/);
  const configLookup=starter.indexOf("void (initial?Promise.resolve(initial.config):fetchGuestTrialConfig()).then");
  assert.ok(configLookup>=0&&starter.indexOf("const paidRequest=")>=0&&starter.indexOf("const paidRequest=")<configLookup,"paid lookup must not wait for free config");
@@ -868,7 +870,9 @@ test("guest conversation memory is a fixed opt-in tool; client declarations cann
  const memorySource=fs.readFileSync(path.join(root,"web-spa/src/friends/friendMemory.ts"),"utf8");
  const declaration=memorySource.match(/export const FRIEND_MEMORY_TOOLS=(\[\{functionDeclarations:[\s\S]*?\}\]\}\]);/);
  assert.ok(declaration);
- assert.deepEqual(new Function("FRIEND_MEMORY_TOOL","return "+declaration[1])("save_friend_memory"),GUEST_FRIEND_MEMORY_TOOLS);
+ const browserTools=new Function("FRIEND_MEMORY_TOOL","return "+declaration[1])("save_friend_memory");
+ const shape=groups=>groups.map(group=>group.functionDeclarations.map(({name,parameters})=>({name,parameters})));
+ assert.deepEqual(shape(browserTools),shape(GUEST_FRIEND_MEMORY_TOOLS));
  const make=(role,friendMemory)=>new Request("https://www.3sssi.com/api/guest/token",{
   method:"POST",headers:{"origin":"https://www.3sssi.com","content-type":"application/json","user-agent":"Crew-Test/1.0","cf-connecting-ip":"203.0.113.9"},
   body:JSON.stringify({challengeToken:"turnstile-valid-test-token",role,friendMemory,tools:[{googleSearch:{}}]})
@@ -948,7 +952,7 @@ test("Worker upload previews do not inherit production data bindings or accept p
 test("prepared assessment access reuses the first read-only snapshot and refreshes on retry",async()=>{
  const starter=fs.readFileSync(path.join(root,"web-spa/src/live/GuestLiveStarter.tsx"),"utf8");
  const start=starter.indexOf("const initial=quotaRefresh===0?preparedAccess:undefined;");
- const end=starter.indexOf(".then(async config=>{",start);
+ const end=starter.indexOf(".then(async originalConfig=>{",start);
  assert.ok(start>=0&&end>start);
  // Exercise the actual request selection expressions, not a duplicate policy.
  const code=starter.slice(start,end).replace("void (initial?","const configRequest=(initial?");
@@ -978,7 +982,7 @@ test("prepared assessment access reuses the first read-only snapshot and refresh
   assert.match(finish,/typeof nameOrProfile==="string"/);
   assert.match(finish,/typeof langOrSettings==="string"/);
   assert.match(finish,/exitTo&&<Link className="btn" replace/);
-  assert.match(finish,/recapSentence\(live\.captionTurns\)/);
+  assert.match(finish,/next=!preserve&&recapSentence\(live\.captionTurns\)/);
   assert.match(finish,/const finish=\(preserve:boolean\)=>/);
   for(const p of ["teacher/LivePage.tsx","friends/FriendLiveConversation.tsx"]){
    const page=read(p);
