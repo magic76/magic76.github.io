@@ -17,7 +17,9 @@ test("teacher call removes status dot from teacher avatar",()=>{
  assert.match(page,/<TeacherPrecallPortrait profile=\{profile\} state=\{presenceState\} hidden=\{pic\}\/>/);
  assert.match(page,/<TeacherHeaderIdentity live=\{live\} profile=\{profile\} language=\{s.targetLanguage\} connected=\{voiceConnected&&!endingCourse\} movable=\{pic\} avatarAudio=\{aa\}\/>/);
   assert.match(page,/onOutputLevel:l=>aa.current=l/);
-  assert.match(header,/ANIMATED_AVATAR_IDS\.has\(profile\.id\)&&connected&&Boolean\(avatarAudio\)/);
+  // Free speech also mounts the animated stage while connecting; other calls still need connected (connecting requires movable).
+ assert.match(header,/const connecting=movable&&\["requesting-mic","connecting"\]\.includes\(live\.state\);/);
+ assert.match(header,/ANIMATED_AVATAR_IDS\.has\(profile\.id\)&&\(connected\|\|connecting\)&&Boolean\(avatarAudio\)/);
  assert.match(header,/export function TeacherPrecallPortrait[\s\S]*?className="teacher-presence-shell" data-state=\{state\}[\s\S]*?className="teacher-presence-orbit" aria-hidden="true"[\s\S]*?<TeacherAvatar profile=\{profile\}\/>/);
  assert.match(header,/className="teacher-header-portrait" data-speaking=\{speaking\}(?:(?!<\/button>)[\s\S])*?<TeacherAvatar profile=\{profile\} decorative\/><\/button>/);
  assert.match(header,/!movable&&connected&&expanded&&createPortal\([\s\S]*?className="teacher-floating-portrait-button" data-speaking=\{speaking\}(?:(?!<\/button>)[\s\S])*?<TeacherAvatar profile=\{profile\} decorative\/><\/button>/);
