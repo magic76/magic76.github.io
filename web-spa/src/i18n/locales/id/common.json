@@ -138,8 +138,7 @@
     "dailyReset": "Diatur ulang setiap hari pukul 00.00 waktu Taipei."
   },
   "auth": {
-    "lineBrowser": "LINE di browser",
-    "lineHandoffTitle": "Masukkan kode penghubung LINE",
+    "lineHandoffTitle": "Masukkan kode verifikasi LINE",
     "lineHandoffHint": "Masukkan kode 10 karakter yang muncul di browser setelah verifikasi LINE.",
     "lineHandoffFinish": "Selesaikan proses masuk",
     "lineHandoffError": "Kode salah atau sudah kedaluwarsa. Mulai ulang proses masuk dengan LINE.",

@@ -138,8 +138,7 @@
     "dailyReset": "Réinitialisation chaque jour à 00 h, heure de Taipei."
   },
   "auth": {
-    "lineBrowser": "LINE dans le navigateur",
-    "lineHandoffTitle": "Saisir le code de transfert LINE",
+    "lineHandoffTitle": "Saisir le code de vérification LINE",
     "lineHandoffHint": "Saisissez le code à 10 caractères affiché dans le navigateur après la vérification LINE.",
     "lineHandoffFinish": "Terminer la connexion",
     "lineHandoffError": "Le code est incorrect ou a expiré. Relancez la connexion avec LINE.",

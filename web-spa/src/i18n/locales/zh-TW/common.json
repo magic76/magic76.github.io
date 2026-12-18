@@ -138,8 +138,7 @@
     "dailyReset": "台灣時間每日 00:00 重置。"
   },
   "auth": {
-    "lineBrowser": "改用網頁 LINE 登入",
-    "lineHandoffTitle": "輸入 LINE 接力碼",
+    "lineHandoffTitle": "輸入 LINE 驗證碼",
     "lineHandoffHint": "輸入 LINE 驗證完成後，瀏覽器顯示的 10 碼代碼。",
     "lineHandoffFinish": "完成登入",
     "lineHandoffError": "代碼不符或已過期。請重新用 LINE 登入。",

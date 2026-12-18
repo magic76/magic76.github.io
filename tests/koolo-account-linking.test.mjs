@@ -417,6 +417,8 @@ test("LINE PWA completes in the originating browser or via an explicit one-time 
    const screen=await callbackHandler(f.ctx(callback+"?handoff=1",{Cookie:delivery}),"line");
    assert.equal(screen.headers.get("Cache-Control"),"no-store");
    const html=await screen.text();
+   assert.match(html,/輸入 LINE 驗證碼/);
+   assert.match(html,/Enter LINE verification code/);
    assert.match(html,/不要分享給別人/);
    assert.doesNotMatch(html,/fixture-provider-code|fixture-pwa-id-token/);
    return html.match(/<code>([A-Z2-9]{10})<\/code>/)[1];

@@ -91,13 +91,13 @@ test("installed app can refresh a cached guest after browser LINE sign-in",async
  assert.equal((await get()).user.id,"line-user");
 });
 
-test("installed Koolo uses the PWA handoff and keeps ordinary LINE and the in-browser fallback",()=>{
+test("installed Koolo uses LINE verification without showing the legacy browser fallback",()=>{
  const s=fs.readFileSync(path.join(__dirname,"../web-spa/src/pages/AccountPage.tsx"),"utf8");
  assert.match(s,/href="\/api\/auth\/line\/start" onClick=\{markLineAttempt\}/);
  assert.match(s,/pwaLineHandoff\?<LinePwaSignIn/);
  const pwa=fs.readFileSync(path.join(__dirname,"../web-spa/src/pages/LinePwaSignIn.tsx"),"utf8");
  assert.match(pwa,/method="post" action="\/api\/auth\/line\/pwa"/);
  assert.match(pwa,/fetch\("\/api\/auth\/line\/pwa-finish"/);
- assert.match(s,/pwaLineFallback&&<a [^>]*href="\/api\/auth\/line\/start\?pwa=1"/);
+ assert.doesNotMatch(s,/lineBrowser|start\?pwa=1/);
  assert.match(s,/fetchAccountSession\(\{fresh:true\}\)/);
 });

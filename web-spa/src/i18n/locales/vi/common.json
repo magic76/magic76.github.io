@@ -138,8 +138,7 @@
     "dailyReset": "Đặt lại mỗi ngày lúc 00:00 giờ Đài Bắc."
   },
   "auth": {
-    "lineBrowser": "Đăng nhập LINE trên trình duyệt",
-    "lineHandoffTitle": "Nhập mã chuyển tiếp LINE",
+    "lineHandoffTitle": "Nhập mã xác minh LINE",
     "lineHandoffHint": "Nhập mã 10 ký tự hiển thị trong trình duyệt sau khi xác thực LINE.",
     "lineHandoffFinish": "Hoàn tất đăng nhập",
     "lineHandoffError": "Mã không đúng hoặc đã hết hạn. Hãy đăng nhập bằng LINE lại.",

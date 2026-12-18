@@ -138,8 +138,7 @@
     "dailyReset": "Resets daily at 00:00 Taipei time."
   },
   "auth": {
-    "lineBrowser": "LINE in browser",
-    "lineHandoffTitle": "Enter LINE handoff code",
+    "lineHandoffTitle": "Enter LINE verification code",
     "lineHandoffHint": "Enter the 10-character code shown in the browser after LINE verification.",
     "lineHandoffFinish": "Finish signing in",
     "lineHandoffError": "The code is incorrect or expired. Start LINE sign-in again.",

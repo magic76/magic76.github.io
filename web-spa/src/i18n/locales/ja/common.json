@@ -138,8 +138,7 @@
     "dailyReset": "台北時間の毎日0時にリセットされます。"
   },
   "auth": {
-    "lineBrowser": "ブラウザでLINEログイン",
-    "lineHandoffTitle": "LINE 引き継ぎコードを入力",
+    "lineHandoffTitle": "LINE 認証コードを入力",
     "lineHandoffHint": "LINE 認証後にブラウザーに表示された10文字のコードを入力してください。",
     "lineHandoffFinish": "ログインを完了",
     "lineHandoffError": "コードが違うか、有効期限が切れています。LINE ログインをやり直してください。",

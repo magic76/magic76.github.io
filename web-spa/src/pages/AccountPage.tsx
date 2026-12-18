@@ -103,8 +103,7 @@ export function AccountPage(){
       const session=await fetchAccountSession({fresh:true});
       if(!session.user)throw Error("LINE session missing");
       setAuthNotice(null);setLineAuthCode(null);setError("");setState(session);
-     }}/>:<a className="btn secondary crew-account-provider" href="/api/auth/line/start" onClick={markLineAttempt}>LINE</a>}
-     {pwaLineFallback&&<a className="crew-account-back" href="/api/auth/line/start?pwa=1" onClick={markLineAttempt}>{t("auth.lineBrowser")}</a>}</>}
+     }}/>:<a className="btn secondary crew-account-provider" href="/api/auth/line/start" onClick={markLineAttempt}>LINE</a>}</>}
    </div></>:<p role="status">{t("auth.unavailable")}</p>}
    {noticeKey&&<p role="alert" className="crew-account-error">{t(noticeKey)}{lineAuthCode&&<> <code>LINE {lineAuthCode}</code></>}</p>}
    {error&&<p role="alert" className="crew-account-error">{error}</p>}
