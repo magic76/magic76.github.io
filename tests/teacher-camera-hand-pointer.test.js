@@ -4,7 +4,7 @@ const{readFileSync,readdirSync}=require("node:fs");
 const{stripTypeScriptTypes}=require("node:module");
 const vm=require("node:vm");
 const source=readFileSync("web-spa/src/teacher/cameraHandPointer.ts","utf8");
-const api=vm.runInNewContext(stripTypeScriptTypes(source.replace(/^export /gm,""),{mode:"strip"})+";({CAMERA_HAND_CONNECTIONS,mapCameraHandPoint,mapCameraHandLandmarks,isCameraHandPinching,createCameraHandPressTracker,createCameraPointTracker,isCameraHandPointing})",{});
+const api=vm.runInNewContext(stripTypeScriptTypes(source.replace(/^export /gm,""),{mode:"strip"})+";({CAMERA_HAND_CONNECTIONS,mapCameraHandPoint,mapCameraHandLandmarks,isCameraHandPinching,createCameraHandPressTracker,createCameraPointTracker,isCameraHandPointing,classifyCameraHandGesture,createCameraGestureTracker})",{});
 const focusSource=readFileSync("web-spa/src/teacher/cameraFocus.ts","utf8");
 const focusApi=vm.runInNewContext(stripTypeScriptTypes(focusSource.replace(/^export /gm,""),{mode:"strip"})+";({applyContinuousFocus,triggerCameraRefocus,readCameraZoomCapability,applyCameraZoom,describeCameraCapabilities})",{setTimeout});
 
@@ -44,9 +44,13 @@ test("AR hand tracking runs in immersive camera mode and exposes two virtual act
  assert.match(hook,/if\(!enabled\)\{reset\(\);setStatus\(null\);return\}/);
  assert.match(hook,/createHandLandmarker\(\)/);
  assert.match(hook,/detectForVideo\(video,performance\.now\(\)\)/);
- assert.match(hook,/actionRef\.current\(activated as TargetName\)/);
+ assert.match(hook,/classifyCameraHandGesture\(landmarks,aspect\)/);
+ assert.match(hook,/actionRef\.current\(activated\)/);
+ assert.match(camera,/playCameraGestureCue\("arm"\)/);
+ assert.match(camera,/playCameraGestureCue\("shutter"\)/);
+ assert.match(camera,/playCameraGestureCue\("speak"\)/);
  assert.match(overlay,/camera-hand-target-look/);
- assert.match(overlay,/camera-hand-target-speak/);
+ assert.doesNotMatch(overlay,/camera-hand-target-speak/);
  assert.match(css,/\.camera-hand-targets\{position:absolute;inset:0/);
  assert.match(css,/\.camera-hand-cursor\{position:absolute/);
  for(const locale of readdirSync("web-spa/src/i18n/locales")){
@@ -130,14 +134,14 @@ test("five stable points fire once each, including jitter and short hand loss",(
  const tracker=api.createCameraPointTracker();
  let t=0;
  for(let x=50;x<=250;x+=50){
-  for(let i=0;i<30;i++){
-   const tip=i===18?null:{x:x+i%4,y:100};
-   assert.equal(tracker.update(tip,t),i===15);
+  for(let i=0;i<15;i++){
+   const tip=i===8?null:{x:x+i%4,y:100};
+   assert.equal(tracker.update(tip,t),i===5);
    t+=100;
   }
  }
  for(let i=0;i<5;i++){tracker.update(null,t);t+=100}
- for(let i=0;i<=15;i++){assert.equal(tracker.update({x:250,y:100},t),i===15);t+=100}
+ for(let i=0;i<=5;i++){assert.equal(tracker.update({x:250,y:100},t),i===5);t+=100}
 });
 
 test("sweeping, interrupted and stale hand samples never count toward dwell",()=>{
@@ -145,7 +149,43 @@ test("sweeping, interrupted and stale hand samples never count toward dwell",()=
  for(let i=0;i<40;i++)assert.equal(tracker.update({x:i*3,y:100},i*100),false);
  const tip={x:117,y:100};
  assert.equal(tracker.update(tip,6000),false);
- for(let i=1;i<=20;i++)assert.equal(tracker.update(i===10?null:tip,6000+i*100),false);
+ for(let i=1;i<=8;i++)assert.equal(tracker.update(i===4?null:tip,6000+i*100),false);
  tracker.reset();
  assert.equal(tracker.update(tip,8300),false);
+});
+
+test("hand gesture classifier distinguishes V-sign photo and spread open-palm speak anywhere in frame",()=>{
+ const makeHand=({thumb,idx,mid,ring,pinky,spread=.6,splayed=true})=>{
+  const h=Array.from({length:21},()=>({x:0,y:0}));
+  h[0]={x:.5,y:0};
+  h[2]={x:-.2,y:.4};h[3]={x:-.4,y:.6};h[4]=thumb?{x:-1.0,y:1.2}:{x:.1,y:.7};
+  h[5]={x:0,y:1};h[6]={x:0,y:2};h[8]=idx?(splayed?{x:-spread/2,y:3.2}:{x:.1,y:3.2}):{x:0,y:1.3};
+  h[9]={x:.33,y:1};h[10]={x:.33,y:2};h[12]=mid?(splayed?{x:.33+spread/2,y:3.2}:{x:.35,y:3.2}):{x:.33,y:1.3};
+  h[13]={x:.66,y:1};h[14]={x:.66,y:2};h[16]=ring?(splayed?{x:1.05,y:3.2}:{x:.6,y:3.2}):{x:.66,y:1.3};
+  h[17]={x:1,y:1};h[18]={x:1,y:2};h[20]=pinky?(splayed?{x:1.5,y:3.2}:{x:.85,y:3.2}):{x:1,y:1.3};
+  return h;
+ };
+ assert.equal(api.classifyCameraHandGesture(makeHand({thumb:false,idx:true,mid:true,ring:false,pinky:false})),"look");
+ assert.equal(api.classifyCameraHandGesture(makeHand({thumb:true,idx:true,mid:true,ring:true,pinky:true,splayed:true})),"speak");
+ // Five extended fingers pressed together must NOT trigger speak
+ assert.equal(api.classifyCameraHandGesture(makeHand({thumb:true,idx:true,mid:true,ring:true,pinky:true,splayed:false})),null);
+ assert.equal(api.classifyCameraHandGesture(makeHand({thumb:false,idx:true,mid:false,ring:false,pinky:false})),null);
+ assert.equal(api.classifyCameraHandGesture(makeHand({thumb:false,idx:false,mid:false,ring:false,pinky:false})),null);
+});
+
+test("gesture tracker requires steady hold, fires once, and rejects moving open palm",()=>{
+ const tracker=api.createCameraGestureTracker(500,1500,850);
+ assert.equal(tracker.update("look",0,{x:.5,y:.5}),null);
+ assert.equal(tracker.update("look",300,{x:.5,y:.5}),null);
+ assert.equal(tracker.update("look",500,{x:.5,y:.5}),"look");
+ assert.equal(tracker.update("look",900,{x:.5,y:.5}),null);
+ assert.equal(tracker.update(null,1200),null);
+ assert.equal(tracker.update(null,1500),null);
+ // Moving open palm (e.g. flipping a page) must not trigger speak
+ assert.equal(tracker.update("speak",1600,{x:.2,y:.5}),null);
+ assert.equal(tracker.update("speak",2100,{x:.35,y:.5}),null);
+ assert.equal(tracker.update("speak",2600,{x:.5,y:.5}),null);
+ // Steady open palm held for 850ms triggers speak
+ assert.equal(tracker.update("speak",3100,{x:.51,y:.5}),null);
+ assert.equal(tracker.update("speak",3450,{x:.51,y:.5}),"speak");
 });
