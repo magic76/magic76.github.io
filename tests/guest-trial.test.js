@@ -738,10 +738,12 @@ test("optional member metering checks exhausted quota before Turnstile or ticket
  assert.equal(resolve(legacy,member(300,0,0),true).phase,"unavailable","mixed deployment cannot use a retired count");
  assert.equal(resolve(legacy,{user:{id:"member"},trial:{used:5,limit:5}},true).phase,"exhausted","existing legacy count gate remains enforced");
  assert.match(starter,/resolveGuestVoiceAccess\(config,account,true\)/);
+ assert.match(starter,/const config=memberOnly&&!originalConfig.signinRequired\?\{\.\.\.originalConfig,signinRequired:true\}:originalConfig/);
+ assert.equal(resolve({...config,signinRequired:true},null,false).phase,"login");
  assert.match(starter,/const initial=quotaRefresh===0\?preparedAccess:undefined/);
  assert.match(starter,/const accountRequest=initial\?Promise.resolve\(initial.account\):allowPaid\?fetchAccountSession\(\)\.catch\(\(\)=>undefined\):null/);
  assert.match(starter,/const paidRequest=initial\?Promise.resolve\(initial.paid\):accountRequest\?\.then\(account=>account\?\.user\?fetchPaidVoiceStatus\(\):null\)/);
- assert.match(starter,/void \(initial\?Promise.resolve\(initial.config\):fetchGuestTrialConfig\(\)\).then\(async config=>\{/);
+ assert.match(starter,/void \(initial\?Promise.resolve\(initial.config\):fetchGuestTrialConfig\(\)\).then\(async originalConfig=>\{/);
  assert.match(starter,/const paid=allowPaid&&config\.meteredVoice&&access\.member\?await paidRequest:null/);
  const configLookup=starter.indexOf("void (initial?Promise.resolve(initial.config):fetchGuestTrialConfig()).then");
  assert.ok(configLookup>=0&&starter.indexOf("const paidRequest=")>=0&&starter.indexOf("const paidRequest=")<configLookup,"paid lookup must not wait for free config");
@@ -950,7 +952,7 @@ test("Worker upload previews do not inherit production data bindings or accept p
 test("prepared assessment access reuses the first read-only snapshot and refreshes on retry",async()=>{
  const starter=fs.readFileSync(path.join(root,"web-spa/src/live/GuestLiveStarter.tsx"),"utf8");
  const start=starter.indexOf("const initial=quotaRefresh===0?preparedAccess:undefined;");
- const end=starter.indexOf(".then(async config=>{",start);
+ const end=starter.indexOf(".then(async originalConfig=>{",start);
  assert.ok(start>=0&&end>start);
  // Exercise the actual request selection expressions, not a duplicate policy.
  const code=starter.slice(start,end).replace("void (initial?","const configRequest=(initial?");

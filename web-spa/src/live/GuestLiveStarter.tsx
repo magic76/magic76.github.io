@@ -20,7 +20,7 @@ export type PreparedGuestAccess={account:AccountSession;config:GuestTrialConfig;
 const turnstile=()=> (window as Window&{turnstile?:WidgetApi}).turnstile;
 /** Guest start gate in the normal Teacher/Friend UI. Never persists credentials.
  * teacherAuxiliary is the existing wire flag for either role’s silent language assistant. */
-export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerified=false,linksInNewTab=false,friendMemory=false,learningFeedback=false,teacherVisual,teacherAuxiliary=false,allowPaid=false,preparedAccess,wordGame,startLabel,autoStart,onTextFallback,friendName}:{onGrant:(grant:GuestTrialGrant)=>Promise<void>;role:"teacher"|"friend";precall?:boolean;focusStartOnVerified?:boolean;linksInNewTab?:boolean;friendMemory?:boolean;learningFeedback?:boolean;teacherVisual?:GuestTeacherVisualMode;teacherAuxiliary?:boolean;allowPaid?:boolean;preparedAccess?:PreparedGuestAccess;wordGame?:GuestWordGame;startLabel?:string;autoStart?:()=>boolean;onTextFallback?:()=>void;friendName?:string}){
+export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerified=false,linksInNewTab=false,friendMemory=false,learningFeedback=false,teacherVisual,teacherAuxiliary=false,allowPaid=false,memberOnly=false,preparedAccess,wordGame,startLabel,autoStart,onTextFallback,friendName}:{onGrant:(grant:GuestTrialGrant)=>Promise<void>;role:"teacher"|"friend";precall?:boolean;focusStartOnVerified?:boolean;linksInNewTab?:boolean;friendMemory?:boolean;learningFeedback?:boolean;teacherVisual?:GuestTeacherVisualMode;teacherAuxiliary?:boolean;allowPaid?:boolean;memberOnly?:boolean;preparedAccess?:PreparedGuestAccess;wordGame?:GuestWordGame;startLabel?:string;autoStart?:()=>boolean;onTextFallback?:()=>void;friendName?:string}){
  const {t,i18n}=useTranslation(["common","voice"]);
  const zh=/^zh(?:-|$)/i.test(i18n.resolvedLanguage||i18n.language);
  const copy=(a:string,b:string)=>zh?a:b;
@@ -66,8 +66,9 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
   const initial=quotaRefresh===0?preparedAccess:undefined;
   const accountRequest=initial?Promise.resolve(initial.account):allowPaid?fetchAccountSession().catch(()=>undefined):null;
   const paidRequest=initial?Promise.resolve(initial.paid):accountRequest?.then(account=>account?.user?fetchPaidVoiceStatus():null);
-  void (initial?Promise.resolve(initial.config):fetchGuestTrialConfig()).then(async config=>{
+  void (initial?Promise.resolve(initial.config):fetchGuestTrialConfig()).then(async originalConfig=>{
    if(!active.current)return;
+   const config=memberOnly&&!originalConfig.signinRequired?{...originalConfig,signinRequired:true}:originalConfig;
    if(!config.enabled||!config.siteKey||wordGame&&config.meteredVoice!==true){
     if(guestTrialDiscoveryEnabled()){trackUsageEvent("guest_trial_unavailable",role);trackUsageEvent("guest_trial_diagnostic","guest_config_unavailable")}
     setPhase("unavailable");return;
@@ -95,7 +96,7 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
    trackUsageEvent("guest_trial_entry_view",role);setSiteKey(requiresGuestVoiceVerification(config,access.member)?config.siteKey:"");setPhase("ready");
   }).catch(()=>{if(active.current){if(guestTrialDiscoveryEnabled()){trackUsageEvent("guest_trial_unavailable",role);trackUsageEvent("guest_trial_diagnostic","guest_config_unavailable")}setPhase("unavailable")}});
   return()=>{active.current=false};
- },[quotaRefresh,allowPaid,preparedAccess,wordGame]);
+ },[quotaRefresh,allowPaid,memberOnly,preparedAccess,wordGame]);
  useEffect(()=>{
   if(!siteKey||phase!=="ready"||paidStart)return;
   let cancelled=false;
