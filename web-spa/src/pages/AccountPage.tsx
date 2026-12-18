@@ -1,5 +1,7 @@
 import {clearLegacySpeakingLevels} from "../teacher/speakingLevelMemory";
 import {invalidateAdminDisplayAccess} from "../lib/adminDisplayAccess";
+import {isCrewAndroidShell} from "../lib/platform";
+import {isCrewStandalone} from "../runtime/pwa";
 import {accountProviderName,fetchAccountSession,invalidateAccountSession,type AccountSession} from "../lib/accountSession";
 import{useEffect,useState,type MouseEvent}from"react";
 import {rememberCameraCompanionSignIn,takeCameraCompanionSignIn} from "../lib/cameraCompanionSignIn";
@@ -69,7 +71,7 @@ export function AccountPage(){
    state?.enabled?<><h2>{t("auth.choose")}</h2><div className="crew-account-buttons">
     {state.providers.google&&<a className="btn crew-account-provider" href="/api/auth/google/start" onClick={markCameraContinuation}>Google</a>}
     {state.providers.github&&<a className="btn secondary crew-account-provider" href="/api/auth/github/start" onClick={markCameraContinuation}>GitHub</a>}
-    {state.providers.line&&<a className="btn secondary crew-account-provider" href="/api/auth/line/start" onClick={markCameraContinuation}>LINE</a>}
+    {state.providers.line&&<a className="btn secondary crew-account-provider" href={isCrewStandalone()&&!isCrewAndroidShell()?"/api/auth/line/start?pwa=1":"/api/auth/line/start"} onClick={markCameraContinuation}>LINE</a>}
    </div></>:<p role="status">{t("auth.unavailable")}</p>}
    {noticeKey&&<p role="alert" className="crew-account-error">{t(noticeKey)}</p>}
    {error&&<p role="alert" className="crew-account-error">{error}</p>}
