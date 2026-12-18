@@ -1,5 +1,5 @@
 import type {CourseLesson} from "./courseTypes";
-import{lessonsForTrack}from"./courseCatalog";
+import {lessonsForTrack} from "./courseCatalog";
 
 // Legacy server grant schema; new web teaching uses reply tools only.
 export const COURSE_STAGES=["intro","model","practice","roleplay","recap"] as const;
