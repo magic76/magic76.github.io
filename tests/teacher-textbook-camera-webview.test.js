@@ -211,7 +211,7 @@ test("textbook camera keeps immersive gesture controls, 3s scene-change auto-cap
  assert.match(camera,/sendPreparedImage\(frame,/);
  const companion=read("web-spa/src/teacher/cameraCompanion.ts");
  assert.match(camera,/onPoint:.*companion\.current\?\.point/);
- assert.match(camera,/skeleton=\{null\}/);
+ assert.match(camera,/<CameraHandPointerOverlay[^\n]*skeleton=\{handPointer\.skeleton\}/);
  assert.match(companion,/AUTO_CAPTURE_STABLE_MS=3000/);
  assert.doesNotMatch(companion,/sendVideoFrame\(|\.interrupt\(/);
  assert.match(companion,/createCameraSceneStabilizer\(AUTO_CAPTURE_STABLE_MS\)/);
