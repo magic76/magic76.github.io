@@ -153,6 +153,3 @@
 .teacher-shared-camera.is-expanded .teacher-shared-preview{width:min(100%,calc(177.777dvh - 64px));flex:none}
 @media(max-height:480px){.friend-phone-stage>.teacher-shared-camera:not(.is-expanded){max-width:min(560px,40dvh)}}
 .teacher-shared-actions .camera-auto-send{font-size:12px;line-height:1.25;max-width:min(36vw,150px);padding:4px 8px;white-space:normal}
-.friend-phone-stage>.textbook-workspace.call-camera-companion[data-call="true"]{position:absolute;inset:64px 0 calc(114px + env(safe-area-inset-bottom,0px));width:100%;height:auto;padding:0;overflow:hidden}
-.call-camera-companion .call-auto-status{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:10;background:#17291fea;color:#d7fce9;padding:5px 10px;border-radius:16px;font-size:12px;pointer-events:none;white-space:nowrap}
-@media(max-height:480px){.friend-phone-stage>.textbook-workspace.call-camera-companion[data-call="true"]{inset:0}}
