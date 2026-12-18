@@ -142,6 +142,16 @@ body:has(.textbook-workspace[data-call="true"]) #crew-main-content{transform:non
 .textbook-workspace[data-call="true"] .material-live-camera.is-gesture-mode .material-camera-actions .btn{min-height:44px;border:1px solid rgba(255,255,255,.32);border-radius:50%;background:rgba(35,35,35,.84);color:#fff;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);}
 .textbook-workspace[data-call="true"] .material-live-camera.is-gesture-mode .material-camera-actions .textbook-camera-tool{width:44px;min-width:44px;min-height:44px;}
 .textbook-workspace[data-call="true"] .material-live-camera.is-gesture-mode .material-camera-zoom{inset:50% 12px auto auto;}
+.camera-hand-targets{position:absolute;inset:0;z-index:5;pointer-events:none}
+.camera-hand-target{position:absolute;top:56%;display:flex;align-items:center;gap:7px;min-height:48px;padding:8px 13px;border:1px solid rgba(255,255,255,.7);border-radius:28px;background:rgba(18,25,36,.76);color:#fff;font:inherit;font-size:13px;font-weight:650;white-space:nowrap;box-shadow:0 4px 18px rgba(0,0,0,.32);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);pointer-events:auto;transform:translate(-50%,-50%);transition:background .14s,border-color .14s,box-shadow .14s}
+.camera-hand-target svg{width:20px;height:20px;flex:none}
+.camera-hand-target-look{left:27%}.camera-hand-target-speak{left:73%}
+.camera-hand-target.is-hovered{border-color:#c6e6ff;background:rgba(29,78,128,.9);box-shadow:0 0 0 5px rgba(142,201,255,.35),0 4px 20px rgba(0,0,0,.4)}
+.camera-hand-cursor{position:absolute;z-index:6;display:grid;place-items:center;width:30px;height:30px;border:2px solid #fff;border-radius:50%;background:rgba(43,143,255,.42);box-shadow:0 0 0 4px rgba(60,151,255,.24),0 2px 8px #0008;pointer-events:none;transform:translate(-50%,-50%);transition:transform .08s linear}
+.camera-hand-cursor i{width:5px;height:5px;border-radius:50%;background:#fff}
+.camera-hand-cursor.is-pinching{transform:translate(-50%,-50%) scale(.76);background:rgba(71,214,154,.78)}
+.textbook-workspace[data-call="true"] .material-live-camera.is-gesture-mode .camera-hand-toggle{width:40px;min-width:40px;height:40px;min-height:40px;border-color:rgba(255,255,255,.42);border-radius:11px;background:#242424;color:#fff}
+.textbook-workspace[data-call="true"] .material-live-camera.is-gesture-mode .camera-hand-toggle[aria-pressed="true"]{border-color:#b9d6ff;background:#263a55;color:#fff}
 .textbook-workspace[data-call="true"]:has(.material-live-camera.is-gesture-mode) .textbook-call-captions{position:absolute;inset:auto 8px calc(160px + env(safe-area-inset-bottom,0px));z-index:4;box-sizing:border-box;max-height:min(22dvh,190px);padding:20px 8px 6px;overflow:hidden;border-radius:14px;background:linear-gradient(180deg,transparent,rgba(0,0,0,.78) 25%);pointer-events:auto;}
 .textbook-workspace[data-call="true"]:has(.material-live-camera.is-gesture-mode) .textbook-call-captions .friend-phone-captions{max-height:100%;background:transparent;}
 .textbook-workspace[data-call="true"]:has(.material-live-camera.is-gesture-mode) .textbook-call-dock{position:absolute;inset:auto 0 calc(4px + env(safe-area-inset-bottom,0px));z-index:11;box-sizing:border-box;width:min(460px,100%);margin:0 auto;padding:0;border:0;border-radius:0;background:transparent;color:#f5f5f5;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;}
@@ -169,6 +179,11 @@ body:has(.textbook-workspace[data-call="true"]) #crew-main-content{transform:non
 .textbook-workspace[data-call="true"] .material-live-camera.is-camera-active .material-camera-actions .btn{min-height:44px;border:0;border-radius:50%;background:transparent;color:#fff;box-shadow:none;}
 .textbook-workspace[data-call="true"] .material-live-camera.is-camera-active .material-camera-actions .textbook-camera-tool{width:44px;min-width:44px;height:44px;min-height:44px;}
 .textbook-workspace[data-call="true"] .material-live-camera.is-camera-active .material-camera-actions .textbook-camera-tool[aria-pressed="true"]{background:rgba(255,255,255,.2);color:#fff;}
+/* #1912 hand-pointer toggle: same 44×44 round button as the rest of the single-row toolbar. */
+.textbook-workspace .material-camera-actions .camera-hand-toggle,.textbook-workspace[data-call="true"] .material-live-camera.is-gesture-mode .material-camera-actions .camera-hand-toggle{display:grid;place-items:center;box-sizing:border-box;flex:none;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:50%;background:transparent;color:#fff;box-shadow:none;cursor:pointer;}
+.textbook-workspace .material-camera-actions .camera-hand-toggle svg{display:block;width:20px;height:20px;flex:none}
+.textbook-workspace .material-camera-actions .camera-hand-toggle[aria-pressed="true"],.textbook-workspace[data-call="true"] .material-live-camera.is-gesture-mode .material-camera-actions .camera-hand-toggle[aria-pressed="true"]{border-color:transparent;background:rgba(255,255,255,.2);color:#fff;}
+.textbook-workspace .material-camera-actions .camera-hand-toggle:disabled{opacity:.45;cursor:default}
 .textbook-workspace[data-call="true"] .material-live-camera.is-camera-active .material-camera-gesture-toggle{border:1.5px dashed rgba(255,255,255,.55)!important;}
 .textbook-workspace[data-call="true"] .material-live-camera.is-camera-active .material-camera-gesture-toggle[aria-pressed="true"]{border:1.5px solid #8fd3ff!important;background:rgba(64,140,220,.55);box-shadow:0 0 0 3px rgba(143,211,255,.28);}
 /* Slim hint / feedback pill below the toolbar, never overlapping buttons. */

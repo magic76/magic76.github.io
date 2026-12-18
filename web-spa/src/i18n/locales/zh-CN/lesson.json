@@ -344,7 +344,17 @@
       "gesturePrivacy": "遮挡识别仅在这台设备本地进行。",
       "gestureSpeak": "轮到你说了。",
       "gestureLook": "已自动拍下页面并发送给老师。",
-      "gestureAmbiguous": "遮住镜头约 1 秒即可接话；移动或翻页后保持画面稳定 3 秒，相机会自动拍照。",
+      "gestureAmbiguous": "遮住镜头约 1 秒即可接话；移动或翻页后保持画面稳定 3 秒，相机会自动拍照。",      "handPointerEnable": "启用手指光标",
+      "handPointerDisable": "关闭手指光标",
+      "handPointerHint": "手指对准目标稍停，再捏合确认；识别只在此设备进行。",
+      "handPointerLoading": "正在加载手部识别…",
+      "handPointerNoHand": "请让食指出现在镜头中。",
+      "handPointerReady": "已检测到手指；对准目标后捏合确认。",
+      "handPointerError": "手部识别无法启动，请重试。",
+      "handTargets": "手势操作目标",
+      "handLook": "看这里／拍照",
+      "handSpeak": "我要说话",
+
       "zoomControls": "相机缩放控制",
       "zoomOut": "缩小",
       "zoomIn": "放大"

@@ -344,7 +344,17 @@
       "gesturePrivacy": "遮擋辨識只在這台裝置本機進行。",
       "gestureSpeak": "輪到你說了。",
       "gestureLook": "已自動拍下這頁並傳給老師。",
-      "gestureAmbiguous": "遮住鏡頭約 1 秒可接話；移動或翻頁後讓畫面穩定 3 秒，相機會自動拍照。",
+      "gestureAmbiguous": "遮住鏡頭約 1 秒可接話；移動或翻頁後讓畫面穩定 3 秒，相機會自動拍照。",      "handPointerEnable": "啟用手指游標",
+      "handPointerDisable": "關閉手指游標",
+      "handPointerHint": "手指對準目標稍停，再捏合確認；辨識只在此裝置進行。",
+      "handPointerLoading": "正在載入手部辨識…",
+      "handPointerNoHand": "請讓食指出現在鏡頭中。",
+      "handPointerReady": "已偵測手指；對準目標後捏合確認。",
+      "handPointerError": "手部辨識無法啟動，請重試。",
+      "handTargets": "手勢操作目標",
+      "handLook": "看這裡／拍照",
+      "handSpeak": "我要說話",
+
       "zoomControls": "相機縮放控制",
       "zoomOut": "縮小",
       "zoomIn": "放大"

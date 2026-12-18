@@ -344,7 +344,17 @@
       "gesturePrivacy": "가림 감지는 이 기기에서만 처리됩니다.",
       "gestureSpeak": "이제 말할 차례예요.",
       "gestureLook": "페이지를 촬영해 선생님에게 보냈어요.",
-      "gestureAmbiguous": "말하려면 렌즈를 약 1초 가리세요. 페이지를 움직이거나 넘긴 뒤 화면을 3초간 고정하면 자동으로 촬영해요.",
+      "gestureAmbiguous": "말하려면 렌즈를 약 1초 가리세요. 페이지를 움직이거나 넘긴 뒤 화면을 3초간 고정하면 자동으로 촬영해요.",      "handPointerEnable": "손가락 포인터 켜기",
+      "handPointerDisable": "손가락 포인터 끄기",
+      "handPointerHint": "손가락을 대상에 맞추고 잠시 기다린 뒤 집어서 확인하세요. 인식은 이 기기에서 처리됩니다.",
+      "handPointerLoading": "손 인식 불러오는 중…",
+      "handPointerNoHand": "검지를 카메라에 보여 주세요.",
+      "handPointerReady": "손가락이 감지됐어요. 대상을 가리킨 뒤 집어 확인하세요.",
+      "handPointerError": "손 인식을 시작할 수 없습니다. 다시 시도하세요.",
+      "handTargets": "제스처 대상",
+      "handLook": "여기를 봐요 / 촬영",
+      "handSpeak": "말하고 싶어요",
+
       "zoomControls": "카메라 확대/축소",
       "zoomOut": "축소",
       "zoomIn": "확대"

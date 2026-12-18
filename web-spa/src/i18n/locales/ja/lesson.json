@@ -344,7 +344,17 @@
       "gesturePrivacy": "遮りの検出はこの端末内で行います。",
       "gestureSpeak": "あなたが話す番です。",
       "gestureLook": "ページを撮影して先生に送りました。",
-      "gestureAmbiguous": "話すときはレンズを約1秒覆います。ページを動かしたりめくったりした後、画面を3秒静止させると自動で撮影します。",
+      "gestureAmbiguous": "話すときはレンズを約1秒覆います。ページを動かしたりめくったりした後、画面を3秒静止させると自動で撮影します。",      "handPointerEnable": "指先ポインターを有効にする",
+      "handPointerDisable": "指先ポインターを無効にする",
+      "handPointerHint": "指を対象に合わせて少し待ち、つまんで確定します。認識はこの端末内で行います。",
+      "handPointerLoading": "手の認識を読み込み中…",
+      "handPointerNoHand": "人差し指をカメラに映してください。",
+      "handPointerReady": "指を検出しました。対象に合わせてつまんでください。",
+      "handPointerError": "手の認識を開始できません。もう一度お試しください。",
+      "handTargets": "ジェスチャー操作",
+      "handLook": "ここを見る／撮影",
+      "handSpeak": "話したい",
+
       "zoomControls": "カメラのズーム操作",
       "zoomOut": "縮小",
       "zoomIn": "拡大"
