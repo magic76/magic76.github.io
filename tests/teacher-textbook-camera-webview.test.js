@@ -261,11 +261,12 @@ test("home companion preview requires an explicit start and preserves direct Lea
  for(const locale of locales)assert.ok(route.includes(JSON.stringify(locale)+":[")||route.includes("\n "+locale+":["),locale);
 });
 
-test("home camera checks the server session before starting, and OAuth resumes only the fixed companion route",()=>{
+test("home camera allows local BYOK key directly, checks server session otherwise, and OAuth resumes only the fixed companion route",()=>{
  const page=read("web-spa/src/teacher/TextbookPage.tsx"),account=read("web-spa/src/pages/AccountPage.tsx");
  const guard=page.slice(page.indexOf("if(!cameraHome||callRequested)"),page.indexOf("const add=useCallback"));
- const check=guard.indexOf("fetchAccountSession()"),deny=guard.indexOf("!account.enabled||!account.user?.id"),start=guard.indexOf('startCall("camera",null,!geminiKey())');
- assert.ok(check>=0&&deny>check&&start>deny);
+ const byok=guard.indexOf("if(geminiKey())"),check=guard.indexOf("fetchAccountSession()"),deny=guard.indexOf("!account.enabled||!account.user?.id"),start=guard.indexOf('startCall("camera",null,!geminiKey())');
+ assert.ok(byok>=0&&byok<check&&deny>check&&start>deny);
+ assert.ok(guard.includes('startCall("camera",null,false)'));
  assert.ok(guard.includes("entryHandled.current=key"));
  assert.match(account,/if\(authNotice\)\{takeCameraCompanionSignIn\(\);return\}/);
  assert.match(account,/state\?\.enabled&&state\.user\?\.id/);

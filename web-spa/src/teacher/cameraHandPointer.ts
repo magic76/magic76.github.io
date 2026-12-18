@@ -58,8 +58,60 @@ export function isCameraHandPointing(hand:CameraPointerPoint[],aspect=1){
  return extended(5)&&!extended(9)&&!extended(13)&&!extended(17);
 }
 
+export type CameraHandGesture="look"|"speak";
+
+/** Classify orientation-independent gestures: V-sign ("look") and deliberate spread five-finger palm ("speak"). */
+export function classifyCameraHandGesture(hand:CameraPointerPoint[],aspect=1):CameraHandGesture|null{
+ if(hand.length<21)return null;
+ const distance=(a:number,b:number)=>Math.hypot((hand[a].x-hand[b].x)*aspect,hand[a].y-hand[b].y);
+ const palm=distance(5,17);
+ if(palm<=0)return null;
+ const extended=(base:number,ratio=1.5)=>distance(base,base+3)>ratio*distance(base,base+1)
+  &&distance(0,base+3)>distance(0,base+1);
+ const idx=extended(5),mid=extended(9),ring=extended(13),pinky=extended(17);
+ const thumbOpen=distance(5,4)>.85*palm&&distance(2,4)>1.25*distance(2,3);
+ const spreadOpen=distance(8,20)>1.3*palm
+  &&distance(8,12)>.34*palm
+  &&distance(12,16)>.3*palm
+  &&distance(16,20)>.34*palm;
+ if(extended(5,1.65)&&extended(9,1.65)&&extended(13,1.65)&&extended(17,1.65)&&thumbOpen&&spreadOpen)return "speak";
+ if(idx&&mid&&!ring&&!pinky&&distance(8,12)>.25*palm)return "look";
+ return null;
+}
+
+/** Require a steady hold before firing once, then release + cooldown. Raise-hand ("speak") requires a still palm and longer hold to avoid page-turn false triggers. */
+export function createCameraGestureTracker(holdMs=500,cooldownMs=1500,speakHoldMs=850){
+ let active:CameraHandGesture|null=null,since=0,lastSeen=0,locked:CameraHandGesture|null=null,lastFiredAt=-Infinity;
+ let holdAnchor:CameraPointerPoint|null=null;
+ return{
+  update(gesture:CameraHandGesture|null,now:number,anchor?:CameraPointerPoint|null):CameraHandGesture|null{
+   if(!gesture){
+    if(active&&now-lastSeen>220){active=null;since=0;holdAnchor=null}
+    if(locked&&now-lastSeen>260)locked=null;
+    return null;
+   }
+   lastSeen=now;
+   if(locked){
+    if(gesture!==locked)locked=null;
+    else return null;
+   }
+   if(gesture!==active){active=gesture;since=now;holdAnchor=anchor??null;return null}
+   if(gesture==="speak"&&anchor){
+    if(!holdAnchor||Math.hypot(anchor.x-holdAnchor.x,anchor.y-holdAnchor.y)>.045){
+     holdAnchor=anchor;since=now;return null;
+    }
+   }
+   const required=gesture==="speak"?speakHoldMs:holdMs;
+   if(now-since<required||now-lastFiredAt<cooldownMs)return null;
+   locked=gesture;active=null;since=0;holdAnchor=null;lastFiredAt=now;
+   return gesture;
+  },
+  reset(){active=null;since=0;lastSeen=0;locked=null;holdAnchor=null}
+ };
+}
+
 /** Use a fixed anchor to reject slow sweeps. Tolerate brief detection loss after a capture. */
-export function createCameraPointTracker(){
+export function createCameraPointTracker(dwellMs=500){
  let anchor:CameraPointerPoint|null=null,sent:CameraPointerPoint|null=null;
  let since=0,lastSample=0,lastPoint=0;
  return{
@@ -75,7 +127,7 @@ export function createCameraPointTracker(){
    const distance=(p:CameraPointerPoint)=>Math.hypot(tip.x-p.x,tip.y-p.y);
    if(sent&&distance(sent)<16){anchor=null;return false}
    if(!anchor||distance(anchor)>8){anchor=tip;since=now;return false}
-   if(now-since<1500)return false;
+   if(now-since<dwellMs)return false;
    sent=tip;anchor=null;
    return true;
   },

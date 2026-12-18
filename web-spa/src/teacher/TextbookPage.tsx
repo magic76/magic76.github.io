@@ -65,6 +65,13 @@ export function TextbookPage(){const navigate=useNavigate(),location=useLocation
   if(!cameraHome||callRequested)return;
   let active=true;
   const key=location.key+":"+CAMERA_COMPANION_HOME_ENTRY;
+  if(geminiKey()){
+   if(entryHandled.current===key)return;
+   entryHandled.current=key;
+   startCall("camera",null,false);
+   navigate(location.pathname,{replace:true,state:null});
+   return;
+  }
   void fetchAccountSession().then(account=>{
    if(!active||entryHandled.current===key)return;
    if(!account.enabled||!account.user?.id){navigate(CAMERA_COMPANION_SIGN_IN_ROUTE,{replace:true});return}

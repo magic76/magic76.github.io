@@ -8,6 +8,7 @@ import{useCameraHandPointer}from"./useCameraHandPointer";
 import{CameraHandPointerOverlay}from"./CameraHandPointerOverlay";
 import{fetchAdminDisplayAccess}from"../lib/adminDisplayAccess";
 import{startCameraCompanion}from"./cameraCompanion";
+import{playCameraGestureCue}from"./cameraGestureSound";
 const SNAP_COOLDOWN_MS=1500;
 function capture(video:HTMLVideoElement,fullFrame=false,zoom=1){
  const sw=video.videoWidth,sh=video.videoHeight,vw=video.clientWidth,vh=video.clientHeight;
@@ -39,8 +40,8 @@ export function MaterialLiveCamera({live,expanded,setExpanded,shared=false,onClo
  const{t}=useTranslation(["lesson","teacher","voice"]);
  const videoRef=useRef<HTMLVideoElement>(null),streamRef=useRef<MediaStream|null>(null),lockedFrame=useRef<ReturnType<typeof capture>>(null);
  const [active,setActive]=useState(false),[paused,setPaused]=useState(false),[locked,setLocked]=useState(false),[requesting,setRequesting]=useState(false);
- const [still,setStill]=useState(""),[error,setError]=useState(""),[attaching,setAttaching]=useState(false),[gestureFeedback,setGestureFeedback]=useState<"speak"|"look"|"ambiguous"|null>(null),[zoom,setZoom]=useState(1),[facing,setFacing]=useState<"environment"|"user">("environment"),[rearCameras,setRearCameras]=useState<Array<{deviceId:string;label:string}>>([]),[frontCameras,setFrontCameras]=useState<Array<{deviceId:string;label:string}>>([]),[lensIndex,setLensIndex]=useState(0),[focusIndicator,setFocusIndicator]=useState<{x:number;y:number;ok:boolean|null;label:string}|null>(null),[isAdmin,setIsAdmin]=useState(false),[adminCaptureNotice,setAdminCaptureNotice]=useState("");
- const autoOpened=useRef(false),requestVersion=useRef(0),attachmentBusy=useRef(false),feedbackTimer=useRef<number|null>(null),focusTimer=useRef<number|null>(null),rearmFocusTimer=useRef<number|null>(null),adminNoticeTimer=useRef<number|null>(null),adminCaptureCountRef=useRef(0),isAdminRef=useRef(false),liveRef=useRef(live),zoomRef=useRef(1),hardwareZoomCapRef=useRef<CameraZoomCapability|null>(null),displayZoomRef=useRef(1),zoomPendingRef=useRef<number|null>(null),zoomApplyingRef=useRef(false),pinchStart=useRef<{distance:number;zoom:number}|null>(null),gestureActionRef=useRef<(durationMs:number)=>void>(()=>{}),companion=useRef<ReturnType<typeof startCameraCompanion>|null>(null),lastSnapAtRef=useRef(0),handVisibleRef=useRef(false),cameraFrameRef=useRef<HTMLDivElement>(null),handTargetRefs=useRef<Record<string,HTMLButtonElement|null>>({});
+ const [still,setStill]=useState(""),[error,setError]=useState(""),[attaching,setAttaching]=useState(false),[gestureFeedback,setGestureFeedback]=useState<"speak"|"look"|"arming"|"ambiguous"|null>(null),[zoom,setZoom]=useState(1),[facing,setFacing]=useState<"environment"|"user">("environment"),[rearCameras,setRearCameras]=useState<Array<{deviceId:string;label:string}>>([]),[frontCameras,setFrontCameras]=useState<Array<{deviceId:string;label:string}>>([]),[lensIndex,setLensIndex]=useState(0),[focusIndicator,setFocusIndicator]=useState<{x:number;y:number;ok:boolean|null;label:string}|null>(null),[isAdmin,setIsAdmin]=useState(false),[adminCaptureNotice,setAdminCaptureNotice]=useState("");
+ const autoOpened=useRef(false),requestVersion=useRef(0),attachmentBusy=useRef(false),feedbackTimer=useRef<number|null>(null),focusTimer=useRef<number|null>(null),rearmFocusTimer=useRef<number|null>(null),adminNoticeTimer=useRef<number|null>(null),gestureSnapTimer=useRef<number|null>(null),pendingGestureSnapRef=useRef(false),adminCaptureCountRef=useRef(0),isAdminRef=useRef(false),liveRef=useRef(live),zoomRef=useRef(1),hardwareZoomCapRef=useRef<CameraZoomCapability|null>(null),displayZoomRef=useRef(1),zoomPendingRef=useRef<number|null>(null),zoomApplyingRef=useRef(false),pinchStart=useRef<{distance:number;zoom:number}|null>(null),gestureActionRef=useRef<(durationMs:number)=>void>(()=>{}),snapRef=useRef<()=>void>(()=>{}),companion=useRef<ReturnType<typeof startCameraCompanion>|null>(null),lastSnapAtRef=useRef(0),handVisibleRef=useRef(false),cameraFrameRef=useRef<HTMLDivElement>(null),handTargetRefs=useRef<Record<string,HTMLButtonElement|null>>({});
  isAdminRef.current=isAdmin;
  useEffect(()=>{
   if(shared)return;
@@ -60,8 +61,37 @@ export function MaterialLiveCamera({live,expanded,setExpanded,shared=false,onClo
  const connected=state==="listening"||state==="speaking";
  const immersive=active&&!shared;
  const getHandTarget=useCallback((target:"look"|"speak")=>handTargetRefs.current[target]??null,[]);
- const handPointer=useCameraHandPointer({enabled:immersive&&!paused&&!locked&&connected,videoRef,frameRef:cameraFrameRef,zoomRef,targetRef:getHandTarget,onPoint:()=>companion.current?.point(),onAction:target=>{if(target==="look")snap();else gestureActionRef.current(1000)}});
+ const cancelPendingGestureSnap=useCallback(()=>{
+  pendingGestureSnapRef.current=false;
+  if(gestureSnapTimer.current!==null){window.clearTimeout(gestureSnapTimer.current);gestureSnapTimer.current=null}
+ },[]);
+ const armGestureSnap=useCallback(()=>{
+  const now=performance.now();
+  if(pendingGestureSnapRef.current||now-lastSnapAtRef.current<SNAP_COOLDOWN_MS)return;
+  pendingGestureSnapRef.current=true;
+  playCameraGestureCue("arm");
+  setGestureFeedback("arming");
+  if(feedbackTimer.current!==null){window.clearTimeout(feedbackTimer.current);feedbackTimer.current=null}
+  if(gestureSnapTimer.current!==null)window.clearTimeout(gestureSnapTimer.current);
+  gestureSnapTimer.current=window.setTimeout(()=>{
+   gestureSnapTimer.current=null;
+   if(!pendingGestureSnapRef.current)return;
+   pendingGestureSnapRef.current=false;
+   snapRef.current();
+  },1500);
+ },[]);
+ const handPointer=useCameraHandPointer({enabled:immersive&&!paused&&!locked&&connected,videoRef,frameRef:cameraFrameRef,zoomRef,targetRef:getHandTarget,onPoint:()=>companion.current?.point(),onAction:target=>{if(target==="look")armGestureSnap();else gestureActionRef.current(1000)}});
  handVisibleRef.current=Boolean(handPointer.skeleton);
+ useEffect(()=>{
+  if(!pendingGestureSnapRef.current||handPointer.skeleton)return;
+  if(gestureSnapTimer.current!==null){window.clearTimeout(gestureSnapTimer.current);gestureSnapTimer.current=null}
+  gestureSnapTimer.current=window.setTimeout(()=>{
+   gestureSnapTimer.current=null;
+   if(!pendingGestureSnapRef.current)return;
+   pendingGestureSnapRef.current=false;
+   snapRef.current();
+  },120);
+ },[handPointer.skeleton]);
  const resetHandPointer=handPointer.reset;
  const flushHardwareZoom=useCallback(async()=>{
   if(zoomApplyingRef.current)return;
@@ -106,10 +136,11 @@ export function MaterialLiveCamera({live,expanded,setExpanded,shared=false,onClo
   if(focusTimer.current!==null){window.clearTimeout(focusTimer.current);focusTimer.current=null}
   if(rearmFocusTimer.current!==null){window.clearTimeout(rearmFocusTimer.current);rearmFocusTimer.current=null}
   if(adminNoticeTimer.current!==null){window.clearTimeout(adminNoticeTimer.current);adminNoticeTimer.current=null}
+  cancelPendingGestureSnap();
   setFocusIndicator(null);setAdminCaptureNotice("");
   if(videoRef.current)videoRef.current.srcObject=null;
   lockedFrame.current=null;setActive(false);setLocked(false);setPaused(false);setStill("");setExpanded(false);
- },[setExpanded,resetHandPointer]);
+ },[setExpanded,resetHandPointer,cancelPendingGestureSnap]);
  useEffect(()=>{
   const hide=()=>{if(document.hidden)stopCamera()};
   document.addEventListener("visibilitychange",hide);
@@ -178,6 +209,7 @@ export function MaterialLiveCamera({live,expanded,setExpanded,shared=false,onClo
   if(gesture==="speak"){
    if(current.muted)current.toggleMute();
    if(current.state==="speaking"||current.openingProtected){window.dispatchEvent(new Event("crew-friend-call-interrupt"));current.interrupt()}
+   playCameraGestureCue("speak");
    setGestureFeedback("speak");
   }else setGestureFeedback("ambiguous");
   if(feedbackTimer.current!==null)window.clearTimeout(feedbackTimer.current);
@@ -188,6 +220,7 @@ export function MaterialLiveCamera({live,expanded,setExpanded,shared=false,onClo
   const video=videoRef.current;
   if(shared||requesting||!active||paused||locked||!connected||!video)return;
   const controller=startCameraCompanion(video,zoomRef,handVisibleRef,liveRef,lastSnapAtRef,()=>capture(video,true,zoomRef.current),frame=>{
+   playCameraGestureCue("shutter");
    notifyAdminCapture("auto",frame.width,frame.height);
    setError("");setGestureFeedback("look");
    if(feedbackTimer.current!==null)window.clearTimeout(feedbackTimer.current);
@@ -211,6 +244,7 @@ export function MaterialLiveCamera({live,expanded,setExpanded,shared=false,onClo
  };
  useEffect(()=>{if(!shared)return;const hide=()=>{if(document.hidden)onClose?.()};document.addEventListener("visibilitychange",hide);return()=>document.removeEventListener("visibilitychange",hide)},[shared,onClose]);
  const snap=()=>{
+  cancelPendingGestureSnap();
   const now=performance.now();
   if(now-lastSnapAtRef.current<SNAP_COOLDOWN_MS)return;
   if(!videoRef.current)return;
@@ -219,12 +253,14 @@ export function MaterialLiveCamera({live,expanded,setExpanded,shared=false,onClo
   if(!ok){setError(t("textbook.camera.errStartVoice"));return}
   lastSnapAtRef.current=now;
   companion.current?.manual();
+  playCameraGestureCue("shutter");
   notifyAdminCapture("manual",frame.width,frame.height);
   setError("");
   setGestureFeedback("look");
   if(feedbackTimer.current!==null)window.clearTimeout(feedbackTimer.current);
   feedbackTimer.current=window.setTimeout(()=>{setGestureFeedback(null);feedbackTimer.current=null},2200);
  };
+ snapRef.current=snap;
  const focusAt=useCallback(async(clientX?:number,clientY?:number)=>{
   const track=streamRef.current?.getVideoTracks()[0],frame=cameraFrameRef.current;
   if(!track||!frame)return;
@@ -279,7 +315,10 @@ export function MaterialLiveCamera({live,expanded,setExpanded,shared=false,onClo
   </div>
   {error&&<p role="alert">{error} {!active&&<button type="button" disabled={requesting||!connected} onClick={()=>void openCamera()}>{t("textbook.camera.open")}</button>}</p>}
  </section>;
- const statusToast=gestureFeedback?t("textbook.camera.gesture"+gestureFeedback[0].toUpperCase()+gestureFeedback.slice(1)):handPointer.status==="loading"?t("textbook.camera.handPointerLoading"):"";
+ const statusToast=gestureFeedback==="arming"
+  ?t("textbook.camera.gestureArming",{defaultValue:"準備拍照，請移開手…"})
+  :gestureFeedback?t("textbook.camera.gesture"+gestureFeedback[0].toUpperCase()+gestureFeedback.slice(1))
+  :handPointer.status==="loading"?t("textbook.camera.handPointerLoading"):"";
  return <section className={"section panel material-live-camera"+(immersive?" is-gesture-mode":"")}>
  <div className="section-head textbook-camera-heading"><h2>{t("textbook.modeCamera")}</h2><small role="status">{active?(locked?t("textbook.camera.locked"):paused?t("textbook.camera.paused"):t("textbook.camera.on")):t("textbook.camera.off")}</small></div>
  <div className="material-camera-layout">
@@ -299,8 +338,8 @@ export function MaterialLiveCamera({live,expanded,setExpanded,shared=false,onClo
    </div>}
   </div>
   {active&&!locked&&<div className="material-camera-zoom" role="group" aria-label={t("textbook.camera.switchLens",{defaultValue:"切換鏡頭"})}>
-   <button type="button" className="textbook-camera-tool" disabled={requesting} onClick={toggleFacing} aria-label={t("textbook.camera.flipFacing",{defaultValue:"切換前後鏡頭"})} title={t("textbook.camera.flipFacing",{defaultValue:"切換前後鏡頭"})}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 7h-3l-1.5-2h-7L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2Z"/><path d="M9 14a3 3 0 0 1 5.2-2l1.3 1.3M15 13a3 3 0 0 1-5.2 2L8.5 13.7"/></svg></button>
-   {facing==="environment"&&rearCameras.length>1&&<button type="button" className="textbook-camera-tool" disabled={requesting} onClick={cycleRearLens} aria-label={t("textbook.camera.switchLens",{defaultValue:"切換後鏡頭"})} title={t("textbook.camera.switchLens",{defaultValue:"切換後鏡頭"})}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="9" cy="12" r="4"/><circle cx="16.5" cy="9.5" r="2.5"/><path d="M14.5 16.5h5m-1.8-1.8 1.8 1.8-1.8 1.8"/></svg></button>}
+   <button type="button" className="textbook-camera-tool" disabled={requesting} onClick={toggleFacing} aria-label={t("textbook.camera.flipFacing",{defaultValue:"切換前後鏡頭"})} title={t("textbook.camera.flipFacing",{defaultValue:"切換前後鏡頭"})}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg></button>
+   {facing==="environment"&&rearCameras.length>1&&<button type="button" className="textbook-camera-tool" disabled={requesting} onClick={cycleRearLens} aria-label={t("textbook.camera.switchLens",{defaultValue:"切換後鏡頭"})} title={t("textbook.camera.switchLens",{defaultValue:"切換後鏡頭"})}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="4"/><circle cx="10" cy="8.5" r="2"/><circle cx="10" cy="15.5" r="2"/><circle cx="15" cy="12" r="1.7"/></svg></button>}
   </div>}
   <div className="actions material-camera-actions">
   {!active?null:<>
