@@ -103,6 +103,7 @@ test("home presents two primary actions and routes daily practice through the ex
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),entry=read("web-spa/src/teacher/LearningPlanEntry.tsx"),css=read("web-spa/src/pages/voicePortal.css"),orb=read("web-spa/src/pages/VoicePortalOrb.tsx");
  assert.match(page,/MODES.map\(item=><Link key=\{item.id\}/);
  assert.match(page,/const MODES:\{id:PortalMode;icon:IconName\}\[\]=\[\{id:"course",icon:"graduation"\},\{id:"free",icon:"messages-square"\}\]/);
+ assert.doesNotMatch(page,/centerMode|syncMode|vp-scroll-emphasis/);
  assert.match(page,/useLearningPlanRecommendation\(ready,english\)/);
  assert.match(page,/english\?next\?\.href\|\|"\/learn\/plan":"\/learn"/);
  assert.match(page,/mode==="scenario"\?"\/teacher\/course":"\/teacher\/pronunciation"/);
@@ -538,13 +539,14 @@ test("the public home removes secondary promotions while keeping their destinati
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),css=read("web-spa/src/pages/voicePortal.css"),shared=read("web-spa/src/pages/HomeProductLinks.tsx");
  assert.match(read("web-spa/src/App.tsx"),/<Route path="\/" element=\{<VoicePortalPage\/>\}\/>/);
  assert.doesNotMatch(page,/vp-free-key-ribbon|vp-camera-companion|freeKeyGuideHref|CAMERA_COMPANION_HOME_ROUTE|explore\?mirror=1&topic=daily/);
- assert.doesNotMatch(page,/vp-free-key-ribbon|vp-camera-companion|freeKeyGuideHref|CAMERA_COMPANION_HOME_ROUTE|explore\?mirror=1&topic=daily/);
 
  assert.match(shared,/export function freeKeyGuideHref\(language:string\)/);
  assert.match(shared,/const guide="\/guides\/gemini-key-for-ai-practice\/"/);
  assert.match(shared,/return localePrefix\(locale\)\+guide/);
  assert.match(css,/\.vp-orb-stage\{[^}]*pointer-events:none/);
  const locales=JSON.parse(read("web-spa/src/pages/voicePortalLocales.json"));
+ assert.equal(locales["zh-TW"].modes.course.label,"今日練習");
+ assert.equal(locales["zh-TW"].modes.free.label,"跟 AI 說英文");
  for(const value of Object.values(locales)){
   assert.ok(value.modes.course.label&&value.modes.free.label);
    assert.equal(value.modes.course.label,value.modes.course.start);
