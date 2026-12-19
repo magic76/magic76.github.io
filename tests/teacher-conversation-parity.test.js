@@ -46,7 +46,6 @@ test("natural teacher silently marks clear errors and continues the conversation
  assert.match(prompt,/accept legitimate variants, and skip uncertain errors/);
  assert.match(prompt,/If the tool is unavailable, continue without unsolicited correction/);
  assert.match(prompt,/Explicit requests for teaching are answered normally/);
- 
  assert.doesNotMatch(prompt,/proactively correct a clear language error ALOUD/);
  assert.match(prompt,/TEACHER CONVERSATION RHYTHM/);
  assert.match(prompt,/NOT a casual friend/);
