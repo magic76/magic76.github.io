@@ -61,6 +61,47 @@ test("session admin only and same-origin JSON write",async()=>{
  }finally{f.sql.close()}
 });
 
+test("authorized member browser supports empty and literal partial queries, with stable pages of 20",async()=>{
+ const f=setup();try{
+  const insert=f.sql.prepare("INSERT INTO crew_auth_users VALUES (?,?,1)");
+  for(let n=1;n<=40;n++)insert.run("trial"+String(n).padStart(2,"0"),n===29?"小林測試":"帳號 "+n);
+  insert.run("literal","百分%_比");
+  const cookie="q".repeat(43);
+  const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(cookie))),x=>x.toString(16).padStart(2,"0")).join("");
+  f.sql.prepare("INSERT INTO crew_auth_sessions VALUES (?,?,1,?)").run(hash,"member",Math.floor(Date.now()/1000)+600);
+  const get=(q,page,authorized=true)=>adminVoiceCredits({
+   request:new Request("https://koolo.app/api/usage/voice-credits?"+new URLSearchParams({q,...(page!==undefined?{page}:{})}),{headers:authorized?{Cookie:"__Host-crew_session="+cookie}:{}}),
+   env:{CREW_AUTH_DB:f.db,KOOLO_ADMIN_EMAILS:"admin@example.com"},
+  });
+  assert.equal((await get("","1",false)).status,401);
+  assert.equal((await get("","1")).status,403);
+  f.sql.exec("UPDATE crew_auth_sessions SET user_id='admin'");
+  f.sql.prepare("INSERT INTO crew_auth_identities VALUES ('google','g3','trial29',1)").run();
+  f.sql.prepare("INSERT INTO crew_auth_verified_emails VALUES ('google','g3','LookUp-Special@example.com',1)").run();
+  for(const page of ["0","-1","1.5","1e3","2x","99999999"])assert.equal((await get("",page)).status,400);
+  assert.equal((await get("a".repeat(255),"1")).status,400);
+  const read=async(q,page)=>{const res=await get(q,page);assert.equal(res.status,200);assert.match(res.headers.get("Cache-Control"),/private, no-store/);return res.json()};
+  const first=await read(" ","1"),second=await read("","2"),third=await read("","3");
+  assert.deepEqual([first.pageSize,first.total,first.members.length,second.members.length,third.members.length],[20,44,20,20,4]);
+  const ids=[...first.members,...second.members,...third.members].map(m=>m.userId);
+  assert.equal(new Set(ids).size,44);assert.deepEqual(ids,[...ids].sort());
+  assert.equal((await read("","99")).page,3);
+  assert.equal((await read("小林","1")).members[0].userId,"trial29");
+  assert.equal((await read("UP-spE","1")).members[0].email,"LookUp-Special@example.com");
+  assert.equal((await read("IAL29","1")).members[0].userId,"trial29");
+  assert.equal((await read("%_","1")).members[0].userId,"literal");
+  assert.deepEqual(await read("missing","2"),{members:[],page:1,pageSize:20,total:0});
+  assert.equal((await read("trial","2")).total,40);
+  assert.deepEqual(Object.keys(first.members[0]).sort(),["availableSeconds","displayName","email","userId"]);
+  assert.equal(first.freeVoice,undefined);
+  assert.equal(first.history,undefined);
+  const exact=await read("trial29");assert.equal(exact.members[0].userId,"trial29");assert.ok(exact.freeVoice);
+  assert.deepEqual((await read("trial2")).members,[],"partial browse must not change exact selection");
+  assert.equal(f.count("koolo_voice_admin_adjustments"),0);
+  assert.equal(f.count("koolo_free_voice_admin_adjustments"),0);
+ }finally{f.sql.close()}
+});
+
 test("free pack grant is self-only, server-priced, audited, idempotent and independent of payments",async()=>{
  const f=setup();try{
   const cookie="c".repeat(43),hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(cookie))),x=>x.toString(16).padStart(2,"0")).join("");
@@ -145,4 +186,57 @@ test("expanded admin allowance survives migration, reserves only 300s at a time 
   assert.equal(f.sql.prepare("SELECT free_used_seconds FROM crew_guest_voice_usage WHERE visitor_hash='metered:member:member'").get().free_used_seconds,300);
   assert.equal(f.count("koolo_voice_wallets"),0);assert.equal(f.count("koolo_billing_orders"),0);
  }finally{f.sql.close()}
+});
+
+test("quota dashboard starts with all members, preserves paging on selection, and clears a partial search",async()=>{
+ const {transformWithOxc}=await import("vite");
+ const React=(await import("react")).default;
+ const source=readFileSync(new URL("../web-spa/src/analytics/VoiceCreditAdminPanel.tsx",import.meta.url),"utf8");
+ const {code}=await transformWithOxc(source.replace(/^import .*\n/gm,"").replace("export function ","function "),"panel.tsx",{jsx:{runtime:"classic"}});
+ const slots=[],refs=[],effects=[],calls=[];
+ let stateIndex=0,refIndex=0,didSearch;
+ const useState=(initial)=>{
+  const i=stateIndex++;if(!(i in slots))slots[i]=initial;
+  return [slots[i],next=>{slots[i]=typeof next==="function"?next(slots[i]):next}];
+ };
+ const useRef=value=>refs[refIndex++]??={current:value};
+ const useEffect=(init,[search])=>{if(search!==didSearch){effects.push(init);didSearch=search}};
+ const row=n=>({userId:"user-"+n,displayName:"帳號 "+n,email:null,availableSeconds:0});
+ let abort;
+ const fetch=async url=>{
+  const u=new URL(url,"https://koolo.app"),q=u.searchParams.get("q"),page=u.searchParams.get("page");
+  calls.push([q,page]);
+  return {ok:true,json:async()=>page?{members:q?[row(21)]:Array.from({length:page==="1"?20:1},(_,i)=>row(page==="1"?i+1:21)),page:Number(page),pageSize:20,total:q?1:21}:{members:[row(21)],history:[],freeVoice:null}};
+ };
+ const panel=new Function("React","useRef","useEffect","useState","fetch","formatPaidVoiceTime",code+"\nreturn VoiceCreditAdminPanel;")(React,useRef,useEffect,useState,fetch,String);
+ function render(){
+  stateIndex=0;refIndex=0;
+  const tree=panel();
+  for(const init of effects.splice(0)){abort?.();abort=init()}
+  return tree;
+ }
+ function flatten(tree){
+  return !React.isValidElement(tree)?[]:[tree,...React.Children.toArray(tree.props.children).flatMap(flatten)];
+ }
+ const flush=async()=>{render();await new Promise(setImmediate);return flatten(render())};
+ const button=(items,label)=>items.find(x=>x.type==="button"&&x.props.children===label);
+ const form=items=>items.find(x=>x.type==="form");
+ const field=items=>items.find(x=>x.type==="input"&&x.props.type==="search");
+ let nodes=await flush();
+ assert.deepEqual(calls,[["","1"]]);
+ assert.equal(button(nodes,"上一頁").props.disabled,true);
+ button(nodes,"下一頁").props.onClick();nodes=await flush();
+ assert.deepEqual(calls.at(-1),["","2"]);
+ assert.equal(button(nodes,"下一頁").props.disabled,true);
+ nodes.find(x=>x.type==="button"&&x.key?.endsWith("user-21")).props.onClick();
+ nodes=await flush();assert.deepEqual(calls.at(-1),["user-21",null]);
+ button(nodes,"返回會員列表").props.onClick();nodes=await flush();
+ assert.deepEqual(calls.at(-1),["","2"]);
+ field(nodes).props.onChange({target:{value:"21"}});
+ form(flatten(render())).props.onSubmit({preventDefault(){}});
+ nodes=await flush();assert.deepEqual(calls.at(-1),["21","1"]);
+ assert.equal(button(nodes,"下一頁"),undefined);
+ field(nodes).props.onChange({target:{value:""}});await flush();
+ assert.deepEqual(calls.at(-1),["","1"]);
+ abort?.();
 });

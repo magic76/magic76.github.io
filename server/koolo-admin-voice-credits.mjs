@@ -24,9 +24,27 @@ async function administrator(ctx){
  }
  return auth;
 }
+const verifiedGoogle="FROM crew_auth_identities i JOIN crew_auth_verified_emails v ON v.provider=i.provider AND v.provider_id=i.provider_id WHERE i.user_id=u.id AND i.provider='google'";
+const memberSummary="u.id AS userId,u.display_name AS displayName,(SELECT MIN(v.email) "+verifiedGoogle+") AS email,COALESCE("+spendableVoiceSeconds("w","unixepoch()")+",0) AS availableSeconds";
+const walletJoin=" LEFT JOIN koolo_voice_wallets w ON w.user_id=u.id";
+const MEMBERS_PER_PAGE=20;
+
 export async function findVoiceMembers(db,query){
- const rows=await db.prepare("SELECT u.id AS userId,u.display_name AS displayName,(SELECT MIN(v.email) FROM crew_auth_identities i JOIN crew_auth_verified_emails v ON v.provider=i.provider AND v.provider_id=i.provider_id WHERE i.user_id=u.id AND i.provider='google') AS email,COALESCE("+spendableVoiceSeconds("w","unixepoch()")+",0) AS availableSeconds,COALESCE(w.reserved_seconds,0) AS reservedSeconds,COALESCE(w.version,0) AS version,COALESCE((SELECT SUM(l.delta_available_seconds) FROM koolo_voice_credit_ledger l WHERE l.user_id=u.id AND l.event_type='topup'),0) AS purchasedSeconds,COALESCE((SELECT -SUM(l.delta_reserved_seconds) FROM koolo_voice_credit_ledger l WHERE l.user_id=u.id AND l.event_type='consume'),0) AS consumedSeconds FROM crew_auth_users u LEFT JOIN koolo_voice_wallets w ON w.user_id=u.id WHERE u.id=? OR EXISTS (SELECT 1 FROM crew_auth_identities i JOIN crew_auth_verified_emails v ON v.provider=i.provider AND v.provider_id=i.provider_id WHERE i.user_id=u.id AND i.provider='google' AND lower(v.email)=lower(?)) ORDER BY u.id LIMIT 20").bind(query,query).all();
+ const rows=await db.prepare("SELECT "+memberSummary+",COALESCE(w.reserved_seconds,0) AS reservedSeconds,COALESCE(w.version,0) AS version,COALESCE((SELECT SUM(l.delta_available_seconds) FROM koolo_voice_credit_ledger l WHERE l.user_id=u.id AND l.event_type='topup'),0) AS purchasedSeconds,COALESCE((SELECT -SUM(l.delta_reserved_seconds) FROM koolo_voice_credit_ledger l WHERE l.user_id=u.id AND l.event_type='consume'),0) AS consumedSeconds FROM crew_auth_users u"+walletJoin+" WHERE u.id=? OR EXISTS (SELECT 1 "+verifiedGoogle+" AND lower(v.email)=lower(?)) ORDER BY u.id LIMIT 20").bind(query,query).all();
  return rows.results;
+}
+
+async function browseVoiceMembers(db,query,requestedPage){
+ // instr keeps search text (including SQL wildcard characters) literal.
+ const filter=query?" WHERE instr(lower(u.id),lower(?))>0 OR instr(lower(u.display_name),lower(?))>0 OR EXISTS (SELECT 1 "+verifiedGoogle+" AND instr(lower(v.email),lower(?))>0)":"";
+ const args=query?[query,query,query]:[];
+ const from=" FROM crew_auth_users u"+filter;
+ const {total}=await db.prepare("SELECT COUNT(*) AS total"+from).bind(...args).first();
+ const page=Math.min(requestedPage,Math.max(1,Math.ceil(total/MEMBERS_PER_PAGE)));
+ // Resolve only one page of wallets. No allowance/audit details on list requests.
+ const {results:members}=await db.prepare("SELECT "+memberSummary+" FROM (SELECT u.id,u.display_name"+from+" ORDER BY u.id LIMIT ? OFFSET ?) u"+walletJoin+" ORDER BY u.id")
+  .bind(...args,MEMBERS_PER_PAGE,(page-1)*MEMBERS_PER_PAGE).all();
+ return {members,page,pageSize:MEMBERS_PER_PAGE,total};
 }
 async function history(db,userId){
  return (await db.prepare("SELECT id,actor_user_id AS actorUserId,reason,delta_seconds AS deltaSeconds,before_seconds AS beforeSeconds,after_seconds AS afterSeconds,created_at AS createdAt FROM koolo_voice_admin_adjustments WHERE user_id=? ORDER BY created_at DESC,id DESC LIMIT 50").bind(userId).all()).results;
@@ -92,7 +110,13 @@ export async function adminVoiceCredits(ctx){
   const auth=await administrator(ctx);if(auth.error)return auth.error;
   if(request.method==="GET"){
    const url=new URL(request.url),query=(url.searchParams.get("q")||"").trim();
-   if(!query||query.length>254)return reply({error:"INVALID_QUERY"},400);
+   if(query.length>254)return reply({error:"INVALID_QUERY"},400);
+   const page=url.searchParams.get("page");
+   if(page!==null){
+    if(!/^[1-9]\d{0,6}$/.test(page))return reply({error:"INVALID_QUERY"},400);
+    return reply(await browseVoiceMembers(auth.db,query,Number(page)));
+   }
+   if(!query)return reply({error:"INVALID_QUERY"},400);
    const members=await findVoiceMembers(auth.db,query);
    // Only a selected exact account can retrieve its audit history.
    const selected=members.find(m=>m.userId===query);
