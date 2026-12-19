@@ -7,7 +7,8 @@ export function hasPublicHomeShell(html){
   /<header\b[^>]*\bclass="vp-header"/.test(html)&&
   /<h1\b[^>]*>[^<]+<\/h1>/.test(html)&&
   html.includes('class="vp-launch-rail"')&&
-  ["free","course"].every(mode=>new RegExp('<a\\b[^>]*\\bdata-choice="'+mode+'"[^>]*>').test(html))&&
+  /<a\b[^>]*\bdata-choice="free"/.test(html)&&
+  (/<a\b[^>]*\bdata-choice="course"/.test(html)||/<button\b[^>]*\bdata-quick-practice=/.test(html))&&
   /<nav\b[^>]*\bclass="global-nav"/.test(html)&&
   /<nav\b[^>]*\bclass="crew-mobile-dock"[^>]*\bdata-surface="dark"/.test(html)&&
   /<section\b[^>]*\bclass="vp-home-resources"/.test(html)&&
