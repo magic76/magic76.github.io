@@ -1,0 +1,34 @@
+name: Koolo Live context benchmark (one-off)
+on:
+  push:
+    branches: [dot/live-context-benchmark-20261220]
+    paths: ['.github/workflows/dot-live-context-benchmark.yml']
+permissions:
+  contents: read
+concurrency:
+  group: dot-live-context-benchmark
+  cancel-in-progress: true
+jobs:
+  benchmark:
+    if: github.repository == 'magic76/magic76.github.io' && github.ref == 'refs/heads/dot/live-context-benchmark-20261220'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 38
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Check offline test dependencies
+        run: node .github/live-context-benchmark.mjs --dry-run
+      - name: Two-turn Gemini Live smoke, then three matched samples
+        env:
+          KOOLO_TEST_GEMINI_KEY: ${{ secrets.GEMINI_API_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node .github/live-context-benchmark.mjs baseline 2
+          for profile in baseline five compact; do
+            KOOLO_BENCH_TURN_MS=20000 node .github/live-context-benchmark.mjs "$profile" 30
+          done
