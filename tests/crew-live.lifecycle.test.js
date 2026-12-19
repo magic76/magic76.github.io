@@ -2785,3 +2785,40 @@ test("teacher can retry two untranscribed voice turns without reloading or losin
   assert.equal(MockWebSocket.instances.length,1);
  }finally{await session.stop({silentStatus:true,emitTerminal:false})}
 });
+
+test("teacher recovers recognized unanswered speech, stalled output and input-only completion on one metered socket",async()=>{
+ resetSockets();
+ const {deps}=makeDeps([]),events=[],timers=new Map(),turns=[];
+ let now=100;
+ const session=new CrewLive.Session({models:["m1"],guestAccessToken:"test-grant",manualSpeaking:true,automaticSpeaking:true,
+  turnWatchdog:true,deps:{...deps,now:()=>now},onVoiceActivityEnd:()=>{},onTurnWatchdog:p=>events.push(p),onTranscriptTurn:t=>turns.push(t)});
+ const starting=session.start(),socket=await waitForSocket(0);
+ try{
+  socket.open();socket.message({setupComplete:{}});await starting;
+  const original=session._deps.setTimeout,clear=session._deps.clearTimeout;
+  session._deps.setTimeout=(fn,ms)=>{if(ms>10000)return original(fn,ms);const id=Symbol();timers.set(id,{fn,ms});return id};
+  session._deps.clearTimeout=id=>{if(!timers.delete(id))clear(id)};
+  const tick=ms=>{const id=session.activeAttempt.progressTimer,t=timers.get(id);assert.equal(t?.ms,ms);timers.delete(id);now+=ms;t.fn()};
+  const feed=(n,rms)=>{const frame=new Float32Array(960).fill(rms);for(let i=0;i<n;i++)session._handleMicFrame(frame,48000,rms)};
+  const starts=()=>socket.sent.filter(m=>m.realtimeInput?.activityStart).length;
+  const send=serverContent=>socket.message({serverContent});
+  feed(8,.05);feed(46,0);send({inputTranscription:{text:"Question"}});
+  feed(8,.05);assert.equal(starts(),1);
+  tick(10000);assert.deepEqual(events,["no-reply"]);assert.equal(starts(),1);
+  feed(8,.05);assert.equal(starts(),2);
+  send({interrupted:true,turnComplete:true});feed(46,0);
+  send({inputTranscription:{text:"Retry"}});
+  send({outputTranscription:{text:"Part"}});
+  session.modelSpeaking=true;session.outputWorkletPending=true;
+  tick(10000);assert.equal(events.length,1,"never interrupt queued playback");
+  session.outputWorkletPending=false;tick(1000);
+  assert.equal(session.modelSpeaking,false);assert.deepEqual(events,["no-reply","no-reply"]);
+  send({outputTranscription:{text:" two"},turnComplete:true});await wait(25);
+  assert.equal(turns[0].input,"Retry");assert.match(turns[0].output,/two/);
+  feed(8,.05);send({inputTranscription:{text:"Third"}});feed(46,0);send({turnComplete:true});
+  assert.equal(session.activeAttempt.readingPending,false);
+  assert.equal(session.activeAttempt.progressTimer,null);
+  assert.equal(events.length,3);assert.equal(turns[1].input,"Third");
+  feed(8,.05);assert.equal(starts(),4);assert.equal(MockWebSocket.instances.length,1);
+ }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+});

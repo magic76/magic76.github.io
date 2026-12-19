@@ -390,6 +390,7 @@
       if(voiceActivity&&this.options.onVoiceActivityEnd){try{this.options.onVoiceActivityEnd();}catch(_){}}
       if(this.options.onReadingPhase)this.options.onReadingPhase("reviewing");
       this._armTurnWatchdog(attempt);
+      if(this.voiceInputSeen)this._watchTeacherProgress(attempt);
       return true;
     }catch(error){this._beginRecovery(attempt,"reading-end",error);return false;}
   };
@@ -479,6 +480,7 @@
       this._clearTurnWatchdog(attempt);
       this.interruptPending=true;this.interruptStopSeen=serverTurnEnded;this.interruptInputSeen=false;
       attempt.manualReplyOpen=false;attempt.readingPending=false;attempt.readingOpen=true;
+      attempt.startVisionSeq=this.visionSeq;
       attempt.readingToolPending=false;attempt.openingToolPending=false;attempt.loopSuppressed=false;
       this.inputTurn="";this.voiceInputSeen=false;this.outputTurn="";this.textOutputSource="";
       this.rawOutputTurn="";
@@ -794,7 +796,8 @@
 
   LiveSession.prototype._markValidOutput=function(attempt,isAudio){
     if(!this._isActiveAttempt(attempt))return;
-    this._clearTurnWatchdog(attempt);
+    this._clearTurnWatchdog(attempt,true);
+    this._watchTeacherProgress(attempt);
     // Keep watching an ordinary conversation reply until its server turn completes.
     // A partial transcript or PCM chunk is progress, not a completed response.
     if(this.options.conversationReconnectDirective&&!this.guestMode&&attempt.readingPending)this._armTurnWatchdog(attempt);
@@ -1462,7 +1465,7 @@
     if(!this.ready||!this._isActiveAttempt(attempt))return;
     // Keep late replies eligible until sustained speech follows the UI retry hint.
     var retry=attempt.readingPending&&attempt.voiceOnlyPending&&!attempt.readingToolPending&&
-      !this.voiceInputSeen&&!this.currentTurnHadValidOutput&&this.options.canRetrySpeech?.();
+      (attempt.replyRetry||(!this.voiceInputSeen&&!this.currentTurnHadValidOutput&&this.options.canRetrySpeech?.()));
     if(attempt.openingProtected||(attempt.readingPending&&!retry)||this.modelSpeaking||this.hasPendingPlayback()){
       attempt.autoSpeech=null;return;
     }
@@ -1696,9 +1699,38 @@
     attempt.photoReplyTimer=timer;
   };
 
-  LiveSession.prototype._clearTurnWatchdog=function(attempt){
+  // Keep accepting late replies. Only a real new utterance interrupts the old one.
+  LiveSession.prototype._watchTeacherProgress=function(attempt){
+    if(!attempt.voiceOnlyPending||!this.options.turnWatchdog)return;
+    attempt.replyRetry=false;
+    attempt.replyProgressAt=this._deps.now();
+    if(attempt.progressTimer!=null)return;
+    var self=this;
+    function check(){
+      if(attempt.progressTimer!==timer)return;
+      attempt.progressTimer=null;
+      if(!self.ready||!self._isActiveAttempt(attempt)||!attempt.readingPending)return;
+      var remaining=10000-(self._deps.now()-attempt.replyProgressAt);
+      if(remaining>0||self.hasPendingPlayback()){
+        attempt.progressTimer=timer=self._deps.setTimeout(check,remaining>0?remaining:1000);
+        return;
+      }
+      if(self.modelSpeaking){
+        self.modelSpeaking=false;
+        if(self.options.onSpeaking)self.options.onSpeaking(false);
+      }
+      attempt.replyRetry=true;
+      if(self.options.onTurnWatchdog)self.options.onTurnWatchdog("no-reply");
+    }
+    var timer=attempt.progressTimer=this._deps.setTimeout(check,10000);
+  };
+
+  LiveSession.prototype._clearTurnWatchdog=function(attempt,progress){
     if(!attempt)return;
-    attempt.voiceOnlyPending=false;
+    if(!progress){
+      if(attempt.progressTimer!=null)this._deps.clearTimeout(attempt.progressTimer);
+      attempt.progressTimer=null;attempt.replyRetry=false;attempt.voiceOnlyPending=false;
+    }
     if(attempt.photoReplyTimer!=null)this._deps.clearTimeout(attempt.photoReplyTimer);
     attempt.photoReplyTimer=null;
     if(attempt.turnWatchdogTimer!=null)this._deps.clearTimeout(attempt.turnWatchdogTimer);
@@ -1825,7 +1857,7 @@
 
     var input=server.inputTranscription||server.input_transcription;
     if(input&&input.text&&(!this.options.manualSpeaking||attempt.readingOpen||attempt.manualReplyOpen)){
-      if(input.text.trim())this.voiceInputSeen=true;
+      if(input.text.trim()){this.voiceInputSeen=true;this._watchTeacherProgress(attempt);}
       this.lastInputTranscriptAt=this._deps.now();
       this.inputTurn=mergeTranscript(this.inputTurn,input.text);
       if(this.options.onInputTranscript)this.options.onInputTranscript(this.inputTurn);
@@ -1958,14 +1990,14 @@
         hadAudio:this.currentTurnHadAudio,
         model:this.model
       };
-      // An empty server boundary ends a voice-only attempt. Tool acknowledgements
+      // A server boundary without an answer ends a voice-only attempt. Tool acknowledgements
       // and interrupted turns have already returned above.
-      if(attempt.voiceOnlyPending&&!this.voiceInputSeen&&!result.hasValidOutput&&!result.input.trim()&&!result.output.trim()){
+      if(attempt.voiceOnlyPending&&!result.hasValidOutput&&!result.output.trim()){
         this._clearTurnWatchdog(attempt);
         attempt.readingPending=false;
         if(this.options.onReadingPhase)this.options.onReadingPhase("ready");
-        if(this.options.onTurnWatchdog)this.options.onTurnWatchdog("no-transcript");
-      }
+        if(this.options.onTurnWatchdog)this.options.onTurnWatchdog(result.input.trim()?"no-reply":"no-transcript");
+      }else if(attempt.voiceOnlyPending&&result.hasValidOutput)this._clearTurnWatchdog(attempt);
       // Only the conversational pronunciation consumer needs this local metadata.
       // Preserve the existing completion payload for every other Live session.
       if(this.options.includeVoiceInputEvidence===true)result.hadVoiceInput=!this.textOnly&&this.voiceInputSeen;
