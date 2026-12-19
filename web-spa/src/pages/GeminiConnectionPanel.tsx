@@ -4,6 +4,7 @@ import {useTranslation} from "react-i18next";
 import {Link,useLocation,useNavigate,useSearchParams} from "react-router-dom";
 import i18n from "../i18n";
 import {clearGeminiKey,ensureLive,geminiKey,geminiVerified,saveGeminiKey,setGeminiVerified} from "../lib/runtime";
+import {fetchAdminDisplayAccess} from "../lib/adminDisplayAccess";
 import {fetchGuestTrialConfig,guestTrialDiscoveryEnabled} from "../lib/guestTrial";
 
 type MicPermission = PermissionState|"unknown"|"unsupported";
@@ -43,6 +44,13 @@ function voiceFailure(value:unknown){
 
 export function GeminiConnectionPanel({section="all"}:{section?:"key"|"voice"|"all"}){
  const {t}=useTranslation("settings");
+ const [admin,setAdmin]=useState(false);
+ useEffect(()=>{
+  if(section!=="all")return;
+  let active=true;
+  void fetchAdminDisplayAccess().then(value=>{if(active)setAdmin(value)});
+  return()=>{active=false};
+ },[section]);
  const navigate=useNavigate(),location=useLocation(),[params]=useSearchParams();
  const requestedReturn=params.get("returnTo")||"";
  const returnTo=requestedReturn.startsWith("/")&&!requestedReturn.startsWith("//")&&!requestedReturn.startsWith("/\\")&&!/^\/(?:settings|account)(?:[/?#]|$)/.test(requestedReturn)?requestedReturn:null;
@@ -266,20 +274,21 @@ export function GeminiConnectionPanel({section="all"}:{section?:"key"|"voice"|"a
     <div className={"result settings-connection-result "+(verified?"success":"")} role="status">{keyStatus}</div>
    </section>
   )}
-  {section!=="key"&&<section className="section panel settings-voice-check">
-   <div className="section-head"><h2>{t("gemini.voiceTitle")}</h2><small>{t("gemini.voiceTagline")}</small></div>
-   <p className="meta">{t("gemini.voiceIntro")}</p>
+  {section==="all"&&(configured||admin)&&<Link className="crew-settings-quick-link" to="/settings#settings-advanced">{t("group.modelHeading")}</Link>}
+  {(section==="voice"||(section==="all"&&configured))&&<section className="section panel settings-voice-check">
+   <div className="section-head"><h2>{t(section==="voice"?"gemini.checkMic":"gemini.testLive")}</h2></div>
+   {section==="all"&&<p className="meta">{t("group.byokTestScope")}</p>}
    <div className="settings-check-list">
-    <div><strong>{t("gemini.stepKey")}</strong><span>{configured?(verified?t("gemini.stateVerified"):t("gemini.stateUnverified")):t("gemini.stateMissing")}</span></div>
+    {section==="all"&&<div><strong>{t("gemini.stepKey")}</strong><span>{configured?(verified?t("gemini.stateVerified"):t("gemini.stateUnverified")):t("gemini.stateMissing")}</span></div>}
     <div><strong>{t("gemini.stepMic")}</strong><span>{microphoneLabel(micPermission,micBlocked)}</span></div>
-    <div><strong>{t("gemini.stepLive")}</strong><span>{voiceResult==="success"?t("gemini.stateLiveSuccess"):voiceResult==="testing"?t("gemini.stateTesting"):voiceResult==="failed"?t("gemini.stateFailed"):t("gemini.stateNotTested")}</span></div>
+    {section==="all"&&<div><strong>{t("gemini.stepLive")}</strong><span>{voiceResult==="success"?t("gemini.stateLiveSuccess"):voiceResult==="testing"?t("gemini.stateTesting"):voiceResult==="failed"?t("gemini.stateFailed"):t("gemini.stateNotTested")}</span></div>}
    </div>
    <div className="actions">
     <button className="btn secondary" disabled={micChecking||voiceBusy||validating} onClick={()=>void checkMicrophone()}>{micChecking?t("gemini.checkingMic"):t("gemini.checkMic")}</button>
-    <button className="btn" disabled={!configured||!verified||voiceBusy||micChecking||validating} onClick={()=>void testVoice()}>{voiceBusy?t("gemini.testingLive"):t("gemini.testLive")}</button>
+    {section==="all"&&<button className="btn" disabled={!configured||!verified||voiceBusy||micChecking||validating} onClick={()=>void testVoice()}>{voiceBusy?t("gemini.testingLive"):t("gemini.testLive")}</button>}
    </div>
    {micStatus&&<p className="meta" role="status">{micStatus}</p>}
-   <div className={"result settings-connection-result "+(voiceResult==="success"?"success":"")} role="status">{voiceStatus}</div>
+   {section==="all"&&<div className={"result settings-connection-result "+(voiceResult==="success"?"success":"")} role="status">{voiceStatus}</div>}
    {micDenied&&<p className="meta settings-mic-advice" role="alert">{microphoneHelp()}</p>}
    <details className="settings-diagnostics">
     <summary>{t("gemini.diagnostics")}</summary>

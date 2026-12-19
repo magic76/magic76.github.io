@@ -29,12 +29,12 @@ export function BuildVersion() {
     label: "Updated", unknown: "Build info", details: "Website version",
     builtAt: "Build time", version: "Version", refresh: "Refresh to update",
     timezone: "Taipei time (UTC+8)", missing: "Unavailable",
-    showDetails: "Details", hideDetails: "Hide details"
+    hideDetails: "Hide details"
   } : {
     label: "更新", unknown: "版本資訊", details: "網站版本資訊",
     builtAt: "建置時間", version: "版本", refresh: "重新整理以更新",
     timezone: "台灣時間 (UTC+8)", missing: "無資料",
-    showDetails: "查看詳細資訊", hideDetails: "收起詳細資訊"
+    hideDetails: "收起詳細資訊"
   };
   // No semantic version is configured; use the non-Git portion of the build ID.
   const versionLabel = currentBuild.version ||
@@ -43,14 +43,11 @@ export function BuildVersion() {
 
   useEffect(() => setReady(true), []);
 
-  return <section className="section panel crew-build-section" aria-label={c.details}>
-    <div className="section-head crew-build-heading">
-      <h2>{c.details}</h2>
-    </div>
+  return <section className="crew-build-section" aria-label={c.details}>
     <div className="crew-build-row">
       <strong className="crew-build-summary">{builtTime ? c.label + " " + builtTime : c.unknown}</strong>
       <button type="button" className="crew-build-toggle" aria-expanded={expanded} aria-controls="crew-build-details" onClick={() => setExpanded(v => !v)}>
-        {expanded ? c.hideDetails : c.showDetails}
+        {expanded ? c.hideDetails : c.details}
       </button>
     </div>
     {outdated && <button type="button" className="crew-build-refresh" onClick={refreshCrewBuild}>{c.refresh} <Arrow direction="up-right"/></button>}

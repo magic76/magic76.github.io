@@ -3,7 +3,6 @@
 .crew-settings-nav a{display:flex;align-items:center;justify-content:center;min-height:49px;padding:10px 8px;border:1px solid var(--line,#e2e6ed);border-radius:14px;background:var(--surface,#fff);color:var(--text,#253044);font-size:13px;font-weight:750;text-decoration:none;text-align:center}
 .crew-settings-nav a:hover,.crew-settings-nav a:focus-visible{border-color:var(--accent,#725bc4);background:var(--surface-alt,#f7f5fd);outline-offset:2px}
 .crew-settings-category,.crew-settings-group{scroll-margin-top:25px}
-.crew-settings-interface{margin-top:16px}
 .crew-settings-field-hint{color:var(--muted,#657084);font-size:12px;font-weight:400;line-height:1.5}
 .crew-settings-fields .crew-pinyin-setting{grid-column:1/-1}
 .crew-settings-fields .crew-pinyin-setting select:disabled{opacity:.65;cursor:not-allowed}
@@ -69,7 +68,7 @@
 /* Category navigation: one focused panel at a time; preserve deep links. */
 .crew-settings-page.is-overview .crew-settings-content{display:none}
 .crew-settings-page.is-category .crew-settings-content>section,.crew-settings-page.is-category .crew-settings-content>div,.crew-settings-page.is-category .crew-settings-content>details{display:none}
-.crew-settings-content.active-settings-learning>#settings-learning,.crew-settings-content.active-settings-interface>#settings-interface,.crew-settings-content.active-settings-voice>#settings-voice,.crew-settings-content.active-settings-data>#settings-data,.crew-settings-content.active-settings-device>#settings-device,.crew-settings-content.active-settings-advanced>#settings-advanced{display:block}
+.crew-settings-content.active-settings-learning>#settings-learning,.crew-settings-content.active-settings-voice>#settings-voice,.crew-settings-content.active-settings-data>#settings-data,.crew-settings-content.active-settings-device>#settings-device,.crew-settings-content.active-settings-advanced>#settings-advanced{display:block}
 .crew-settings-back{display:inline-flex;align-items:center;min-height:44px;scroll-margin-top:80px;margin:0 0 14px;padding:8px 12px;border:1px solid var(--line,#d6dbe5);border-radius:12px;background:var(--surface,#fff);color:var(--text,#253044);font:inherit;cursor:pointer}
 .crew-settings-back:focus-visible{outline:2px solid var(--accent,#725bc4);outline-offset:2px}
 .crew-settings-page.is-category .hero{margin-bottom:12px}
@@ -82,3 +81,8 @@
  .crew-settings-page.is-overview>.hero h1{margin:0}
  .crew-settings-page.is-overview>.hero+.section{margin-top:12px}
 }
+
+.crew-settings-data-management>summary{cursor:pointer;font-weight:700;padding:8px 0}
+.crew-settings-data-management>section{margin-top:12px}
+.crew-settings-footer{font-size:13px;color:var(--muted,#657084);text-align:center;margin:8px 0 20px}
+.crew-settings-footer .crew-build-section{margin-top:18px;padding-top:12px;border-top:1px solid var(--line,#d6dbe5)}
