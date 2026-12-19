@@ -32,7 +32,7 @@ rolePrompt:mission?.rolePrompt,mode:isRoleplay?"roleplay":"tutor",
 profile,teachingMode:s.teachingMode,conversationMode:mode,correctionMode,
 languageStyle:s.languageStyle,accentStrength:s.accentStrength,customAccent:s.customAccent,speakingPace:s.speakingPace,nativeLanguage:s.nativeLanguage,level:vocabularyLevel(),learnerSpeakingLevel:effectiveLevel
 })+(isRoleplay?"":voiceIdentityPrompt("teacher",profile.id,s.targetLanguage,s.languageStyle==="auto"?undefined:"auto"))+(fortuneKind?fortuneSpeakingPolicy(fortuneKind,fortuneContext):"")+(news?news.policy:material?"\n"+material.policy:isReview?
-teacherReviewPolicy(reviewFocus):"")),[s.targetLanguage,s.teachingMode,effectiveLevel,mode,s.languageStyle,s.accentStrength,s.customAccent,s.speakingPace,s.nativeLanguage,scene,profile,mission?.rolePrompt,mission?.goals,isRoleplay,fortuneKind,fortuneContext,isReview,reviewFocus,material,news]);
+teacherReviewPolicy(reviewFocus):"")),[s.targetLanguage,s.teachingMode,effectiveLevel,mode,correctionMode,s.languageStyle,s.accentStrength,s.customAccent,s.speakingPace,s.nativeLanguage,scene,profile,mission?.rolePrompt,mission?.goals,isRoleplay,fortuneKind,fortuneContext,isReview,reviewFocus,material,news]);
 const homePhoto=useFriendHomePhoto(p.get("from")==="home-photo"&&p.get("intent")==="continue"&&!course&&!mission&&!fortuneKind&&!material&&!news&&!scene);
 const photoPrecall=Boolean(homePhoto.file&&!homePhoto.confirmed);
 const {room,opening}=teacherOpening({language:s.targetLanguage,fortuneKind,fortuneContext,news,material,isReview,previous,isGuidedCourse,course,isRoleplay,mission,scene,intent});
