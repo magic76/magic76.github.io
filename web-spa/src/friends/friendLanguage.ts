@@ -23,14 +23,12 @@ export function friendLanguageReminder(language:string,nativeLanguage="en",mode:
  const target=friendSpokenLanguage(language),native=nativeName(nativeLanguage);
  if(mode==="immersion")return "[FRIEND LANGUAGE CONTROL — FULL IMMERSION, silent instruction] "+
   "Speak in "+target+" for the ENTIRE next reply, after reconnection too. Never speak "+
-  native+" or another language. Simplify in "+target+" if needed."+
-  friendAdaptiveTargetChatRule(target);
+  native+" or another language. Simplify in "+target+" if needed.";
  if(mode==="bilingual")return "[FRIEND LANGUAGE CONTROL — TARGET CHAT WITH NATIVE HELP, silent instruction] "+
   "Speak only "+target+" by default. If the person EXPLICITLY asks for an explanation, translation or reply in "+
   native+", answer that WHOLE spoken reply only in "+native+"; resume "+target+
   " for normal target chat afterward. Each reply uses ONE language, without mixing or parallel translations. "+
-  "Never become a teacher or use a third language. Preserve this mode after reconnect."+
-  friendAdaptiveTargetChatRule(target);
+  "Never become a teacher or use a third language. Preserve this mode after reconnect.";
  return "[FRIEND LANGUAGE CONTROL — NATURAL SINGLE LANGUAGE, silent instruction] "+
   "Start in "+native+"; follow the person's sustained conversational language between "+native+
   " and "+target+". Use EXACTLY ONE language per complete spoken reply, never mix. "+
