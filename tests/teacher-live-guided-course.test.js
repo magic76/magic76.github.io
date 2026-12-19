@@ -17,8 +17,11 @@ test("guided course keeps the exchange moving and bridges to the next lesson",()
  const next={id:"daily-food",trackId:"daily",titleEn:"Food preferences",titleZh:"食物偏好",scene:"Small talk",missions:[{titleEn:"Explain food preferences"}]};
  api.lessons=[current,next];
  const policy=api.liveCoursePolicy(current,false);
- assert.match(policy,/after responding to the learner's answer or short reaction/);
- assert.match(policy,/Do not end an active exchange with praise, correction or a recap alone/);
+ assert.match(policy,/During an active lesson, respond to the learner and give brief, specific feedback when useful/);
+ assert.match(policy,/do not end with praise, correction or recap alone/);
+ assert.match(policy,/exactly one manageable, related speaking question or task, then stop and wait for a learner turn/);
+ assert.match(policy,/tool acknowledgements never count as learner turns/);
+ assert.match(policy,/Respect requests to wrap up, pause, change topic, review or move on/);
  assert.match(policy,/Food preferences/);
  assert.match(policy,/When the learner has practiced the current goal and signals they are ready to wrap up/);
  assert.match(policy,/ask if they would like to try its first prompt now/);
