@@ -36,7 +36,17 @@ function createChannel(ws){
  let wait, pending=[], failure;
  const fail=(e)=>{failure=e;if(wait)wait.reject(e);};
  ws.addEventListener('message',e=>{(async()=>{const msg=JSON.parse(typeof e.data==='string'?e.data:await e.data.text());if(wait){let w=wait;wait=null;w.resolve(msg);}else pending.push(msg);})().catch(fail);});
- ws.addEventListener('close',e=>fail(Error('WebSocket closed ('+e.code+')')));
+ ws.addEventListener('close',e=>{
+  const raw=e.reason||'';
+  const tag=/429|resource.exhausted|quota|rate.limit/i.test(raw)?'quota/rate limit':
+    /billing|pay.as.you.go|paid tier/i.test(raw)?'billing/tier':
+    /not found|not supported|not available/i.test(raw)?'model/endpoint unavailable':
+    /permission|forbidden|invalid API key|unauthenticated/i.test(raw)?'project/key permission':
+    /invalid|malformed/i.test(raw)?'setup rejected':
+    /internal|overloaded|try again/i.test(raw)?'upstream internal/overload':
+    raw?'unclassified provider reason':'no provider reason';
+  fail(Error('WebSocket closed ('+e.code+'): '+tag));
+ });
  ws.addEventListener('error',()=>fail(Error('WebSocket connection failed')));
  return async function next(ms){
   if(pending.length)return pending.shift();

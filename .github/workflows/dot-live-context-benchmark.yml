@@ -30,6 +30,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          test -n "$KOOLO_TEST_GEMINI_KEY"
+          code=$(curl -sS --max-time 12 -o /dev/null -w '%{http_code}' -H "x-goog-api-key: $KOOLO_TEST_GEMINI_KEY" 'https://generativelanguage.googleapis.com/v1beta/models/gemini-4-live')
+          echo "Gemini model metadata HTTP $code"
+          test "$code" = 200
           node .github/live-context-benchmark.mjs baseline 2
           for profile in baseline five compact; do
             KOOLO_BENCH_TURN_MS=20000 node .github/live-context-benchmark.mjs "$profile" 30
