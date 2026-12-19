@@ -17,8 +17,11 @@ test("guided course keeps the exchange moving and bridges to the next lesson",()
  const next={id:"daily-food",trackId:"daily",titleEn:"Food preferences",titleZh:"食物偏好",scene:"Small talk",missions:[{titleEn:"Explain food preferences"}]};
  api.lessons=[current,next];
  const policy=api.liveCoursePolicy(current,false);
- assert.match(policy,/after responding to the learner's answer or short reaction/);
- assert.match(policy,/Do not end an active exchange with praise, correction or a recap alone/);
+ assert.match(policy,/During an active lesson, respond to the learner and give brief, specific feedback when useful/);
+ assert.match(policy,/do not end with praise, correction or recap alone/);
+ assert.match(policy,/exactly one manageable, related speaking question or task, then stop and wait for a learner turn/);
+ assert.match(policy,/Tool acknowledgements never count as learner turns/);
+ assert.match(policy,/Respect requests to wrap up, pause, change topic, review or move on/);
  assert.match(policy,/Food preferences/);
  assert.match(policy,/When the learner has practiced the current goal and signals they are ready to wrap up/);
  assert.match(policy,/ask if they would like to try its first prompt now/);
@@ -95,7 +98,7 @@ test("teacher leads freely and honors learner requests without mandatory stages"
  const lesson={titleEn:"Be verbs",scene:"Grammar",missions:[{titleEn:"Use am/is/are"}],specialty:"grammar",warmupPhrases:[{en:"I am here",zh:"我在這裡"}]};
  for(const visual of [true,false]){
   const policy=api.liveCoursePolicy(lesson,visual);
-  assert.match(policy,/honor requests to move on or review/);
+  assert.match(policy,/Respect requests to wrap up, pause, change topic, review or move on/);
   assert.match(policy,/Do not ask the learner to choose a topic/);
   assert.match(policy,/no fixed stage, forced sequence, exchange quota or stage advancement tool/);
   assert.match(policy,/I am here/);
@@ -117,9 +120,10 @@ test("guided lessons never inherit natural chat silence rescue and tools cannot 
  const lesson={titleEn:"Present simple",scene:"Grammar",missions:[],specialty:"grammar"};
  for(const visual of [true,false]){
   const policy=api.liveCoursePolicy(lesson,visual);
-  assert.match(policy,/end your spoken response and wait for a new learner utterance/);
-  assert.match(policy,/Tool acknowledgements are part of the current teaching response, never a new learner turn/);
-  assert.match(policy,/or call a visual tool after inviting the learner to answer/);
+  assert.match(policy,/then stop and wait for a learner turn/);
+  assert.match(policy,/Tool acknowledgements never count as learner turns/);
+  assert.match(policy,/never call a visual tool after the prompt/);
+  assert.match(policy,/Complete useful board calls before asking the learner to respond/);
  }
 });
 
