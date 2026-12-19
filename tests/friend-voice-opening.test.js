@@ -162,7 +162,7 @@ test("theater opening is scoped to the existing one-time canvas invitation",()=>
 test("confirmed home photo is the first learner bubble, with no preliminary greeting",()=>{
  const handoff=read("web-spa/src/friends/FriendHomePhoto.tsx");
  const session=read("web-spa/src/live/useLiveSession.ts");
- assert.match(page,/homePhoto\.file\?"\\n"\+languageDirective:""/);
+ assert.match(handoff,/targetSpokenLanguage\(language\)/);
  assert.match(page,/openingPrompt:homePhoto\.file\?"":buildFriendVoiceOpening/);
  assert.doesNotMatch(opener,/HOME PHOTO|ready to see their photo/);
  assert.match(opening(),/SAME CHARACTER/);
