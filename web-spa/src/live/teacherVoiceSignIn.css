@@ -1,0 +1,12 @@
+.crew-quick-dialog:has(.crew-teacher-signin-sheet) {
+ max-inline-size: 28rem;
+}
+.crew-teacher-signin-sheet > p { margin: 0 0 .75rem; }
+.crew-teacher-signin-sheet .crew-account-panel { margin: 0; padding: 0; box-shadow: none; border: 0; background: transparent; }
+@media (max-width: 600px) {
+ .crew-quick-dialog:has(.crew-teacher-signin-sheet) {
+  margin: auto 0 0; width: 100%; max-width: none; max-height: 85dvh;
+  border-radius: 1.25rem 1.25rem 0 0;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+ }
+}

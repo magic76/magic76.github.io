@@ -1,4 +1,4 @@
-import {teacherVoiceSignInTo} from "../lib/teacherVoiceSignIn";
+import {TeacherVoiceSignIn} from "./TeacherVoiceSignIn";
 import {fetchAccountSession,type AccountSession} from "../lib/accountSession";
 import {useEffect,useRef,useState} from "react";
 import {Link,useLocation} from "react-router-dom";
@@ -307,7 +307,7 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
     {paidStart&&!wordGame&&!confirmStart?<p role="status" aria-live="polite">{copy("正在使用購買時間連線…","Connecting with purchased time…")}</p>:autoStart&&!confirmStart?<p role="status">{t(verificationRequired&&!challenge?"guestTrial.checking":"guestTrial.connecting")}</p>:<button ref={startButton} type="button" className="btn" disabled={!paidStart&&verificationRequired&&!challenge} onClick={()=>void begin()}>{startLabel??(precall?t("voice:friendLive.preCallStart"):t("guestTrial.start"))}</button>}</>}
    {phase==="starting"&&<p role="status">{t(startStage==="microphone"?"guestTrial.startingMic":startStage==="runtime"?"loading":startStage==="ticket"||startStage==="token"?"guestTrial.checking":"guestTrial.connecting")}</p>}
    {phase==="login"&&<><p role="status">{t("guestTrial.signInToTry")}</p>
-    <Link className="btn" to={role==="teacher"?teacherVoiceSignInTo(location.pathname,location.search):"/account"} {...linkTarget}>{t("guestTrial.signInAction")}</Link></>}
+    <TeacherVoiceSignIn inTeacherCall={role==="teacher"} linkTarget={linkTarget} onSignedIn={()=>{setPhase("checking");setQuotaRefresh(count=>count+1)}}/></>}
    {(phase==="exhausted"||phase==="full")&&<>
     <GuestVoiceLimitNotice phase={phase} member={memberSignedIn} dailyQuota={dailyQuota} limit={meteredVoice?null:quotaLimit} linkTarget={linkTarget}/>
     <Link className="btn secondary" to={keySetupTo} {...linkTarget}>{t("auth.byokSetup")}</Link></>}

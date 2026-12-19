@@ -1018,3 +1018,18 @@ test("teacher sign-in continuation uses a fixed, expiring same-tab intent",()=>{
  assert.match(teacher,/useVoiceEntryStart\(live,!confirmStart&&/);
  assert.match(teacher,/confirmStart=\{confirmStart\}/);
 });
+
+test("teacher call sign-in opens a modal without replacing the call or starting the mic",()=>{
+ const source=file=>fs.readFileSync(path.join(root,"web-spa/src",file),"utf8");
+ const dialog=source("live/TeacherVoiceSignIn.tsx");
+ const account=source("pages/AccountPage.tsx");
+ const starter=source("live/GuestLiveStarter.tsx");
+ assert.match(dialog,/to==="\/account"\|\|linkTarget\.target/);
+ assert.match(dialog,/aria-haspopup="dialog" onClick=\{\(\)=>setOpen\(true\)\}/);
+ assert.match(dialog,/<QuickDialog[^>]+onClose=\{\(\)=>setOpen\(false\)\}/);
+ assert.match(dialog,/onTeacherVoiceSignIn=\{\(\)=>\{setOpen\(false\);onSignedIn\(\)\}\}/);
+ assert.match(account,/onStart=\{rememberContinuation\}/);
+ assert.match(account,/navigate\(TEACHER_VOICE_ROUTE,\{replace:true,state:\{confirmVoiceStart:true\}\}\);[\s\S]*onTeacherVoiceSignIn\?\.\(\)/);
+ assert.match(starter,/<TeacherVoiceSignIn[^\n]+setPhase\("checking"\);setQuotaRefresh/);
+ assert.doesNotMatch(dialog,/getUserMedia|\.start\(/);
+});
