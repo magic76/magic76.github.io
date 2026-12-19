@@ -166,7 +166,7 @@ test("Teacher Web mirrors native selectable tutor profiles",()=>{
  assert.ok(store.includes("profile.recommendedVoice"),"changing tutor should apply the recommended voice");
  assert.ok(picker.includes("TEACHER_PROFILES"));
  assert.ok(tutor.includes("TeacherProfilePicker"));
- assert.ok(live.includes("TeacherProfilePicker"));
+ assert.ok(!live.includes("TeacherProfilePicker"),"teacher selection stays outside the active call");
  assert.ok(live.includes("buildTeacherSessionPolicy"));
 });
 

@@ -11,16 +11,16 @@ const controls=read("web-spa/src/live/LiveControls.tsx");
 const css=read("web-spa/src/teacher/parity.css");
 const voiceZh=JSON.parse(read("web-spa/src/i18n/locales/zh-TW/voice.json"));
 
-test("Live session offers a direct teacher-change entry with an explicit session-end confirmation",()=>{
+test("Teacher call options omit photo preview and change teacher, without removing the camera or the /learn picker",()=>{
  assert.match(page,/const teacherOptions=useTeacherLiveEntryOptions\(/);
  assert.match(page,/\{teacherOptions\}/);
- assert.match(options,/className="teacher-live-change-action"/);
- assert.match(options,/window\.confirm\(confirmation\)/);
- assert.match(options,/await live\.stop\(true\)/);
- assert.match(options,/navigate\("\/learn",\{state:\{openTeacherPicker:true\}\}\)/);
- assert.match(tutor,/useLocation\(\)/);
- assert.match(tutor,/openTeacherPicker\?:boolean/);
- assert.match(tutor,/useEffect\(\(\)=>\{if\(openTeacherPicker\)setPicker\(true\)\}/);
+ assert.doesNotMatch(page,/usePhotoPreview|photo\.button|photo\.portrait|TeacherProfilePicker|onPickTeacher/);
+ assert.doesNotMatch(options,/teacher-live-change-action|window\.confirm|live\.stop/);
+ const tools=read("web-spa/src/teacher/TeacherLiveTools.tsx");
+ assert.doesNotMatch(tools,/onPickTeacher|live-teacher-row/);
+ assert.match(tools,/teacher-image-dock-button/);
+ assert.match(tutor,/setPicker\(true\)/);
+ assert.match(tutor,/<TeacherProfilePicker onClose=/);
 });
 
 test("Mobile live controls keep only conversation actions visible until options are expanded",()=>{
@@ -62,13 +62,12 @@ test("teacher settings retain controls and expose only one pace picker per conve
  assert.match(page,/!guest&&<TeacherLiveTools includePace=\{!!fortuneKind\}/);
  assert.match(tools,/\{includePace&&<div className=\{"live-config /);
  assert.match(tools,/<label><span className="label">\{t\("tutor.paceLabel"\)\}/);
- for(const name of ["TeacherPinyinSetting","MaterialLiveCamera","galleryFile","onPickTeacher","sendImageFile","visionSending"])assert.ok(tools.includes(name),name);
+ for(const name of ["TeacherPinyinSetting","MaterialLiveCamera","galleryFile","sendImageFile","visionSending"])assert.ok(tools.includes(name),name);
  const tutor=read("web-spa/src/teacher/TutorPage.tsx"),preferences=read("web-spa/src/components/RolePreferencesDialog.tsx"),regional=read("web-spa/src/components/RegionalStyleSettings.tsx");
  for(const name of ["setTargetLanguage","setConversationMode","setLearnerSpeakingLevel"]){assert.ok(!tools.includes(name),name);assert.ok(tutor.includes(name),name);assert.ok(preferences.includes(name),name)}
  assert.doesNotMatch(tools,/setLanguageStyle|live\.tools\.(chatMode|levelAuto|levelNote)|TARGET_LANGUAGES/);
  assert.match(preferences,/<RegionalStyleSettings role=\{role\}/);
  assert.match(regional,/setLanguageStyle/);
- assert.match(tools,/disabled=\{sessionActive\} onClick=\{onPickTeacher\}/);
  assert.equal((tools.match(/live\.sendImageFile\(/g)||[]).length,2);
 });
 
