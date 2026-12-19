@@ -175,6 +175,6 @@ export function SettingsPage(){
   </div>
  </details>}
  </div>
- {showOverview&&<div className="crew-settings-footer"><BuildVersion/></div>
+ {showOverview&&<div className="crew-settings-footer"><BuildVersion/></div>}
 </div>;
 }

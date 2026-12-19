@@ -118,7 +118,7 @@ test("public Settings has three categories, keeps legacy links, and explains loc
  assert.match(settings,/<details className="section panel crew-settings-data-management">[\s\S]*?<\/details>/);
  assert.match(settings,/window.confirm\(t\("group.clearLocalScope"\)/);
  assert.match(settings,/\["teacher","story","fortune","teacher_pronunciation","teacher_textbook"\]/);
- assert.match(settings,/<div className="crew-settings-footer"><BuildVersion\/>/);
+ assert.match(settings,/\{showOverview&&<div className="crew-settings-footer"><BuildVersion\/><\/div>\}/);
  assert.match(panel,/section!=="voice"&&\(configured\|\|admin\)[^\n]+to="\/settings#settings-advanced"/);
  assert.match(panel,/section!=="voice"&&<button[^\n]+!configured\|\|!verified[^\n]+testVoice\(\)/);
  for(const {code} of JSON.parse(read("config/ui-locales.json")).locales){
