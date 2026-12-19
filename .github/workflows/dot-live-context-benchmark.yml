@@ -20,6 +20,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
+      - name: Install synthetic speech dependency
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Check offline test dependencies
         run: node .github/live-context-benchmark.mjs --dry-run
       - name: Two-turn Gemini Live smoke, then three matched samples
