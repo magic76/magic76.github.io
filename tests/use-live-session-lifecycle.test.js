@@ -1039,3 +1039,19 @@ test("close classification and shared call recovery preserve the existing call a
  assert.match(page,/mode==="camera"&&!memberGate&&<MaterialLiveCamera/);
 });
 }
+
+test("automatic retry preserves the unanswered learner caption and clears the old draft",async()=>{
+  const app=harness();
+  await app.render({pageKey:"teacher",manualSpeaking:true,automaticSpeaking:true}).start();
+  const {options}=app.sessions[0];
+  options.onReadingPhase("reading");
+  options.onVoiceActivityEnd();
+  options.onInputTranscript("I play tennis");
+  assert.equal(app.render().voicePhase,"processing");
+  options.onTurnWatchdog("no-reply");
+  assert.equal(app.render().voicePhase,"no-reply");
+  options.onReadingPhase("reading");
+  assert.equal(app.render().input,"");
+  assert.equal(app.render().captionTurns.at(-1).input,"I play tennis");
+  await app.render().stop();
+});
