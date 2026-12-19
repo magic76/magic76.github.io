@@ -138,6 +138,10 @@
     "dailyReset": "Täglicher Reset um 00:00 Uhr Taipeh-Zeit."
   },
   "auth": {
+    "lineHandoffTitle": "LINE-Bestätigungscode eingeben",
+    "lineHandoffHint": "Gib den 10-stelligen Code ein, den der Browser nach der LINE-Bestätigung anzeigt.",
+    "lineHandoffFinish": "Anmeldung abschließen",
+    "lineHandoffError": "Der Code ist ungültig oder abgelaufen. Starte die LINE-Anmeldung erneut.",
     "byokTitle": "Meine KI-Einstellungen",
     "byokBenefit": "Nutze deinen eigenen Gemini-API-Schlüssel für weitere KI-Funktionen wie Sprachchat, Textchat und interaktives Lernen ohne das tägliche Gratislimit von Koolo.",
     "byokSetup": "Meinen Gemini-API-Schlüssel einrichten",

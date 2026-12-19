@@ -174,7 +174,7 @@ export async function publicFreeVoiceSocket({request,env,ctx,deps,publicEnabled=
  const primary={required:true,tools:deps.guestVoiceTools(body.friendMemory,body.learningFeedback,body.teacherVisual,body.wordGame),
   mint:(key,now,deadline)=>deps.mintToken(key,now,body.friendMemory,body.learningFeedback,body.teacherVisual,body.discussion,deadline,body.wordGame)};
  const silent={required:false,tools:deps.guestAuxiliaryTools,mint:deps.mintTeacherAuxiliary};
- const channelSpecs=body.discussion?Array.from({length:slots-(body.discussionAuxiliary?1:0)},()=>({...primary})).concat(body.discussionAuxiliary?[{...silent,allowUnavailable:true}]:[]):body.auxiliary?[primary,silent]:[primary];
+ const channelSpecs=body.discussion?Array.from({length:slots-(body.discussionAuxiliary?1:0)},()=>({...primary})).concat(body.discussionAuxiliary?[{...silent,allowUnavailable:true}]:[]):body.auxiliary?[primary,body.canary||body.sceneRoles?silent:{...silent,defer:true}]:[primary];
  return openRelay({key,lease,ctx,protocol:true,multiplex:true,channelSpecs,usageDataset:env.ANALYTICS_ENGINE,usageSource:"free",
   activate:timestamp=>activateFreeVoice({db,identity,id,timestamp,hardDeadline:body.resumeUntilMs??null}),settle,
   readBalance:()=>freeVoiceRolloutBalance({db,identity,canary:body.canary}),

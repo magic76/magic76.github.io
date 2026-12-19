@@ -1,3 +1,4 @@
+import{useState}from"react";
 import{type CameraPointerPoint}from"./cameraHandPointer";
 
 const PALM_LOOP=[0,1,2,5,9,13,17] as const;
@@ -22,8 +23,9 @@ function smoothClosedPath(points:CameraPointerPoint[]):string{
  return d+" Z";
 }
 
-type Props={enabled:boolean;point:CameraPointerPoint|null;skeleton?:(CameraPointerPoint|null)[]|null;target:string|null;pinching:boolean;status:string|null;targetsLabel:string;lookLabel:string;speakLabel:string;hint:string;onAction:(target:"look"|"speak")=>void;onTargetRef:(target:"look"|"speak",node:HTMLButtonElement|null)=>void};
-export function CameraHandPointerOverlay({enabled,point,skeleton,target,pinching,status,targetsLabel,lookLabel,speakLabel,hint,onAction,onTargetRef}:Props){
+type Props={enabled:boolean;point?:CameraPointerPoint|null;skeleton?:(CameraPointerPoint|null)[]|null;target:string|null;pinching:boolean;status:string|null;targetsLabel:string;lookLabel:string;speakLabel?:string;hint:string;onAction:(target:"look"|"speak")=>void;onTargetRef:(target:"look"|"speak",node:HTMLButtonElement|null)=>void};
+export function CameraHandPointerOverlay({enabled,skeleton,target,pinching,status,targetsLabel,lookLabel,hint,onAction,onTargetRef}:Props){
+ const[helpOpen,setHelpOpen]=useState(false);
  if(!enabled)return null;
  const wrist=skeleton?.[0]??null,palmA=skeleton?.[5]??null,palmMid=skeleton?.[9]??null,palmB=skeleton?.[17]??null;
  const palmPx=palmA&&palmB?Math.max(42,Math.min(220,Math.hypot(palmA.x-palmB.x,palmA.y-palmB.y))):92;
@@ -67,10 +69,24 @@ export function CameraHandPointerOverlay({enabled,point,skeleton,target,pinching
    <rect className="camera-hand-outline" width="100%" height="100%" fill="url(#quest-hand-fade)" mask="url(#quest-hand-outline-mask)"/>
   </svg>}
   <div className="camera-hand-targets" aria-label={targetsLabel}>
-   <button ref={node=>onTargetRef("look",node)} type="button" className={"camera-hand-target camera-hand-target-look"+(target==="look"?" is-hovered":"")} onClick={event=>{event.stopPropagation();onAction("look")}} aria-label={lookLabel} title={lookLabel}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg><span>{lookLabel}</span></button>
-   <button ref={node=>onTargetRef("speak",node)} type="button" className={"camera-hand-target camera-hand-target-speak"+(target==="speak"?" is-hovered":"")} onClick={event=>{event.stopPropagation();onAction("speak")}} aria-label={speakLabel} title={speakLabel}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2m7 9v3m-4 0h8"/></svg><span>{speakLabel}</span></button>
+   <button ref={node=>onTargetRef("look",node)} type="button" className={"camera-hand-target camera-hand-target-look"+(target==="look"?" is-hovered":"")} onClick={event=>{event.stopPropagation();onAction("look")}} aria-label={lookLabel} title={lookLabel}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+   <button type="button" className="camera-hand-target camera-hand-target-help" onClick={event=>{event.stopPropagation();setHelpOpen(v=>!v)}} aria-label="手勢操作說明" title="手勢操作說明" aria-expanded={helpOpen}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2-2.5 3.6"/><circle cx="12" cy="17.2" r=".7" fill="currentColor" stroke="none"/></svg></button>
   </div>
-  {point&&<span className={"camera-hand-cursor"+(pinching?" is-pinching":"")} style={{left:point.x,top:point.y}} aria-hidden="true"><i/></span>}
+  {helpOpen&&<div className="camera-gesture-help-backdrop" role="dialog" aria-modal="true" aria-label="手勢操作說明" onClick={event=>{event.stopPropagation();setHelpOpen(false)}}>
+   <div className="camera-gesture-help-card" onClick={event=>event.stopPropagation()}>
+    <div className="camera-gesture-help-head">
+     <strong>手勢操作說明</strong>
+     <button type="button" className="camera-gesture-help-close" onClick={()=>setHelpOpen(false)} aria-label="關閉">×</button>
+    </div>
+    <ul className="camera-gesture-help-list">
+     <li><span className="camera-gesture-help-icon" aria-hidden="true">☝️</span><div><b>食指指題目（停 0.5 秒）</b><small>對著單字或題目停一下，拍下你指的位置問老師。</small></div></li>
+     <li><span className="camera-gesture-help-icon" aria-hidden="true">✌️</span><div><b>比 V 字（停 0.5 秒）</b><small>聽到「滴」後把手移開，自動拍下不被手擋住的完整頁面。</small></div></li>
+     <li><span className="camera-gesture-help-icon" aria-hidden="true">✋</span><div><b>五指展開舉手（停 0.85 秒）</b><small>五指張開並保持穩定，即可打斷老師、輪到你說話。</small></div></li>
+     <li><span className="camera-gesture-help-icon" aria-hidden="true">👆</span><div><b>點擊對焦・雙指縮放</b><small>輕點畫面任意處重新對焦，雙指捏合可放大或縮小。</small></div></li>
+    </ul>
+    <button type="button" className="camera-gesture-help-ok" onClick={()=>setHelpOpen(false)}>知道了</button>
+   </div>
+  </div>}
   <span className="camera-hand-pointer-status" role="status" aria-live="polite">{status==="loading"?hint:""}</span>
  </>;
 }

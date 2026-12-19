@@ -45,7 +45,7 @@ test("Shorts and creature prompts still work without any saved transcript",()=>{
 });
 test("unified friend page never mounts recap or delays start waiting for one",()=>{
  assert.match(page,/clearLegacyFriendChats\(\)/);
- assert.match(page,/openingPrompt:homePhoto\.file\?"":languageDirective\+"\\n"\+buildFriendVoiceOpening\(\{name:friend\.name,shortsPost:/);
+ assert.match(page,/openingPrompt:homePhoto\.file\?"":buildFriendVoiceOpening\(\{name:friend\.name,shortsPost:/);
  assert.doesNotMatch(opener,/languageDirective/);
  assert.match(page,/<LiveComposer live=\{live\}/);
  assert.match(page,/<FriendChatHistory turns=\{live\.captionTurns\}/);
@@ -162,8 +162,8 @@ test("theater opening is scoped to the existing one-time canvas invitation",()=>
 test("confirmed home photo is the first learner bubble, with no preliminary greeting",()=>{
  const handoff=read("web-spa/src/friends/FriendHomePhoto.tsx");
  const session=read("web-spa/src/live/useLiveSession.ts");
- assert.match(page,/homePhoto\.file\?"\\n"\+languageDirective:""/);
- assert.match(page,/openingPrompt:homePhoto\.file\?"":languageDirective\+"\\n"\+buildFriendVoiceOpening/);
+ assert.match(handoff,/targetSpokenLanguage\(language\)/);
+ assert.match(page,/openingPrompt:homePhoto\.file\?"":buildFriendVoiceOpening/);
  assert.doesNotMatch(opener,/HOME PHOTO|ready to see their photo/);
  assert.match(opening(),/SAME CHARACTER/);
  assert.match(opening({shortsPost:true}),/FRIEND POST REACTION/);

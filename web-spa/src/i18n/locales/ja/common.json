@@ -138,6 +138,10 @@
     "dailyReset": "台北時間の毎日0時にリセットされます。"
   },
   "auth": {
+    "lineHandoffTitle": "LINE 認証コードを入力",
+    "lineHandoffHint": "LINE 認証後にブラウザーに表示された10文字のコードを入力してください。",
+    "lineHandoffFinish": "ログインを完了",
+    "lineHandoffError": "コードが違うか、有効期限が切れています。LINE ログインをやり直してください。",
     "byokTitle": "AI 設定",
     "byokBenefit": "自分の Gemini API キーで音声・テキストチャットや対話型学習などを、Koolo の無料日次上限に縛られず利用できます。",
     "byokSetup": "Gemini API キーを設定",

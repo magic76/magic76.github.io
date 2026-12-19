@@ -138,6 +138,10 @@
     "dailyReset": "매일 타이베이 시간 00:00에 초기화됩니다."
   },
   "auth": {
+    "lineHandoffTitle": "LINE 인증 코드 입력",
+    "lineHandoffHint": "LINE 인증 후 브라우저에 표시된 10자리 코드를 입력하세요.",
+    "lineHandoffFinish": "로그인 완료",
+    "lineHandoffError": "코드가 올바르지 않거나 만료되었습니다. LINE 로그인을 다시 시작하세요.",
     "byokTitle": "내 AI 설정",
     "byokBenefit": "자신의 Gemini API 키로 음성 채팅, 문자 채팅, 대화형 학습 등 더 많은 AI 기능을 Koolo의 일일 무료 한도 없이 이용하세요.",
     "byokSetup": "내 Gemini API 키 설정",

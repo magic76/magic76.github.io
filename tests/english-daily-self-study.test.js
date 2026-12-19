@@ -240,6 +240,14 @@ test("daily focus practice uses existing local question banks, due reviews and a
  assert.match(dialog,/panel==="focus"&&<FocusPractice locale=\{locale\}\/>/);
  assert.match(dialog,/lazy\(\(\)=>import\("\.\.\/teacher\/FocusPractice"\)/);
  assert.match(ui,/saveCurrentStudyAnswer\(/);
+ assert.match(ui,/wrongItems\.map/);
+ assert.match(ui,/studyQuestion=/);
+ assert.match(ui,/view=review&due=1/);
+ const historyPanel=read("teacher/SelfStudyHistoryPanel.tsx"),placement=read("teacher/CoursePlacementCard.tsx");
+ assert.match(historyPanel,/get\("studyQuestion"\)/);
+ assert.match(placement,/useTranslation\("teacher"\)/);
+ assert.match(placement,/tTeacher\("learn\.course"\)/);
+ assert.doesNotMatch(placement,/teacher:learn\.course/);
  assert.match(ui,/state=\{\{phrase,language:"en"\}\}/);
  assert.doesNotMatch(ui,/useLiveSession|getUserMedia|fetch\(/);
 });

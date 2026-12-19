@@ -138,6 +138,10 @@
     "dailyReset": "Resets daily at 00:00 Taipei time."
   },
   "auth": {
+    "lineHandoffTitle": "Enter LINE verification code",
+    "lineHandoffHint": "Enter the 10-character code shown in the browser after LINE verification.",
+    "lineHandoffFinish": "Finish signing in",
+    "lineHandoffError": "The code is incorrect or expired. Start LINE sign-in again.",
     "byokTitle": "My AI settings",
     "byokBenefit": "Use your own Gemini API key for more AI features, including voice chat, text chat and interactive learning, without Koolo's daily free quota.",
     "byokSetup": "Set up my Gemini API key",

@@ -1,15 +1,19 @@
 import {clearLegacySpeakingLevels} from "../teacher/speakingLevelMemory";
 import {invalidateAdminDisplayAccess} from "../lib/adminDisplayAccess";
-import {fetchAccountSession,invalidateAccountSession,type AccountSession} from "../lib/accountSession";
-import{useEffect,useState,type MouseEvent}from"react";
+import {isCrewAndroidShell} from "../lib/platform";
+import {isCrewStandalone} from "../runtime/pwa";
+import {accountProviderName,fetchAccountSession,invalidateAccountSession,type AccountSession} from "../lib/accountSession";
+import{useEffect,useRef,useState,type MouseEvent}from"react";
 import {rememberCameraCompanionSignIn,takeCameraCompanionSignIn} from "../lib/cameraCompanionSignIn";
 import {CAMERA_COMPANION_HOME_ROUTE} from "../teacher/cameraCompanionEntry";
 import{useLocation,useNavigate,useSearchParams}from"react-router-dom";
-import{accountAuthNoticeKey,consumeAccountAuthError}from"../lib/accountAuthNotice";
+import{accountAuthNoticeKey,consumeAccountAuthError,readLineAuthCode}from"../lib/accountAuthNotice";
 import{useTranslation}from"react-i18next";
 import"./account.css";
 import{GeminiConnectionPanel}from"./GeminiConnectionPanel";
 import{AccountLinkPanel}from"./AccountLinkPanel";
+import{LinePwaSignIn}from"./LinePwaSignIn";
+const locationOriginIsKoolo=()=>window.location.origin==="https://koolo.app";
 export function AccountPage(){
  const {t}=useTranslation(["common","voice"]);const [query]=useSearchParams();const location=useLocation(),navigate=useNavigate();
  const geminiFirst=location.hash==="#settings-gemini"||query.has("returnTo");
@@ -28,12 +32,31 @@ export function AccountPage(){
    .finally(()=>{if(!controller.signal.aborted)setLoading(false)});
   return()=>controller.abort();
  },[t,geminiFirst]);
+ const lineAttemptUntil=useRef(0);
+ const pwaLineFallback=isCrewStandalone()&&!isCrewAndroidShell();
+ const pwaLineHandoff=pwaLineFallback&&locationOriginIsKoolo();
+ useEffect(()=>{
+  if(geminiFirst||!pwaLineFallback)return;
+  let active=true;
+  const recheck=()=>{
+   if(document.visibilityState!=="visible"||lineAttemptUntil.current<=Date.now())return;
+   void fetchAccountSession({fresh:true}).then(s=>{
+    if(active&&s.enabled&&s.user){lineAttemptUntil.current=0;setState(s);setError("");setAuthNotice(null);}
+   }).catch(()=>{/* The account page remains available for a manual retry. */});
+  };
+  document.addEventListener("visibilitychange",recheck);
+  window.addEventListener("pageshow",recheck);
+  return()=>{active=false;document.removeEventListener("visibilitychange",recheck);window.removeEventListener("pageshow",recheck);};
+ },[geminiFirst,pwaLineFallback]);
  const [authNotice,setAuthNotice]=useState(()=>query.get("auth_error"));
+ const [lineAuthCode,setLineAuthCode]=useState(()=>readLineAuthCode(query));
  useEffect(()=>{
   if(geminiFirst)return;
   const next=consumeAccountAuthError(new URLSearchParams(location.search));
   if(!next)return;
-  setAuthNotice(new URLSearchParams(location.search).get("auth_error"));
+  const params=new URLSearchParams(location.search);
+  setAuthNotice(params.get("auth_error"));
+  setLineAuthCode(readLineAuthCode(params));
   const search=next.toString();
   navigate({pathname:location.pathname,search:search?"?"+search:"",hash:location.hash},{replace:true,state:location.state});
  },[geminiFirst,location,navigate]);
@@ -53,6 +76,10 @@ export function AccountPage(){
  const markCameraContinuation=(event:MouseEvent<HTMLAnchorElement>)=>{
   if(cameraContinuation&&event.button===0&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey)rememberCameraCompanionSignIn();
  };
+ const markLineAttempt=(event:MouseEvent<HTMLAnchorElement>)=>{
+  markCameraContinuation(event);
+  if(pwaLineFallback&&event.button===0&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey)lineAttemptUntil.current=Date.now()+600_000;
+ };
  useEffect(()=>{
   if(geminiFirst||loading)return;
   if(authNotice){takeCameraCompanionSignIn();return}
@@ -64,13 +91,21 @@ export function AccountPage(){
  const noticeKey=!loading&&state?accountAuthNoticeKey(authNotice,Boolean(state.user)):null;
  const signInPanel=<><section className="panel section crew-account-panel" aria-label={t("auth.title")}>
    {loading?<p role="status">{t("auth.loading")}</p>:
-   state?.user?<><div className="crew-account-identity"><div className="crew-account-avatar" aria-hidden="true">{state.user.name.slice(0,1).toUpperCase()}</div><div><strong>{state.user.name}</strong><small>{t("auth.signedIn")} · {state.user.provider==="google"?"Google":"GitHub"}</small></div></div>
+   state?.user?<><div className="crew-account-identity"><div className="crew-account-avatar" aria-hidden="true">{state.user.name.slice(0,1).toUpperCase()}</div><div><strong>{state.user.name}</strong><small>{t("auth.signedIn")} · {accountProviderName(state.user.provider)}</small></div></div>
     <button className="btn secondary" disabled={busy} type="button" onClick={()=>void signOut()}>{t("auth.signOut")}</button></>:
    state?.enabled?<><h2>{t("auth.choose")}</h2><div className="crew-account-buttons">
     {state.providers.google&&<a className="btn crew-account-provider" href="/api/auth/google/start" onClick={markCameraContinuation}>Google</a>}
     {state.providers.github&&<a className="btn secondary crew-account-provider" href="/api/auth/github/start" onClick={markCameraContinuation}>GitHub</a>}
+    {state.providers.line&&<>{pwaLineHandoff?<LinePwaSignIn
+     onStart={()=>{if(cameraContinuation)rememberCameraCompanionSignIn();}}
+     onSignedIn={async()=>{
+      invalidateAccountSession();
+      const session=await fetchAccountSession({fresh:true});
+      if(!session.user)throw Error("LINE session missing");
+      setAuthNotice(null);setLineAuthCode(null);setError("");setState(session);
+     }}/>:<a className="btn secondary crew-account-provider" href="/api/auth/line/start" onClick={markLineAttempt}>LINE</a>}</>}
    </div></>:<p role="status">{t("auth.unavailable")}</p>}
-   {noticeKey&&<p role="alert" className="crew-account-error">{t(noticeKey)}</p>}
+   {noticeKey&&<p role="alert" className="crew-account-error">{t(noticeKey)}{lineAuthCode&&<> <code>LINE {lineAuthCode}</code></>}</p>}
    {error&&<p role="alert" className="crew-account-error">{error}</p>}
    <p className="crew-account-privacy">{t("auth.localData")}</p>
   </section>

@@ -1,5 +1,5 @@
+import {Link,useLocation} from "react-router-dom";
 import {useState} from "react";
-import {Link} from "react-router-dom";
 import {SelfStudyQuiz} from "./SelfStudyQuiz";
 import {SaveStudyItem} from "./LearningStudyNav";
 import {currentStudyHistory,clearCurrentStudyHistory,contextReviewHref,studyHistorySummary,unresolvedStudyAnswers,dueStudyAnswers,type StudyAnswer,type StudyCategory} from "./selfStudyHistory";
@@ -7,8 +7,9 @@ import "./selfStudyHistory.css";
 
 const labels:Record<StudyCategory,[string,string,string]>={grammar:["文法","文法","Grammar"],words:["易混淆單字","英単語","Word usage"],writing:["寫作","作文","Writing"],listening:["聽力","リスニング","Listening"],reading:["閱讀","読解","Reading"],scenario:["情境","会話","Scenarios"],other:["其他","その他","Other"]};
 export function SelfStudyHistoryPanel({locale}:{locale:string}){
+ const location=useLocation();
  const zh=locale.startsWith("zh"),ja=locale.startsWith("ja"),label=(key:StudyCategory)=>labels[key][zh?0:ja?1:2];
- const [snapshot,setSnapshot]=useState(currentStudyHistory),[filter,setFilter]=useState<StudyCategory|"all">("all"),[retry,setRetry]=useState<StudyAnswer|null>(null),[confirmClear,setConfirmClear]=useState(false);
+ const [snapshot,setSnapshot]=useState(currentStudyHistory),[filter,setFilter]=useState<StudyCategory|"all">("all"),[retry,setRetry]=useState<StudyAnswer|null>(()=>{const id=new URLSearchParams(location.search).get("studyQuestion");return id?snapshot.history.answers.find(answer=>answer.question.id===id)??null:null}),[confirmClear,setConfirmClear]=useState(false);
  function refresh(){setSnapshot(currentStudyHistory())}
  const [dueRound,setDueRound]=useState<StudyAnswer[]|null>(null);
  const due=dueStudyAnswers(snapshot.history);

@@ -35,6 +35,8 @@ test("natural and assisted friends never mix languages in the same spoken reply"
  assert.match(immersed,/Only speak English/);
  const reminder=p.friendLanguageReminder("英文","zh-TW","natural");
  assert.match(reminder,/Start in Traditional Chinese/);
+ assert.doesNotMatch(reminder,/FRIEND ADAPTIVE TARGET CHAT/);
+ assert.equal((natural.match(/FRIEND ADAPTIVE TARGET CHAT/g)||[]).length,1);
 });
 test("Zoe and every Crew Friend have language anchoring in system, opening, quick actions, and reconnect",()=>{
  const profile=read("web-spa/src/friends/friendProfiles.ts");
@@ -45,8 +47,9 @@ test("Zoe and every Crew Friend have language anchoring in system, opening, quic
  const system=memory.slice(memory.indexOf("export function buildFriendSystem"),memory.indexOf("/** Common evidence gate"));
  assert.equal((system.match(/friendLanguageRule\(language,nativeLanguage,mode\)/g)||[]).length,1);
  assert.match(memory,/friendTopicContext\(friend\.id,language\)\+"\\n"\+friendLanguageRule\(language,nativeLanguage,mode\)/);
- assert.match(live,/openingPrompt:homePhoto\.file\?"":languageDirective\+"\\n"\+buildFriendVoiceOpening/);
- assert.match(live,/system:scopedSystem.*homePhoto\.file\?"\\n"\+languageDirective:""/);
+ assert.match(live,/openingPrompt:homePhoto\.file\?"":buildFriendVoiceOpening/);
+ assert.doesNotMatch(live,/openingPrompt:homePhoto\.file\?"":languageDirective/);
+ assert.doesNotMatch(live,/system:scopedSystem.*homePhoto\.file\?"\\n"\+languageDirective/);
  assert.match(read("web-spa/src/friends/FriendHomePhoto.tsx"),/targetSpokenLanguage\(language\)/);
  assert.match(live,/system:scopedSystem\+/);
  assert.match(live,/languageDirective,/);
@@ -54,4 +57,7 @@ test("Zoe and every Crew Friend have language anchoring in system, opening, quic
  assert.match(live,/sendText\(languageDirective/);
  assert.match(shared,/languageDirective\?:string/);
  assert.match(shared,/session\.sendText\(prompt\+reminder\)/);
+ const fallback=read("web-spa/src/friends/FriendGuestTextFallback.tsx");
+ assert.match(fallback,/system=\{buildFriendSystem\(friend,language,nativeLanguage,mode\)\}/);
+ assert.doesNotMatch(fallback,/buildFriendSystem[\s\S]*friendLanguageReminder/);
 });

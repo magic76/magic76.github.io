@@ -545,7 +545,10 @@ export function useLiveSession(config:Config){
     turnWatchdog:sharedVoiceWatchdog||configRef.current.manualReading===true||configRef.current.manualSpeaking===true,
     manualReading:configRef.current.manualReading,
     manualSpeaking:configRef.current.manualSpeaking,
-    teacherReconnectDirective:!grant&&(memoryConfig.pageKey==="teacher"||memoryConfig.pageKey==="teacher_textbook")&&memoryConfig.manualSpeaking?()=>configRef.current.languageDirective||"":undefined,
+    conversationReconnectDirective:!grant&&memoryConfig.manualSpeaking&&(
+     memoryConfig.pageKey==="teacher"||memoryConfig.pageKey==="teacher_textbook"||
+     (memoryConfig.sessionKind==="friend"&&memoryConfig.pageKey.startsWith("friend-"))
+    )?()=>configRef.current.languageDirective||"":undefined,
     automaticSpeaking:configRef.current.automaticSpeaking,
     onReadingPhase:phase=>{
      if(!isActive())return;

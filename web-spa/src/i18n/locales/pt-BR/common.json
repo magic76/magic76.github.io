@@ -138,6 +138,10 @@
     "dailyReset": "Reinicia diariamente à 00h, horário de Taipei."
   },
   "auth": {
+    "lineHandoffTitle": "Digite o código de verificação do LINE",
+    "lineHandoffHint": "Digite o código de 10 caracteres exibido no navegador após a verificação do LINE.",
+    "lineHandoffFinish": "Concluir login",
+    "lineHandoffError": "O código está incorreto ou expirou. Inicie o login com LINE novamente.",
     "byokTitle": "Minhas configurações de IA",
     "byokBenefit": "Use sua própria chave de API do Gemini para mais recursos de IA, como voz, texto e aprendizado interativo, sem a cota diária gratuita do Koolo.",
     "byokSetup": "Configurar minha chave de API do Gemini",

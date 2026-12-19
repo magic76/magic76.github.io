@@ -12,13 +12,13 @@ test("textbook photo picker uses a directly tappable input for Android WebView",
  assert.match(styles,/\.textbook-file-input\{position:absolute;inset:0;display:block;width:100%;height:100%;opacity:0/);
 });
 
-test("expanded live material camera fills viewport in shared mode",()=>{
+test("one immersive view replaces the small and expanded camera previews",()=>{
  const camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx");
- const styles=read("web-spa/src/styles.css");
- assert.match(camera,/setExpanded\(v=>!v\)/);
- assert.match(camera,/aria-pressed=\{expanded\}/);
- assert.match(styles,/\.material-live-camera\.expanded\{position:fixed;inset:0;z-index:10000/);
- assert.match(styles,/\.material-live-camera\.expanded \.material-camera-frame\{width:100%;height:65vh;height:65dvh/);
+ const styles=read("features/teacher/textbook/styles.css");
+ assert.doesNotMatch(camera,/setExpanded|teacher-shared-preview|enableAutoSend|16\/9/);
+ assert.match(camera,/const immersive=active;/);
+ assert.equal((camera.match(/<video /g)||[]).length,1);
+ assert.match(styles,/\.material-camera-frame\.is-active video\{object-fit:contain;object-position:center/);
 });
 
 test("camera captures exactly the centered cover preview in portrait and landscape",()=>{
@@ -64,9 +64,9 @@ test("immersive camera mode uses full-screen view with captions, hand gestures, 
 
 test("textbook camera and photo share the teacher immersive call workspace and reachable controls",()=>{
  const camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx"),page=read("web-spa/src/teacher/TextbookPage.tsx"),view=read("web-spa/src/teacher/TextbookCallView.tsx");
- assert.match(page,/<MaterialLiveCamera live=\{live\} expanded=\{expanded\} setExpanded=\{setExpanded\}/);
+ assert.match(page,/<MaterialLiveCamera live=\{live\}/);
  assert.match(page,/callRequested&&!memberGate&&<TextbookCallPanel/);
- assert.match(page,/immersive=callRequested\|\|active\|\|live.state==="error"\|\|expanded/);
+ assert.match(page,/immersive=callRequested\|\|active\|\|live.state==="error"/);
  assert.match(page,/data-call=\{immersive\?"true":undefined\}/);
  assert.match(view,/<FriendCallEnd live=\{live\} onEnd=\{onEnd\}\/>/);
  assert.match(view,/<FriendCallControls live=\{live\} onEnd=\{onEnd\} manualSpeaking=\{manualSpeaking\} speechMode=\{speechMode\} statusLabel=\{statusLabel\} header\/>/);
@@ -125,7 +125,7 @@ test("direct photo prompts work without a preparation request and saved plans re
 test("camera actions remain a single accessible toolbar with no overflow menu",()=>{
  const camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx"),css=read("features/teacher/textbook/styles.css");
  assert.doesNotMatch(camera,/textbook-camera-more|<details/);
- assert.match(camera,/aria-label=\{t\("textbook.camera.close"\)\}[^>]*onClick=\{stopCamera\}/);
+ assert.match(camera,/aria-label=\{t\("textbook.camera.close"\)\}[^>]*onClick=\{shared\?closeShared:stopCamera\}/);
  assert.match(css,/\.material-camera-actions\{display:grid;grid-template-columns:repeat\(4,44px\)/);
  assert.match(css,/\.textbook-camera-tool\{[^}]*width:44px;min-width:44px;min-height:44px/);
  assert.doesNotMatch(css,/textbook-camera-more/);
@@ -244,6 +244,12 @@ test("companion retains only latest pointing frame during speech and discards pe
  assert.equal(sent[0][0],2);assert.match(sent[0][1],/index fingertip/);
  controller.point();now+=16000;tick();assert.equal(sent.length,1);
  controller.point();controller.stop();assert.equal(tick,null);assert.equal(sent.length,1);
+ for(const role of ["friend","teacher"]){
+  const call=start(video,{current:1},{current:true},{current:live},{current:0},()=>({id:++id}),()=>{},role);
+  call.point();tick();call.stop();
+  assert.match(sent.at(-1)[1],role==="friend"?/same friend/:/Only teach from it if relevant/);
+  assert.doesNotMatch(sent.at(-1)[1],/resume the current exercise/);
+ }
 });
 
 test("home companion preview requires an explicit start and preserves direct Learn camera entry",()=>{
@@ -261,13 +267,27 @@ test("home companion preview requires an explicit start and preserves direct Lea
  for(const locale of locales)assert.ok(route.includes(JSON.stringify(locale)+":[")||route.includes("\n "+locale+":["),locale);
 });
 
-test("home camera checks the server session before starting, and OAuth resumes only the fixed companion route",()=>{
+test("home camera allows local BYOK key directly, checks server session otherwise, and OAuth resumes only the fixed companion route",()=>{
  const page=read("web-spa/src/teacher/TextbookPage.tsx"),account=read("web-spa/src/pages/AccountPage.tsx");
  const guard=page.slice(page.indexOf("if(!cameraHome||callRequested)"),page.indexOf("const add=useCallback"));
- const check=guard.indexOf("fetchAccountSession()"),deny=guard.indexOf("!account.enabled||!account.user?.id"),start=guard.indexOf('startCall("camera",null,!geminiKey())');
- assert.ok(check>=0&&deny>check&&start>deny);
+ const byok=guard.indexOf("if(geminiKey())"),check=guard.indexOf("fetchAccountSession()"),deny=guard.indexOf("!account.enabled||!account.user?.id"),start=guard.indexOf('startCall("camera",null,!geminiKey())');
+ assert.ok(byok>=0&&byok<check&&deny>check&&start>deny);
+ assert.ok(guard.includes('startCall("camera",null,false)'));
  assert.ok(guard.includes("entryHandled.current=key"));
  assert.match(account,/if\(authNotice\)\{takeCameraCompanionSignIn\(\);return\}/);
  assert.match(account,/state\?\.enabled&&state\.user\?\.id/);
  assert.match(account,/navigate\(CAMERA_COMPANION_HOME_ROUTE,\{replace:true\}\)/);
+});
+
+test("teacher auto-send fills the call and keeps the original controls above the camera",()=>{
+ const css=read("features/teacher/textbook/styles.css"),dock=read("web-spa/src/live/callDock.css");
+ const camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx");
+ assert.match(camera,/className="textbook-workspace call-camera-companion" data-call="true" role="region" aria-label=\{t\(stageOnly\?"live.tools.takePhoto":"textbook.camera.previewAria"\)\}/);
+ assert.doesNotMatch(dock,/\.call-camera-companion/);
+ assert.match(css,/\.friend-phone-stage:has\(>\.call-camera-companion\)\{position:fixed;inset:0;[^}]*height:100dvh/);
+ assert.match(css,/>\.call-camera-companion\[data-call="true"\]\{position:absolute;inset:0;z-index:1;/);
+ assert.match(css,/body:has\(\.friend-phone-stage>\.call-camera-companion\) \.app-header\{display:block;position:fixed;z-index:1510/);
+ assert.match(css,/\.friend-phone-captions\.friend-chat-bubbles,\s*[^{}]+\.textbook-call-captions\{[^}]+z-index:4;[^}]+max-height:min\(22dvh,190px\)/);
+ assert.match(css,/\.teacher-call-voice-dock,\.friend-shorts-controls,\.friend-shorts-first-action\),\s*[^{}]+\.textbook-call-dock\{[^}]+z-index:11/);
+ assert.match(css,/\.friend-phone-captions\.friend-chat-bubbles\{[^}]*overflow-y:auto/);
 });
