@@ -70,7 +70,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
  const [params]=useSearchParams();
   useEffect(()=>{clearLegacyFriendChats()},[]);
  const textStage=useRef<HTMLElement|null>(null);
- const avatarAudio=useRef(0),navigate=useNavigate(),closingRef=useRef(false),usageSentRef=useRef(false),usageStartedRef=useRef(false);
+ const navigate=useNavigate(),closingRef=useRef(false),usageSentRef=useRef(false),usageStartedRef=useRef(false);
  const friend=getCrewFriend(params.get("id"));
  const homePhoto=useFriendHomePhoto(friend.id==="zoe"&&params.get("from")==="home-photo"&&!shortsPost&&!postUnavailable&&!canvasEnabled);
  const bubbleEntry=params.get("entry")==="bubble"&&params.get("from")==="home";
@@ -128,7 +128,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
  };
  const replyHints=useSuggestedReplies({allowed:true,language,nativeLanguage,guestAuxiliary:Boolean(guestAuxiliaryToken)});
  const sp=useCallSpeechMode(!shortsPost&&!canvasEnabled&&!dailyHandoff);
- const live=useLiveSession({onOutputLevel:l=>avatarAudio.current=l,
+ const live=useLiveSession({
   ...sp.transport,
   rememberPlaybackVolume:true,recoveryCaptionScope:homePhoto.enteredWithPhoto?"":JSON.stringify([friend.id,shortsPost?.id,intent,selectedScene?.friendId,language,contentKey||selectedQuote?.id]),
   pageKey:"friend-"+sessionId,promptRoleId:friend.id,promptMode:friendChatMode,promptNativeLanguage:friendNativeLanguage,title:"Koolo 朋友 · "+friend.name,
@@ -232,7 +232,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
    <div className="desktop-live-workspace friend-desktop-workspace"><section ref={textStage} className={"live-stage friend-live-stage"+(active||interruptedCaptions?" friend-phone-stage":" friend-precall-stage")+(active&&shortsPost?" friend-shorts-voice-compact":"")} data-state={live.state} aria-label={t("friendLive.stageAria",{name:friend.name})}>
     <div className="live-identity">
      <div className="friend-voice-avatar-anchor">
-      <FriendCallAvatar ref={portraitRef} friend={friend} active={active} state={live.state} visualState={friendVisualState} connected={voiceConnected} muted={voiceConnected&&live.volume===0} audio={avatarAudio}/>
+      <FriendCallAvatar ref={portraitRef} friend={friend} state={live.state} visualState={friendVisualState} connected={voiceConnected} muted={voiceConnected&&live.volume===0}/>
       {voiceMuteProps&&<FriendVoiceMute {...voiceMuteProps}/>}
      </div>
      <h1>{friend.name}</h1><ConversationSummary role="friend" language={language} mode={friendChatMode} pace={pace} onOpen={()=>setShowCallOptions(true)}/><p>{english?friend.bioEn:friend.bioZh}</p><p className="friend-live-role-promise">{t("liveRolePromise")}</p>
