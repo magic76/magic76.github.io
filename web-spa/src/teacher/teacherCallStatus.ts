@@ -6,7 +6,7 @@ export function teacherCallStatusKey({state,errorKind,voicePhase,openingProtecte
  if(state==="error"&&errorKind==="key")return "common:gemini.keyNeeded";
  if(state==="listening"){
   if(openingProtected)return "live.status.processing";
-  if(voicePhase==="no-transcript")return "live.status.noTranscript";
+  if(voicePhase==="no-transcript")return "voice:status.noTranscript";
   if(voicePhase==="no-reply")return "live.status.noReply";
   if(voicePhase==="recovering")return "live.status.connecting";
   if(voicePhase==="processing")return "live.status.processing";
