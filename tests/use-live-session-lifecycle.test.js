@@ -861,3 +861,28 @@ test("close classification and shared call recovery preserve the existing call a
  assert.match(page,/mode==="camera"&&!memberGate&&<MaterialLiveCamera/);
 });
 }
+
+test("guided lesson retries carry completed examples only, scoped to this lesson", async () => {
+  const app=harness({memberId:"member-a"});
+  await app.render({pageKey:"teacher",promptRoleId:"emma",promptMode:"guided-course",courseTeaching:true,
+    manualSpeaking:true,recoveryCaptionScope:"emma-en-lesson1",system:"Lesson",openingPrompt:"Start lesson",
+    onVisualTurnComplete:(turn,index,onSealed)=>{if(turn.output)onSealed("I walked my dog.")}}).start();
+  const original=app.sessions[0].options;
+  assert.equal(original.courseReconnectContext(),"");
+  original.onTurnComplete({output:"What about yesterday?",hasValidOutput:true});
+  original.onTurnComplete({input:"unanswered",hasValidOutput:false});
+  original.onInputTranscript("draft");
+  assert.match(original.courseReconnectContext(),/I walked my dog/);
+  original.onTerminal({state:"error"});
+  await app.render().start();
+  const retry=app.sessions[1].options;
+  assert.equal(retry.openingPrompt,"");
+  assert.match(retry.courseReconnectContext(),/What about yesterday/);
+  assert.doesNotMatch(retry.courseReconnectContext(),/draft|unanswered/);
+  assert.equal(app.render().turns.length,0);
+  retry.onTerminal({state:"error"});
+  await app.render({recoveryCaptionScope:"emma-en-lesson2"}).start();
+  assert.equal(app.sessions[2].options.courseReconnectContext(),"");
+  assert.equal(app.sessions[2].options.openingPrompt,"Start lesson");
+  app.unmount();
+});

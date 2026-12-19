@@ -146,7 +146,7 @@ export function useInlineTeacherBoard(eligible:boolean,target="英文",conversat
   finishInlineTurn(gate.current,input,turn.hasValidOutput===true,enabled,Date.now(),undefined,turn.output||"");
   setDelivery("idle"); // The composer owns free-form fallback decisions.
  }
- function finish(turn:{input?:string;output?:string;hasValidOutput?:boolean;hadVoiceInput?:boolean},captionIndex:number|null){
+ function finish(turn:{input?:string;output?:string;hasValidOutput?:boolean;hadVoiceInput?:boolean},captionIndex:number|null,onSealed?:(text:string)=>void){
   if(captionIndex!==null)nextCaptionIndex.current=Math.max(nextCaptionIndex.current,captionIndex+1);
   if(enabled&&!guidedRef.current&&turn.hasValidOutput&&!directReplyAt(directRef.current,"stream"))directStats.current.completedWithoutReply++;
   const resolution=resolveDirectReplyCompletion(directRef.current,turn,captionIndex,directWait.current);
@@ -173,6 +173,10 @@ export function useInlineTeacherBoard(eligible:boolean,target="英文",conversat
   if(captionIndex!==null&&(turn.output?.trim()||turn.hasValidOutput)){setLatestReplyTurn(captionIndex);if(journalRef.current.some(e=>e.turn===null))publish(sealVisualReplies(journalRef.current,captionIndex))}
   else if(!turn.hasValidOutput&&resolution.action!=="defer")discardInterrupted();
   setMissingTurn(null);
+  if(onSealed&&resolution.action==="seal"&&resolution.index!==null){
+   const reply=directRef.current.at(-1);
+   if(reply?.turn===resolution.index)onSealed(reply.blocks.flatMap(block=>block.parts).join(" · ").slice(0,480));
+  }
  }
  function answerLiveExercise(id:number,value:string,send:Send){
   if(!enabled||guidedRef.current||gate.current.input.trim())return false;

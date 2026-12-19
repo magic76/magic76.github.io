@@ -2694,3 +2694,22 @@ test("consecutive photos recover a silent second turn once without resending med
     assert.equal(MockWebSocket.instances.length,1);
   }finally{await session.stop({silentStatus:true,emitTerminal:false})}
 });
+
+test("BYOK course recovery replaces stale examples without sending a learner turn",async()=>{
+ resetSockets();const {deps}=makeDeps([]);
+ let context="First completed exercise";
+ const session=new CrewLive.Session({models:["m1"],manualSpeaking:true,system:"Lesson",courseReconnectContext:()=>context,conversationReconnectDirective:()=>"English",deps});
+ const starting=session.start(),socket=await waitForSocket(0);
+ try{
+  socket.open();socket.message({setupComplete:{}});await starting;
+  assert.match(socket.sent[0].setup.systemInstruction.parts[0].text,/First completed/);
+  context="I walked my dog.";
+  socket.serverClose(1006,"",false);
+  const next=await waitForSocket(1);next.open();
+  const prompt=next.sent[0].setup.systemInstruction.parts[0].text;
+  assert.match(prompt,/Lesson.*I walked my dog/);
+  assert.doesNotMatch(prompt,/First completed/);
+  next.message({setupComplete:{}});await wait(5);
+  assert.equal(next.sent.some(m=>m.clientContent),false);
+ }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+});

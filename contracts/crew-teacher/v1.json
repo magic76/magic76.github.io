@@ -1020,6 +1020,11 @@
       ]
     },
     {
+      "id": "guided_course_reconnect",
+      "steps": "During a BYOK guided lesson reconnect after a displayed example. Continue from completed replies without replaying drafts, repeating the opening or carrying lesson data across scopes. Keep the mobile voice controls visible.",
+      "platforms": ["web"]
+    },
+    {
       "id": "teacher_recovery",
       "steps": "In natural chat give an incomplete answer, pause; teacher encourages gently without demanding repetition.",
       "platforms": [

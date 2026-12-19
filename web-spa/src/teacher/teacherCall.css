@@ -265,3 +265,19 @@ body:has(.teacher-call-page) .teacher-call-header:has(.teacher-header-portrait) 
  .teacher-call-page .friend-phone-controls[data-composer-mode="voice"]:has(.teacher-camera-tip) .friend-call-dock-status{transform:translateY(-64px)}
  .teacher-call-page .teacher-live-stage.friend-phone-stage:has(.friend-phone-controls[data-composer-mode="voice"]) .friend-chat-bubbles:has(.friend-floating-hints){padding-bottom:0}
 }
+
+/* Bound the entire phone call, even when Chrome restores its toolbar before
+   visualViewport catches up. The keyboard can still shrink the stage further. */
+@media(max-width:1049px){
+ body:has(.teacher-live-stage>.friend-unified-composer) #root{height:100dvh;min-height:0;overflow:hidden}
+ body.teacher-theme.session-page main.teacher-call-page:has(.teacher-live-stage>.friend-unified-composer),
+ .teacher-call-page>.teacher-desktop-workspace:has(.teacher-live-stage>.friend-unified-composer){
+  display:flex;flex-direction:column;flex:1 1 0;min-height:0;overflow:hidden
+ }
+ .teacher-call-page .teacher-desktop-workspace>.teacher-live-stage.friend-phone-stage:has(>.friend-unified-composer):not(:has(>.call-camera-companion)){
+  box-sizing:border-box;flex:1 1 0;min-height:0;height:auto;
+  max-height:calc(var(--crew-friend-viewport-height,100dvh) - var(--crew-friend-stage-top,0px));
+  padding-bottom:max(8px,env(safe-area-inset-bottom,0px))
+ }
+ .teacher-call-page .teacher-live-stage:has(>.friend-unified-composer)>.teacher-live-course-progress{max-height:30%;overflow-y:auto}
+}

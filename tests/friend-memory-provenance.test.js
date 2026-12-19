@@ -106,7 +106,7 @@ test("canonical cross-platform contract asserts provenance boundaries",()=>{
  assert.doesNotMatch(page,/\.\.\.resolveSessionContext\(\)/);
  assert.match(live,/const sessionContext=configRef.current.resolveSessionContext\?\.\(\)\|\|configRef.current;\s*const session=new window.CrewLive.Session/);
  assert.match(live,/system:sessionContext.system/);
- assert.match(live,/openingPrompt:continuation\?"":resumeRun\?\.restore\?checkpointOpening\(resumeRun\.prefix,memoryConfig\.languageDirective\):sessionContext\.openingPrompt/);
+ assert.match(live,/openingPrompt:continuation\?"":resumeRun\?\.restore\?checkpointOpening\(resumeRun\.prefix,memoryConfig\.languageDirective\):courseRetry\?"":sessionContext\.openingPrompt/);
  assert.match(live,/const resumeRun=await resumeRequest;if\(!isActive\(\)\)return/);
  assert.match(live,/const resumeRequest=prepareResume\(keepCaptions,Boolean\(continuation\),textOnly\)/);
  assert.match(live,/system:sessionContext\.system/);
