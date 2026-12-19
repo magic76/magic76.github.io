@@ -462,6 +462,30 @@ test("manual interrupt freezes the visible partial turn and opens a separate cap
 
 const freeGrant={token:"koolo-relay-v1."+"a".repeat(16)+"."+"b".repeat(32)+".0",model:"gemini-4-live",seconds:20,issuedAt:"",expiresAt:"",meteredVoice:true,paidContinuation:true,learningFeedback:true};
 const paidGrant={...freeGrant,token:["koolo-paid-relay-v1","f0-l1-vnone-a0","abc","def","0"].join("."),source:"paid",seconds:300};
+test("compact context follows the opted-in metered free teacher session, not paid, BYOK or other modes",async()=>{
+ for(const [name,key,config,grant,textOnly,expected] of [
+  ["free","","teacher",freeGrant,false,true],
+  ["paid","","teacher",paidGrant,false,false],
+  ["BYOK","test-key","teacher",undefined,false,false],
+  ["friend","","friend-zoe",freeGrant,false,false],
+  ["text","","teacher",freeGrant,true,false],
+  ["legacy","","teacher",{...freeGrant,token:"legacy",meteredVoice:undefined},false,false],
+  ["partner","","teacher",{...freeGrant,partnerToken:"other"},false,false],
+  ["other model","","teacher",{...freeGrant,model:"other"},false,false],
+ ]){
+  const app=harness({key});
+  const live=app.render({pageKey:config,freeContext:true});
+  await live.start(grant,textOnly);
+  assert.equal(Boolean(app.sessions.at(-1)?.options.compactContext),expected,name);
+  await live.stop();
+ }
+ const app=harness({key:""});
+ const live=app.render({pageKey:"teacher"});
+ await live.start(freeGrant);
+ assert.equal(Boolean(app.sessions.at(-1)?.options.compactContext),false,"teacher flows must opt in");
+ await live.stop();
+});
+
 function settledLimit(app,balance){
  const socket=app.sockets.at(-1);
  socket.receive({kooloMeter:{type:"closing",reason:"limit"}});

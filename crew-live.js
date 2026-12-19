@@ -2223,7 +2223,8 @@
                 }
               },
               ...(self.options.tools&&self.options.tools.length?{tools:self.options.tools}:{}),
-              contextWindowCompression:{slidingWindow:{}},
+              contextWindowCompression:self.options.compactContext===true&&model==="gemini-4-live"&&!self.textOnly
+                ?{triggerTokens:"9500",slidingWindow:{targetTokens:"5500"}}:{slidingWindow:{}},
               sessionResumption:connectOptions.resumeHandle?{handle:connectOptions.resumeHandle}:{},
               // Only teacher/friend sessions opt into level-aware VAD. Story and
               // Fortune keep their previous server defaults.
