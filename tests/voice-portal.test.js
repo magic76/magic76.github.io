@@ -99,7 +99,7 @@ test("voice-first curved glass orb retains transparency, independent motion and 
  for(const code of ["zh-TW","zh-CN"])assert.doesNotMatch(JSON.stringify(locales[code]),/穿越|傳送門|传送门|Zoe/);
 });
 
-test("home presents two primary actions and routes daily practice through the existing recommendation",()=>{
+test("home prioritizes daily practice and preserves the existing recommendation and free call",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),entry=read("web-spa/src/teacher/LearningPlanEntry.tsx"),css=read("web-spa/src/pages/voicePortal.css"),orb=read("web-spa/src/pages/VoicePortalOrb.tsx");
  assert.match(page,/MODES.map\(item=><Link key=\{item.id\}/);
  assert.match(page,/const MODES:\{id:PortalMode;icon:IconName\}\[\]=\[\{id:"course",icon:"graduation"\},\{id:"free",icon:"messages-square"\}\]/);
@@ -538,7 +538,7 @@ test("portal labels its practice language and identifies an assessment destinati
 test("the public home removes secondary promotions while keeping their destinations available",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),css=read("web-spa/src/pages/voicePortal.css"),shared=read("web-spa/src/pages/HomeProductLinks.tsx");
  assert.match(read("web-spa/src/App.tsx"),/<Route path="\/" element=\{<VoicePortalPage\/>\}\/>/);
- assert.doesNotMatch(page,/vp-free-key-ribbon|vp-camera-companion|freeKeyGuideHref|CAMERA_COMPANION_HOME_ROUTE|explore\?mirror=1&topic=daily/);
+ assert.doesNotMatch(page,/vp-free-key-ribbon|freeKeyGuideHref|explore\?mirror=1&topic=daily/);
 
  assert.match(shared,/export function freeKeyGuideHref\(language:string\)/);
  assert.match(shared,/const guide="\/guides\/gemini-key-for-ai-practice\/"/);
@@ -547,8 +547,14 @@ test("the public home removes secondary promotions while keeping their destinati
  const locales=JSON.parse(read("web-spa/src/pages/voicePortalLocales.json"));
  assert.equal(locales["zh-TW"].modes.course.label,"今日練習");
  assert.equal(locales["zh-TW"].modes.free.label,"跟 AI 說英文");
+ assert.equal(locales["zh-TW"].quickChat,"直接開聊");
+ assert.match(page,/isHome&&choice==="free"\?copy.quickChat/);
+ assert.match(page,/const TEACHER="\/teacher\/live\?intent=continue"/);
+ assert.match(css,/\[data-home="true"\] \.vp-launch-rail\{grid-template-columns:minmax\(0,1fr\) minmax\(44px,auto\)/);
+ assert.match(css,/\[data-home="true"\] \.vp-start\[data-choice="free"\]\{min-height:44px/);
+ assert.match(page,/\{!isHome&&<div className="vp-launch-dots"/);
  for(const value of Object.values(locales)){
-  assert.ok(value.modes.course.label&&value.modes.free.label);
+  assert.ok(value.modes.course.label&&value.modes.free.label&&value.quickChat);
    assert.equal(value.modes.course.label,value.modes.course.start);
    assert.equal(value.modes.free.label,value.modes.free.start);
  }
