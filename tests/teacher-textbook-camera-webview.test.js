@@ -298,3 +298,13 @@ test("teacher camera fills the call and keeps the original controls above the ca
  assert.match(css,/\.teacher-call-voice-dock,\.friend-shorts-controls,\.friend-shorts-first-action\),\s*[^{}]+\.textbook-call-dock\{[^}]+z-index:11/);
  assert.match(css,/\.friend-phone-captions\.friend-chat-bubbles\{[^}]*overflow-y:auto/);
 });
+
+test("ordinary fullscreen camera keeps the voice dock below drafts and the text composer keyboard-aware",()=>{
+ const css=read("features/teacher/textbook/styles.css");
+ const stage=/body\.teacher-theme\.session-page \.friend-live-page \.live-stage\.friend-phone-stage:has\(>\.call-camera-companion\)/.source;
+ assert.match(css,new RegExp(stage+"\\{[^}]*height:100dvh;max-height:none;[^}]*padding:0;gap:0"));
+ assert.match(css,new RegExp(stage+':has\\(\\.friend-phone-controls\\[data-composer-mode="text"\\]\\)\\{height:var\\(--crew-friend-viewport-height,100dvh\\)'));
+ assert.match(css,/:is\(\.teacher-call-voice-dock,\.friend-shorts-controls\):has\(\.friend-phone-controls\[data-composer-mode="voice"\]\)\{order:10\}/);
+ assert.match(css,/:has\(>\.call-camera-companion \.camera-discard-photo\)>\.friend-unified-composer>\.teacher-photo-draft\[data-voice-only\]\{display:none\}/);
+ assert.match(read("web-spa/src/live/LiveComposer.tsx"),/data-voice-only=\{live\.pendingImage\.voiceOnly\|\|undefined\}/);
+});

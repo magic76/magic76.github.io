@@ -94,7 +94,7 @@
 /* Compact connected mobile calls: preserve the existing flex transcript, voice
    controls and viewport hook. Do not change pre-call, text-first or Shorts. */
 @media(max-width:640px){
- body.teacher-theme.session-page .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage):has(>.friend-unified-composer):has(.friend-phone-controls){
+ body.teacher-theme.session-page .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage):has(>.friend-unified-composer):has(.friend-phone-controls):not(:has(>.call-camera-companion)){
   gap:6px;padding:6px 12px calc(6px + env(safe-area-inset-bottom,0px))
  }
  body.teacher-theme.session-page .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage):has(>.friend-unified-composer):has(.friend-phone-controls):not(:has(>.friend-unified-composer textarea:focus))>.live-identity{
