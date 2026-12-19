@@ -579,3 +579,41 @@ test("provider token analytics failure cannot interrupt the relay",async()=>{
  r.main.receive(complete);assert.deepEqual(r.client.sent.at(-1).body,complete);
  assert.equal(r.main.closes.length,0);assert.equal(r.calls.length,1);
 });
+
+test("public free member relay upgrades before minting optional help; failed help leaves the first reply and free settlement intact",async t=>{
+ const f=setup();
+ let timestamp=now;
+ const clock=t.mock.method(Date,"now",()=>timestamp);
+ const main=new Socket(),client=new Socket(),browser=new Socket(),pending=Promise.withResolvers(),tasks=[];
+ main.accept=()=>{};client.accept=()=>{};
+ const response=globalThis.Response,pair=globalThis.WebSocketPair;
+ t.after(()=>{clock.mock.restore();globalThis.Response=response;globalThis.WebSocketPair=pair;f.sql.close()});
+ const responseGrant=await f.issue({meteredVoice:true,authTicket:await createGuestTicket(uid,f.env.CREW_GUEST_TICKET_SECRET)},true);
+ assert.equal(responseGrant.status,200);
+ const grant=await responseGrant.json();
+ assert.equal(grant.auxiliaryToken,grant.token.slice(0,-1)+"1");
+ const request=new Request("https://p.koolo.app/api/guest/voice-relay",{headers:{Origin:origin,Upgrade:"websocket","Sec-WebSocket-Protocol":"koolo-metered-v1, grant."+grant.token.split(".").slice(1,-1).join(".")}});
+ globalThis.WebSocketPair=class{constructor(){this.browser=browser;this.client=client}};
+ globalThis.Response=class extends response{
+  constructor(body,options){super(body,options?.status===101?{status:200,headers:options.headers}:options);if(options?.webSocket){this.upgrade=options.status;this.webSocket=options.webSocket}}
+  get status(){return this.upgrade??super.status}
+ };
+ let helperMints=0;
+ t.mock.method(globalThis,"fetch",async()=>({status:101,webSocket:main}));
+ const deps={fingerprint,guestVoiceTools,guestAuxiliaryTools:GUEST_AUXILIARY_TOOLS,selectGuestGeminiKey:()=>"fixture",mintToken:async()=>"fixture-primary",mintTeacherAuxiliary:()=>{helperMints++;return pending.promise}};
+ const ws=await publicFreeVoiceSocket({request,env:f.env,ctx:{waitUntil:p=>tasks.push(p)},deps,publicEnabled:true});
+ assert.equal(ws.status,101);assert.equal(ws.webSocket,browser);assert.equal(helperMints,0);
+ client.receive({channel:1,body:setupFrame});assert.equal(helperMints,0,"only the main connection can activate time");
+ client.receive({channel:0,body:setupFrame});
+ main.receive({setupComplete:{}});await tasks[0];
+ assert.equal(helperMints,1);
+ const reply={serverContent:{outputTranscription:{text:"First reply while helper is pending"}}};
+ main.receive(reply);
+ assert.deepEqual(client.sent.at(-1),{channel:0,body:reply});
+ pending.reject(new Error("offline test helper failure"));await tasks[1];
+ assert.deepEqual(client.sent.at(-1),{channel:1,closed:true});
+ timestamp+=4_000;
+ client.receive({channel:0,close:true});main.closed();await Promise.all(tasks);
+ const balance=await freeVoiceBalance({db:f.db,identity,timestamp});
+ assert.equal(balance.usedSeconds,4);assert.equal(balance.reservedSeconds,0);assert.equal(balance.availableSeconds,296);
+});

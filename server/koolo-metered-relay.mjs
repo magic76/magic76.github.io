@@ -39,7 +39,7 @@ export function bindMeteredSockets({upstream,...options}){
 }
 
 export function bindMeteredGroup({client,channels,lease,activate,settle,readBalance,paidAvailableSeconds,usageDataset,usageSource,multiplex=true,waitUntil=()=>{},now=Date.now,arm=setTimeout,disarm=clearTimeout}){
- const peers=channels.map(c=>({...c,setupSent:false,ack:null,closed:!c.upstream,disabled:!c.upstream}));
+ const peers=channels.map(c=>({...c,setupSent:false,ack:null,closed:!c.upstream,disabled:!c.upstream&&!c.connect}));
  if(!peers.length||!peers[0].required||peers.length>3)throw Error("INVALID_CHANNELS");
  let current=lease,stage="setup",started=null,ended=false;
  let activation=null,cutoff=0,deadlineTimer=null,closeTimer=null,settlementTask=null,finishClose=null;
@@ -102,6 +102,7 @@ export function bindMeteredGroup({client,channels,lease,activate,settle,readBala
    if(!check())return;
    emit({type:"active",deadlineMs:current.deadlineMs,serverNowMs:now(),reservedSeconds:current.reservedSeconds,heartbeatMs:HEARTBEAT_MS,...(Number.isSafeInteger(paidAvailableSeconds)&&paidAvailableSeconds>=0?{paidAvailableSeconds}:{})});
    for(const [index,peer] of peers.entries())if(peer.ack&&!peer.disabled)emitFrame(index,peer.ack);
+   for(const peer of peers)if(!peer.disabled)peer.startDeferred?.();
   })().catch(()=>end("activation_failed"));
   waitUntil(activation);
  };
@@ -118,7 +119,7 @@ export function bindMeteredGroup({client,channels,lease,activate,settle,readBala
    const index=multiplex?envelope?.channel:0,peer=peers[index];
    if(!Number.isInteger(index)||!peer||!object(envelope))throw Error("CHANNEL");
    if(multiplex&&envelope.close===true&&Object.keys(envelope).length===2){disablePeer(index,"manual");return}
-   if(peer.disabled||peer.closed){if(!peer.upstream)emitChannelEnd(index);return}
+   if(peer.disabled||peer.closed&&!peer.connect){if(!peer.upstream)emitChannelEnd(index);return}
    if(multiplex&&Object.keys(envelope).length!==2)throw Error("FRAME");
    const value=multiplex?envelope.body:envelope;
    if(!object(value))throw Error("FRAME");
@@ -133,16 +134,35 @@ export function bindMeteredGroup({client,channels,lease,activate,settle,readBala
     // Overwrite tool declarations, never accept a browser-supplied paid tool.
     if(allowed.length)setup.tools=allowed;else delete setup.tools;
     delete setup.sessionResumption;delete setup.session_resumption;
-    peer.setupSent=true;peer.upstream.send(JSON.stringify(value));return;
+    peer.setupSent=true;
+    if(peer.connect){
+     // Only a validated setup can start a deferred peer. Do not buffer
+     // audio, allocate another lease, or hold main activation on this work.
+     const setupFrame=JSON.stringify(value);
+     peer.startDeferred=()=>{
+      peer.startDeferred=null;
+      if(peer.disabled||!check())return;
+      const pending=(async()=>{
+       const upstream=await peer.connect(()=>({deadline:ended||peer.disabled?0:current.deadlineMs,expiry:current.deadlineMs}));
+       if(peer.disabled||!check()){close(upstream);return}
+       peer.upstream=upstream;peer.closed=false;
+       watchPeer(index,peer);
+       upstream.send(setupFrame);
+      })().catch(()=>disablePeer(index,"upstream_setup_failed"));
+      waitUntil(pending);
+     };
+     if(stage==="active")peer.startDeferred();
+    }else peer.upstream.send(JSON.stringify(value));
+    return;
    }
+   if(peer.connect&&!peer.upstream)return;
    if(stage!=="active"||!peer.ack)throw Error("NOT_READY");
    if(Object.keys(value).length!==1||!["realtimeInput","clientContent","toolResponse"].includes(Object.keys(value)[0]))throw Error("INPUT");
    lastClientActivity=now();
    peer.upstream.send(JSON.stringify(value));
   }catch{end("protocol")}
  });
- for(const [index,peer] of peers.entries()){
-  if(!peer.upstream)continue;
+ function watchPeer(index,peer){
   peer.upstream.addEventListener("message",event=>{
    if(!check()||peer.disabled)return;
    try{
@@ -166,6 +186,7 @@ export function bindMeteredGroup({client,channels,lease,activate,settle,readBala
   });
   peer.upstream.addEventListener("error",()=>disablePeer(index,"upstream_error"));
  }
+ for(const [index,peer] of peers.entries())if(peer.upstream)watchPeer(index,peer);
  client.addEventListener("close",()=>end("client_closed"));
  client.addEventListener("error",()=>end("client_error"));
  schedule();
@@ -190,21 +211,31 @@ export async function openMeteredRelay({key,lease,activate,settle,readBalance,pa
   if(issuedAt>=lease.deadlineMs)throw Error("LEASE_EXPIRED");
   const specs=channelSpecs||[{required:true,tools:[],mint}];
   if(!specs.length||specs.length>3||!specs[0].required)throw Error("INVALID_CHANNELS");
-  // Wait for all provisioning promises, including partial failure, before
-  // releasing the reservation. No setup reaches a provider before binding.
-  const results=await Promise.allSettled(specs.map(async spec=>{
-   const token=await spec.mint(key,issuedAt,expiry);
+  // Paid and scene calls retain their existing upfront provisioning.
+  // Only explicitly deferred, optional channels can join this same lease later.
+  const deferred=spec=>spec.defer===true&&!spec.required;
+  const dial=async(spec,limits)=>{
+   const {deadline,expiry}=limits();
+   const startedAt=deferred(spec)?Date.now():issuedAt;
+   if(Date.now()>=deadline)throw Error("LEASE_EXPIRED");
+   const token=await spec.mint(key,startedAt,expiry);
    if(!token)throw Error("TOKEN_UNAVAILABLE");
    issued=true;
-   if(Date.now()>=lease.deadlineMs)throw Error("LEASE_EXPIRED");
-   const result=await fetchLiveUpgrade(token,Math.max(1,Math.min(12000,lease.deadlineMs-Date.now())));
+   const remaining=Math.min(deadline,limits().deadline)-Date.now();
+   if(remaining<=0)throw Error("LEASE_EXPIRED");
+   const result=await fetchLiveUpgrade(token,Math.max(1,Math.min(12000,remaining)));
    const upstream=result.webSocket;
    if(result.status!==101||!upstream)throw Error("UPSTREAM_UPGRADE");
-   opened.push(upstream);upstream.accept();upstream.binaryType="arraybuffer";
-   return {upstream,required:spec.required,tools:spec.tools};
-  }));
+   if(!deferred(spec))opened.push(upstream);
+   upstream.accept();upstream.binaryType="arraybuffer";
+   return upstream;
+  };
+  // Wait for every upfront promise before releasing a reservation on failure.
+  const results=await Promise.allSettled(specs.map(async spec=>deferred(spec)?{
+   required:false,tools:spec.tools,connect:limits=>dial(spec,limits)
+  }:{upstream:await dial(spec,()=>({deadline:lease.deadlineMs,expiry})),required:spec.required,tools:spec.tools}));
   if(results.some((r,i)=>r.status!=="fulfilled"&&(specs[i].required||!specs[i].allowUnavailable)))throw Error("UPSTREAM_UNAVAILABLE");
-  // Keep the channel index stable. A failed optional debate translator never blocks either role.
+  // Keep the channel index stable, including missing optional translators.
   const channels=results.map(r=>r.status==="fulfilled"?r.value:{upstream:null,required:false,tools:[]});
   const [browser,client]=Object.values(new WebSocketPair());
   client.accept();client.binaryType="arraybuffer";
