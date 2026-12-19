@@ -29,9 +29,10 @@ export function CoursePlacementCard(){
 function MemberPlacement({language}:{language:string}){
  const {loading,account,failed}=useAssessmentAccount();
  const {t}=useTranslation("teacher",{keyPrefix:"englishAssessment"});
+ const {t:tTeacher}=useTranslation("teacher");
  if(loading)return <PlanHeading/>;
  if(account?.user)return <PlacementSession key={account.user.id+":"+language} language={language} memberId={account.user.id}/>;
- return <><PlanHeading/><section className="section panel"><p>{t(failed?"memberFailed":"placementSignIn")}</p><p>{t("reportNote")}</p><div className="english-assessment-actions"><Link className="btn primary" to="/account?returnTo=%2Flearn%2Fplan">{t("signIn")} · {t("start")}</Link><Link className="btn secondary" to="/teacher/course">{t("practice")} · {t("teacher:learn.course")}</Link></div></section></>;
+ return <><PlanHeading/><section className="section panel"><p>{t(failed?"memberFailed":"placementSignIn")}</p><p>{t("reportNote")}</p><div className="english-assessment-actions"><Link className="btn primary" to="/account?returnTo=%2Flearn%2Fplan">{t("signIn")} · {t("start")}</Link><Link className="btn secondary" to="/teacher/course">{t("practice")} · {tTeacher("learn.course")}</Link></div></section></>;
 }
 function PlacementSession({language,memberId}:{language:string;memberId:string}){
  const {t}=useTranslation("teacher",{keyPrefix:"englishAssessment"});
