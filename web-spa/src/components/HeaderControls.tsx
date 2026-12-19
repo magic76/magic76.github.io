@@ -16,7 +16,7 @@ type MotionControl={paused:boolean;onToggle:()=>void;enableLabel:string;disableL
 /** The same learning-language control and settings disclosure for every normal
  * header. UI locale stays independent of the shared teacher/friend preference. */
 export function HeaderControls({dark=false,disabled=false,motion}:{dark?:boolean;disabled?:boolean;motion?:MotionControl}){
- const {i18n,t:common}=useTranslation("common"),{t}=useTranslation("settings");
+ const {i18n,t:common}=useTranslation("common"),{t}=useTranslation("teacher");
  const locale=i18n.resolvedLanguage||i18n.language,ready=useClientReady();
  const savedTarget=useTeacherStore(s=>s.targetLanguage),setTarget=useTeacherStore(s=>s.setTargetLanguage);
  const selected=TARGET_LANGUAGES.find(lang=>lang.value===(ready?savedTarget:"英文"))||TARGET_LANGUAGES[0];
@@ -25,7 +25,7 @@ export function HeaderControls({dark=false,disabled=false,motion}:{dark?:boolean
    <svg className="crew-header-language-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 8 6 6m-7 0 6-6 2-3M2 5h12M7 2h1m14 20-5-10-5 10m2-4h6"/></svg>
    <span className="crew-header-target-code" aria-hidden="true">{selected.code.toUpperCase()}</span>
    <svg className="crew-header-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m7 10 5 5 5-5"/></svg>
-   <select aria-label={t("group.targetLanguage")} title={t("group.targetLanguage")} value={selected.value} disabled={disabled} onChange={event=>setTarget(event.currentTarget.value)}>{TARGET_LANGUAGES.map(lang=><option key={lang.code} value={lang.value}>{languageName(lang.code,lang.spoken,locale)}</option>)}</select>
+   <select aria-label={t("learn.targetLabel")} title={t("learn.targetLabel")} value={selected.value} disabled={disabled} onChange={event=>setTarget(event.currentTarget.value)}>{TARGET_LANGUAGES.map(lang=><option key={lang.code} value={lang.value}>{languageName(lang.code,lang.spoken,locale)}</option>)}</select>
   </label>
   <PageShareButton key={locale} disabled={disabled}/>
   <details className="crew-header-settings">
