@@ -1078,7 +1078,8 @@ check("public home SSG renders practice, chat, camera and guide links without lo
   assert.ok(hasPublicHomeShell(body),prefix+" complete published home shell");
   assert.ok(body.includes('class="voice-portal"'));
   assert.ok(body.includes('class="vp-launch-rail"'));
-  assert.ok(body.includes(prefix?'class="vp-camera-companion"':'class="vp-quick-camera"'));
+  assert.ok(body.includes('class="vp-camera-companion"'));
+  assert.doesNotMatch(body,/data-quick-practice=|data-sentence-practice=|今天練過|今日練過/);
   assert.ok(body.includes(prefix?"Start chatting":"直接開聊"));
   assert.doesNotMatch(body,/class="vp-launch-dots"/);
   assert.ok(body.includes('class="vp-home-resources"'));
@@ -1089,16 +1090,7 @@ check("public home SSG renders practice, chat, camera and guide links without lo
   assert.ok(disclosure.includes('class="crew-guide-hub"'),prefix+" guide links are inside the disclosure before hydration");
   assert.ok(disclosure.includes('href="/'+prefix+'guides/ai-english-speaking/"'));
   assert.match(body,/<\/details><footer class="vp-home-footer"/);
-  assert.ok(body.includes('data-choice="free"'));
-  if(prefix){
-   assert.ok(body.includes('data-choice="course"'));
-   assert.doesNotMatch(body,/data-quick-practice=/);
-  }else{
-   assert.match(body,/<button\b[^>]*data-quick-practice="true"/);
-   assert.ok(body.includes("怎麼把會議改到週五？"));
-   assert.ok(body.includes("不用開麥克風"));
-   assert.doesNotMatch(body,/class="sp-dialog"/);
-  }
+  for(const mode of ["free","course"])assert.ok(body.includes('data-choice="'+mode+'"'));
   for(const route of ["teacher/live?intent=continue","learn/plan","teacher/textbook?entry=camera-home","guides/ai-english-speaking/"])assert.ok(body.includes('href="/'+prefix+route+'"'),route);
   assert.ok(body.includes('href="/'+prefix+'explore"'));
   assert.doesNotMatch(body,/crew-home-shorts-seed|crew-home-short-card|crew-home-portal|crew-mobile-home|koolo-desktop-home/);

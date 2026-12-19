@@ -25,7 +25,7 @@ test("portal reuses real voice and bounded custom-scenario entry rather than ope
  assert.match(page,/if\(busy.current\)return/);
  assert.match(page,/clearTimeout\(timer.current\)/);
  assert.match(page,/paused\|\|motionRestricted\(\)\|\|!visible/);
- assert.doesNotMatch(page,/getUserMedia|new WebSocket|useLiveSession|setInterval/);
+ assert.doesNotMatch(page,/getUserMedia|new WebSocket|useLiveSession|requestAnimationFrame|setInterval|localStorage/);
 });
 test("portal motion is scoped, pauses when hidden and respects reduced motion",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),css=read("web-spa/src/pages/voicePortal.css");
@@ -66,7 +66,7 @@ test("portal binds teacher portrait and target language to shared state and pres
 });
 test("voice-first curved glass orb retains transparency, independent motion and safe lifecycle",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),orb=read("web-spa/src/pages/VoicePortalOrb.tsx"),css=read("web-spa/src/pages/voicePortal.css");
- assert.match(page,/<VoicePortalOrb motion=\{!paused&&visible&&!launching&&!practiceOpen\}\/>/);
+ assert.match(page,/<VoicePortalOrb motion=\{!paused&&visible&&!launching\}\/>/);
  assert.match(orb,/<svg[^>]*aria-hidden="true"/);
  assert.match(orb,/<radialGradient id="vp-orb-body"[^>]*>\s*<stop[^>]*stopOpacity="\.025"\/>/);
  assert.match(orb,/<stop[^>]*offset="\.48"[^>]*stopOpacity="\.045"\/>/);
@@ -483,9 +483,7 @@ test("an explicit voice launch skips duplicate Start without replaying on reload
 
 test("launch expands the same glass orb from its current center and fades the home chrome with synchronized navigation",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),css=read("web-spa/src/pages/voicePortal.css"),orb=read("web-spa/src/pages/VoicePortalOrb.tsx");
- assert.match(page,/<div className="vp-orb-stage">\{orb\}<\/div>/);
- assert.match(page,/<div className="vp-quick-orb" aria-hidden="true">\{orb\}<\/div>/);
- assert.match(page,/<VoicePortalOrb motion=\{!paused&&visible&&!launching&&!practiceOpen\}/);
+ assert.match(page,/<div className="vp-orb-stage"><VoicePortalOrb motion=\{!paused&&visible&&!launching\}\/\><\/div>/);
  assert.equal((page.match(/<VoicePortalOrb /g)||[]).length,1,"reuse the mounted orb");
  assert.doesNotMatch(page+css,/vp-warp|repeating-conic-gradient/,"no separate tunnel overlay");
  assert.match(orb,/viewBox="0 0 360 320"/);
@@ -505,7 +503,7 @@ test("launch expands the same glass orb from its current center and fades the ho
   assert.ok(timings.length,layer);
   for(const timing of timings)assert.equal(Number(timing[1])*1000,duration,layer+" must finish at navigation");
  }
- assert.match(page,/if\(quickPractice\|\|paused\|\|motionRestricted\(\)\|\|!visible\)\{go\(\);return\}/);
+ assert.match(page,/if\(paused\|\|motionRestricted\(\)\|\|!visible\)\{go\(\);return\}/);
  assert.match(page,/timer.current=window.setTimeout\(go,WARP_MS\)/);
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{\.voice-portal \*,\.voice-portal \*:before,\.voice-portal \*:after\{animation:none!important;transition:none!important\}\}/);
 });
@@ -591,34 +589,4 @@ test("3D voice orb keeps the glass fallback and follows shared call and motion l
  assert.ok(gl.includes("gl.deleteProgram(program)"));
  for(const marker of ['import("./renderOrb")','prefers-reduced-motion','document.hidden','observer.disconnect()','webglcontextlost','cancelAnimationFrame(frame)','stopMeter?.()','renderer?.dispose()','pointerEvents:call?"none":"auto"','setPointerCapture(pointer)'])assert.ok(layer.includes(marker),marker);
  assert.doesNotMatch(layer+gl,/AudioContext|getUserMedia|setInterval/);
-});
-
-test("quick sentence practice is deterministic, local and advances only after next-day review",async()=>{
- const {practiceDay,readSentencePractice,saveSentencePractice,selectSentencePractice,finishSentencePractice,sentencePractice}=await import("../web-spa/src/pages/sentencePractice.ts");
- const entries=new Map(),storage={getItem:key=>entries.get(key),setItem:(key,value)=>entries.set(key,value)};
- const day=practiceDay(new Date(2026,11,19,23,59));
- assert.equal(practiceDay(new Date(2026,11,20,0,1)),day+1);
- const start=readSentencePractice(storage);
- assert.deepEqual(selectSentencePractice(start,day),{index:0,kind:"new"});
- const saved=finishSentencePractice(start,0,"new",day);
- saveSentencePractice(storage,saved);
- assert.deepEqual(readSentencePractice(storage),saved);
- assert.deepEqual(selectSentencePractice(saved,day),{index:0,kind:"repeat"});
- assert.deepEqual(finishSentencePractice(saved,0,"repeat",day),saved);
- assert.deepEqual(selectSentencePractice(saved,day+1),{index:0,kind:"review"});
- assert.deepEqual(selectSentencePractice(finishSentencePractice(saved,0,"review",day+1),day+1),{index:1,kind:"new"});
- entries.set("koolo.sentence-practice.v1",JSON.stringify({next:9,pending:null}));
- assert.deepEqual(readSentencePractice(storage),start);
- assert.doesNotThrow(()=>saveSentencePractice({setItem:()=>{throw Error("quota")}},saved));
- assert.equal(new Set(sentencePractice.map(item=>item.title)).size,sentencePractice.length);
-});
-
-test("quick sentence practice preserves the actual voice and camera handoffs",()=>{
- const page=read("web-spa/src/pages/VoicePortalPage.tsx"),dialog=read("web-spa/src/pages/SentencePracticeDialog.tsx");
- assert.ok(page.includes('isHome&&locale==="zh-TW"&&english&&import.meta.env.MODE!=="tv-compat"'));
- assert.ok(page.includes('const SentencePracticeDialog=lazy(()=>import("./SentencePracticeDialog"))'));
- assert.ok(page.includes('data-choice="free" to={TEACHER}'));
- assert.ok(page.includes('className="vp-quick-camera" to={CAMERA_COMPANION_HOME_ROUTE}'));
- assert.doesNotMatch(dialog,/getUserMedia|fetch\(|useLiveSession/);
- assert.ok(dialog.includes('聽一遍'));
 });
