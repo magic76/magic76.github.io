@@ -1,3 +1,4 @@
+import {stripTypeScriptTypes} from "node:module";
 import {runInNewContext as evaluateMode} from "node:vm";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
@@ -214,7 +215,7 @@ test("teacher image dock reuses authorized image input without a second connecti
  assert.match(page,/keyboard=\{homePhoto\.file\?composerDock\.button:inputDock\(live,profile,composerDock,sp\.available,p\)\}/);
  assert.doesNotMatch(page,/accessory=\{[^}]*TeacherImageDock/);
  assert.match(tools,/if\(!composer\.button\|\|!live\.micEnabled\|\|!\(live\.state==="listening"\|\|live\.state==="speaking"\)\)return undefined/);
- assert.match(tools,/return live\.guestMode\?composer\.button:<TeacherImageDock/);
+ assert.match(tools,/return supportsLiveCamera\(live\)\?<TeacherImageDock/);
  const camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx");
  assert.match(tools,/!sessionActive&&<TeacherImageTools live=\{live\} profile=\{profile\}\/>/);
  assert.match(tools,/aria-expanded=\{sharing\} aria-pressed=\{sharing\} disabled=\{!connected\}/);
@@ -257,9 +258,14 @@ test("connected teacher header uses one identity row and optional non-modal spea
 });
 
 
-test("teacher and friend open one camera, with explicit first use and staged-only access enforced",()=>{
+test("teacher and friend share one camera across voice sources with consent and staged-only fallback",()=>{
  const tools=read("web-spa/src/teacher/TeacherLiveTools.tsx"),camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx"),engine=read("crew-live.js");
- assert.match(tools,/const canShare=!live.guestMode&&!live.paidVoice&&!!geminiKey\(\)/);
+ assert.match(tools,/const canShare=supportsLiveCamera\(live\)/);
+ const source=tools.slice(tools.indexOf("function supportsLiveCamera"),tools.indexOf("/** No extra session"));
+ const supports=evaluateMode(stripTypeScriptTypes(source)+";supportsLiveCamera");
+ for(const [guestMode,guestMetered,paidVoice,expected] of [[false,false,false,true],[true,true,false,true],[true,true,true,true],[true,false,true,true],[true,false,false,false]]) {
+  assert.equal(supports({guestMode,guestMetered,paidVoice}),expected);
+ }
  assert.match(tools,/onClick=\{\(\)=>setSharing\(v=>!v\)\}/);
  assert.match(tools,/if\(f&&connected\)void live\.sendImageFile\(f,"",true\)/);
  assert.match(tools,/createPortal\(<Suspense.*<MaterialLiveCamera live=\{live\} shared stageOnly=\{!canShare\} onClose=\{closeShared\}.*friendMode=\{friendMode\}/);
@@ -308,7 +314,7 @@ test("shared camera captures the full visible frame and zoom crop in portrait an
 test("ordinary teacher camera tip is device-only, passive, one-time and limited to the usable dock",async()=>{
  const tools=read("web-spa/src/teacher/TeacherLiveTools.tsx"),tip=read("web-spa/src/teacher/TeacherCameraTip.tsx"),style=read("web-spa/src/teacher/teacherCall.css");
  assert.match(page,/inputDock\(live,profile,composerDock,sp\.available,p\)/);
- assert.match(tools,/return live\.guestMode\?composer\.button:<TeacherImageDock/);
+ assert.match(tools,/return supportsLiveCamera\(live\)\?<TeacherImageDock/);
  assert.match(tools,/showCameraTip&&canShare&&<TeacherCameraTip/);
  const ordinaryScope=Function("ordinary","params","return "+tools.match(/const showCameraTip=([^;]+);/)[1]);
  assert.equal(ordinaryScope(true,new URLSearchParams()),true);
