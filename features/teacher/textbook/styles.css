@@ -202,3 +202,16 @@ body:has(.friend-phone-stage>.call-camera-companion) .app-header .shell.inner{mi
 .friend-live-page .live-stage.friend-phone-stage:has(>.call-camera-companion)>.friend-live-footnote{display:none}
 .call-camera-companion .material-camera-actions{z-index:9}
 .call-camera-companion .material-live-camera:not(.is-gesture-mode) .material-camera-actions{position:absolute;top:calc(64px + env(safe-area-inset-top,0px));right:12px;display:flex}
+
+/* The camera prompt shares the transcript area until preview starts.
+   Keep captions mounted so closing the prompt preserves the conversation. */
+.friend-live-page .friend-phone-stage:has(>.call-camera-companion .material-camera-frame.is-idle)>.friend-phone-captions.friend-chat-bubbles{visibility:hidden}
+.friend-live-page .live-stage.friend-phone-stage>.call-camera-companion[data-call="true"]:has(.material-camera-frame.is-idle){
+ z-index:6;box-sizing:border-box;padding-top:calc(56px + env(safe-area-inset-top,0px));padding-bottom:calc(130px + env(safe-area-inset-bottom,0px));overflow-y:auto;background:#000
+}
+.call-camera-companion .material-live-camera:has(.material-camera-frame.is-idle) .textbook-camera-heading{display:none}
+.call-camera-companion .material-live-camera:has(.material-camera-frame.is-idle) .material-camera-actions{top:8px}
+@media(max-height:520px) and (orientation:landscape){
+ .call-camera-companion .material-camera-frame.is-idle{aspect-ratio:auto;height:auto;padding-inline:110px}
+ .call-camera-companion .material-camera-frame.is-idle .material-camera-orbit{display:none}
+}
