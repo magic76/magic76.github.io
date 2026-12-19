@@ -276,12 +276,14 @@ test("teacher and friend share one camera across voice sources with consent and 
  }
  assert.match(camera,/if\(stageOnly\|\|requesting\|\|!active\|\|paused\|\|locked\|\|!connected\|\|!video\)return/);
  assert.match(camera,/useCameraHandPointer\(\{enabled:immersive&&!paused&&!locked&&connected&&!stageOnly/);
- assert.match(camera,/return\(\)=>\{controller.stop\(\);companion.current=null\}/);
+ assert.match(camera,/return\(\)=>\{controller.stop\(\);companion.current=null;cancelPendingGestureSnap\(\)\}/);
  assert.equal((camera.match(/startCameraCompanion\(/g)||[]).length,1);
  assert.doesNotMatch(camera,/sendVideoFrame|window\.setInterval/);
  const controller=read("web-spa/src/teacher/cameraCompanion.ts");
- assert.equal((controller.match(/window\.setInterval\(/g)||[]).length,1);
- assert.match(controller,/window\.clearInterval\(timer\)/);
+ assert.doesNotMatch(controller,/window\.setInterval\(/);
+ assert.match(controller,/window\.setTimeout\(flush,250\)/);
+ assert.match(controller,/window\.clearTimeout\(timer\)/);
+ assert.match(controller,/stop\(\)\{stopped=true;cancel\(\)\}/);
  assert.match(camera,/canvas\.toBlob\(resolve,"image\/jpeg",\.84\)/);
  assert.match(camera,/stageOnly&&active&&<button.*onClick=\{\(\)=>void attach\(\)\}/);
  assert.match(camera,/live\.visionSending\|\|!connected\|\|document\.hidden/);

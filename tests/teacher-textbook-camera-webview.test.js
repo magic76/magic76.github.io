@@ -147,8 +147,8 @@ test("Learn textbook popup opens the camera or carries selected material into th
 test("camera companion gestures recognize partial local occlusion and ignore full-scene texture changes",()=>{
  const vm=require("node:vm"),{stripTypeScriptTypes}=require("node:module");
  const source=stripTypeScriptTypes(read("web-spa/src/teacher/cameraOcclusionGesture.ts"),{mode:"strip"}).replace(/^export /gm,"");
- const api=vm.runInNewContext(source+";({createCameraOcclusionDetector,createCameraSceneStabilizer,createOcclusionGestureTracker,cameraGestureForDuration})");
- const {createCameraOcclusionDetector,createCameraSceneStabilizer,createOcclusionGestureTracker,cameraGestureForDuration}=api;
+ const api=vm.runInNewContext(source+";({createCameraOcclusionDetector,createOcclusionGestureTracker,cameraGestureForDuration})");
+ const {createCameraOcclusionDetector,createOcclusionGestureTracker,cameraGestureForDuration}=api;
  const render=(cover=false,shift=0)=>{
   const width=96,height=72,data=new Uint8ClampedArray(width*height*4);
   for(let y=0;y<height;y++)for(let x=0;x<width;x++){
@@ -172,40 +172,10 @@ test("camera companion gestures recognize partial local occlusion and ignore ful
  assert.equal(cameraGestureForDuration(1000),"speak");
  assert.equal(cameraGestureForDuration(2100),"ambiguous");
  assert.equal(cameraGestureForDuration(3000),null,"a long camera cover must not trigger a photo");
- const stabilizer=createCameraSceneStabilizer(3000);
- const page=n=>{
-  const data=render();
-  for(let y=12;y<60;y++)for(let x=12*n;x<12*n+24;x++){
-   const i=(y*96+x)*4;
-   for(let channel=0;channel<3;channel++)data[i+channel]-=65;
-  }
-  return data;
- };
- const sample=(data,time)=>stabilizer.sample(data,96,72,time);
- assert.equal(sample(render(),0),false);
- assert.equal(sample(render(),1200),false);
- assert.equal(sample(page(1),1500),false);
- assert.equal(sample(page(3),2000),false);
- assert.equal(sample(page(3),4999),false);
- assert.equal(sample(page(3),5000),true);
- assert.equal(sample(page(3),5100),false);
- stabilizer.pause();
- assert.equal(sample(page(3),9000),false);
- assert.equal(sample(page(3),12100),false,"hand removal is not a new page");
- assert.equal(sample(page(5),13000),false);
- assert.equal(sample(page(5),16000),true);
- assert.equal(sample(render(),17000),false);
- assert.equal(sample(render(),20000),true);
- assert.equal(sample(render(false,18),21000),false);
- assert.equal(sample(render(false,18),24500),false,"exposure change alone");
- const blur=render().fill(170);
- assert.equal(sample(blur,25000),false);
- assert.equal(sample(blur,29000),false);
- stabilizer.reset();
- assert.equal(stabilizer.sample(render(),96,72,6000),false,"a reset establishes a fresh baseline");
+
 });
 
-test("textbook camera keeps immersive gesture controls, 3s scene-change auto-capture, no continuous video stream, pinch zoom, tap focus, and lens switching",()=>{
+test("textbook camera keeps immersive gesture controls, gesture- or button-only capture, no continuous video stream, pinch zoom, tap focus, and lens switching",()=>{
  const camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx");
  assert.match(camera,/current\.interrupt\(\)/);
  assert.match(camera,/cameraGestureForDuration/);
@@ -213,9 +183,11 @@ test("textbook camera keeps immersive gesture controls, 3s scene-change auto-cap
  const companion=read("web-spa/src/teacher/cameraCompanion.ts");
  assert.match(camera,/onPoint:.*companion\.current\?\.point/);
  assert.match(camera,/<CameraHandPointerOverlay[^\n]*skeleton=\{handPointer\.skeleton\}/);
- assert.match(companion,/AUTO_CAPTURE_STABLE_MS=3000/);
+ assert.doesNotMatch(companion,/AUTO_CAPTURE_STABLE_MS|createCameraSceneStabilizer|setInterval\(|getImageData\(/);
+ assert.match(camera,/onAction=\{target=>\{if\(target==="look"\)snap\(\)/);
+ assert.match(camera,/snapRef\.current\("gesture"\)/);
+ assert.match(camera,/onClick=\{\(\)=>void attach\(\)\}/);
  assert.doesNotMatch(companion,/sendVideoFrame\(|\.interrupt\(/);
- assert.match(companion,/createCameraSceneStabilizer\(AUTO_CAPTURE_STABLE_MS\)/);
  assert.doesNotMatch(camera,/sendVideoFrame\(/);
  assert.match(camera,/onCameraTouchMove/);
  assert.match(camera,/focusAt/);
@@ -223,30 +195,41 @@ test("textbook camera keeps immersive gesture controls, 3s scene-change auto-cap
  assert.match(camera,/switchLens/);
  assert.match(camera,/fetchAdminDisplayAccess/);
  assert.match(camera,/camera-admin-capture-toast/);
+ assert.match(camera,/notifyAdminCapture\("gesture",frame\.width,frame\.height\)/);
+ assert.match(camera,/notifyAdminCapture\(trigger,frame\.width,frame\.height\)/);
+ assert.doesNotMatch(camera,/notifyAdminCapture\(frame\./);
  const liveHook=read("web-spa/src/live/useLiveSession.ts");
  assert.match(liveHook,/pageKey==="teacher_textbook"/);
  assert.match(liveHook,/turnWatchdog:sharedVoiceWatchdog\|\|configRef\.current\.manualReading===true\|\|configRef\.current\.manualSpeaking===true/);
 });
 
-test("companion retains only latest pointing frame during speech and discards pending work on stop",()=>{
+test("scene changes do not take photos; intentional pointing keeps only the latest frame and stops on teardown",()=>{
  const vm=require("node:vm"),{stripTypeScriptTypes}=require("node:module");
- const code=["cameraOcclusionGesture","cameraCompanion"].map(name=>read("web-spa/src/teacher/"+name+".ts").replace(/^import.*$/gm,"").replace(/^export /gm,"")).join("\n");
- let tick,now=2000,playing=true,id=0;
- const sent=[],video={readyState:3,srcObject:{}},live={state:"speaking",hasPendingPlayback:()=>playing,sendPreparedImage:(frame,prompt)=>{sent.push([frame.id,prompt]);return true}};
+ const code=read("web-spa/src/teacher/cameraCompanion.ts").replace(/^import.*$/gm,"").replace(/^export /gm,"");
+ let tick=null,now=2000,playing=true,id=0;
+ const document={hidden:false,createElement:()=>{throw Error("scene sampling must not allocate a canvas")}};
+ const sent=[],feedback=[],video={readyState:3,currentTime:0,srcObject:{}},live={state:"speaking",hasPendingPlayback:()=>playing,sendPreparedImage:(frame,prompt)=>{sent.push([frame.id,prompt]);return true}};
  const start=vm.runInNewContext(stripTypeScriptTypes(code,{mode:"strip"})+";startCameraCompanion",{
-  document:{createElement:()=>({getContext:()=>null})},performance:{now:()=>now},
-  window:{setInterval:fn=>{tick=fn;return 1},clearInterval:()=>{tick=null}}
+  document,performance:{now:()=>now},
+  window:{setTimeout:fn=>{assert.equal(tick,null);tick=fn;return 1},clearTimeout:()=>{tick=null}}
  });
- const controller=start(video,{current:1},{current:true},{current:live},{current:0},()=>({id:++id}),()=>{});
- controller.point();tick();controller.point();tick();
- live.state="listening";tick();assert.equal(sent.length,0);
- playing=false;tick();tick();assert.equal(sent.length,1);
- assert.equal(sent[0][0],2);assert.match(sent[0][1],/index fingertip/);
- controller.point();now+=16000;tick();assert.equal(sent.length,1);
- controller.point();controller.stop();assert.equal(tick,null);assert.equal(sent.length,1);
+ const run=()=>{const callback=tick;tick=null;callback?.()};
+ const opening=video.srcObject;
+ const controller=start(video,{current:live},{current:0},()=>({id:++id}),frame=>feedback.push(frame.id));
+ for(let i=0;i<20;i++){video.currentTime+=1;now+=1000;run()}
+ assert.equal(tick,null);assert.equal(id,0);assert.equal(sent.length,0);
+ controller.point();run();controller.point();run();
+ live.state="listening";run();assert.equal(sent.length,0);assert.equal(feedback.length,0);
+ playing=false;run();run();assert.equal(sent.length,1);
+ assert.equal(sent[0][0],2);assert.deepEqual(feedback,[2]);assert.match(sent[0][1],/index fingertip/);
+ controller.point();now+=16000;run();assert.equal(sent.length,1);
+ playing=true;controller.point();video.srcObject={};run();assert.equal(sent.length,1);assert.equal(tick,null);
+ video.srcObject=opening;controller.point();document.hidden=true;run();assert.equal(tick,null);assert.equal(sent.length,1);
+ document.hidden=false;controller.point();controller.manual();assert.equal(tick,null);assert.equal(sent.length,1);
+ controller.point();controller.stop();playing=false;controller.point();run();assert.equal(tick,null);assert.equal(sent.length,1);
  for(const role of ["friend","teacher"]){
-  const call=start(video,{current:1},{current:true},{current:live},{current:0},()=>({id:++id}),()=>{},role);
-  call.point();tick();call.stop();
+  const call=start(video,{current:live},{current:0},()=>({id:++id}),()=>{},role);
+  call.point();run();call.stop();
   assert.match(sent.at(-1)[1],role==="friend"?/same friend/:/Only teach from it if relevant/);
   assert.doesNotMatch(sent.at(-1)[1],/resume the current exercise/);
  }
@@ -313,7 +296,7 @@ test("all companion camera entrances use the shared platform gate or BYOK, while
  assert.match(read("web-spa/src/live/useLiveSession.ts"),/requestPaidVoiceGrant\(\{role:[^,]*pageKey==="teacher_textbook"\?"teacher"/);
 });
 
-test("teacher auto-send fills the call and keeps the original controls above the camera",()=>{
+test("teacher camera fills the call and keeps the original controls above the camera",()=>{
  const css=read("features/teacher/textbook/styles.css"),dock=read("web-spa/src/live/callDock.css");
  const camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx");
  assert.match(camera,/className="textbook-workspace call-camera-companion" data-call="true" role="region" aria-label=\{t\(stageOnly\?"live.tools.takePhoto":"textbook.camera.previewAria"\)\}/);

@@ -80,7 +80,7 @@ export function CameraHandPointerOverlay({enabled,skeleton,target,pinching,statu
     </div>
     <ul className="camera-gesture-help-list">
      <li><span className="camera-gesture-help-icon" aria-hidden="true">☝️</span><div><b>食指指題目（停 0.5 秒）</b><small>對著單字或題目停一下，拍下你指的位置問老師。</small></div></li>
-     <li><span className="camera-gesture-help-icon" aria-hidden="true">✌️</span><div><b>比 V 字（停 0.5 秒）</b><small>聽到「滴」後把手移開，自動拍下不被手擋住的完整頁面。</small></div></li>
+     <li><span className="camera-gesture-help-icon" aria-hidden="true">✌️</span><div><b>比 V 字（停 0.5 秒）</b><small>聽到提示音後移開手，就會拍下完整頁面。</small></div></li>
      <li><span className="camera-gesture-help-icon" aria-hidden="true">✋</span><div><b>五指展開舉手（停 0.85 秒）</b><small>五指張開並保持穩定，即可打斷老師、輪到你說話。</small></div></li>
      <li><span className="camera-gesture-help-icon" aria-hidden="true">👆</span><div><b>點擊對焦・雙指縮放</b><small>輕點畫面任意處重新對焦，雙指捏合可放大或縮小。</small></div></li>
     </ul>
