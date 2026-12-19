@@ -7,8 +7,10 @@ type MeshBox={file:string;x:number;y:number;w:number;h:number};
 type MeshMouth={base:MeshBox;corners:[number,number];closedY:number;cavityPoly:[number,number][];layers:{upper:MeshBox;cavity:MeshBox;lower:MeshBox};disp:{cavityUp:number;lowerUpTop:number;lowerUpBottom:number;upperDownClosed:number;upperUpOpen:number};clip:{mode:string;closedBottomY?:number;thresholdY?:number;fadeA:[number,number]};vRange?:{upper:[number,number];cavity:[number,number];lower:[number,number]}};
 type Manifest={id:string;assetVersion?:string;width:number;height:number;layers:Layer[];mouth:{pivot:[number,number];cx:number;cornerY:number;cornerX:number;top:number;height:number;maxOpen:number;liftRatio?:number;dropRatio?:number;cavity?:[number,number,number];gen?:GenMouth;mesh?:MeshMouth};head:{cx:number;eyeY:number;maxRotation:number;maxTranslation:number};fallback:string};
 const root="/assets/characters/";
-// LY pause-hold tuning: keep short syllable gaps slightly open; tune together after device review.
+// LY 2026-12-19: sentence pauses stay in the open range until the speaking turn ends; tune after device review.
 const MOUTH_HOLD_SECONDS=0.30,MOUTH_HOLD_FLOOR=0.12;
+const MOUTH_SPEAKING_FLOOR=0.16,MOUTH_SPEAKING_SLOPE=0.72;
+const MOUTH_SPEAKING_DECAY=3.2,MOUTH_IDLE_DECAY=7;
 const clamp=(value:number,low:number,high:number)=>Math.min(high,Math.max(low,value));
 // Per-purpose parallax depth for the gentle idle head turn. Face features
 // move most, hair and body lag, so the head reads as turning in place
@@ -107,25 +109,27 @@ export default function CallAnimatedPortrait({id,audio}:{id:string;audio:AvatarA
      if(cancelled)return;
      const dt=clamp((now-last)/1000,0,0.05);last=now;
      const target=motion||!Number.isFinite(audio.current)?0:clamp(audio.current,0,1);
-     // Mouth envelope (LY 2026-12-17: Emma's mouth moved in jerks, not
-     // smoothly). The upstream meter emits an instantaneous RMS level
-     // only every 65ms and normal speech sits low on it (~0.05-0.35),
-     // so the old single fast follower (attack 22/s) chased each 65ms
-     // step and hovered on the crossfade threshold: the mouth flipped
-     // between the closed line and a barely-open patch instead of
-     // opening per syllable. Fix in the renderer only: expand the
-     // usable level range, hold syllable peaks through consonant dips
-     // with a decaying envelope, then two cascaded low-pass stages and
-     // a slew limit so no 65ms step can move the mouth abruptly.
-     // Hold short silent gaps only after speech; sustained silence
-     // releases quickly so sentence endings and interruptions close.
-     silence=target<0.005?silence+dt:0;
+     // Keep the existing double low-pass and slew limits below. Speaking
+     // state spans punctuation pauses, unlike the instantaneous audio meter.
      const gained=target>0.02?Math.pow(clamp((target-0.02)/0.55,0,1),0.8):0;
-     if(gained>MOUTH_HOLD_FLOOR)wasSpeaking=true;
-     const decay=silence>MOUTH_HOLD_SECONDS?9:4.2;
-     envelope=Math.max(gained,envelope*Math.exp(-dt*decay));
-     if(silence>0&&silence<=MOUTH_HOLD_SECONDS&&wasSpeaking)envelope=Math.max(envelope,MOUTH_HOLD_FLOOR);
-     if(silence>MOUTH_HOLD_SECONDS&&envelope<0.02)wasSpeaking=false;
+     if(audio.speaking===undefined){
+      // Compatibility for callers that do not publish call state: retain #1904.
+      silence=target<0.005?silence+dt:0;
+      if(gained>MOUTH_HOLD_FLOOR)wasSpeaking=true;
+      const decay=silence>MOUTH_HOLD_SECONDS?9:4.2;
+      envelope=Math.max(gained,envelope*Math.exp(-dt*decay));
+      if(silence>0&&silence<=MOUTH_HOLD_SECONDS&&wasSpeaking)envelope=Math.max(envelope,MOUTH_HOLD_FLOOR);
+      if(silence>MOUTH_HOLD_SECONDS&&envelope<0.02)wasSpeaking=false;
+     }else{
+      // LY judged the 0.16 floor and 0.72 slope on a 65ms stepped replay;
+      // fine-tune these named values after the next device review.
+      const mapped=gained>0?MOUTH_SPEAKING_FLOOR+MOUTH_SPEAKING_SLOPE*gained:0;
+      const decay=audio.speaking?MOUTH_SPEAKING_DECAY:MOUTH_IDLE_DECAY;
+      envelope=Math.max(mapped,envelope*Math.exp(-dt*decay));
+      if(gained>0.10)wasSpeaking=true;
+      if(audio.speaking&&wasSpeaking&&!motion)envelope=Math.max(envelope,MOUTH_SPEAKING_FLOOR);
+      if(!audio.speaking&&envelope<0.02)wasSpeaking=false;
+     }
      stage+=(envelope-stage)*(1-Math.exp(-dt*(envelope>stage?18:10)));
      const before=smooth;
      smooth+=(stage-smooth)*(1-Math.exp(-dt*(stage>smooth?18:10)));

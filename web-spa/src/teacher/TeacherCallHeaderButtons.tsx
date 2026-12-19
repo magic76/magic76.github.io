@@ -27,6 +27,7 @@ export function TeacherHeaderIdentity({live,profile,language,connected,movable=f
  const {t}=useTranslation("lesson");
  const [expanded,setExpanded]=useState(false),trigger=useRef<HTMLButtonElement>(null);
  const speaking=connected&&live.state==="speaking",showPortrait=connected||movable;
+ useEffect(()=>{if(!avatarAudio)return;avatarAudio.speaking=speaking;return()=>{avatarAudio.speaking=false}},[avatarAudio,speaking]);
  const close=()=>{setExpanded(false);trigger.current?.focus({preventScroll:true})};
  // Free speech mounts the stage while connecting too, so the immersive portrait and bottom captions are already in place when the call connects.
  const connecting=movable&&["requesting-mic","connecting"].includes(live.state);

@@ -13,7 +13,7 @@ const rememberImmersive=(show:boolean)=>{try{if(show)localStorage.removeItem(HID
 // per-character fixes, so every character expands into the animated
 // portrait on the live site.
 export const ANIMATED_AVATAR_IDS=new Set(["zoe","emma","alex","james","mia","sophie","lina","oliver","victor","aria","ruby","leo","nora","kai","olivia","ethan","chloe"]);
-export type AvatarAudioRef={current:number};
+export type AvatarAudioRef={current:number;speaking?:boolean};
 // immersive (teacher free speech only) marks the expanded portrait so teacherImmersive.css can turn it
 // into a fixed, non-interactive background; the same portal and canvas stay mounted while captions stream.
 export function CallAvatarStage({id,name,audio,active=true,blocked=false,immersive=false,children}:{id:string;name:string;fallback:string;audio:AvatarAudioRef;active?:boolean;blocked?:boolean;immersive?:boolean;children:ReactNode}){
