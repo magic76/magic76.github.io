@@ -464,17 +464,28 @@ export const guides:Record<GuideSlug,Record<GuideLocale,GuideContent>>={
 },
  "employee-english-training":{
  "zh": {
-  "title": "員工英文培訓與職場英文自學｜AI 商務英語口說｜Koolo",
-  "description": "規劃員工英文課程或自己練習職場英文，從會議、工作進度、協作與常用詞彙開始，搭配既有商務英文教材與 AI 語音練習。",
+  "title": "員工英文培訓怎麼開始？程度評估與職場口說練習｜Koolo",
+  "description": "從登入限定的 AI 英文口說程度評估開始，依個人程度練會議、工作進度與協作英文，安排可持續的員工自學路徑。",
   "label": "職場英文培訓",
-  "headline": "員工英文培訓怎麼開始？從工作情境練習商務英文",
-  "intro": "職場英文不必從背誦整本單字書開始。先選出工作中經常遇到的情境，例如遠端會議、進度更新與跨部門協作，再安排短時間、可以重複的口說練習。以下是適合個人自學，也可供培訓規劃參考的練習方法。",
+  "headline": "員工英文培訓怎麼開始？先評估程度，再練職場口說",
+  "intro": "員工可以先用自己的英文程度選擇練習起點，再把會議、工作進度和跨部門協作拆成短時間口說練習。本指南提供個人自主學習流程，也可作為培訓規劃參考；實際提供的工具以 Koolo 現有功能為準。",
   "bullets": [
-   "先找出工作中最常遇到的英文溝通任務。",
-   "用實際句型練習說明、追問與確認下一步。",
-   "定期重練同一情境，觀察能否更清楚地表達。"
+   "先登入完成 AI 英文口說程度評估，找到個人練習起點。",
+   "以會議、進度更新和協作等工作任務練習開口與接話。",
+   "每週重練同一情境，記錄表達是否更完整、回應是否更順。"
   ],
   "sections": [
+   {
+    "heading": "先評估程度，找到個人練習起點",
+    "paragraphs": [
+     "登入 Koolo 後可進行約四分鐘的 AI 英文口說程度評估，另有最多一分鐘收尾。結果依口說回答提供程度估計，可協助選擇練習難度，不是正式檢定或企業評量。",
+     "評估後先從熟悉的工作情境和自己說得出的短句開始；熟悉後，再增加追問、說明原因或確認下一步。"
+    ],
+    "link": {
+     "label": "登入並測測英文口說程度",
+     "target": "/teacher/live?intent=assessment"
+    }
+   },
    {
     "heading": "第一週：會議與工作進度",
     "paragraphs": [
@@ -500,14 +511,14 @@ export const guides:Record<GuideSlug,Record<GuideLocale,GuideContent>>={
    {
     "heading": "用教材搭配短時間口說",
     "paragraphs": [
-     "可先進入 Koolo 的商務英文課程，練遠端會議、工作進度、協商與面試；再進入團隊協作課程練站會、合作和回饋。也可從職場英文教材查找常用詞彙與原創情境題。",
+     "完成程度評估後，可從 Koolo 商務英文課程練遠端會議、工作進度、協商與面試，再用團隊協作課程練站會、合作和回饋；也可搭配職場英文教材的常用詞彙與情境題。把課程情境換成自己的工作內容，每次先講三句，再請 AI 老師追問一次。",
      "建議每次練習 10 分鐘：2 分鐘準備、5 分鐘對話、3 分鐘整理與重說。AI 語音需麥克風與可用額度；實際使用資格及費用以網站當下顯示為準。"
     ]
    },
    {
     "heading": "如何評估練習成效？",
     "paragraphs": [
-     "每週重練同一個模擬情境，自行記錄是否能說明目的、提供必要資訊、理解追問並確認下一步。練習時使用虛構資料，避免輸入公司機密或客戶個資。",
+     "每週重練同一個模擬情境，記錄自己是否能說明目的、補充必要資訊、理解追問並確認下一步；下週再挑一個最需要加強的部分練習。請使用虛構資料，避免輸入公司機密或客戶個資。",
      "這是個人練習方法，不等同正式語言能力認證或企業培訓成效報告。"
     ]
    }
@@ -524,17 +535,28 @@ export const guides:Record<GuideSlug,Record<GuideLocale,GuideContent>>={
   "secondaryTarget": "/teacher/course/teamwork"
  },
  "en": {
-  "title": "Employee English Training & Workplace English Practice | Koolo",
-  "description": "Plan individual workplace English practice for meetings, progress updates and teamwork with existing business English lessons and AI voice practice.",
+  "title": "Employee English Training: Level Check & Workplace Speaking | Koolo",
+  "description": "Start with a sign-in required AI speaking level check, then practice meetings, progress updates and teamwork through an individual workplace English routine.",
   "label": "Workplace English training",
-  "headline": "A practical workplace English training routine for employees",
-  "intro": "Start with communication tasks employees actually face: remote meetings, progress updates and collaboration across teams. Short, repeatable speaking sessions can support individual study and training planning.",
+  "headline": "Employee English training: assess your level, then practice workplace speaking",
+  "intro": "Begin with a speaking level estimate, then practice the communication tasks you face at work: meetings, progress updates and collaboration. This guide offers an individual study routine and ideas for training planning; it does not describe a separate corporate platform.",
   "bullets": [
-   "Identify recurring workplace communication tasks.",
-   "Practice explaining, asking follow-up questions and confirming next steps.",
-   "Repeat the same scenario to assess clarity over time."
+   "Sign in for an AI speaking level estimate and choose a comfortable starting point.",
+   "Practice meetings, progress updates and teamwork as spoken scenarios.",
+   "Repeat one scenario each week and note how clearly you respond."
   ],
   "sections": [
+   {
+    "heading": "Start with a speaking level check",
+    "paragraphs": [
+     "After signing in, you can take Koolo's AI English speaking assessment. It takes about four minutes, with up to one extra minute to wrap up. It provides an estimate based on spoken answers to help you choose a practice level; it is not a formal certification or employee evaluation.",
+     "Start with familiar work situations and short sentences you can already say. Add follow-up questions, reasons and next steps as you get more comfortable."
+    ],
+    "link": {
+     "label": "Sign in and check your speaking level",
+     "target": "/teacher/live?intent=assessment"
+    }
+   },
    {
     "heading": "Week one: meetings and status updates",
     "paragraphs": [
@@ -560,14 +582,14 @@ export const guides:Record<GuideSlug,Record<GuideLocale,GuideContent>>={
    {
     "heading": "Combine lessons with short speaking sessions",
     "paragraphs": [
-     "Use Koolo's business English course for meetings, updates, negotiation and interviews. Try the teamwork course for standups, collaboration and feedback, or explore workplace vocabulary and original practice sets.",
+     "After the level check, use Koolo's business English course for meetings, updates, negotiation and interviews. Try the teamwork course for standups, collaboration and feedback, or explore workplace vocabulary and original practice sets. Adapt a prompt to your own work, speak three sentences, and ask the AI tutor one follow-up question.",
      "A suggested ten-minute routine: two minutes to prepare, five to converse and three to review and repeat. Voice requires a microphone and available allowance; current eligibility and pricing are shown in the product."
     ]
    },
    {
     "heading": "Evaluate your own progress",
     "paragraphs": [
-     "Repeat a simulated situation each week and record whether you can explain your purpose, provide relevant details, understand a follow-up and agree on next steps. Use fictional examples rather than confidential company or customer information.",
+     "Repeat a simulated situation each week and record whether you can explain your purpose, provide relevant details, understand a follow-up and agree on next steps. Next week, practice the part that felt hardest. Use fictional examples rather than confidential company or customer information.",
      "This is a personal learning routine, not a formal language certification or an enterprise training report."
     ]
    }
