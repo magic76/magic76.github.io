@@ -376,11 +376,11 @@
     var attempt=this.activeAttempt;
     if(!this.options.manualReading||!this.ready||!this._isActiveAttempt(attempt)||!attempt.readingOpen)return false;
     try{
-      var photo=attempt.pendingPhoto,voiceActivity=attempt.audioStreamOpen;
+      var photo=attempt.pendingPhoto?.voiceOnly?null:attempt.pendingPhoto,voiceActivity=attempt.audioStreamOpen;
       if(photo)this._writePhoto(attempt,photo,"",true);
       attempt.socket.send(JSON.stringify({realtimeInput:{activityEnd:{}}}));
       if(photo)attempt.pendingPhoto=null;
-      attempt.readingOpen=false;attempt.readingPending=true;attempt.audioStreamOpen=false;attempt.autoSpeech=null;
+      attempt.readingOpen=false;attempt.readingPending=true;attempt.audioStreamOpen=false;attempt.cameraVoiceStarted=false;attempt.autoSpeech=null;
       this._emitInputLevel(0);
       if(this.options.manualSpeaking)attempt.manualReplyOpen=true;
       this.localVoicedFrames=0;this.lastLearnerVoiceAt=0;this.learnerListeningPhase="";
@@ -1128,7 +1128,7 @@
     var attempt=this.activeAttempt;
     if(!text||!this.ready||!this._isActiveAttempt(attempt))return false;
     if(this.options.manualSpeaking&&(attempt.readingOpen||attempt.readingPending||attempt.openingProtected||this.modelSpeaking||this.hasPendingPlayback()||(this.playbackSuppressed&&attempt.manualReplyOpen)))return false;
-    if(this.options.manualSpeaking&&trackAsLearnerInput&&attempt.pendingPhoto)return this.sendImage(null,{usePending:true,prompt:text,learnerText:text});
+    if(this.options.manualSpeaking&&trackAsLearnerInput&&attempt.pendingPhoto&&!attempt.pendingPhoto.voiceOnly)return this.sendImage(null,{usePending:true,prompt:text,learnerText:text});
     if(attempt.openingProtected&&!this.interrupt())return false;
     try{
       attempt.socket.send(JSON.stringify({
@@ -1187,7 +1187,7 @@
     var attempt=this.activeAttempt;
     if(!this.ready||!this._isActiveAttempt(attempt))return false;
     if(options.clear){attempt.pendingPhoto=null;return true;}
-    if(options.usePending){image=attempt.pendingPhoto;if(!image)return false;}
+    if(options.usePending){image=attempt.pendingPhoto;if(!image||image.voiceOnly)return false;}
 
     var data="";
     var mimeType="image/jpeg";
@@ -1212,14 +1212,16 @@
 
     var photo={data:data,mimeType:mimeType};
     if(options.stage){
-      if(!this.options.manualSpeaking)return false;
-      // Once audio has started, a new attachment cannot replace this turn's visual input.
-      if(attempt.readingOpen&&attempt.audioStreamOpen)return false;
+      if(!options.voiceOnly){
+        if(!this.options.manualSpeaking)return false;
+        // Ordinary file attachments cannot be changed during an audio turn.
+        if(attempt.readingOpen&&attempt.audioStreamOpen)return false;
+      }else photo.voiceOnly=true;
       attempt.pendingPhoto=photo;
       return true;
     }
     var explicit=this.options.manualSpeaking===true;
-    if(explicit&&(attempt.readingOpen||attempt.readingPending||attempt.openingProtected||this.modelSpeaking||this.hasPendingPlayback()||attempt.pendingPhoto&&!options.usePending))return false;
+    if(explicit&&(attempt.readingOpen||attempt.readingPending||attempt.openingProtected||this.modelSpeaking||this.hasPendingPlayback()||attempt.pendingPhoto&&!attempt.pendingPhoto.voiceOnly&&!options.usePending))return false;
     try{
       // A still without speech needs a complete user turn, even with VAD disabled.
       this._writePhoto(attempt,photo,options.prompt,false);
@@ -1304,10 +1306,14 @@
     if(!this._isActiveAttempt(attempt)||!this.ready||!attempt.socket||attempt.socket.readyState!==1)return;
     if(this.options.rollingCaptionAudio){this._queueCaptionFrame(attempt,frame);return;}
     if(this._awaitsOpeningArticle()||this.options.manualReading&&!attempt.readingOpen)return;
-    // Realtime video and audio are processed concurrently by Gemini. Send the
-    // staged still before the first PCM frame, not immediately before activityEnd.
-    if(this.options.manualSpeaking&&attempt.readingOpen&&!attempt.audioStreamOpen&&attempt.pendingPhoto){
-      var photo=attempt.pendingPhoto;
+    // A shutter never opens a turn. Attach its still at actual voice onset,
+    // not at the button press or on silent audio while the mic is open.
+    var voiceOnset=frame.voiced&&(this.options.manualSpeaking
+      ?attempt.readingOpen&&!attempt.cameraVoiceStarted
+      :this.localVoicedFrames===1);
+    if(voiceOnset&&this.options.manualSpeaking)attempt.cameraVoiceStarted=true;
+    var photo=attempt.pendingPhoto;
+    if(photo&&(photo.voiceOnly?voiceOnset:this.options.manualSpeaking&&attempt.readingOpen&&!attempt.audioStreamOpen)){
       this._writePhoto(attempt,photo,"",true);
       attempt.pendingPhoto=null;
       this._notifyPhoto(photo,true);

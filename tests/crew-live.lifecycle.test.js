@@ -2694,3 +2694,45 @@ test("consecutive photos recover a silent second turn once without resending med
     assert.equal(MockWebSocket.instances.length,1);
   }finally{await session.stop({silentStatus:true,emitTerminal:false})}
 });
+
+test("camera-shutter draft only accompanies real speech, once per turn in manual and automatic modes",async()=>{
+ for(const automaticSpeaking of [false,true]){
+  resetSockets();
+  const {deps}=makeDeps([]),seen=[];
+  const session=new CrewLive.Session({models:["m1"],maxLiveAttempts:1,manualSpeaking:true,automaticSpeaking,deps,onVisionSent:photo=>seen.push(photo)});
+  const starting=session.start(),socket=await waitForSocket(0);
+  try{
+   socket.open();socket.message({setupComplete:{}});await starting;
+   const photo=data=>({data,mimeType:"image/jpeg"});
+   const stage=data=>session.sendImage(photo(data),{stage:true,voiceOnly:true});
+   const photos=()=>socket.sent.filter(m=>m.realtimeInput?.video).map(m=>m.realtimeInput.video.data);
+   const settle=async()=>{socket.message({serverContent:{outputTranscription:{text:"Okay."},turnComplete:true}});await wait(30)};
+   const quiet=new Float32Array(960),voiced=new Float32Array(960).fill(.05);
+   assert.equal(stage("YQ=="),true);assert.equal(stage("Yg=="),true);
+   assert.equal(session.sendImage(null,{usePending:true}),false);
+   assert.equal(session.sendText("Typed without a photo",true),true);
+   assert.equal(socket.sent.at(-1).clientContent.turns[0].parts.length,1);
+   await settle();
+   if(!automaticSpeaking)assert.equal(session.beginReading(),true);
+   for(let i=0;i<7;i++)session._handleMicFrame(quiet,48000,0);
+   assert.deepEqual(photos(),[]);assert.equal(seen.length,0);
+   if(!automaticSpeaking){assert.equal(session.finishReading(),true);await settle();assert.equal(session.beginReading(),true)}
+   const index=socket.sent.length;
+   for(let i=0;i<6;i++)session._handleMicFrame(voiced,48000,.05);
+   assert.deepEqual(photos(),["Yg=="]);
+   const output=socket.sent.slice(index);
+   const still=output.findIndex(m=>m.realtimeInput?.video);
+   assert.equal(output[still].realtimeInput.text,undefined);
+   assert.ok(output[still+1].realtimeInput.audio);
+   assert.equal(stage("Yw=="),true,"a shot during speech waits for the next turn");
+   for(let i=0;i<6;i++)session._handleMicFrame(voiced,48000,.05);
+   assert.deepEqual(photos(),["Yg=="]);
+   if(automaticSpeaking){for(let i=0;i<48;i++)session._handleMicFrame(quiet,48000,0)}
+   else assert.equal(session.finishReading(),true);
+   assert.deepEqual(photos(),["Yg=="]);await settle();
+   if(!automaticSpeaking)assert.equal(session.beginReading(),true);
+   for(let i=0;i<6;i++)session._handleMicFrame(voiced,48000,.05);
+   assert.deepEqual(photos(),["Yg==","Yw=="]);assert.equal(seen.length,2);
+  }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+ }
+});

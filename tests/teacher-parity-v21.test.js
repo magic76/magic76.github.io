@@ -12,7 +12,10 @@ test("Teacher has separate camera mode and photo preparation mode",()=>{
  const page=read("web-spa/src/teacher/TextbookPage.tsx"),camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx");
  assert.ok(page.includes('mode==="camera"')&&page.includes('mode==="photos"'));
  assert.ok(page.includes("teacherReport:true"));
- assert.ok(camera.includes("visibilitychange")&&camera.includes("sendPreparedImage"));
+ assert.ok(camera.includes("visibilitychange"));
+ assert.match(camera,/live\.stageCameraImage\(frame\)/);
+ assert.doesNotMatch(camera,/sendPreparedImage|sendVideoFrame/);
+ assert.match(page,/live\.sendPreparedImage\(image,prompt\)/);
  assert.ok(camera.includes("snap()")&&camera.includes('lookLabel={t("textbook.camera.handLook")}')&&read("web-spa/src/teacher/TextbookCallView.tsx").includes('role="log"'));
 });
 test("Recovered Live transport continues only unanswered student reply",()=>{

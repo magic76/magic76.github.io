@@ -148,6 +148,8 @@ body:has(.friend-phone-stage>.call-camera-companion) .app-header,
 .textbook-workspace[data-call="true"] .material-live-camera.is-gesture-mode .material-camera-zoom{inset:calc(112px + env(safe-area-inset-top,0px)) 12px auto auto;transform:none;gap:6px;z-index:9}
 .textbook-workspace[data-call="true"] .material-live-camera.is-gesture-mode .material-camera-zoom .textbook-camera-tool{width:40px;min-width:40px;height:40px;min-height:40px}
 .camera-immersive-toast{position:absolute;left:50%;top:calc(66px + env(safe-area-inset-top,0px));z-index:11;transform:translateX(-50%);padding:6px 14px;border:1px solid rgba(255,255,255,.32);border-radius:999px;background:rgba(12,16,24,.9);color:#fff;font-size:13px;font-weight:600;line-height:1.35;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.4);pointer-events:none}
+.camera-immersive-toast:has(.camera-discard-photo){display:flex;align-items:center;gap:4px;padding:0 0 0 14px;max-width:calc(100% - 24px);white-space:normal}
+.camera-discard-photo{pointer-events:auto;flex:0 0 44px;min-height:44px;border:0;background:none;color:inherit;font:inherit;font-size:20px;cursor:pointer}
 .camera-admin-capture-toast{position:absolute;left:50%;top:calc(104px + env(safe-area-inset-top,0px));z-index:10;transform:translateX(-50%);padding:4px 11px;border:1px solid rgba(74,222,128,.55);border-radius:999px;background:rgba(12,28,18,.9);color:#bbf7d0;font-family:monospace;font-size:11px;line-height:1.35;white-space:nowrap;pointer-events:none}
 .camera-hand-skeleton{position:absolute;inset:0;z-index:4;width:100%;height:100%;pointer-events:none;overflow:visible;filter:drop-shadow(0 0 6px rgba(125,211,252,.65))}
 .camera-hand-skeleton.is-pinching{filter:drop-shadow(0 0 8px rgba(74,222,128,.85))}

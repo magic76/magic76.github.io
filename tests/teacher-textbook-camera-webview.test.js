@@ -35,11 +35,10 @@ test("camera captures exactly the centered cover preview in portrait and landsca
  assert.deepEqual(drawn,[555,0,810,1080,0,0,720,960]);
  assert.equal(frame.width,720);assert.equal(frame.height,960);
  assert.equal(capture({videoWidth:720,videoHeight:1280,clientWidth:0,clientHeight:200}),null);
- assert.match(camera,/lockedFrame.current\|\|capture\(videoRef.current,true,zoomRef.current\)/);
  assert.match(camera,/capture\(videoRef.current,true,zoomRef.current\)/);
  frame=capture({videoWidth:1920,videoHeight:1080,clientWidth:300,clientHeight:700},true,2);
  assert.deepEqual(drawn,[480,270,960,540,0,0,960,540],"zoomed captures must crop around the visible center");
- assert.match(camera,/live.sendPreparedImage\(frame,/);
+ assert.match(camera,/live.stageCameraImage\(frame\)/);
  assert.match(camera,/if\(document.hidden\|\|!videoRef.current\)\{stream.getTracks\(\).forEach\(t=>t.stop\(\)\);return\}/);
  const css=read("features/teacher/textbook/styles.css");
  assert.match(css,/\.material-camera-frame.is-active video\{[^}]*object-fit:cover;object-position:center/);
@@ -179,14 +178,14 @@ test("textbook camera keeps immersive gesture controls, gesture- or button-only 
  const camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx");
  assert.match(camera,/current\.interrupt\(\)/);
  assert.match(camera,/cameraGestureForDuration/);
- assert.match(camera,/sendPreparedImage\(frame,/);
+ assert.match(camera,/stageCameraImage\(frame\)/);
  const companion=read("web-spa/src/teacher/cameraCompanion.ts");
- assert.match(camera,/onPoint:.*companion\.current\?\.point/);
+ assert.match(camera,/onPoint:\(\)=>snapRef\.current\("gesture"\)/);
  assert.match(camera,/<CameraHandPointerOverlay[^\n]*skeleton=\{handPointer\.skeleton\}/);
  assert.doesNotMatch(companion,/AUTO_CAPTURE_STABLE_MS|createCameraSceneStabilizer|setInterval\(|getImageData\(/);
  assert.match(camera,/onAction=\{target=>\{if\(target==="look"\)snap\(\)/);
  assert.match(camera,/snapRef\.current\("gesture"\)/);
- assert.match(camera,/onClick=\{\(\)=>void attach\(\)\}/);
+ assert.match(camera,/onClick=\{\(\)=>snap\(\)\}/);
  assert.doesNotMatch(companion,/sendVideoFrame\(|\.interrupt\(/);
  assert.doesNotMatch(camera,/sendVideoFrame\(/);
  assert.match(camera,/onCameraTouchMove/);
@@ -195,7 +194,6 @@ test("textbook camera keeps immersive gesture controls, gesture- or button-only 
  assert.match(camera,/switchLens/);
  assert.match(camera,/fetchAdminDisplayAccess/);
  assert.match(camera,/camera-admin-capture-toast/);
- assert.match(camera,/notifyAdminCapture\("gesture",frame\.width,frame\.height\)/);
  assert.match(camera,/notifyAdminCapture\(trigger,frame\.width,frame\.height\)/);
  assert.doesNotMatch(camera,/notifyAdminCapture\(frame\./);
  const liveHook=read("web-spa/src/live/useLiveSession.ts");
@@ -203,36 +201,28 @@ test("textbook camera keeps immersive gesture controls, gesture- or button-only 
  assert.match(liveHook,/turnWatchdog:sharedVoiceWatchdog\|\|configRef\.current\.manualReading===true\|\|configRef\.current\.manualSpeaking===true/);
 });
 
-test("scene changes do not take photos; intentional pointing keeps only the latest frame and stops on teardown",()=>{
+test("explicit camera triggers replace a local photo without sending and stop when hidden or closed",()=>{
  const vm=require("node:vm"),{stripTypeScriptTypes}=require("node:module");
- const code=read("web-spa/src/teacher/cameraCompanion.ts").replace(/^import.*$/gm,"").replace(/^export /gm,"");
- let tick=null,now=2000,playing=true,id=0;
- const document={hidden:false,createElement:()=>{throw Error("scene sampling must not allocate a canvas")}};
- const sent=[],feedback=[],video={readyState:3,currentTime:0,srcObject:{}},live={state:"speaking",hasPendingPlayback:()=>playing,sendPreparedImage:(frame,prompt)=>{sent.push([frame.id,prompt]);return true}};
- const start=vm.runInNewContext(stripTypeScriptTypes(code,{mode:"strip"})+";startCameraCompanion",{
-  document,performance:{now:()=>now},
-  window:{setTimeout:fn=>{assert.equal(tick,null);tick=fn;return 1},clearTimeout:()=>{tick=null}}
+ const camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx");
+ const code=camera.slice(camera.indexOf(" const snap=("),camera.indexOf(" snapRef.current=snap;"));
+ let now=2000,id=0,latest=null;
+ const document={hidden:false};
+ const streamRef={current:{}},videoRef={current:{}},captures=[];
+ const nop=()=>{};
+ const snap=vm.runInNewContext(stripTypeScriptTypes(code)+";snap",{
+  cancelPendingGestureSnap:nop,performance:{now:()=>now},lastSnapAtRef:{current:0},
+  SNAP_COOLDOWN_MS:1500,document,videoRef,streamRef,connected:true,stageOnly:false,requesting:false,
+  live:{stageCameraImage:frame=>{latest=frame;return true},sendPreparedImage:()=>assert.fail("shutter must not upload")},
+  lockedFrame:{current:null},zoomRef:{current:1},capture:()=>({id:++id,width:720,height:1280}),
+  playCameraGestureCue:nop,notifyAdminCapture:trigger=>captures.push(trigger),setError:nop,setGestureFeedback:nop,
+  feedbackTimer:{current:null},window:{setTimeout:()=>1,clearTimeout:nop}
  });
- const run=()=>{const callback=tick;tick=null;callback?.()};
- const opening=video.srcObject;
- const controller=start(video,{current:live},{current:0},()=>({id:++id}),frame=>feedback.push(frame.id));
- for(let i=0;i<20;i++){video.currentTime+=1;now+=1000;run()}
- assert.equal(tick,null);assert.equal(id,0);assert.equal(sent.length,0);
- controller.point();run();controller.point();run();
- live.state="listening";run();assert.equal(sent.length,0);assert.equal(feedback.length,0);
- playing=false;run();run();assert.equal(sent.length,1);
- assert.equal(sent[0][0],2);assert.deepEqual(feedback,[2]);assert.match(sent[0][1],/index fingertip/);
- controller.point();now+=16000;run();assert.equal(sent.length,1);
- playing=true;controller.point();video.srcObject={};run();assert.equal(sent.length,1);assert.equal(tick,null);
- video.srcObject=opening;controller.point();document.hidden=true;run();assert.equal(tick,null);assert.equal(sent.length,1);
- document.hidden=false;controller.point();controller.manual();assert.equal(tick,null);assert.equal(sent.length,1);
- controller.point();controller.stop();playing=false;controller.point();run();assert.equal(tick,null);assert.equal(sent.length,1);
- for(const role of ["friend","teacher"]){
-  const call=start(video,{current:live},{current:0},()=>({id:++id}),()=>{},role);
-  call.point();run();call.stop();
-  assert.match(sent.at(-1)[1],role==="friend"?/same friend/:/Only teach from it if relevant/);
-  assert.doesNotMatch(sent.at(-1)[1],/resume the current exercise/);
- }
+ for(let i=0;i<20;i++){videoRef.current.currentTime=i;now+=1000}
+ assert.equal(id,0,"scene changes never capture");
+ snap();snap("gesture");assert.deepEqual(captures,["button"]);
+ now+=2000;snap("gesture");assert.deepEqual(captures,["button","gesture"]);assert.equal(latest.id,2);
+ now+=2000;document.hidden=true;snap();assert.equal(latest.id,2);
+ document.hidden=false;streamRef.current=null;snap();assert.equal(latest.id,2);
 });
 
 test("home companion preview requires an explicit start and preserves direct Learn camera entry",()=>{

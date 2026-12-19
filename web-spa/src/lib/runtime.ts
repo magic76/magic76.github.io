@@ -92,7 +92,7 @@ export interface LiveSession{
  skipFastReadingOpening():boolean;
  requestNextPassage():boolean;
  // Raw image/frame inputs are checked by the engine before sending.
- sendImage(image:unknown,options?:{prompt?:string;statusText?:string;stage?:boolean;clear?:boolean;usePending?:boolean;learnerText?:string}):boolean;
+ sendImage(image:unknown,options?:{prompt?:string;statusText?:string;stage?:boolean;voiceOnly?:boolean;clear?:boolean;usePending?:boolean;learnerText?:string}):boolean;
  sendVideoFrame(frame:unknown):boolean;
  getDurationMs():number;
  getTranscript():LiveTurn[];
