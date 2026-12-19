@@ -83,13 +83,16 @@ function harness({
     close(){this.readyState=3;const event=new Event("close");Object.defineProperty(event,"code",{value:1000});this.dispatchEvent(event)}
     receive(value){this.dispatchEvent(new MessageEvent("message",{data:JSON.stringify(value)}))}
   }
-  const events = new EventTarget();
+  const events = new EventTarget(), timeouts = new Map();
+  let nextTimeout = 0;
   const window = {
     addEventListener: events.addEventListener.bind(events), removeEventListener: events.removeEventListener.bind(events), dispatchEvent:events.dispatchEvent.bind(events),
     CrewLive: { Session }, CrewTeacherReport: teacherReport, WebSocket:Socket,location:{host:"koolo.app",origin:"https://koolo.app",search:""},
     sessionStorage:{getItem:key=>checkpointStorage.get(key)??null,setItem:(key,value)=>checkpointStorage.set(key,value),removeItem:key=>checkpointStorage.delete(key)},
     localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
-    setInterval: () => 0, setTimeout: () => 0, clearTimeout: () => {},
+    setInterval: () => 0,
+    setTimeout(fn, wait) { const id = ++nextTimeout; timeouts.set(id, {fn, wait}); return id; },
+    clearTimeout(id) { timeouts.delete(id); },
   };
   let account = {fetchAccountSession:async()=>({enabled:true,user:memberId?{id:memberId}:null}),getAssessmentMemberId:()=>memberId,subscribeAssessmentMember:()=>()=>{}};
   let guestTrial = {GUEST_TOKEN_ENDPOINT:"https://p.koolo.app/api/guest/token",invalidateGuestTrialConfig(){}};
@@ -166,6 +169,9 @@ function harness({
   return {
     sessions, saved, sockets, usage, memoryWrites, account, callsToEnsureLive: () => callsToEnsureLive,
     render(changes) { Object.assign(config, changes); cursor = effects = 0; return exports.useLiveSession({ ...config }); },
+    runTimeouts(wait) {
+      for (const [id, item] of [...timeouts]) if (item.wait === wait && timeouts.delete(id)) item.fn();
+    },
     pageEvent(type, persisted = true) {
       const event = Object.assign(new Event(type), { persisted });
       events.dispatchEvent(event);
@@ -173,6 +179,46 @@ function harness({
     unmount() { for (const cleanup of cleanups) cleanup?.(); },
   };
 }
+
+
+test("teacher voice with no transcript shows retry without closing or repeating the turn", async () => {
+  const app = harness();
+  await app.render({pageKey:"teacher", courseTeaching:true, manualSpeaking:true, automaticSpeaking:true}).start();
+  const session = app.sessions[0], options = session.options;
+  options.onReadingPhase("reading");
+  options.onVoiceActivityEnd();
+  options.onReadingPhase("reviewing");
+  assert.equal(app.render().captionMedia.recognizingPending, true);
+  app.runTimeouts(8000);
+  assert.equal(app.render().captionMedia.recognizingPending, false);
+  assert.equal(app.render().voicePhase, "no-transcript");
+  assert.equal(app.render().state, "listening");
+  assert.deepEqual(session.stops, []);
+  assert.equal(app.render().interrupt(), true);
+  assert.equal(app.render().voicePhase, "idle");
+  await app.render().stop();
+});
+
+test("teacher voice retry hint is canceled by real response or a new turn", async () => {
+  for (const progress of [
+    options => options.onInputTranscript("I play tennis"),
+    options => options.onOutputTranscript("Good example"),
+    options => options.onSpeaking(true),
+    options => options.onReadingPhase("reading"),
+  ]) {
+    const app = harness();
+    await app.render({pageKey:"teacher", manualSpeaking:true, automaticSpeaking:false}).start();
+    const {options} = app.sessions[0];
+    options.onReadingPhase("reading");
+    options.onVoiceActivityEnd();
+    options.onReadingPhase("reviewing");
+    progress(options);
+    app.runTimeouts(8000);
+    assert.notEqual(app.render().voicePhase, "no-transcript");
+    assert.equal(app.render().captionMedia.recognizingPending, false);
+    await app.render().stop();
+  }
+});
 
 test("two starts during the first runtime load open a single Live session", async () => {
   const runtime = deferred(), app = harness({ ensureLive: () => runtime.promise });
