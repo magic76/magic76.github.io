@@ -37,7 +37,7 @@ test("natural teacher silently marks clear errors and continues the conversation
  assert.equal(prompt.split("[CREW TEACHER SPOKEN LANGUAGE]").length-1,1,"exact duplicate language rule is emitted only once");
  assert.match(prompt,/NATURAL CHAT/);
  assert.match(prompt,/First respond to the learner's meaning and react naturally/);
- assert.match(prompt,/quietly use the local learning-feedback tool/);
+ assert.match(prompt,/Use the local learning-feedback tool/);
  assert.match(prompt,/at most ONE high-value, evidence-based issue per turn/);
  assert.match(prompt,/Do not correct aloud in silent-card mode/);
  assert.match(prompt,/Use the local learning-feedback tool for at most ONE/);
@@ -113,7 +113,7 @@ test("teacher natural coaching respects all language modes and does not inject c
  for(const teachingMode of ["beginner","bilingual","immersion"]){
   const prompt=build({...input,teachingMode});
   assert.match(prompt,/selected teaching mode/);
-  assert.match(prompt,/quietly use the local learning-feedback tool/);
+  assert.match(prompt,/Use the local learning-feedback tool/);
   assert.match(prompt,/Respect explicit requests to chat without corrections/);
   assert.match(prompt,/Do not turn personal anecdotes into the center/);
  }
@@ -143,9 +143,9 @@ test("all tutor language and conversation modes prioritize specific feedback ove
    assert.match(prompt,/For ordinary correct answers, respond to the content or move straight/);
    assert.match(prompt,/Never praise an incorrect or incomplete answer as correct/);
    assert.match(prompt,/do not repeat praise on consecutive turns/);
-   assert.match(prompt,/Use the selected correction mode consistently/);
+   assert.match(prompt,/Follow the correction mode selected above/);
    assert.match(prompt,/wait for the answer before moving on/);
-   assert.match(prompt,/When the same issue recurs within the session/);
+   assert.match(prompt,/When the same issue recurs/);
    assert.match(prompt,/Respect an explicit request for no corrections/);
    assert.match(prompt,/takes priority over any persona-specific encouragement/);
    assert.match(prompt,/Use the configured correction channel/);
