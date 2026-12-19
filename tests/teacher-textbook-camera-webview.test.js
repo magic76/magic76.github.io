@@ -274,8 +274,8 @@ test("home camera allows local BYOK key directly, checks server session otherwis
  assert.ok(byok>=0&&byok<check&&deny>check&&start>deny);
  assert.ok(guard.includes('startCall("camera",null,false)'));
  assert.ok(guard.includes("entryHandled.current=key"));
- assert.match(account,/if\(authNotice\)\{takeCameraCompanionSignIn\(\);return\}/);
- assert.match(account,/state\?\.enabled&&state\.user\?\.id/);
+ assert.match(account,/if\(authNotice\)\{takeCameraCompanionSignIn\(\);takeTeacherVoiceSignIn\(\);return\}/);
+ assert.match(account,/if\(!state\?\.enabled\|\|!state\.user\?\.id\)return;/);
  assert.match(account,/navigate\(CAMERA_COMPANION_HOME_ROUTE,\{replace:true\}\)/);
 });
 
