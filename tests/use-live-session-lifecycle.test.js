@@ -26,7 +26,7 @@ function harness({
   requestPaidVoiceGrant = async () => null,
   reconnectMemberVoice = async () => null,
   memoryEnabled = false,
-  checkpointStorage = new Map(), memberId = null,
+  checkpointStorage = new Map(), memberId = null, realQuotaRefresh = false,
 } = {}) {
   const sessions = [], saved = [], slots = [], cleanups = [], sockets = [], usage = [], memoryWrites = [];
   let cursor = 0, effects = 0, callsToEnsureLive = 0;
@@ -57,7 +57,10 @@ function harness({
   class Session {
     constructor(options) { this.options = options; this.stops = []; sessions.push(this); }
     async start() {
-      if(this.options.deps?.WebSocket)this.socket=new this.options.deps.WebSocket();
+      if(this.options.deps?.WebSocket){
+        this.socket=new this.options.deps.WebSocket();
+        if(realQuotaRefresh)this.socket.addEventListener("close",()=>this.options.onTerminal({state:"stopped"}));
+      }
       if(this.options.onMicMuted)this.options.onMicMuted();
       await startSession(this);
       this.running = this.ready = true;
@@ -83,11 +86,27 @@ function harness({
   const events = new EventTarget();
   const window = {
     addEventListener: events.addEventListener.bind(events), removeEventListener: events.removeEventListener.bind(events), dispatchEvent:events.dispatchEvent.bind(events),
-    CrewLive: { Session }, CrewTeacherReport: teacherReport, WebSocket:Socket,location:{host:"koolo.app",search:""},
+    CrewLive: { Session }, CrewTeacherReport: teacherReport, WebSocket:Socket,location:{host:"koolo.app",origin:"https://koolo.app",search:""},
     sessionStorage:{getItem:key=>checkpointStorage.get(key)??null,setItem:(key,value)=>checkpointStorage.set(key,value),removeItem:key=>checkpointStorage.delete(key)},
     localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
     setInterval: () => 0, setTimeout: () => 0, clearTimeout: () => {},
   };
+  let account = {fetchAccountSession:async()=>({enabled:true,user:memberId?{id:memberId}:null}),getAssessmentMemberId:()=>memberId,subscribeAssessmentMember:()=>()=>{}};
+  let guestTrial = {GUEST_TOKEN_ENDPOINT:"https://p.koolo.app/api/guest/token",invalidateGuestTrialConfig(){}};
+  if(realQuotaRefresh){
+    const loadModule=(file, dependencies={})=>{
+      const output={};
+      const compiled=stripTypeScriptTypes(readFileSync(path.join(__dirname,"../web-spa/src/lib",file),"utf8"))
+        .replace(/\bimport\s*(\{[^}]*\})\s*from\s*("[^"]+");/g,"const $1 = require($2);")
+        .replace(/\bexport (async function|function|const) (\w+)/g,(_,kind,name)=>kind==="const"?`const ${name} = exports.${name}`:`const ${name} = exports.${name} = ${kind} ${name}`);
+      vm.runInNewContext(compiled,{exports:output,window,fetch:async()=>({ok:true,json:async()=>({enabled:true,user:memberId?{id:memberId}:null})}),require:name=>{assert.ok(Object.hasOwn(dependencies,name),name);return dependencies[name]}});
+      return output;
+    };
+    account=loadModule("accountSession.ts");
+    guestTrial=loadModule("guestTrial.ts",{"./accountSession":account,"./platform":{isCrewAndroidShell:()=>false}});
+    // A mounted quota subscriber may independently invalidate on this event.
+    window.addEventListener("crew:guest-trial-used",guestTrial.invalidateGuestTrialConfig);
+  }
   const relayAdapter = {};
   const relaySource = stripTypeScriptTypes(readFileSync(path.join(__dirname, "../web-spa/src/lib/meteredGuestVoice.ts"), "utf8"))
   .replace(/\bimport\s*(\{[^}]*\})\s*from\s*("[^"]+");/g, "const $1 = require($2);")
@@ -96,7 +115,7 @@ function harness({
     .replace("export function meteredGuestOptions(", "exports.meteredGuestOptions = function meteredGuestOptions(");
   const relayDeps = {
     "./meteredGuestSocket.mjs": require("../web-spa/src/lib/meteredGuestSocket.mjs"),
-    "./guestTrial": {GUEST_TOKEN_ENDPOINT:"https://p.koolo.app/api/guest/token",invalidateGuestTrialConfig(){}},
+    "./guestTrial": guestTrial,
   };
   vm.runInNewContext(relaySource,{exports:relayAdapter,window,Event,require:name=>{assert.ok(Object.hasOwn(relayDeps,name),name);return relayDeps[name]}});
   const deps = {
@@ -107,7 +126,7 @@ function harness({
       getPersonalMemoryEpoch: () => 0, reportMemoryContext: () => [],
       ingestStudentReport: () => memoryWrites.push("report"), personalMemoryEnabled: () => memoryEnabled,
     },
-    "../lib/accountSession": {fetchAccountSession:async()=>({enabled:true,user:memberId?{id:memberId}:null}),getAssessmentMemberId:()=>memberId,subscribeAssessmentMember:()=>()=>{}},
+    "../lib/accountSession": account,
     "../teacher/speakingLevelMemory": { effectiveSpeakingLevel: () => "beginner", recordSpeakingLevel: () => memoryWrites.push("level") },
     "./promptInspection": { promptSetupObserver: () => undefined },
     "./callCheckpoint.mjs": require("../web-spa/src/live/callCheckpoint.mjs"),
@@ -145,7 +164,7 @@ function harness({
     exports, window, performance, AbortSignal, Event, require: name => {assert.ok(Object.hasOwn(deps,name),name);return deps[name]}, clearInterval: () => {},
   });
   return {
-    sessions, saved, sockets, usage, memoryWrites, callsToEnsureLive: () => callsToEnsureLive,
+    sessions, saved, sockets, usage, memoryWrites, account, callsToEnsureLive: () => callsToEnsureLive,
     render(changes) { Object.assign(config, changes); cursor = effects = 0; return exports.useLiveSession({ ...config }); },
     pageEvent(type, persisted = true) {
       const event = Object.assign(new Event(type), { persisted });
@@ -493,6 +512,31 @@ test("a confirmed free cutoff with seconds left continues in place before paid t
  settledLimit(app,{status:"ready",day:"2026-12-19",availableSeconds:0,reservedSeconds:0});
  await new Promise(setImmediate);
  assert.equal(freeRequests,1);assert.equal(paidRequests,1);
+});
+test("relay settlement refreshes quota before socket close without losing the member for free rollover",async()=>{
+ const initial={...freeGrant,freeContinuation:true,seconds:300};
+ const renewed={...freeGrant,token:freeGrant.token.replace("aaaa","cccc"),seconds:300,paidContinuation:undefined};
+ for(const signOut of [false,true]){
+  let requests=0;
+  const app=harness({key:"",memberId:"member",realQuotaRefresh:true,
+   requestPaidVoiceGrant:async()=>{assert.fail("do not request purchased time while free balance remains")},
+   reconnectMemberVoice:async(owner,_grant,stillCurrent,_deadline,follow)=>{
+    requests++;assert.equal(owner,"member");assert.equal(follow.day,"2026-12-19");assert.ok(stillCurrent());
+    return renewed;
+   }});
+  await app.render({pageKey:"teacher"}).start(initial);
+  emitTeacherExchange(app);
+  const first=app.sockets[0];
+  first.receive({kooloMeter:{type:"closing",reason:"limit"}});
+  first.receive({kooloMeter:{type:"settled",usedSeconds:300,balance:{status:"ready",day:"2026-12-19",availableSeconds:300,reservedSeconds:0}}});
+  // Real sign-out still invalidates the account and must stop continuation.
+  if(signOut)app.account.invalidateAccountSession();
+  first.close();
+  await new Promise(setImmediate);
+  assert.equal(requests,signOut?0:1);
+  assert.equal(app.sockets.length,signOut?1:2);
+  assert.equal(app.render().state,signOut?"ended":"listening");
+ }
 });
 test("hanging up while acquiring the second free segment prevents a new socket",async()=>{
  const next=deferred();
