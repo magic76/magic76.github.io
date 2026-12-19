@@ -1,7 +1,11 @@
+import type {GuestLiveStarterProps,WidgetApi} from "./GuestLiveStarterProps";
+export type {PreparedGuestAccess} from "./GuestLiveStarterProps";
+import {FreeDirectVoiceEntry} from "./FreeDirectVoiceEntry";
+import {TEACHER_VOICE_ROUTE} from "../lib/teacherVoiceSignIn";
 import {TeacherVoiceSignIn} from "./TeacherVoiceSignIn";
 import {fetchAccountSession,type AccountSession} from "../lib/accountSession";
 import {useEffect,useRef,useState} from "react";
-import {Link,useLocation} from "react-router-dom";
+import {Link,useLocation,useNavigationType} from "react-router-dom";
 import {canRetryGuestMicrophone,isGuestVoiceVerificationExpired,guestStartDeadline,guestStartRequest,prepareGuestRuntime} from "./guestMicRetry";
 import {clearGuestChallengeHandoff,offerGuestChallengeToken} from "./guestTextChallenge";
 import {useTranslation} from "react-i18next";
@@ -11,21 +15,18 @@ import {loadCharacterVoices} from "./characterVoices";
 import {trackUsageEvent} from "../analytics/usage";
 import {GuestVoiceLimitNotice} from "./GuestVoiceLimitNotice";
 import {fetchPaidVoiceStatus,requestPaidVoiceGrant} from "../lib/paidVoice";
-import {formatVoiceTime,resolveGuestVoiceAccess,requiresGuestVoiceVerification,fetchGuestTrialConfig,invalidateGuestTrialConfig,guestTrialDiscoveryEnabled,GUEST_TOKEN_ENDPOINT,type GuestTrialGrant,type GuestTeacherVisualMode,type GuestTrialConfig,type GuestWordGame} from "../lib/guestTrial";
+import {formatVoiceTime,resolveGuestVoiceAccess,requiresGuestVoiceVerification,fetchGuestTrialConfig,invalidateGuestTrialConfig,guestTrialDiscoveryEnabled,GUEST_TOKEN_ENDPOINT,type GuestTrialGrant} from "../lib/guestTrial";
 
-type WidgetApi={
- render:(el:HTMLElement,options:{sitekey:string;action:string;language:string;callback:(token:string)=>void;"expired-callback":()=>void;"error-callback":()=>void})=>string;
- remove:(id:string)=>void;
-};
-export type PreparedGuestAccess={account:AccountSession;config:GuestTrialConfig;paid:Awaited<ReturnType<typeof fetchPaidVoiceStatus>>};
 const turnstile=()=> (window as Window&{turnstile?:WidgetApi}).turnstile;
 /** Guest start gate in the normal Teacher/Friend UI. Never persists credentials.
  * teacherAuxiliary is the existing wire flag for either role’s silent language assistant. */
-export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerified=false,linksInNewTab=false,friendMemory=false,learningFeedback=false,teacherVisual,teacherAuxiliary=false,allowPaid=false,memberOnly=false,preparedAccess,wordGame,startLabel,autoStart,confirmStart=false,onTextFallback,friendName}:{onGrant:(grant:GuestTrialGrant)=>Promise<void>;role:"teacher"|"friend";precall?:boolean;focusStartOnVerified?:boolean;linksInNewTab?:boolean;friendMemory?:boolean;learningFeedback?:boolean;teacherVisual?:GuestTeacherVisualMode;teacherAuxiliary?:boolean;allowPaid?:boolean;memberOnly?:boolean;preparedAccess?:PreparedGuestAccess;wordGame?:GuestWordGame;startLabel?:string;autoStart?:()=>boolean;confirmStart?:boolean;onTextFallback?:()=>void;friendName?:string}){
+export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerified=false,linksInNewTab=false,friendMemory=false,learningFeedback=false,teacherVisual,teacherAuxiliary=false,allowPaid=false,memberOnly=false,preparedAccess,wordGame,startLabel,autoStart,confirmStart=false,onTextFallback,friendName}:GuestLiveStarterProps){
  const {t,i18n}=useTranslation(["common","voice"]);
  const zh=/^zh(?:-|$)/i.test(i18n.resolvedLanguage||i18n.language);
  const copy=(a:string,b:string)=>zh?a:b;
- const location=useLocation();
+ const location=useLocation(),navigation=useNavigationType();
+ const teacherDirect=role==="teacher"&&!precall&&!wordGame&&location.pathname.replace(/\/$/,"")+location.search===TEACHER_VOICE_ROUTE;
+ const [autoEntry,setAutoEntry]=useState(()=>navigation==="PUSH"&&location.state?.startVoice===true);
  const keySetupTo="/account?returnTo="+encodeURIComponent(location.pathname+location.search)+"#settings-gemini";
  const linkTarget=linksInNewTab?{target:"_blank",rel:"noopener noreferrer"}:{};
  const [micUnavailable,setMicUnavailable]=useState(false);
@@ -276,8 +277,9 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
  // authorization unchanged; a free grant still goes through begin() exactly once.
  useEffect(()=>{
   if(phase!=="ready"||wordGame||!autoStart||paidStart||confirmStart)return;
+  if(teacherDirect&&!autoEntry)return;
   if(verificationRequired&&!challenge)return;
-  const startExplicit=()=>{if(document.visibilityState!=="hidden"&&!busy.current&&autoStart())void begin()};
+  const startExplicit=()=>{if(document.visibilityState!=="hidden"&&!busy.current&&autoStart()){if(teacherDirect)setAutoEntry(false);void begin()}};
   startExplicit();
   document.addEventListener("visibilitychange",startExplicit);
   return()=>document.removeEventListener("visibilitychange",startExplicit);
@@ -293,6 +295,7 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
   return()=>document.removeEventListener("visibilitychange",startPaid);
  });
  if(allowPaid&&(phase==="checking"||paidStart&&(!confirmStart||phase==="starting")&&(!wordGame||phase==="starting")&&(phase==="ready"||phase==="starting")))return <p className="guest-call-connecting" role="status" aria-live="polite">{t("guestTrial.connecting")}</p>;
+ if(teacherDirect&&memberSignedIn&&!paidStart&&paidSeconds===0&&(phase==="starting"||phase==="ready"&&!verificationFailed))return <FreeDirectVoiceEntry starting={phase==="starting"} auto={!!autoStart&&autoEntry&&!confirmStart} verify={verificationRequired} proof={challenge} host={host} button={startButton} label={startLabel} start={begin}/>;
  return <div className="notice guest-live-entry" role="region" aria-label={phase==="full"?t("guestTrial.limit"):phase==="exhausted"?t("guestTrial.usedUpTitle"):t(meteredVoice?"guestTrial.title":"guestTrial.homeTitle")}>
   {precall&&!paidStart&&verificationRequired&&(phase==="checking"||phase==="ready"||phase==="starting")&&<p className="friend-precall-steps">{t("voice:friendLive.preCallSteps")}</p>}
   <div style={{display:"grid",gap:10,width:"100%"}}>
@@ -304,7 +307,7 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
     <p className={"friend-precall-verification"+(challenge?" is-verified":"")} role="status" aria-live="polite">{t(challenge?"voice:friendLive.preCallVerified":"voice:friendLive.preCallWaiting")}</p></>}
     <p style={{fontSize:13,lineHeight:1.5,margin:0}}>{t("guestTrial.microphoneNotice")}</p>
     {location.pathname.replace(/\/$/,"")==="/teacher/pronunciation"&&!precall&&verificationRequired&&!challenge&&<p className="crew-verification-hint" role="status">{t("quickWins.verifyFirst")}</p>}
-    {paidStart&&!wordGame&&!confirmStart?<p role="status" aria-live="polite">{copy("正在使用購買時間連線…","Connecting with purchased time…")}</p>:autoStart&&!confirmStart?<p role="status">{t(verificationRequired&&!challenge?"guestTrial.checking":"guestTrial.connecting")}</p>:<button ref={startButton} type="button" className="btn" disabled={!paidStart&&verificationRequired&&!challenge} onClick={()=>void begin()}>{startLabel??(precall?t("voice:friendLive.preCallStart"):t("guestTrial.start"))}</button>}</>}
+    {paidStart&&!wordGame&&!confirmStart?<p role="status" aria-live="polite">{copy("正在使用購買時間連線…","Connecting with purchased time…")}</p>:autoStart&&!confirmStart&&(!teacherDirect||autoEntry)?<p role="status">{t(verificationRequired&&!challenge?"guestTrial.checking":"guestTrial.connecting")}</p>:<button ref={startButton} type="button" className="btn" disabled={!paidStart&&verificationRequired&&!challenge} onClick={()=>void begin()}>{startLabel??(precall?t("voice:friendLive.preCallStart"):t("guestTrial.start"))}</button>}</>}
    {phase==="starting"&&<p role="status">{t(startStage==="microphone"?"guestTrial.startingMic":startStage==="runtime"?"loading":startStage==="ticket"||startStage==="token"?"guestTrial.checking":"guestTrial.connecting")}</p>}
    {phase==="login"&&<><p role="status">{t("guestTrial.signInToTry")}</p>
     <TeacherVoiceSignIn inTeacherCall={role==="teacher"} linkTarget={linkTarget} onSignedIn={()=>{setPhase("checking");setQuotaRefresh(count=>count+1)}}/></>}

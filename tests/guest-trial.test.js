@@ -808,7 +808,7 @@ test("authorized paid call starts without a second click, but not while hidden o
  assert.equal(starts,1,"manual start invokes begin exactly once");
  const explicitStart=starter.indexOf(' useEffect(()=>{\n  if(phase!=="ready"||wordGame||!autoStart||paidStart||confirmStart)return;');
  assert.ok(explicitStart>=0&&explicitStart<start);
- const explicit=new Function("useEffect","phase","wordGame","autoStart","paidStart","verificationRequired","challenge","document","busy","begin","confirmStart",starter.slice(explicitStart,starter.indexOf("\n // Only the dedicated paid",explicitStart)));
+ const explicit=new Function("useEffect","phase","wordGame","autoStart","paidStart","verificationRequired","challenge","document","busy","begin","confirmStart","teacherDirect","autoEntry","setAutoEntry",starter.slice(explicitStart,starter.indexOf("\n // Only the dedicated paid",explicitStart)));
  for(const [phase,paid,verify,proof,hidden,busy,expected] of [["ready",false,true,"",false,false,0],["ready",false,true,"verified",false,false,1],["ready",false,false,"",true,false,0],["error",false,false,"",false,false,0],["ready",true,false,"",false,false,0],["ready",false,false,"",false,true,0]]){
   let calls=0,claims=0;
   const doc={visibilityState:hidden?"hidden":"visible",addEventListener(){},removeEventListener(){}};
@@ -818,6 +818,9 @@ test("authorized paid call starts without a second click, but not while hidden o
  let resumedFreeCalls=0;
  explicit(fn=>fn(),"ready",false,()=>true,false,false,"",{visibilityState:"visible"},{current:false},()=>{resumedFreeCalls++},true);
  assert.equal(resumedFreeCalls,0);
+ let freshLaunches=0;
+ for(const fresh of [false,true])explicit(fn=>fn(),"ready",false,()=>true,false,false,"",{visibilityState:"visible",addEventListener(){},removeEventListener(){}},{current:false},()=>{freshLaunches++},false,true,fresh,()=>{});
+ assert.equal(freshLaunches,1,"free direct calls only auto-launch on a fresh explicit intent");
  assert.match(render,/canRetryGuestMicrophone\(phase,micUnavailable,challenge,verificationRequired\)\|\|paidStart&&micUnavailable/);
  const paidBranch=starter.indexOf("if(paidStart){",starter.indexOf("async function begin()"));
  const grant=starter.indexOf("await requestPaidVoiceGrant(",paidBranch);
@@ -834,6 +837,33 @@ test("authorized paid call starts without a second click, but not while hidden o
  assert.equal(isPageHidden(),false);
  assert.match(beforeGrant,/if\(isPageHidden\(\)\)\{setPhase\("ready"\);return\}/);
  assert.match(starter.slice(grant,start),/if\(!active\.current\)return;[\s\S]*if\(isPageHidden\(\)\)\{setPhase\("ready"\);return\}/);
+});
+
+test("signed-in direct teacher trial renders inline only; errors and purchase disclosures keep the existing entry",async()=>{
+ const {transformWithOxc}=await import("vite");
+ const file=fs.readFileSync(path.join(root,"web-spa/src/live/GuestLiveStarter.tsx"),"utf8");
+ const guard=file.match(/if\((teacherDirect&&memberSignedIn[^\n]+)\)return <FreeDirectVoiceEntry/)[1];
+ const route=new Function("teacherDirect","memberSignedIn","paidStart","paidSeconds","phase","verificationFailed","return "+guard);
+ for(const phase of ["login","error","full","exhausted","unavailable"])assert.equal(route(true,true,false,0,phase,false),false);
+ assert.equal(route(true,true,false,15,"ready",false),false);
+ assert.equal(route(true,true,false,0,"ready",true),false);
+ assert.equal(route(true,false,false,0,"ready",false),false);
+ assert.equal(route(true,true,false,0,"ready",false),true);
+ const component=fs.readFileSync(path.join(root,"web-spa/src/live/FreeDirectVoiceEntry.tsx"),"utf8");
+ const {code}=await transformWithOxc(component.replace(/^import .*\n/gm,"").replace("export function ","function "),"entry.tsx",{jsx:{runtime:"classic"}});
+ const exports={};
+ const React=require("react"),{renderToStaticMarkup}=require("react-dom/server");
+ exports.FreeDirectVoiceEntry=new Function("React","useTranslation",code+"\nreturn FreeDirectVoiceEntry;")(React,()=>({t:key=>key}));
+ let starts=0;
+ const view=(props={})=>exports.FreeDirectVoiceEntry({starting:false,auto:false,verify:false,proof:"",start:()=>{starts++},...props});
+ assert.match(renderToStaticMarkup(view({starting:true})),/role="status".*guestTrial.connecting/);
+ assert.match(renderToStaticMarkup(view({auto:true})),/role="status".*guestTrial.connecting/);
+ assert.doesNotMatch(renderToStaticMarkup(view({auto:true})),/button|dialog|notice/);
+ React.Children.toArray(view().props.children).find(el=>el.type==="button").props.onClick();
+ assert.equal(starts,1);
+ const verify=renderToStaticMarkup(view({verify:true}));
+ assert.match(verify,/Turnstile verification/);
+ assert.match(verify,/button[^>]*disabled/);
 });
 
 test("daily 3/5-minute offer is localized without changing lesson practice duration",()=>{
