@@ -5,6 +5,7 @@ import {characterLifeView,lifeBookLabels} from "../characters/lifeBookLocale";
 import {resolveFriendDailyTopic,friendDailyTopicPath} from "./friendDailyTopics";
 import {FriendAvatar} from "./FriendAvatar";
 import {getCrewFriend} from "./friendProfiles";
+import {ZOE_FLIRT_PATH} from "./zoeFlirt";
 import "./zoeStoryEntry.css";
 
 const zoe=getCrewFriend("zoe");
@@ -59,6 +60,7 @@ export function ZoeStoryEntry(){
   <div className="zoe-story-actions">
    <Link className="btn" to={friendDailyTopicPath(scene)}>{zh?"聊這個話題":"Talk about this"}</Link>
    <Link to="/friend/live?id=zoe">{zh?"直接跟 Zoe 聊":"Just chat with Zoe"}</Link>
+   <Link to={ZOE_FLIRT_PATH}>{zh?"輕調情":"Flirt"}</Link>
   </div>
  </section>;
 }
