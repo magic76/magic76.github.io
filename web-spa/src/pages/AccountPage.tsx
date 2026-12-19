@@ -15,7 +15,7 @@ import{GeminiConnectionPanel}from"./GeminiConnectionPanel";
 import{AccountLinkPanel}from"./AccountLinkPanel";
 import{LinePwaSignIn}from"./LinePwaSignIn";
 const locationOriginIsKoolo=()=>window.location.origin==="https://koolo.app";
-export function AccountPage(){
+export function AccountPage({onTeacherVoiceSignIn}:{onTeacherVoiceSignIn?:()=>void}={}){
  const {t}=useTranslation(["common","voice"]);const [query]=useSearchParams();const location=useLocation(),navigate=useNavigate();
  const geminiFirst=location.hash==="#settings-gemini"||query.has("returnTo");
  useEffect(()=>{
@@ -74,7 +74,7 @@ export function AccountPage(){
   finally{setBusy(false)}
  }
  const cameraContinuation=query.get("continue")==="camera-companion";
- const teacherContinuation=query.get("continue")===TEACHER_VOICE_CONTINUATION;
+ const teacherContinuation=Boolean(onTeacherVoiceSignIn)||query.get("continue")===TEACHER_VOICE_CONTINUATION;
  const rememberContinuation=()=>{
   if(cameraContinuation){takeTeacherVoiceSignIn();rememberCameraCompanionSignIn();}
   if(teacherContinuation){takeCameraCompanionSignIn();rememberTeacherVoiceSignIn();}
@@ -92,14 +92,17 @@ export function AccountPage(){
   if(!state?.enabled||!state.user?.id)return;
   const pendingCamera=takeCameraCompanionSignIn(),pendingTeacher=takeTeacherVoiceSignIn();
   if(cameraContinuation||(!teacherContinuation&&pendingCamera))navigate(CAMERA_COMPANION_HOME_ROUTE,{replace:true});
-  else if(teacherContinuation||pendingTeacher)navigate(TEACHER_VOICE_ROUTE,{replace:true,state:{confirmVoiceStart:true}});
- },[authNotice,cameraContinuation,teacherContinuation,geminiFirst,loading,navigate,state]);
+  else if(teacherContinuation||pendingTeacher){
+   navigate(TEACHER_VOICE_ROUTE,{replace:true,state:{confirmVoiceStart:true}});
+   onTeacherVoiceSignIn?.();
+  }
+ },[authNotice,cameraContinuation,teacherContinuation,geminiFirst,loading,navigate,onTeacherVoiceSignIn,state]);
  const noticeKey=!loading&&state?accountAuthNoticeKey(authNotice,Boolean(state.user)):null;
  const signInPanel=<><section className="panel section crew-account-panel" aria-label={t("auth.title")}>
    {loading?<p role="status">{t("auth.loading")}</p>:
    state?.user?<><div className="crew-account-identity"><div className="crew-account-avatar" aria-hidden="true">{state.user.name.slice(0,1).toUpperCase()}</div><div><strong>{state.user.name}</strong><small>{t("auth.signedIn")} · {accountProviderName(state.user.provider)}</small></div></div>
     <button className="btn secondary" disabled={busy} type="button" onClick={()=>void signOut()}>{t("auth.signOut")}</button></>:
-   state?.enabled?<><h2>{t("auth.choose")}</h2><div className="crew-account-buttons">
+   state?.enabled?<>{!onTeacherVoiceSignIn&&<h2>{t("auth.choose")}</h2>}<div className="crew-account-buttons">
     {state.providers.google&&<a className="btn crew-account-provider" href="/api/auth/google/start" onClick={markVoiceContinuation}>Google</a>}
     {state.providers.github&&<a className="btn secondary crew-account-provider" href="/api/auth/github/start" onClick={markVoiceContinuation}>GitHub</a>}
     {state.providers.line&&<>{pwaLineHandoff?<LinePwaSignIn
@@ -115,8 +118,9 @@ export function AccountPage(){
    {error&&<p role="alert" className="crew-account-error">{error}</p>}
    <p className="crew-account-privacy">{t("auth.localData")}</p>
   </section>
-  {state?.user&&<AccountLinkPanel key={state.user.id} available={state.providers}/>}
+  {!onTeacherVoiceSignIn&&state?.user&&<AccountLinkPanel key={state.user.id} available={state.providers}/>}
  </>;
+ if(onTeacherVoiceSignIn)return state?.user?null:signInPanel;
  const aiPanel=<div className="crew-account-ai"><GeminiConnectionPanel section="key"/></div>;
  return <div className="crew-account-page">
   <section className="hero"><h1>{geminiFirst?t("auth.byokTitle"):t("auth.title")}</h1></section>
