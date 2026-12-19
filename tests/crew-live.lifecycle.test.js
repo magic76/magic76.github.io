@@ -469,6 +469,22 @@ test("default handshake uses Gemini 4 Live v1beta and preserves configuration",a
   await session.stop({silentStatus:true,emitTerminal:false});
 });
 
+test("opted-in Gemini 4 audio sends its explicit compact window without changing setup lifecycle",async()=>{
+  resetSockets();
+  const {deps}=makeDeps([]);
+  const session=new CrewLive.Session({compactContext:true,maxLiveAttempts:1,connectTimeoutMs:100,deps});
+  const starting=session.start();
+  const socket=await waitForSocket(0);
+  socket.open();
+  assert.deepEqual(socket.sent[0].setup.contextWindowCompression,
+    {triggerTokens:"9500",slidingWindow:{targetTokens:"5500"}});
+  assert.deepEqual(socket.sent[0].setup.sessionResumption,{});
+  socket.message({setupComplete:{}});
+  await starting;
+  assert.equal(session.ready,true);
+  await session.stop({silentStatus:true,emitTerminal:false});
+});
+
 test("binary setupComplete frame is decoded instead of timing out",async()=>{
   resetSockets();
   const logs=[];

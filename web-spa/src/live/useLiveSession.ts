@@ -37,6 +37,7 @@ type Config={
  rememberPlaybackVolume?:boolean;
  recoveryCaptionScope?:string;
  reconnectMemberFreeVoice?:string;
+ freeContext?:boolean; // Ordinary teacher conversation only; the actual grant determines eligibility.
  checkpointEpoch?:()=>string|null;
  inputLanguageCodes?:LiveSessionOptions["inputLanguageCodes"];
  pageKey:string;title:string;system:string;openingPrompt:string;voice:string;
@@ -507,6 +508,8 @@ export function useLiveSession(config:Config){
     createPlaybackRoute:configRef.current.createPlaybackRoute,
     separateCaptureContext:configRef.current.separateCaptureContext,
     guestAccessToken:grant?.token,recoverMemberTransport:reconnectEligible,
+    compactContext:memoryConfig.pageKey==="teacher"&&memoryConfig.freeContext===true&&!textOnly&&
+     grant?.meteredVoice===true&&!grant.source&&!grant.partnerToken&&isMeteredVoiceToken(grant.token)&&grant.model==="gemini-4-live",
     ...meteredGuestOptions(grant?.token,event=>{
      if(!isActive())return;
      if(event.type==="closing"||event.type==="settled"||event.type==="error")relayClosing=true;
