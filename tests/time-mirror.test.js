@@ -37,8 +37,8 @@ test("Inner Mirror uses present calendar year and deterministic Taiwan daily top
  assert.equal(mirrorTopic("unknown"),null);
  assert.throws(()=>mirrorSelfSystem(null,null,false,mirrorDailyTopic(after)),/Missing BaZi chart/);
  const system=mirrorSelfSystem(target,{fourPillars:"A B C D",dayMaster:"丙"},false,mirrorDailyTopic(after));
- assert.match(system,/proactively name one actual supplied chart symbol/);assert.match(system,/never as evidence|not symbolic compatibility/);
- assert.match(system,/Do not open with a generic greeting/);
+ assert.match(system,/proactively name one actual supplied chart symbol/i);assert.match(system,/never as evidence|not symbolic compatibility/);
+ assert.match(system,/not a generic greeting/);
  assert.match(system,/丙/);
  assert.ok(system.includes(mirrorDailyTopic(after).zh));
  const chart=mirrorSelfSystem(target,{fourPillars:"A B C D"},true,null);
@@ -170,7 +170,7 @@ test("Mirror preview uses current-year evidence and a separate explicit voice ac
  assert.equal(mirrorSummary(evidence,true,"self").questions[2].zh,"今年我可以怎麼看待自主與合作？");
  const time=mirrorSummary(evidence,true,"time");assert.equal(time.questions.length,3);assert.ok(mirrorSystem({age:60,year:2045,direction:"future"},mirrorEvidence(chart,2045),true,time.questions[0]).includes(time.questions[0].en));
  const page=read("web-spa/src/souls/TimeMirrorPage.tsx");
- assert.ok(page.indexOf("setPreview({evidence,present})")<page.indexOf("stageTimeMirror(soul,system)"));
+ assert.ok(page.indexOf("setPreview({evidence,present})")<page.indexOf("stageTimeMirror(soul,system,mode,replyLanguage)"));
  const prepare=page.slice(page.indexOf("async function prepare("),page.indexOf("function start("));
  assert.match(prepare,/setPreview\(\{evidence,present\}\);setQuestion\(null\);/);
  assert.doesNotMatch(prepare,/stageTimeMirror|navigate\(|getUserMedia|live\.start/);
