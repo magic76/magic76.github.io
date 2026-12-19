@@ -4,6 +4,8 @@ const fs=require("node:fs");
 const read=path=>fs.readFileSync(path,"utf8");
 const stage=read("web-spa/src/live/CallAvatarStage.tsx");
 const renderer=read("web-spa/src/live/CallAnimatedPortrait.tsx");
+const teacher=read("web-spa/src/teacher/TeacherCallHeaderButtons.tsx");
+const friend=read("web-spa/src/friends/FriendCallAvatar.tsx");
 const css=read("web-spa/src/live/callAvatarStage.css");
 const manifests=["zoe","emma","alex","james","mia","sophie","lina","oliver","victor","aria","ruby","leo","nora","kai","olivia","ethan","chloe"].map(id=>JSON.parse(read("web-spa/public/assets/characters/"+id+"/manifest.json")));
 
@@ -150,10 +152,33 @@ test("mouth envelope smooths the 65ms stepped level instead of chasing it",()=>{
  assert.match(renderer,/if\(silence>0&&silence<=MOUTH_HOLD_SECONDS&&wasSpeaking\)envelope=Math\.max\(envelope,MOUTH_HOLD_FLOOR\)/);
  assert.match(renderer,/if\(gained>MOUTH_HOLD_FLOOR\)wasSpeaking=true/);
  assert.match(renderer,/if\(silence>MOUTH_HOLD_SECONDS&&envelope<0\.02\)wasSpeaking=false/);
+ assert.match(stage,/AvatarAudioRef=\{current:number;speaking\?:boolean\}/);
+ assert.match(teacher,/avatarAudio\.speaking=speaking/);
+ assert.match(teacher,/return\(\)=>\{avatarAudio\.speaking=false\}/);
+ assert.match(friend,/audio\.speaking=state==="speaking"/);
+ assert.match(friend,/return\(\)=>\{audio\.speaking=false\}/);
+ assert.match(renderer,/MOUTH_SPEAKING_FLOOR=0\.16,MOUTH_SPEAKING_SLOPE=0\.72/);
+ assert.match(renderer,/const mapped=gained>0\?MOUTH_SPEAKING_FLOOR\+MOUTH_SPEAKING_SLOPE\*gained:0/);
+ assert.match(renderer,/const decay=audio\.speaking\?MOUTH_SPEAKING_DECAY:MOUTH_IDLE_DECAY/);
+ assert.match(renderer,/audio\.speaking&&wasSpeaking&&!motion/);
  assert.match(renderer,/stage\+=\(envelope-stage\)/);
  assert.match(renderer,/smooth=before\+clamp\(smooth-before,-4\.5\*dt,4\.5\*dt\)/);
  assert.doesNotMatch(renderer,/target>smooth\?22:11/);
  assert.doesNotMatch(renderer,/mouth\/0\.14/);
+});
+
+test("speaking state is shared by teacher and Zoe and keeps mouth motion above the close threshold",()=>{
+ assert.match(stage,/AvatarAudioRef=\{current:number;speaking\?:boolean\}/);
+ assert.match(teacher,/avatarAudio\.speaking=speaking/);
+ assert.match(teacher,/return\(\)=>\{avatarAudio\.speaking=false\}/);
+ assert.match(friend,/audio\.speaking=state==="speaking"/);
+ assert.match(friend,/return\(\)=>\{audio\.speaking=false\}/);
+ assert.match(renderer,/MOUTH_SPEAKING_FLOOR=0\.16/);
+ assert.match(renderer,/MOUTH_SPEAKING_DECAY=3\.2/);
+ assert.match(renderer,/MOUTH_IDLE_DECAY=7/);
+ assert.match(renderer,/const mapped=gained>0\?MOUTH_SPEAKING_FLOOR\+MOUTH_SPEAKING_SLOPE\*gained:0/);
+ assert.match(renderer,/if\(audio\.speaking&&wasSpeaking&&!motion\)envelope=Math\.max\(envelope,MOUTH_SPEAKING_FLOOR\)/);
+ assert.match(renderer,/if\(audio\.speaking===undefined\)/);
 });
 
 test("mesh mouth ships for the non-whitelist 6 with unified batch parameters",()=>{
