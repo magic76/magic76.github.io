@@ -61,3 +61,28 @@ test("scene resolution respects identity, entry priority and UI locale",async()=
   assert.equal(invalid.scenePrompt,"");
  }
 });
+
+test("Zoe profile reuses the authored scene and keeps open chat separate",async()=>{
+ const route=await load(),topic=route.resolveFriendDailyTopic("zoe","life-1");
+ const {transformWithOxc}=await import("vite");
+ const React=require("react"),{renderToStaticMarkup}=require("react-dom/server");
+ const card=source("web-spa/src/friends/ZoeStoryEntry.tsx");
+ const {code}=await transformWithOxc(card.replace(/^import .*\n/gm,"").replace("export function ","function "),"ZoeStoryEntry.tsx",{jsx:{runtime:"classic"}});
+ const fakeLink=({to,...props})=>React.createElement("a",{...props,href:to});
+ const fakeAvatar=()=>null;
+ const make=new Function("React","useEffect","useRef","useState","Link","useTranslation","characterLifeView","lifeBookLabels",
+  "resolveFriendDailyTopic","friendDailyTopicPath","FriendAvatar","getCrewFriend",code+"\nreturn ZoeStoryEntry");
+ const render=(locale)=>renderToStaticMarkup(React.createElement(make(React,React.useEffect,React.useRef,React.useState,fakeLink,
+  ()=>({i18n:{language:locale}}),()=>({language:locale,summary:"Fictional illustrator",current:"Drawing",people:"Friends"}),
+  ()=>({title:"About",current:"Today",people:"People",note:"Fictional, separate from memory"}),route.resolveFriendDailyTopic,route.friendDailyTopicPath,
+  fakeAvatar,id=>({id}))));
+ const english=render("en"),chinese=render("zh-TW");
+ assert.ok(english.includes(topic.en));
+ assert.match(english,/device voice/);
+ assert.match(english,/href="\/friend\/live\?id=zoe&amp;scene=life-1"/);
+ assert.match(english,/href="\/friend\/live\?id=zoe"/);
+ assert.ok(chinese.includes(topic.zh));
+ assert.match(chinese,/認識 Zoe/);
+ assert.doesNotMatch(english,/<audio|<video|autoplay/);
+ assert.match(source("web-spa/src/pages/ChatSectionPage.tsx"),/<ZoeStoryEntry\/>/);
+});
