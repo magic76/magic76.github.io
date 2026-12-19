@@ -100,6 +100,7 @@ export default function FeaturesLandingPage(){
    <section className="koolo-ad-band koolo-ad-learning" id="feature-list">
     <div className="koolo-ad-wrap koolo-ad-split">
      <div className="koolo-ad-section-copy"><p className="koolo-ad-kicker">{x.learn}</p><h2>{x.learnTitle}</h2><p>{x.learnDesc}</p>
+      {locale==="zh-TW"&&<p>替團隊安排練習？參考<Link to="/guides/employee-english-training/">員工英文課程與培訓規劃指南</Link>。</p>}
       <div className="koolo-ad-actions"><Link className="koolo-ad-button" to={cta("/teacher/live")} aria-describedby="koolo-ad-trial-note">{x.learnCta} →</Link><Link className="koolo-ad-textlink" to={cta("/teacher/course/grammar")}>{x.grammarCta} →</Link></div>
      </div>
      <div className="koolo-ad-learning-visual">

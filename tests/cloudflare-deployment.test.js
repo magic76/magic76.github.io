@@ -311,6 +311,43 @@ check("employee English guide leads to existing localized business and teamwork 
   }
  }
 });
+check("zh workplace guide ships comparison, four weeks, matching FAQ and contextual links in static HTML",async()=>{
+ const {decodeHtmlText}=await import("../scripts/research-seo.mjs");
+ const rel="guides/employee-english-training/",href="/"+rel;
+ const html=read(rel+"index.html"),english=read("en/"+rel+"index.html");
+ const head=html.split("</head>")[0],body=html.split("</head>")[1];
+ const title="員工英文課程與培訓怎麼選？企業內訓 vs AI 口說練習｜Koolo";
+ const desc="規劃員工英文課程與內訓前先看這篇：比較傳統企業外派英文班、線上家教與 AI 口說練習的費用與彈性，附 4 週職場英文導入藍圖，協助員工免費開始每日 10 分鐘口說練習。";
+ assert.equal(decodeHtmlText(head.match(/<title>(.*?)<\/title>/s)[1]),title);
+ for(const [name,value] of [["description",desc],["og:description",desc],["twitter:description",desc],["og:title",title],["twitter:title",title]]){
+  const meta=[...head.matchAll(/<meta (?:name|property)="([^"]+)" content="([^"]*)">/g)].filter(m=>m[1]===name);
+  assert.equal(meta.length,1,name);
+  assert.equal(decodeHtmlText(meta[0][2]),value,name);
+ }
+ assert.equal(decodeHtmlText(body.match(/<h1[^>]*>(.*?)<\/h1>/s)[1]),"員工英文課程與培訓怎麼規劃？傳統內訓與 AI 口說練習全比較");
+ assert.match(body,/<table class="crew-guide-comparison">/);
+ assert.equal((body.match(/scope="col"/g)||[]).length,5);
+ assert.equal((body.match(/scope="row"/g)||[]).length,3);
+ assert.equal((body.match(/class="crew-guide-week"/g)||[]).length,4);
+ const faqGraph=JSON.parse(head.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1])["@graph"];
+ const faq=faqGraph.find(item=>item["@type"]==="FAQPage");
+ const faqBody=body.split('class="crew-guide-faq"')[1].split('class="crew-guide-end"')[0];
+ const visible=[...faqBody.matchAll(/<summary>(.*?)<\/summary><p>(.*?)<\/p>/gs)].map(([,q,a])=>[decodeHtmlText(q),decodeHtmlText(a)]);
+ assert.equal(visible.length,4);
+ assert.deepEqual(faq.mainEntity.map(x=>[x.name,x.acceptedAnswer.text]),visible);
+ const end=body.split('class="crew-guide-end"')[1].split("</section>")[0];
+ assert.doesNotMatch(html,/今日運勢|href="\/fortune\?daily=1"/);
+ assert.match(end,/href="\/teacher\/course\/business"[^>]*>開始免費練習商務英文口說/);
+ assert.match(end,/href="\/teacher\/course\/teamwork"[^>]*>練習團隊協作情境/);
+ assert.doesNotMatch(english,/FAQPage|crew-guide-comparison|crew-guide-week/);
+ assert.match(english,/Start the business English course/);
+ for(const page of ["guides/ai-english-speaking/index.html","features/index.html"]){
+  const html=read(page);
+  assert.ok(html.includes('<a href="'+href+'"'),page);
+  assert.match(html,/員工英文課程與培訓規劃指南<\/a>/);
+  assert.doesNotMatch(read("en/"+page),/員工英文課程與培訓規劃指南/);
+ }
+});
 check("travel guide publishes free dialogue quiz in both indexed locales",()=>{
  for(const prefix of ["","en/"]){
   const html=read(prefix+"guides/travel-english-dialogues/index.html");
