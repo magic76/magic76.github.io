@@ -49,5 +49,7 @@ test("Android-only listeners and existing call end actions are connected",()=>{
  assert.match(read("web-spa/src/App.tsx"),/useAndroidBackNavigation\(\)/);
  assert.match(read("web-spa/src/friends/FriendCallControls.tsx"),/useAndroidCallBack\(live.state,onEnd,/);
  assert.match(read("web-spa/src/live/LiveControls.tsx"),/useAndroidCallBack\(live.state,onEnd\?\?/);
- assert.match(read("web-spa/src/teacher/EnglishAssessmentPage.tsx"),/useAndroidCallBack\(started&&!outcome/);
+ assert.match(read("web-spa/src/teacher/EnglishAssessmentPage.tsx"),/<FriendCallControls live=\{live\} onEnd=\{finish\}/);
+ assert.doesNotMatch(read("web-spa/src/teacher/EnglishAssessmentPage.tsx"),/useAndroidCallBack/);
+ assert.match(read("web-spa/src/friends/FriendCallControls.tsx"),/label=\{endLabel\}/);
 });

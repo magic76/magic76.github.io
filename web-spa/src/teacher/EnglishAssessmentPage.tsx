@@ -2,7 +2,6 @@ import {useEffect,useRef,useState} from "react";
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {useLiveSession} from "../live/useLiveSession";
-import {useAndroidCallBack} from "../runtime/androidBack";
 import {GuestLiveStarter,type PreparedGuestAccess} from "../live/GuestLiveStarter";
 import {geminiKey,preloadLiveResources,type LiveTurn} from "../lib/runtime";
 import {fetchAccountSession,invalidateAccountSession,getAssessmentMemberId,type AccountSession} from "../lib/accountSession";
@@ -20,6 +19,7 @@ import {selectAssessmentTopics,readAssessmentTopicHistory,rememberAssessmentTopi
 import {ASSESSMENT_SECONDS,ASSESSMENT_TOOL,ASSESSMENT_TOOL_NAME,assessmentSecondsLeft,validateAssessmentProposal,verifiedAssessment,assessmentEvidence,hasAssessmentEvidence,assessmentQuoteOptions,assessmentLiveInstruction,assessmentFinalRequestDue,ASSESSMENT_INTERVIEW_SECONDS,ASSESSMENT_BUFFER_SECONDS,assessmentInterviewSecondsLeft,assessmentShouldFinish,assessmentLearnerCaption,assessmentCaptionTurns} from "../live/englishAssessment.mjs";
 import {FriendCallBubbleList} from "../friends/FriendCallBubbleList";
 import {FriendVoiceMute} from "../friends/FriendVoiceMute";
+import {FriendCallControls} from "../friends/FriendCallControls";
 import "../friends/friendCall.css";
 import "./teacherCall.css";
 import "./englishAssessment.css";
@@ -111,7 +111,6 @@ function MemberEnglishAssessment({account,prepared,byok}:{account:AccountSession
   finally{void stopRef.current(true).catch(()=>{})}
  };
  const finishRef=useRef(finish);finishRef.current=finish;
- useAndroidCallBack(started&&!outcome?(closing||ending?"ending":"listening"):"idle",finish,t("finish"));
  const ready=live.state==="listening"||live.state==="speaking";
  const liveRef=useRef(live);liveRef.current=live;
  useEffect(()=>{
@@ -172,15 +171,15 @@ function MemberEnglishAssessment({account,prepared,byok}:{account:AccountSession
   <section className="live-stage teacher-live-stage friend-phone-stage">
    <div className="live-identity"><div className="friend-voice-avatar-anchor"><div className="teacher-live-avatar"><TeacherAvatar profile={profile}/></div>{ready&&<FriendVoiceMute volume={live.volume} onVolume={live.setVolume}/>}</div><h1>{profile.name}</h1><p>{t("duration")}</p></div>
    {!started?<div className="english-assessment-entry"><p className="english-assessment-intro">{t("intro")}</p>{unavailable?<p role="alert">{t("unavailable")}</p>:access==="unavailable"?<p role="alert">{t("balanceFailed")}</p>:access==="insufficient"?<><p role="status">{t("insufficientBalance")}</p><Link className="btn secondary" to="/me/voice-credits">{t("balance")}</Link><Link className="btn secondary" to="/learn/plan">{t("back")}</Link></>:byok?<button className="btn primary" onClick={()=>void begin()}>{t("start")}</button>:<GuestLiveStarter role="teacher" allowPaid teacherVisual="assessment" onGrant={begin} preparedAccess={prepared}/>}</div>:<>
-    <p className="english-assessment-status" role="status">{ending?t("finishing"):closing?t("verifying"):ready?live.state==="speaking"?t("speaking"):live.voicePhase==="processing"||live.voicePhase==="recovering"?t("waiting"):t("listening"): t("connecting")}</p>
     <FriendCallBubbleList name={profile.name} turns={assessmentCaptionTurns(live.captionTurns)} input={assessmentLearnerCaption(live.input,live.captionTurns)} output={live.output}
      source="en" nativeLanguage="en" speaking={live.state==="speaking"}
      translationRows={[]} historicalTranslations={new Map()} translationEnabled={false} needTranslation={false}
      suggestions={[]} suggestionsEnabled={false} waitingText={t("waiting")}
      youLabel={t("you")} recognizingLabel={t("listening")} recognizedLabel={t("recognized")} translateStatus={()=>""}/>
     <div className="teacher-call-voice-dock english-assessment-controls">
-     <button className="btn secondary" disabled={!ready||ending||closing} onClick={live.toggleMute}>{live.muted?t("unmute"):t("mute")}</button>
-     <button className="btn primary" disabled={ending||closing} onClick={()=>void finish()}>{t("finish")}</button>
+     <FriendCallControls live={live} onEnd={finish} disableInterrupt={closing||ending} splitSideControls
+      endLabel={t("finish")}
+      statusLabel={ending?t("finishing"):closing?t("verifying"):live.state==="speaking"?t("speaking"):ready&&live.voicePhase!=="processing"&&live.voicePhase!=="recovering"?t("listening"):ready?t("waiting"):t("connecting")}/>
     </div>
    </>}
   </section>

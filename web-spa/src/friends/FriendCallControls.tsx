@@ -18,12 +18,12 @@ export function CallStatus({live,state,label}:{live:ReturnTypeOfLive;state:strin
  const setup=live.state==="error"&&live.errorKind==="key";
  return <span className="status connected" data-setup={setup||undefined} data-state={state} role="status" aria-live="polite"><i className="status-dot"/><span>{label}</span></span>;
 }
-export function FriendCallEnd({live,onEnd}:{live:ReturnTypeOfLive;onEnd:()=>void|Promise<unknown>}){
- const {t}=useTranslation("voice");
- useAndroidCallBack(live.state,onEnd,t("callCaptions.hangUp"));
- return <button type="button" className="friend-call-menu-trigger friend-call-end" disabled={live.state==="ending"||live.state==="reporting"} onClick={()=>void onEnd()} aria-label={t("callCaptions.hangUp")} title={t("callCaptions.hangUp")}><HangupIcon/></button>;
+export function FriendCallEnd({live,onEnd,label}:{live:ReturnTypeOfLive;onEnd:()=>void|Promise<unknown>;label?:string}){
+ const {t}=useTranslation("voice");const accessibleLabel=label||t("callCaptions.hangUp");
+ useAndroidCallBack(live.state,onEnd,accessibleLabel);
+ return <button type="button" className="friend-call-menu-trigger friend-call-end" disabled={live.state==="ending"||live.state==="reporting"} onClick={()=>void onEnd()} aria-label={accessibleLabel} title={accessibleLabel}><HangupIcon/></button>;
 }
-export function FriendCallControls({live,onEnd,accessory,keyboard,dock,textMode=false,disableInterrupt=false,showVoiceBalance=false,manualSpeaking=false,speechMode,interruptLabel,statusLabel,header=false,splitSideControls=false}:{live:ReturnTypeOfLive;onEnd:()=>void|Promise<unknown>;accessory?:ReactNode;keyboard?:ReactNode;dock?:ReturnType<typeof useCallComposerDock>;textMode?:boolean;disableInterrupt?:boolean;showVoiceBalance?:boolean;manualSpeaking?:boolean;speechMode?:(manual:boolean)=>boolean;interruptLabel?:string;statusLabel?:string;header?:boolean;splitSideControls?:boolean}){
+export function FriendCallControls({live,onEnd,accessory,keyboard,dock,textMode=false,disableInterrupt=false,showVoiceBalance=false,manualSpeaking=false,speechMode,interruptLabel,statusLabel,endLabel,header=false,splitSideControls=false}:{live:ReturnTypeOfLive;onEnd:()=>void|Promise<unknown>;accessory?:ReactNode;keyboard?:ReactNode;dock?:ReturnType<typeof useCallComposerDock>;textMode?:boolean;disableInterrupt?:boolean;showVoiceBalance?:boolean;manualSpeaking?:boolean;speechMode?:(manual:boolean)=>boolean;interruptLabel?:string;statusLabel?:string;endLabel?:string;header?:boolean;splitSideControls?:boolean}){
  const {t,i18n}=useTranslation(["voice","common"]);const ready=live.state==="listening"||live.state==="speaking";
  const zh=/^zh(?:-|$)/i.test(i18n.resolvedLanguage||i18n.language);
  const showBalance=showVoiceBalance&&live.guestMode;
@@ -75,7 +75,7 @@ export function FriendCallControls({live,onEnd,accessory,keyboard,dock,textMode=
    {speechMode?<div className="friend-call-mode" role="group" aria-label={t("controls.speechMode")}>
     <button type="button" disabled={!ready||!live.micEnabled} aria-pressed={!manualSpeaking} aria-label={t("controls.speechAutomatic")} title={t("controls.speechAutomatic")} onClick={()=>choose(false)}><InputModeIcon manual={false}/></button>
     <button type="button" disabled={!ready||!live.micEnabled} aria-pressed={manualSpeaking} aria-label={t("controls.speechManual")} title={t("controls.speechManual")} onClick={()=>choose(true)}><InputModeIcon manual/></button>
-   </div>:<div className="friend-call-side">{!splitSideControls&&!manualSpeaking&&interrupt}{!header&&<FriendCallEnd live={live} onEnd={onEnd}/>}</div>}
+   </div>:<div className="friend-call-side">{!splitSideControls&&!manualSpeaking&&interrupt}{!header&&<FriendCallEnd live={live} onEnd={onEnd} label={endLabel}/>}</div>}
   </div>}
 
  </div>;
