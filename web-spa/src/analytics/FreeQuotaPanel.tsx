@@ -31,7 +31,7 @@ export function FreeQuotaPanel(){
  const valid=Number.isInteger(Number(voiceCap))&&Number(voiceCap)>=1&&Number(voiceCap)<=1000;
  return <section id="free-quota" className="panel section" aria-label="免費語音額度管理">
   <div className="section-head"><h2>免費語音額度管理</h2><small>台灣時間每日 00:00 重置</small></div>
-  <p className="usage-explain">訪客每日免費 3 分鐘；登入會員每日免費 5 分鐘。全站憑證上限由訪客與會員共用，不影響自備 Key、付費語音或命書。</p>
+  <p className="usage-explain">訪客每日免費 3 分鐘；登入會員每日免費 10 分鐘。全站憑證上限由訪客與會員共用，不影響自備 Key、付費語音或命書。</p>
   {data&&<>
    <div className="usage-feature-list">
     <div className="usage-feature"><span>全站今日免費語音憑證核發</span><strong>{data.voiceUsed} / {data.voiceCap} 次</strong></div>

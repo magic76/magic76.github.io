@@ -139,6 +139,7 @@ export async function issueFreeVoiceGrant({request,input,env,discussion=false,is
   return json({token,...(auxiliary?{auxiliaryToken:partner}:discussionAuxiliary?{auxiliaryToken:token.slice(0,-1)+"2"}:{}),...(discussion?{partnerToken:partner,member:Boolean(member)}:{}),...(sceneRoles===3?{thirdToken:token.slice(0,-1)+"2"}:{}),
    ...(translationSession?{translationSession}:{}),model:"gemini-4-live",seconds:lease.reservedSeconds,
    issuedAt:new Date(issuedAt).toISOString(),expiresAt:new Date(lease.deadlineMs+lease.reservedSeconds*1000).toISOString(),meteredVoice:true,
+   ...(member&&!canary&&!discussion&&balance.availableSeconds>lease.reservedSeconds?{freeContinuation:true}:{}),
    ...(body.friendMemory?{friendMemory:true}:{}),...(body.learningFeedback?{learningFeedback:true}:{}),...(body.teacherVisual?{teacherVisual:body.teacherVisual}:{}),...(body.wordGame?{wordGame:body.wordGame}:{})});
  }catch{
   if(ipReservedDay)await db.prepare("UPDATE crew_guest_voice_usage SET used=MAX(0,used-1) WHERE visitor_hash=? AND day=?").bind(ipKey,ipReservedDay).run().catch(()=>{});

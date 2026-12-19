@@ -163,8 +163,8 @@ for(const {name,otherGrant=3000,keepGrant,zeroRow,used=0,expected,offset} of [
   }
   const other=await balance("other"),keep=await balance("keep");
   assert.equal(other.status,"ready");assert.equal(keep.status,"ready");
-  assert.equal(other.availableSeconds,(otherGrant||300)-used);
-  assert.equal(keep.availableSeconds,keepGrant||300);
+  assert.equal(other.availableSeconds,(otherGrant||600)-used);
+  assert.equal(keep.availableSeconds,keepGrant||600);
   const response=await linkConfirm(f.ctx("/api/auth/link",{Cookie:f.pending()},{action:"confirm"}));
   assert.match(response.headers.get("Location"),/link=done/);
   assert.equal(f.sql.prepare("SELECT COUNT(*) AS n FROM crew_auth_users").get().n,1);
@@ -172,7 +172,9 @@ for(const {name,otherGrant=3000,keepGrant,zeroRow,used=0,expected,offset} of [
   const merged=await balance("keep");
   assert.equal(merged.status,"ready");
   assert.equal(merged.availableSeconds,expected);
-  assert.equal(merged.availableSeconds,Math.min(3000,Math.max(0,other.availableSeconds+keep.availableSeconds-300)));
+  // Merge cap applies to stored overrides, not to the new implicit daily balance on the other account.
+  const oldBaseline=300;
+  assert.equal(merged.availableSeconds,Math.min(3000,Math.max(0,(otherGrant?other.availableSeconds:oldBaseline)+(keepGrant?keep.availableSeconds:oldBaseline)-oldBaseline)));
   assert.equal(f.sql.prepare("SELECT COUNT(*) AS n FROM crew_guest_voice_usage WHERE visitor_hash='metered:member:other'").get().n,0);
   assert.deepEqual(f.sql.prepare("PRAGMA foreign_key_check").all(),[]);
  }finally{f.sql.close()}

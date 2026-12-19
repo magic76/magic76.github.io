@@ -357,7 +357,7 @@ test("session exposes only metered voice seconds and separate text quota, preser
  const data=await res.json();
  assert.equal(data.user.id,uid);
  assert.equal(data.trial,undefined);
- assert.deepEqual(data.freeVoiceTime,{status:"ready",day:today,dailySeconds:300,usedSeconds:90,reservedSeconds:30,availableSeconds:180});
+ assert.deepEqual(data.freeVoiceTime,{status:"ready",day:today,dailySeconds:600,usedSeconds:90,reservedSeconds:30,availableSeconds:480});
  assert.deepEqual(data.textTrial,{used:7,limit:50});
  oldCount=3;
  const cutover=await (await get()).json();
@@ -370,7 +370,7 @@ test("session exposes only metered voice seconds and separate text quota, preser
  try{
   const reset=await (await get()).json();
   assert.equal(reset.trial,undefined);
-  assert.deepEqual(reset.freeVoiceTime,{status:"ready",day:new Date(Date.now()+8*3600000).toISOString().slice(0,10),dailySeconds:300,usedSeconds:0,reservedSeconds:0,availableSeconds:300});
+  assert.deepEqual(reset.freeVoiceTime,{status:"ready",day:new Date(Date.now()+8*3600000).toISOString().slice(0,10),dailySeconds:600,usedSeconds:0,reservedSeconds:0,availableSeconds:600});
   assert.deepEqual(reset.textTrial,{used:0,limit:50});
  }finally{Date.now=oldNow}
  assert.ok(!JSON.stringify(data).includes("private-guest-secret"));

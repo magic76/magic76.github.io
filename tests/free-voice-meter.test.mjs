@@ -15,25 +15,28 @@ function setup(){
  const settle=(id,reason="closed",identity=member,timestamp=time+81000)=>settleFreeVoice({db,identity,id,reason,timestamp});
  return {sql,db,balance,reserve,activate,settle};
 }
-test("guest 180s and member 300s; early closure retains unused seconds and can start another call",async()=>{
+test("guest 180s and member 600s in bounded relay segments; early closure retains unused seconds and can start another call",async()=>{
  const f=setup();try{
-  assert.equal((await f.balance(guest)).availableSeconds,180);assert.equal((await f.balance()).availableSeconds,300);
+  assert.equal((await f.balance(guest)).availableSeconds,180);assert.equal((await f.balance()).availableSeconds,600);
   const g=await f.reserve(guest);assert.equal(g.session.reservedSeconds,180);
   const [a,b]=await Promise.all([f.reserve(),f.reserve()]);assert.equal(a.status,"reserved");assert.equal(b.status,"insufficient_or_busy");
-  const id=a.session.id;assert.equal(a.session.reservedSeconds,300);assert.equal((await f.balance()).availableSeconds,0);
+  const id=a.session.id;assert.equal(a.session.reservedSeconds,300);assert.equal((await f.balance()).availableSeconds,300);
   assert.equal((await f.activate(id,other)).status,"conflict");assert.equal((await f.activate(id)).status,"active");
   assert.equal((await f.activate(id)).status,"conflict");
   assert.equal((await f.settle(id,"closed",other)).status,"not_found");
   assert.equal((await f.settle(id,"connect_failed")).status,"conflict");
   assert.equal((await f.settle(id,"expired")).status,"conflict");
   const [x,y]=await Promise.all([f.settle(id),f.settle(id)]);assert.equal(x.status,"settled");assert.equal(y.status,"duplicate");assert.equal(x.session.usedSeconds,80);
-  assert.equal((await f.balance()).availableSeconds,220);
-  const second=await f.reserve(member,time+82000);assert.equal(second.session.reservedSeconds,220);
+  assert.equal((await f.balance()).availableSeconds,520);
+  const second=await f.reserve(member,time+82000);assert.equal(second.session.reservedSeconds,300);
   await f.activate(second.session.id,member,time+83000);
-  assert.equal((await f.settle(second.session.id,"expired",member,time+303000)).session.usedSeconds,220);
+  assert.equal((await f.settle(second.session.id,"expired",member,time+383000)).session.usedSeconds,300);
+  const third=await f.reserve(member,time+384000);assert.equal(third.session.reservedSeconds,220);
+  await f.activate(third.session.id,member,time+385000);
+  assert.equal((await f.settle(third.session.id,"expired",member,time+605000)).session.usedSeconds,220);
   assert.equal((await f.balance()).availableSeconds,0);
   assert.equal((await f.reserve()).status,"insufficient_or_busy");
-  assert.equal((await f.balance(other)).availableSeconds,300);
+  assert.equal((await f.balance(other)).availableSeconds,600);
  }finally{f.sql.close()}
 });
 test("midnight uses original day and does not deduct the next day; legacy counts stay intact",async()=>{
@@ -44,8 +47,8 @@ test("midnight uses original day and does not deduct the next day; legacy counts
   const a=await f.activate(r.session.id,member,before+2000);assert.equal(a.session.deadlineMs,after);
   assert.equal((await f.reserve(member,after)).status,"insufficient_or_busy");
   assert.equal((await f.settle(r.session.id,"expired",member,after)).session.usedSeconds,3);
-  assert.equal((await f.balance(member,before)).availableSeconds,297);
-  assert.equal((await f.balance(member,after)).availableSeconds,300);
+  assert.equal((await f.balance(member,before)).availableSeconds,597);
+  assert.equal((await f.balance(member,after)).availableSeconds,600);
   assert.equal((await f.reserve(member,after)).session.reservedSeconds,300);
   assert.equal(f.sql.prepare("SELECT used FROM crew_guest_voice_usage WHERE visitor_hash='legacy'").get().used,2);
   assert.equal(f.sql.prepare("SELECT COUNT(*) n FROM crew_guest_voice_daily").get().n,0);
@@ -67,14 +70,14 @@ test("failed connect releases all, expired reservation cannot activate, unverifi
 test("counter write failure rolls back window transition; retries do not double debit",async()=>{
  const f=setup();try{
   f.sql.exec("CREATE TRIGGER fail_counter BEFORE UPDATE ON crew_guest_voice_usage BEGIN SELECT RAISE(ABORT,'forced failure'); END");
-  assert.equal((await f.reserve()).status,"unavailable");assert.equal((await f.balance()).availableSeconds,300);
+  assert.equal((await f.reserve()).status,"unavailable");assert.equal((await f.balance()).availableSeconds,600);
   assert.equal(f.sql.prepare("SELECT COUNT(*) n FROM crew_guest_voice_windows").get().n,0);
   f.sql.exec("DROP TRIGGER fail_counter");
   const r=await f.reserve();await f.activate(r.session.id);
   f.sql.exec("CREATE TRIGGER fail_counter BEFORE UPDATE ON crew_guest_voice_usage BEGIN SELECT RAISE(ABORT,'forced failure'); END");
   assert.equal((await f.settle(r.session.id)).status,"unavailable");assert.equal((await f.balance()).reservedSeconds,300);
   f.sql.exec("DROP TRIGGER fail_counter");
-  assert.equal((await f.settle(r.session.id)).status,"settled");assert.equal((await f.balance()).availableSeconds,220);
+  assert.equal((await f.settle(r.session.id)).status,"settled");assert.equal((await f.balance()).availableSeconds,520);
  }finally{f.sql.close()}
 });
 test("invalid identity and client-controlled duration cannot create a reservation",async()=>{
@@ -82,7 +85,7 @@ test("invalid identity and client-controlled duration cannot create a reservatio
   assert.equal((await f.reserve("guest:spoof")).status,"invalid");
   assert.equal((await f.reserve(member,time,301)).status,"invalid");
   assert.equal((await f.reserve(member,time,0)).status,"invalid");
-  assert.equal((await f.balance()).availableSeconds,300);
+  assert.equal((await f.balance()).availableSeconds,600);
  }finally{f.sql.close()}
 });
 test("crashed claimed or active free voice windows recover past deadline + grace",async()=>{
@@ -94,7 +97,7 @@ test("crashed claimed or active free voice windows recover past deadline + grace
   assert.equal((await f.reserve(member,afterClaimGrace-1,120)).status,"insufficient_or_busy");
   const second=await f.reserve(member,afterClaimGrace,120);
   assert.equal(second.status,"reserved");
-  assert.equal((await f.balance(member,afterClaimGrace)).availableSeconds,180);
+  assert.equal((await f.balance(member,afterClaimGrace)).availableSeconds,480);
   // 2) Crashed after activateFreeVoice (ready=1) settles exact reserved seconds past deadline + grace and unblocks remaining balance.
   const active=await f.activate(second.session.id,member,afterClaimGrace+1000);
   assert.equal(active.status,"active");
@@ -111,6 +114,6 @@ test("crashed claimed or active free voice windows recover past deadline + grace
   assert.equal(direct.status,"settled");
   assert.equal(direct.session.usedSeconds,0);
   assert.equal((await recoverExpiredFreeVoice({db:f.db,identity:member,timestamp:afterThirdGrace})).status,"none");
-  assert.equal((await f.balance(member,afterThirdGrace)).availableSeconds,180);
+  assert.equal((await f.balance(member,afterThirdGrace)).availableSeconds,480);
  }finally{f.sql.close()}
 });

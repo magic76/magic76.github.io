@@ -30,7 +30,7 @@ export type LiveErrorKind="key"|"mic"|"network"|"generic"|null;
 type LiveImage={preview:string;name?:string;width?:number;height?:number};
 type VisibleCaption=LiveTurn&{photo?:string};
 type LiveAttempt={active:boolean;assessmentMemberId?:string|null;captionScope?:string;captionOffset:number;failed?:boolean;topicMemoryAllowed?:boolean;topicMemoryComplete?:Config["onGuestMemoryTurn"]};
-type VoiceContinuation={turns:LiveTurn[];durationMs:number;muted:boolean;context:string;networkRetry?:true;networkDeadline?:number};
+type VoiceContinuation={turns:LiveTurn[];durationMs:number;muted:boolean;context:string;networkRetry?:true;networkDeadline?:number;freeRollover?:true};
 type Config={
  createPlaybackRoute?:LiveSessionOptions["createPlaybackRoute"];
  separateCaptureContext?:boolean;
@@ -305,7 +305,7 @@ export function useLiveSession(config:Config){
   turnsRef.current=continuation?.turns.slice()||[];setTurns(turnsRef.current);setInput("");setOutput("");
   if(!keepCaptions)setLearningFeedback({});
   setErrorKind(null);setState(textOnly||continuation?"connecting":"requesting-mic");
-  setStatus(continuation?.networkRetry?"正在重新連線…":continuation?"正在接續購買時間…":textOnly?"正在連線…":"正在準備麥克風…");
+  setStatus(continuation?.networkRetry?"正在重新連線…":continuation?.freeRollover?"正在接續免費通話…":continuation?"正在接續購買時間…":textOnly?"正在連線…":"正在準備麥克風…");
   attemptRef.current=attempt;
   const isActive=()=>attempt.active&&attemptRef.current===attempt;
   const priorTurns=continuation?.turns||[];
@@ -320,6 +320,8 @@ export function useLiveSession(config:Config){
   const reconnectEligible=Boolean(memoryConfig.reconnectMemberFreeVoice&&grant?.meteredVoice===true&&
    !grant.source&&!grant.paidContinuation&&!grant.partnerToken&&!grant.wordGame&&!grant.teacherVisual&&!grant.friendMemory&&
    !grant.learningFeedback&&!textOnly&&!continuation?.networkRetry&&!geminiKey());
+  const freeRole=memoryConfig.pageKey.startsWith("teacher")?"teacher":memoryConfig.sessionKind==="friend"?"friend":null;
+  const continueFree=Boolean(grant?.freeContinuation&&freeRole&&isMeteredVoiceToken(grant.token)&&!grant.source&&!grant.partnerToken&&!textOnly&&!geminiKey());
   const freeVoiceTrial=Boolean(grant)&&grant?.source!=="paid"&&!textOnly;
   freeVoiceTrialRef.current=freeVoiceTrial;
   if(!continuation){guestConnectedAtRef.current=0;guestEndedReportedRef.current=false;guestConnectFailedReportedRef.current=false;guestEffectiveReportedRef.current=false;}
@@ -371,7 +373,7 @@ export function useLiveSession(config:Config){
    const runtimeAt=clock();
    // Quota refresh invalidates the account cache even for a signed-in learner.
    // Resolve only the assessment owner, independently of voice authorization.
-   const ownerRequest=memoryConfig.pageKey==="teacher"||memoryConfig.pageKey==="teacher-board"||memoryConfig.trackSpeakingLevel?fetchAccountSession().then(()=>getAssessmentMemberId()).catch(()=>null):null;
+   const ownerRequest=continueFree||memoryConfig.pageKey==="teacher"||memoryConfig.pageKey==="teacher-board"||memoryConfig.trackSpeakingLevel?fetchAccountSession().then(()=>getAssessmentMemberId()).catch(()=>null):null;
    const resumeRequest=prepareResume(keepCaptions,Boolean(continuation),textOnly);
    await ensureLive();
    if(!isActive())return;
@@ -389,7 +391,7 @@ export function useLiveSession(config:Config){
    setReadingPhase("ready");guestMeteredRef.current=isMeteredVoiceToken(grant?.token);setGuestSecondsLeft(grant?.seconds||0);setMicEnabled(false);
    paidOutsideSegmentRef.current=null;
    if(!continuation||grant?.source!=="paid")setPaidRemainingSeconds(null);
-   guestWrapUpSentRef.current=false;continuationEnabledRef.current=continuePaid;setGuestExpired(false);
+   guestWrapUpSentRef.current=false;continuationEnabledRef.current=continuePaid||continueFree;setGuestExpired(false);
    cancelRescue();cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();friendReplyRescueSentRef.current=false;setFriendPhase("idle");
    cadenceRef.current=new ConversationFlowState();rescueCountRef.current=0;
    awaitingTutorRef.current=false;recoveryRequestRef.current=false;languageRepairRef.current=false;savedRef.current=false;
@@ -824,6 +826,27 @@ export function useLiveSession(config:Config){
         }
         attempt.active=false;attempt.failed=true;sessionRef.current=null;
         setErrorKind("network");setState("error");setStatus("語音重新連線失敗，請手動重試。");
+       });
+       return;
+      }
+      const freeBalance=settledBalance as {status?:string;day?:string;reservedSeconds?:number;availableSeconds?:number}|undefined;
+      const freeOwner=attempt.assessmentMemberId;
+      if(continueFree&&grant&&freeRole&&freeOwner&&limitClosing&&confirmedSettlement&&freeBalance?.status==="ready"&&
+         freeBalance.reservedSeconds===0&&typeof freeBalance.day==="string"&&typeof freeBalance.availableSeconds==="number"&&Number.isSafeInteger(freeBalance.availableSeconds)&&freeBalance.availableSeconds>0&&
+         getAssessmentMemberId()===freeOwner&&sameCallScope()&&!geminiKey()){
+       const carry:VoiceContinuation={turns:turnsRef.current.slice(),durationMs:durationBaseRef.current+session.getDurationMs(),muted:session.micMuted,context:continuityContext([...turnsRef.current.slice(-10),pendingCaption.current],10),freeRollover:true};
+       const stillCurrent=()=>isActive()&&mountedRef.current&&sameCallScope()&&getAssessmentMemberId()===freeOwner&&!geminiKey();
+       clearGuestTimer();guestDeadlineRef.current=0;setGuestSecondsLeft(0);setMicEnabled(false);setGuestExpired(false);
+       cancelRescue();cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();setFriendPhase("idle");
+       setState("connecting");setStatus("正在接續免費通話…");
+       void reconnectMemberVoice(freeOwner,grant,stillCurrent,performance.now()+9000,{role:freeRole,day:freeBalance.day}).then(async next=>{
+        if(!isActive()||!mountedRef.current)return;
+        attempt.active=false;sessionRef.current=null;
+        if(next&&sameCallScope()&&getAssessmentMemberId()===freeOwner&&!geminiKey()){
+         configRef.current.onMeteredContinuation?.(next);
+         await startSegment({...next,paidContinuation:grant.paidContinuation},false,true,carry);return;
+        }
+        attempt.failed=true;setErrorKind("network");setState("error");setStatus("免費通話接續失敗，請手動重試。");
        });
        return;
       }

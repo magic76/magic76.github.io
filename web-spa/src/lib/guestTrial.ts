@@ -58,7 +58,7 @@ export const GUEST_DISCUSSION_ENDPOINT=GUEST_TOKEN_ENDPOINT.replace(/\/token$/,"
 // Existing signed teacher tool scope also carries the isolated non-visual assessment tool.
 export type GuestTeacherVisualMode="reply"|"course"|"reading"|"assessment";
 export type GuestWordGame="twenty-questions"|"mystery";
-export type GuestTrialGrant={wordGame?:GuestWordGame;token:string;auxiliaryToken?:string;partnerToken?:string;thirdToken?:string;member?:boolean;model:string;seconds:number;issuedAt:string;expiresAt:string;friendMemory?:boolean;learningFeedback?:boolean;teacherVisual?:GuestTeacherVisualMode;resumeUntil?:number;meteredVoice?:true;source?:"paid";paidContinuation?:true};
+export type GuestTrialGrant={freeContinuation?:true;wordGame?:GuestWordGame;token:string;auxiliaryToken?:string;partnerToken?:string;thirdToken?:string;member?:boolean;model:string;seconds:number;issuedAt:string;expiresAt:string;friendMemory?:boolean;learningFeedback?:boolean;teacherVisual?:GuestTeacherVisualMode;resumeUntil?:number;meteredVoice?:true;source?:"paid";paidContinuation?:true};
 // Share one in-flight GET across the home guide and Live entry. No token, proof,
  // account data or POST response is cached. Short TTL keeps operator disable responsive.
 let pendingConfig:Promise<GuestTrialConfig>|null=null;

@@ -102,7 +102,7 @@ test("authorized member browser supports empty and literal partial queries, with
   assert.equal((await read("trial","2")).total,40);
   assert.deepEqual(Object.keys(first.members[0]).sort(),["availableSeconds","displayName","email","todayFree","userId"]);
   const rows=new Map([...first.members,...second.members,...third.members].map(m=>[m.userId,m]));
-  for(const [id,used,remaining] of [["trial29",265,35],["trial30",40,140],["trial31",0,900],["trial32",0,300],["trial33",0,0]]){
+  for(const [id,used,remaining] of [["trial29",265,335],["trial30",40,140],["trial31",0,900],["trial32",0,600],["trial33",0,0]]){
    assert.deepEqual(rows.get(id).todayFree,{usedSeconds:used,remainingSeconds:remaining});
    assert.equal((await freeVoiceRolloutBalance({db:f.db,identity:"member:"+id})).availableSeconds,remaining);
   }
@@ -157,8 +157,8 @@ test("admin sets exact remaining free seconds; real usage, paid wallet, isolatio
   assert.equal((await set({...input,operationId:crypto.randomUUID(),remainingSeconds:15})).status,"adjusted");
   assert.equal((await balance()).availableSeconds,15);
   assert.equal(f.sql.prepare("SELECT free_used_seconds FROM crew_guest_voice_usage WHERE visitor_hash='metered:member:member'").get().free_used_seconds,15);
-  assert.equal((await balance("member:other")).availableSeconds,300);
-  assert.equal((await balance(identity,timestamp+86400000)).availableSeconds,300);
+  assert.equal((await balance("member:other")).availableSeconds,600);
+  assert.equal((await balance(identity,timestamp+86400000)).availableSeconds,600);
   assert.equal((await set(input,timestamp+86400000)).status,"conflict");
   assert.equal((await set({...input,operationId:crypto.randomUUID(),remainingSeconds:3001})).status,"invalid");
   assert.equal((await set({...input,operationId:crypto.randomUUID(),userId:"missing"})).status,"conflict");
@@ -177,7 +177,7 @@ test("expanded admin allowance survives migration, reserves only 300s at a time 
   const set=(remainingSeconds,operationId=crypto.randomUUID(),t=timestamp)=>setAdminFreeVoice({db:f.db,actorUserId:"admin",input:{action:"set_free_voice",userId:"member",operationId,remainingSeconds,day},timestamp:t});
   const balance=(t=timestamp,id=identity)=>freeVoiceBalance({db:f.db,identity:id,timestamp:t});
   const op=crypto.randomUUID();
-  assert.deepEqual(await set(3000,op),{status:"adjusted",beforeSeconds:300,afterSeconds:3000});
+  assert.deepEqual(await set(3000,op),{status:"adjusted",beforeSeconds:600,afterSeconds:3000});
   assert.deepEqual(await balance(),{status:"ready",day,dailySeconds:3000,usedSeconds:0,reservedSeconds:0,availableSeconds:3000});
   assert.equal((await reserveFreeVoice({db:f.db,identity,timestamp,maxSeconds:3000})).status,"invalid");
   const r=await reserveFreeVoice({db:f.db,identity,timestamp});
@@ -191,9 +191,9 @@ test("expanded admin allowance survives migration, reserves only 300s at a time 
   assert.deepEqual(await set(3000),{status:"adjusted",beforeSeconds:2700,afterSeconds:3000});
   assert.deepEqual(await balance(),{status:"ready",day,dailySeconds:3300,usedSeconds:300,reservedSeconds:0,availableSeconds:3000});
   assert.equal((await set(3001)).status,"invalid");
-  assert.equal((await balance(timestamp,"member:other")).availableSeconds,300);
+  assert.equal((await balance(timestamp,"member:other")).availableSeconds,600);
   assert.equal((await balance(timestamp,"guest:"+"a".repeat(64))).availableSeconds,180);
-  assert.equal((await balance(timestamp+86400000)).availableSeconds,300);
+  assert.equal((await balance(timestamp+86400000)).availableSeconds,600);
   assert.deepEqual(await set(0),{status:"adjusted",beforeSeconds:3000,afterSeconds:0});
   assert.equal((await balance()).availableSeconds,0);
   assert.equal(f.sql.prepare("SELECT free_used_seconds FROM crew_guest_voice_usage WHERE visitor_hash='metered:member:member'").get().free_used_seconds,300);

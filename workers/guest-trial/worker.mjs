@@ -1,4 +1,4 @@
-/** Build trigger 2026-10-30: verify separate crew-guest-trial TTS Worker deployment. */
+/** Pages and this Worker share the 2026-12-19 member voice allowance and relay grant policy. */
 /** Public five-minute Guest Trial Worker. Legacy private QA endpoint retired. */
 import {onRequestGet,onRequestPost,selectGuestGeminiKey,verifyCaptcha,fingerprint,mintToken,mintTeacherAuxiliary,guestVoiceTools,GUEST_AUXILIARY_TOOLS} from "../../functions/api/guest/token.js";
 import {onTextRequest,issueDiscussionTextSession} from "./text-chat.mjs";
