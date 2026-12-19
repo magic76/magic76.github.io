@@ -9,7 +9,6 @@ import {useTranslation} from "react-i18next";
 import {useLiveSession} from "../live/useLiveSession";
 import {useTeacherStore} from "../store/teacherStore";
 import {getTeacherProfile} from "./teacherProfiles";
-import {TeacherAvatar} from "./TeacherAvatar";
 import {TeacherPinyinSetting} from "./TeacherPinyinSetting";
 
 const MaterialLiveCamera=lazy(()=>import("./MaterialLiveCamera").then(m=>({default:m.MaterialLiveCamera})));
@@ -20,14 +19,12 @@ type Props={
  profile:ReturnType<typeof getTeacherProfile>;
  sessionActive:boolean;
  includePace?:boolean;
- onPickTeacher:()=>void;
 };
 
 /** Optional teacher settings, separate from Live turn management. */
-export function TeacherLiveTools({live,store:s,profile,sessionActive,includePace=false,onPickTeacher}:Props){
+export function TeacherLiveTools({live,store:s,profile,sessionActive,includePace=false}:Props){
  const {t,i18n}=useTranslation(["lesson","teacher"]);
  return <details className="live-more"><summary>{t("live.tools.more")}</summary><div className="live-more-body">
-   <button className="teacher-current-row live-teacher-row" disabled={sessionActive} onClick={onPickTeacher}><span className="teacher-current-avatar"><TeacherAvatar profile={profile} decorative/></span><span><span className="label">{t("textbook.camera.teacher")}</span><strong>{profile.name} · {profile.title}</strong><small>{sessionActive?t("live.tools.switchLater"):t("live.tools.switchNow")}</small></span></button>
    {includePace&&<div className={"live-config "+(sessionActive?"locked":"")}><div className="live-setup-grid">
     <label><span className="label">{t("tutor.paceLabel")}</span><select className="field" disabled={sessionActive} value={s.speakingPace} onChange={e=>s.setSpeakingPace(e.target.value as any)}><option value="slow">{t("tutor.shortSpeed.slow")}</option><option value="normal">{t("tutor.shortSpeed.normal")}</option><option value="fast">{t("tutor.shortSpeed.fast")}</option></select></label>
    </div>{sessionActive&&<p className="live-config-note">{t("live.tools.nextNote")}</p>}</div>}

@@ -202,7 +202,7 @@ test("shared output envelope never samples retired mouth-shape frequencies and r
  assert.equal(tick,null);
 });
 
-test("call photo preview is static for every role and retains the original admin gate",()=>{
+test("remaining call photo previews stay static and admin-only; teacher camera remains",()=>{
  const preview=source("web-spa/src/live/CallPhotoPreview.tsx");
  assert.match(preview,/fetchAdminDisplayAccess\(\)/);
  assert.match(preview,/if\(!allowed\)return null/);
@@ -215,7 +215,6 @@ test("call photo preview is static for every role and retains the original admin
  assert.match(preview,/const \{id,name,avatar:photo\}=profile/);
  assert.match(preview,/const character=\{role,id,name,photo\}/);
  for(const [file,wiring] of [
-  ["teacher/LivePage.tsx",'usePhotoPreview(voiceConnected&&pic,zh,setCallOptions,"teacher",profile)'],
   ["friends/FriendLiveConversation.tsx",'usePhotoPreview(voiceConnected&&!shortsPost&&!canvasEnabled,locale.language.startsWith("zh"),setShowCallOptions,"friend",friend)'],
   ["souls/CustomFriendCallView.tsx",'usePhotoPreview(connected,!en,setMenu,"custom",{id:soul.id,name:soul.name,avatar:soul.photos[0]?.image||""})']
  ]){
@@ -223,6 +222,9 @@ test("call photo preview is static for every role and retains the original admin
   assert.ok(call.includes(wiring),file+" keeps the original character and eligibility");
   assert.ok(call.includes("photo.button")&&call.includes("photo.portrait"));
  }
+ const teacher=source("web-spa/src/teacher/LivePage.tsx");
+ assert.doesNotMatch(teacher,/usePhotoPreview|photo\.button|photo\.portrait/);
+ assert.match(teacher,/inputDock\(/);
  for(const file of ["EmmaAvatar.tsx","EmmaCallPreview.tsx","emmaMesh.ts","emmaMotion.ts","emmaIdle.mp4","emma.webp","CallPhotoAvatar.tsx","callPhotoCalibration.ts","photoMesh.ts","emmaLips.webp"]){
   assert.equal(fs.existsSync(path.join(root,"web-spa/src/live",file)),false,file);
  }
