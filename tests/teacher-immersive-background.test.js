@@ -88,17 +88,12 @@ test("teacher speaking with a render_reply/whiteboard card keeps the immersive p
  assert.equal(hide.length,1,"only the overlay collapse rule hides the portrait");
 });
 
-test("teacher free speech opens the immersive background by default and remembers when the learner hides it",()=>{
- assert.match(stage,/const HIDDEN_PREF="koolo_teacher_immersive_hidden_v1"/);
- assert.match(stage,/try\{return localStorage\.getItem\(HIDDEN_PREF\)==="1"\}catch\{return false\}/);
- assert.match(stage,/if\(show\)localStorage\.removeItem\(HIDDEN_PREF\);else localStorage\.setItem\(HIDDEN_PREF,"1"\)/);
- assert.match(stage,/const autoOpen=immersive&&active&&!blocked&&ANIMATED_AVATAR_IDS\.has\(id\);/);
- assert.match(stage,/useState\(\(\)=>autoOpen&&!immersiveHidden\(\)\)/);
- assert.match(stage,/setExpanded\(autoOpen&&!immersiveHidden\(\)\)\},\[id,active,blocked,autoOpen\]/);
- // Only immersive calls persist the choice; AI friend calls never pass immersive, so they start collapsed and never touch HIDDEN_PREF.
- assert.match(stage,/if\(immersive\)rememberImmersive\(show\)/);
- // The one-time tap hint is skipped when the background already opened.
- assert.match(stage,/\|\|autoOpen&&!immersiveHidden\(\)\)return;/);
+test("teacher free speech starts with the compact portrait and does not remember a manual expansion across calls",()=>{
+ assert.match(stage,/const \[expanded,setExpanded\]=useState\(false\)/);
+ assert.match(stage,/setExpanded\(false\)\},\[id,active,blocked,immersive\]/);
+ assert.match(stage,/const stage=expanded&&!blocked\?/);
+ assert.match(stage,/\{stage&&createPortal/);
+ assert.doesNotMatch(stage,/autoOpen|koolo_teacher_immersive_hidden_v1|rememberImmersive/);
 });
 
 test("immersive background is the only teacher face: header shows a hide icon and captions keep only the name",()=>{
@@ -116,8 +111,8 @@ test("immersive background is the only teacher face: header shows a hide icon an
  assert.match(bubbles,/className="friend-caption-avatar teacher-call-caption-avatar"/);
 });
 
-test("free-speech animated teacher mounts the immersive stage while connecting, so connecting and connected share one layout",()=>{
- // Before: the stage only mounted once connected, so the connecting screen showed the pre-call layout and the portrait/captions jumped on connect.
+test("free-speech animated teacher keeps the same expandable header trigger while connecting",()=>{
+ // Mounting the control during connection must not expand the portrait automatically.
  assert.match(header,/const connecting=movable&&\["requesting-mic","connecting"\]\.includes\(live\.state\);/);
  assert.match(header,/const animated=ANIMATED_AVATAR_IDS\.has\(profile\.id\)&&\(connected\|\|connecting\)&&Boolean\(avatarAudio\);/);
  assert.match(header,/<CallAvatarStage id=\{profile\.id\} name=\{profile\.name\} fallback=\{profile\.avatar\} audio=\{avatarAudio\} immersive=\{movable\}>/);

@@ -29,7 +29,7 @@ export function TeacherHeaderIdentity({live,profile,language,connected,movable=f
  const speaking=connected&&live.state==="speaking",showPortrait=connected||movable;
  useEffect(()=>{if(!avatarAudio)return;avatarAudio.speaking=speaking;return()=>{avatarAudio.speaking=false}},[avatarAudio,speaking]);
  const close=()=>{setExpanded(false);trigger.current?.focus({preventScroll:true})};
- // Free speech mounts the stage while connecting too, so the immersive portrait and bottom captions are already in place when the call connects.
+ // Keep the same compact, expandable trigger as free speech moves from connecting to connected.
  const connecting=movable&&["requesting-mic","connecting"].includes(live.state);
  const animated=ANIMATED_AVATAR_IDS.has(profile.id)&&(connected||connecting)&&Boolean(avatarAudio);
  useEffect(()=>{setExpanded(false)},[profile.id,movable]);
