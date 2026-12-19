@@ -37,19 +37,29 @@ export async function freeVoiceBalance({db,identity,timestamp=Date.now()}){
  }catch{return {status:"unavailable"}}
 }
 
+// Only the same member's latest, settled, previously active window can
+// supply a continuation deadline. Read before reserve; the batch rechecks it.
+export async function settledFreeVoiceDeadline({db,identity,previousId,timestamp=Date.now()}){
+ if(!db||!validIdentity(identity)||!identity.startsWith("member:")||!validId(previousId)||!validTime(timestamp))return null;
+ const r=await db.prepare("SELECT deadline FROM crew_guest_voice_windows WHERE identity=? AND window_id=? AND quota_day=? AND ready=2 AND meter_started_ms IS NOT NULL AND deadline>?")
+  .bind(key(identity),previousId,freeQuotaDay(timestamp),timestamp).first();
+ return validTime(r?.deadline)?r.deadline:null;
+}
+
 // One unsettled segment per identity, separate from legacy recovery windows.
 // Reserving and moving quota are one D1 batch; no new table or credential.
-export async function reserveFreeVoice({db,identity,timestamp=Date.now(),maxSeconds=300}){
+export async function reserveFreeVoice({db,identity,timestamp=Date.now(),maxSeconds=300,previousId=null,hardDeadline=null}){
  if(!db||!validIdentity(identity)||!validTime(timestamp)||!Number.isSafeInteger(maxSeconds)||maxSeconds<1||maxSeconds>300)return {status:"invalid"};
- const day=freeQuotaDay(timestamp),k=key(identity);
- const cap=Math.min(maxSeconds,Math.floor((dayEnd(day)-timestamp)/1000));
+ if(previousId!==null?(!validId(previousId)||!identity.startsWith("member:")||!validTime(hardDeadline)||hardDeadline<=timestamp):hardDeadline!==null)return {status:"invalid"};
+ const day=freeQuotaDay(timestamp),k=key(identity),cutoff=Math.min(dayEnd(day),hardDeadline??Infinity);
+ const cap=Math.min(maxSeconds,Math.floor((cutoff-timestamp)/1000));
  if(cap<1)return {status:"day_boundary"};
- const deadline=Math.min(timestamp+CONNECT_WINDOW_MS,dayEnd(day));
+ const deadline=Math.min(timestamp+CONNECT_WINDOW_MS,cutoff);
  const attempt=async()=>{
   const id=crypto.randomUUID();
   const rows=await db.batch([
    db.prepare("INSERT OR IGNORE INTO crew_guest_voice_usage(visitor_hash,day,used) VALUES(?,?,0)").bind(k,day),
-   db.prepare("INSERT INTO crew_guest_voice_windows(identity,window_id,deadline,ready,reissues,quota_day,meter_reserved_seconds,meter_started_ms,meter_settlement_id,meter_used_seconds) SELECT ?,?,?,0,0,?,MIN(?,?-free_used_seconds-free_admin_offset_seconds-free_reserved_seconds),NULL,NULL,NULL FROM crew_guest_voice_usage WHERE visitor_hash=? AND day=? AND free_reserved_seconds=0 AND free_used_seconds+free_admin_offset_seconds>=? AND free_used_seconds+free_admin_offset_seconds<? ON CONFLICT(identity) DO UPDATE SET window_id=excluded.window_id,deadline=excluded.deadline,ready=0,reissues=0,quota_day=excluded.quota_day,meter_reserved_seconds=excluded.meter_reserved_seconds,meter_started_ms=NULL,meter_settlement_id=NULL,meter_used_seconds=NULL WHERE crew_guest_voice_windows.ready=2").bind(k,id,deadline,day,cap,limit(identity),k,day,limit(identity)-maxRemaining(identity),limit(identity)),
+   db.prepare("INSERT INTO crew_guest_voice_windows(identity,window_id,deadline,ready,reissues,quota_day,meter_reserved_seconds,meter_started_ms,meter_settlement_id,meter_used_seconds) SELECT ?,?,?,0,0,?,MIN(?,?-free_used_seconds-free_admin_offset_seconds-free_reserved_seconds),NULL,NULL,NULL FROM crew_guest_voice_usage WHERE visitor_hash=? AND day=? AND free_reserved_seconds=0 AND free_used_seconds+free_admin_offset_seconds>=? AND free_used_seconds+free_admin_offset_seconds<? AND (? IS NULL OR EXISTS(SELECT 1 FROM crew_guest_voice_windows w WHERE w.identity=? AND w.window_id=? AND w.quota_day=? AND w.ready=2 AND w.meter_started_ms IS NOT NULL AND w.deadline=?)) ON CONFLICT(identity) DO UPDATE SET window_id=excluded.window_id,deadline=excluded.deadline,ready=0,reissues=0,quota_day=excluded.quota_day,meter_reserved_seconds=excluded.meter_reserved_seconds,meter_started_ms=NULL,meter_settlement_id=NULL,meter_used_seconds=NULL WHERE crew_guest_voice_windows.ready=2").bind(k,id,deadline,day,cap,limit(identity),k,day,limit(identity)-maxRemaining(identity),limit(identity),previousId,k,previousId,day,hardDeadline),
    db.prepare("UPDATE crew_guest_voice_usage SET free_reserved_seconds=free_reserved_seconds+(SELECT meter_reserved_seconds FROM crew_guest_voice_windows WHERE identity=? AND window_id=?) WHERE visitor_hash=? AND day=? AND EXISTS(SELECT 1 FROM crew_guest_voice_windows WHERE identity=? AND window_id=? AND quota_day=?)").bind(k,id,k,day,k,id,day),
    db.prepare(select).bind(k,id)
   ]);
@@ -59,7 +69,7 @@ export async function reserveFreeVoice({db,identity,timestamp=Date.now(),maxSeco
  };
  try{
   const first=await attempt();
-  if(first.status!=="insufficient_or_busy")return first;
+  if(first.status!=="insufficient_or_busy"||previousId!==null)return first;
   const recovered=await recoverExpiredFreeVoice({db,identity,timestamp});
   if(recovered.status==="unavailable")return {status:"unavailable"};
   if(recovered.status==="settled"||recovered.status==="duplicate")return attempt();
@@ -69,12 +79,13 @@ export async function reserveFreeVoice({db,identity,timestamp=Date.now(),maxSeco
 
 // Invoke only after the trusted upstream has acknowledged setup. The deadline
 // is bounded by both the reserved allowance and the end of its Taipei day.
-export async function activateFreeVoice({db,identity,id,timestamp=Date.now()}){
+export async function activateFreeVoice({db,identity,id,timestamp=Date.now(),hardDeadline=null}){
  if(!db||!validIdentity(identity)||!validId(id)||!validTime(timestamp))return {status:"invalid"};
+ if(hardDeadline!==null&&(!validTime(hardDeadline)||hardDeadline<=timestamp))return {status:"conflict"};
  const day=freeQuotaDay(timestamp),k=key(identity);
  try{
   const rows=await db.batch([
-   db.prepare("UPDATE crew_guest_voice_windows SET ready=1,meter_started_ms=?,deadline=MIN(?+meter_reserved_seconds*1000,?) WHERE identity=? AND window_id=? AND quota_day=? AND ready=0 AND meter_reserved_seconds>0 AND deadline>?").bind(timestamp,timestamp,dayEnd(day),k,id,day,timestamp),
+   db.prepare("UPDATE crew_guest_voice_windows SET ready=1,meter_started_ms=?,deadline=MIN(?+meter_reserved_seconds*1000,?) WHERE identity=? AND window_id=? AND quota_day=? AND ready=0 AND meter_reserved_seconds>0 AND deadline>?").bind(timestamp,timestamp,Math.min(dayEnd(day),hardDeadline??Infinity),k,id,day,timestamp),
    db.prepare(select).bind(k,id)
   ]);
   const row=rows[1]?.results?.[0];

@@ -17,6 +17,7 @@ type Img={data:string;mimeType:string;preview:string;width:number;height:number;
 export function TextbookPage(){const navigate=useNavigate(),location=useLocation(),entry=new URLSearchParams(location.search).get("entry"),routeFiles=(location.state as {textbookFiles?:File[]}|null)?.textbookFiles;const{t,i18n}=useTranslation(["lesson","teacher","voice","friends"]);const cameraPreview=entry===CAMERA_COMPANION_PREVIEW_ENTRY,cameraHome=entry===CAMERA_COMPANION_HOME_ENTRY;const [previewTitle,previewHint,previewStart]=cameraCompanionEntryCopy(i18n.resolvedLanguage||i18n.language);const[draft,setDraft]=useState<Img[]>([]),[session,setSession]=useState<LessonSession|null>(null),[current,setCurrent]=useState(0),[last,setLast]=useState<LessonSession|null>(null),[busy,setBusy]=useState(false),[ready,setReady]=useState(false);const[inputKey,setInputKey]=useState(0),[mode,setMode]=useState<"choose"|"camera"|"photos">(entry==="photos"||entry==="resume"?"photos":entry==="camera"?"camera":"choose");const[lang,setLang]=useState(localStorage.getItem("crew_textbook_target")||"英文"),[level,setLevel]=useState(localStorage.getItem("crew_textbook_level")||"B1-B2");const teacherProfile=useTeacherStore(s=>s.teacherProfile),voice=useTeacherStore(s=>s.voice),profile=getTeacherProfile(teacherProfile),sentRef=useRef("");
  const [callRequested,setCallRequested]=useState(false),[picking,setPicking]=useState(false),[sourceError,setSourceError]=useState("");
  const operation=useRef(0),entryHandled=useRef("");
+ const [memberOwner,setMemberOwner]=useState<string>();
  const [memberCamera,setMemberCamera]=useState(false),[memberGranted,setMemberGranted]=useState(false);
  const [auxiliaryToken,setAuxiliaryToken]=useState<string>();
  const memberAutoStarted=useRef(false);
@@ -43,7 +44,7 @@ export function TextbookPage(){const navigate=useNavigate(),location=useLocation
  },[language,accentRegion,regionStrength,regionCustom,speakingPace,profile.id,nativeLanguage,teachingMode,learnerSpeakingLevel]);
  const system=useMemo(()=>session?"你是 Crew Teacher 的教材陪讀老師。"+teacherIdentityPrompt(profile)+" 學生正在閱讀自己上傳的教材圖片。目標語言："+session.targetLanguage+"，程度："+session.level+"。依目前頁面圖片教學；若有備課重點，可參考但不得取代實際圖片。一次只教一小段，先問再講，不要假裝看到圖片以外的內容。教材模式直接進活動，不要使用泛用招呼。" :"你是 Crew Teacher 的即時相機教材陪讀老師。"+teacherIdentityPrompt(profile)+" 學生會自行開啟相機，你只能根據實際收到的影格描述眼前內容。目標語言："+lang+"，程度："+level+"。先觀察再詢問，一次只教一小段，不要假裝看見尚未收到的畫面。",[session,profile,lang,level]);
  const sp=useCallSpeechMode(false,true);
- const live=useLiveSession({pageKey:"teacher_textbook",title:(session?.plan?.title||"教材陪讀")+" · "+profile.name+" · 第 "+(current+1)+" 頁",system:system+"\n"+delivery,openingPrompt:"",voice:normalizeLiveVoice(voice),promptRoleId:profile.id,promptMode:"textbook",rememberPlaybackVolume:true,language,nativeLanguage,languageDirective,languageDriftGuard:(text:string)=>unexpectedTeacherKorean(text,language,nativeLanguage,teachingMode),teacherReport:true,onMeteredContinuation:grant=>setAuxiliaryToken(grant.auxiliaryToken),...sp.transport});
+ const live=useLiveSession({pageKey:"teacher_textbook",title:(session?.plan?.title||"教材陪讀")+" · "+profile.name+" · 第 "+(current+1)+" 頁",system:system+"\n"+delivery,openingPrompt:"",voice:normalizeLiveVoice(voice),promptRoleId:profile.id,promptMode:"textbook",rememberPlaybackVolume:true,language,nativeLanguage,languageDirective,languageDriftGuard:(text:string)=>unexpectedTeacherKorean(text,language,nativeLanguage,teachingMode),teacherReport:true,reconnectMemberFreeVoice:memberCamera?memberOwner:undefined,recoveryCaptionScope:memberCamera?"textbook-camera":undefined,onMeteredContinuation:grant=>setAuxiliaryToken(grant.auxiliaryToken),...sp.transport});
  const liveStartRef=useRef(live.start);
  useEffect(()=>{liveStartRef.current=live.start},[live]);
  useEffect(()=>{if(live.state==="requesting-mic")sentRef.current=""},[live.state]);
@@ -76,6 +77,7 @@ export function TextbookPage(){const navigate=useNavigate(),location=useLocation
    if(!active||entryHandled.current===key)return;
    if(!account.enabled||!account.user?.id){navigate(CAMERA_COMPANION_SIGN_IN_ROUTE,{replace:true});return}
    entryHandled.current=key;
+   setMemberOwner(account.user.id);
    startCall("camera",null,!geminiKey());
    navigate(location.pathname,{replace:true,state:null});
   }).catch(()=>{if(active)navigate(CAMERA_COMPANION_SIGN_IN_ROUTE,{replace:true})});

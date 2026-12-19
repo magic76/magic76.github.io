@@ -255,3 +255,16 @@ test("web next passage accepts tool-only completion without speech or a second o
  assert.equal(c.sockets.length,1);
  await c.stop();
 });
+
+test("member relay waits for abnormal close after socket error and emits one reconnect signal", async()=>{
+ const h=replayHarness(headSource),c=h.make("member",{recoverMemberTransport:true,guestAccessToken:"fixture-only",models:["gemini-4-live"]});
+ await c.start();
+ c.sockets[0].fail();
+ assert.ok(!h.trace.some(row=>row.event==="onTerminal"));
+ c.sockets[0].readyState=3;
+ c.sockets[0].onclose({code:1006,reason:""});
+ await flush();
+ const events=h.trace.filter(row=>row.event==="onTerminal");
+ assert.equal(events.length,1);assert.equal(events[0].args[0].reason,"transport-lost");
+ assert.equal(c.sockets.length,1,"the engine must not reuse the spent relay grant");
+});

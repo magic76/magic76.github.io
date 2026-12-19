@@ -2324,6 +2324,8 @@
           self._resumeAfterGoAway(attempt,null,!!attempt.turnWaitAt||!!self.inputTurn);
           return;
         }
+        // An established member relay reports the authoritative close code next.
+        if(self.options.recoverMemberTransport)return;
         self._beginRecovery(attempt,"socket-error",new Error(model+" WebSocket error"));
       };
 
@@ -2345,6 +2347,11 @@
         var classification=self._classifyClose(attempt,event);
 
         if(classification==="user-stop"||classification==="test-complete"){
+          return;
+        }
+
+        if(event.code===1006&&self.options.recoverMemberTransport){
+          self._terminal("error",new Error("Voice transport disconnected"),"Live 已中斷","transport-lost");
           return;
         }
 
@@ -3032,7 +3039,7 @@
     this.stopping=false;
   };
 
-  LiveSession.prototype._terminal=function(state,error,status){
+  LiveSession.prototype._terminal=function(state,error,status,reason){
     if(!this.running&&state!=="error")return;
     var self=this;
     this._state(state);
@@ -3045,7 +3052,7 @@
       if(self.options.onTerminal)self.options.onTerminal({
         state:state,
         error:error||null,
-        status:status||""
+        status:status||"",...(reason?{reason:reason}:{})
       });
     });
   };
