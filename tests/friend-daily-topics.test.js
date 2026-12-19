@@ -62,32 +62,31 @@ test("scene resolution respects identity, entry priority and UI locale",async()=
  }
 });
 
-test("Zoe profile reuses the authored scene and keeps open chat separate",async()=>{
+test("Zoe card shows one localized line and opens ordinary chat with one action",async()=>{
  const route=await load(),topic=route.resolveFriendDailyTopic("zoe","life-1");
  const {transformWithOxc}=await import("vite");
  const React=require("react"),{renderToStaticMarkup}=require("react-dom/server");
  const card=source("web-spa/src/friends/ZoeStoryEntry.tsx");
  const {code}=await transformWithOxc(card.replace(/^import .*\n/gm,"").replace("export function ","function "),"ZoeStoryEntry.tsx",{jsx:{runtime:"classic"}});
  const fakeLink=({to,...props})=>React.createElement("a",{...props,href:to});
- const fakeAvatar=()=>null;
- const make=new Function("React","useEffect","useRef","useState","Link","useTranslation","characterLifeView","lifeBookLabels",
-  "resolveFriendDailyTopic","friendDailyTopicPath","FriendAvatar","getCrewFriend","ZOE_FLIRT_PATH",code+"\nreturn ZoeStoryEntry");
- const render=(locale)=>renderToStaticMarkup(React.createElement(make(React,React.useEffect,React.useRef,React.useState,fakeLink,
-  ()=>({i18n:{language:locale}}),()=>({language:locale,summary:"Fictional illustrator",current:"Drawing",people:"Friends"}),
-  ()=>({title:"About",current:"Today",people:"People",note:"Fictional, separate from memory"}),route.resolveFriendDailyTopic,route.friendDailyTopicPath,
-  fakeAvatar,id=>({id}),"/friend/live?id=zoe&tone=flirty")));
- const english=render("en"),chinese=render("zh-TW");
- assert.ok(english.includes(topic.en));
- assert.match(english,/device voice/);
- assert.match(english,/href="\/friend\/live\?id=zoe&amp;scene=life-1"/);
- assert.match(english,/href="\/friend\/live\?id=zoe"/);
- assert.ok(chinese.includes(topic.zh));
- assert.match(chinese,/認識 Zoe/);
- assert.doesNotMatch(english,/<audio|<video|autoplay/);
+ const fakeAvatar=({friend})=>React.createElement("img",{src:friend.avatar,alt:""});
+ const make=new Function("React","Link","useTranslation","characterLifeView","resolveFriendDailyTopic","FriendAvatar","getCrewFriend",code+"\nreturn ZoeStoryEntry");
+ const render=locale=>renderToStaticMarkup(React.createElement(make(React,fakeLink,()=>({i18n:{language:locale}}),
+  ()=>({language:locale}),route.resolveFriendDailyTopic,fakeAvatar,id=>({id,avatar:"/zoe.webp"}))));
+ for(const [locale,line,label] of [["en",topic.en,"Chat with Zoe"],["zh-TW",topic.zh,"跟 Zoe 聊"]]){
+  const markup=render(locale);
+  assert.match(markup,/<img[^>]+src="\/zoe.webp"/);
+  assert.match(markup,/<h2[^>]*>Zoe<\/h2>/);
+  assert.ok(markup.includes(line));
+  assert.equal((markup.match(/<a\b/g)||[]).length,1);
+  assert.ok(markup.includes('href="/friend/live?id=zoe">'+label+"</a>"));
+  assert.doesNotMatch(markup,/<(?:button|details|audio|video)\b|autoplay|scene=|tone=/);
+ }
+ assert.doesNotMatch(card,/learningSpeech/);
  assert.match(source("web-spa/src/pages/ChatSectionPage.tsx"),/<ZoeStoryEntry\/>/);
 });
 
-test("Zoe light flirt is a separate explicit entry, not a global or persistent mode",async()=>{
+test("Zoe light flirt is an explicit legacy route, not a global or persistent mode",async()=>{
  const {zoeFlirt,ZOE_FLIRT_PATH,FLIRT}=await import("data:text/javascript;charset=utf-8,"+encodeURIComponent(stripTypeScriptTypes(source("web-spa/src/friends/zoeFlirt.ts"),{mode:"strip"})));
  assert.equal(zoeFlirt(new URL(ZOE_FLIRT_PATH,"https://koolo.app").searchParams),true);
  for(const query of ["id=zoe","id=noah&tone=flirty","id=zoe&tone=flirty&post=1","id=zoe&tone=flirty&id=noah","id=zoe&tone=flirty&scene=life-1","id=zoe&tone=flirty&canvas=1","id=zoe&tone=flirty&text=1"]){
@@ -99,6 +98,6 @@ test("Zoe light flirt is a separate explicit entry, not a global or persistent m
  assert.match(live,/buildFriendSystem\(friend,language,friendNativeLanguage,friendChatMode,!flirt\)/);
  assert.match(live,/learningFeedback=\{!flirt\}/);
  const entry=source("web-spa/src/friends/ZoeStoryEntry.tsx");
- assert.match(entry,/to=\{ZOE_FLIRT_PATH\}/);
+ assert.doesNotMatch(entry,/ZOE_FLIRT_PATH|tone=flirty/);
  assert.match(entry,/to="\/friend\/live\?id=zoe"/);
 });
