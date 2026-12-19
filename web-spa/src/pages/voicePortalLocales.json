@@ -1,5 +1,6 @@
 {
   "zh-TW": {
+    "quickChat": "直接開聊",
     "kicker": "AI 語音對談",
     "title": "開口，就開始。",
     "subtitle": "隨時開口，像和朋友聊天一樣。",
@@ -40,6 +41,7 @@
     "resources": "語言學習資源"
   },
   "zh-CN": {
+    "quickChat": "直接开聊",
     "kicker": "AI 语音对话",
     "title": "开口，就开始。",
     "subtitle": "随时开口，像和朋友聊天一样。",
@@ -80,6 +82,7 @@
     "resources": "语言学习资源"
   },
   "en": {
+    "quickChat": "Start chatting",
     "kicker": "LIVE AI CONVERSATION",
     "title": "Speak. Just start.",
     "subtitle": "Speak anytime, as naturally as with a friend.",
@@ -120,6 +123,7 @@
     "resources": "Language learning resources"
   },
   "ja": {
+    "quickChat": "すぐに話す",
     "kicker": "AI 音声会話",
     "title": "話そう、今すぐ。",
     "subtitle": "友達と話すように、いつでも気軽に。",
@@ -160,6 +164,7 @@
     "resources": "語学学習リソース"
   },
   "es": {
+    "quickChat": "Empezar a hablar",
     "kicker": "CONVERSACIÓN CON IA",
     "title": "Habla. Empieza ya.",
     "subtitle": "Habla cuando quieras, como con un amigo.",
@@ -200,6 +205,7 @@
     "resources": "Recursos para aprender idiomas"
   },
   "pt-BR": {
+    "quickChat": "Começar a conversar",
     "kicker": "CONVERSA COM IA",
     "title": "Fale. Comece agora.",
     "subtitle": "Fale quando quiser, como com um amigo.",
@@ -240,6 +246,7 @@
     "resources": "Recursos para aprender idiomas"
   },
   "id": {
+    "quickChat": "Mulai ngobrol",
     "kicker": "PERCAKAPAN AI",
     "title": "Bicara. Mulai saja.",
     "subtitle": "Berbicaralah kapan saja, seperti dengan teman.",
@@ -280,6 +287,7 @@
     "resources": "Sumber belajar bahasa"
   },
   "fr": {
+    "quickChat": "Discuter",
     "kicker": "CONVERSATION AVEC L’IA",
     "title": "Parlez. Lancez-vous.",
     "subtitle": "Parlez quand vous voulez, comme avec un ami.",
@@ -320,6 +328,7 @@
     "resources": "Ressources d’apprentissage des langues"
   },
   "de": {
+    "quickChat": "Loschatten",
     "kicker": "KI-SPRACHGESPRÄCH",
     "title": "Sprich einfach los.",
     "subtitle": "Sprich jederzeit, wie mit einem Freund.",
@@ -360,6 +369,7 @@
     "resources": "Ressourcen zum Sprachenlernen"
   },
   "ko": {
+    "quickChat": "바로 대화하기",
     "kicker": "AI 음성 대화",
     "title": "말해요, 지금 시작해요.",
     "subtitle": "친구와 대화하듯 언제든 편하게 말하세요.",
@@ -400,6 +410,7 @@
     "resources": "언어 학습 자료"
   },
   "vi": {
+    "quickChat": "Trò chuyện ngay",
     "kicker": "TRÒ CHUYỆN VỚI AI",
     "title": "Cất lời, bắt đầu ngay.",
     "subtitle": "Nói bất cứ lúc nào, như trò chuyện với bạn bè.",
@@ -440,6 +451,7 @@
     "resources": "Tài nguyên học ngoại ngữ"
   },
   "th": {
+    "quickChat": "เริ่มคุยเลย",
     "kicker": "สนทนาด้วยเสียงกับ AI",
     "title": "พูดเลย เริ่มได้ทันที",
     "subtitle": "พูดได้ทุกเวลา เหมือนคุยกับเพื่อน",

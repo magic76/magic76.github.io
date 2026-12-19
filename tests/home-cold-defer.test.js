@@ -61,9 +61,11 @@ test("compact home teacher photo entry has one upload action and preserves confi
  assert.equal((entry.match(/<button\b/g)||[]).length,1);
  for(const name of ["MobileHomePage","DesktopHomePage","HomePage"])assert.match(read("web-spa/src/pages/"+name+".tsx"),/<HomePhotoEntry\/>/);
  const portal=read("web-spa/src/pages/VoicePortalPage.tsx");
- assert.doesNotMatch(portal,/HomePhotoEntry|stageHomePhoto|vp-camera-companion|CAMERA_COMPANION_HOME_ROUTE/);
+ assert.doesNotMatch(portal,/HomePhotoEntry|stageHomePhoto/);
+ assert.match(portal,/<div className="vp-teacher-anchor" inert=\{launching\}>[^]*?<\/button>\s*\{isHome&&<Link className="vp-camera-companion" to=\{CAMERA_COMPANION_HOME_ROUTE\}[^]*?<\/Link>\}\s*<\/div>/);
+ assert.equal((portal.match(/className="vp-camera-companion"/g)||[]).length,1);
  const portalCss=read("web-spa/src/pages/voicePortal.css");
- assert.doesNotMatch(portalCss,/\.vp-camera-companion/);
+ assert.match(portalCss,/\.vp-camera-companion\{[^}]*min-height:44px/);
  const teacher=read("web-spa/src/teacher/LivePage.tsx");
  assert.match(teacher,/useFriendHomePhoto\(p\.get\("from"\)==="home-photo"&&p\.get\("intent"\)==="continue"/);
  assert.match(teacher,/const photoPrecall=Boolean\(homePhoto\.file&&!homePhoto\.confirmed\)/);
