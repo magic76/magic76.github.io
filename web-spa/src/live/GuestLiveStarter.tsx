@@ -295,7 +295,7 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
   return()=>document.removeEventListener("visibilitychange",startPaid);
  });
  if(allowPaid&&(phase==="checking"||paidStart&&(!confirmStart||phase==="starting")&&(!wordGame||phase==="starting")&&(phase==="ready"||phase==="starting")))return <p className="guest-call-connecting" role="status" aria-live="polite">{t("guestTrial.connecting")}</p>;
- if(teacherDirect&&memberSignedIn&&!paidStart&&paidSeconds===0&&(phase==="starting"||phase==="ready"&&!verificationFailed))return <FreeDirectVoiceEntry starting={phase==="starting"} auto={!!autoStart&&autoEntry&&!confirmStart} verify={verificationRequired} proof={challenge} host={host} button={startButton} label={startLabel} start={begin}/>;
+ if(!precall&&!wordGame&&memberSignedIn&&!paidStart&&(phase==="starting"||phase==="ready"&&!verificationFailed&&!confirmStart))return <FreeDirectVoiceEntry starting={phase==="starting"} auto={!!autoStart&&autoEntry&&!confirmStart} verify={verificationRequired} proof={challenge} host={host} button={startButton} label={startLabel} start={begin}/>;
  return <div className="notice guest-live-entry" role="region" aria-label={phase==="full"?t("guestTrial.limit"):phase==="exhausted"?t("guestTrial.usedUpTitle"):t(meteredVoice?"guestTrial.title":"guestTrial.homeTitle")}>
   {precall&&!paidStart&&verificationRequired&&(phase==="checking"||phase==="ready"||phase==="starting")&&<p className="friend-precall-steps">{t("voice:friendLive.preCallSteps")}</p>}
   <div style={{display:"grid",gap:10,width:"100%"}}>
