@@ -15,6 +15,9 @@ function conversationFlow(){
 test("natural chat should react, share, explore, or pivot, not interrogate",()=>{
  const flow=conversationFlow();
  const p=flow.freeChatRhythmPrompt();
+ assert.match(p,/preference, playful hypothetical or gentle disagreement/);
+ assert.match(p,/two short acknowledgements or three consecutive questions.*without asking anything/);
+ assert.match(p,/verified memories only when welcome/);
  assert.match(p,/SHARE/);assert.match(p,/PIVOT/);
  assert.match(p,/NOT have to ask a question/);
  assert.match(p,/Do not invent human experiences/);

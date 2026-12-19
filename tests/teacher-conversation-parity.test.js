@@ -205,3 +205,19 @@ test("teacher opening selection preserves room, fortune, material, resume, cours
   assert.equal(result.opening,opening,JSON.stringify(patch));
  }
 });
+
+test("ordinary tutoring scales one invitation to the answer without forcing a quiz",()=>{
+ const build=buildPolicy();
+ for(const conversationMode of ["natural","practice"]){
+  const prompt=build({...input,conversationMode});
+  assert.equal(prompt.match(/one related speaking task/g)?.length,1);
+  assert.match(prompt,/never feedback alone; wait for the answer/);
+  assert.match(prompt,/sentence from a word.*detail from a short sentence.*comparison from fluent speech/);
+  assert.match(prompt,/two choices or a starter.*Fade help/);
+  assert.match(prompt,/casual chat.*question is optional.*Respect pauses and goodbyes/);
+  assert.match(prompt,/one retry as the sole task/);
+ }
+ for(const patch of [{mode:"roleplay"},{correctionMode:"off"},{focus:"pronunciation"}]){
+  assert.doesNotMatch(build({...input,...patch}),/one related speaking task|sentence from a word/);
+ }
+});
