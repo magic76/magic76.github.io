@@ -772,18 +772,19 @@ test("optional member metering checks exhausted quota before Turnstile or ticket
 
 test("authorized paid call starts without a second click, but not while hidden or after an error",()=>{
  const starter=fs.readFileSync(path.join(root,"web-spa/src/live/GuestLiveStarter.tsx"),"utf8");
- const start=starter.indexOf(' useEffect(()=>{\n  if(phase!=="ready"||!paidStart||wordGame)return;');
+ const start=starter.indexOf(' useEffect(()=>{\n  if(phase!=="ready"||!paidStart||wordGame||confirmStart)return;');
  const end=starter.indexOf('\n if(allowPaid&&(phase==="checking"',start);
  assert.ok(start>=0&&end>start);
- const run=new Function("useEffect","phase","paidStart","document","begin","wordGame",starter.slice(start,end));
- function check(phase,paidStart,visibilityState,wordGame){
+ const run=new Function("useEffect","phase","paidStart","document","begin","wordGame","confirmStart",starter.slice(start,end));
+ function check(phase,paidStart,visibilityState,wordGame,confirmStart=false){
   let starts=0,cleanup;
   const listeners=new Map();
   const document={visibilityState,addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener:(name,fn)=>{if(listeners.get(name)===fn)listeners.delete(name)}};
-  run(effect=>{cleanup=effect()},phase,paidStart,document,()=>{starts++},wordGame);
+  run(effect=>{cleanup=effect()},phase,paidStart,document,()=>{starts++},wordGame,confirmStart);
   return {get starts(){return starts},listeners,reveal(){document.visibilityState="visible";listeners.get("visibilitychange")?.()},cleanup};
  }
  const paid=check("ready",true,"visible");assert.equal(paid.starts,1);paid.cleanup();assert.equal(paid.listeners.size,0);
+ const resumed=check("ready",true,"visible",undefined,true);assert.equal(resumed.starts,0);assert.equal(resumed.listeners.size,0);
  const hidden=check("ready",true,"hidden");assert.equal(hidden.starts,0);hidden.reveal();assert.equal(hidden.starts,1);hidden.cleanup();hidden.reveal();assert.equal(hidden.starts,1);
  for(const phase of ["ready","checking","starting","error","exhausted","full","login","unavailable"]){
   const free=check(phase,false,"visible");assert.equal(free.starts,0);assert.equal(free.listeners.size,0);
@@ -794,8 +795,8 @@ test("authorized paid call starts without a second click, but not while hidden o
  }
  const render=starter.slice(end);
  assert.doesNotMatch(render,/開始付費通話|Start paid call/);
- assert.match(render,/if\(allowPaid&&\(phase==="checking"\|\|paidStart&&\(!wordGame\|\|phase==="starting"\)&&\(phase==="ready"\|\|phase==="starting"\)\)\)return <p className="guest-call-connecting" role="status" aria-live="polite">\{t\("guestTrial.connecting"\)\}/);
- assert.match(render,/\{paidStart&&!wordGame\?<p role="status"/);
+ assert.match(render,/if\(allowPaid&&\(phase==="checking"\|\|paidStart&&\(!confirmStart\|\|phase==="starting"\)&&\(!wordGame\|\|phase==="starting"\)&&\(phase==="ready"\|\|phase==="starting"\)\)\)return <p className="guest-call-connecting" role="status" aria-live="polite">\{t\("guestTrial.connecting"\)\}/);
+ assert.match(render,/\{paidStart&&!wordGame&&!confirmStart\?<p role="status"/);
  assert.match(render,/\{!paidStart&&remaining!==null/);
  const manual=render.match(/disabled=\{(!paidStart&&verificationRequired&&!challenge)\} onClick=\{(\(\)=>void begin\(\))\}/);
  assert.ok(manual,"manual start retains verification and invokes begin");
@@ -804,15 +805,18 @@ test("authorized paid call starts without a second click, but not while hidden o
  let starts=0;
  new Function("begin","return "+manual[2])(()=>{starts++})();
  assert.equal(starts,1,"manual start invokes begin exactly once");
- const explicitStart=starter.indexOf(' useEffect(()=>{\n  if(phase!=="ready"||wordGame||!autoStart||paidStart)return;');
+ const explicitStart=starter.indexOf(' useEffect(()=>{\n  if(phase!=="ready"||wordGame||!autoStart||paidStart||confirmStart)return;');
  assert.ok(explicitStart>=0&&explicitStart<start);
- const explicit=new Function("useEffect","phase","wordGame","autoStart","paidStart","verificationRequired","challenge","document","busy","begin",starter.slice(explicitStart,starter.indexOf("\n // Only the dedicated paid",explicitStart)));
+ const explicit=new Function("useEffect","phase","wordGame","autoStart","paidStart","verificationRequired","challenge","document","busy","begin","confirmStart",starter.slice(explicitStart,starter.indexOf("\n // Only the dedicated paid",explicitStart)));
  for(const [phase,paid,verify,proof,hidden,busy,expected] of [["ready",false,true,"",false,false,0],["ready",false,true,"verified",false,false,1],["ready",false,false,"",true,false,0],["error",false,false,"",false,false,0],["ready",true,false,"",false,false,0],["ready",false,false,"",false,true,0]]){
   let calls=0,claims=0;
   const doc={visibilityState:hidden?"hidden":"visible",addEventListener(){},removeEventListener(){}};
-  explicit(fn=>fn(),phase,false,()=>{claims++;return true},paid,verify,proof,doc,{current:busy},()=>{calls++});
+  explicit(fn=>fn(),phase,false,()=>{claims++;return true},paid,verify,proof,doc,{current:busy},()=>{calls++},false);
   assert.equal(calls,expected);assert.equal(claims,expected);
  }
+ let resumedFreeCalls=0;
+ explicit(fn=>fn(),"ready",false,()=>true,false,false,"",{visibilityState:"visible"},{current:false},()=>{resumedFreeCalls++},true);
+ assert.equal(resumedFreeCalls,0);
  assert.match(render,/canRetryGuestMicrophone\(phase,micUnavailable,challenge,verificationRequired\)\|\|paidStart&&micUnavailable/);
  const paidBranch=starter.indexOf("if(paidStart){",starter.indexOf("async function begin()"));
  const grant=starter.indexOf("await requestPaidVoiceGrant(",paidBranch);
@@ -991,3 +995,26 @@ test("prepared assessment access reuses the first read-only snapshot and refresh
    assert.match(page,/if\(postCall\)return postCall/);
   }
  });
+
+test("teacher sign-in continuation uses a fixed, expiring same-tab intent",()=>{
+ const helper=fs.readFileSync(path.join(root,"web-spa/src/lib/teacherVoiceSignIn.ts"),"utf8");
+ const map=new Map();
+ const storage={setItem:(key,value)=>map.set(key,value),getItem:key=>map.get(key)??null,removeItem:key=>map.delete(key)};
+ const {teacherVoiceSignInTo,rememberTeacherVoiceSignIn,takeTeacherVoiceSignIn}=new Function("sessionStorage",
+  helper.replace(/export /g,"").replace(/:string/g,"")+";return {teacherVoiceSignInTo,rememberTeacherVoiceSignIn,takeTeacherVoiceSignIn}")(storage);
+ assert.equal(teacherVoiceSignInTo("/teacher/live","?intent=continue"),"/account?continue=teacher-voice");
+ assert.equal(teacherVoiceSignInTo("/teacher/live/","?intent=continue"),"/account?continue=teacher-voice");
+ for(const [route,query] of [["/teacher/live","?intent=continue&next=https://example.com"],["/teacher/live","?intent=review"],["/friend/live","?intent=continue"],["//teacher/live","?intent=continue"]]){
+  assert.equal(teacherVoiceSignInTo(route,query),"/account");
+ }
+ assert.equal(takeTeacherVoiceSignIn(10),false);
+ rememberTeacherVoiceSignIn(10);assert.equal(takeTeacherVoiceSignIn(11),true);assert.equal(takeTeacherVoiceSignIn(12),false);
+ rememberTeacherVoiceSignIn(10);assert.equal(takeTeacherVoiceSignIn(600010),false);
+ const account=fs.readFileSync(path.join(root,"web-spa/src/pages/AccountPage.tsx"),"utf8");
+ const teacher=fs.readFileSync(path.join(root,"web-spa/src/teacher/LivePage.tsx"),"utf8");
+ assert.match(account,/if\(!state\?\.enabled\|\|!state\.user\?\.id\)return;/);
+ assert.match(account,/navigate\(TEACHER_VOICE_ROUTE,\{replace:true,state:\{confirmVoiceStart:true\}\}\)/);
+ assert.match(teacher,/useLocation\(\)\.state\?\.confirmVoiceStart===true/);
+ assert.match(teacher,/useVoiceEntryStart\(live,!confirmStart&&/);
+ assert.match(teacher,/confirmStart=\{confirmStart\}/);
+});

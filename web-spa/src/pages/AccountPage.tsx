@@ -1,3 +1,4 @@
+import {rememberTeacherVoiceSignIn,takeTeacherVoiceSignIn,TEACHER_VOICE_CONTINUATION,TEACHER_VOICE_ROUTE} from "../lib/teacherVoiceSignIn";
 import {clearLegacySpeakingLevels} from "../teacher/speakingLevelMemory";
 import {invalidateAdminDisplayAccess} from "../lib/adminDisplayAccess";
 import {isCrewAndroidShell} from "../lib/platform";
@@ -73,31 +74,36 @@ export function AccountPage(){
   finally{setBusy(false)}
  }
  const cameraContinuation=query.get("continue")==="camera-companion";
- const markCameraContinuation=(event:MouseEvent<HTMLAnchorElement>)=>{
-  if(cameraContinuation&&event.button===0&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey)rememberCameraCompanionSignIn();
+ const teacherContinuation=query.get("continue")===TEACHER_VOICE_CONTINUATION;
+ const rememberContinuation=()=>{
+  if(cameraContinuation){takeTeacherVoiceSignIn();rememberCameraCompanionSignIn();}
+  if(teacherContinuation){takeCameraCompanionSignIn();rememberTeacherVoiceSignIn();}
+ };
+ const markVoiceContinuation=(event:MouseEvent<HTMLAnchorElement>)=>{
+  if(event.button===0&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey)rememberContinuation();
  };
  const markLineAttempt=(event:MouseEvent<HTMLAnchorElement>)=>{
-  markCameraContinuation(event);
+  markVoiceContinuation(event);
   if(pwaLineFallback&&event.button===0&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey)lineAttemptUntil.current=Date.now()+600_000;
  };
  useEffect(()=>{
   if(geminiFirst||loading)return;
-  if(authNotice){takeCameraCompanionSignIn();return}
-  if(state?.enabled&&state.user?.id&&(cameraContinuation||takeCameraCompanionSignIn())){
-   if(cameraContinuation)takeCameraCompanionSignIn();
-   navigate(CAMERA_COMPANION_HOME_ROUTE,{replace:true});
-  }
- },[authNotice,cameraContinuation,geminiFirst,loading,navigate,state]);
+  if(authNotice){takeCameraCompanionSignIn();takeTeacherVoiceSignIn();return}
+  if(!state?.enabled||!state.user?.id)return;
+  const pendingCamera=takeCameraCompanionSignIn(),pendingTeacher=takeTeacherVoiceSignIn();
+  if(cameraContinuation||(!teacherContinuation&&pendingCamera))navigate(CAMERA_COMPANION_HOME_ROUTE,{replace:true});
+  else if(teacherContinuation||pendingTeacher)navigate(TEACHER_VOICE_ROUTE,{replace:true,state:{confirmVoiceStart:true}});
+ },[authNotice,cameraContinuation,teacherContinuation,geminiFirst,loading,navigate,state]);
  const noticeKey=!loading&&state?accountAuthNoticeKey(authNotice,Boolean(state.user)):null;
  const signInPanel=<><section className="panel section crew-account-panel" aria-label={t("auth.title")}>
    {loading?<p role="status">{t("auth.loading")}</p>:
    state?.user?<><div className="crew-account-identity"><div className="crew-account-avatar" aria-hidden="true">{state.user.name.slice(0,1).toUpperCase()}</div><div><strong>{state.user.name}</strong><small>{t("auth.signedIn")} · {accountProviderName(state.user.provider)}</small></div></div>
     <button className="btn secondary" disabled={busy} type="button" onClick={()=>void signOut()}>{t("auth.signOut")}</button></>:
    state?.enabled?<><h2>{t("auth.choose")}</h2><div className="crew-account-buttons">
-    {state.providers.google&&<a className="btn crew-account-provider" href="/api/auth/google/start" onClick={markCameraContinuation}>Google</a>}
-    {state.providers.github&&<a className="btn secondary crew-account-provider" href="/api/auth/github/start" onClick={markCameraContinuation}>GitHub</a>}
+    {state.providers.google&&<a className="btn crew-account-provider" href="/api/auth/google/start" onClick={markVoiceContinuation}>Google</a>}
+    {state.providers.github&&<a className="btn secondary crew-account-provider" href="/api/auth/github/start" onClick={markVoiceContinuation}>GitHub</a>}
     {state.providers.line&&<>{pwaLineHandoff?<LinePwaSignIn
-     onStart={()=>{if(cameraContinuation)rememberCameraCompanionSignIn();}}
+     onStart={rememberContinuation}
      onSignedIn={async()=>{
       invalidateAccountSession();
       const session=await fetchAccountSession({fresh:true});
