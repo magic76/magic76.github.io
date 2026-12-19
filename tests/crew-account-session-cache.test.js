@@ -101,3 +101,33 @@ test("installed Koolo uses LINE verification without showing the legacy browser 
  assert.doesNotMatch(s,/lineBrowser|start\?pwa=1/);
  assert.match(s,/fetchAccountSession\(\{fresh:true\}\)/);
 });
+
+test("the sign-in hint keeps only the last confirmed provider on this device",async()=>{
+ const fs=require("node:fs"),path=require("node:path");
+ const {transformWithOxc}=await import("vite");
+ const hintFile=fs.readFileSync(path.join(__dirname,"../web-spa/src/pages/lastSignInMethod.ts"),"utf8");
+ const {code}=await transformWithOxc(hintFile.replace(/^import .*\n/gm,"").replaceAll("export function ","function "),"sign-in-hint.ts");
+ const create=new Function("localStorage","accountProviders",code+"\nreturn {readLastSignInMethod,rememberConfirmedSignIn};");
+ const data=new Map();
+ const store={getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value)};
+ const fixture={enabled:true,user:{id:"never-persist-id",name:"never-persist-name",email:"never-persist-email",provider:"google"},providers:{google:true,github:true,line:true}};
+ const hint=create(store,["google","github","line"]);
+ assert.equal(hint.readLastSignInMethod(),null);
+ hint.rememberConfirmedSignIn(fixture);
+ assert.equal(hint.readLastSignInMethod(),"google");
+ hint.rememberConfirmedSignIn({...fixture,user:null});
+ hint.rememberConfirmedSignIn({...fixture,enabled:false,user:{...fixture.user,provider:"github"}});
+ assert.equal(hint.readLastSignInMethod(),"google");
+ hint.rememberConfirmedSignIn({...fixture,user:{...fixture.user,provider:"line"}});
+ assert.deepEqual([...data.values()],["line"],"no IDs, names, emails, credentials or click intents");
+ const blocked=create({getItem(){throw Error("denied")},setItem(){throw Error("denied")}},["google","github","line"]);
+ assert.doesNotThrow(()=>blocked.rememberConfirmedSignIn(fixture));
+ assert.equal(blocked.readLastSignInMethod(),null);
+ data.set([...data.keys()][0],"unknown");
+ assert.equal(hint.readLastSignInMethod(),null);
+ const page=fs.readFileSync(path.join(__dirname,"../web-spa/src/pages/AccountPage.tsx"),"utf8");
+ assert.match(page,/useEffect\(\(\)=>\{rememberConfirmedSignIn\(state\)\}/);
+ for(const provider of ["google","github","line"])assert.match(page,new RegExp('lastMethod==="'+provider+'"'));
+ assert.match(page,/lastUsed=\{lastMethod==="line"\}/);
+ assert.match(page,/t\("auth.existingAccountHint"\)/);
+});

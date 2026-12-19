@@ -159,6 +159,8 @@
     "title": "Koolo 账号",
     "intro": "使用 Google 或 GitHub 登录，管理你的 Koolo 身分。",
     "choose": "选择登录方式",
+    "lastProvider": "上次使用",
+    "existingAccountHint": "已有账号？请先用原来的方式登录。想换方式，登录后到「我的 → 登录方式」绑定。",
     "signedIn": "已登录",
     "signOut": "退出登录",
     "loading": "正在查看账号…",

@@ -159,6 +159,8 @@
     "title": "Koolo-Konto",
     "intro": "Melde dich mit Google oder GitHub an.",
     "choose": "Anmeldemethode wählen",
+    "lastProvider": "Zuletzt verwendet",
+    "existingAccountHint": "Du hast schon ein Konto? Melde dich wie beim letzten Mal an. Weitere Anmeldemethoden kannst du anschließend unter „Mein Konto → Anmeldemethoden“ verknüpfen.",
     "signedIn": "Angemeldet",
     "signOut": "Abmelden",
     "loading": "Konto wird geprüft…",

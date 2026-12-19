@@ -159,6 +159,8 @@
     "title": "Conta Koolo",
     "intro": "Entre com Google ou GitHub.",
     "choose": "Escolha como entrar",
+    "lastProvider": "Usado por último",
+    "existingAccountHint": "Já tem conta? Entre como da última vez. Para adicionar outra opção, depois de entrar, vá a Minha conta → Formas de entrar.",
     "signedIn": "Conectado",
     "signOut": "Sair",
     "loading": "Verificando conta…",

@@ -159,6 +159,8 @@
     "title": "Tài khoản Koolo",
     "intro": "Đăng nhập bằng Google hoặc GitHub.",
     "choose": "Chọn cách đăng nhập",
+    "lastProvider": "Dùng lần trước",
+    "existingAccountHint": "Bạn đã có tài khoản? Hãy đăng nhập bằng cách đã dùng trước đây. Muốn thêm cách khác, hãy vào Tôi → Phương thức đăng nhập sau khi đăng nhập.",
     "signedIn": "Đã đăng nhập",
     "signOut": "Đăng xuất",
     "loading": "Đang kiểm tra tài khoản…",

@@ -25,3 +25,6 @@
 .crew-account-line-finish>summary{cursor:pointer;min-height:44px;align-content:center}
 .crew-account-line-finish form{display:grid;gap:8px}
 .crew-account-line-finish input{width:100%;min-height:44px;padding:8px 12px;font:inherit;letter-spacing:.12em}
+
+.crew-account-last-provider{margin-inline-start:8px;padding:1px 6px;border:1px solid currentColor;border-radius:999px;font-size:.75em;line-height:1.45}
+.crew-account-link-hint{margin:0;font-size:14px;line-height:1.5}

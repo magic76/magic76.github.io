@@ -159,6 +159,8 @@
     "title": "Koolo Account",
     "intro": "Sign in with Google or GitHub to manage your Koolo identity.",
     "choose": "Choose how to sign in",
+    "lastProvider": "Last used",
+    "existingAccountHint": "Already have an account? Sign in the way you did before. To add a new method, go to Me → Sign-in methods after signing in.",
     "signedIn": "Signed in",
     "signOut": "Sign out",
     "loading": "Checking your account…",

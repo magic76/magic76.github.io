@@ -14,6 +14,7 @@ import"./account.css";
 import{GeminiConnectionPanel}from"./GeminiConnectionPanel";
 import{AccountLinkPanel}from"./AccountLinkPanel";
 import{LinePwaSignIn}from"./LinePwaSignIn";
+import{readLastSignInMethod,rememberConfirmedSignIn}from"./lastSignInMethod";
 const locationOriginIsKoolo=()=>window.location.origin==="https://koolo.app";
 export function AccountPage({onTeacherVoiceSignIn}:{onTeacherVoiceSignIn?:()=>void}={}){
  const {t}=useTranslation(["common","voice"]);const [query]=useSearchParams();const location=useLocation(),navigate=useNavigate();
@@ -33,6 +34,7 @@ export function AccountPage({onTeacherVoiceSignIn}:{onTeacherVoiceSignIn?:()=>vo
    .finally(()=>{if(!controller.signal.aborted)setLoading(false)});
   return()=>controller.abort();
  },[t,geminiFirst]);
+ useEffect(()=>{rememberConfirmedSignIn(state)},[state]);
  const lineAttemptUntil=useRef(0);
  const pwaLineFallback=isCrewStandalone()&&!isCrewAndroidShell();
  const pwaLineHandoff=pwaLineFallback&&locationOriginIsKoolo();
@@ -98,22 +100,25 @@ export function AccountPage({onTeacherVoiceSignIn}:{onTeacherVoiceSignIn?:()=>vo
   }
  },[authNotice,cameraContinuation,teacherContinuation,geminiFirst,loading,navigate,onTeacherVoiceSignIn,state]);
  const noticeKey=!loading&&state?accountAuthNoticeKey(authNotice,Boolean(state.user)):null;
+ const lastMethod=!loading&&state?.enabled&&!state.user?readLastSignInMethod():null;
+ const lastBadge=<span className="crew-account-last-provider">{t("auth.lastProvider")}</span>;
  const signInPanel=<><section className="panel section crew-account-panel" aria-label={t("auth.title")}>
    {loading?<p role="status">{t("auth.loading")}</p>:
    state?.user?<><div className="crew-account-identity"><div className="crew-account-avatar" aria-hidden="true">{state.user.name.slice(0,1).toUpperCase()}</div><div><strong>{state.user.name}</strong><small>{t("auth.signedIn")} · {accountProviderName(state.user.provider)}</small></div></div>
     <button className="btn secondary" disabled={busy} type="button" onClick={()=>void signOut()}>{t("auth.signOut")}</button></>:
    state?.enabled?<>{!onTeacherVoiceSignIn&&<h2>{t("auth.choose")}</h2>}<div className="crew-account-buttons">
-    {state.providers.google&&<a className="btn crew-account-provider" href="/api/auth/google/start" onClick={markVoiceContinuation}>Google</a>}
-    {state.providers.github&&<a className="btn secondary crew-account-provider" href="/api/auth/github/start" onClick={markVoiceContinuation}>GitHub</a>}
+    {state.providers.google&&<a className="btn crew-account-provider" href="/api/auth/google/start" onClick={markVoiceContinuation}>Google{lastMethod==="google"&&lastBadge}</a>}
+    {state.providers.github&&<a className="btn secondary crew-account-provider" href="/api/auth/github/start" onClick={markVoiceContinuation}>GitHub{lastMethod==="github"&&lastBadge}</a>}
     {state.providers.line&&<>{pwaLineHandoff?<LinePwaSignIn
+     lastUsed={lastMethod==="line"}
      onStart={rememberContinuation}
      onSignedIn={async()=>{
       invalidateAccountSession();
       const session=await fetchAccountSession({fresh:true});
       if(!session.user)throw Error("LINE session missing");
       setAuthNotice(null);setLineAuthCode(null);setError("");setState(session);
-     }}/>:<a className="btn secondary crew-account-provider" href="/api/auth/line/start" onClick={markLineAttempt}>LINE</a>}</>}
-   </div></>:<p role="status">{t("auth.unavailable")}</p>}
+     }}/>:<a className="btn secondary crew-account-provider" href="/api/auth/line/start" onClick={markLineAttempt}>LINE{lastMethod==="line"&&lastBadge}</a>}</>}
+   </div><p className="crew-account-link-hint">{t("auth.existingAccountHint")}</p></>:<p role="status">{t("auth.unavailable")}</p>}
    {noticeKey&&<p role="alert" className="crew-account-error">{t(noticeKey)}{lineAuthCode&&<> <code>LINE {lineAuthCode}</code></>}</p>}
    {error&&<p role="alert" className="crew-account-error">{error}</p>}
    <p className="crew-account-privacy">{t("auth.localData")}</p>

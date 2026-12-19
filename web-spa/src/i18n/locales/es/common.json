@@ -159,6 +159,8 @@
     "title": "Cuenta Koolo",
     "intro": "Inicia sesión con Google o GitHub.",
     "choose": "Elige cómo iniciar sesión",
+    "lastProvider": "Último método usado",
+    "existingAccountHint": "¿Ya tienes cuenta? Entra como lo hiciste antes. Para añadir otro método, inicia sesión y ve a «Mi cuenta → Métodos de inicio de sesión».",
     "signedIn": "Sesión iniciada",
     "signOut": "Cerrar sesión",
     "loading": "Comprobando cuenta…",
