@@ -103,7 +103,7 @@ test("teacher startup, reconnect, silence and quick actions all retain spoken la
  const friendMemory=read("web-spa/src/friends/friendMemory.ts");
  assert.equal((policy.match(/teacherLanguageRule\(/g)||[]).length,2,"one language rule for each tutor and roleplay branch");
  assert.equal((policy.match(/readingLanguageDirective\(/g)||[]).length,1,"reading uses its own language control");
- assert.match(livePage,/openingPrompt:homePhoto\.file\?"":languageDirective\+"\\n"\+opening,languageDirective/);
+ assert.match(livePage,/openingPrompt:homePhoto\.file\?"":opening,languageDirective/);\n assert.match(livePage,/system:system\+baseSystem,openingPrompt:/);
  assert.match(livePage,/languageDriftGuard:/);
  assert.match(read("web-spa/src/teacher/TeacherLiveQuickActions.tsx"),/live\.sendText\(languageDirective/);
  assert.match(live,/session\.sendText\(prompt\+reminder\)/);
