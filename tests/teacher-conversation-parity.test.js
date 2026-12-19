@@ -36,17 +36,17 @@ test("natural teacher silently marks clear errors and continues the conversation
  const prompt=buildPolicy()(input);
  assert.equal(prompt.split("[CREW TEACHER SPOKEN LANGUAGE]").length-1,1,"exact duplicate language rule is emitted only once");
  assert.match(prompt,/NATURAL CHAT/);
- assert.match(prompt,/After the learner finishes speaking, respond to the learner's meaning naturally/);
+ assert.match(prompt,/First respond to the learner's meaning and react naturally/);
  assert.match(prompt,/quietly use the local learning-feedback tool/);
- assert.match(prompt,/at most ONE high-value issue per turn/);
- assert.match(prompt,/Do not speak a correction, recast, grammar explanation or correction-driven repetition unless the learner explicitly requests/);
- assert.match(prompt,/Mark go versus went in the silent feedback/);
- assert.match(prompt,/If the same error recurs, keep the correction in the visual channel/);
- assert.match(prompt,/If the sentence is correct, respond naturally without inventing an error/);
+ assert.match(prompt,/at most ONE high-value, evidence-based issue per turn/);
+ assert.match(prompt,/Do not correct aloud in silent-card mode/);
+ assert.match(prompt,/Use the local learning-feedback tool for at most ONE/);
+ assert.match(prompt,/never repeat the card aloud/);
+ assert.match(prompt,/Do not invent mistakes or force a lesson on a correct turn/);
  assert.match(prompt,/accept legitimate variants and skip uncertain errors/);
- assert.match(prompt,/If the feedback tool is unavailable, continue natural conversation without unsolicited correction/);
+ assert.match(prompt,/If the tool is unavailable, continue without unsolicited correction/);
  assert.match(prompt,/Explicit requests for teaching are answered normally/);
- assert.match(prompt,/repeat the correction after a tool acknowledgement/);
+ 
  assert.doesNotMatch(prompt,/proactively correct a clear language error ALOUD/);
  assert.match(prompt,/TEACHER CONVERSATION RHYTHM/);
  assert.match(prompt,/NOT a casual friend/);
@@ -55,12 +55,21 @@ test("natural teacher silently marks clear errors and continues the conversation
  assert.doesNotMatch(prompt,/CONVERSATION MOMENTUM/);
  assert.doesNotMatch(prompt,/ACTIVE SPEAKING COACH/);
 });
-test("special topic conversation retains the existing selective teaching policy",()=>{
- const prompt=buildPolicy()({...input,spokenCorrections:false});
- assert.match(prompt,/FIRST respond to the learner's meaning/);
- assert.match(prompt,/offer ONE brief natural recast or model/);
- assert.doesNotMatch(prompt,/proactively correct a clear language error ALOUD/);
- assert.match(read("web-spa/src/teacher/LivePage.tsx"),/spokenCorrections:!fortuneKind/);
+test("correction modes select one consistent spoken or visual channel",()=>{
+ const build=buildPolicy();
+ const off=build({...input,correctionMode:"off",conversationMode:"practice"});
+ assert.match(off,/CORRECTION MODE: OFF/);
+ assert.doesNotMatch(off,/ACTIVE SPEAKING COACH|learning-feedback tool/);
+ const card=build({...input,correctionMode:"silent-card"});
+ assert.match(card,/learning-feedback tool for at most ONE/);
+ assert.doesNotMatch(card,/offer ONE brief natural recast|Teach the correction aloud/);
+ const coaching=build({...input,correctionMode:"spoken-coaching"});
+ assert.match(coaching,/Teach the correction aloud in focused practice/);
+ assert.match(read("web-spa/src/teacher/LivePage.tsx"),/correctionMode=isRoleplay\|\|fortuneKind\?"off":mode==="natural"\?"silent-card":"spoken-coaching"/);
+ assert.match(read("web-spa/src/teacher/LivePage.tsx"),/learningFeedback:correctionMode==="silent-card"/);
+ const live=read("web-spa/src/teacher/LivePage.tsx");
+ assert.match(live,/openingPrompt:homePhoto.file\?"":opening/);
+ assert.doesNotMatch(live,/openingPrompt:languageDirective/);
 });
 test("practice chat enables focused recasts without fabricating mistakes",()=>{
  const prompt=buildPolicy()({...input,conversationMode:"practice"});
@@ -134,7 +143,7 @@ test("all tutor language and conversation modes prioritize specific feedback ove
    assert.match(prompt,/For ordinary correct answers, respond to the content or move straight/);
    assert.match(prompt,/Never praise an incorrect or incomplete answer as correct/);
    assert.match(prompt,/do not repeat praise on consecutive turns/);
-   assert.match(prompt,/identify the specific issue, model the correct natural expression, and briefly explain why/);
+   assert.match(prompt,/Use the selected correction mode consistently/);
    assert.match(prompt,/wait for the answer before moving on/);
    assert.match(prompt,/When the same issue recurs within the session/);
    assert.match(prompt,/Respect an explicit request for no corrections/);
