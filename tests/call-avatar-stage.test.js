@@ -260,10 +260,10 @@ test("mesh mouth ships for the non-whitelist 6 with unified batch parameters",()
  assert.match(renderer,/warpLayer\(mesh\.upper/);
 });
 
-test("non-immersive calls keep tap-to-expand; only immersive teacher calls auto-open and persist the hide choice",()=>{
+test("all calls keep tap-to-expand; immersive mode affects how the expanded portrait renders",()=>{
  assert.match(stage,/immersive=false/);
- assert.match(stage,/const autoOpen=immersive&&/);
- assert.match(stage,/onClick=\{\(\)=>\{toggle\(!open\);setHint\(false\)\}\}/);
- assert.match(stage,/const toggle=\(show:boolean\)=>\{setExpanded\(show\);if\(immersive\)rememberImmersive\(show\)\}/);
+ assert.match(stage,/data-immersive=\{immersive\|\|undefined\}/);
+ assert.match(stage,/onClick=\{\(\)=>\{setExpanded\(!open\);setHint\(false\)\}\}/);
+ assert.match(stage,/const close=\(\)=>\{setExpanded\(false\);button.current\?\.focus\(\{preventScroll:true\}\)/);
  assert.doesNotMatch(read("web-spa/src/friends/FriendCallAvatar.tsx"),/immersive/);
 });
