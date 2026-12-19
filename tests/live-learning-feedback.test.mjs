@@ -28,7 +28,7 @@ test("feedback tool preserves existing declarations and is deduplicated",()=>{
 });
 test("friend and teacher opt in; guest tool is explicitly negotiated",()=>{
  const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
- assert.match(read("web-spa/src/friends/FriendLiveConversation.tsx"),/learningFeedback:true/);
+ assert.match(read("web-spa/src/friends/FriendLiveConversation.tsx"),/learningFeedback:!flirt/);
  const teacher=read("web-spa/src/teacher/LivePage.tsx");
  assert.match(teacher,/const mode=isGuidedCourse\|\|isReview\?"practice":intent==="continue"\?"natural":s\.conversationMode/);
  assert.match(teacher,/const quiet=!fortuneKind&&!isRoleplay&&mode==="natural"/);
