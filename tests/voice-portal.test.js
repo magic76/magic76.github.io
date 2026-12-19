@@ -21,7 +21,7 @@ test("portal reuses real voice and bounded custom-scenario entry rather than ope
  assert.match(custom,/normalizeCustomScenario\(script\)/);
  assert.match(custom,/state:\{customScenario:valid,\.\.\.journey,startVoice:true\}/);
  assert.match(custom,/maxLength=\{CUSTOM_SCENARIO_MAX\}/);
- assert.match(page,/state:\{\.\.\.portalState\(mode\),startVoice:true\}/);
+ assert.match(page,/state:\{\.\.\.portalState\(choice\),startVoice:true\}/);
  assert.match(page,/if\(busy.current\)return/);
  assert.match(page,/clearTimeout\(timer.current\)/);
  assert.match(page,/paused\|\|motionRestricted\(\)\|\|!visible/);
@@ -110,7 +110,7 @@ test("home presents two primary actions and routes daily practice through the ex
  assert.match(entry,/export function useLearningPlanRecommendation/);
  assert.match(entry,/planner\.selectPersonalizedLesson/);
  assert.match(entry,/getAssessmentMemberId\(\)!==owner/);
- assert.match(entry,/const \{next,summary,result\}=useLearningPlanRecommendation\(ready,withTeacher\)/);
+ assert.match(entry,/const \{next,result,member\}=useLearningPlanRecommendation\(ready,withTeacher\)/);
  assert.match(page,/data-mode=\{mode\}/);
  for(const mode of ["course","scenario","reading"])assert.ok(css.includes('data-mode="'+mode+'"'));
  assert.match(orb,/vp-glass-band/);
