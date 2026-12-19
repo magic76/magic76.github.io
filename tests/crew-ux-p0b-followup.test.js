@@ -107,3 +107,19 @@ test("friend live footnote is guarded by the explicit 12px minimum",()=>{
  const shared=fontTest.slice(fontTest.indexOf("const shared = ["),fontTest.indexOf("];",fontTest.indexOf("const shared = [")));
  assert.doesNotMatch(shared,/friends\/friends\.css/);
 });
+
+test("product voice labels describe the action, not a trial promotion",()=>{
+ const zh=JSON.parse(read("web-spa/src/i18n/locales/zh-TW/common.json")).guestTrial;
+ const en=JSON.parse(read("web-spa/src/i18n/locales/en/common.json")).guestTrial;
+ for(const copy of [zh,en]){
+  assert.equal(copy.checking,copy.connecting);
+  assert.equal(copy.title,copy.homeTitle);
+  for(const key of ["title","homeTitle","signInToTry","signInAction","settingsTitle","settingsCta","checking","unavailable","tempUnavailable","limit","used","usedMember","usedMemberNoCount","remaining","memberRemaining"]){
+   assert.doesNotMatch(copy[key],/免費|試用|試玩|免費體驗|\b(?:free|trial|try it first)\b/i,key);
+  }
+ }
+ assert.equal(zh.dailyTime,"今日免費剩餘");
+ const promo=read("web-spa/src/pages/FeaturesLandingPage.tsx");
+ assert.match(promo,/立即免費體驗/);
+ assert.match(promo,/Try it for free/);
+});
