@@ -147,7 +147,7 @@ test("all tutor language and conversation modes prioritize specific feedback ove
    assert.match(prompt,/When the same issue recurs/);
    assert.match(prompt,/If the learner asks for no corrections/);
    assert.match(prompt,/takes priority over any persona-specific encouragement/);
-   assert.match(prompt,/Use the configured correction channel/);
+   assert.match(prompt,/Follow the correction mode selected above/);
    assert.match(prompt,/Do not infer pronunciation quality from a transcript/);
   }
  }
