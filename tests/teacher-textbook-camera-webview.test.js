@@ -91,7 +91,7 @@ test("textbook camera and photo share the teacher immersive call workspace and r
 test("textbook sources are explicit one-action calls; new photos start directly without planning",()=>{
  const page=read("web-spa/src/teacher/TextbookPage.tsx"),camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx");
  assert.match(page,/useState<"choose"\|"camera"\|"photos">\(entry===/);
- assert.match(page,/onClick=\{\(\)=>startCall\("camera"\)\}/);
+ assert.match(page,/onClick=\{startCamera\}/);
  assert.match(page,/callRequested&&mode==="camera"&&!memberGate&&<MaterialLiveCamera/);
  assert.match(page,/flushSync\(\(\)=>\{setMode\(kind\);setSession\(material\);[^}]*setCallRequested\(true\);/);
  assert.match(page,/sentRef.current="";\s*memberAutoStarted.current=false;\s*if\(!useMemberGrant\)void liveStartRef.current\(\)/);
@@ -258,9 +258,9 @@ test("home companion preview requires an explicit start and preserves direct Lea
  assert.match(route,/CAMERA_COMPANION_PREVIEW_ENTRY="camera-preview"/);
  assert.match(route,/CAMERA_COMPANION_HOME_ROUTE="\/teacher\/textbook\?entry="\+CAMERA_COMPANION_HOME_ENTRY/);
  assert.match(page,/cameraPreview=entry===CAMERA_COMPANION_PREVIEW_ENTRY/);
- assert.match(page,/!\["camera","photos","resume"\]\.includes\(entry\)\)return/);
+ assert.match(page,/!\["photos","resume"\]\.includes\(entry\)\)return/);
  const preview=page.slice(page.indexOf('cameraPreview&&<section'),page.indexOf('!cameraPreview&&<>'));
- assert.match(preview,/onClick=\{\(\)=>startCall\("camera"\)\}>\{previewStart\}/);
+ assert.match(preview,/onClick=\{startCamera\}>\{previewStart\}/);
  assert.doesNotMatch(preview,/MaterialLiveCamera|getUserMedia|\.start\(/);
  assert.match(page,/callRequested&&mode==="camera"&&!memberGate&&<MaterialLiveCamera/);
  const locales=JSON.parse(read("config/ui-locales.json")).locales.map(item=>item.code);
@@ -277,6 +277,40 @@ test("home camera allows local BYOK key directly, checks server session otherwis
  assert.match(account,/if\(authNotice\)\{takeCameraCompanionSignIn\(\);return\}/);
  assert.match(account,/state\?\.enabled&&state\.user\?\.id/);
  assert.match(account,/navigate\(CAMERA_COMPANION_HOME_ROUTE,\{replace:true\}\)/);
+});
+
+test("camera entry uses a local key, an authenticated platform grant, or sign-in without starting a call",async()=>{
+ const vm=require("node:vm");
+ const page=read("web-spa/src/teacher/TextbookPage.tsx");
+ const body=page.slice(page.indexOf("if(!cameraHome||callRequested)"),page.indexOf("},[cameraHome,callRequested"));
+ async function run({key="",account,route=true,requested=false}){
+  const events=[];
+  vm.runInNewContext("(()=>{"+body+"})()",{
+   cameraHome:route,callRequested:requested,location:{key:"test",pathname:"/teacher/textbook"},
+   CAMERA_COMPANION_HOME_ENTRY:"camera-home",CAMERA_COMPANION_SIGN_IN_ROUTE:"/account?continue=camera-companion",
+   entryHandled:{current:""},geminiKey:()=>key,fetchAccountSession:async()=>{events.push(["account"]);return account},
+   startCall:(kind,material,grant)=>events.push(["call",kind,material,grant]),
+   setMemberOwner:owner=>events.push(["owner",owner]),navigate:url=>events.push(["navigate",url])
+  });
+  await new Promise(resolve=>setImmediate(resolve));
+  return events;
+ }
+ assert.deepEqual(await run({key:"test"}),[["call","camera",null,false],["navigate","/teacher/textbook"]]);
+ assert.deepEqual(await run({account:{enabled:true,user:{id:"member"}}}),[["account"],["owner","member"],["call","camera",null,true],["navigate","/teacher/textbook"]]);
+ assert.deepEqual(await run({account:{enabled:true}}),[["account"],["navigate","/account?continue=camera-companion"]]);
+ assert.deepEqual(await run({route:false}),[]);
+ assert.deepEqual(await run({requested:true}),[]);
+});
+
+test("all companion camera entrances use the shared platform gate or BYOK, while photos retain their existing path",()=>{
+ const page=read("web-spa/src/teacher/TextbookPage.tsx");
+ assert.match(page,/cameraHome=entry===CAMERA_COMPANION_HOME_ENTRY\|\|entry==="camera"/);
+ assert.match(page,/startCamera=\(\)=>navigate\(CAMERA_COMPANION_HOME_ROUTE,\{replace:true\}\)/);
+ assert.equal((page.match(/onClick=\{startCamera\}/g)||[]).length,2);
+ assert.match(page,/memberGate&&<GuestLiveStarter role="teacher" memberOnly teacherAuxiliary allowPaid autoStart=\{memberAutoStart\}/);
+ assert.match(page,/setAuxiliaryToken\(grant.auxiliaryToken\);setMemberGranted\(true\);await live.start\(grant\)/);
+ assert.match(page,/startCall\("photos",last\)/);
+ assert.match(read("web-spa/src/live/useLiveSession.ts"),/requestPaidVoiceGrant\(\{role:[^,]*pageKey==="teacher_textbook"\?"teacher"/);
 });
 
 test("teacher auto-send fills the call and keeps the original controls above the camera",()=>{

@@ -10,11 +10,11 @@ import {useCallSpeechMode} from "../live/useCallSpeechMode";
 import {flushSync} from "react-dom";
 import {Icon} from "../components/Icon";
 import {Arrow} from "../components/Arrow";
-import {cameraCompanionEntryCopy,CAMERA_COMPANION_PREVIEW_ENTRY,CAMERA_COMPANION_HOME_ENTRY,CAMERA_COMPANION_SIGN_IN_ROUTE} from "./cameraCompanionEntry";
+import {cameraCompanionEntryCopy,CAMERA_COMPANION_PREVIEW_ENTRY,CAMERA_COMPANION_HOME_ENTRY,CAMERA_COMPANION_HOME_ROUTE,CAMERA_COMPANION_SIGN_IN_ROUTE} from "./cameraCompanionEntry";
 import {fetchAccountSession} from "../lib/accountSession";
 import {GuestLiveStarter} from "../live/GuestLiveStarter";
 type Img={data:string;mimeType:string;preview:string;width:number;height:number;bytes:number};type LessonSession={id:string;targetLanguage:string;level:string;images:Img[];plan:any;currentPage:number};
-export function TextbookPage(){const navigate=useNavigate(),location=useLocation(),entry=new URLSearchParams(location.search).get("entry"),routeFiles=(location.state as {textbookFiles?:File[]}|null)?.textbookFiles;const{t,i18n}=useTranslation(["lesson","teacher","voice","friends"]);const cameraPreview=entry===CAMERA_COMPANION_PREVIEW_ENTRY,cameraHome=entry===CAMERA_COMPANION_HOME_ENTRY;const [previewTitle,previewHint,previewStart]=cameraCompanionEntryCopy(i18n.resolvedLanguage||i18n.language);const[draft,setDraft]=useState<Img[]>([]),[session,setSession]=useState<LessonSession|null>(null),[current,setCurrent]=useState(0),[last,setLast]=useState<LessonSession|null>(null),[busy,setBusy]=useState(false),[ready,setReady]=useState(false);const[inputKey,setInputKey]=useState(0),[mode,setMode]=useState<"choose"|"camera"|"photos">(entry==="photos"||entry==="resume"?"photos":entry==="camera"?"camera":"choose");const[lang,setLang]=useState(localStorage.getItem("crew_textbook_target")||"英文"),[level,setLevel]=useState(localStorage.getItem("crew_textbook_level")||"B1-B2");const teacherProfile=useTeacherStore(s=>s.teacherProfile),voice=useTeacherStore(s=>s.voice),profile=getTeacherProfile(teacherProfile),sentRef=useRef("");
+export function TextbookPage(){const navigate=useNavigate(),location=useLocation(),entry=new URLSearchParams(location.search).get("entry"),routeFiles=(location.state as {textbookFiles?:File[]}|null)?.textbookFiles;const{t,i18n}=useTranslation(["lesson","teacher","voice","friends"]);const cameraPreview=entry===CAMERA_COMPANION_PREVIEW_ENTRY,cameraHome=entry===CAMERA_COMPANION_HOME_ENTRY||entry==="camera";const [previewTitle,previewHint,previewStart]=cameraCompanionEntryCopy(i18n.resolvedLanguage||i18n.language);const[draft,setDraft]=useState<Img[]>([]),[session,setSession]=useState<LessonSession|null>(null),[current,setCurrent]=useState(0),[last,setLast]=useState<LessonSession|null>(null),[busy,setBusy]=useState(false),[ready,setReady]=useState(false);const[inputKey,setInputKey]=useState(0),[mode,setMode]=useState<"choose"|"camera"|"photos">(entry==="photos"||entry==="resume"?"photos":"choose");const[lang,setLang]=useState(localStorage.getItem("crew_textbook_target")||"英文"),[level,setLevel]=useState(localStorage.getItem("crew_textbook_level")||"B1-B2");const teacherProfile=useTeacherStore(s=>s.teacherProfile),voice=useTeacherStore(s=>s.voice),profile=getTeacherProfile(teacherProfile),sentRef=useRef("");
  const [callRequested,setCallRequested]=useState(false),[picking,setPicking]=useState(false),[sourceError,setSourceError]=useState("");
  const operation=useRef(0),entryHandled=useRef("");
  const [memberOwner,setMemberOwner]=useState<string>();
@@ -83,6 +83,8 @@ export function TextbookPage(){const navigate=useNavigate(),location=useLocation
   }).catch(()=>{if(active)navigate(CAMERA_COMPANION_SIGN_IN_ROUTE,{replace:true})});
   return()=>{active=false};
  },[cameraHome,callRequested,location.key,location.pathname,navigate,startCall]);
+ // Every camera entry uses the same BYOK or signed-in platform grant path.
+ const startCamera=()=>navigate(CAMERA_COMPANION_HOME_ROUTE,{replace:true});
  const add=useCallback(async(files:FileList|File[]|null)=>{
   if(!files?.length||!ready||picking||busy)return;
   const id=++operation.current,list=Array.from(files).slice(0,4-draft.length),next=[...draft];
@@ -93,7 +95,7 @@ export function TextbookPage(){const navigate=useNavigate(),location=useLocation
   }catch(error){if(operation.current===id)setSourceError(error instanceof Error?error.message:String(error))}
   finally{if(operation.current===id)setPicking(false)}
  },[ready,picking,busy,draft]);
- useEffect(()=>{if(!ready||!entry||!["camera","photos","resume"].includes(entry))return;if(entry==="resume"&&!last)return;const key=location.key+":"+entry;if(entryHandled.current===key)return;entryHandled.current=key;if(entry==="camera")startCall("camera");else if(entry==="photos"){setMode("photos");if(routeFiles?.length)void add(routeFiles.slice(0,4))}else if(last)startCall("photos",last);navigate(location.pathname,{replace:true,state:null})},[ready,entry,last,location.key,location.pathname,routeFiles,navigate,startCall,add]);
+ useEffect(()=>{if(!ready||!entry||!["photos","resume"].includes(entry))return;if(entry==="resume"&&!last)return;const key=location.key+":"+entry;if(entryHandled.current===key)return;entryHandled.current=key;if(entry==="photos"){setMode("photos");if(routeFiles?.length)void add(routeFiles.slice(0,4))}else if(last)startCall("photos",last);navigate(location.pathname,{replace:true,state:null})},[ready,entry,last,location.key,location.pathname,routeFiles,navigate,startCall,add]);
  async function createMaterial(){
   if(!draft.length||busy||picking||!window.CrewTextbookStore||!window.CrewDB)return;
   const id=++operation.current;
@@ -124,16 +126,16 @@ export function TextbookPage(){const navigate=useNavigate(),location=useLocation
  {mode==="choose"&&!callRequested&&cameraPreview&&<section className="textbook-panel section" aria-labelledby="camera-companion-preview-title">
   <h2 id="camera-companion-preview-title">{previewTitle}</h2>
   <p>{previewHint}</p>
-  <div className="textbook-source-actions"><button type="button" className="btn" onClick={()=>startCall("camera")}>{previewStart}</button></div>
+  <div className="textbook-source-actions"><button type="button" className="btn" onClick={startCamera}>{previewStart}</button></div>
  </section>}
  {mode==="choose"&&!callRequested&&!cameraPreview&&<>
   <section className="textbook-source-picker" aria-label={t("textbook.modeLabel")}>
-   <button type="button" className="textbook-source-card" onClick={()=>startCall("camera")}><span className="textbook-source-icon"><Icon name="eye"/></span><span className="textbook-source-copy"><strong>{t("textbook.modeCamera")}</strong><small>{t("textbook.camera.placeholderCopy")}</small></span><Arrow direction="right"/></button>
+   <button type="button" className="textbook-source-card" onClick={startCamera}><span className="textbook-source-icon"><Icon name="eye"/></span><span className="textbook-source-copy"><strong>{t("textbook.modeCamera")}</strong><small>{t("textbook.camera.placeholderCopy")}</small></span><Arrow direction="right"/></button>
    {draft.length?<button type="button" className="textbook-source-card" onClick={()=>setMode("photos")}><span className="textbook-source-icon"><Icon name="image"/></span><span className="textbook-source-copy"><strong>{t("textbook.pickImagesAria")}</strong><small>{t("textbook.empty")}</small></span><Arrow direction="right"/></button>:<label className="textbook-source-card textbook-upload"><span className="textbook-source-icon"><Icon name="image"/></span><span className="textbook-source-copy"><strong>{t("textbook.pickImagesAria")}</strong><small>{t("textbook.empty")}</small></span><Arrow direction="right"/><input key={inputKey} className="textbook-file-input" type="file" accept="image/*" multiple aria-label={t("textbook.pickImagesAria")} disabled={draft.length>=4||busy||picking} onChange={e=>void add(e.target.files)}/></label>}
   </section>
   {last&&<div className="textbook-resume"><div><strong>{t("textbook.resume")}</strong><small>{last.plan?.title||t("textbook.myMaterial")} · {t("textbook.pageOf",{page:(last.currentPage||0)+1,total:last.images.length})}</small></div><button className="btn small" onClick={()=>startCall("photos",last)}>{t("textbook.continue")}</button></div>}
  </>}
- {memberGate&&<GuestLiveStarter role="teacher" memberOnly teacherAuxiliary autoStart={memberAutoStart} onGrant={async grant=>{setAuxiliaryToken(grant.auxiliaryToken);setMemberGranted(true);await live.start(grant)}}/>}
+ {memberGate&&<GuestLiveStarter role="teacher" memberOnly teacherAuxiliary allowPaid autoStart={memberAutoStart} onGrant={async grant=>{setAuxiliaryToken(grant.auxiliaryToken);setMemberGranted(true);await live.start(grant)}}/>}
  {callRequested&&mode==="camera"&&!memberGate&&<MaterialLiveCamera live={live}/>}
  {sourceError&&<p className="vision-error" role="alert">{sourceError}</p>}
  {!session?(mode==="photos"&&<section className="textbook-panel section"><div className="section-head"><h2>{t("textbook.materials")}</h2><small>{draft.length} / 4</small></div><div className="textbook-toolbar"><label className="btn secondary textbook-upload"><span>{t("textbook.pickImages")}</span><input key={inputKey} className="textbook-file-input" type="file" accept="image/*" multiple aria-label={t("textbook.pickImagesAria")} disabled={draft.length>=4||busy||picking} onChange={e=>void add(e.target.files)}/></label></div>
