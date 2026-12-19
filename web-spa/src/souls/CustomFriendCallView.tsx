@@ -17,16 +17,17 @@ import {GuestTrialFinish} from "../live/GuestTrialExperience";
 import {useCallSpeechMode} from "../live/useCallSpeechMode";
 import type {ReturnTypeOfLive} from "../live/types";
 import {geminiKey} from "../lib/runtime";
+import {nativeLanguageName,type NativeLanguage} from "../teacher/teacherLocale";
 import type {Soul} from "./soulData";
 import "../friends/friends.css";
 import "../friends/friendCall.css";
 import "../friends/friendCallFocus.css";
 import "./customFriends.css";
 
-type Props={mirror?:boolean;soul:Soul;en:boolean;live:ReturnTypeOfLive;sp:ReturnType<typeof useCallSpeechMode>;guest:boolean;setGuest:(value:boolean)=>void;onReturn:()=>void;error:string;canAttach:boolean;onAttach:(event:ChangeEvent<HTMLInputElement>)=>Promise<void>};
+type Props={mirror?:boolean;mirrorReplyLanguage?:NativeLanguage;soul:Soul;en:boolean;live:ReturnTypeOfLive;sp:ReturnType<typeof useCallSpeechMode>;guest:boolean;setGuest:(value:boolean)=>void;onReturn:()=>void;error:string;canAttach:boolean;onAttach:(event:ChangeEvent<HTMLInputElement>)=>Promise<void>};
 
 /** The standard call presentation, with the original isolated Souls session and credential policy. */
-export function CustomFriendCallView({mirror=false,soul,en,live,sp,guest,setGuest,onReturn,error,canAttach,onAttach}:Props){
+export function CustomFriendCallView({mirror=false,mirrorReplyLanguage,soul,en,live,sp,guest,setGuest,onReturn,error,canAttach,onAttach}:Props){
  const {t}=useTranslation(["voice","friends"]);
  const [menu,setMenu]=useState(false),[leaving,setLeaving]=useState(false);
  const [textMode,setTextMode]=useState(false),[copyNotice,setCopyNotice]=useState("");
@@ -81,11 +82,12 @@ export function CustomFriendCallView({mirror=false,soul,en,live,sp,guest,setGues
   try{await live.stop(true,preserve)}finally{onReturn()}
  };
  const avatar=soul.photos[0]?.image?<img className="crew-friend-avatar" src={soul.photos[0].image} alt=""/>:<span className="crew-friend-avatar custom-call-initial" aria-hidden="true">{soul.name.slice(0,1)}</span>;
+ const captionAvatar=mirror?<span className="mirror-caption-initial" aria-hidden="true">{soul.name.slice(0,1)}</span>:avatar;
  if(leaving)return <main className="session-shell"><p role="status">{t("compact.finishing")}</p></main>;
  return <>
   <header className="app-header"><div className="shell inner">
    <div className="app-brand"><button type="button" className="back-btn" onClick={()=>void end(true)} aria-label={t("friendLive.backAria")}><Arrow direction="left" className="crew-arrow--plain"/></button>
-    <div className="app-title"><strong>{soul.name}</strong><small>{mirror?(en?"Gemini Live · Inner Mirror":"Gemini Live · 自我之鏡"):(en?"My AI character":"我的 AI 角色")}</small></div>
+    <div className="app-title"><strong>{soul.name}</strong><small>{mirror?(mirrorReplyLanguage?nativeLanguageName(mirrorReplyLanguage):(en?"Inner Mirror":"自我之鏡")):(en?"My AI character":"我的 AI 角色")}</small></div>
    </div>
    <div className="friend-call-header-actions">{!active&&<CallStatus live={live} state={visual} label={status}/>}<FriendCallMenuTrigger active={active} open={menu} label={t("callCaptions.more")} onToggle={()=>setMenu(v=>!v)}/>{active&&<FriendCallEnd live={live} onEnd={end}/>}</div>
   </div></header>
@@ -106,7 +108,7 @@ export function CustomFriendCallView({mirror=false,soul,en,live,sp,guest,setGues
      <FriendChatHistory turns={live.captionTurns} friendName={soul.name} youLabel={t("friendLive.youLabel")} summary={t("friendLive.historySummary")}/>
     </FriendCallMenu>
     {!textMode&&!dock.expanded&&photo.portrait}
-    {active||interrupted?<FriendCallCaptions name={soul.name} turns={live.captionTurns} input={live.input} output={live.output} photo={live.captionMedia.photo} recognizingPending={live.captionMedia.recognizingPending} learnerDraft={live.captionMedia.learnerDraft} recognitionInterrupted={interrupted} learningLanguage={language} nativeLanguage={nativeLanguage} speaking={live.state==="speaking"} speakerAvatar={avatar} translationEnabled={false}/>:null}
+    {active||interrupted?<FriendCallCaptions name={soul.name} turns={live.captionTurns} input={live.input} output={live.output} photo={live.captionMedia.photo} recognizingPending={live.captionMedia.recognizingPending} learnerDraft={live.captionMedia.learnerDraft} recognitionInterrupted={interrupted} learningLanguage={language} nativeLanguage={nativeLanguage} speaking={live.state==="speaking"} speakerAvatar={captionAvatar} captionLanguage={mirrorReplyLanguage} translationEnabled={false}/>:null}
     {(active||interrupted)&&<LiveComposer live={live} {...dock.composerProps} collapsed={textMode?false:dock.composerProps.collapsed} onClose={textMode?undefined:dock.composerProps.onClose} blocked={sp.blocked(live)}/>}
     {error&&<p role="alert">{error}</p>}
    </section>{active&&live.micEnabled&&!textMode&&<DesktopLivePanel kind="friend" label={soul.name} language={language} turns={live.captionTurns} input={live.input} output={live.output} state={live.state}/>}</div>

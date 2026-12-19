@@ -50,7 +50,7 @@ test("Self reflection requires a chart, uses only the explicitly marked self pro
  assert.match(page,/useState<"self"\|"time">\("self"\)/);
  assert.match(page,/const valid=Boolean\(target&&/);
  assert.match(page,/if\(!valid\|\|!target\|\|starting.current\)return/);
- assert.match(page,/mirrorSelfSystem\(target,evidence,en,activeTopic\)/);
+ assert.match(page,/mirrorSelfSystem\(target,evidence,en,activeTopic,spokenLanguage\)/);
  assert.match(page,/readDailyPreference\(\).selfHash/);
  assert.match(page,/chart\.hash===hash/);
  assert.doesNotMatch(page,/useChart|chooseDailyProfile\(/);
@@ -138,7 +138,7 @@ test("Mirror openings invite an easy reply and deepen progressively without turn
  const past=mirrorSystem({age:30,year:2015,direction:"past"},evidence,false);
  const future=mirrorSystem({age:51,year:2036,direction:"future"},evidence,false);
  const teacher=mirrorSelfSystem({age:41,year:2026},evidence,false,null);
- for(const prompt of [past,future,teacher]){
+ for(const prompt of [past,future]){
   assert.match(prompt,/At most two short spoken sentences on the first turn/);
   assert.match(prompt,/answerable in a few words/);
   assert.match(prompt,/react to the specific answer first/);
@@ -149,9 +149,13 @@ test("Mirror openings invite an easy reply and deepen progressively without turn
  assert.match(past,/has not lived the intervening years/);
  assert.match(past,/Never ask the present self to recall or analyze the past/);
  assert.match(future,/not as a coach conducting an interview/);
- assert.match(teacher,/After the user answers, connect their answer to a second relevant computed factor/);
- assert.match(teacher,/if the reading does not fit, acknowledge that/);
- assert.match(teacher,/Do not start with a full four-pillar analysis/);
+ assert.match(teacher,/NO QUESTIONS BACK/);
+ assert.match(teacher,/Connect|connect it to a second relevant factor/);
+ assert.match(teacher,/explain alternatives when the reading does not fit/);
+ assert.doesNotMatch(teacher,/one question at a time|end.*easy, concrete question|Ask one concrete|make the next question simpler/);
+ const stage=read("web-spa/src/souls/timeMirrorSession.ts");
+ assert.match(stage,/without asking the user a question\. End with a statement/);
+ assert.match(read("web-spa/src/souls/SoulChat.tsx"),/mirrorMode==="self"\?INNER_MIRROR_OPENING:/);
  assert.match(read("web-spa/src/souls/SoulChat.tsx"),/ending with one easy, concrete question/);
 });
 
@@ -170,7 +174,7 @@ test("Mirror preview uses current-year evidence and a separate explicit voice ac
  const prepare=page.slice(page.indexOf("async function prepare("),page.indexOf("function start("));
  assert.match(prepare,/setPreview\(\{evidence,present\}\);setQuestion\(null\);/);
  assert.doesNotMatch(prepare,/stageTimeMirror|navigate\(|getUserMedia|live\.start/);
- assert.match(page,/if\(!preview\)return;[\s\S]*stageTimeMirror\(soul,system\)/);
+ assert.match(page,/if\(!preview\)return;[\s\S]*stageTimeMirror\(soul,system,mode,replyLanguage\)/);
  assert.match(page,/new Date\(now.getFullYear\(\),6,1\)/);
  assert.match(page,/時柱為推估/);assert.match(page,/hour pillar is a noon estimate/);
  assert.ok(page.indexOf("mirror-topic-options")<page.indexOf("開始語音對話"));
@@ -228,4 +232,29 @@ test("Mirror settings labels are translated throughout the feature locale catalo
    assert.notEqual(mirrorText(locale,zh,en),en,locale+" "+en);
   }
  }
+});
+
+test("the reply language stays independent of UI locale and reaches both voice and text captions",async()=>{
+ const {mirrorEvidence,mirrorSystem,mirrorSelfSystem}=await import("../web-spa/src/souls/timeMirror.mjs");
+ const evidence=mirrorEvidence({fourPillars:"甲子 丙寅 丙辰 壬辰"},2026);
+ const self=mirrorSelfSystem({age:41,year:2026},evidence,true,null,"Mandarin Chinese with Traditional Chinese (Taiwan)");
+ assert.match(self,/REPLY LANGUAGE: Use Mandarin Chinese with Traditional Chinese/);
+ assert.doesNotMatch(self,/Speak natural English unless/);
+ assert.match(mirrorSystem({age:18,year:2003,direction:"past"},evidence,false,null,"Japanese"),/Use Japanese for every spoken and written reply/);
+ const page=read("web-spa/src/souls/TimeMirrorPage.tsx"),session=read("web-spa/src/souls/timeMirrorSession.ts"),call=read("web-spa/src/souls/TimeMirrorCallPage.tsx");
+ assert.match(page,/chosenReplyLanguage\?\?detectNativeLanguage\(i18n.language\)/);
+ assert.match(page,/NATIVE_LANGUAGES.find\(\(\[code\]\)=>code===e.target.value\)/);
+ assert.match(page,/stageTimeMirror\(soul,system,mode,replyLanguage\)/);
+ assert.match(session,/pending=\{soul,system,mode,replyLanguage,createdAt/);
+ assert.match(call,/mirrorReplyLanguage=\{session.replyLanguage\}/);
+ assert.match(read("web-spa/src/souls/SoulChat.tsx"),/language:mirrorReplyLanguage\?\?/);
+ assert.match(read("web-spa/src/friends/FriendCallCaptions.tsx"),/const source=captionLanguage\?\?/);
+ const {MIRROR_COPY_LOCALES,mirrorText}=await import("../web-spa/src/souls/mirrorCopy.mjs");
+ for(const locale of MIRROR_COPY_LOCALES.filter(x=>x!=="en")) assert.notEqual(mirrorText(locale,"回覆語言","Reply language"),"Reply language");
+});
+test("Mirror caption initials no longer reuse the large live portrait",()=>{
+ const view=read("web-spa/src/souls/CustomFriendCallView.tsx"),css=read("web-spa/src/souls/customFriends.css");
+ assert.match(view,/const captionAvatar=mirror\?<span className="mirror-caption-initial"/);
+ assert.match(view,/speakerAvatar=\{captionAvatar\} captionLanguage=\{mirrorReplyLanguage\}/);
+ assert.match(css,/\.friend-caption-avatar>\.mirror-caption-initial\{display:grid;place-items:center;[^}]*width:100%;height:100%/);
 });

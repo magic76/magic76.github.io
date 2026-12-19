@@ -4,6 +4,8 @@ import {type SoulVisual} from "./soulVisual";
 import {useLiveSession} from "../live/useLiveSession";
 import {LiveControls} from "../live/LiveControls";
 import {useCallSpeechMode} from "../live/useCallSpeechMode";
+import type {NativeLanguage} from "../teacher/teacherLocale";
+import {INNER_MIRROR_OPENING} from "./timeMirrorSession";
 import {CustomFriendCallView} from "./CustomFriendCallView";
 import {GuestLiveStarter} from "../live/GuestLiveStarter";
 import {GuestTrialCountdown,GuestTrialFinish} from "../live/GuestTrialExperience";
@@ -14,7 +16,7 @@ import {trackUsageEvent} from "../analytics/usage";
 import {hasSoulExchange} from "./soulConversationMetrics";
 
 /** Both voice and typed messages travel through the SAME Crew Friends Live session. */
-export function SoulChat({soul,en,onChange,onVisual,onAudioLevel,overlay=false,scene=false,custom=false,onReturn,ephemeralSystem}:{ephemeralSystem?:string;custom?:boolean;onReturn?:()=>void;soul:Soul;en:boolean;onChange:()=>void;onVisual?:(visual:SoulVisual)=>void;onAudioLevel?:(level:number)=>void;overlay?:boolean;scene?:boolean}){
+export function SoulChat({soul,en,onChange,onVisual,onAudioLevel,overlay=false,scene=false,custom=false,onReturn,ephemeralSystem,mirrorMode,mirrorReplyLanguage}:{mirrorMode?:"self"|"time";mirrorReplyLanguage?:NativeLanguage;ephemeralSystem?:string;custom?:boolean;onReturn?:()=>void;soul:Soul;en:boolean;onChange:()=>void;onVisual?:(visual:SoulVisual)=>void;onAudioLevel?:(level:number)=>void;overlay?:boolean;scene?:boolean}){
  const [guest,setGuest]=useState(false),[draft,setDraft]=useState(""),[error,setError]=useState("");
  const [typed,setTyped]=useState<string[]>([]);
  const captured=useRef(new Set<string>()),system=useMemo(()=>ephemeralSystem||systemFor(soul,en),[soul,en,ephemeralSystem]);
@@ -45,8 +47,8 @@ export function SoulChat({soul,en,onChange,onVisual,onAudioLevel,overlay=false,s
  const live=useLiveSession({
   ...(custom?{...sp.transport,rememberPlaybackVolume:true}:{}),
   pageKey:"friend-soul-"+soul.id,title:"Crew Souls · "+soul.name,system,
-  openingPrompt:ephemeralSystem?"Begin speaking now. Follow the system’s ROLE-SPECIFIC OPENING exactly, staying in the selected role. Keep the first turn to at most two short spoken sentences, ending with one easy, concrete question. Then give the user the floor.":custom?"Begin in the selected fictional role with one brief natural sentence.":en?"The user has opened your Soul portrait. Greet them warmly as the saved fictional character in one short sentence.":"使用者剛打開你的角色收藏。以你虛構角色的個性像老朋友一樣簡短打招呼，不要解釋系統。",
-  voice:normalizeLiveVoice(soul.voice),customVoiceId:custom&&validVoiceId(soul.voice)?soul.voice:undefined,language:en?"English":"中文",
+  openingPrompt:ephemeralSystem?mirrorMode==="self"?INNER_MIRROR_OPENING:"Begin speaking now. Follow the system’s ROLE-SPECIFIC OPENING exactly, staying in the selected role. Keep the first turn to at most two short spoken sentences, ending with one easy, concrete question. Then give the user the floor.":custom?"Begin in the selected fictional role with one brief natural sentence.":en?"The user has opened your Soul portrait. Greet them warmly as the saved fictional character in one short sentence.":"使用者剛打開你的角色收藏。以你虛構角色的個性像老朋友一樣簡短打招呼，不要解釋系統。",
+  voice:normalizeLiveVoice(soul.voice),customVoiceId:custom&&validVoiceId(soul.voice)?soul.voice:undefined,language:mirrorReplyLanguage??(en?"English":"中文"),
   teacherReport:false,persistHistory:false,sessionKind:"friend",conversationFlow:"friend",
   onOutputLevel:level=>onAudioLevel?.(level),
   onTurnComplete:(_turn,turns)=>capture(turns),
@@ -105,7 +107,7 @@ export function SoulChat({soul,en,onChange,onVisual,onAudioLevel,overlay=false,s
   setTyped(messages=>[...messages,value].slice(-15));setDraft("");setError("");
   if(!ephemeralSystem)void remember(soul.id,value,onChange);
  }
- if(custom&&onReturn)return <CustomFriendCallView mirror={Boolean(ephemeralSystem)} soul={soul} en={en} live={live} sp={sp} guest={guest} setGuest={setGuest} onReturn={onReturn} error={error} canAttach={!ephemeralSystem&&custom&&ready&&!live.guestMode} onAttach={attach}/>;
+ if(custom&&onReturn)return <CustomFriendCallView mirror={Boolean(ephemeralSystem)} mirrorReplyLanguage={mirrorReplyLanguage} soul={soul} en={en} live={live} sp={sp} guest={guest} setGuest={setGuest} onReturn={onReturn} error={error} canAttach={!ephemeralSystem&&custom&&ready&&!live.guestMode} onAttach={attach}/>;
  return <section className={(scene?"souls-chat-inline":"souls-panel")+(overlay?" souls-ar-chat":"")}>
   {scene?<div className="souls-live-conversation-head">
    <span className={"souls-live-presence"+(ready?" is-active":"")} aria-hidden="true"/>
