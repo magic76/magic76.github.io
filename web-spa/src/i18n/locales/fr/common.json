@@ -159,6 +159,8 @@
     "title": "Compte Koolo",
     "intro": "Connectez-vous avec Google ou GitHub.",
     "choose": "Choisir une méthode de connexion",
+    "lastProvider": "Dernière méthode utilisée",
+    "existingAccountHint": "Tu as déjà un compte ? Connecte-toi comme la dernière fois. Pour ajouter une méthode, connecte-toi puis ouvre « Mon compte → Méthodes de connexion ».",
     "signedIn": "Connecté",
     "signOut": "Se déconnecter",
     "loading": "Vérification du compte…",

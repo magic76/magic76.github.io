@@ -159,6 +159,8 @@
     "title": "Akun Koolo",
     "intro": "Masuk dengan Google atau GitHub.",
     "choose": "Pilih cara masuk",
+    "lastProvider": "Terakhir digunakan",
+    "existingAccountHint": "Sudah punya akun? Masuk dengan cara yang kamu pakai sebelumnya. Untuk menambahkan cara lain, buka Saya → Cara masuk setelah masuk.",
     "signedIn": "Sudah masuk",
     "signOut": "Keluar",
     "loading": "Memeriksa akun…",

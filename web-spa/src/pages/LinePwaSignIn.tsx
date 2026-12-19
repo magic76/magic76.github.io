@@ -1,7 +1,7 @@
 import {useState,type FormEvent} from "react";
 import {useTranslation} from "react-i18next";
 
-export function LinePwaSignIn({onStart,onSignedIn}:{onStart:()=>void;onSignedIn:()=>Promise<void>}){
+export function LinePwaSignIn({onStart,onSignedIn,lastUsed=false}:{onStart:()=>void;onSignedIn:()=>Promise<void>;lastUsed?:boolean}){
  const {t}=useTranslation("common");
  const [code,setCode]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState(false);
  async function finish(event:FormEvent<HTMLFormElement>){
@@ -19,7 +19,7 @@ export function LinePwaSignIn({onStart,onSignedIn}:{onStart:()=>void;onSignedIn:
  }
  return <>
   <form className="crew-account-line-start" method="post" action="/api/auth/line/pwa" onSubmit={onStart}>
-   <button type="submit" className="btn secondary crew-account-provider">LINE</button>
+   <button type="submit" className="btn secondary crew-account-provider">LINE{lastUsed&&<span className="crew-account-last-provider">{t("auth.lastProvider")}</span>}</button>
   </form>
   <details className="crew-account-line-finish">
    <summary>{t("auth.lineHandoffTitle")}</summary>

@@ -159,6 +159,8 @@
     "title": "Koolo アカウント",
     "intro": "Google または GitHub でログインできます。",
     "choose": "ログイン方法を選択",
+    "lastProvider": "前回使用",
+    "existingAccountHint": "アカウントをお持ちですか？前回と同じ方法でログインしてください。別の方法を追加するには、ログイン後に「マイページ → ログイン方法」で連携してください。",
     "signedIn": "ログイン中",
     "signOut": "ログアウト",
     "loading": "アカウント確認中…",
