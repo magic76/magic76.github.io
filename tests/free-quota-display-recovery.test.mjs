@@ -8,7 +8,7 @@ const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 test("free quota shows metered voice seconds separately from shared grants",()=>{
  const panel=read("web-spa/src/analytics/FreeQuotaPanel.tsx");
  const friend=read("web-spa/src/friends/FriendLiveConversation.tsx");
- assert.ok(panel.includes("訪客每日免費 3 分鐘；登入會員每日免費 5 分鐘"));
+ assert.ok(panel.includes("訪客每日免費 3 分鐘；登入會員每日免費 10 分鐘"));
  assert.ok(panel.includes("全站今日免費語音憑證核發"));
  assert.ok(panel.includes("免費通話（已結算）"));
  assert.ok(panel.includes("duration(data.guestVoiceSeconds)"));

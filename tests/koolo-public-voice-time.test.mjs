@@ -45,7 +45,7 @@ test("canary requires a distinct server-authorized admin proof; grant cannot be 
   assert.equal((await redeem(upgrade(corrupted))).status,403);
   assert.equal(mints,0);
   assert.equal((await redeem(upgrade(raw))).status,503);assert.equal(mints,2);
-  assert.equal((await freeVoiceBalance({db:f.db,identity,timestamp:now})).availableSeconds,300);
+  assert.equal((await freeVoiceBalance({db:f.db,identity,timestamp:now})).availableSeconds,600);
   assert.equal(f.sql.prepare("SELECT used FROM crew_guest_voice_daily").get().used,0);
   assert.equal((await redeem(upgrade(raw))).status,409);assert.equal(mints,2);
   const replay=await f.issue({meteredVoice:true,meteredAdmin:true,authTicket:admin});
@@ -53,7 +53,7 @@ test("canary requires a distinct server-authorized admin proof; grant cannot be 
   assert.equal((await replay.json()).code,"TEMP_UNAVAILABLE","replayed account proof must not be presented as consumed time");
  }finally{Date.now=old;f.sql.close()}
 });
-test("public policy uses 180 guest seconds and 300 member seconds; abandoned grants recover without restoring claimed windows",async()=>{
+test("public policy uses 180 guest seconds and bounded member segments; abandoned grants recover without restoring claimed windows",async()=>{
  const f=setup();const old=Date.now;let time=now;Date.now=()=>time;
  try{
   assert.equal((await f.issue({},true)).status,409,"old direct clients cannot enter time-mode grant");
@@ -296,6 +296,12 @@ test("admin ordinary paid relay requires exhausted settled free time, bound one-
   time+=300000;
   assert.equal((await grant()).status,409,"no paid reservation before confirmed free settlement");
   assert.equal((await settleFreeVoice({db:f.db,identity,id:free.session.id,reason:"expired",timestamp:time})).status,"settled");
+  assert.equal((await status()).canStart,false,"an unused second free segment must come before paid time");
+  const second=await reserveFreeVoice({db:f.db,identity,timestamp:time});
+  assert.equal(second.session.reservedSeconds,300);
+  await activateFreeVoice({db:f.db,identity,id:second.session.id,timestamp:time});
+  time+=300000;
+  assert.equal((await settleFreeVoice({db:f.db,identity,id:second.session.id,reason:"expired",timestamp:time})).status,"settled");
   assert.equal((await status()).canStart,true);
   assert.equal((await grant({env:{KOOLO_PAID_GEMINI_KEY:undefined}})).status,409);
   assert.equal((await adminPaidGrant(context("POST",{friendMemory:true,auxiliary:true}))).status,400);
@@ -433,7 +439,7 @@ test("three-role free grant is metered, limited to one 180-second lease and rese
   const request=new Request("https://p.koolo.app/api/guest/voice-relay",{headers:{Origin:origin,Upgrade:"websocket","Sec-WebSocket-Protocol":"koolo-metered-v1, grant."+raw}});
   assert.equal((await publicFreeVoiceSocket({request,env:f.env,ctx:{waitUntil(){}},deps})).status,503);assert.equal(mints,3);
   assert.equal(f.sql.prepare("SELECT used FROM crew_guest_voice_daily").get().used,0);
-  assert.equal((await freeVoiceBalance({db:f.db,identity,timestamp:now})).availableSeconds,300);
+  assert.equal((await freeVoiceBalance({db:f.db,identity,timestamp:now})).availableSeconds,600);
  }finally{Date.now=old;f.sql.close()}
 });
 
@@ -453,7 +459,7 @@ test("metered debate uses two required roles and one silent auxiliary without is
   const request=new Request("https://p.koolo.app/api/guest/voice-relay",{headers:{Origin:origin,Upgrade:"websocket","Sec-WebSocket-Protocol":"koolo-metered-v1, grant."+raw}});
   assert.equal((await publicFreeVoiceSocket({request,env:f.env,ctx:{waitUntil(){}},deps})).status,503);assert.equal(roleMints,2);assert.equal(auxMints,1);
   assert.equal(f.sql.prepare("SELECT used FROM crew_guest_voice_daily").get().used,0);
-  assert.equal((await freeVoiceBalance({db:f.db,identity,timestamp:now})).availableSeconds,300);
+  assert.equal((await freeVoiceBalance({db:f.db,identity,timestamp:now})).availableSeconds,600);
  }finally{Date.now=old;f.sql.close()}
 });
 test("debate retains two roles when only two provider slots remain, without falling back to text quota",async()=>{
@@ -491,6 +497,8 @@ test("paid admission auto-recovers stranded expired free and paid voice sessions
   f.sql.prepare("INSERT INTO koolo_voice_wallets(user_id,available_seconds,reserved_seconds,updated_at) VALUES(?,1200,0,?)").run(uid,Math.floor(time/1000));
   const env={...f.env,KOOLO_PAID_GEMINI_KEY:"x".repeat(24),KOOLO_VOICE_PUBLIC_ENABLED:"true"};
   const status=async()=>await (await adminPaidGrant({request:new Request(origin+"/api/voice/paid-grant",{method:"GET",headers:{Origin:origin,Cookie:"__Host-crew_session="+cookie}}),env,verifyAdmin:async()=>false,waitUntil(){}})).json();
+  // The earlier free segment already used half the day's allocation.
+  f.sql.prepare("INSERT INTO crew_guest_voice_usage(visitor_hash,day,used,free_used_seconds) VALUES(?,?,0,300)").run("metered:"+identity,"2026-12-07");
   // 1) Simulate Worker crash during active free voice call (never settled).
   const free=await reserveFreeVoice({db:f.db,identity,timestamp:time});
   await claimFreeVoiceRelay({db:f.db,identity,id:free.session.id,timestamp:time});
@@ -657,5 +665,5 @@ test("public free member relay upgrades before minting optional help; failed hel
  timestamp+=4_000;
  client.receive({channel:0,close:true});main.closed();await Promise.all(tasks);
  const balance=await freeVoiceBalance({db:f.db,identity,timestamp});
- assert.equal(balance.usedSeconds,4);assert.equal(balance.reservedSeconds,0);assert.equal(balance.availableSeconds,296);
+ assert.equal(balance.usedSeconds,4);assert.equal(balance.reservedSeconds,0);assert.equal(balance.availableSeconds,596);
 });

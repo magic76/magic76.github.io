@@ -2,7 +2,9 @@
 // or duration. Legacy guest token issuance and its count limits are not changed.
 import {freeQuotaDay} from "./free-quota.mjs";
 export const FREE_VOICE_GUEST_SECONDS=180;
-export const FREE_VOICE_MEMBER_SECONDS=300;
+export const FREE_VOICE_MEMBER_SECONDS=600;
+// Existing manual overrides store their offset against the original 300-second baseline.
+export const FREE_VOICE_OVERRIDE_BASE_SECONDS=300;
 export const ADMIN_FREE_VOICE_MAX_SECONDS=3000;
 // Public seconds-mode release gate shared by Pages and Guest Worker.
 // A rollback must deploy both targets; never expose both grant paths together.
@@ -21,8 +23,12 @@ const select="SELECT window_id,quota_day,deadline,ready,meter_reserved_seconds,m
 const session=r=>({id:r.window_id,day:r.quota_day,state:["reserved","active","settled"][r.ready],deadlineMs:r.deadline,reservedSeconds:r.meter_reserved_seconds,usedSeconds:r.meter_used_seconds});
 const validId=id=>typeof id==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id);
 
+// SQL fragments are built only from repository-owned column references, not request data.
+export const freeVoiceOverrideSql=(user,day,offset)=>"(COALESCE("+offset+",0)<>0 OR EXISTS(SELECT 1 FROM koolo_free_voice_admin_adjustments a WHERE a.user_id="+user+" AND a.quota_day="+day+"))";
+export const memberVoiceBaseSql=(user,day,offset)=>"(CASE WHEN "+freeVoiceOverrideSql(user,day,offset)+" THEN "+FREE_VOICE_OVERRIDE_BASE_SECONDS+" ELSE "+FREE_VOICE_MEMBER_SECONDS+" END)";
+
 function balanceFromUsage(row,identity,day){
- const base=limit(identity);
+ const base=identity.startsWith("member:")&&(row?.has_admin_override||row?.free_admin_offset_seconds)?FREE_VOICE_OVERRIDE_BASE_SECONDS:limit(identity);
  const actual=row?.free_used_seconds??0,offset=row?.free_admin_offset_seconds??0,reserved=row?.free_reserved_seconds??0;
  if(!Number.isSafeInteger(actual)||actual<0||!Number.isSafeInteger(offset))return {status:"unavailable"};
  // Represent a negative member offset as added allowance, rather than negative usage.
@@ -46,7 +52,7 @@ export async function freeVoiceBalance({db,identity,timestamp=Date.now()}){
  if(!db||!validIdentity(identity)||!validTime(timestamp))return {status:"invalid"};
  const day=freeQuotaDay(timestamp);
  try{
-  const r=await db.prepare("SELECT free_used_seconds,free_reserved_seconds,free_admin_offset_seconds FROM crew_guest_voice_usage WHERE visitor_hash=? AND day=?").bind(key(identity),day).first();
+  const r=await db.prepare("SELECT free_used_seconds,free_reserved_seconds,free_admin_offset_seconds"+(identity.startsWith("member:")?","+freeVoiceOverrideSql("substr(visitor_hash,16)","day","free_admin_offset_seconds")+" AS has_admin_override":"")+" FROM crew_guest_voice_usage WHERE visitor_hash=? AND day=?").bind(key(identity),day).first();
   return balanceFromUsage(r,identity,day);
  }catch{return {status:"unavailable"}}
 }
@@ -69,11 +75,12 @@ export async function reserveFreeVoice({db,identity,timestamp=Date.now(),maxSeco
  const cap=Math.min(maxSeconds,Math.floor((cutoff-timestamp)/1000));
  if(cap<1)return {status:"day_boundary"};
  const deadline=Math.min(timestamp+CONNECT_WINDOW_MS,cutoff);
+ const base=identity.startsWith("member:")?memberVoiceBaseSql("substr(visitor_hash,16)","day","free_admin_offset_seconds"):String(FREE_VOICE_GUEST_SECONDS);
  const attempt=async()=>{
   const id=crypto.randomUUID();
   const rows=await db.batch([
    db.prepare("INSERT OR IGNORE INTO crew_guest_voice_usage(visitor_hash,day,used) VALUES(?,?,0)").bind(k,day),
-   db.prepare("INSERT INTO crew_guest_voice_windows(identity,window_id,deadline,ready,reissues,quota_day,meter_reserved_seconds,meter_started_ms,meter_settlement_id,meter_used_seconds) SELECT ?,?,?,0,0,?,MIN(?,?-free_used_seconds-free_admin_offset_seconds-free_reserved_seconds),NULL,NULL,NULL FROM crew_guest_voice_usage WHERE visitor_hash=? AND day=? AND free_reserved_seconds=0 AND free_used_seconds+free_admin_offset_seconds>=? AND free_used_seconds+free_admin_offset_seconds<? AND (? IS NULL OR EXISTS(SELECT 1 FROM crew_guest_voice_windows w WHERE w.identity=? AND w.window_id=? AND w.quota_day=? AND w.ready=2 AND w.meter_started_ms IS NOT NULL AND w.deadline=?)) ON CONFLICT(identity) DO UPDATE SET window_id=excluded.window_id,deadline=excluded.deadline,ready=0,reissues=0,quota_day=excluded.quota_day,meter_reserved_seconds=excluded.meter_reserved_seconds,meter_started_ms=NULL,meter_settlement_id=NULL,meter_used_seconds=NULL WHERE crew_guest_voice_windows.ready=2").bind(k,id,deadline,day,cap,limit(identity),k,day,limit(identity)-maxRemaining(identity),limit(identity),previousId,k,previousId,day,hardDeadline),
+   db.prepare("INSERT INTO crew_guest_voice_windows(identity,window_id,deadline,ready,reissues,quota_day,meter_reserved_seconds,meter_started_ms,meter_settlement_id,meter_used_seconds) SELECT ?,?,?,0,0,?,MIN(?,"+base+"-free_used_seconds-free_admin_offset_seconds-free_reserved_seconds),NULL,NULL,NULL FROM crew_guest_voice_usage WHERE visitor_hash=? AND day=? AND free_reserved_seconds=0 AND free_used_seconds+free_admin_offset_seconds>="+base+"-? AND free_used_seconds+free_admin_offset_seconds<"+base+" AND (? IS NULL OR EXISTS(SELECT 1 FROM crew_guest_voice_windows w WHERE w.identity=? AND w.window_id=? AND w.quota_day=? AND w.ready=2 AND w.meter_started_ms IS NOT NULL AND w.deadline=?)) ON CONFLICT(identity) DO UPDATE SET window_id=excluded.window_id,deadline=excluded.deadline,ready=0,reissues=0,quota_day=excluded.quota_day,meter_reserved_seconds=excluded.meter_reserved_seconds,meter_started_ms=NULL,meter_settlement_id=NULL,meter_used_seconds=NULL WHERE crew_guest_voice_windows.ready=2").bind(k,id,deadline,day,cap,k,day,maxRemaining(identity),previousId,k,previousId,day,hardDeadline),
    db.prepare("UPDATE crew_guest_voice_usage SET free_reserved_seconds=free_reserved_seconds+(SELECT meter_reserved_seconds FROM crew_guest_voice_windows WHERE identity=? AND window_id=?) WHERE visitor_hash=? AND day=? AND EXISTS(SELECT 1 FROM crew_guest_voice_windows WHERE identity=? AND window_id=? AND quota_day=?)").bind(k,id,k,day,k,id,day),
    db.prepare(select).bind(k,id)
   ]);

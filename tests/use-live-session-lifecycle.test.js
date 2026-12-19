@@ -469,6 +469,40 @@ test("verified free cutoff continues purchased time without ended UI or duplicat
  settledLimit(app,{availableSeconds:0,reservedSeconds:0});
  await new Promise(setImmediate);assert.equal(app.render().state,"ended");assert.equal(requests,1);
 });
+test("a confirmed free cutoff with seconds left continues in place before paid time",async()=>{
+ let freeRequests=0,paidRequests=0;
+ const next={...freeGrant,token:freeGrant.token.replace("aaaa","cccc"),seconds:300};
+ const start={...freeGrant,freeContinuation:true,seconds:300};
+ const app=harness({key:"",memberId:"member",requestPaidVoiceGrant:async()=>{paidRequests++;return null},reconnectMemberVoice:async(owner,prev,active,_deadline,follow)=>{
+  freeRequests++;assert.equal(owner,"member");assert.equal(prev.token,start.token);assert.ok(active());
+  assert.equal(follow.day,"2026-12-19");assert.equal(follow.role,"teacher");
+  return next;
+ }});
+ const live=app.render({pageKey:"teacher",openingPrompt:"Say hello"});
+ await live.start(start);
+ emitTeacherExchange(app);app.sessions[0].micMuted=true;
+ settledLimit(app,{status:"ready",day:"2026-12-19",availableSeconds:300,reservedSeconds:0});
+ assert.equal(app.render().state,"connecting");
+ await new Promise(setImmediate);
+ assert.equal(freeRequests,1);assert.equal(paidRequests,0);
+ assert.equal(app.render().state,"listening");assert.equal(app.render().paidVoice,false);
+ assert.equal(app.sessions.length,2);
+ assert.equal(app.sessions[1].options.openingPrompt,"");
+ assert.equal(app.sessions[1].micMuted,true);
+ assert.equal(app.render().captionTurns[0].input,"I went to the park.");
+ settledLimit(app,{status:"ready",day:"2026-12-19",availableSeconds:0,reservedSeconds:0});
+ await new Promise(setImmediate);
+ assert.equal(freeRequests,1);assert.equal(paidRequests,1);
+});
+test("hanging up while acquiring the second free segment prevents a new socket",async()=>{
+ const next=deferred();
+ const app=harness({key:"",memberId:"member",requestPaidVoiceGrant:async()=>assert.fail("must not switch to paid"),reconnectMemberVoice:()=>next.promise});
+ await app.render({pageKey:"teacher"}).start({...freeGrant,freeContinuation:true});
+ settledLimit(app,{status:"ready",day:"2026-12-19",availableSeconds:300,reservedSeconds:0});
+ await app.render().stop();
+ next.resolve({...freeGrant,token:freeGrant.token.replace("aaaa","cccc")});await new Promise(setImmediate);
+ assert.equal(app.sessions.length,1);
+});
 test("friend free cutoff preserves authorized auxiliary and memory scope with the new paid grant",async()=>{
  const next={...paidGrant,auxiliaryToken:paidGrant.token.slice(0,-1)+"1",friendMemory:true};
  const grants=[],continuations=[];
@@ -830,7 +864,7 @@ const vm=require("node:vm"),fs=require("node:fs"),{transformSync}=require("esbui
 const source=path=>fs.readFileSync(path,"utf8");
 const helper=transformSync(source("web-spa/src/live/reconnectMemberVoice.ts"),{loader:"ts",format:"cjs",target:"es2022"}).code;
 const response=(x,status=200)=>Response.json(x,{status});
-function setup({reserved=[0],tokenStatus=200,owner="alice",ticketOwner=owner,admin=false,visible=true,cancelBeforeMint=false}={}){
+function setup({reserved=[0],tokenStatus=200,owner="alice",ticketOwner=owner,admin=false,visible=true,cancelBeforeMint=false,day="2026-12-19"}={}){
  const calls=[],module={exports:{}},navigator={onLine:true},document={visibilityState:visible?"visible":"hidden"};
  let current=true;
  const endpoint="https://worker.invalid/api/guest/token",ticket=btoa(JSON.stringify({sub:ticketOwner}))+".signature";
@@ -841,12 +875,12 @@ function setup({reserved=[0],tokenStatus=200,owner="alice",ticketOwner=owner,adm
  };
  vm.runInNewContext(helper,{module,exports:module.exports,require:n=>fixtures[n],performance,navigator,document,AbortSignal,atob,setTimeout:fn=>queueMicrotask(fn),fetch:async(url,opts)=>{
   calls.push([url,opts.body]);
-  if(url==="/api/auth/session")return response({user:{id:owner},freeVoiceTime:{status:"ready",reservedSeconds:reserved.length>1?reserved.shift():reserved[0],availableSeconds:120}});
+  if(url==="/api/auth/session")return response({user:{id:owner},freeVoiceTime:{status:"ready",day,reservedSeconds:reserved.length>1?reserved.shift():reserved[0],availableSeconds:120}});
   if(url==="/api/auth/guest-ticket"){if(cancelBeforeMint)current=false;return response({ticket})}
   assert.equal(url,endpoint);
   return response({token:"free.new",model:"gemini-4-live",meteredVoice:true,auxiliaryToken:"free.new.aux"},tokenStatus);
  }});
- return {calls,run:()=>module.exports.reconnectMemberVoice("alice",{token:"free.old",model:"gemini-4-live",auxiliaryToken:"free.old.aux"},()=>current,performance.now()+9000)};
+ return {calls,run:follow=>module.exports.reconnectMemberVoice("alice",{token:"free.old",model:"gemini-4-live",auxiliaryToken:"free.old.aux"},()=>current,performance.now()+9000,follow)};
 }
 test("waits until the old reservation settles before requesting exactly one new free grant",async()=>{
  const a=setup({reserved:[100,100,0]});
@@ -862,6 +896,14 @@ test("no grant while the first reservation remains, after cancel, or on account 
   const a=setup(options);assert.equal(await a.run(),null);
   assert.ok(a.calls.every(x=>!x[0].includes("worker.invalid")));
  }
+});
+test("a fresh free segment uses no expired grant and never takes the next day's allowance",async()=>{
+ const a=setup();
+ assert.equal((await a.run({day:"2026-12-19",role:"friend"})).token,"free.new");
+ const sent=JSON.parse(a.calls.at(-1)[1]);assert.equal(sent.role,"friend");assert.equal(sent.resumeFreeGrant,undefined);
+ const tomorrow=setup({day:"2026-12-20"});
+ assert.equal(await tomorrow.run({day:"2026-12-19",role:"teacher"}),null);
+ assert.deepEqual(tomorrow.calls.map(x=>x[0]),["/api/auth/session"]);
 });
 test("does not retry a failed grant or fall through to a paid grant",async()=>{
  const a=setup({tokenStatus:503});assert.equal(await a.run(),null);

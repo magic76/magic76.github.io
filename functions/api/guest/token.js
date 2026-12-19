@@ -4,7 +4,7 @@ import {ASSESSMENT_TOOL} from "../../../web-spa/src/live/englishAssessment.mjs";
 /** Crew guest Live trial. All long-lived credentials stay on the Worker. */
 import {quotaV2,readFreeQuotaPolicy,freeQuotaDay,reserveVoiceCapacity,releaseVoiceCapacity,reserveGuestVoice,releaseGuestVoice,GUEST_VOICE_LIMIT} from "../../../server/free-quota.mjs";
 import {readVoiceWindow,resumableUntil,beginVoiceWindow,publishVoiceWindow,abandonVoiceWindow,reserveVoiceReissue} from "../../../server/voice-trial-window.mjs";
-import {FREE_VOICE_TIME_PUBLIC,freeVoiceRolloutBalance} from "../../../server/free-voice-meter.mjs";
+import {FREE_VOICE_MEMBER_SECONDS,FREE_VOICE_TIME_PUBLIC,freeVoiceRolloutBalance} from "../../../server/free-voice-meter.mjs";
 import {issueFreeVoiceGrant} from "../../../server/koolo-free-voice-grant.mjs";
 const json=(value,status=200)=>new Response(JSON.stringify(value),{
  status,headers:{"content-type":"application/json;charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"}
@@ -124,7 +124,7 @@ export async function onRequestGet({request,env,publicEnabled=FREE_VOICE_TIME_PU
   return disabled();
  }
  const config={enabled:true,siteKey:env.GUEST_TURNSTILE_SITE_KEY,seconds:SESSION_SECONDS,
-  ...(publicEnabled?{meteredVoice:true,voiceTurnstileRequired:guestVoiceTurnstileRequired(env)}:{}),
+  ...(publicEnabled?{meteredVoice:true,memberDailySeconds:FREE_VOICE_MEMBER_SECONDS,voiceTurnstileRequired:guestVoiceTurnstileRequired(env)}:{}),
   ...(quotaV2(env)?{roleSceneMaxRoles:3}:{}),
   ...(env[MEMBER_SIGNIN_FLAG]==="1"?{signinRequired:true}:{}),
   ...(memberMeterEnabled(env)?{memberMetering:true}:{})};

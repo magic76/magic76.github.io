@@ -2,7 +2,7 @@ import {expireVoiceCredits,spendableVoiceSeconds} from "./koolo-voice-expiry.mjs
 import {readSessionToken,hashSessionToken} from "./koolo-session.mjs";
 import {authenticatedVoiceOwner} from "./koolo-voice-credits.mjs";
 import {publicVoicePack} from "./koolo-voice-products.mjs";
-import {freeVoiceMemberSummary,freeVoiceRolloutBalance,FREE_VOICE_MEMBER_SECONDS,ADMIN_FREE_VOICE_MAX_SECONDS} from "./free-voice-meter.mjs";
+import {freeVoiceMemberSummary,freeVoiceRolloutBalance,freeVoiceOverrideSql,memberVoiceBaseSql,FREE_VOICE_OVERRIDE_BASE_SECONDS,ADMIN_FREE_VOICE_MAX_SECONDS} from "./free-voice-meter.mjs";
 import {freeQuotaDay} from "./free-quota.mjs";
 const reply=(body,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private, no-store","Vary":"Cookie","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"}});
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -43,7 +43,7 @@ async function browseVoiceMembers(db,query,requestedPage){
  const page=Math.min(requestedPage,Math.max(1,Math.ceil(total/MEMBERS_PER_PAGE)));
  // Join only the current page, all against one Taiwan-day timestamp.
  const day=freeQuotaDay(Date.now()),dayStart=Math.floor(Date.parse(day+"T00:00:00+08:00")/1000);
- const columns=",v.free_used_seconds,v.free_reserved_seconds,v.free_admin_offset_seconds,EXISTS(SELECT 1 FROM crew_guest_usage g WHERE g.user_id=u.id AND g.updated_at>=? AND g.used>0) AS legacy_used";
+ const columns=",v.free_used_seconds,v.free_reserved_seconds,v.free_admin_offset_seconds,"+freeVoiceOverrideSql("u.id","v.day","v.free_admin_offset_seconds")+" AS has_admin_override,EXISTS(SELECT 1 FROM crew_guest_usage g WHERE g.user_id=u.id AND g.updated_at>=? AND g.used>0) AS legacy_used";
  const {results}=await db.prepare("SELECT "+memberSummary+columns+" FROM (SELECT u.id,u.display_name"+from+" ORDER BY u.id LIMIT ? OFFSET ?) u"+walletJoin+
   " LEFT JOIN crew_guest_voice_usage v ON v.visitor_hash='metered:member:'||u.id AND v.day=? ORDER BY u.id")
   .bind(dayStart,...args,MEMBERS_PER_PAGE,(page-1)*MEMBERS_PER_PAGE,day).all();
@@ -80,11 +80,12 @@ export async function setAdminFreeVoice({db,actorUserId,input,timestamp=Date.now
  const {userId,operationId,remainingSeconds,day}=input||{};
  if(!validUser(actorUserId)||!validUser(userId)||typeof operationId!=="string"||!uuid.test(operationId)||!Number.isSafeInteger(remainingSeconds)||remainingSeconds<0||remainingSeconds>ADMIN_FREE_VOICE_MAX_SECONDS||typeof day!=="string"||Object.keys(input).some(k=>!["action","userId","operationId","remainingSeconds","day"].includes(k)))return {status:"invalid"};
  if(day!==freeQuotaDay(timestamp))return {status:"conflict"};
+ const base=memberVoiceBaseSql("u.id","v.day","v.free_admin_offset_seconds");
  const key="metered:member:"+userId,writeId=crypto.randomUUID(),now=Math.floor(timestamp/1000),dayStart=Math.floor(Date.parse(day+"T00:00:00+08:00")/1000);
  try{
   const result=await db.batch([
-   db.prepare("INSERT INTO koolo_free_voice_admin_adjustments(id,write_id,user_id,actor_user_id,quota_day,before_seconds,after_seconds,actual_used_seconds,created_at) SELECT ?,?,u.id,?,?,?-COALESCE(v.free_used_seconds,0)-COALESCE(v.free_admin_offset_seconds,0),?,COALESCE(v.free_used_seconds,0),? FROM crew_auth_users u LEFT JOIN crew_guest_voice_usage v ON v.visitor_hash=? AND v.day=? WHERE u.id=? AND COALESCE(v.free_reserved_seconds,0)=0 AND COALESCE(v.free_used_seconds,0)+COALESCE(v.free_admin_offset_seconds,0) BETWEEN ? AND ? AND NOT EXISTS (SELECT 1 FROM crew_guest_voice_windows WHERE identity=? AND ready<>2) AND NOT EXISTS (SELECT 1 FROM crew_guest_usage WHERE user_id=u.id AND used>0 AND updated_at>=?) ON CONFLICT(id) DO NOTHING").bind(operationId,writeId,actorUserId,day,FREE_VOICE_MEMBER_SECONDS,remainingSeconds,now,key,day,userId,FREE_VOICE_MEMBER_SECONDS-ADMIN_FREE_VOICE_MAX_SECONDS,FREE_VOICE_MEMBER_SECONDS,key,dayStart),
-   db.prepare("INSERT INTO crew_guest_voice_usage(visitor_hash,day,used,free_admin_offset_seconds) SELECT ?,quota_day,0,?-after_seconds-actual_used_seconds FROM koolo_free_voice_admin_adjustments WHERE write_id=? ON CONFLICT(visitor_hash,day) DO UPDATE SET free_admin_offset_seconds=excluded.free_admin_offset_seconds").bind(key,FREE_VOICE_MEMBER_SECONDS,writeId),
+   db.prepare("INSERT INTO koolo_free_voice_admin_adjustments(id,write_id,user_id,actor_user_id,quota_day,before_seconds,after_seconds,actual_used_seconds,created_at) SELECT ?,?,u.id,?,?,"+base+"-COALESCE(v.free_used_seconds,0)-COALESCE(v.free_admin_offset_seconds,0),?,COALESCE(v.free_used_seconds,0),? FROM crew_auth_users u LEFT JOIN crew_guest_voice_usage v ON v.visitor_hash=? AND v.day=? WHERE u.id=? AND COALESCE(v.free_reserved_seconds,0)=0 AND COALESCE(v.free_used_seconds,0)+COALESCE(v.free_admin_offset_seconds,0) BETWEEN "+base+"-? AND "+base+" AND NOT EXISTS (SELECT 1 FROM crew_guest_voice_windows WHERE identity=? AND ready<>2) AND NOT EXISTS (SELECT 1 FROM crew_guest_usage WHERE user_id=u.id AND used>0 AND updated_at>=?) ON CONFLICT(id) DO NOTHING").bind(operationId,writeId,actorUserId,day,remainingSeconds,now,key,day,userId,ADMIN_FREE_VOICE_MAX_SECONDS,key,dayStart),
+   db.prepare("INSERT INTO crew_guest_voice_usage(visitor_hash,day,used,free_admin_offset_seconds) SELECT ?,quota_day,0,?-after_seconds-actual_used_seconds FROM koolo_free_voice_admin_adjustments WHERE write_id=? ON CONFLICT(visitor_hash,day) DO UPDATE SET free_admin_offset_seconds=excluded.free_admin_offset_seconds").bind(key,FREE_VOICE_OVERRIDE_BASE_SECONDS,writeId),
    db.prepare("SELECT user_id,actor_user_id,quota_day,before_seconds,after_seconds FROM koolo_free_voice_admin_adjustments WHERE id=?").bind(operationId)
   ]);
   const row=result[2]?.results?.[0],changes=result.slice(0,2).map(r=>r?.meta?.changes);

@@ -866,7 +866,7 @@ test("signed-in direct teacher trial renders inline only; errors and purchase di
  assert.match(verify,/button[^>]*disabled/);
 });
 
-test("daily 3/5-minute offer is localized without changing lesson practice duration",()=>{
+test("daily 3/10-minute offer is localized without changing lesson practice duration",()=>{
  const locales=JSON.parse(fs.readFileSync(path.join(root,"config/ui-locales.json"),"utf8")).locales.map(x=>x.code);
  const markers={"zh-CN":/分钟/,"zh-TW":/分鐘/,"en":/minute/i,"ja":/分/,"es":/minuto/i,"pt-BR":/minuto/i,"id":/menit/i,"fr":/minute/i,"de":/minuten/i,"ko":/분/,"vi":/phút/i,"th":/นาที/};
  for(const locale of locales){
@@ -874,13 +874,13 @@ test("daily 3/5-minute offer is localized without changing lesson practice durat
   const home=JSON.parse(fs.readFileSync(path.join(root,"web-spa/src/i18n/locales",locale,"home.json"),"utf8"));
   const voice=JSON.parse(fs.readFileSync(path.join(root,"web-spa/src/i18n/locales",locale,"voice.json"),"utf8"));
   const g=common.guestTrial;
-  for(const key of ["description","homeDesc"]){assert.match(g[key],/3/);assert.match(g[key],/5/);assert.match(g[key],markers[locale],locale+":"+key)}
-  assert.match(g.signInToTry,/5/);assert.match(g.signInToTry,markers[locale]);
+  for(const key of ["description","homeDesc"]){assert.match(g[key],/3/);assert.match(g[key],/10/);assert.match(g[key],markers[locale],locale+":"+key)}
+  assert.match(g.signInToTry,/10/);assert.match(g.signInToTry,markers[locale]);
   assert.match(g.onboardingCTA,/3/);assert.match(g.onboardingCTA,markers[locale]);
   assert.match(home.world.chatSubtitle,/3/);assert.match(home.world.chatSubtitle,markers[locale]);
   assert.match(g.dailyReset,/00|0時/);assert.ok(g.dailyTime.trim());
   assert.match(g.completeTitle,/\{\{name\}\}/);assert.doesNotMatch(g.completeTitle,/5/);
-  assert.match(voice.guestText.memberUpgrade,/50/);assert.match(voice.guestText.memberUpgrade,/5/);assert.match(voice.guestText.memberUpgrade,markers[locale]);
+  assert.match(voice.guestText.memberUpgrade,/50/);assert.match(voice.guestText.memberUpgrade,/10/);assert.match(voice.guestText.memberUpgrade,markers[locale]);
  }
  const generator=fs.readFileSync(path.join(root,"scripts/generate-seo.mjs"),"utf8");
  const zhHome=fs.readFileSync(path.join(root,"index.html"),"utf8");
