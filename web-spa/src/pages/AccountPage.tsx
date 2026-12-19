@@ -126,7 +126,7 @@ export function AccountPage({onTeacherVoiceSignIn}:{onTeacherVoiceSignIn?:()=>vo
   {!onTeacherVoiceSignIn&&state?.user&&<AccountLinkPanel key={state.user.id} available={state.providers}/>}
  </>;
  if(onTeacherVoiceSignIn)return state?.user?null:signInPanel;
- const aiPanel=<div className="crew-account-ai"><GeminiConnectionPanel section="all"/></div>;
+ const aiPanel=<div className="crew-account-ai"><GeminiConnectionPanel section="key"/></div>;
  return <div className="crew-account-page">
   <section className="hero"><h1>{geminiFirst?t("auth.byokTitle"):t("auth.title")}</h1></section>
   {geminiFirst?aiPanel:signInPanel}

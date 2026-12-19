@@ -8,7 +8,7 @@ test("Gemini setup belongs to Account without requiring sign-in or duplicating K
  const chrome=read("web-spa/src/components/AppChrome.tsx");
  const panel=read("web-spa/src/pages/GeminiConnectionPanel.tsx");
  const notice=read("web-spa/src/components/GeminiSetupNotice.tsx");
- assert.match(account,/<GeminiConnectionPanel section="all"\/>/);
+ assert.match(account,/<GeminiConnectionPanel section="key"\/>/);
  assert.match(settings,/<GeminiConnectionPanel section="voice"\/>/);
  assert.match(account,/crew-account-ai/);
  assert.doesNotMatch(account,/crew-account-settings-links|crew-account-preferences/);
@@ -18,7 +18,7 @@ test("Gemini setup belongs to Account without requiring sign-in or duplicating K
  assert.match(notice,/\/account\?returnTo=/);
  assert.doesNotMatch(chrome,/crew-key-status-placeholder|t\("gemini\.pending"\)/);
  assert.equal((account.match(/<GeminiConnectionPanel/g)||[]).length,1);
- assert.ok(panel.includes('section!=="voice"')&&panel.includes('section==="all"&&configured'));
+ assert.ok(panel.includes('section!=="voice"')&&panel.includes('(section==="voice"||configured)'));
  assert.ok(panel.includes("clearGeminiKey()"),"Account can clear a stored key");
 });
 test("Account AI settings retain per-device privacy warning and translated labels",()=>{
@@ -119,8 +119,8 @@ test("public Settings has three categories, keeps legacy links, and explains loc
  assert.match(settings,/window.confirm\(t\("group.clearLocalScope"\)/);
  assert.match(settings,/\["teacher","story","fortune","teacher_pronunciation","teacher_textbook"\]/);
  assert.match(settings,/<div className="crew-settings-footer"><BuildVersion\/>/);
- assert.match(panel,/section==="all"&&\(configured\|\|admin\)[^\n]+to="\/settings#settings-advanced"/);
- assert.match(panel,/section==="all"&&<button[^\n]+!configured\|\|!verified[^\n]+testVoice\(\)/);
+ assert.match(panel,/section!=="voice"&&\(configured\|\|admin\)[^\n]+to="\/settings#settings-advanced"/);
+ assert.match(panel,/section!=="voice"&&<button[^\n]+!configured\|\|!verified[^\n]+testVoice\(\)/);
  for(const {code} of JSON.parse(read("config/ui-locales.json")).locales){
   const {group}=JSON.parse(read("web-spa/src/i18n/locales/"+code+"/settings.json"));
   for(const key of ["dataManagement","clearLocalScope","byokTestScope"])assert.ok(group[key],code+" "+key);
