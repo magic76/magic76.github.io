@@ -279,7 +279,12 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
   if(phase!=="ready"||wordGame||!autoStart||paidStart||confirmStart)return;
   if(teacherDirect&&!autoEntry)return;
   if(verificationRequired&&!challenge)return;
-  const startExplicit=()=>{if(document.visibilityState!=="hidden"&&!busy.current&&autoStart()){if(teacherDirect)setAutoEntry(false);void begin()}};
+  const startExplicit=()=>{
+   if(document.visibilityState==="hidden"||busy.current)return;
+   const start=autoStart();
+   if(autoEntry)setAutoEntry(false);
+   if(start)void begin();
+  };
   startExplicit();
   document.addEventListener("visibilitychange",startExplicit);
   return()=>document.removeEventListener("visibilitychange",startExplicit);
@@ -307,7 +312,7 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
     <p className={"friend-precall-verification"+(challenge?" is-verified":"")} role="status" aria-live="polite">{t(challenge?"voice:friendLive.preCallVerified":"voice:friendLive.preCallWaiting")}</p></>}
     <p style={{fontSize:13,lineHeight:1.5,margin:0}}>{t("guestTrial.microphoneNotice")}</p>
     {location.pathname.replace(/\/$/,"")==="/teacher/pronunciation"&&!precall&&verificationRequired&&!challenge&&<p className="crew-verification-hint" role="status">{t("quickWins.verifyFirst")}</p>}
-    {paidStart&&!wordGame&&!confirmStart?<p role="status" aria-live="polite">{copy("正在使用購買時間連線…","Connecting with purchased time…")}</p>:autoStart&&!confirmStart&&(!teacherDirect||autoEntry)?<p role="status">{t(verificationRequired&&!challenge?"guestTrial.checking":"guestTrial.connecting")}</p>:<button ref={startButton} type="button" className="btn" disabled={!paidStart&&verificationRequired&&!challenge} onClick={()=>void begin()}>{startLabel??(precall?t("voice:friendLive.preCallStart"):t("guestTrial.start"))}</button>}</>}
+    {paidStart&&!wordGame&&!confirmStart?<p role="status" aria-live="polite">{copy("正在使用購買時間連線…","Connecting with purchased time…")}</p>:autoStart&&!confirmStart&&autoEntry?<p role="status">{t(verificationRequired&&!challenge?"guestTrial.checking":"guestTrial.connecting")}</p>:<button ref={startButton} type="button" className="btn" disabled={!paidStart&&verificationRequired&&!challenge} onClick={()=>void begin()}>{startLabel??(precall?t("voice:friendLive.preCallStart"):t("guestTrial.start"))}</button>}</>}
    {phase==="starting"&&<p role="status">{t(startStage==="microphone"?"guestTrial.startingMic":startStage==="runtime"?"loading":startStage==="ticket"||startStage==="token"?"guestTrial.checking":"guestTrial.connecting")}</p>}
    {phase==="login"&&<><p role="status">{t("guestTrial.signInToTry")}</p>
     <TeacherVoiceSignIn inTeacherCall={role==="teacher"} linkTarget={linkTarget} onSignedIn={()=>{setPhase("checking");setQuotaRefresh(count=>count+1)}}/></>}

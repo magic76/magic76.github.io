@@ -839,6 +839,33 @@ test("authorized paid call starts without a second click, but not while hidden o
  assert.match(starter.slice(grant,start),/if\(!active\.current\)return;[\s\S]*if\(isPageHidden\(\)\)\{setPhase\("ready"\);return\}/);
 });
 
+test("teacher reconnect after a spent course intent starts once, only after foreground and verification",()=>{
+ const read=file=>fs.readFileSync(path.join(root,"web-spa/src",file),"utf8");
+ const source=read("live/useVoiceEntryStart.ts"),starter=read("live/GuestLiveStarter.tsx"),page=read("teacher/LivePage.tsx");
+ const hook=new Function("useLocation","useNavigationType","useRef","useCallback","useEffect","useMemo","geminiKey","state","resumePending","start","legacy","prepare",
+  source.slice(source.indexOf(" const location=useLocation()"),source.lastIndexOf("\n}")).replace(":(granted:boolean)=>void",""));
+ const claim=hook(()=>({state:{startVoice:true}}),()=>"PUSH",current=>({current}),fn=>fn,()=>{},fn=>fn(),()=>"");
+ assert.match(page,/const retry=autoStart\.retry\(setGranted\)/);
+ const retry=claim.retry(v=>{granted=v});
+ assert.match(page,/retry=\{retry\}/);
+ assert.match(page,/paidVoice\?\{\.\.\.live,start:retry\}/);
+ const effect=new Function("useEffect","phase","wordGame","autoStart","paidStart","verificationRequired","challenge","document","busy","begin","confirmStart","teacherDirect","autoEntry","setAutoEntry",
+  starter.slice(starter.indexOf(' useEffect(()=>{\n  if(phase!=="ready"||wordGame||!autoStart'),starter.indexOf("\n // Only the dedicated paid")));
+ let starts=0,auto=true,granted=true;
+ const doc={visibilityState:"visible",addEventListener(){},removeEventListener(){}};
+ const mount=(proof="ok",direct=false)=>effect(fn=>fn(),"ready",false,claim,false,true,proof,doc,{current:false},()=>starts++,false,direct,auto,v=>{auto=v});
+ mount();assert.equal(starts,1);
+ auto=true;mount();assert.equal(starts,1);assert.equal(auto,false,"spent route must expose the start button");
+ for(const direct of [false,true]){
+  const before=starts;
+  granted=true;retry();assert.equal(granted,false);
+  auto=true;mount("",direct);doc.visibilityState="hidden";mount("ok",direct);
+  assert.equal(starts,before);
+  doc.visibilityState="visible";mount("ok",direct);mount("ok",direct);
+  assert.equal(starts,before+1);assert.equal(claim(),false);
+ }
+});
+
 test("signed-in normal free voice entry renders inline, including course and purchased-balance starts",async()=>{
  const {transformWithOxc}=await import("vite");
  const file=fs.readFileSync(path.join(root,"web-spa/src/live/GuestLiveStarter.tsx"),"utf8");

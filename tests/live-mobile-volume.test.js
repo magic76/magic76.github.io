@@ -64,7 +64,8 @@ test("friend and teacher calls remember playback gain without changing the share
  assert.match(teacher,/rememberPlaybackVolume:true/);
  assert.doesNotMatch(friend,/showPlaybackVolume|playbackVolumeStorageKey/);
  assert.doesNotMatch(teacher,/showPlaybackVolume|playbackVolumeStorageKey/);
- assert.match(teacher,/<LiveControls live=\{live\.paidVoice\?\{\.\.\.live,start:async\(\)=>setGranted\(false\)\}:live\}/);
+ assert.match(teacher,/const retry=autoStart\.retry\(setGranted\);/);
+ assert.match(teacher,/<LiveControls live=\{live\.paidVoice\?\{\.\.\.live,start:retry\}:live\}/);
  assert.match(friend,/<LiveControls live=\{live\}/);
 });
 

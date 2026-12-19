@@ -1,4 +1,4 @@
-import {useCallback,useEffect,useRef} from "react";
+import {useCallback,useEffect,useMemo,useRef} from "react";
 import {useLocation,useNavigationType} from "react-router-dom";
 import {geminiKey} from "../lib/runtime";
 import type {ReturnTypeOfLive} from "./types";
@@ -22,5 +22,11 @@ export function useVoiceEntryStart({state,resumePending,start}:Pick<ReturnTypeOf
   document.addEventListener("visibilitychange",begin);
   return()=>{window.clearTimeout(timer);document.removeEventListener("visibilitychange",begin)};
  },[byok,state,resumePending,start,legacy,prepare,claim]);
- return claim;
+ // A manual reconnect is a new one-shot intent, independent of route history.
+ return useMemo(()=>Object.assign(()=>claim(),{
+  retry:(setGranted:(granted:boolean)=>void)=>async()=>{
+   pending.current=true;
+   setGranted(false);
+  },
+ }),[claim]);
 }
