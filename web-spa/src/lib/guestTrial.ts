@@ -1,4 +1,4 @@
-import {invalidateAccountSession,type AccountSession,type FreeVoiceTime} from "./accountSession";
+import {invalidateAccountSnapshot,type AccountSession,type FreeVoiceTime} from "./accountSession";
 import {isCrewAndroidShell} from "./platform";
 // Public endpoint only. The Worker must remain disabled until operator smoke QA.
 // Move only the new public website to the verified custom Worker domain.
@@ -52,7 +52,7 @@ export function resolveGuestVoiceAccess(config:GuestTrialConfig,account:AccountS
  const phase=config.signinRequired&&!member?"login":exhausted?"exhausted":member&&!valid?"unavailable":"ready";
  return {member,remaining:valid?limit-used:null,limit:valid?limit:null,resumeUntil,phase} as const;
 }
-export function invalidateGuestTrialConfig(){cachedConfig=null;cachedAt=0;pendingConfig=null;configRevision++;invalidateAccountSession()}
+export function invalidateGuestTrialConfig(){cachedConfig=null;cachedAt=0;pendingConfig=null;configRevision++;invalidateAccountSnapshot()}
 export type GuestDiscussionGrant=GuestTrialGrant&{partnerToken:string;translationSession?:string;member?:boolean};
 export const GUEST_DISCUSSION_ENDPOINT=GUEST_TOKEN_ENDPOINT.replace(/\/token$/,"/discussion");
 // Existing signed teacher tool scope also carries the isolated non-visual assessment tool.
