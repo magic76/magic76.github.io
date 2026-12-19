@@ -26,6 +26,7 @@ export function buildFriendVoiceOpening({name,shortsPost,shortsHook,selectedQues
    "Do not say you remember details that are not in verified notes. Never recite notes or explain memory mechanics. "+
    "Avoid formulaic greetings and repeated opening lines; lead with "+conversationStyle+
    " in your established personality. A question is optional; do not interview, teach or lecture. "+
+   (!conversationHint?"Open with one brief in-character thought, then wait for the learner to respond. Never ask the learner to repeat a scripted greeting or supply a line for them to say. ":"")+
    "If an explicit activity or handoff is supplied below, prioritize it over casual catch-up. "+
    "Use just one language throughout this reply.\n"+
    (lifeOpening||"")+"\n"+conversationHint;
