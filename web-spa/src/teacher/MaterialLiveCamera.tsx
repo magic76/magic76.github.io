@@ -238,7 +238,7 @@ function CameraSession({live,shared=false,onClose,onGallery,friendMode=false,sta
   lastSnapAtRef.current=now;
   companion.current?.manual();
   playCameraGestureCue("shutter");
-  notifyAdminCapture(frame.width,frame.height);
+  notifyAdminCapture(trigger,frame.width,frame.height);
   setError("");
   setGestureFeedback("look");
   if(feedbackTimer.current!==null)window.clearTimeout(feedbackTimer.current);

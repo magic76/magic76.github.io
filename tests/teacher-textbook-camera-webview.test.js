@@ -195,6 +195,9 @@ test("textbook camera keeps immersive gesture controls, gesture- or button-only 
  assert.match(camera,/switchLens/);
  assert.match(camera,/fetchAdminDisplayAccess/);
  assert.match(camera,/camera-admin-capture-toast/);
+ assert.match(camera,/notifyAdminCapture\("gesture",frame\.width,frame\.height\)/);
+ assert.match(camera,/notifyAdminCapture\(trigger,frame\.width,frame\.height\)/);
+ assert.doesNotMatch(camera,/notifyAdminCapture\(frame\./);
  const liveHook=read("web-spa/src/live/useLiveSession.ts");
  assert.match(liveHook,/pageKey==="teacher_textbook"/);
  assert.match(liveHook,/turnWatchdog:sharedVoiceWatchdog\|\|configRef\.current\.manualReading===true\|\|configRef\.current\.manualSpeaking===true/);
