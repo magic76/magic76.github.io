@@ -41,7 +41,7 @@ export type LiveSessionOptions={
  onOpeningProtectionChange?:(protectedOpening:boolean)=>void;onPassageRequestChange?:(state:"pending"|"ready"|"failed")=>void;
  maxLiveAttempts?:number;maxResumeAttempts?:number;connectTimeoutMs?:number;replyTimeoutMs?:number;
  conversationReconnectDirective?:()=>string;
- manualReading?:boolean;manualSpeaking?:boolean;automaticSpeaking?:boolean;onReadingPhase?:(phase:"ready"|"reading"|"reviewing")=>void;onVoiceActivityEnd?:()=>void;
+ manualReading?:boolean;manualSpeaking?:boolean;automaticSpeaking?:boolean;onReadingPhase?:(phase:"ready"|"reading"|"reviewing")=>void;onVoiceActivityEnd?:()=>void;canRetrySpeech?:()=>boolean;
  turnTiming?:{silenceDurationMs:number;endOfSpeechSensitivity:"END_SENSITIVITY_LOW"|"END_SENSITIVITY_HIGH"};
  tools?:Array<{functionDeclarations:Array<Record<string,unknown>>}|{googleSearch:Record<string,never>}>;
   onGrounding?:(metadata:unknown)=>void;

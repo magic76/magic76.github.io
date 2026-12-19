@@ -189,7 +189,10 @@ test("teacher voice with no transcript shows retry without closing or repeating 
   options.onVoiceActivityEnd();
   options.onReadingPhase("reviewing");
   assert.equal(app.render().captionMedia.recognizingPending, true);
+  assert.equal(app.render().voicePhase, "processing");
+  assert.equal(options.canRetrySpeech(), false);
   app.runTimeouts(8000);
+  assert.equal(options.canRetrySpeech(), true);
   assert.equal(app.render().captionMedia.recognizingPending, false);
   assert.equal(app.render().voicePhase, "no-transcript");
   assert.equal(app.render().state, "listening");

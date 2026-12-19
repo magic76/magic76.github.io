@@ -565,10 +565,12 @@ export function useLiveSession(config:Config){
      if(phase==="ready"){cancelUnrecognizedSpeechTimer();setRecognizingPending(false)}
      if(phase==="reading"&&(voicePhaseRef.current==="no-reply"||voicePhaseRef.current==="no-transcript"))setFriendPhase("idle")
     },
+    canRetrySpeech:()=>isActive()&&voicePhaseRef.current==="no-transcript",
     onVoiceActivityEnd:memoryConfig.pageKey==="teacher"?()=>{
      if(!isActive())return;
      utteranceEndedAt=clock();firstUtteranceTranscript=Boolean(pendingCaption.current.input?.trim());firstUtteranceAudio=false;
      setRecognizingPending(!firstUtteranceTranscript);
+     setFriendPhase("processing");
      cancelUnrecognizedSpeechTimer();
      if(firstUtteranceTranscript)return;
      // A learner can take a fresh turn without ending the call or replaying audio.
