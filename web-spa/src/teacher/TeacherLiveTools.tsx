@@ -1,6 +1,5 @@
 import {lazy,Suspense,useCallback,useRef,useState} from "react";
 import {createPortal} from "react-dom";
-import {geminiKey} from "../lib/runtime";
 
 import {TeacherCameraTip} from "./TeacherCameraTip";
 import type {useCallComposerDock} from "../live/LiveComposer";
@@ -41,15 +40,20 @@ function TeacherImageTools({live,profile}:Pick<Props,"live">&{profile:Pick<Props
  return <div className="vision-box"><div className="vision-head"><strong>{t("live.tools.showImage",{name:profile.name})}</strong><span>{t("live.tools.imageExamples")}</span></div>{camera?<Suspense fallback={null}><MaterialLiveCamera live={live} shared stageOnly onClose={()=>setCamera(false)} onGallery={()=>galleryFile.current?.click()}/></Suspense>:<div className="vision-actions"><button className="vision-btn" disabled={live.state!=="listening"||live.visionSending} onClick={()=>setCamera(true)}>{live.visionSending?t("live.tools.sending"):t("live.tools.takePhoto")}</button><button className="vision-btn" disabled={live.state!=="listening"||live.visionSending} onClick={()=>galleryFile.current?.click()}>{t("live.tools.fromGallery")}</button></div>}<input ref={galleryFile} type="file" accept="image/*" hidden onChange={e=>{const f=e.target.files?.[0];e.currentTarget.value="";if(f)void live.sendImageFile(f,"",true)}}/>{live.lastImage&&<div className="vision-latest"><img src={live.lastImage.preview} alt={t("live.tools.latestAlt")}/><span><b>{t("live.tools.sentTo",{name:profile.name})}</b><small>{t("live.tools.latest")}{live.lastImage.width&&live.lastImage.height?" · "+live.lastImage.width+"×"+live.lastImage.height:""}</small></span></div>}{live.visionError&&<p className="vision-error">{live.visionError}</p>}</div>;
 }
 
+// The current voice transport already supports images for personal-key and metered calls.
+function supportsLiveCamera(live:Pick<Props["live"],"guestMode"|"guestMetered"|"paidVoice">){
+ return !live.guestMode||live.guestMetered||live.paidVoice;
+}
+
 /** No extra session or credentials: open the existing image tools on demand. */
 export function TeacherImageDock({live,composer,showCameraTip,friendMode=false}:Pick<Props,"live">&{profile:Pick<Props["profile"],"name">;composer:ReturnType<typeof useCallComposerDock>;showCameraTip:boolean;friendMode?:boolean}){
  const {t}=useTranslation("lesson");
  const [sharing,setSharing]=useState(false);
  const galleryFile=useRef<HTMLInputElement>(null);
  const closeShared=useCallback(()=>{setSharing(false)},[]);
- const canShare=!live.guestMode&&!live.paidVoice&&!!geminiKey();
+ const canShare=supportsLiveCamera(live);
  const stage=sharing?composer.buttonRef.current?.closest(".friend-phone-stage"):null;
- const label=t(sharing?"textbook.camera.close":friendMode||!canShare?"live.tools.takePhoto":"textbook.camera.lookTogether");
+ const label=t(sharing?"textbook.camera.close":!canShare?"live.tools.takePhoto":"textbook.camera.lookTogether");
  const connected=live.state==="listening"||live.state==="speaking";
  return <><button ref={composer.buttonRef} type="button" className="friend-phone-button teacher-image-dock-button" aria-label={label} title={label} aria-expanded={sharing} aria-pressed={sharing} disabled={!connected} onClick={()=>setSharing(v=>!v)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true"><path d="M4 7h4l2-3h4l2 3h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg></button>{showCameraTip&&canShare&&<TeacherCameraTip eligible={connected&&live.state==="listening"&&live.readingPhase==="ready"&&!live.openingProtected&&!live.muted&&!sharing&&!composer.expanded&&!live.visionSending&&!live.pendingImage&&!live.input&&!live.turns.some(turn=>Boolean(turn.input))}/>}<input ref={galleryFile} type="file" accept="image/*" hidden onChange={e=>{const f=e.target.files?.[0];e.currentTarget.value="";if(f&&connected)void live.sendImageFile(f,"",true)}}/>{stage&&createPortal(<Suspense fallback={<span role="status">{t("textbook.camera.starting")}</span>}><MaterialLiveCamera live={live} shared stageOnly={!canShare} onClose={closeShared} onGallery={()=>galleryFile.current?.click()} friendMode={friendMode}/></Suspense>,stage)}</>;
 }
@@ -64,5 +68,5 @@ export function friendDock(live:Props["live"],profile:Pick<Props["profile"],"nam
 export function inputDock(live:Props["live"],profile:Props["profile"],composer:ReturnType<typeof useCallComposerDock>,ordinary=false,params?:URLSearchParams){
  if(!composer.button||!live.micEnabled||!(live.state==="listening"||live.state==="speaking"))return undefined;
  const showCameraTip=ordinary&&!["grammar","material","scene","qa"].some(key=>params?.has(key));
- return live.guestMode?composer.button:<TeacherImageDock live={live} profile={profile} composer={composer} showCameraTip={showCameraTip}/>;
+ return supportsLiveCamera(live)?<TeacherImageDock live={live} profile={profile} composer={composer} showCameraTip={showCameraTip}/>:composer.button;
 }

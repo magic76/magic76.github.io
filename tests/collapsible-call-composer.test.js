@@ -24,15 +24,18 @@ test("only connected voice calls opt into the keyboard dock, including Shorts",(
  for(const page of [teacher,friend])assert.match(page,/\{\.\.\.composerDock\.composerProps\}/);
  const tools=read("teacher/TeacherLiveTools.tsx");
  assert.match(tools,/if\(!composer\.button\|\|!live\.micEnabled\|\|!\(live\.state==="listening"\|\|live\.state==="speaking"\)\)return undefined/);
- assert.match(tools,/return live\.guestMode\?composer\.button:<TeacherImageDock live=\{live\} profile=\{profile\} composer=\{composer\} showCameraTip=\{showCameraTip\}\/>/);
+ assert.match(tools,/return supportsLiveCamera\(live\)\?<TeacherImageDock live=\{live\} profile=\{profile\} composer=\{composer\} showCameraTip=\{showCameraTip\}\/>:composer\.button/);
  // Execute the actual input selector, substituting only the JSX element with a sentinel.
  const body=tools.slice(tools.indexOf("export function inputDock("),tools.indexOf("/** Still capture"));
- const select=Function(body.slice(body.indexOf("\n")+1,body.lastIndexOf("}")).replace("<TeacherImageDock live={live} profile={profile} composer={composer} showCameraTip={showCameraTip}/>","imageDock").replace(/^/,"return function(live,composer,imageDock,ordinary=false,params){\n")+"\n}");
- const input=select(),keyboard={},imageDock={};
+ const {stripTypeScriptTypes}=require("node:module"),{runInNewContext}=require("node:vm");
+ const rule=tools.slice(tools.indexOf("function supportsLiveCamera"),tools.indexOf("/** No extra session"));
+ const supportsLiveCamera=runInNewContext(stripTypeScriptTypes(rule)+";supportsLiveCamera");
+ const select=Function("supportsLiveCamera",body.slice(body.indexOf("\n")+1,body.lastIndexOf("}")).replace("<TeacherImageDock live={live} profile={profile} composer={composer} showCameraTip={showCameraTip}/>","imageDock").replace(/^/,"return function(live,composer,imageDock,ordinary=false,params){\n")+"\n}");
+ const input=select(supportsLiveCamera),keyboard={},imageDock={};
  for(const state of ["idle","requesting-mic","connecting","listening","speaking","ending","reporting","ended","error"]){
-  for(const micEnabled of [false,true])for(const guestMode of [false,true])for(const enabled of [false,true]){
+  for(const micEnabled of [false,true])for(const [guestMode,guestMetered,paidVoice] of [[false,false,false],[true,false,false],[true,true,false],[true,true,true]])for(const enabled of [false,true]){
    const connected=enabled&&micEnabled&&["listening","speaking"].includes(state);
-   assert.equal(input({state,micEnabled,guestMode},{button:enabled?keyboard:undefined},imageDock),connected?(guestMode?keyboard:imageDock):undefined,`${state}, mic=${micEnabled}, guest=${guestMode}, enabled=${enabled}`);
+   assert.equal(input({state,micEnabled,guestMode,guestMetered,paidVoice},{button:enabled?keyboard:undefined},imageDock),connected?(guestMode&&!guestMetered&&!paidVoice?keyboard:imageDock):undefined,`${state}, mic=${micEnabled}, guest=${guestMode}, metered=${guestMetered}, paid=${paidVoice}, enabled=${enabled}`);
   }
  }
  assert.match(read("live/LiveComposer.tsx"),/const open=\(\)=>\{if\(!enabled\)return;/);
