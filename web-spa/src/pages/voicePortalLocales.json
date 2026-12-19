@@ -13,14 +13,14 @@
     "motionOff": "暫停動效",
     "modes": {
       "free": {
-        "label": "自由對談",
+        "label": "跟 AI 說英文",
         "description": "想學什麼，就開口問",
-        "start": "開始對談"
+        "start": "跟 AI 說英文"
       },
       "course": {
-        "label": "AI 課程",
+        "label": "今日練習",
         "description": "跟著學習計畫，循序提升口說",
-        "start": "開始學習"
+        "start": "今日練習"
       },
       "scenario": {
         "label": "情境練習",
@@ -37,9 +37,7 @@
     "moments": "朋友動態",
     "explore": "探索",
     "moreOptions": "更多功能",
-    "resources": "語言學習資源",
-    "freeKeyRibbon": "免費 AI 金鑰",
-    "freeKeyRibbonSub": "查看申請教學"
+    "resources": "語言學習資源"
   },
   "zh-CN": {
     "kicker": "AI 语音对话",
@@ -55,14 +53,14 @@
     "motionOff": "暂停动效",
     "modes": {
       "free": {
-        "label": "自由对话",
+        "label": "跟 AI 说英语",
         "description": "想学什么，就开口问",
-        "start": "开始对话"
+        "start": "跟 AI 说英语"
       },
       "course": {
-        "label": "AI 课程",
+        "label": "今日练习",
         "description": "跟着学习计划，逐步提升口语",
-        "start": "开始学习"
+        "start": "今日练习"
       },
       "scenario": {
         "label": "情景练习",
@@ -79,9 +77,7 @@
     "moments": "朋友动态",
     "explore": "探索",
     "moreOptions": "更多功能",
-    "resources": "语言学习资源",
-    "freeKeyRibbon": "免费 AI 密钥",
-    "freeKeyRibbonSub": "查看申请教程"
+    "resources": "语言学习资源"
   },
   "en": {
     "kicker": "LIVE AI CONVERSATION",
@@ -97,14 +93,14 @@
     "motionOff": "Pause motion",
     "modes": {
       "free": {
-        "label": "Free conversation",
+        "label": "Speak English with AI",
         "description": "Ask your tutor about anything you want to learn",
-        "start": "Start conversation"
+        "start": "Speak English with AI"
       },
       "course": {
-        "label": "AI lessons",
+        "label": "Today's practice",
         "description": "Follow your learning plan and build speaking skills",
-        "start": "Start learning"
+        "start": "Today's practice"
       },
       "scenario": {
         "label": "Roleplay",
@@ -121,9 +117,7 @@
     "moments": "Moments",
     "explore": "Explore",
     "moreOptions": "More features",
-    "resources": "Language learning resources",
-    "freeKeyRibbon": "Free AI key",
-    "freeKeyRibbonSub": "Setup guide"
+    "resources": "Language learning resources"
   },
   "ja": {
     "kicker": "AI 音声会話",
@@ -139,14 +133,14 @@
     "motionOff": "動きを止める",
     "modes": {
       "free": {
-        "label": "自由会話",
+        "label": "AIと英語を話す",
         "description": "学びたいことを講師に聞いてみよう",
-        "start": "会話を始める"
+        "start": "AIと英語を話す"
       },
       "course": {
-        "label": "AI レッスン",
+        "label": "今日の練習",
         "description": "学習プランで段階的に会話力を伸ばす",
-        "start": "学習を始める"
+        "start": "今日の練習"
       },
       "scenario": {
         "label": "場面別練習",
@@ -163,9 +157,7 @@
     "moments": "友達の近況",
     "explore": "探索",
     "moreOptions": "その他の機能",
-    "resources": "語学学習リソース",
-    "freeKeyRibbon": "無料 AI キー",
-    "freeKeyRibbonSub": "取得ガイド"
+    "resources": "語学学習リソース"
   },
   "es": {
     "kicker": "CONVERSACIÓN CON IA",
@@ -181,14 +173,14 @@
     "motionOff": "Pausar animación",
     "modes": {
       "free": {
-        "label": "Conversación libre",
+        "label": "Habla inglés con IA",
         "description": "Pregunta a tu tutor lo que quieras aprender",
-        "start": "Iniciar conversación"
+        "start": "Habla inglés con IA"
       },
       "course": {
-        "label": "Clases con IA",
+        "label": "Práctica de hoy",
         "description": "Mejora tu expresión oral con tu plan",
-        "start": "Empezar a aprender"
+        "start": "Práctica de hoy"
       },
       "scenario": {
         "label": "Simulación",
@@ -205,9 +197,7 @@
     "moments": "Momentos",
     "explore": "Explorar",
     "moreOptions": "Más funciones",
-    "resources": "Recursos para aprender idiomas",
-    "freeKeyRibbon": "Clave de IA gratis",
-    "freeKeyRibbonSub": "Ver la guía"
+    "resources": "Recursos para aprender idiomas"
   },
   "pt-BR": {
     "kicker": "CONVERSA COM IA",
@@ -223,14 +213,14 @@
     "motionOff": "Pausar animação",
     "modes": {
       "free": {
-        "label": "Conversa livre",
+        "label": "Fale inglês com IA",
         "description": "Pergunte ao tutor o que quiser aprender",
-        "start": "Iniciar conversa"
+        "start": "Fale inglês com IA"
       },
       "course": {
-        "label": "Aulas com IA",
+        "label": "Prática de hoje",
         "description": "Melhore a fala com seu plano de estudos",
-        "start": "Começar a aprender"
+        "start": "Prática de hoje"
       },
       "scenario": {
         "label": "Simulação",
@@ -247,9 +237,7 @@
     "moments": "Momentos",
     "explore": "Explorar",
     "moreOptions": "Mais recursos",
-    "resources": "Recursos para aprender idiomas",
-    "freeKeyRibbon": "Chave de IA grátis",
-    "freeKeyRibbonSub": "Ver o guia"
+    "resources": "Recursos para aprender idiomas"
   },
   "id": {
     "kicker": "PERCAKAPAN AI",
@@ -265,14 +253,14 @@
     "motionOff": "Jeda animasi",
     "modes": {
       "free": {
-        "label": "Obrolan bebas",
+        "label": "Berbicara bahasa Inggris dengan AI",
         "description": "Tanyakan apa saja yang ingin kamu pelajari",
-        "start": "Mulai mengobrol"
+        "start": "Berbicara bahasa Inggris dengan AI"
       },
       "course": {
-        "label": "Pelajaran AI",
+        "label": "Latihan hari ini",
         "description": "Tingkatkan kemampuan bicara dengan rencana belajar",
-        "start": "Mulai belajar"
+        "start": "Latihan hari ini"
       },
       "scenario": {
         "label": "Bermain peran",
@@ -289,9 +277,7 @@
     "moments": "Momen",
     "explore": "Jelajahi",
     "moreOptions": "Fitur lainnya",
-    "resources": "Sumber belajar bahasa",
-    "freeKeyRibbon": "Kunci AI gratis",
-    "freeKeyRibbonSub": "Lihat panduan"
+    "resources": "Sumber belajar bahasa"
   },
   "fr": {
     "kicker": "CONVERSATION AVEC L’IA",
@@ -307,14 +293,14 @@
     "motionOff": "Mettre en pause",
     "modes": {
       "free": {
-        "label": "Conversation libre",
+        "label": "Parler anglais avec l’IA",
         "description": "Demandez à votre tuteur ce que vous souhaitez apprendre",
-        "start": "Démarrer la conversation"
+        "start": "Parler anglais avec l’IA"
       },
       "course": {
-        "label": "Cours avec IA",
+        "label": "Exercice du jour",
         "description": "Progressez à l’oral avec votre programme",
-        "start": "Commencer à apprendre"
+        "start": "Exercice du jour"
       },
       "scenario": {
         "label": "Jeu de rôle",
@@ -331,9 +317,7 @@
     "moments": "Moments",
     "explore": "Explorer",
     "moreOptions": "Autres fonctions",
-    "resources": "Ressources d’apprentissage des langues",
-    "freeKeyRibbon": "Clé IA gratuite",
-    "freeKeyRibbonSub": "Voir le guide"
+    "resources": "Ressources d’apprentissage des langues"
   },
   "de": {
     "kicker": "KI-SPRACHGESPRÄCH",
@@ -349,14 +333,14 @@
     "motionOff": "Animation pausieren",
     "modes": {
       "free": {
-        "label": "Freies Gespräch",
+        "label": "Mit KI Englisch sprechen",
         "description": "Frag deinen Tutor, was du lernen möchtest",
-        "start": "Gespräch starten"
+        "start": "Mit KI Englisch sprechen"
       },
       "course": {
-        "label": "KI-Lektionen",
+        "label": "Heutige Übung",
         "description": "Verbessere dein Sprechen mit deinem Lernplan",
-        "start": "Lernen starten"
+        "start": "Heutige Übung"
       },
       "scenario": {
         "label": "Rollenspiel",
@@ -373,9 +357,7 @@
     "moments": "Momente",
     "explore": "Entdecken",
     "moreOptions": "Weitere Funktionen",
-    "resources": "Ressourcen zum Sprachenlernen",
-    "freeKeyRibbon": "Gratis-KI-Schlüssel",
-    "freeKeyRibbonSub": "Zur Anleitung"
+    "resources": "Ressourcen zum Sprachenlernen"
   },
   "ko": {
     "kicker": "AI 음성 대화",
@@ -391,14 +373,14 @@
     "motionOff": "애니메이션 일시정지",
     "modes": {
       "free": {
-        "label": "자유 대화",
+        "label": "AI와 영어로 말하기",
         "description": "배우고 싶은 것을 선생님에게 물어보세요",
-        "start": "대화 시작"
+        "start": "AI와 영어로 말하기"
       },
       "course": {
-        "label": "AI 수업",
+        "label": "오늘의 연습",
         "description": "학습 계획으로 말하기 실력을 높이세요",
-        "start": "학습 시작"
+        "start": "오늘의 연습"
       },
       "scenario": {
         "label": "상황 연습",
@@ -415,9 +397,7 @@
     "moments": "친구 소식",
     "explore": "탐색",
     "moreOptions": "더 많은 기능",
-    "resources": "언어 학습 자료",
-    "freeKeyRibbon": "무료 AI 키",
-    "freeKeyRibbonSub": "발급 안내"
+    "resources": "언어 학습 자료"
   },
   "vi": {
     "kicker": "TRÒ CHUYỆN VỚI AI",
@@ -433,14 +413,14 @@
     "motionOff": "Tạm dừng hiệu ứng",
     "modes": {
       "free": {
-        "label": "Trò chuyện tự do",
+        "label": "Nói tiếng Anh với AI",
         "description": "Hỏi gia sư những điều bạn muốn học",
-        "start": "Bắt đầu trò chuyện"
+        "start": "Nói tiếng Anh với AI"
       },
       "course": {
-        "label": "Bài học AI",
+        "label": "Luyện tập hôm nay",
         "description": "Nâng cao kỹ năng nói theo kế hoạch học",
-        "start": "Bắt đầu học"
+        "start": "Luyện tập hôm nay"
       },
       "scenario": {
         "label": "Hội thoại nhập vai",
@@ -457,9 +437,7 @@
     "moments": "Khoảnh khắc",
     "explore": "Khám phá",
     "moreOptions": "Tính năng khác",
-    "resources": "Tài nguyên học ngoại ngữ",
-    "freeKeyRibbon": "Khóa AI miễn phí",
-    "freeKeyRibbonSub": "Xem hướng dẫn"
+    "resources": "Tài nguyên học ngoại ngữ"
   },
   "th": {
     "kicker": "สนทนาด้วยเสียงกับ AI",
@@ -475,14 +453,14 @@
     "motionOff": "หยุดภาพเคลื่อนไหว",
     "modes": {
       "free": {
-        "label": "สนทนาอิสระ",
+        "label": "ฝึกพูดภาษาอังกฤษกับ AI",
         "description": "ถามครูในสิ่งที่คุณอยากเรียนรู้",
-        "start": "เริ่มสนทนา"
+        "start": "ฝึกพูดภาษาอังกฤษกับ AI"
       },
       "course": {
-        "label": "บทเรียน AI",
+        "label": "ฝึกวันนี้",
         "description": "พัฒนาการพูดตามแผนการเรียน",
-        "start": "เริ่มเรียน"
+        "start": "ฝึกวันนี้"
       },
       "scenario": {
         "label": "ฝึกตามสถานการณ์",
@@ -499,8 +477,6 @@
     "moments": "โมเมนต์",
     "explore": "สำรวจ",
     "moreOptions": "ฟีเจอร์เพิ่มเติม",
-    "resources": "แหล่งเรียนรู้ภาษา",
-    "freeKeyRibbon": "คีย์ AI ฟรี",
-    "freeKeyRibbonSub": "ดูคู่มือการสมัคร"
+    "resources": "แหล่งเรียนรู้ภาษา"
   }
 }

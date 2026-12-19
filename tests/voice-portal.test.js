@@ -21,7 +21,7 @@ test("portal reuses real voice and bounded custom-scenario entry rather than ope
  assert.match(custom,/normalizeCustomScenario\(script\)/);
  assert.match(custom,/state:\{customScenario:valid,\.\.\.journey,startVoice:true\}/);
  assert.match(custom,/maxLength=\{CUSTOM_SCENARIO_MAX\}/);
- assert.match(page,/state:\{\.\.\.portalState\(mode\),startVoice:true\}/);
+ assert.match(page,/state:\{\.\.\.portalState\(choice\),startVoice:true\}/);
  assert.match(page,/if\(busy.current\)return/);
  assert.match(page,/clearTimeout\(timer.current\)/);
  assert.match(page,/paused\|\|motionRestricted\(\)\|\|!visible/);
@@ -34,7 +34,7 @@ test("portal motion is scoped, pauses when hidden and respects reduced motion",(
  assert.match(page,/connection\?\.saveData/);
  assert.match(css,/prefers-reduced-motion:reduce/);
  assert.match(css,/data-motion="off"/);
- assert.match(css,/\.vp-launch-rail\{[^}]*scroll-snap-type:x mandatory/);
+ assert.match(css,/\.vp-launch-rail\{[^}]*display:grid/);
  assert.match(css,/min-height:100dvh/);
  assert.match(css,/\.vp-intro h1\{[^}]*text-wrap:balance/);
 });
@@ -88,9 +88,9 @@ test("voice-first curved glass orb retains transparency, independent motion and 
  assert.doesNotMatch(orb,/setInterval|<image|<video|AudioContext|getUserMedia/);
  assert.match(page,/<Link key=\{item.id\} data-choice=\{item.id\} to=\{destinationFor\(item.id\)\} state=\{portalState\(item.id\)\} className="vp-start"/);
  assert.equal((page.match(/className="vp-start"/g)||[]).length,1);
- assert.match(css,/\.voice-portal \.vp-start\{[^}]*min-height:54px/);
+ assert.match(css,/\.voice-portal \.vp-start\{[^}]*min-height:64px/);
  assert.match(css,/\.vp-teacher-switch\{[^}]*min-height:44px/);
- assert.match(css,/\.voice-portal \.vp-start\{[^}]*scroll-snap-align:center/);
+ assert.match(css,/\.vp-launch-rail\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
  assert.doesNotMatch(page,/const CAFE|const airport|launch\(cafe\)|launch\(airport\)/);
  assert.doesNotMatch(page,/<nav className="vp-dock"/);
  assert.doesNotMatch(page,/vp-footer/);
@@ -99,18 +99,18 @@ test("voice-first curved glass orb retains transparency, independent motion and 
  for(const code of ["zh-TW","zh-CN"])assert.doesNotMatch(JSON.stringify(locales[code]),/穿越|傳送門|传送门|Zoe/);
 });
 
-test("four mode choices share a single CTA and use the existing personalized course and scenario catalog",()=>{
+test("home presents two primary actions and routes daily practice through the existing recommendation",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),entry=read("web-spa/src/teacher/LearningPlanEntry.tsx"),css=read("web-spa/src/pages/voicePortal.css"),orb=read("web-spa/src/pages/VoicePortalOrb.tsx");
- assert.match(page,/className="vp-launch-rail" ref=\{rail\} onScroll=\{syncMode\}/);
  assert.match(page,/MODES.map\(item=><Link key=\{item.id\}/);
- assert.match(page,/if\(nearest\)setMode\(nearest\)/);
- assert.match(page,/useLearningPlanRecommendation\(ready,mode==="course"&&english\)/);
+ assert.match(page,/const MODES:\{id:PortalMode;icon:IconName\}\[\]=\[\{id:"course",icon:"graduation"\},\{id:"free",icon:"messages-square"\}\]/);
+ assert.doesNotMatch(page,/centerMode|syncMode|vp-scroll-emphasis/);
+ assert.match(page,/useLearningPlanRecommendation\(ready,english\)/);
  assert.match(page,/english\?next\?\.href\|\|"\/learn\/plan":"\/learn"/);
  assert.match(page,/mode==="scenario"\?"\/teacher\/course":"\/teacher\/pronunciation"/);
  assert.match(entry,/export function useLearningPlanRecommendation/);
  assert.match(entry,/planner\.selectPersonalizedLesson/);
  assert.match(entry,/getAssessmentMemberId\(\)!==owner/);
- assert.match(entry,/const \{next,summary,result\}=useLearningPlanRecommendation\(ready,withTeacher\)/);
+ assert.match(entry,/const \{next,result,member\}=useLearningPlanRecommendation\(ready,withTeacher\)/);
  assert.match(page,/data-mode=\{mode\}/);
  for(const mode of ["course","scenario","reading"])assert.ok(css.includes('data-mode="'+mode+'"'));
  assert.match(orb,/vp-glass-band/);
@@ -253,26 +253,21 @@ test("portal merges practice options into a launch rail and keeps secondary dest
 });
 
 
-test("portal horizontal snap launch rail preserves mode-specific links and prevents adjacent taps from launching",()=>{
+test("two primary launch actions navigate directly and preserve existing destinations",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),css=read("web-spa/src/pages/voicePortal.css");
  assert.doesNotMatch(page+css,/vp-mode-select/);
- assert.match(page,/className="vp-launch-rail" ref=\{rail\} onScroll=\{syncMode\}/);
  assert.match(page,/data-choice=\{item.id\} to=\{destinationFor\(item.id\)\} state=\{portalState\(item.id\)\}/);
  assert.match(page,/aria-current=\{mode===item.id\?"true":undefined\}/);
  assert.match(page,/onClick=\{event=>launch\(event,item.id\)\}/);
- assert.match(page,/if\(choice!==mode\)\{centerMode\(choice,paused\|\|motionRestricted\(\)\?"auto":"smooth"\);return\}/);
- assert.ok(page.indexOf("if(choice!==mode)")<page.indexOf("busy.current=true"));
- assert.match(page,/if\(preparing\)return/);
- assert.match(page,/navigate\(destination,\{state:\{\.\.\.portalState\(mode\),startVoice:true\}\}\)/);
- assert.match(page,/list.scrollLeft=card.offsetLeft\+card.offsetWidth\/2-list.clientWidth\/2/);
- assert.match(page,/const delta=Math.abs\(card.offsetLeft\+card.offsetWidth\/2-center\)/);
- assert.match(page,/card\.style\.setProperty\("--vp-scroll-emphasis",`\$\{100\*Math\.max\(0,1-delta\/Math\.max\(1,card\.offsetWidth\)\)\}%`\)/);
- assert.match(css,/--vp-emphasis:var\(--vp-scroll-emphasis,var\(--vp-rest-emphasis,0%\)\)/);
+ assert.match(page,/if\(choice==="course"&&preparing\)return/);
+ assert.match(page,/navigate\(destinationFor\(choice\),\{state:\{\.\.\.portalState\(choice\),startVoice:true\}\}\)/);
+
+
  for(const choice of ["free","course","scenario","reading"])assert.ok(css.includes(`.vp-start[data-choice="${choice}"]{--vp-primary:`));
  assert.match(css,/--vp-glass-emphasis:calc\(var\(--vp-emphasis\) \* \.24\)/);
  assert.match(css,/background:linear-gradient\(120deg,color-mix\(in srgb,#182236,var\(--vp-pearl\) var\(--vp-glass-emphasis\)\)/);
  assert.match(css,/data-motion="off"\] \.vp-start\[data-choice\]\{--vp-emphasis:var\(--vp-rest-emphasis,0%\)\}/);
- assert.match(css,/\.vp-launch-rail\{[^}]*overflow-x:auto;scroll-snap-type:x mandatory/);
+ assert.match(css,/\.vp-launch-rail\{[^}]*display:grid/);
  assert.match(css,/\.voice-portal \.vp-start\[aria-current="true"\]\{[^}]*background:linear-gradient/);
  assert.match(css,/\.vp-launch-dots i\[data-active="true"\]/);
  assert.match(css,/html:has\(\.voice-portal\),body:has\(\.voice-portal\),body:has\(\.voice-portal\) #root\{background:#070b14;min-height:100dvh\}/);
@@ -331,12 +326,12 @@ test("public home SSG contract rejects incomplete renderings and is shared by re
  const {hasPublicHomeShell}=await import("../scripts/ssg-home-shell.mjs");
  const render=read("scripts/ssg-renderer.mjs"),publish=read("scripts/prepare-cloudflare.mjs");
  const fixture='<main class="voice-portal"><header class="vp-header"></header><h1>開口，就開始。</h1><div class="vp-launch-rail">'+
-  ["free","course","scenario","reading"].map(mode=>'<a data-choice="'+mode+'" href="/teacher">Practice</a>').join("")+
+  ["course","free"].map(mode=>'<a data-choice="'+mode+'" href="/teacher">Practice</a>').join("")+
   '</div></main><section class="vp-home-resources"><section class="crew-guide-hub"><a href="/guides/ai-english-speaking/">Guide</a></section></section>'+
   '<nav class="global-nav"></nav><nav class="crew-mobile-dock" data-surface="dark"></nav>';
  assert.equal(hasPublicHomeShell(fixture),true);
  for(const incomplete of [undefined,"",'<header class="app-header"></header><h1>Old home</h1>',
-  ...["voice-portal","vp-header","vp-launch-rail","vp-home-resources","crew-guide-hub","global-nav","crew-mobile-dock","data-choice=\"free\"","data-choice=\"course\"","data-choice=\"scenario\"","data-choice=\"reading\"","data-surface=\"dark\"","href=\"/guides/ai-english-speaking/\"","開口，就開始。"].map(marker=>fixture.replace(marker,"missing"))]){
+  ...["voice-portal","vp-header","vp-launch-rail","vp-home-resources","crew-guide-hub","global-nav","crew-mobile-dock",'data-choice="course"','data-choice="free"','data-surface="dark"','href="/guides/ai-english-speaking/"',"開口，就開始。"].map(marker=>fixture.replace(marker,"missing"))]){
   // Removing heading text must actually leave an empty heading rather than substitute a word.
   const html=typeof incomplete==="string"?incomplete.replace("<h1>missing</h1>","<h1></h1>"):incomplete;
   assert.equal(hasPublicHomeShell(html),false,html);
@@ -456,7 +451,7 @@ test("home teacher picker loads silently without changing other loading states",
  const page=read("web-spa/src/pages/VoicePortalPage.tsx");
  assert.match(page,/\{picker&&<Suspense fallback=\{null\}><TeacherProfilePicker onClose=\{\(\)=>setPicker\(false\)\}\/>/);
  assert.match(page,/const TeacherProfilePicker=lazy\(/);
- assert.match(page,/mode===item.id&&preparing\?common\("loading"\)/);
+ assert.match(page,/item.id==="course"&&preparing\?common\("loading"\)/);
 });
 
 
@@ -488,7 +483,7 @@ test("an explicit voice launch skips duplicate Start without replaying on reload
 
 test("launch expands the same glass orb from its current center and fades the home chrome with synchronized navigation",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),css=read("web-spa/src/pages/voicePortal.css"),orb=read("web-spa/src/pages/VoicePortalOrb.tsx");
- assert.match(page,/<div className="vp-orb-stage"><VoicePortalOrb motion=\{!paused&&visible&&!launching\}\/>\s*\{isHome&&!launching&&<a className="vp-free-key-ribbon"[^]*?<\/a>\}\s*<\/div>\s*<div className="vp-teacher-anchor">\s*<button type="button" className="vp-teacher-switch"[^]*?<\/button>\s*\{isHome&&!launching&&<Link className="vp-camera-companion"[^]*?<\/Link>\}\s*<\/div>/);
+ assert.match(page,/<div className="vp-orb-stage"><VoicePortalOrb motion=\{!paused&&visible&&!launching\}\/\><\/div>/);
  assert.equal((page.match(/<VoicePortalOrb /g)||[]).length,1,"reuse the mounted orb");
  assert.doesNotMatch(page+css,/vp-warp|repeating-conic-gradient/,"no separate tunnel overlay");
  assert.match(orb,/viewBox="0 0 360 320"/);
@@ -513,12 +508,12 @@ test("launch expands the same glass orb from its current center and fades the ho
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{\.voice-portal \*,\.voice-portal \*:before,\.voice-portal \*:after\{animation:none!important;transition:none!important\}\}/);
 });
 
-test("portal glass controls keep touch targets, readable labels and softly fading rail edges",()=>{
+test("portal glass controls keep touch targets and readable labels for both actions",()=>{
  const css=read("web-spa/src/pages/voicePortal.css");
  assert.match(css,/\.vp-teacher-switch\{[^}]*min-height:44px;[^}]*border:1px solid transparent;[^}]*background:transparent/);
  assert.match(css,/\.voice-portal \.vp-teacher-avatar\{[^}]*width:38px;height:38px/);
- assert.match(css,/\.vp-launch-rail\{[^}]*mask-image:linear-gradient\(90deg,transparent,#000 9%,#000 91%,transparent\)/);
- assert.match(css,/\.voice-portal \.vp-start\{[^}]*min-height:54px;[^}]*color:#edf5ff/);
+ assert.match(css,/\.vp-launch-rail\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+ assert.match(css,/\.voice-portal \.vp-start\{[^}]*min-height:64px;[^}]*color:#edf5ff/);
  assert.match(css,/\.voice-portal \.vp-start\[aria-current="true"\]\{[^}]*color:#edf5ff/);
  assert.match(css,/\.vp-launch-dots i\{width:13px;height:3px/);
  assert.match(css,/\.vp-launch-dots i\[data-active="true"\]\{background:var\(--vp-primary\)\}/);
@@ -535,27 +530,27 @@ test("portal labels its practice language and identifies an assessment destinati
  assert.ok(page.includes('copy.teacher.split(" · ")[0]} {targetCode}'));
  assert.ok(page.includes('t("learn.targetLabel")+" "+targetCode'));
  assert.match(page,/const targetCode=\(TARGET_LANGUAGES.find\(lang=>lang.value===target\)\|\|TARGET_LANGUAGES\[0\]\).code.toUpperCase\(\)/);
- assert.ok(page.includes('choice==="course"&&mode==="course"&&english&&!next?t(member?"englishAssessment.planTitle":"englishAssessment.reportTitle")'));
+ assert.ok(page.includes('choice==="course"&&english&&next?.review?t("course.review")'));
  assert.ok(page.includes('aria-label={modeLabel(item.id,"start")}'));
  assert.ok(page.includes('next?.href||"/learn/plan"'));
 });
 
-test("the actual public voice portal mounts one free-key sticker on the orb, not only on the legacy home",()=>{
+test("the public home removes secondary promotions while keeping their destinations available",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),css=read("web-spa/src/pages/voicePortal.css"),shared=read("web-spa/src/pages/HomeProductLinks.tsx");
  assert.match(read("web-spa/src/App.tsx"),/<Route path="\/" element=\{<VoicePortalPage\/>\}\/>/);
- assert.equal((page.match(/className="vp-free-key-ribbon"/g)||[]).length,1);
- assert.match(page,/\{isHome&&!launching&&<a className="vp-free-key-ribbon" href=\{freeKeyGuideHref\(locale\)\} onClick=\{\(\)=>trackUsageEvent\("home_entry_click","gemini-key-for-ai-practice"\)\}/);
- assert.match(page,/<strong>\{copy.freeKeyRibbon\}<\/strong><span>\{copy.freeKeyRibbonSub\}/);
+ assert.doesNotMatch(page,/vp-free-key-ribbon|vp-camera-companion|freeKeyGuideHref|CAMERA_COMPANION_HOME_ROUTE|explore\?mirror=1&topic=daily/);
+
  assert.match(shared,/export function freeKeyGuideHref\(language:string\)/);
  assert.match(shared,/const guide="\/guides\/gemini-key-for-ai-practice\/"/);
  assert.match(shared,/return localePrefix\(locale\)\+guide/);
  assert.match(css,/\.vp-orb-stage\{[^}]*pointer-events:none/);
- assert.match(css,/\.voice-portal \.vp-free-key-ribbon\{position:absolute;top:7%;right:0;[^}]*pointer-events:auto;[^}]*min-height:44px;[^}]*transform:rotate\(7deg\)/);
  const locales=JSON.parse(read("web-spa/src/pages/voicePortalLocales.json"));
- for(const [locale,value] of Object.entries(locales)){
-  const existing=JSON.parse(read("web-spa/src/i18n/locales/"+locale+"/home.json")).productInfo;
-  assert.equal(value.freeKeyRibbon,existing.freeKeyRibbon);
-  assert.equal(value.freeKeyRibbonSub,existing.freeKeyRibbonSub);
+ assert.equal(locales["zh-TW"].modes.course.label,"今日練習");
+ assert.equal(locales["zh-TW"].modes.free.label,"跟 AI 說英文");
+ for(const value of Object.values(locales)){
+  assert.ok(value.modes.course.label&&value.modes.free.label);
+   assert.equal(value.modes.course.label,value.modes.course.start);
+   assert.equal(value.modes.free.label,value.modes.free.start);
  }
 });
 
