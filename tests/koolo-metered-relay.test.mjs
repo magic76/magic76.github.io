@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {bindMeteredSockets,fetchLiveUpgrade} from "../server/koolo-metered-relay.mjs";
+import {bindMeteredGroup,bindMeteredSockets,fetchLiveUpgrade} from "../server/koolo-metered-relay.mjs";
 import {adminFreeSocket,adminMeterStatus,adminPaidSocket} from "../server/koolo-admin-metered-voice.mjs";
 import {createGuestTicket} from "../server/crew-guest-ticket.mjs";
 class Socket{
@@ -134,4 +134,64 @@ test("a stalled Gemini upgrade still aborts and clears its handshake timer",asyn
   request:async()=>{throw new Error("network failure")},arm:()=>2,disarm:id=>{assert.equal(id,2);disarmed++}
  });
  await assert.rejects(failed,/network failure/);assert.equal(disarmed,2);
+});
+
+test("deferred free helper does not stop main setup or the first reply; it joins the same metered lease",async()=>{
+ const client=new Socket(),main=new Socket(),aux=new Socket(),tasks=[],pending=Promise.withResolvers();
+ const lease={id:"fixture",deadlineMs:31_000,reservedSeconds:20},activations=[],closes=[];
+ let now=1000,dials=0,timer=0;
+ bindMeteredGroup({client,channels:[{upstream:main,required:true},{required:false,connect:limits=>{dials++;assert.equal(limits().deadline,21_000);return pending.promise}}],lease,
+  now:()=>now,arm:()=>++timer,disarm:()=>{},waitUntil:p=>tasks.push(p),
+  activate:async timestamp=>{activations.push(timestamp);return {status:"active",session:{...lease,deadlineMs:timestamp+20_000}}},
+  settle:async(reason,timestamp)=>{closes.push([reason,timestamp]);return {status:"settled",session:{usedSeconds:4}}},
+  readBalance:async()=>({availableSeconds:296,reservedSeconds:0})});
+ client.receive({channel:1,body:setupFrame});
+ assert.equal(dials,0,"a helper cannot compete with the main setup before activation");
+ client.receive({channel:0,body:setupFrame});main.receive({setupComplete:{}});
+ await tasks[0];
+ assert.deepEqual(activations,[1000]);assert.equal(dials,1);
+ client.receive({channel:1,body:{realtimeInput:{text:"not buffered"}}});
+ const first={serverContent:{outputTranscription:{text:"First reply"}}};
+ main.receive(first);
+ assert.deepEqual(client.sent.at(-1),{channel:0,body:first});assert.deepEqual(aux.sent,[]);
+ now=4000;pending.resolve(aux);await Promise.all(tasks.slice());
+ assert.equal(aux.sent.length,1);assert.ok(aux.sent[0].setup);
+ aux.receive({setupComplete:{}});assert.deepEqual(client.sent.at(-1),{channel:1,body:{setupComplete:{}}});
+ assert.equal(activations.length,1);
+ now=5000;client.receive({channel:0,close:true});main.closed();aux.closed();
+ await Promise.all(tasks.slice());
+ assert.deepEqual(closes,[["closed",5000]]);
+ assert.equal(client.sent.at(-1).kooloMeter.usedSeconds,4);
+});
+
+test("deferred free helper failure, cancellation and late arrival cannot abort or charge a second call",async()=>{
+ for(const mode of ["failure","client-ended","helper-ended","deadline"]){
+  const client=new Socket(),main=new Socket(),aux=new Socket(),tasks=[],pending=Promise.withResolvers();
+  let now=1000,t=0,settlements=0;
+  const lease={id:"fixture",deadlineMs:31_000,reservedSeconds:20};
+  bindMeteredGroup({client,channels:[{upstream:main,required:true},{required:false,connect:()=>pending.promise}],lease,
+   now:()=>now,arm:()=>++t,disarm:()=>{},waitUntil:p=>tasks.push(p),
+   activate:async()=>({status:"active",session:{...lease,deadlineMs:21_000}}),
+   settle:async()=>{settlements++;return {status:"settled"}},readBalance:async()=>({reservedSeconds:0})});
+  client.receive({channel:0,body:setupFrame});main.receive({setupComplete:{}});await Promise.all(tasks.slice());
+  client.receive({channel:1,body:setupFrame});
+  if(mode==="failure")pending.reject(new Error("mock auxiliary timeout"));
+  if(mode==="client-ended"){client.receive({channel:0,close:true});main.closed();}
+  if(mode==="helper-ended")client.receive({channel:1,close:true});
+  if(mode==="deadline")now=21_000;
+  if(mode!=="failure")pending.resolve(aux);
+  await tasks[1];
+  assert.deepEqual(aux.sent,[],mode);
+  if(mode!=="failure")assert.equal(aux.closes.length,1,mode);
+  if(mode==="deadline")main.closed();
+  if(mode==="client-ended"||mode==="deadline"){
+   await Promise.all(tasks.slice());assert.equal(settlements,1,mode);
+  }else{
+   const next={serverContent:{outputTranscription:{text:"Still talking"}}};
+   main.receive(next);
+   assert.deepEqual(client.sent.at(-1),{channel:0,body:next},mode);
+   assert.equal(settlements,0,mode);
+   assert.equal(client.sent.filter(frame=>frame.channel===1&&frame.closed).length,1,mode);
+  }
+ }
 });
