@@ -2,6 +2,7 @@ const test=require("node:test");
 const assert=require("node:assert/strict");
 const fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
 const {stripTypeScriptTypes}=require("node:module");
+const {clearVoiceTakeaway,saveVoiceTakeaway,readVoiceTakeaway}=require("../web-spa/src/teacher/voiceTakeaway.mjs");
 const root=path.resolve(__dirname,"..");
 const fileSource=p=>fs.readFileSync(path.join(root,p),"utf8");
 function store(){
@@ -27,7 +28,7 @@ function evaluateFile(file,names,context){
   return String(json?.candidates?.[0]?.content?.parts?.[0]?.text||"");
  };
  vm.runInNewContext(source+"\nObject.assign(exports,{"+names.join(",")+"});",
-  {exports,Date,Math,JSON,fetch:context.fetch,localStorage:context.localStorage,
+  {exports,Date,Math,JSON,clearVoiceTakeaway,fetch:context.fetch,localStorage:context.localStorage,
    geminiKey:context.geminiKey,ensureCore:async()=>{},
    window:{CrewAI:{call},dispatchEvent:()=>{}},Event:class Event{},clearAllSpeakingLevels:()=>{},clearSpeakingLevel:()=>{},clearAllBoardReviews:()=>{},clearBoardReviewsForLanguage:()=>{},...context},{filename:file});
  return exports;
@@ -168,4 +169,14 @@ test("teacher topic memory captures subsequent Marvel details locally and isolat
  assert.equal(propose("after-opt-in","Should not save","I watched Marvel movies").ok,false);
  memory.complete(turns);
  assert.equal(learner.teacherTopics("英文").length,0);
+});
+
+test("clearing or disabling learner memory discards a saved call takeaway",()=>{
+ for(const disable of [false,true]){
+  const {learner,localStorage}=learnerSetup(async()=>({ok:true,json:async()=>payload({})}));
+  saveVoiceTakeaway(localStorage,"member","英文","I went to the park.");
+  assert.ok(readVoiceTakeaway(localStorage,"member","英文"));
+  if(disable)learner.setPersonalMemoryEnabled(false);else learner.clearStudentMemory("英文");
+  assert.equal(readVoiceTakeaway(localStorage,"member","英文"),null);
+ }
 });

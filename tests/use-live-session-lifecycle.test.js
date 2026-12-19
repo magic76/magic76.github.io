@@ -545,7 +545,7 @@ test("network loss, unsettled reservation, and ordinary visitor cannot trigger p
 const teacherPage=readFileSync(path.join(__dirname,"../web-spa/src/teacher/LivePage.tsx"),"utf8");
 const teacherGuestExpr=teacherPage.match(/const guest=([^;]+);/)[1];
 const teacherVisualExpr=teacherPage.match(/const showVisual=([^;]+);/)[1];
-const teacherFinishExpr=teacherPage.match(/:([^?\n]+)\?<GuestTrialFinish /)[1];
+const teacherFinishExpr=teacherPage.match(/:([^?\n]+)\?<Finish /)[1];
 const teacherEndSource=stripTypeScriptTypes(teacherPage.slice(teacherPage.indexOf(" const endAndReturn=async(preserve=false)=>"),teacherPage.indexOf(" const sessionActive=")));
 function teacherEndScope(live,customScenario=null){
  const results=[],history=[],progress=[],navigation=[],leaving=[],ending=[];
@@ -604,6 +604,25 @@ function emitTeacherExchange(app){
  options.onTranscriptTurn(turn,[turn]);options.onTurnComplete(turn);
  return turn;
 }
+test("takeaway observer receives only completed spoken turns in the caption timeline",async()=>{
+ const app=harness({memberId:"member"}),seen=[];
+ const options={pageKey:"teacher",system:"Teacher role.",newCallPracticeContext:()=>" Quoted last-call phrasing.",
+  onSpokenExchange:(...args)=>seen.push(args)};
+ await app.render(options).start();
+ const session=app.sessions[0].options;
+ assert.equal(session.includeVoiceInputEvidence,true);
+ assert.match(session.system,/Teacher role\. Quoted last-call phrasing\./);
+ const turns=[
+  {input:"",output:"Welcome.",hadVoiceInput:false,hadAudio:true,hasValidOutput:true},
+  {input:"Text only",output:"Thanks.",hadVoiceInput:false,hadAudio:true,hasValidOutput:true},
+  {input:"Interrupted.",output:"Oh",hadVoiceInput:true,hadAudio:true,hasValidOutput:false},
+  {input:"I need more time.",output:"How much?",hadVoiceInput:true,hadAudio:true,hasValidOutput:true},
+ ];
+ turns.forEach((turn,i)=>{session.onTranscriptTurn(turn,turns.slice(0,i+1));session.onTurnComplete(turn)});
+ assert.deepEqual(seen,[[3,"I need more time."]]);
+ assert.equal(app.render().captionTurns[3].input,seen[0][1]);
+ await app.render().stop();
+});
 const guestEvents=app=>app.usage.filter(event=>event.name.startsWith("guest_trial_")).map(event=>event.name).sort();
 const completedGuestEvents=["guest_trial_connected","guest_trial_ended","guest_trial_voice_audio","guest_trial_voice_exchange","guest_trial_voice_ready","guest_trial_voice_spoke"].sort();
 for(const [name,key,grant,guest] of [["anonymous","",freeGrant,true],["member free","test-key",freeGrant,true],["member paid","test-key",paidGrant,false],["paid without BYOK","",paidGrant,false],["BYOK","test-key",undefined,false]]){
@@ -623,7 +642,7 @@ for(const [name,key,grant,guest] of [["anonymous","",freeGrant,true],["member fr
   if(!guest)assert.equal(app.saved[0].item.id,app.saved[1].item.id,"report updates the same history item");
   assert.equal(finished,guest?0:1);assert.equal(memberTurns,guest?0:1);
   const ended=app.render();assert.equal(ended.state,"ended");
-  assert.equal(vm.runInNewContext("const guest="+teacherGuestExpr+";"+teacherFinishExpr,{live:ended}),guest);
+  assert.equal(vm.runInNewContext("const guest="+teacherGuestExpr+";"+teacherFinishExpr,{live:ended,hit:null}),guest);
   assert.deepEqual(guestEvents(app),guest?completedGuestEvents:[]);
   if(grant?.source==="paid")assert.deepEqual(app.memoryWrites,[],"paid opt-out never calls report/speaking memory writers");
  });
