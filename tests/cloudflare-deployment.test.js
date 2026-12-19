@@ -1071,7 +1071,7 @@ check("retired werewolf routes redirect to the games hub without published pages
  assert.doesNotMatch(read("sitemap.xml"),/\/games\/werewolf\//);
 });
 
-check("public home SSG renders the real four-mode launcher and guide links without loading Shorts",async()=>{
+check("public home SSG renders both primary actions and guide links without loading Shorts",async()=>{
  const {hasPublicHomeShell}=await import("../scripts/ssg-home-shell.mjs");
  for(const prefix of ["","en/"]){
   const html=read(prefix+"index.html"),body=html.slice(html.indexOf("<body"));
@@ -1086,8 +1086,8 @@ check("public home SSG renders the real four-mode launcher and guide links witho
   assert.ok(disclosure.includes('class="crew-guide-hub"'),prefix+" guide links are inside the disclosure before hydration");
   assert.ok(disclosure.includes('href="/'+prefix+'guides/ai-english-speaking/"'));
   assert.match(body,/<\/details><footer class="vp-home-footer"/);
-  for(const mode of ["free","course","scenario","reading"])assert.ok(body.includes('data-choice="'+mode+'"'));
-  for(const route of ["teacher/live?intent=continue","teacher/course","teacher/pronunciation","guides/ai-english-speaking/"])assert.ok(body.includes('href="/'+prefix+route+'"'),route);
+  for(const mode of ["free","course"])assert.ok(body.includes('data-choice="'+mode+'"'));
+  for(const route of ["teacher/live?intent=continue","learn/plan","guides/ai-english-speaking/"])assert.ok(body.includes('href="/'+prefix+route+'"'),route);
   assert.ok(body.includes('href="/'+prefix+'explore"'));
   assert.doesNotMatch(body,/crew-home-shorts-seed|crew-home-short-card|crew-home-portal|crew-mobile-home|koolo-desktop-home/);
   assert.ok(body.includes('data-surface="dark"'));
