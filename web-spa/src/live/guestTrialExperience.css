@@ -29,6 +29,7 @@
 .guest-trial-finish.is-return p{font-size:14px;line-height:1.5;margin:0 0 8px;color:inherit}
 .guest-trial-recap,.guest-trial-tomorrow{padding:10px 0;border-top:1px solid var(--border,#666)}
 .guest-trial-recap .btn,.guest-trial-tomorrow .btn{width:100%;min-height:44px;justify-content:center;white-space:normal;font-size:14px}
+.guest-trial-recap h3{font-size:15px;margin:0 0 8px}
 .guest-trial-recap small{display:block;font-size:12px;margin-top:4px}
 .guest-trial-finish.is-return .guest-trial-finish-actions{flex-flow:row wrap;justify-content:center;align-items:center;gap:0 10px;max-width:none}
 .guest-trial-finish.is-return .guest-trial-finish-actions>.btn{flex:0 0 100%;margin-bottom:4px}

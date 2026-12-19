@@ -1,3 +1,4 @@
+import {clearVoiceTakeaway} from "./voiceTakeaway.mjs";
 import {discardCheckpoint} from "../live/callCheckpoint.mjs";
 import{clearAllSpeakingLevels,clearSpeakingLevel}from"./speakingLevelMemory";
 import {clearAllBoardReviews,clearBoardReviewsForLanguage} from "./boardReviewSchedule";
@@ -26,7 +27,7 @@ const storageKey=(language:string)=>PREFIX+encodeURIComponent(normalizeLearningL
 export function personalMemoryEnabled(){return localStorage.getItem(CONSENT)!=="0"}
 export function hasPersonalMemoryDecision(){return localStorage.getItem(CONSENT)!==null}
 export function getPersonalMemoryEpoch(){return Number(localStorage.getItem(PERSONAL_EPOCH)||0)}
-function invalidatePersonalMemoryRequests(){localStorage.setItem(PERSONAL_EPOCH,String(getPersonalMemoryEpoch()+1));try{discardCheckpoint(sessionStorage)}catch{/* Optional tab storage. */}}
+function invalidatePersonalMemoryRequests(){localStorage.setItem(PERSONAL_EPOCH,String(getPersonalMemoryEpoch()+1));clearVoiceTakeaway(localStorage);try{discardCheckpoint(sessionStorage)}catch{/* Optional tab storage. */}}
 export function setPersonalMemoryEnabled(enabled:boolean){localStorage.setItem(CONSENT,enabled?"1":"0");invalidatePersonalMemoryRequests();if(!enabled)clearAllSpeakingLevels();if(!enabled)clearAllBoardReviews()}
 export function studentMemories(language:string):MemoryItem[]{
  try{

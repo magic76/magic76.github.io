@@ -487,7 +487,8 @@ test("guest trial 10-second guidance and completion UX preserve hard stop",()=>{
  assert.doesNotMatch(component,/settings-gemini/);
  assert.doesNotMatch(component,/voice:friendLive.useText|textFallback|onUseText/);
  for(const destination of ["/games?mode=friend","/teacher/vocabulary","/fortune"])assert.ok(component.includes('to="'+destination+'"'));
- assert.match(teacher,/<GuestTrialFinish expired=\{live\.guestExpired\} failed=\{live\.state==="error"\} name=\{profile\.name\}/);
+ assert.match(teacher,/<Finish live=\{live\} profile=\{profile\}/);
+ assert.match(fs.readFileSync(path.join(root,"web-spa/src/live/GuestTrialExperience.tsx"),"utf8"),/<GuestTrialFinish expired=\{live\.guestExpired\} failed=\{live\.state==="error"\} name=\{profile\.name\}/);
  assert.match(friend,/<GuestTrialFinish expired=\{live\.guestExpired\}/);
  assert.match(css,/prefers-reduced-motion:reduce/);
  const locales=JSON.parse(fs.readFileSync(path.join(root,"config/ui-locales.json"),"utf8")).locales.map(x=>x.code);

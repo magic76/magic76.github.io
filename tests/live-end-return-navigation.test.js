@@ -97,8 +97,8 @@ function guestManualExit(role,captionTurns,options={}){
  const navigation=[],sentences=[],stops=[],leaving=[];
  const live={guestMode:true,paidVoice:false,captionTurns,turns:[{input:"Not an in-session caption"}],state:"listening",durationMs:1000,stop:async(...args)=>{stops.push(args);return null}};
  const navigate=(to,opts)=>navigation.push([to,opts?.replace??false]);
- const usePostCallReturn=vm.runInNewContext(stripTypeScriptTypes(recap)+"\n(live,nameOrProfile,langOrSettings,exitOrFortune,navigate)=>{"+stripTypeScriptTypes(hook)+"return [sentence,finish]}",{useState:()=>["",value=>sentences.push(value)]});
- const scope={live,navigate,usePostCallReturn,guestStarted:true,friend:{name:"Zoe"},language:"English",shortsReturnTo:null,intent:"chat",canvas:{reset(){}},closingRef:{current:false},
+ const usePostCallReturn=vm.runInNewContext(stripTypeScriptTypes(recap)+"\n(live,nameOrProfile,langOrSettings,exitOrFortune,navigate,selectCorrection)=>{"+stripTypeScriptTypes(hook)+"return [sentence,finish]}",{useState:(initial)=>[initial,value=>{if(typeof value==="string")sentences.push(value)}]});
+ const scope={live,navigate,usePostCallReturn,take:{enabled:false},guestStarted:true,friend:{name:"Zoe"},language:"English",shortsReturnTo:null,intent:"chat",canvas:{reset(){}},closingRef:{current:false},
   guest:true,profile:{name:"Emma"},s:{targetLanguage:"English"},fortuneKind:options.fortuneKind??null,course:options.course??null,customScenario:null,personalized:false,grammarReturn:null,
   endRequestedRef:{current:false},endingCourse:false,courseResult:null,finishError:false,usageStartedRef:{current:true},setLeavingCall:value=>leaving.push(value),
   recordCompletedTutorSession:()=>assert.fail("guest must not record tutor history"),api:{saveVoicePracticeProgress:()=>assert.fail("guest must not record course progress")}};

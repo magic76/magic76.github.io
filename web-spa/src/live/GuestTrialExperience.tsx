@@ -1,3 +1,4 @@
+import type{LearningFeedback}from"./learningFeedback.mjs";
 import{useState}from"react";
 import{Link,useLocation}from"react-router-dom";
 import{useTranslation}from"react-i18next";
@@ -33,7 +34,7 @@ function recapSentence(turns:readonly RecapTurn[]):string{
 }
 
 /** Keep the recap in session and the original free destinations available. */
-export function GuestTrialFinish({expired,failed,name,onRetry,metered=false,paid=false,turns,lang,exitTo}:{expired:boolean;failed:boolean;name?:string;onRetry?:()=>void;metered?:boolean;paid?:boolean;turns?:readonly RecapTurn[];lang?:string;exitTo?:string}){
+export function GuestTrialFinish({expired,failed,name,onRetry,metered=false,paid=false,turns,lang,exitTo,correction}:{expired:boolean;failed:boolean;name?:string;onRetry?:()=>void;metered?:boolean;paid?:boolean;turns?:readonly RecapTurn[];lang?:string;exitTo?:string;correction?:LearningFeedback|null}){
  const {t,i18n}=useTranslation(["common","voice"]);
  const [shareStatus,setShareStatus]=useState("");
  const locale=i18n.resolvedLanguage||i18n.language;
@@ -65,13 +66,18 @@ export function GuestTrialFinish({expired,failed,name,onRetry,metered=false,paid
   <h2 id="guest-trial-finish-title">{metered&&!failed?t("guestTrial.ended"):failed?t("guestTrial.interrupted"):expired?t("guestTrial.completeTitle",{name:displayName}):t("guestTrial.ended")}</h2>
   {!returnCard&&<p>{paid&&!failed?copy("本次通話已結束，實際扣除秒數請查看語音額度。","This call has ended. Check your voice credits for the actual time used."):failed?t("guestTrial.interruptedBody"):t("guestTrial.completeBody")}</p>}
   {returnCard&&<>
-   {sentence&&<div className="guest-trial-recap">
+   {correction?<div className="guest-trial-recap" data-voice-takeaway="">
+    <h3>{t("guestTrial.takeawayTitle")}</h3>
+    <p>{t("guestTrial.takeawayOriginal")} <q dir="auto">{correction.original}</q></p>
+    <p>{t("guestTrial.takeawayRephrased")} <strong dir="auto">{correction.corrected}</strong></p>
+    <small dir="auto">{correction.explanation}</small>
+   </div>:correction===undefined&&sentence&&<div className="guest-trial-recap">
     <p>{t("guestTrial.recap",{name:displayName})} <q dir="auto">{sentence}</q></p>
     <button className="btn" type="button" onClick={()=>void share()}>{labels.share}</button>
     {shareStatus&&<small role="status">{shareStatus}</small>}
    </div>}
    <div className="guest-trial-tomorrow">
-    <p>{t(isFriend?"guestTrial.nextPhoto":"guestTrial.nextPractice",{name:displayName})}</p>
+    <p>{t(correction?"guestTrial.takeawayNext":isFriend?"guestTrial.nextPhoto":"guestTrial.nextPractice",{name:displayName})}</p>
     <Link className="btn secondary" to={isFriend?"/":"/teacher"}>{t(isFriend?"nav.home":"guestTrial.teacher")}</Link>
    </div>
   </>}
@@ -86,13 +92,20 @@ export function GuestTrialFinish({expired,failed,name,onRetry,metered=false,paid
  </section>;
 }
 
-export function PostCallReturn({sentence,paid,name,lang,exitTo}:{sentence:string;paid:boolean;name:string;lang:string;exitTo:string}){
- return <main className="session-shell"><GuestTrialFinish expired={false} failed={false} paid={paid} name={name} lang={lang} turns={[{input:sentence}]} exitTo={exitTo}/></main>;
+export function TeacherCallFinish({live,profile,language,retry,correction}:{live:{guestMode:boolean;guestExpired:boolean;state:string;guestMetered:boolean;paidVoice:boolean;captionTurns:readonly RecapTurn[]};profile:{name:string};language:string;retry:()=>void;correction?:LearningFeedback|null}){
+ return <GuestTrialFinish expired={live.guestExpired} failed={live.state==="error"} name={profile.name}
+  onRetry={live.guestMode||live.paidVoice?retry:undefined} metered={live.guestMetered} paid={live.paidVoice}
+  turns={live.captionTurns} lang={language} exitTo={live.guestMode?undefined:"/learn"} correction={correction}/>;
 }
 
-export function usePostCallReturn(live:{captionTurns:readonly RecapTurn[];paidVoice:boolean},nameOrProfile:string|{name:string},langOrSettings:string|{targetLanguage:string},exitOrFortune:string|boolean,navigate:(to:string,options?:{replace?:boolean})=>void){
+export function PostCallReturn({sentence,paid,name,lang,exitTo,correction}:{sentence:string;paid:boolean;name:string;lang:string;exitTo:string;correction?:LearningFeedback|null}){
+ return <main className="session-shell"><GuestTrialFinish expired={false} failed={false} paid={paid} name={name} lang={lang} turns={[{input:sentence}]} exitTo={exitTo} correction={correction}/></main>;
+}
+
+export function usePostCallReturn(live:{captionTurns:readonly RecapTurn[];paidVoice:boolean},nameOrProfile:string|{name:string},langOrSettings:string|{targetLanguage:string},exitOrFortune:string|boolean,navigate:(to:string,options?:{replace?:boolean})=>void,selectCorrection?:()=>LearningFeedback|null){
  const [sentence,setSentence]=useState("");
+ const [correction,setCorrection]=useState<LearningFeedback|null>();
  const name=typeof nameOrProfile==="string"?nameOrProfile:nameOrProfile.name,lang=typeof langOrSettings==="string"?langOrSettings:langOrSettings.targetLanguage,exitTo=typeof exitOrFortune==="string"?exitOrFortune:exitOrFortune?"/teacher/fortune":"/learn";
- const finish=(preserve:boolean)=>{const next=!preserve&&recapSentence(live.captionTurns);if(next)setSentence(next);else navigate(exitTo,{replace:true})};
- return [sentence?<PostCallReturn sentence={sentence} paid={live.paidVoice} name={name} lang={lang} exitTo={exitTo}/>:null,finish] as const;
+ const finish=(preserve:boolean)=>{const next=!preserve&&recapSentence(live.captionTurns);if(next){setSentence(next);if(selectCorrection)setCorrection(selectCorrection())}else navigate(exitTo,{replace:true})};
+ return [sentence?<PostCallReturn sentence={sentence} paid={live.paidVoice} name={name} lang={lang} exitTo={exitTo} correction={correction}/>:null,finish] as const;
 }

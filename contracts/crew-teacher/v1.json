@@ -1101,6 +1101,13 @@
       ]
     },
     {
+      "id": "web_voice_postcall_takeaway",
+      "steps": "In an ordinary natural teacher call, make a clear wording or grammar mistake aloud and wait for the spoken reply and matching correction. Hang up normally: the existing return card displays only one original/rephrased pair. A greeting, typed transcript, unfinished reply or uncorrected speech creates no pair. With personal memory enabled, a later fresh teacher call on the same device may reuse the corrected expression naturally, without a review screen or another request. Switching accounts or target languages, disabling or clearing memory, or resuming the interrupted call must not attach that older phrasing to a different context.",
+      "platforms": [
+        "web"
+      ]
+    },
+    {
       "id": "a1_native_natural_spoken",
       "steps": "Teacher with Chinese native, English target, A1 speaking + natural chat + bilingual guidance: first spoken answer contains Chinese help and one short English model. Ask 這句話是什麼意思？ and expect Chinese meaning explanation before English practice, also after reconnect.",
       "platforms": [
