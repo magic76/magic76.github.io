@@ -27,7 +27,7 @@ import {createCallQualityMonitor} from "./callConnectionQuality.mjs";
 export type LiveState="idle"|"requesting-mic"|"connecting"|"listening"|"speaking"|"ending"|"reporting"|"ended"|"error";
 export type FriendVoicePhase="idle"|"hearing"|"pause"|"processing"|"recovering"|"no-transcript"|"no-reply";
 export type LiveErrorKind="key"|"mic"|"network"|"generic"|null;
-type LiveImage={preview:string;name?:string;width?:number;height?:number};
+type LiveImage={preview:string;name?:string;width?:number;height?:number;voiceOnly?:true};
 type VisibleCaption=LiveTurn&{photo?:string};
 type LiveAttempt={active:boolean;assessmentMemberId?:string|null;captionScope?:string;captionOffset:number;failed?:boolean;topicMemoryAllowed?:boolean;topicMemoryComplete?:Config["onGuestMemoryTurn"]};
 type VoiceContinuation={turns:LiveTurn[];durationMs:number;muted:boolean;context:string;networkRetry?:true;networkDeadline?:number;freeRollover?:true};
@@ -982,6 +982,12 @@ export function useLiveSession(config:Config){
   return sent;
  },[]);
  const sendPreparedImage=useCallback((image:unknown,prompt:string)=>{const s=sessionRef.current;if(!s?.ready)return false;return s.sendImage(image,{prompt,statusText:"最新照片已送出"})},[]);
+ const stageCameraImage=useCallback((image:{data:string;mimeType:string;preview:string;width:number;height:number})=>{
+  const s=sessionRef.current;
+  if(!s?.ready||!s.sendImage(image,{stage:true,voiceOnly:true}))return false;
+  const photo={preview:image.preview,width:image.width,height:image.height,voiceOnly:true as const};
+  stagedImageRef.current=photo;setPendingImage(photo);return true;
+ },[]);
  const sendImageFile=useCallback(async(file:File,prompt:string,mode:boolean|"opening"=false)=>{
   const stage=mode===true;
   const s=sessionRef.current;if(!s?.ready||visionSendingRef.current)return false;
@@ -1057,5 +1063,5 @@ export function useLiveSession(config:Config){
    leave();
   };
  },[closeSession,snapshot,offerResume]);
- return{state,status,resumePending,chooseResume,readingPhase,setAutomaticSpeaking,refreshConnection,beginReading,finishReading,micEnabled,openingProtected,openingProgress,retryOpening,skipOpening,enableMicrophone,guestMode:guestModeRef.current,guestMetered:guestMeteredRef.current,paidVoice:guestPaidRef.current,guestSecondsLeft,paidRemainingSeconds,guestExpired,connectionHint:state==="connecting"||state==="listening"||state==="speaking"?connectionHint:"healthy" as const,voicePhase,turns,captionTurns,captionMedia:{photo:currentPhoto,recognizingPending,learnerDraft:pendingCaption.current.input||""},learningFeedback,input,output,searchSources,searchSuggestions,searchUnavailable,presentGrounding,muted,durationMs,report,volume,errorKind,visionSending,lastImage,pendingImage,discardStagedImage,sendStagedImage,visionError,start,stop,switchInterpreter,interrupt,toggleMute,sendText,sendControl,hasPendingPlayback,retryOpeningArticle,requestNextPassage,passageRequest,sendImageFile,sendPreparedImage,sendVideoFrame,setVolume,setPlaybackSuppressed,observeInputLevel,observeOutputLevel};
+ return{state,status,resumePending,chooseResume,readingPhase,setAutomaticSpeaking,refreshConnection,beginReading,finishReading,micEnabled,openingProtected,openingProgress,retryOpening,skipOpening,enableMicrophone,guestMode:guestModeRef.current,guestMetered:guestMeteredRef.current,paidVoice:guestPaidRef.current,guestSecondsLeft,paidRemainingSeconds,guestExpired,connectionHint:state==="connecting"||state==="listening"||state==="speaking"?connectionHint:"healthy" as const,voicePhase,turns,captionTurns,captionMedia:{photo:currentPhoto,recognizingPending,learnerDraft:pendingCaption.current.input||""},learningFeedback,input,output,searchSources,searchSuggestions,searchUnavailable,presentGrounding,muted,durationMs,report,volume,errorKind,visionSending,lastImage,pendingImage,discardStagedImage,sendStagedImage,visionError,start,stop,switchInterpreter,interrupt,toggleMute,sendText,sendControl,hasPendingPlayback,retryOpeningArticle,requestNextPassage,passageRequest,sendImageFile,sendPreparedImage,stageCameraImage,sendVideoFrame,setVolume,setPlaybackSuppressed,observeInputLevel,observeOutputLevel};
 }
