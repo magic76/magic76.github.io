@@ -2,7 +2,7 @@ import {expireVoiceCredits,spendableVoiceSeconds} from "./koolo-voice-expiry.mjs
 import {readSessionToken,hashSessionToken} from "./koolo-session.mjs";
 import {authenticatedVoiceOwner} from "./koolo-voice-credits.mjs";
 import {publicVoicePack} from "./koolo-voice-products.mjs";
-import {freeVoiceRolloutBalance,FREE_VOICE_MEMBER_SECONDS,ADMIN_FREE_VOICE_MAX_SECONDS} from "./free-voice-meter.mjs";
+import {freeVoiceMemberSummary,freeVoiceRolloutBalance,FREE_VOICE_MEMBER_SECONDS,ADMIN_FREE_VOICE_MAX_SECONDS} from "./free-voice-meter.mjs";
 import {freeQuotaDay} from "./free-quota.mjs";
 const reply=(body,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private, no-store","Vary":"Cookie","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"}});
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -41,9 +41,14 @@ async function browseVoiceMembers(db,query,requestedPage){
  const from=" FROM crew_auth_users u"+filter;
  const {total}=await db.prepare("SELECT COUNT(*) AS total"+from).bind(...args).first();
  const page=Math.min(requestedPage,Math.max(1,Math.ceil(total/MEMBERS_PER_PAGE)));
- // Resolve only one page of wallets. No allowance/audit details on list requests.
- const {results:members}=await db.prepare("SELECT "+memberSummary+" FROM (SELECT u.id,u.display_name"+from+" ORDER BY u.id LIMIT ? OFFSET ?) u"+walletJoin+" ORDER BY u.id")
-  .bind(...args,MEMBERS_PER_PAGE,(page-1)*MEMBERS_PER_PAGE).all();
+ // Join only the current page, all against one Taiwan-day timestamp.
+ const day=freeQuotaDay(Date.now()),dayStart=Math.floor(Date.parse(day+"T00:00:00+08:00")/1000);
+ const columns=",v.free_used_seconds,v.free_reserved_seconds,v.free_admin_offset_seconds,EXISTS(SELECT 1 FROM crew_guest_usage g WHERE g.user_id=u.id AND g.updated_at>=? AND g.used>0) AS legacy_used";
+ const {results}=await db.prepare("SELECT "+memberSummary+columns+" FROM (SELECT u.id,u.display_name"+from+" ORDER BY u.id LIMIT ? OFFSET ?) u"+walletJoin+
+  " LEFT JOIN crew_guest_voice_usage v ON v.visitor_hash='metered:member:'||u.id AND v.day=? ORDER BY u.id")
+  .bind(dayStart,...args,MEMBERS_PER_PAGE,(page-1)*MEMBERS_PER_PAGE,day).all();
+ const members=results.map(row=>({userId:row.userId,displayName:row.displayName,email:row.email,availableSeconds:row.availableSeconds,
+  todayFree:freeVoiceMemberSummary(row,row.userId,day)}));
  return {members,page,pageSize:MEMBERS_PER_PAGE,total};
 }
 async function history(db,userId){

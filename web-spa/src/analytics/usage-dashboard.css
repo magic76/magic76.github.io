@@ -175,3 +175,9 @@
  .usage-dashboard .usage-cards .panel{gap:5px;padding:12px}
  .usage-dashboard .usage-cards strong{font-size:26px}
 }
+
+.usage-member-list{display:grid;gap:8px}
+.usage-member-list>button{display:grid;gap:4px;min-height:44px;padding:10px 12px;text-align:start;overflow-wrap:anywhere;font:inherit;color:inherit;background:var(--surface,#fff);border:1px solid var(--border,#d5d7df);border-radius:10px;cursor:pointer}
+.usage-member-list>button:disabled{cursor:default;opacity:.65}
+.usage-member-list small,.usage-member-meters{font-size:12px}
+.usage-member-meters{display:flex;flex-wrap:wrap;gap:4px 12px}

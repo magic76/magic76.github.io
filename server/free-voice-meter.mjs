@@ -21,19 +21,33 @@ const select="SELECT window_id,quota_day,deadline,ready,meter_reserved_seconds,m
 const session=r=>({id:r.window_id,day:r.quota_day,state:["reserved","active","settled"][r.ready],deadlineMs:r.deadline,reservedSeconds:r.meter_reserved_seconds,usedSeconds:r.meter_used_seconds});
 const validId=id=>typeof id==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id);
 
+function balanceFromUsage(row,identity,day){
+ const base=limit(identity);
+ const actual=row?.free_used_seconds??0,offset=row?.free_admin_offset_seconds??0,reserved=row?.free_reserved_seconds??0;
+ if(!Number.isSafeInteger(actual)||actual<0||!Number.isSafeInteger(offset))return {status:"unavailable"};
+ // Represent a negative member offset as added allowance, rather than negative usage.
+ // The 3000-second limit applies to remaining plus reserved time, not lifetime daily usage.
+ const extra=identity.startsWith("member:")?Math.max(0,-offset):0;
+ const dailySeconds=base+extra,used=actual+offset+extra;
+ if(!Number.isSafeInteger(dailySeconds)||!Number.isSafeInteger(used)||!Number.isSafeInteger(reserved)||used<0||reserved<0||used+reserved>dailySeconds||dailySeconds-used>maxRemaining(identity))return {status:"unavailable"};
+ return {status:"ready",day,dailySeconds,usedSeconds:used,reservedSeconds:reserved,availableSeconds:dailySeconds-used-reserved};
+}
+
+/** Read-only presentation from the same quota rules; usage excludes admin offsets. */
+export function freeVoiceMemberSummary(row,userId,day){
+ const identity="member:"+userId;
+ if(!validIdentity(identity))return null;
+ const balance=balanceFromUsage(row,identity,day);
+ if(balance.status!=="ready")return null;
+ return {usedSeconds:row.free_used_seconds??0,remainingSeconds:row.legacy_used>0?0:balance.availableSeconds};
+}
+
 export async function freeVoiceBalance({db,identity,timestamp=Date.now()}){
  if(!db||!validIdentity(identity)||!validTime(timestamp))return {status:"invalid"};
- const day=freeQuotaDay(timestamp),base=limit(identity);
+ const day=freeQuotaDay(timestamp);
  try{
   const r=await db.prepare("SELECT free_used_seconds,free_reserved_seconds,free_admin_offset_seconds FROM crew_guest_voice_usage WHERE visitor_hash=? AND day=?").bind(key(identity),day).first();
-  const actual=r?.free_used_seconds??0,offset=r?.free_admin_offset_seconds??0,reserved=r?.free_reserved_seconds??0;
-  if(!Number.isSafeInteger(actual)||actual<0||!Number.isSafeInteger(offset))return {status:"unavailable"};
-  // Represent a negative member offset as added allowance, rather than negative usage.
-  // The 3000-second limit applies to remaining plus reserved time, not lifetime daily usage.
-  const extra=identity.startsWith("member:")?Math.max(0,-offset):0;
-  const dailySeconds=base+extra,used=actual+offset+extra;
-  if(!Number.isSafeInteger(dailySeconds)||!Number.isSafeInteger(used)||!Number.isSafeInteger(reserved)||used<0||reserved<0||used+reserved>dailySeconds||dailySeconds-used>maxRemaining(identity))return {status:"unavailable"};
-  return {status:"ready",day,dailySeconds,usedSeconds:used,reservedSeconds:reserved,availableSeconds:dailySeconds-used-reserved};
+  return balanceFromUsage(r,identity,day);
  }catch{return {status:"unavailable"}}
 }
 
