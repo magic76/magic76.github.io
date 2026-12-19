@@ -19,10 +19,14 @@ function setAssessmentMember(id:string|null){
  if(assessmentMemberId===id)return;
  assessmentMemberId=id;for(const listener of assessmentListeners)listener();
 }
-export function invalidateAccountSession(){
+// A quota update invalidates the balance snapshot, not the signed-in identity.
+export function invalidateAccountSnapshot(){
  revision++;
  cached=null;
  pending=null;
+}
+export function invalidateAccountSession(){
+ invalidateAccountSnapshot();
  setAssessmentMember(null);
 }
 export function fetchAccountSession({fresh=false}: {fresh?:boolean}={}):Promise<AccountSession>{
