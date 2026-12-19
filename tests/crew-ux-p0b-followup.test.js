@@ -64,7 +64,8 @@ test("trial finish takes a teacher name and keeps friend ID fallback",()=>{
  assert.match(finish,/GuestTrialFinish\(\{expired,failed,name,onRetry,metered=false,paid=false,turns,lang,exitTo,correction\}:\{expired:boolean;failed:boolean;name\?:string;/);
  assert.match(finish,/const displayName=name\|\|\(isFriend&&friendId\?getCrewFriend\(friendId\)\.name:t\("guestTrial.aiFriend"\)\)/);
  assert.match(finish,/completeTitle",\{name:displayName\}/);
- assert.match(teacher,/<Finish live=\{live\} profile=\{profile\} language=\{s\.targetLanguage\} retry=\{\(\)=>setGranted\(false\)\}/);
+ assert.match(teacher,/const retry=autoStart\.retry\(setGranted\);/);
+ assert.match(teacher,/<Finish live=\{live\} profile=\{profile\} language=\{s\.targetLanguage\} retry=\{retry\}/);
  assert.match(finish,/<GuestTrialFinish expired=\{live\.guestExpired\} failed=\{live\.state==="error"\} name=\{profile\.name\}/);
  assert.match(friend,/<GuestTrialFinish expired=\{live\.guestExpired\}/);
  assert.match(friend,/usePostCallReturn\(live,friend\.name,language,shortsReturnTo\|\|/);
