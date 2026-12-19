@@ -43,7 +43,7 @@ test("natural teacher silently marks clear errors and continues the conversation
  assert.match(prompt,/Use the local learning-feedback tool for at most ONE/);
  assert.match(prompt,/never repeat the card aloud/);
  assert.match(prompt,/Do not invent mistakes or force a lesson on a correct turn/);
- assert.match(prompt,/accept legitimate variants and skip uncertain errors/);
+ assert.match(prompt,/accept legitimate variants, and skip uncertain errors/);
  assert.match(prompt,/If the tool is unavailable, continue without unsolicited correction/);
  assert.match(prompt,/Explicit requests for teaching are answered normally/);
  
