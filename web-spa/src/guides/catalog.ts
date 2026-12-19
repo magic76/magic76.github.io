@@ -12,10 +12,13 @@ export const guideSlugs=[
 ] as const;
 export type GuideSlug=typeof guideSlugs[number];
 export type GuideLocale="zh"|"en";
+type GuideSample={label:string;text:string;note:string};
+type GuideWeek={heading:string;paragraphs:string[];sample?:GuideSample};
+type GuideTable={headers:string[];rows:string[][];note:string};
 export type GuideContent={
  title:string;description:string;label:string;headline:string;intro:string;
- bullets:string[];sections:{heading:string;paragraphs:string[];sample?:{label:string;text:string;note:string};link?:{label:string;target:string};image?:{src:string;alt:string;width:number;height:number}}[];
- faq:{question:string;answer:string}[];cta:string;target:string;secondary:string;secondaryTarget:string;
+ bullets:string[];sections:{heading:string;paragraphs:string[];sample?:GuideSample;table?:GuideTable;weeks?:GuideWeek[];inlineLink?:{before:string;label:string;target:string;after:string};link?:{label:string;target:string};image?:{src:string;alt:string;width:number;height:number}}[];
+ faq:{question:string;answer:string}[];cta:string;target:string;secondary:string;secondaryTarget:string;ctaNote?:string;
 };
 export const guides:Record<GuideSlug,Record<GuideLocale,GuideContent>>={
  "ai-english-speaking":{
@@ -29,7 +32,7 @@ export const guides:Record<GuideSlug,Record<GuideLocale,GuideContent>>={
     {heading:"5 分鐘的練習流程",paragraphs:["前 1 分鐘：用英文說明今天做了什麼，說錯也繼續。接下來 3 分鐘：讓 AI 針對同一個主題延伸對話。最後 1 分鐘：請老師指出一個最影響理解的地方，換句話重說一次。","對初學者來說，能持續開口，比一次記住所有文法更重要。"]},
     {heading:"第一句可以怎麼說？",paragraphs:["不要只說「陪我練英文」，把練習需求講具體：場景、難度、回饋方式。這能減少 AI 一直出題或追問的情況。"],sample:{label:"可以直接使用的開場",text:"I want to practice talking about my weekend. Please keep it casual, ask one question at a time, and correct only the biggest mistake.",note:"想更自然聊天，選 Koolo 朋友；想要糾正與回饋，選 Koolo 老師。"}},
     {heading:"不知道自己的英文程度？先做口說評估",paragraphs:["如果不知道該從哪個難度開始，可以登入 Koolo，進行約四分鐘的 AI 英文口說評估（另有最多一分鐘收尾時間）。依實際英文回答取得程度估計，作為選擇練習難度的參考，而非正式英語檢定。語音使用資格與額度以網站顯示為準。"],link:{label:"測測我的英文程度",target:"/teacher/live?intent=assessment"}},
-    {heading:"怎麼知道有沒有進步？",paragraphs:["用同樣主題每週重說一次，觀察能不能減少停頓、使用更完整的句子，以及能不能主動追問對方。不要只用文法錯誤數量評分。","Koolo 提供每日免費 AI 語音額度，不需要先設定 Gemini API Key。額度與登入後可用方案以網站顯示為準；BYOK 是進階選項。"]}
+    {heading:"怎麼知道有沒有進步？",paragraphs:["用同樣主題每週重說一次，觀察能不能減少停頓、使用更完整的句子，以及能不能主動追問對方。不要只用文法錯誤數量評分。","Koolo 提供每日免費 AI 語音額度，不需要先設定 Gemini API Key。額度與登入後可用方案以網站顯示為準；BYOK 是進階選項。"],inlineLink:{before:"如果是幫團隊安排練習，可參考",label:"員工英文課程與培訓規劃指南",target:"/guides/employee-english-training/",after:"，用四週把會議、簡報和協商排進日常。"}}
    ],
    faq:[
     {question:"有沒有不用下載 App 或申請 API Key 的英文口說練習？",answer:"Koolo（酷囉）可在瀏覽器開啟 AI 老師或朋友，使用每日免費語音額度。語音需允許麥克風；用量與登入選項以網站當下顯示為準。"},
@@ -464,17 +467,118 @@ export const guides:Record<GuideSlug,Record<GuideLocale,GuideContent>>={
 },
  "employee-english-training":{
  "zh": {
-  "title": "員工英文培訓怎麼開始？程度評估與職場口說練習｜Koolo",
-  "description": "從登入限定的 AI 英文口說程度評估開始，依個人程度練會議、工作進度與協作英文，安排可持續的員工自學路徑。",
+  "title": "員工英文課程與培訓怎麼選？企業內訓 vs AI 口說練習｜Koolo",
+  "description": "規劃員工英文課程與內訓前先看這篇：比較傳統企業外派英文班、線上家教與 AI 口說練習的費用與彈性，附 4 週職場英文導入藍圖，協助員工免費開始每日 10 分鐘口說練習。",
   "label": "職場英文培訓",
-  "headline": "員工英文培訓怎麼開始？先評估程度，再練職場口說",
-  "intro": "員工可以先用自己的英文程度選擇練習起點，再把會議、工作進度和跨部門協作拆成短時間口說練習。本指南提供個人自主學習流程，也可作為培訓規劃參考；實際提供的工具以 Koolo 現有功能為準。",
+  "headline": "員工英文課程與培訓怎麼規劃？傳統內訓與 AI 口說練習全比較",
+  "intro": "規劃員工英文培訓，先釐清團隊要練什麼：是統一提升會議溝通，還是讓員工每天多開口？這篇比較企業包班、真人家教與 AI 口說，並提供一套可用個人帳號先試行的 4 週練習計畫。",
   "bullets": [
-   "先登入完成 AI 英文口說程度評估，找到個人練習起點。",
-   "以會議、進度更新和協作等工作任務練習開口與接話。",
-   "每週重練同一情境，記錄表達是否更完整、回應是否更順。"
+   "需要統一安排上課與考核，先評估企業包班；需要密集個別回饋，可選真人家教。",
+   "把每天用得到的會議、簡報、協作與協商，拆成短時間口說練習。",
+   "第 1 週和第 4 週做一次同題練習，比對說明、追問與確認下一步的表現。"
   ],
   "sections": [
+   {
+    "heading": "先釐清你的培訓需求：3 種員工英文課程模式比較",
+    "paragraphs": [
+     "先比較預算、員工能否同時上課，以及是否需要統一追蹤出席或學習成果。"
+    ],
+    "table": {
+     "headers": [
+      "模式",
+      "常見費用",
+      "優點",
+      "限制",
+      "最適合情境"
+     ],
+     "rows": [
+      [
+       "企業外派內訓／實體包班",
+       "約 NT$1,500–3,800／小時（預算估算）",
+       "可依部門客製，可詢問結案報告與出席管理",
+       "費用較高、時間固定、缺席不易補課，每人開口時間較少",
+       "預算充足、需要統一考核與實體互動的團隊"
+      ],
+      [
+       "線上真人 1 對 1",
+       "依平台與時數計費",
+       "彈性較高、有真人回饋",
+       "單價通常較高，排課仍需配合老師時間",
+       "特定主管或業務的高強度口說需求"
+      ],
+      [
+       "AI 語音口說（個人自學／補強）",
+       "從每日免費額度起步",
+       "有可用額度時可隨開隨練，不怕尷尬，也能反覆重說同一情境",
+       "Koolo 未提供企業管理後台或正式語言證照",
+       "員工養成日常開口習慣，或搭配傳統內訓做課後練習"
+      ]
+     ],
+     "note": "包班金額是規劃預算的參考，不是市場均價或 Koolo 報價。實際費用與報告項目請依班級人數、授課地點、師資及供應商書面報價確認。"
+    }
+   },
+   {
+    "heading": "沒有大筆內訓預算？4 週員工職場英文練習藍圖",
+    "paragraphs": [
+     "第一和第四週各錄一次 3 分鐘的同題練習，不用正式考試即可對照。同事可以選進度回報或客戶問答，用同一套虛構資料完成兩次。"
+    ],
+    "weeks": [
+     {
+      "heading": "第 1 週：遠端會議與進度回報",
+      "paragraphs": [
+       "每天選一個情境，例如報告目前進度、解釋遇到的問題或確認交付期限。先說三句完整的英文，再請 AI 老師追問一次。",
+       "進階練習：用一句話說明可能的風險，再提出一個替代方案。"
+      ],
+      "sample": {
+       "label": "工作進度示範",
+       "text": "We have finished the first draft. We are waiting for feedback. Could we confirm the deadline?",
+       "note": "先交代已完成事項，再說明阻礙，最後確認期限。"
+      }
+     },
+     {
+      "heading": "第 2 週：跨部門協作與委婉回饋",
+      "paragraphs": [
+       "練習請同事澄清需求、委婉提出不同意見、確認負責人及下一步。不要只背單句，要能接續對方的回答。",
+       "進階練習：會議結尾用英文確認負責人與交付日。"
+      ],
+      "sample": {
+       "label": "協作句型",
+       "text": "Could you clarify the requirement? I see your point, but I have another suggestion. Who will take the next step?",
+       "note": "選一個句型，換成自己的工作情境再說一次。"
+      }
+     },
+     {
+      "heading": "第 3 週：英文簡報與 Q&A 追問",
+      "paragraphs": [
+       "用「簡報目的 → 兩個重點 → 下一步」做一分鐘的開場，再請對方追問。遇到沒準備好的問題，先確認對方問的是什麼；如果需要查資料，說明何時回覆，不必當場猜答案。"
+      ],
+      "sample": {
+       "label": "遇到沒準備好的問題",
+       "text": "Let me make sure I understand your question. I’ll check the figures and get back to you by tomorrow.",
+       "note": "把承諾的回覆時間換成你真的能做到的時間。"
+      }
+     },
+     {
+      "heading": "第 4 週：商務協商與客戶溝通",
+      "paragraphs": [
+       "先確認報價包含的項目、交付範圍與時程。遇到超出範圍的要求，說明目前無法做到的部分，再提出價格、時程或範圍上的折衷方案。"
+      ],
+      "sample": {
+       "label": "禮貌婉拒並提出替代方案",
+       "text": "We can’t include that in the current quote, but we could deliver a smaller version by Friday.",
+       "note": "最後用一句話確認彼此同意的下一步。"
+      }
+     }
+    ]
+   },
+   {
+    "heading": "每天 10 分鐘怎麼練最有效？（與資安提醒）",
+    "paragraphs": [
+     "完成程度評估後，可從 Koolo 商務英文課程練遠端會議、工作進度、協商與面試，再用團隊協作課程練站會、合作和回饋；也可搭配職場英文教材的常用詞彙與情境題。把課程情境換成自己的工作內容，每次先講三句，再請 AI 老師追問一次。",
+     "建議每次練習 10 分鐘：2 分鐘準備、5 分鐘對話、3 分鐘整理與重說。AI 語音需麥克風與可用額度；實際使用資格及費用以網站當下顯示為準。",
+     "用虛構公司、人物與數字練習。不要貼入內部報表、合約原文、公司機密或客戶個資。"
+    ]
+   },
    {
     "heading": "先評估程度，找到個人練習起點",
     "paragraphs": [
@@ -485,54 +589,31 @@ export const guides:Record<GuideSlug,Record<GuideLocale,GuideContent>>={
      "label": "登入並測測英文口說程度",
      "target": "/teacher/live?intent=assessment"
     }
-   },
-   {
-    "heading": "第一週：會議與工作進度",
-    "paragraphs": [
-     "每天選一個情境，例如報告目前進度、解釋遇到的問題或確認交付期限。先說三句完整的英文，再請 AI 老師追問一次。"
-    ],
-    "sample": {
-     "label": "工作進度示範",
-     "text": "We have finished the first draft. We are waiting for feedback. Could we confirm the deadline?",
-     "note": "先交代已完成事項，再說明阻礙，最後確認期限。"
-    }
-   },
-   {
-    "heading": "第二週：跨部門協作與回饋",
-    "paragraphs": [
-     "練習請同事澄清需求、委婉提出不同意見、確認負責人及下一步。不要只背單句，要能接續對方的回答。"
-    ],
-    "sample": {
-     "label": "協作句型",
-     "text": "Could you clarify the requirement? I see your point, but I have another suggestion. Who will take the next step?",
-     "note": "選一個句型，換成自己的工作情境再說一次。"
-    }
-   },
-   {
-    "heading": "用教材搭配短時間口說",
-    "paragraphs": [
-     "完成程度評估後，可從 Koolo 商務英文課程練遠端會議、工作進度、協商與面試，再用團隊協作課程練站會、合作和回饋；也可搭配職場英文教材的常用詞彙與情境題。把課程情境換成自己的工作內容，每次先講三句，再請 AI 老師追問一次。",
-     "建議每次練習 10 分鐘：2 分鐘準備、5 分鐘對話、3 分鐘整理與重說。AI 語音需麥克風與可用額度；實際使用資格及費用以網站當下顯示為準。"
-    ]
-   },
-   {
-    "heading": "如何評估練習成效？",
-    "paragraphs": [
-     "每週重練同一個模擬情境，記錄自己是否能說明目的、補充必要資訊、理解追問並確認下一步；下週再挑一個最需要加強的部分練習。請使用虛構資料，避免輸入公司機密或客戶個資。",
-     "這是個人練習方法，不等同正式語言能力認證或企業培訓成效報告。"
-    ]
    }
   ],
   "faq": [
    {
-    "question": "Koolo 可以用來做員工英文培訓嗎？",
-    "answer": "可將現有商務英文及 AI 口說功能作為員工個人自學與練習的輔助工具。本指南不代表提供企業帳號管理、團體授權、企業後台或專屬培訓服務。"
+    "question": "員工英文課程一定要包班外派嗎？",
+    "answer": "不一定要。若團隊人數少、時間分散或預算有限，可先讓員工透過 AI 口說工具建立每日開口習慣；待核心成員有穩定練習後，再把預算集中在特定主題的工作坊或真人教練。"
+   },
+   {
+    "question": "Koolo 適合用來做員工英文培訓嗎？",
+    "answer": "適合作為員工日常口說自學、個人進修補助選項，或傳統企業英文內訓的課後練習工具。目前 Koolo 以個人帳號與瀏覽器直接使用為主，尚未提供企業後台或統一授權管理；員工可先利用每日免費語音額度體驗商務英文與團隊協作課程。"
+   },
+   {
+    "question": "怎麼評估員工口說有沒有進步？",
+    "answer": "建議採用「同一情境前後重練法」：第 1 週與第 4 週各練習一次 3 分鐘的進度回報或客戶 Q&A，對照是否能清楚說明重點、接住追問並確認下一步。"
+   },
+   {
+    "question": "用 AI 練職場英文有資安風險嗎？",
+    "answer": "建議以通用角色扮演與虛構數據練習，避免輸入公司內部報表、客戶名稱或合約原文。"
    }
   ],
-  "cta": "開始商務英文課程",
+  "cta": "開始免費練習商務英文口說",
   "target": "/teacher/course/business",
-  "secondary": "練習團隊協作英文",
-  "secondaryTarget": "/teacher/course/teamwork"
+  "secondary": "練習團隊協作情境",
+  "secondaryTarget": "/teacher/course/teamwork",
+  "ctaNote": "免綁定企業方案，用瀏覽器直接開始每日免費語音額度。"
  },
  "en": {
   "title": "Employee English Training: Level Check & Workplace Speaking | Koolo",

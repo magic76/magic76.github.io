@@ -487,6 +487,14 @@ for(const [id,{slug,locale,content:guide}] of guides){
  ].join(newline+"  ");
  head=head.replace("</head>","  "+languageLinks+newline+"</head>");
  const language=locale==="en"?"en":"zh-Hant";
+ const workplaceFaq=slug==="employee-english-training"&&locale==="zh-TW";
+ if(workplaceFaq){
+  for(const [name,value] of [["twitter:title",guide.title],["twitter:description",guide.description]]){
+   head=head.includes('<meta name="'+name+'" content="')
+    ?replaceMeta(head,"name",name,value)
+    :head.replace("</head>",'  <meta name="'+name+'" content="'+escapeHtml(value)+'">'+newline+"</head>");
+  }
+ }
  const ld={
   "@context":"https://schema.org","@graph":[
    {"@type":"WebPage","@id":canonical+"#webpage",url:canonical,name:guide.title,
@@ -495,7 +503,10 @@ for(const [id,{slug,locale,content:guide}] of guides){
     {"@type":"ListItem",position:1,name:locale==="en"?"Home":"首頁",item:"https://koolo.app"+(locale==="en"?"/en/":"/")},
     {"@type":"ListItem",position:2,name:"Koolo Teacher",item:"https://koolo.app"+(locale==="en"?"/en/teacher/":"/teacher/")},
     {"@type":"ListItem",position:3,name:guide.label,item:canonical}
-   ]}
+   ]},
+   ...(workplaceFaq?[{"@type":"FAQPage","@id":canonical+"#faq",inLanguage:language,
+    mainEntity:guide.faq.map(({question,answer})=>({"@type":"Question",name:question,acceptedAnswer:{"@type":"Answer",text:answer}}))
+   }]:[])
   ]
  };
  head=head.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/,

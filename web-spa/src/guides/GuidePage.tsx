@@ -26,6 +26,7 @@ export function GuidePage(){
  const guide=localized?.guide??baseGuide,ui=localized?.ui;
  useEffect(()=>{if(guide)document.title=guide.title},[guide]);
  if(!guide||!slug)return <section className="guide-error section"><h1>{english?"Guide not found":"找不到這篇指南"}</h1><Link to="/teacher">{english?"Back to Koolo Teacher":"返回 Koolo Teacher"}</Link></section>;
+ const workplaceCta=slug==="employee-english-training"&&!english;
  const related=guideSlugs.filter(other=>other!==slug).slice(0,4);
  const practice=guidePractice(slug),practiceTarget=guidePracticeHref(slug);
  const trackPractice=()=>trackUsageEvent("guide_cta_click",slug);
@@ -61,6 +62,18 @@ export function GuidePage(){
      {(!isGemini||index<5)&&<span className="crew-guide-step">{isGemini?<><span className="crew-gemini-step-label">{ui?.step??(english?"STEP":"步驟")}</span>{index+1}</>:<>0{index+1}</>}</span>}
      <h2>{section.heading}</h2>
      {section.paragraphs.map(p=><p key={p}>{p}</p>)}
+     {section.inlineLink&&<p>{section.inlineLink.before}<Link to={section.inlineLink.target}>{section.inlineLink.label}</Link>{section.inlineLink.after}</p>}
+     {section.table&&<><div className="crew-guide-comparison-scroll" role="region" aria-label={section.heading} tabIndex={0}>
+      <table className="crew-guide-comparison">
+       <thead><tr>{section.table.headers.map(header=><th key={header} scope="col">{header}</th>)}</tr></thead>
+       <tbody>{section.table.rows.map(([mode,...cells])=><tr key={mode}><th scope="row">{mode}</th>{cells.map((cell,i)=><td key={i}>{cell}</td>)}</tr>)}</tbody>
+      </table>
+     </div><p className="crew-guide-comparison-note">{section.table.note}</p></>}
+     {section.weeks?.map(week=><section className="crew-guide-week" key={week.heading}>
+      <h3>{week.heading}</h3>
+      {week.paragraphs.map(p=><p key={p}>{p}</p>)}
+      {week.sample&&<div className="crew-guide-sample"><strong>{week.sample.label}</strong><blockquote lang="en">{week.sample.text}</blockquote><small>{week.sample.note}</small></div>}
+     </section>)}
      {section.link&&<Link className="btn secondary" to={section.link.target} onClick={trackPractice}>{section.link.label} <Arrow direction="right"/></Link>}
      {section.image&&<figure className={isGemini?"crew-gemini-screenshot":"crew-guide-image"}><img className="crew-guide-screenshot" src={section.image.src} alt={section.image.alt} width={section.image.width} height={section.image.height} loading="lazy" decoding="async"/>{isGemini&&<figcaption>{section.image.alt}</figcaption>}</figure>}
      {isGemini&&index===4&&<Link className="btn crew-gemini-setup-cta" to={guide.target} onClick={trackPractice}>{guide.cta} <Arrow direction="right"/></Link>}
@@ -78,6 +91,12 @@ export function GuidePage(){
      {slug==="gemini-key-for-ai-practice"&&<p><a href="https://ai.google.dev/gemini-api/docs/billing" target="_blank" rel="noopener noreferrer">{ui?.billing??(english?"Google billing and free-tier eligibility":"Google 官方計費與免費資格")}</a> · <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener noreferrer">{ui?.terms??(english?"Gemini API terms":"Gemini API 使用條款")}</a></p>}
     </section>
     <section className="crew-guide-end">
+     {workplaceCta?<><h2>{t("articlePractice.heading")}</h2>
+      <p>{guide.ctaNote}</p>
+      <div className="crew-guide-chat-actions">
+       <Link className="crew-guide-chat-primary" to={guide.target} onClick={trackPractice}>{guide.cta}</Link>
+       <Link className="crew-guide-chat-secondary" to={guide.secondaryTarget}>{guide.secondary}</Link>
+      </div></>:<>
      <h2>{t("articlePractice.heading")}</h2>
      <blockquote className="crew-guide-practice-phrase" lang={practice.language}>{practice.phrase}</blockquote>
      <p>{t("articlePractice.help")}</p>
@@ -85,7 +104,7 @@ export function GuidePage(){
       <Link className="crew-guide-chat-primary" to={practiceTarget} onClick={trackPractice}>{t("articlePractice.start")}</Link>
       <Link className="crew-guide-chat-secondary" to="/fortune?daily=1">{t("contentChat.todayFortune")}</Link>
      </div>
-     {!isGemini&&<Link className="btn secondary" to={guide.target} onClick={trackPractice}>{guide.cta} <Arrow/></Link>}
+     {!isGemini&&<Link className="btn secondary" to={guide.target} onClick={trackPractice}>{guide.cta} <Arrow/></Link>}</>}
     </section>
    </div>
    <aside className="crew-guide-aside" aria-label={ui?.asideAria??(english?"Other useful guides":"其他指南")}>
