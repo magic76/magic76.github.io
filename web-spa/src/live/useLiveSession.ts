@@ -561,14 +561,23 @@ export function useLiveSession(config:Config){
     onReadingPhase:phase=>{
      if(!isActive())return;
      setReadingPhase(phase);
-     if(phase==="reading"&&memoryConfig.pageKey==="teacher"){utteranceEndedAt=undefined;firstUtteranceTranscript=false;firstUtteranceAudio=false;setRecognizingPending(false)}
-     if(phase==="ready")setRecognizingPending(false);
+     if(phase==="reading"&&memoryConfig.pageKey==="teacher"){cancelUnrecognizedSpeechTimer();utteranceEndedAt=undefined;firstUtteranceTranscript=false;firstUtteranceAudio=false;setRecognizingPending(false)}
+     if(phase==="ready"){cancelUnrecognizedSpeechTimer();setRecognizingPending(false)}
      if(phase==="reading"&&(voicePhaseRef.current==="no-reply"||voicePhaseRef.current==="no-transcript"))setFriendPhase("idle")
     },
     onVoiceActivityEnd:memoryConfig.pageKey==="teacher"?()=>{
      if(!isActive())return;
      utteranceEndedAt=clock();firstUtteranceTranscript=Boolean(pendingCaption.current.input?.trim());firstUtteranceAudio=false;
      setRecognizingPending(!firstUtteranceTranscript);
+     cancelUnrecognizedSpeechTimer();
+     if(firstUtteranceTranscript)return;
+     // A learner can take a fresh turn without ending the call or replaying audio.
+     unrecognizedSpeechTimerRef.current=window.setTimeout(()=>{
+      unrecognizedSpeechTimerRef.current=null;
+      if(!isActive()||!session.ready||!session.running||session.micMuted||firstUtteranceTranscript||firstUtteranceAudio)return;
+      setRecognizingPending(false);
+      setFriendPhase("no-transcript");
+     },8000);
     }:undefined,
     onVisionSent:event=>{
      if(!isActive()||!event.staged||!stagedImageRef.current)return;
@@ -641,6 +650,7 @@ export function useLiveSession(config:Config){
      if(v){
       if(!firstAudio){firstAudio=true;timing("ready-to-first-speaking",readyAt);timing("start-to-first-speaking",startAt);}
       if(utteranceEndedAt!==undefined&&!firstUtteranceAudio){firstUtteranceAudio=true;timing("utterance-end-to-speaking",utteranceEndedAt)}
+      if(memoryConfig.pageKey==="teacher")setRecognizingPending(false);
       recordGuestVoiceStage("audio");
       cancelRescue();cancelUnrecognizedSpeechTimer();setFriendPhase("idle");
       if(sharedVoiceWatchdog){awaitingTutorRef.current=false;cancelFriendReplyTimer()}
@@ -705,7 +715,7 @@ export function useLiveSession(config:Config){
       if(!isActive()||transcriptionOnly)return;
      if(translationTargetLanguage&&memoryConfig.translationCaptionsOnly){pendingCaption.current.output=v;setOutput(v);return;}
      cancelRescue();
-     if(v.trim()&&sharedVoiceWatchdog){awaitingTutorRef.current=false;cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();setFriendPhase("idle")}
+     if(v.trim()&&sharedVoiceWatchdog){awaitingTutorRef.current=false;cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();if(memoryConfig.pageKey==="teacher")setRecognizingPending(false);setFriendPhase("idle")}
      if(chatKind&&learnerSpoke&&!aiReplied&&v.trim()){
       aiReplied=true;
       trackUsageEvent(chatKind==="teacher"?"teacher_ai_replied":chatKind==="friend"?"friend_ai_replied":"timeline_ai_replied");
