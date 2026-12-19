@@ -1,9 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {freeQuotaDay} from "../server/free-quota.mjs";
 import {DatabaseSync} from "node:sqlite";
 import {readFileSync,readdirSync} from "node:fs";
 import {adjustVoiceCredit,adminVoiceCredits,findVoiceMembers,setAdminFreeVoice} from "../server/koolo-admin-voice-credits.mjs";
-import {freeVoiceBalance,reserveFreeVoice,activateFreeVoice,settleFreeVoice} from "../server/free-voice-meter.mjs";
+import {freeVoiceBalance,freeVoiceRolloutBalance,reserveFreeVoice,activateFreeVoice,settleFreeVoice} from "../server/free-voice-meter.mjs";
 function setup(beforeUpgrade){
  const sql=new DatabaseSync(":memory:");
  const dir=new URL("../migrations/crew-auth/",import.meta.url);
@@ -81,6 +82,13 @@ test("authorized member browser supports empty and literal partial queries, with
   for(const page of ["0","-1","1.5","1e3","2x","99999999"])assert.equal((await get("",page)).status,400);
   assert.equal((await get("a".repeat(255),"1")).status,400);
   const read=async(q,page)=>{const res=await get(q,page);assert.equal(res.status,200);assert.match(res.headers.get("Cache-Control"),/private, no-store/);return res.json()};
+  const day=freeQuotaDay(Date.now());
+  const meter=f.sql.prepare("INSERT INTO crew_guest_voice_usage(visitor_hash,day,used,free_used_seconds,free_reserved_seconds,free_admin_offset_seconds) VALUES (?,?,0,?,?,?)");
+  meter.run("metered:member:trial29",day,265,0,0);
+  meter.run("metered:member:trial30",day,40,20,100);
+  meter.run("metered:member:trial31",day,0,0,-600);
+  meter.run("metered:member:trial32","2026-11-01",270,0,0);
+  f.sql.prepare("INSERT INTO crew_guest_usage VALUES (?,1,?)").run("trial33",Math.floor(Date.now()/1000));
   const first=await read(" ","1"),second=await read("","2"),third=await read("","3");
   assert.deepEqual([first.pageSize,first.total,first.members.length,second.members.length,third.members.length],[20,44,20,20,4]);
   const ids=[...first.members,...second.members,...third.members].map(m=>m.userId);
@@ -92,7 +100,12 @@ test("authorized member browser supports empty and literal partial queries, with
   assert.equal((await read("%_","1")).members[0].userId,"literal");
   assert.deepEqual(await read("missing","2"),{members:[],page:1,pageSize:20,total:0});
   assert.equal((await read("trial","2")).total,40);
-  assert.deepEqual(Object.keys(first.members[0]).sort(),["availableSeconds","displayName","email","userId"]);
+  assert.deepEqual(Object.keys(first.members[0]).sort(),["availableSeconds","displayName","email","todayFree","userId"]);
+  const rows=new Map([...first.members,...second.members,...third.members].map(m=>[m.userId,m]));
+  for(const [id,used,remaining] of [["trial29",265,35],["trial30",40,140],["trial31",0,900],["trial32",0,300],["trial33",0,0]]){
+   assert.deepEqual(rows.get(id).todayFree,{usedSeconds:used,remainingSeconds:remaining});
+   assert.equal((await freeVoiceRolloutBalance({db:f.db,identity:"member:"+id})).availableSeconds,remaining);
+  }
   assert.equal(first.freeVoice,undefined);
   assert.equal(first.history,undefined);
   const exact=await read("trial29");assert.equal(exact.members[0].userId,"trial29");assert.ok(exact.freeVoice);
@@ -201,7 +214,7 @@ test("quota dashboard starts with all members, preserves paging on selection, an
  };
  const useRef=value=>refs[refIndex++]??={current:value};
  const useEffect=(init,[search])=>{if(search!==didSearch){effects.push(init);didSearch=search}};
- const row=n=>({userId:"user-"+n,displayName:"帳號 "+n,email:null,availableSeconds:0});
+ const row=n=>({userId:"user-"+n,displayName:"帳號 "+n,email:null,availableSeconds:0,todayFree:{usedSeconds:n===21?265:0,remainingSeconds:n===21?35:300}});
  let abort;
  const fetch=async url=>{
   const u=new URL(url,"https://koolo.app"),q=u.searchParams.get("q"),page=u.searchParams.get("page");
@@ -228,6 +241,9 @@ test("quota dashboard starts with all members, preserves paging on selection, an
  button(nodes,"下一頁").props.onClick();nodes=await flush();
  assert.deepEqual(calls.at(-1),["","2"]);
  assert.equal(button(nodes,"下一頁").props.disabled,true);
+ function words(node){return React.isValidElement(node)?React.Children.toArray(node.props.children).map(words).join(""):String(node??"")}
+ const summary=words(nodes.find(x=>x.type==="button"&&x.key?.endsWith("user-21")));
+ assert.match(summary,/今日免費已用 265.*免費剩餘 35.*付費餘額 0/);
  nodes.find(x=>x.type==="button"&&x.key?.endsWith("user-21")).props.onClick();
  nodes=await flush();assert.deepEqual(calls.at(-1),["user-21",null]);
  button(nodes,"返回會員列表").props.onClick();nodes=await flush();

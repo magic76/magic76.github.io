@@ -6,7 +6,7 @@ type FreeBalance={status:"ready";day:string;dailySeconds:number;availableSeconds
 type FreeAudit={id:string;actorUserId:string;day:string;beforeSeconds:number;afterSeconds:number;createdAt:number};
 type FreeVoice={balance:FreeBalance;history:FreeAudit[];maxRemainingSeconds?:number};
 type Lookup={members:Member[];history:Audit[];freeVoice?:FreeVoice|null};
-type Summary=Pick<Member,"userId"|"displayName"|"email"|"availableSeconds">;
+type Summary=Pick<Member,"userId"|"displayName"|"email"|"availableSeconds">&{todayFree?:{usedSeconds:number;remainingSeconds:number}|null};
 type Search={q:string;page:number};
 type MemberPage={members:Summary[];page:number;pageSize:number;total:number};
 type PageResult={search:Search;data:MemberPage}|{search:Search;error:string};
@@ -93,7 +93,7 @@ export function VoiceCreditAdminPanel(){
  }
  return <section className="panel section" aria-label="會員額度管理">
   <div className="section-head"><h2>會員額度管理</h2></div>
-  <p>可輸入部分名稱、Google 驗證 Email 或會員 ID。留空顯示全部，每頁 20 筆。</p>
+  <p>可輸入部分名稱、Google 驗證 Email 或會員 ID。留空顯示全部，每頁 20 筆。免費已用只計台灣時間今天已結算的通話，不含自備 Key。</p>
   <form className="usage-toolbar" onSubmit={e=>{e.preventDefault();showList(query.trim())}}>
    <label>搜尋會員 <input className="field" type="search" value={query} maxLength={254} onChange={e=>{const value=e.target.value;setQuery(value);if(!value.trim()&&search.q)showList("")}} disabled={busy}/></label>
    <button type="submit" disabled={busy}>搜尋</button>
@@ -101,7 +101,14 @@ export function VoiceCreditAdminPanel(){
   {!selected&&<>
    {!current?<p role="status">讀取會員中…</p>:!list?<p role="alert">{"error" in current?current.error:"會員查詢失敗"}</p>:<>
     <p role="status">{list.total?("共 "+list.total+" 筆 · 第 "+list.page+" / "+pages+" 頁"):"找不到會員"}</p>
-    {list.members.length>0&&<div className="usage-feature-list">{list.members.map(m=><button key={m.userId} type="button" disabled={disabled} onClick={()=>void selectMember(m.userId)} style={{overflowWrap:"anywhere",minHeight:44}}>{m.displayName} · {m.email||m.userId} · {time(m.availableSeconds)}</button>)}</div>}
+    {list.members.length>0&&<div className="usage-member-list">{list.members.map(m=><button key={m.userId} type="button" disabled={disabled} onClick={()=>void selectMember(m.userId)}>
+     <strong>{m.displayName}</strong><small>{m.email||m.userId}</small>
+     <span className="usage-member-meters">
+      <b>今日免費已用 {m.todayFree?time(m.todayFree.usedSeconds):"—"}</b>
+      <span>免費剩餘 {m.todayFree?time(m.todayFree.remainingSeconds):"—"}</span>
+      <span>付費餘額 {time(m.availableSeconds)}</span>
+     </span>
+    </button>)}</div>}
     {pages>1&&<nav className="usage-toolbar" aria-label="會員列表分頁">
      <button type="button" disabled={disabled||list.page<=1} onClick={()=>showList(search.q,list.page-1)}>上一頁</button>
      <button type="button" disabled={disabled||list.page>=pages} onClick={()=>showList(search.q,list.page+1)}>下一頁</button>
