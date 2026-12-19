@@ -2752,3 +2752,39 @@ test("camera-shutter draft only accompanies real speech, once per turn in manual
   }finally{await session.stop({silentStatus:true,emitTerminal:false})}
  }
 });
+
+test("teacher can retry two untranscribed voice turns without reloading or losing a late reply",async()=>{
+ resetSockets();
+ const {deps}=makeDeps([]),timers=new Map(),events=[],turns=[];
+ const session=new CrewLive.Session({models:["m1"],guestAccessToken:"test-grant",manualSpeaking:true,automaticSpeaking:true,
+  turnWatchdog:true,deps,onVoiceActivityEnd:()=>{},onTurnWatchdog:p=>events.push(p),onTranscriptTurn:t=>turns.push(t)});
+ const starting=session.start(),socket=await waitForSocket(0);
+ try{
+  socket.open();socket.message({setupComplete:{}});await starting;
+  const voiced=new Float32Array(960).fill(.05),quiet=new Float32Array(960);
+  const feed=(n,frame)=>{for(let i=0;i<n;i++)session._handleMicFrame(frame,48000,frame[0])};
+  const speak=()=>{feed(8,voiced);feed(46,quiet)};
+  const starts=()=>socket.sent.filter(m=>m.realtimeInput?.activityStart).length;
+  const expire=()=>{assert.equal(timers.size,1);const [id,fn]=[...timers][0];timers.delete(id);fn()};
+  const original=session._deps.setTimeout,clear=session._deps.clearTimeout;
+  session._deps.setTimeout=(fn,ms)=>{if(ms!==8000)return original(fn,ms);const id=Symbol();timers.set(id,fn);return id};
+  session._deps.clearTimeout=id=>{if(!timers.delete(id))clear(id)};
+  speak();assert.equal(starts(),1);
+  socket.message({serverContent:{turnComplete:true}});await wait(25);
+  assert.equal(timers.size,0);assert.deepEqual(events,["no-transcript"]);
+  speak();feed(10,voiced);assert.equal(starts(),2);
+  expire();assert.deepEqual(events,["no-transcript","no-transcript"]);
+  assert.equal(turns.length,0);assert.equal(starts(),2);
+  feed(8,voiced);assert.equal(starts(),3);
+  socket.message({serverContent:{interrupted:true,turnComplete:true}});
+  feed(46,quiet);
+  socket.message({serverContent:{inputTranscription:{text:"Again"}}});
+  expire();assert.equal(events.length,2);
+  socket.message({serverContent:{outputTranscription:{text:"Yes"},turnComplete:true}});await wait(25);
+  assert.equal(turns[0]?.input,"Again");assert.equal(turns[0]?.output,"Yes");
+  speak();expire();
+  socket.message({serverContent:{outputTranscription:{text:"Late"},turnComplete:true}});await wait(25);
+  assert.equal(turns[1]?.output,"Late");assert.equal(starts(),4);
+  assert.equal(MockWebSocket.instances.length,1);
+ }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+});
