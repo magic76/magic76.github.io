@@ -73,35 +73,6 @@ export function createOcclusionGestureTracker(){
   get isActive(){return startedAt!==null}
  };
 }
-// Compare local contrast after removing a global exposure shift.
-function differentPage(a:TileStats[],b:TileStats[]){
- const delta=a.map((tile,i)=>tile.g-b[i].g);
- const shift=[...delta].sort((x,y)=>x-y)[Math.floor(delta.length/2)];
- return a.filter((tile,i)=>Math.abs(delta[i]-shift)>=10||Math.abs(tile.edge-b[i].edge)>=5).length>=4;
-}
-export function createCameraSceneStabilizer(stableMs=3000){
- let baseline:TileStats[]|null=null,candidate:TileStats[]|null=null,since=0;
- let skipNext=false,lastClear:TileStats[]|null=null;
- return{
-  sample(data:Uint8ClampedArray,width:number,height:number,now:number){
-   const current=collectTiles(data,width,height);
-   // Ignore letterbox boundaries and frames with almost no readable detail.
-   const detail=current.filter((tile,i)=>i%8>0&&i%8<7&&i>=8&&i<40&&tile.edge>=3);
-   if(detail.length<3){candidate=null;return false}
-   lastClear=current;
-   if(baseline&&!differentPage(current,baseline)){candidate=null;skipNext=false;return false}
-   if(!candidate||differentPage(current,candidate)){candidate=current;since=now;return false}
-   if(now-since<stableMs)return false;
-   baseline=current;candidate=null;
-   if(skipNext){skipNext=false;return false}
-   return true;
-  },
-  get changing(){return candidate!==null},
-  pause(){candidate=null},
-  acknowledge(){candidate=null;baseline=lastClear;skipNext=!baseline},
-  reset(){lastClear=null;baseline=null;candidate=null;skipNext=false}
- };
-}
 export function cameraGestureForDuration(durationMs:number):"speak"|"ambiguous"|null{
  if(durationMs<650)return null;
  if(durationMs<=1550)return"speak";

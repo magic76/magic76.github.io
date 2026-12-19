@@ -40,6 +40,7 @@ async function captureAttachment(video:HTMLVideoElement,zoom=1){
 }
 export function MaterialLiveCamera(props:{live:ReturnTypeOfLive;shared?:boolean;onClose?:()=>void;onGallery?:()=>void;friendMode?:boolean;stageOnly?:boolean}){
  const {t}=useTranslation("lesson");
+ // Preserve the existing camera permission notice acknowledgment on upgrade.
  const key="koolo.camera.autoSend.v1";
  const [accepted,setAccepted]=useState(()=>{try{return localStorage.getItem(key)==="1"}catch{return false}});
  const [dismissed,setDismissed]=useState(false);
@@ -58,7 +59,7 @@ function CameraSession({live,shared=false,onClose,onGallery,friendMode=false,sta
  const videoRef=useRef<HTMLVideoElement>(null),streamRef=useRef<MediaStream|null>(null),lockedFrame=useRef<ReturnType<typeof capture>>(null);
  const [active,setActive]=useState(false),[paused,setPaused]=useState(false),[locked,setLocked]=useState(false),[requesting,setRequesting]=useState(false);
  const [still,setStill]=useState(""),[error,setError]=useState(""),[attaching,setAttaching]=useState(false),[gestureFeedback,setGestureFeedback]=useState<"speak"|"look"|"arming"|"ambiguous"|null>(null),[facing,setFacing]=useState<"environment"|"user">("environment"),[rearCameras,setRearCameras]=useState<Array<{deviceId:string;label:string}>>([]),[frontCameras,setFrontCameras]=useState<Array<{deviceId:string;label:string}>>([]),[lensIndex,setLensIndex]=useState(0),[focusIndicator,setFocusIndicator]=useState<{x:number;y:number;ok:boolean|null;label:string}|null>(null),[isAdmin,setIsAdmin]=useState(false),[adminCaptureNotice,setAdminCaptureNotice]=useState("");
- const autoOpened=useRef(false),requestVersion=useRef(0),attachmentBusy=useRef(false),feedbackTimer=useRef<number|null>(null),focusTimer=useRef<number|null>(null),rearmFocusTimer=useRef<number|null>(null),adminNoticeTimer=useRef<number|null>(null),gestureSnapTimer=useRef<number|null>(null),pendingGestureSnapRef=useRef(false),adminCaptureCountRef=useRef(0),isAdminRef=useRef(false),liveRef=useRef(live),gestureActionRef=useRef<(durationMs:number)=>void>(()=>{}),snapRef=useRef<()=>void>(()=>{}),companion=useRef<ReturnType<typeof startCameraCompanion>|null>(null),lastSnapAtRef=useRef(0),handVisibleRef=useRef(false),cameraFrameRef=useRef<HTMLDivElement>(null),handTargetRefs=useRef<Record<string,HTMLButtonElement|null>>({});
+ const autoOpened=useRef(false),requestVersion=useRef(0),attachmentBusy=useRef(false),feedbackTimer=useRef<number|null>(null),focusTimer=useRef<number|null>(null),rearmFocusTimer=useRef<number|null>(null),adminNoticeTimer=useRef<number|null>(null),gestureSnapTimer=useRef<number|null>(null),pendingGestureSnapRef=useRef(false),adminCaptureCountRef=useRef(0),isAdminRef=useRef(false),liveRef=useRef(live),gestureActionRef=useRef<(durationMs:number)=>void>(()=>{}),snapRef=useRef<(trigger:"gesture")=>void>(()=>{}),companion=useRef<ReturnType<typeof startCameraCompanion>|null>(null),lastSnapAtRef=useRef(0),cameraFrameRef=useRef<HTMLDivElement>(null),handTargetRefs=useRef<Record<string,HTMLButtonElement|null>>({});
  isAdminRef.current=isAdmin;
  useEffect(()=>{
   if(shared)return;
@@ -66,11 +67,11 @@ function CameraSession({live,shared=false,onClose,onGallery,friendMode=false,sta
   void fetchAdminDisplayAccess().then(allowed=>{if(alive)setIsAdmin(allowed)});
   return()=>{alive=false};
  },[shared]);
- const notifyAdminCapture=useCallback((kind:"auto"|"manual",width:number,height:number)=>{
+ const notifyAdminCapture=useCallback((trigger:"gesture"|"button",width:number,height:number)=>{
   if(!isAdminRef.current)return;
   const count=++adminCaptureCountRef.current;
   const time=new Date().toLocaleTimeString([],{hour12:false,hour:"2-digit",minute:"2-digit",second:"2-digit"});
-  setAdminCaptureNotice(`[Admin] ${kind==="auto"?"自動截圖":"手動截圖"} #${count} · ${width}×${height} · ${time}`);
+  setAdminCaptureNotice(`[Admin] ${trigger==="gesture"?"手勢拍照":"按鈕拍照"} #${count} · ${width}×${height} · ${time}`);
   if(adminNoticeTimer.current!==null)window.clearTimeout(adminNoticeTimer.current);
   adminNoticeTimer.current=window.setTimeout(()=>{setAdminCaptureNotice("");adminNoticeTimer.current=null},3500);
  },[]);
@@ -97,11 +98,10 @@ function CameraSession({live,shared=false,onClose,onGallery,friendMode=false,sta
    gestureSnapTimer.current=null;
    if(!pendingGestureSnapRef.current)return;
    pendingGestureSnapRef.current=false;
-   snapRef.current();
+   snapRef.current("gesture");
   },1500);
  },[]);
  const handPointer=useCameraHandPointer({enabled:immersive&&!paused&&!locked&&connected&&!stageOnly,videoRef,frameRef:cameraFrameRef,zoomRef,targetRef:getHandTarget,onPoint:()=>companion.current?.point(),onAction:target=>{if(target==="look")armGestureSnap();else gestureActionRef.current(1000)}});
- handVisibleRef.current=Boolean(handPointer.skeleton);
  useEffect(()=>{
   if(!pendingGestureSnapRef.current||handPointer.skeleton)return;
   if(gestureSnapTimer.current!==null){window.clearTimeout(gestureSnapTimer.current);gestureSnapTimer.current=null}
@@ -109,7 +109,7 @@ function CameraSession({live,shared=false,onClose,onGallery,friendMode=false,sta
    gestureSnapTimer.current=null;
    if(!pendingGestureSnapRef.current)return;
    pendingGestureSnapRef.current=false;
-   snapRef.current();
+   snapRef.current("gesture");
   },120);
  },[handPointer.skeleton]);
  const resetHandPointer=handPointer.reset;
@@ -203,16 +203,16 @@ function CameraSession({live,shared=false,onClose,onGallery,friendMode=false,sta
  useEffect(()=>{
   const video=videoRef.current;
   if(stageOnly||requesting||!active||paused||locked||!connected||!video)return;
-  const controller=startCameraCompanion(video,zoomRef,handVisibleRef,liveRef,lastSnapAtRef,()=>capture(video,true,zoomRef.current),frame=>{
+  const controller=startCameraCompanion(video,liveRef,lastSnapAtRef,()=>capture(video,true,zoomRef.current),frame=>{
    playCameraGestureCue("shutter");
-   notifyAdminCapture("auto",frame.width,frame.height);
+   notifyAdminCapture("gesture",frame.width,frame.height);
    setError("");setGestureFeedback("look");
    if(feedbackTimer.current!==null)window.clearTimeout(feedbackTimer.current);
    feedbackTimer.current=window.setTimeout(()=>{setGestureFeedback(null);feedbackTimer.current=null},1200);
   },context);
   companion.current=controller;
-  return()=>{controller.stop();companion.current=null};
- },[context,stageOnly,requesting,active,paused,locked,connected,notifyAdminCapture,facing,lensIndex,zoomRef]);
+  return()=>{controller.stop();companion.current=null;cancelPendingGestureSnap()};
+ },[context,stageOnly,requesting,active,paused,locked,connected,notifyAdminCapture,facing,lensIndex,zoomRef,cancelPendingGestureSnap]);
  const attach=async()=>{
   const video=videoRef.current;
   if(!stageOnly||!active||!video||attachmentBusy.current||live.visionSending||!connected||document.hidden||!streamRef.current)return;
@@ -227,18 +227,18 @@ function CameraSession({live,shared=false,onClose,onGallery,friendMode=false,sta
   finally{attachmentBusy.current=false;if(version===requestVersion.current)setAttaching(false)}
  };
  useEffect(()=>{if(!shared)return;const hide=()=>{if(document.hidden)onClose?.()};document.addEventListener("visibilitychange",hide);return()=>document.removeEventListener("visibilitychange",hide)},[shared,onClose]);
- const snap=()=>{
+ const snap=(trigger:"gesture"|"button"="button")=>{
   cancelPendingGestureSnap();
   const now=performance.now();
   if(now-lastSnapAtRef.current<SNAP_COOLDOWN_MS)return;
-  if(stageOnly||!videoRef.current||document.hidden||!connected||requesting||live.visionSending||live.pendingImage)return;
+  if(stageOnly||!videoRef.current||!streamRef.current||document.hidden||!connected||requesting||live.visionSending||live.pendingImage)return;
   const frame=lockedFrame.current||capture(videoRef.current,true,zoomRef.current);if(!frame){setError(t("textbook.camera.errFrame"));return}
   const ok=live.sendPreparedImage(frame,cameraPrompt(context,"manual"));
   if(!ok){setError(t("textbook.camera.errStartVoice"));return}
   lastSnapAtRef.current=now;
   companion.current?.manual();
   playCameraGestureCue("shutter");
-  notifyAdminCapture("manual",frame.width,frame.height);
+  notifyAdminCapture(frame.width,frame.height);
   setError("");
   setGestureFeedback("look");
   if(feedbackTimer.current!==null)window.clearTimeout(feedbackTimer.current);
