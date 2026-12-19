@@ -112,7 +112,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
  const canvas=useFriendCanvas(canvasEnabled,friendLiveMemoryConfig(liveMemory,topicMemoryEnabled),english);
  const gameStarter=gameRoundStarter(language,friend.name,params.toString());
  const starter=useFriendPrecallStarter(friend,language,!geminiKey()&&!(flirt||homePhoto.file||shortsPost||postUnavailable||intent||dailyTopic||selectedQuote||selectedScene||dailyEntry||canvasEnabled||gameStarter||params.get("from")==="fortune"));
- const [lifeOpening]=useState(()=>!flirt&&!starter.hint&&!shortsPost&&!intent&&!selectedScene&&!dailyTopic?nextFriendLifeOpening(friend.id):"");
+ const [lifeOpening]=useState(()=>!flirt&&!shortsPost&&!intent&&!selectedScene&&!dailyTopic?nextFriendLifeOpening(friend.id):"");
  const languageDirective=useMemo(()=>friendLanguageReminder(language,friendNativeLanguage,friendChatMode)+"\n"+buildPacePrompt(pace),[language,friendNativeLanguage,friendChatMode,pace]);
  const resolveSessionContext=()=>{
   const openingRecall=friendVoiceOpeningRecall(friend.id,language);
@@ -122,7 +122,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
   return {
    system:scopedSystem+canvas.policy+(dailyFortune?"\n"+dailyFortune.context:"")+(fortuneSystem?"\n"+fortuneSystem:"")+(shortsPost?"":CURRENT_FACTS),
   openingPrompt:homePhoto.file?"":buildFriendVoiceOpening({name:friend.name,shortsPost:!!shortsPost,
-   shortsHook,selectedQuestion,lifeOpening:starter.hint||dailyTopic||selectedScene||openingRecall.returning&&openingRecall.verifiedTopic?"":lifeOpening,conversationHint:flirt||starter.hint||fortuneContinue||gameStarter||scenePrompt||openingHint||topicOpening(dailyQuoteStarter||dailyTopicStarter)||conversationOpening(intent,"friend"),
+   shortsHook,selectedQuestion,lifeOpening:dailyTopic||selectedScene||openingRecall.returning&&openingRecall.verifiedTopic?"":lifeOpening,conversationHint:flirt||fortuneContinue||gameStarter||scenePrompt||openingHint||topicOpening(dailyQuoteStarter||dailyTopicStarter)||conversationOpening(intent,"friend"),
    conversationStyle:"one easy conversational observation",creatureContext:"",...openingRecall,canvasFirstStroke:friend.id==="zoe"&&canvas.takeOpening?.(),canvasTheater:canvas.theater}),
   };
  };

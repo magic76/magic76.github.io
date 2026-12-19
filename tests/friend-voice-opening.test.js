@@ -176,3 +176,17 @@ test("confirmed home photo is the first learner bubble, with no preliminary gree
  assert.match(session,/photo\?\{\.\.\.turn,photo\}:turn/);
  assert.match(session,/if\(photo\)\{sentPhotoRef\.current="";setCurrentPhoto\(""\)\}/);
 });
+
+test("ordinary voice opens in character and leaves the next turn to the learner",()=>{
+ for(const [name,lifeOpening] of [["Zoe","Joke about your café sketch"],["Noah","Describe a street sound you recorded"]]){
+  const prompt=opening({name,lifeOpening,conversationHint:""});
+  assert.ok(prompt.includes("You are "+name));
+  assert.ok(prompt.includes(lifeOpening));
+  assert.match(prompt,/one brief in-character thought, then wait/);
+  assert.match(prompt,/Never ask the learner to repeat a scripted greeting/);
+ }
+ const scene=opening({conversationHint:"[AUTHORED SCENE]"});
+ assert.match(scene,/prioritize it over casual catch-up/);
+ assert.match(scene,/\[AUTHORED SCENE\]/);
+ assert.doesNotMatch(scene,/one brief in-character thought/);
+});

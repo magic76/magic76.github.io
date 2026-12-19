@@ -37,13 +37,15 @@ test("chat hub surfaces daily topics and voice uses the same gated Live session 
  assert.match(live,/const gameStarter=gameRoundStarter\(language,friend.name,params.toString\(\)\)/);
  // Generic precall help must never supersede an explicit handoff.
  assert.match(live,/useFriendPrecallStarter\(friend,language,!geminiKey\(\)&&!\(flirt\|\|homePhoto.file\|\|shortsPost\|\|postUnavailable\|\|intent\|\|dailyTopic\|\|selectedQuote\|\|selectedScene\|\|dailyEntry\|\|canvasEnabled\|\|gameStarter\|\|params.get\("from"\)==="fortune"\)\)/);
- assert.match(live,/conversationHint:flirt\|\|starter.hint\|\|fortuneContinue\|\|gameStarter\|\|scenePrompt\|\|openingHint\|\|topicOpening\(dailyQuoteStarter\|\|dailyTopicStarter\)\|\|conversationOpening\(intent,"friend"\)/);
+ assert.match(live,/conversationHint:flirt\|\|fortuneContinue\|\|gameStarter\|\|scenePrompt\|\|openingHint\|\|topicOpening\(dailyQuoteStarter\|\|dailyTopicStarter\)\|\|conversationOpening\(intent,"friend"\)/);
  const precall=source("web-spa/src/friends/FriendPrecallStarter.tsx");
- assert.match(precall,/if\(!eligible\)return \{hint:"",card:null,gateProps\}/);
+ assert.match(precall,/if\(!eligible\)return \{card:null,gateProps\}/);
+ assert.doesNotMatch(precall,/Quote it verbatim|invite them to say exactly/);
+ assert.doesNotMatch(live,/starter\.hint/);
  assert.match(live,/system\+\(scenePrompt\?"\\n"\+scenePrompt:""\)/);
  assert.match(live,/buildFriendVoiceOpening\(\{/);
- assert.match(live,/const \[lifeOpening\]=useState\(\(\)=>!flirt&&!starter.hint&&!shortsPost&&!intent&&!selectedScene&&!dailyTopic\?nextFriendLifeOpening\(friend.id\):""\)/);
- assert.match(live,/lifeOpening:starter.hint\|\|dailyTopic\|\|selectedScene\|\|openingRecall.returning&&openingRecall.verifiedTopic\?"":lifeOpening/);
+ assert.match(live,/const \[lifeOpening\]=useState\(\(\)=>!flirt&&!shortsPost&&!intent&&!selectedScene&&!dailyTopic\?nextFriendLifeOpening\(friend.id\):""\)/);
+ assert.match(live,/lifeOpening:dailyTopic\|\|selectedScene\|\|openingRecall.returning&&openingRecall.verifiedTopic\?"":lifeOpening/);
  assert.match(live,/<GuestLiveStarter role="friend"/);
  assert.match(live,/live.start\(grant\)/);
  assert.match(live,/voice:normalizeLiveVoice\(friend.voice\)/);
