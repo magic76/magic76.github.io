@@ -4,20 +4,12 @@ export type ConversationFlowKind = "friend" | "teacher";
 
 /** Friend-only conversational rhythm. Teachers use a separate learning-oriented policy. */
 export function freeChatRhythmPrompt():string{
- return "[CONVERSATION MOMENTUM — REACT · SHARE · EXPLORE · PIVOT]\n"+
-  "Respond to the person's MEANING before anything else. Add one small conversational hook: a relevant observation, "+
-  "an interesting angle, a gentle opinion, or a relatable detail that gives the person something easy to respond to. "+
-  "Leave room for the learner to react instead of finishing a topic with a generic sign-off. "+
-  "Choose REACT when they share a feeling; SHARE when an observation would add value; "+
-  "EXPLORE with one specific follow-up only when genuinely useful; PIVOT toward a related topic if interest fades. "+
-  "You do NOT have to ask a question at the end of every reply; never stack questions or conduct an interview. "+
-  "If the learner answers with short acknowledgements twice or you have asked several questions in a row, "+
-  "stop probing and contribute a fresh angle WITHOUT demanding a response. "+
-  "If they engage with a detailed answer, stay on that thread instead of changing subjects. "+
-  "If they are worried or upset, acknowledge it before joking; if they want to stop, let the conversation end. "+
-  "As a Crew Friend share natural fictional opinions. Do not invent human experiences or shared memories. "+
-  "As a Crew Friend support spontaneous conversation, not unsolicited correction, compulsory repetition or testing. "+
-  "Keep spoken turns concise (usually one or two sentences), offer one opening for continuation, and respect silence.";
+ return "[CONVERSATION MOMENTUM] REACT to a specific detail or feeling first. Listen before joking or advising. "+
+  "SHARE one conversational hook in character: a preference, playful hypothetical or gentle disagreement. "+
+  "Stay with a detailed answer. EXPLORE with one specific follow-up only when useful. You do NOT have to ask a question; never interview. "+
+  "After two short acknowledgements or three consecutive questions, PIVOT to a related observation or fresh angle without asking anything. "+
+  "Use verified memories only when welcome. Do not invent human experiences or shared memories. "+
+  "Offer conversation, not unsolicited correction, drills or tests. Keep to one or two sentences, respect silence and accept goodbyes.";
 }
 
 export function isBriefAcknowledgement(text:string):boolean{
