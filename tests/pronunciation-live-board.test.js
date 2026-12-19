@@ -619,7 +619,7 @@ test("random reading topics are language-neutral, diverse and never immediately 
  for(const previous of READING_TOPICS){
   for(let i=0;i<29;i++)assert.notEqual(pickReadingTopic(previous,()=> (i+0.5)/29),previous);
  }
- assert.match(page,/if\(selected\.id!=="auto"\|\|topic\.trim\(\)\)return \{system,openingPrompt:/);
+ assert.match(page,/if\(selected\.id!=="auto"\|\|topic\.trim\(\)\)return \{system,openingPrompt:opening\}/);
  assert.match(page,/if\(!randomTopic\.current\)randomTopic\.current=pickReadingTopic\(\)/);
  assert.match(page,/JSON\.stringify\(randomTopic\.current\)/);
  assert.match(page,/Write a fresh natural passage in "\+spoken/);
@@ -706,7 +706,9 @@ test("reading stages are explicit, complete and do not require additional turns"
  assert.match(policy,/Do not impose a pedagogical limit on the number of corrections/);
  assert.match(policy,/Report every supported finding in passage order, both aloud and on the board/);
  assert.match(policy,/Never presume improvement from repetition or a correct transcript/);
- assert.match(pageSource,/openingPrompt:opening\+"\\n"\+languagePolicy\+"\\n"\+languageDirective/);
+ assert.match(pageSource,/openingPrompt:opening,resolveSessionContext,languageDirective/);
+ assert.match(pageSource,/return \{system,openingPrompt:opening\+direction\}/);
+ assert.doesNotMatch(pageSource,/system:system\+direction/);
  for(const row of pageSource.split("\n").filter(line=>/id:"[ABC][12]".*guide:/.test(line)))assert.doesNotMatch(row,/weak forms|consonant clusters|word stress|discourse stress/);
 });
 
