@@ -66,9 +66,9 @@ export function SettingsPage(){
  },[hash,location.search,navigate]);
  return <div className={"crew-settings-page"+(showOverview?" is-overview":" is-category")}>{showOverview&&<section className="hero"><h1>{t("hero.title")}</h1><p>{t("hero.desc")}</p></section>}
  {showOverview&&<nav className="crew-settings-nav" aria-label={t("group.navAria")}>
-  <a href="#settings-learning"><span className="crew-settings-nav-icon"><Icon name="teacher"/></span><span className="crew-settings-nav-copy"><strong>{t("group.navLearning")}</strong><small>{t("group.learningIntro")}</small></span><Arrow direction="chevron-right"/></a>
-  <a href="#settings-data"><span className="crew-settings-nav-icon"><Icon name="history"/></span><span className="crew-settings-nav-copy"><strong>{t("group.navMemory")}</strong><small>{t("group.memoryIntro")}</small></span><Arrow direction="chevron-right"/></a>
-  <a href="#settings-device"><span className="crew-settings-nav-icon"><Icon name="settings"/></span><span className="crew-settings-nav-copy"><strong>{t("group.navDevice")}</strong><small>{t("device.heading")}</small></span><Arrow direction="chevron-right"/></a>
+  <Link to={{hash:"#settings-learning",search:location.search}}><span className="crew-settings-nav-icon"><Icon name="teacher"/></span><span className="crew-settings-nav-copy"><strong>{t("group.navLearning")}</strong><small>{t("group.learningIntro")}</small></span><Arrow direction="chevron-right"/></Link>
+  <Link to={{hash:"#settings-data",search:location.search}}><span className="crew-settings-nav-icon"><Icon name="history"/></span><span className="crew-settings-nav-copy"><strong>{t("group.navMemory")}</strong><small>{t("group.memoryIntro")}</small></span><Arrow direction="chevron-right"/></Link>
+  <Link to={{hash:"#settings-device",search:location.search}}><span className="crew-settings-nav-icon"><Icon name="settings"/></span><span className="crew-settings-nav-copy"><strong>{t("group.navDevice")}</strong><small>{t("device.heading")}</small></span><Arrow direction="chevron-right"/></Link>
  </nav>}
  {!showOverview&&<button type="button" className="crew-settings-back" onClick={backToOverview}><Arrow direction="left" className="crew-arrow--plain"/> {english?"All settings":"所有設定"}</button>}
  <div className={"crew-settings-content"+(activeCategory?" active-"+activeCategory:"")}>
@@ -95,7 +95,7 @@ export function SettingsPage(){
   <header className="crew-settings-group-heading"><h2>{t("gemini.diagnostics")}</h2>
   </header>
   <GeminiConnectionPanel section="voice"/>
-  <a href="#settings-device" className="crew-settings-quick-link">{t("group.navDevice")} <Arrow/></a>
+  <Link to={{hash:"#settings-device",search:location.search}} className="crew-settings-quick-link">{t("group.navDevice")} <Arrow/></Link>
  </div>}
  {activeCategory==="settings-data"&&<div id="settings-data" className="crew-settings-group">
   <header className="crew-settings-group-heading"><h2>{t("group.navMemory")}</h2>
@@ -134,7 +134,7 @@ export function SettingsPage(){
  </div>}
  {activeCategory==="settings-device"&&<section id="settings-device" className="section panel crew-settings-category">
   <div className="section-head"><h2>{t("group.navDevice")}</h2></div>
-  <a href="#settings-voice" className="crew-settings-quick-link">{t("gemini.checkMic")} <Arrow/></a>
+  <Link to={{hash:"#settings-voice",search:location.search}} className="crew-settings-quick-link">{t("gemini.checkMic")} <Arrow/></Link>
   <div className="crew-settings-onboarding-card"><button type="button" className="crew-settings-onboarding-replay" onClick={()=>window.dispatchEvent(new Event(REOPEN_ONBOARDING_EVENT))}>{getOnboardingCopy(i18n.resolvedLanguage||i18n.language).replay} <Arrow/></button><p className="meta">{getOnboardingCopy(i18n.resolvedLanguage||i18n.language).replayDescription}</p></div>
   <p className="meta">{ready&&isCrewAndroidShell()?t("device.android"):t("device.browser")}</p>
   <p className="meta">{t("device.storage")}</p>

@@ -110,7 +110,7 @@ test("public Settings has three categories, keeps legacy links, and explains loc
  const settings=read("web-spa/src/pages/SettingsPage.tsx");
  const panel=read("web-spa/src/pages/GeminiConnectionPanel.tsx");
  const index=settings.slice(settings.indexOf("<nav className="),settings.indexOf("</nav>")+6);
- assert.deepEqual([...index.matchAll(/href="#(settings-[a-z]+)"/g)].map(match=>match[1]),["settings-learning","settings-data","settings-device"]);
+ assert.deepEqual([...index.matchAll(/hash:"#(settings-[a-z]+)"/g)].map(match=>match[1]),["settings-learning","settings-data","settings-device"]);
  assert.ok(settings.includes('hash==="#settings-interface"?"settings-learning"'));
  assert.ok(settings.includes('hash==="#live-model-settings"?"settings-advanced"'));
  const learning=settings.slice(settings.indexOf('<section id="settings-learning"'),settings.indexOf('activeCategory==="settings-voice"&&<div'));

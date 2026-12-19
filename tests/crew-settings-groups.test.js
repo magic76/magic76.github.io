@@ -56,7 +56,7 @@ test("category settings hide overview intro and keep the back control in view",(
  }
  assert.match(page,/canChooseModel=ready&&\(admin\|\|Boolean\(geminiKey\(\)\)\)/);
  assert.match(page,/hash==="#settings-interface"\?"settings-learning"/);
- assert.doesNotMatch(page,/<a href="#settings-advanced">/);
+ assert.doesNotMatch(page.slice(page.indexOf('<nav className='),page.indexOf('</nav>')),/#settings-advanced/);
  assert.match(page,/\{canChooseModel&&<label/);
  assert.doesNotMatch(page,/<Link[^>]+to="\/account">/);
  assert.match(page,/activeCategory==="settings-device"[\s\S]*?orbAvailable&&<Link to="\/orb"/);
