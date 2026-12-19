@@ -48,8 +48,8 @@ function CameraSession({live,shared=false,onClose,onGallery,friendMode=false,sta
  const{t}=useTranslation(["lesson","teacher","voice"]);
  const videoRef=useRef<HTMLVideoElement>(null),streamRef=useRef<MediaStream|null>(null),lockedFrame=useRef<ReturnType<typeof capture>>(null);
  const [active,setActive]=useState(false),[paused,setPaused]=useState(false),[locked,setLocked]=useState(false),[requesting,setRequesting]=useState(false);
- const [still,setStill]=useState(""),[error,setError]=useState(""),[gestureFeedback,setGestureFeedback]=useState<"speak"|"look"|"arming"|"ambiguous"|null>(null),[facing,setFacing]=useState<"environment"|"user">("environment"),[rearCameras,setRearCameras]=useState<Array<{deviceId:string;label:string}>>([]),[frontCameras,setFrontCameras]=useState<Array<{deviceId:string;label:string}>>([]),[lensIndex,setLensIndex]=useState(0),[focusIndicator,setFocusIndicator]=useState<{x:number;y:number;ok:boolean|null;label:string}|null>(null),[isAdmin,setIsAdmin]=useState(false),[adminCaptureNotice,setAdminCaptureNotice]=useState("");
- const autoOpened=useRef(false),requestVersion=useRef(0),feedbackTimer=useRef<number|null>(null),focusTimer=useRef<number|null>(null),rearmFocusTimer=useRef<number|null>(null),adminNoticeTimer=useRef<number|null>(null),gestureSnapTimer=useRef<number|null>(null),pendingGestureSnapRef=useRef(false),adminCaptureCountRef=useRef(0),isAdminRef=useRef(false),liveRef=useRef(live),gestureActionRef=useRef<(durationMs:number)=>void>(()=>{}),snapRef=useRef<(trigger:"gesture")=>void>(()=>{}),lastSnapAtRef=useRef(0),cameraFrameRef=useRef<HTMLDivElement>(null),handTargetRefs=useRef<Record<string,HTMLButtonElement|null>>({});
+ const [still,setStill]=useState(""),[error,setError]=useState(""),[gestureFeedback,setGestureFeedback]=useState<"speak"|"arming"|"ambiguous"|null>(null),[facing,setFacing]=useState<"environment"|"user">("environment"),[rearCameras,setRearCameras]=useState<Array<{deviceId:string;label:string}>>([]),[frontCameras,setFrontCameras]=useState<Array<{deviceId:string;label:string}>>([]),[lensIndex,setLensIndex]=useState(0),[focusIndicator,setFocusIndicator]=useState<{x:number;y:number;ok:boolean|null;label:string}|null>(null),[isAdmin,setIsAdmin]=useState(false),[adminCaptureNotice,setAdminCaptureNotice]=useState("");
+ const autoOpened=useRef(false),requestVersion=useRef(0),feedbackTimer=useRef<number|null>(null),focusTimer=useRef<number|null>(null),rearmFocusTimer=useRef<number|null>(null),adminNoticeTimer=useRef<number|null>(null),gestureSnapTimer=useRef<number|null>(null),pendingGestureSnapRef=useRef(false),adminCaptureCountRef=useRef(0),isAdminRef=useRef(false),liveRef=useRef(live),gestureActionRef=useRef<(durationMs:number)=>void>(()=>{}),snapRef=useRef<(trigger:"gesture")=>void>(()=>{}),lastSnapAtRef=useRef(-Infinity),cameraFrameRef=useRef<HTMLDivElement>(null),handTargetRefs=useRef<Record<string,HTMLButtonElement|null>>({});
  isAdminRef.current=isAdmin;
  useEffect(()=>{
   if(shared)return;
@@ -204,9 +204,7 @@ function CameraSession({live,shared=false,onClose,onGallery,friendMode=false,sta
   playCameraGestureCue("shutter");
   notifyAdminCapture(trigger,frame.width,frame.height);
   setError("");
-  setGestureFeedback("look");
-  if(feedbackTimer.current!==null)window.clearTimeout(feedbackTimer.current);
-  feedbackTimer.current=window.setTimeout(()=>{setGestureFeedback(null);feedbackTimer.current=null},2200);
+  setGestureFeedback(null);
  };
  snapRef.current=snap;
  const focusAt=useCallback(async(clientX?:number,clientY?:number)=>{

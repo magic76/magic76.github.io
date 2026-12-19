@@ -226,7 +226,7 @@ test("teacher image dock reuses authorized image input without a second connecti
  assert.match(camera,/if\(document.hidden\|\|!videoRef.current\)\{stream.getTracks\(\).forEach\(t=>t.stop\(\)\);return\}/);
  assert.match(camera,/document.removeEventListener\("visibilitychange",hide\);stopCamera\(\)/);
  assert.match(camera,/streamRef.current\?\.getTracks\(\).forEach\(t=>t.stop\(\)\)/);
- assert.match(camera,/if\(ok\)closeShared\(\)/);
+ assert.match(camera,/if\(ok&&stageOnly\)\{closeShared\(\);return\}/);
  assert.match(tools,/live\.sendImageFile\(f,"",true\)/);
  assert.equal((tools.match(/disabled=\{live\.state!=="listening"\|\|live\.visionSending\}/g)||[]).length,2);
  assert.equal((tools.match(/live\.sendImageFile\(/g)||[]).length,2);
@@ -274,43 +274,35 @@ test("teacher and friend share one camera across voice sources with consent and 
  for(const [stageOnly,accepted,expected] of [[false,false,true],[true,false,false],[false,true,false]]){
   assert.equal(evaluateMode(gate,{props:{stageOnly},accepted}),expected);
  }
- assert.match(camera,/if\(stageOnly\|\|requesting\|\|!active\|\|paused\|\|locked\|\|!connected\|\|!video\)return/);
  assert.match(camera,/useCameraHandPointer\(\{enabled:immersive&&!paused&&!locked&&connected&&!stageOnly/);
- assert.match(camera,/return\(\)=>\{controller.stop\(\);companion.current=null;cancelPendingGestureSnap\(\)\}/);
- assert.equal((camera.match(/startCameraCompanion\(/g)||[]).length,1);
- assert.doesNotMatch(camera,/sendVideoFrame|window\.setInterval/);
- const controller=read("web-spa/src/teacher/cameraCompanion.ts");
- assert.doesNotMatch(controller,/window\.setInterval\(/);
- assert.match(controller,/window\.setTimeout\(flush,250\)/);
- assert.match(controller,/window\.clearTimeout\(timer\)/);
- assert.match(controller,/stop\(\)\{stopped=true;cancel\(\)\}/);
- assert.match(camera,/canvas\.toBlob\(resolve,"image\/jpeg",\.84\)/);
- assert.match(camera,/stageOnly&&active&&<button.*onClick=\{\(\)=>void attach\(\)\}/);
- assert.match(camera,/live\.visionSending\|\|!connected\|\|document\.hidden/);
+ assert.match(camera,/onPoint:\(\)=>snapRef\.current\("gesture"\)/);
+ assert.doesNotMatch(camera,/sendVideoFrame|sendPreparedImage|window\.setInterval/);
+ assert.match(camera,/stageOnly&&active&&<button.*onClick=\{\(\)=>snap\(\)\}/);
+ assert.match(camera,/live\.stageCameraImage\(frame\)/);
  assert.match(camera,/onClick=\{onGallery\?\?/);
  assert.match(camera,/if\(shared\)return/);
- assert.match(camera,/version!==requestVersion.current\|\|document.hidden\|\|!streamRef.current/);
- assert.match(camera,/live\.sendImageFile\(new File\(\[blob\],"material.jpg",\{type:"image\/jpeg"\}\),"",true\)/);
+ assert.match(camera,/document\.hidden\|\|!connected/);
+ assert.match(read("web-spa/src/live/useLiveSession.ts"),/s\.sendImage\(image,\{stage:true,voiceOnly:true\}\)/);
  assert.doesNotMatch(camera+engine,/setSharedCameraFrame|_sharedCameraPhoto/);
- assert.match(engine,/if\(options.stage\)\{\s*if\(!this.options.manualSpeaking\)return false;\s*(?:\/\/[^\n]*\s*)?if\(attempt.readingOpen&&attempt.audioStreamOpen\)return false;\s*attempt.pendingPhoto=photo;\s*return true/);
+ assert.match(engine,/if\(options.stage\)\{[\s\S]*?else photo.voiceOnly=true;\s*attempt.pendingPhoto=photo;\s*return true/);
  assert.match(engine,/if\(photo\)attempt.pendingPhoto=null/);
 });
 
 
-test("shared camera captures the full visible frame and zoom crop in portrait and landscape",async()=>{
+test("staged fallback camera keeps a full-resolution zoomed frame on device",async()=>{
  const camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx");
- const source=camera.slice(camera.indexOf("async function captureAttachment("),camera.indexOf("export function MaterialLiveCamera"));
+ const source=camera.slice(camera.indexOf("function capture("),camera.indexOf("export function MaterialLiveCamera"));
  const {stripTypeScriptTypes}=await import("node:module"),{runInNewContext}=await import("node:vm");
  let drawn;
- const blob={type:"image/jpeg"},canvas={width:0,height:0,getContext:()=>({drawImage:(...args)=>{drawn=args.slice(1)}}),toBlob:resolve=>resolve(blob)};
- const capture=runInNewContext(stripTypeScriptTypes(source,{mode:"strip"})+";captureAttachment",{document:{createElement:()=>canvas}});
- assert.equal(await capture({videoWidth:720,videoHeight:1280}),blob);
+ const canvas={width:0,height:0,getContext:()=>({drawImage:(...args)=>{drawn=args.slice(1)}}),toDataURL:()=>"data:image/jpeg;base64,abc"};
+ const capture=runInNewContext(stripTypeScriptTypes(source,{mode:"strip"})+";capture",{document:{createElement:()=>canvas}});
+ assert.equal(capture({videoWidth:720,videoHeight:1280},true,1,1600).height,1280);
  assert.deepEqual(drawn,[0,0,720,1280,0,0,720,1280]);
- assert.equal(await capture({videoWidth:720,videoHeight:1280},2),blob);
+ assert.equal(capture({videoWidth:720,videoHeight:1280},true,2,1600).height,640);
  assert.deepEqual(drawn,[180,320,360,640,0,0,360,640]);
- assert.equal(await capture({videoWidth:1920,videoHeight:1080}),blob);
+ assert.equal(capture({videoWidth:1920,videoHeight:1080},true,1,1600).width,1600);
  assert.deepEqual(drawn,[0,0,1920,1080,0,0,1600,900]);
- assert.equal(await capture({videoWidth:0,videoHeight:1080}),null);
+ assert.equal(capture({videoWidth:0,videoHeight:1080},true,1,1600),null);
 });
 
 test("ordinary teacher camera tip is device-only, passive, one-time and limited to the usable dock",async()=>{
