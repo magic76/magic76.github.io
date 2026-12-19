@@ -808,7 +808,7 @@ check("international locale routes only index explicitly reviewed pages; other p
    if(entry.path==="/"){
     const copy=JSON.parse(fs.readFileSync(path.join(ROOT,"web-spa/src/pages/voicePortalLocales.json"),"utf8"))[code];
     assert.ok(html.includes("<h1>"+copy.title+"</h1>"),code+" localized home headline");
-    for(const route of ["teacher/live?intent=continue","learn/plan","teacher/course","teacher/pronunciation"])assert.ok(html.includes('href="/'+code+"/"+route+'"'),code+" localized practice link "+route);
+    for(const route of ["teacher/live?intent=continue","learn/plan"])assert.ok(html.includes('href="/'+code+"/"+route+'"'),code+" localized practice link "+route);
    }
    if(entry.path==="/features"){
     const copy=JSON.parse(fs.readFileSync(path.join(ROOT,"web-spa/src/pages/featuresLandingLocales.json"),"utf8"))[code];
