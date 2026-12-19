@@ -25,7 +25,7 @@ test("Crew settings has real linked learning, voice, data and device sections",(
  assert.match(page,/setFriendMemoryEnabled\(value\)/);
  assert.doesNotMatch(page,/to="\/teacher\/pronunciation"/);
  assert.match(page,/to="\/teacher\/memory"/);
- assert.match(page,/window\.confirm\(t\("gemini.clearRecord"\)/);
+ assert.match(page,/window\.confirm\(t\("group.clearLocalScope"\)/);
  assert.match(page,/localStorage\.removeItem\("crew_history_"\+name\)/);
  assert.doesNotMatch(read("web-spa/src/pages/GeminiConnectionPanel.tsx"),/localStorage\.removeItem\("crew_history_"/);
  assert.match(page,/to="\/privacy"/);
@@ -51,14 +51,16 @@ test("category settings hide overview intro and keep the back control in view",(
  const page=read("web-spa/src/pages/SettingsPage.tsx");
  const css=read("web-spa/src/pages/settingsGroups.css");
  assert.match(page,/\{showOverview&&<section className="hero">/);
- for(const category of ["learning","interface","voice","data","device","advanced"]){
+ for(const category of ["learning","voice","data","device","advanced"]){
   assert.ok(page.includes('activeCategory==="settings-'+category+'"&&<'),category+" mounts only when selected");
  }
  assert.match(page,/canChooseModel=ready&&\(admin\|\|Boolean\(geminiKey\(\)\)\)/);
- assert.match(page,/\{canChooseModel&&<a href="#settings-advanced">/);
+ assert.match(page,/hash==="#settings-interface"\?"settings-learning"/);
+ assert.doesNotMatch(page.slice(page.indexOf('<nav className='),page.indexOf('</nav>')),/#settings-advanced/);
  assert.match(page,/\{canChooseModel&&<label/);
  assert.doesNotMatch(page,/<Link[^>]+to="\/account">/);
- assert.match(page,/\{showOverview&&orbAvailable&&<Link to="\/orb"/);
+ assert.match(page,/activeCategory==="settings-device"[\s\S]*?orbAvailable&&<Link to="\/orb"/);
+ assert.doesNotMatch(page,/showOverview&&orbAvailable/);
  assert.match(page,/querySelector\("\.crew-settings-back"\)\?\.scrollIntoView/);
  assert.match(page,/<p className="crew-settings-key-explainer">\{t\("gemini.intro"\)\}<\/p>/);
  assert.match(page,/to="\/account#settings-gemini"/);

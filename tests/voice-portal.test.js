@@ -416,7 +416,7 @@ test("ordinary and dark portal headers use one fixed-size target language and se
  assert.match(controls,/ready\?savedTarget:"英文"/);
  assert.match(controls,/onChange=\{event=>setTarget\(event.currentTarget.value\)\}/);
  assert.match(controls,/disabled=\{disabled\}/);
- assert.match(controls,/aria-label=\{t\("tutor.language"\)\}/);
+ assert.match(controls,/aria-label=\{t\("learn.targetLabel"\)\} title=\{t\("learn.targetLabel"\)\}/);
  assert.match(controls,/<details className="crew-header-settings">/);
  assert.match(controls,/<LanguageSwitcher\/>\s*<Link className="crew-header-settings-link" to="\/settings">/);
  assert.match(controls,/<div className="crew-header-desktop-features"><CrewFeatureMenu\/><\/div>/);
