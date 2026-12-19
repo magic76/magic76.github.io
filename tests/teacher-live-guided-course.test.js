@@ -20,7 +20,7 @@ test("guided course keeps the exchange moving and bridges to the next lesson",()
  assert.match(policy,/During an active lesson, respond to the learner and give brief, specific feedback when useful/);
  assert.match(policy,/do not end with praise, correction or recap alone/);
  assert.match(policy,/exactly one manageable, related speaking question or task, then stop and wait for a learner turn/);
- assert.match(policy,/tool acknowledgements never count as learner turns/);
+ assert.match(policy,/Tool acknowledgements never count as learner turns/);
  assert.match(policy,/Respect requests to wrap up, pause, change topic, review or move on/);
  assert.match(policy,/Food preferences/);
  assert.match(policy,/When the learner has practiced the current goal and signals they are ready to wrap up/);
