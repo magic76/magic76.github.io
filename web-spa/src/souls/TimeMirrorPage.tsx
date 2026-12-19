@@ -3,6 +3,8 @@ import {Link,useNavigate,useSearchParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {loadScript} from "../lib/runtime";
 import {Icon} from "../components/Icon";
+import {NATIVE_LANGUAGES,detectNativeLanguage,type NativeLanguage} from "../teacher/teacherLocale";
+import {targetSpokenLanguage} from "../teacher/targetLanguages";
 import {QuickDialog} from "../components/QuickDialog";
 import {CUSTOM_FRIEND_KIND,type Soul} from "./soulData";
 import {mirrorAge,mirrorTarget,mirrorPresent,mirrorEvidence,mirrorSystem,mirrorSelfSystem,mirrorDailyTopic,mirrorTopic,MIRROR_TOPICS,mirrorSummary,mirrorBirthTime,type MirrorEvidence,type MirrorTopic} from "./timeMirror.mjs";
@@ -18,6 +20,8 @@ type SettingsDraft=BirthDetails&{nextMode:MirrorMode|null};
 export default function TimeMirrorPage(){
  const {i18n}=useTranslation(),navigate=useNavigate(),en=!i18n.language.startsWith("zh");
  const [params]=useSearchParams();
+ const [chosenReplyLanguage,setReplyLanguage]=useState<NativeLanguage>();
+ const replyLanguage=chosenReplyLanguage??detectNativeLanguage(i18n.language);
  const t=(zh:string,english:string,params?:Record<string,string>)=>mirrorText(i18n.language,zh,english,params);
  const [mode,setMode]=useState<"self"|"time">("self");
  const [savedSelf,setSavedSelf]=useState<{birthDate:string;birthTime:string;gender:string}|null>(null);
@@ -102,11 +106,12 @@ export default function TimeMirrorPage(){
   starting.current=true;setBusy(true);setError("");
   try{
    const evidence=preview.evidence;
-   const system=(target.direction==="present"?mirrorSelfSystem(target,evidence,en,activeTopic):mirrorSystem(target,evidence,en,question))+(birthTime==="unknown"?"\nBirth time is unknown; the hour pillar is a noon estimate. Treat all hour-dependent interpretations as provisional and do not claim precision.":"");
+   const spokenLanguage=replyLanguage==="zh-TW"?"Mandarin Chinese with Traditional Chinese (Taiwan)":replyLanguage==="zh-CN"?"Mandarin Chinese with Simplified Chinese":targetSpokenLanguage(replyLanguage);
+   const system=(target.direction==="present"?mirrorSelfSystem(target,evidence,en,activeTopic,spokenLanguage):mirrorSystem(target,evidence,en,question,spokenLanguage))+(birthTime==="unknown"?"\nBirth time is unknown; the hour pillar is a noon estimate. Treat all hour-dependent interpretations as provisional and do not claim precision.":"");
    const id=crypto.randomUUID();
    const name=mode==="self"?t("自我之鏡","Inner Mirror"):t("{age} 歲的我","Me at {age}",{age:String(age)});
    const soul:Soul={id,name,kind:CUSTOM_FRIEND_KIND,description:(mode==="self"?t("跟命理老師聊聊自己，認識不同面向。","Talk with a BaZi teacher about different sides of yourself."):t("以八字為靈感的想像對話，並非真實記憶或預言。","An imagined conversation inspired by BaZi, not real memories or predictions."))+(birthTime==="unknown"?" "+t("時柱為推估（以正午排盤），解讀僅供參考。","Estimated hour pillar (noon); interpretation is tentative."):""),personality:"gentle",voice:gender==="1"?"Puck":"Kore",photos:[],notes:[],remember:false,subjectType:"person",createdAt:Date.now(),lastSeenAt:Date.now()};
-   stageTimeMirror(soul,system);
+   stageTimeMirror(soul,system,mode,replyLanguage);
    navigate("/friend/live?custom=1&mirror=1",{state:{timeMirrorId:id}});
   }catch{if(alive.current)setError(t("暫時無法準備對話，請確認資料後重試。","Could not prepare the conversation. Check your details and try again."));}
   finally{starting.current=false;if(alive.current)setBusy(false)}
@@ -145,6 +150,7 @@ export default function TimeMirrorPage(){
    </div>}
    {error&&<p role="alert">{error}</p>}
    {preview&&!valid&&<p className="time-mirror-note" role="status">{t("還需要：","Still needed: ")}{missing}</p>}
+   {preview&&<label className="mirror-topic-select">{t("回覆語言","Reply language")}<select value={replyLanguage} disabled={busy} onChange={e=>{const next=NATIVE_LANGUAGES.find(([code])=>code===e.target.value);if(next)setReplyLanguage(next[0])}}>{NATIVE_LANGUAGES.map(([code,label])=><option key={code} value={code} lang={code}>{label}</option>)}</select></label>}
    {preview&&<button className="btn time-mirror-start" disabled={!valid||busy} type="submit"><Icon name="mic"/>{busy?t("準備中…","Preparing…"):t("開始語音對話","Start voice conversation")}</button>}
    {preview&&<p className="time-mirror-note">{t("開始時需要麥克風權限，沿用現有免費語音額度或自己的 AI 金鑰。","Starting requires microphone permission and uses your existing free voice allowance or your own AI key.")}</p>}
    {preview&&<p className="time-mirror-note">{t("出生資料只在本機排盤；開始後，必要的命盤符號與年齡會提供給 Gemini。八字僅供文化反思，不預測人生。角色及對話記憶不儲存。","Birth details are calculated locally; relevant chart symbols and age are sent to Gemini when you connect. BaZi is a reflection lens, not a prediction. The character and conversation memory are not saved.")}</p>}

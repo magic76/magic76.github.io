@@ -10,7 +10,7 @@ import {FriendCallBubbleList} from "./FriendCallBubbleList";
 import type {SuggestedReply} from "../live/suggestReplies";
 import type {TurnAssist} from "../live/useSuggestedReplies";
 type Turn={id?:string;input?:string;output?:string;photo?:string};
-type Props={photo?:string;recognizingPending?:boolean;learnerDraft?:string;inlineLearning?:boolean;guestAuxiliary?:boolean;recognitionInterrupted?:boolean;learningFeedback?:LearningFeedbackByTurn;name:string;turns:ReadonlyArray<Turn>;input:string;output:string;learningLanguage:string;nativeLanguage:NativeLanguage;speaking:boolean;speakerAvatar?:ReactNode;waitingText?:string;replyExtra?:ReactNode;visualReply?:{keys:ReadonlyArray<number|"stream">;arrivalKeys?:ReadonlyArray<string>;standalone?:ReadonlyArray<{id:number;before:number;content:ReactNode}>;revision:string;focusKey:string;passive?:boolean;learnerPronunciation?:(key:number)=>PronunciationFinding|null;renderCaption?:(text:string,language:string,key?:number|"stream")=>ReactNode;kind?:(key:number|"stream")=>string;render:(key:number|"stream")=>ReactNode};headerAccessory?:ReactNode;translationEnabled?:boolean;completedAssists?:ReadonlyMap<string,TurnAssist>;suggestions?:SuggestedReply[];suggestionsEnabled?:boolean};
+type Props={photo?:string;recognizingPending?:boolean;learnerDraft?:string;inlineLearning?:boolean;guestAuxiliary?:boolean;recognitionInterrupted?:boolean;learningFeedback?:LearningFeedbackByTurn;name:string;turns:ReadonlyArray<Turn>;input:string;output:string;learningLanguage:string;captionLanguage?:NativeLanguage;nativeLanguage:NativeLanguage;speaking:boolean;speakerAvatar?:ReactNode;waitingText?:string;replyExtra?:ReactNode;visualReply?:{keys:ReadonlyArray<number|"stream">;arrivalKeys?:ReadonlyArray<string>;standalone?:ReadonlyArray<{id:number;before:number;content:ReactNode}>;revision:string;focusKey:string;passive?:boolean;learnerPronunciation?:(key:number)=>PronunciationFinding|null;renderCaption?:(text:string,language:string,key?:number|"stream")=>ReactNode;kind?:(key:number|"stream")=>string;render:(key:number|"stream")=>ReactNode};headerAccessory?:ReactNode;translationEnabled?:boolean;completedAssists?:ReadonlyMap<string,TurnAssist>;suggestions?:SuggestedReply[];suggestionsEnabled?:boolean};
 type Translator={translate(text:string):Promise<string>;destroy?():void};
 type Factory={availability(v:{sourceLanguage:string;targetLanguage:string}):Promise<"available"|"downloadable"|"downloading"|"unavailable">;create(v:{sourceLanguage:string;targetLanguage:string}):Promise<Translator>};
 type Browser={factory:Factory|null;status:"checking"|"available"|"downloadable"|"downloading"|"unavailable";instance:Translator|null;promise:Promise<void>|null;closed:boolean};
@@ -19,7 +19,7 @@ const PREF="crew_friend_call_translation_v1";
 const LANG:Record<string,string>={"英文":"en","日文":"ja","韓文":"ko","中文":"zh","華語":"zh","繁體中文":"zh","簡體中文":"zh","西班牙文":"es","法文":"fr","德文":"de","義大利文":"it","越南文":"vi","泰文":"th","印尼文":"id","葡萄牙文":"pt"};
 function initial(){try{return localStorage.getItem(PREF)!=="off"}catch{return true}}
 function browserCode(language:string){return language==="zh-TW"?"zh-Hant":language==="zh-CN"?"zh":language.split("-")[0]}
-export function FriendCallCaptions({inlineLearning=false,photo,recognizingPending,learnerDraft,guestAuxiliary=false,name,turns,learningFeedback,input,output,recognitionInterrupted,learningLanguage,nativeLanguage,speaking,speakerAvatar,waitingText,replyExtra,visualReply,headerAccessory,translationEnabled,completedAssists,suggestions=[],suggestionsEnabled=false}:Props){
+export function FriendCallCaptions({inlineLearning=false,photo,recognizingPending,learnerDraft,guestAuxiliary=false,name,turns,learningFeedback,input,output,recognitionInterrupted,learningLanguage,captionLanguage,nativeLanguage,speaking,speakerAvatar,waitingText,replyExtra,visualReply,headerAccessory,translationEnabled,completedAssists,suggestions=[],suggestionsEnabled=false}:Props){
  const {t}=useTranslation("voice");
  const captionsRef=useRef<HTMLDivElement>(null),replyRef=useRef<HTMLParagraphElement>(null),translationRef=useRef<HTMLDivElement>(null);
  const [localEnabled]=useState(initial);
@@ -33,7 +33,7 @@ export function FriendCallCaptions({inlineLearning=false,photo,recognizingPendin
  const translationConfigRef=useRef<string|null>(null);
  const latestInput=useMemo(()=>[...turns].reverse().find(v=>v.input?.trim())?.input?.trim()||"",[turns]);
  const latestReply=useMemo(()=>[...turns].reverse().find(v=>v.output?.trim())?.output?.trim()||"",[turns]);
- const source=LANG[learningLanguage]||"en";
+ const source=captionLanguage??(LANG[learningLanguage]||"en");
  const needTranslation=source.split("-")[0]!==nativeLanguage.split("-")[0];
  const currentReply=output.trim();
  const visibleTranslation=callTranslationRows(parts);

@@ -36,3 +36,7 @@
 .custom-friend-call[data-mirror-text=true] .friend-phone-stage>.friend-phone-captions{flex:1 1 0;min-height:0}
 .custom-friend-call[data-mirror-text=true] .friend-phone-controls{min-height:0;gap:4px}
 .custom-friend-call .mirror-copy-conversation{font:inherit;min-height:44px;text-align:left;cursor:pointer}
+
+/* A caption badge fills its 36px frame, independent of the larger call avatar. */
+.custom-friend-call .friend-caption-avatar>.mirror-caption-initial{display:grid;place-items:center;box-sizing:border-box;width:100%;height:100%;background:#eee4f9;color:#49356b;font-size:16px;font-weight:750;line-height:1}
+.custom-friend-call .friend-phone-stage .friend-chat-bubbles .friend-caption-speaker:has(.mirror-caption-initial) small{color:inherit}
