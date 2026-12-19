@@ -839,16 +839,21 @@ test("authorized paid call starts without a second click, but not while hidden o
  assert.match(starter.slice(grant,start),/if\(!active\.current\)return;[\s\S]*if\(isPageHidden\(\)\)\{setPhase\("ready"\);return\}/);
 });
 
-test("signed-in direct teacher trial renders inline only; errors and purchase disclosures keep the existing entry",async()=>{
+test("signed-in normal free voice entry renders inline, including course and purchased-balance starts",async()=>{
  const {transformWithOxc}=await import("vite");
  const file=fs.readFileSync(path.join(root,"web-spa/src/live/GuestLiveStarter.tsx"),"utf8");
- const guard=file.match(/if\((teacherDirect&&memberSignedIn[^\n]+)\)return <FreeDirectVoiceEntry/)[1];
- const route=new Function("teacherDirect","memberSignedIn","paidStart","paidSeconds","phase","verificationFailed","return "+guard);
- for(const phase of ["login","error","full","exhausted","unavailable"])assert.equal(route(true,true,false,0,phase,false),false);
- assert.equal(route(true,true,false,15,"ready",false),false);
- assert.equal(route(true,true,false,0,"ready",true),false);
- assert.equal(route(true,false,false,0,"ready",false),false);
- assert.equal(route(true,true,false,0,"ready",false),true);
+ const guard=file.match(/if\((!precall&&!wordGame&&memberSignedIn[^\n]+)\)return <FreeDirectVoiceEntry/)[1];
+ const route=new Function("precall","wordGame","memberSignedIn","paidStart","phase","verificationFailed","confirmStart","return "+guard);
+ for(const phase of ["login","error","full","exhausted","unavailable"])assert.equal(route(false,false,true,false,phase,false,false),false);
+ assert.equal(route(false,false,true,false,"ready",true,false),false);
+ assert.equal(route(false,false,false,false,"ready",false,false),false);
+ assert.equal(route(false,false,true,true,"ready",false,false),false);
+ assert.equal(route(false,false,true,false,"ready",false,true),false);
+ assert.equal(route(true,false,true,false,"ready",false,false),false);
+ assert.equal(route(false,true,true,false,"ready",false,false),false);
+ assert.equal(route(false,false,true,false,"ready",false,false),true);
+ assert.equal(route(false,false,true,false,"starting",false,false),true);
+ assert.doesNotMatch(guard,/teacherDirect|paidSeconds/);
  const component=fs.readFileSync(path.join(root,"web-spa/src/live/FreeDirectVoiceEntry.tsx"),"utf8");
  const {code}=await transformWithOxc(component.replace(/^import .*\n/gm,"").replace("export function ","function "),"entry.tsx",{jsx:{runtime:"classic"}});
  const exports={};
