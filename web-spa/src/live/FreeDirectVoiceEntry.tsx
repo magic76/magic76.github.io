@@ -3,7 +3,7 @@ import {useTranslation} from "react-i18next";
 
 type Props={starting:boolean;auto:boolean;verify:boolean;proof:string;host:RefObject<HTMLDivElement|null>;button:RefObject<HTMLButtonElement|null>;label?:string;start:()=>Promise<void>};
 
-/** Inline controls for the signed-in, free direct teacher path. */
+/** Inline controls for the normal signed-in free voice path. */
 export function FreeDirectVoiceEntry({starting,auto,verify,proof,host,button,label,start}:Props){
  const {t}=useTranslation(["common","voice"]);
  const connecting=<p className="guest-call-connecting" role="status" aria-live="polite">{t("guestTrial.connecting")}</p>;
