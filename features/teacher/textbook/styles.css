@@ -196,11 +196,18 @@ body:has(.friend-phone-stage>.call-camera-companion) .app-header,
 /* Each call keeps its own header, captions and composer above the same camera. */
 body:has(.friend-phone-stage>.call-camera-companion) .app-header{display:block;position:fixed;z-index:1510}
 body:has(.friend-phone-stage>.call-camera-companion) .app-header .shell.inner{min-height:0;height:auto;padding:0;background:transparent}
-.friend-live-page .live-stage.friend-phone-stage:has(>.call-camera-companion){position:fixed;inset:0;z-index:1500;display:flex;flex-direction:column;justify-content:flex-end;box-sizing:border-box;width:100%;max-width:none;height:100dvh;margin:0;padding:0;gap:0;overflow:hidden;background:#000}
+/* A fixed camera stage starts at the viewport top, so the inline call's
+   height cap and header subtraction do not apply. */
+body.teacher-theme.session-page .friend-live-page .live-stage.friend-phone-stage:has(>.call-camera-companion){position:fixed;inset:0;z-index:1500;display:flex;flex-direction:column;justify-content:flex-end;box-sizing:border-box;width:100%;max-width:none;height:100dvh;max-height:none;margin:0;padding:0;gap:0;overflow:hidden;background:#000}
+body.teacher-theme.session-page .friend-live-page .live-stage.friend-phone-stage:has(>.call-camera-companion):has(.friend-phone-controls[data-composer-mode="text"]){height:var(--crew-friend-viewport-height,100dvh)}
 .friend-live-page .live-stage.friend-phone-stage:has(>.call-camera-companion)>.call-camera-companion[data-call="true"]{position:absolute;inset:0;z-index:1;padding:0;overflow:hidden}
 .friend-live-page .live-stage.friend-phone-stage:has(>.call-camera-companion)>.friend-phone-captions.friend-chat-bubbles{position:relative;inset:auto;flex:0 1 auto;width:calc(100% - 16px);margin:0 auto;overflow-y:auto}
 .friend-live-page .live-stage.friend-phone-stage:has(>.call-camera-companion)>:is(.teacher-call-voice-dock,.friend-shorts-controls,.friend-shorts-first-action){position:relative;inset:auto;margin:0 auto;padding-bottom:calc(4px + env(safe-area-inset-bottom,0px))}
 .friend-live-page .live-stage.friend-phone-stage:has(>.call-camera-companion)>.friend-unified-composer{position:relative;z-index:11;background:transparent}
 .friend-live-page .live-stage.friend-phone-stage:has(>.call-camera-companion)>.friend-live-footnote{display:none}
+/* In voice mode the controls must stay below notices and drafts. The camera
+   already has its own cancellable speech-photo badge; hide only that duplicate. */
+.friend-live-page .live-stage.friend-phone-stage:has(>.call-camera-companion) > :is(.teacher-call-voice-dock,.friend-shorts-controls):has(.friend-phone-controls[data-composer-mode="voice"]){order:10}
+.friend-live-page .live-stage.friend-phone-stage:has(>.call-camera-companion .camera-discard-photo)>.friend-unified-composer>.teacher-photo-draft[data-voice-only]{display:none}
 .call-camera-companion .material-camera-actions{z-index:9}
 .call-camera-companion .material-live-camera:not(.is-gesture-mode) .material-camera-actions{position:absolute;top:calc(64px + env(safe-area-inset-top,0px));right:12px;display:flex}
