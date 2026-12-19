@@ -1,4 +1,3 @@
-import {cameraCompanionEntryCopy,CAMERA_COMPANION_HOME_ROUTE} from "../teacher/cameraCompanionEntry";
 import {lazy,Suspense,useEffect,useLayoutEffect,useRef,useState,type MouseEvent} from "react";
 import {Link,useLocation,useNavigate} from "react-router-dom";
 import {useTranslation} from "react-i18next";
@@ -15,7 +14,6 @@ import {getTeacherProfile} from "../teacher/teacherProfiles";
 import {TARGET_LANGUAGES} from "../teacher/targetLanguages";
 import {TeacherAvatar} from "../teacher/TeacherAvatar";
 import {VoicePortalOrb} from "./VoicePortalOrb";
-import {freeKeyGuideHref} from "./HomeProductLinks";
 import {GuideHub} from "../guides/GuideHub";
 import {internationalLearningCopy} from "../i18n/internationalLearningCopy";
 import {homeDeepLinkDestination} from "./homeDeepLink.mjs";
@@ -27,7 +25,7 @@ const HomeShortsPreview=lazy(()=>import("../teacher/HomeShortsPreview").then(m=>
 const TeacherProfilePicker=lazy(()=>import("../teacher/TeacherProfilePicker").then(m=>({default:m.TeacherProfilePicker})));
 const TEACHER="/teacher/live?intent=continue";
 const WARP_MS=450;
-const MODES:{id:PortalMode;icon:IconName}[]=[{id:"free",icon:"messages-square"},{id:"course",icon:"graduation"},{id:"scenario",icon:"scene"},{id:"reading",icon:"book-open"}];
+const MODES:{id:PortalMode;icon:IconName}[]=[{id:"course",icon:"graduation"},{id:"free",icon:"messages-square"}];
 
 function Chevron(){
  return <svg className="vp-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m7 10 5 5 5-5"/></svg>;
@@ -43,21 +41,19 @@ export default function VoicePortalPage(){
  const navigate=useNavigate(),location=useLocation(),ready=useClientReady();
  const isHome=location.pathname.replace(/\/+$/,"")==="";
  const showShorts=location.pathname.replace(/\/+$/,"")==="/portal";
- const [mode,setMode]=useState<PortalMode>("free");
+ const [mode,setMode]=useState<PortalMode>("course");
  const selectedProfile=useTeacherStore(s=>s.teacherProfile),profile=getTeacherProfile(ready?selectedProfile:"emma");
  const savedTarget=useTeacherStore(s=>s.targetLanguage),target=ready?savedTarget:"英文";
  const english=isEnglishPlacement(target);
- const {next,pending,member}=useLearningPlanRecommendation(ready,mode==="course"&&english);
+ const {next,pending}=useLearningPlanRecommendation(ready,english);
  const destinationFor=(mode:PortalMode)=>mode==="free"?TEACHER:mode==="course"?(english?next?.href||"/learn/plan":"/learn"):mode==="scenario"?"/teacher/course":"/teacher/pronunciation";
- const destination=destinationFor(mode);
  const targetCode=(TARGET_LANGUAGES.find(lang=>lang.value===target)||TARGET_LANGUAGES[0]).code.toUpperCase();
- const modeLabel=(choice:PortalMode,kind:"label"|"start")=>choice==="course"&&mode==="course"&&english&&!next?t(member?"englishAssessment.planTitle":"englishAssessment.reportTitle"):copy.modes[choice][kind];
- const preparing=mode==="course"&&english&&(!ready||pending);
+ const modeLabel=(choice:PortalMode,kind:"label"|"start")=>choice==="course"&&english&&next?.review?t("course.review"):copy.modes[choice][kind];
+ const preparing=english&&(!ready||pending);
  const [picker,setPicker]=useState(false);
  const [launching,setLaunching]=useState(false),[paused,setPaused]=useState(false);
  const [visible,setVisible]=useState(true);
  const timer=useRef<number|null>(null),busy=useRef(false);
- const rail=useRef<HTMLDivElement>(null);
  const resources=useRef<HTMLDetailsElement>(null);
  const shortsSlot=useRef<HTMLDivElement>(null);
  const [shortsNear,setShortsNear]=useState(false);
@@ -84,29 +80,7 @@ export default function VoicePortalPage(){
   desktop.addListener(sync);
   return()=>desktop.removeListener(sync);
  },[isHome]);
- const centerMode=(choice:PortalMode,behavior:ScrollBehavior="smooth")=>{
-  const list=rail.current,card=list?.querySelector<HTMLElement>('[data-choice="'+choice+'"]');
-  if(list&&card)list.scrollTo({left:card.offsetLeft+card.offsetWidth/2-list.clientWidth/2,behavior});
- };
- useLayoutEffect(()=>{
-  const list=rail.current,choice=readPortalMode(location.state)||"free";
-  setMode(choice);
-  const card=list?.querySelector<HTMLElement>('[data-choice="'+choice+'"]');
-  if(list&&card)list.scrollLeft=card.offsetLeft+card.offsetWidth/2-list.clientWidth/2;
- },[location.state]);
- const syncMode=()=>{
-  const list=rail.current;
-  if(!list||busy.current)return;
-  const center=list.scrollLeft+list.clientWidth/2;
-  let nearest:PortalMode|null=null,distance=Infinity;
-  for(const card of list.querySelectorAll<HTMLElement>("[data-choice]")){
-   const delta=Math.abs(card.offsetLeft+card.offsetWidth/2-center);
-   // Track the gesture without a React render for every scroll position.
-   card.style.setProperty("--vp-scroll-emphasis",`${100*Math.max(0,1-delta/Math.max(1,card.offsetWidth))}%`);
-   if(delta<distance){distance=delta;nearest=readPortalMode({portalMode:card.dataset.choice})}
-  }
-  if(nearest)setMode(nearest);
- };
+ useLayoutEffect(()=>{setMode(readPortalMode(location.state)||"course")},[location.state]);
  useEffect(()=>{
   setPaused(motionRestricted());
   const update=()=>setVisible(document.visibilityState==="visible");
@@ -128,11 +102,10 @@ export default function VoicePortalPage(){
   if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
   event.preventDefault();
   if(busy.current)return;
-  if(choice!==mode){centerMode(choice,paused||motionRestricted()?"auto":"smooth");return}
-  if(preparing)return;
+  if(choice==="course"&&preparing)return;
   busy.current=true;
   trackUsageEvent("home_entry_click","learn");
-  const go=()=>navigate(destination,{state:{...portalState(mode),startVoice:true}});
+  const go=()=>navigate(destinationFor(choice),{state:{...portalState(choice),startVoice:true}});
   if(paused||motionRestricted()||!visible){go();return}
   setLaunching(true);
   timer.current=window.setTimeout(go,WARP_MS);
@@ -145,20 +118,14 @@ export default function VoicePortalPage(){
   </header>
   <div className="vp-content">
    <div className="vp-intro"><h1>{copy.title}</h1><div className="vp-mode-descriptions">{MODES.map(item=><p key={item.id} data-active={mode===item.id} aria-hidden={mode!==item.id}>{copy.modes[item.id].description}</p>)}</div></div>
-   <div className="vp-orb-stage"><VoicePortalOrb motion={!paused&&visible&&!launching}/>
-    {isHome&&!launching&&<a className="vp-free-key-ribbon" href={freeKeyGuideHref(locale)} onClick={()=>trackUsageEvent("home_entry_click","gemini-key-for-ai-practice")}><strong>{copy.freeKeyRibbon}</strong><span>{copy.freeKeyRibbonSub} <span aria-hidden="true">↗</span></span></a>}
-   </div>
+   <div className="vp-orb-stage"><VoicePortalOrb motion={!paused&&visible&&!launching}/></div>
    <div className="vp-teacher-anchor">
     <button type="button" className="vp-teacher-switch" aria-label={t("tutor.change")+" · "+profile.name+" · "+t("learn.targetLabel")+" "+targetCode} aria-haspopup="dialog" aria-expanded={picker} disabled={launching} onClick={()=>setPicker(true)}><TeacherAvatar profile={profile} className="vp-teacher-avatar" decorative/><strong>{profile.name} · {copy.teacher.split(" · ")[0]} {targetCode}</strong><Chevron/></button>
-    {isHome&&!launching&&<Link className="vp-camera-companion" to={CAMERA_COMPANION_HOME_ROUTE} onClick={()=>trackUsageEvent("home_entry_click","learn")}>
-     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 7V4h3m12 0h3v3m0 10v3h-3M6 20H3v-3M7 8h3l2 1.5L14 8h3v8h-3l-2 1.5L10 16H7zm5 1.5v8"/></svg>
-     <span>{cameraCompanionEntryCopy(locale)[0]}</span>
-    </Link>}
    </div>
    {picker&&<Suspense fallback={null}><TeacherProfilePicker onClose={()=>setPicker(false)}/></Suspense>}
-   <div className="vp-launch-rail" ref={rail} onScroll={syncMode} role="group" aria-label={copy.other} inert={launching}>
-    {MODES.map(item=><Link key={item.id} data-choice={item.id} to={destinationFor(item.id)} state={portalState(item.id)} className="vp-start" aria-current={mode===item.id?"true":undefined} aria-label={modeLabel(item.id,"start")} onClick={event=>launch(event,item.id)} aria-disabled={launching||(mode===item.id&&preparing)} tabIndex={mode===item.id&&preparing?-1:undefined}>
-     <Icon name={item.icon}/><span>{mode===item.id&&preparing?common("loading"):modeLabel(item.id,"label")}</span><svg className="vp-start-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
+   <div className="vp-launch-rail" role="group" aria-label={copy.other} inert={launching}>
+    {MODES.map(item=><Link key={item.id} data-choice={item.id} to={destinationFor(item.id)} state={portalState(item.id)} className="vp-start" aria-current={mode===item.id?"true":undefined} aria-label={modeLabel(item.id,"start")} onClick={event=>launch(event,item.id)} aria-disabled={launching||(item.id==="course"&&preparing)} tabIndex={item.id==="course"&&preparing?-1:undefined}>
+     <Icon name={item.icon}/><span>{item.id==="course"&&preparing?common("loading"):modeLabel(item.id,"label")}</span><svg className="vp-start-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
     </Link>)}
    </div>
    <div className="vp-launch-dots" aria-hidden="true">{MODES.map(item=><i key={item.id} data-active={mode===item.id}/>)}</div>
@@ -175,6 +142,6 @@ export default function VoicePortalPage(){
   <div className="vp-home-resources-inner"><details className="vp-resource-disclosure" ref={resources}>
    <summary><span>{copy.resources}</span><Chevron/></summary>
    <div className="vp-resource-content"><h2>{market?.homeHeading??copy.teacher}</h2><p>{market?.homeBody??copy.subtitle}</p><GuideHub/></div>
-  </details><footer className="vp-home-footer"><Link to="/explore?mirror=1&topic=daily">{locale.startsWith("zh")?"每日一問 · 自我之鏡":"Daily reflection · Inner Mirror"}</Link><Link to="/features">{copy.moreOptions}</Link><Link to="/feedback?from=%2F">{common("contact.feedback")}</Link><a href="mailto:cs@koolo.app">{common("contact.label")}</a></footer></div>
+  </details><footer className="vp-home-footer"><Link to="/features">{copy.moreOptions}</Link><Link to="/feedback?from=%2F">{common("contact.feedback")}</Link><a href="mailto:cs@koolo.app">{common("contact.label")}</a></footer></div>
  </section>}</>;
 }
