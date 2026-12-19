@@ -76,6 +76,17 @@ test("assessment quota notice uses a single full-width scrollable column, with c
  assert.match(css,/>\.english-assessment-controls\{order:5;flex:0 0 auto/);
 });
 
+test("assessment uses the shared call bar without camera or speech-mode controls",()=>{
+ const page=readFileSync("web-spa/src/teacher/EnglishAssessmentPage.tsx","utf8");
+ const css=readFileSync("web-spa/src/teacher/englishAssessment.css","utf8");
+ assert.match(page,/<FriendCallControls live=\{live\} onEnd=\{finish\} disableInterrupt=\{closing\|\|ending\} splitSideControls/);
+ assert.match(page,/endLabel=\{t\("finish"\)\}/);
+ assert.doesNotMatch(page,/inputDock|TeacherImageDock|teacher-image-dock-button/);
+ assert.doesNotMatch(page,/speechMode=|keyboard=|accessory=/);
+ assert.match(css,/english-assessment-controls \.friend-phone-controls/);
+ assert.match(css,/english-assessment-controls \.friend-phone-duration\{display:none\}/);
+});
+
 test("assessment membership, minimum displayed balance and end timing are isolated",()=>{
  const page=readFileSync("web-spa/src/teacher/EnglishAssessmentPage.tsx","utf8"),card=readFileSync("web-spa/src/teacher/CoursePlacementCard.tsx","utf8"),token=readFileSync("functions/api/guest/token.js","utf8"),free=readFileSync("server/koolo-free-voice-grant.mjs","utf8");
  assert.match(page,/if\(!account\?\.user\)/);assert.match(card,/if\(account\?\.user\)return <PlacementSession/);
@@ -253,7 +264,8 @@ test("assessment observes complete ordered transcript and finishes on verified t
  const page=readFileSync("web-spa/src/teacher/EnglishAssessmentPage.tsx","utf8"),live=readFileSync("web-spa/src/live/useLiveSession.ts","utf8");
  assert.match(page,/onAssessmentTranscript:turns=>\{lastTurns.current=turns/);
  assert.match(page,/assessmentShouldFinish\(left,finalVerified.current\)/);
- assert.match(page,/disabled=\{ending\|\|closing\}/);
+ assert.match(page,/disableInterrupt=\{closing\|\|ending\}/);
+ assert.match(page,/endLabel=\{t\("finish"\)\}/);
  assert.match(live,/memoryConfig\.promptMode==="english-assessment"&&\(!grant\|\|guestVisualAllowed\)/);
  assert.match(live,/onAssessmentTranscript\?\.\(turnsRef.current.slice\(\)\)/);
 });
@@ -308,11 +320,11 @@ test("assessment report omits redundant footnotes while preserving the certifica
 
 test("assessment call reuses the shared speaker volume slider without coupling to microphone mute",()=>{
  const page=readFileSync("web-spa/src/teacher/EnglishAssessmentPage.tsx","utf8");
- const volume=readFileSync("web-spa/src/friends/FriendVoiceMute.tsx","utf8");
+ const volume=readFileSync("web-spa/src/friends/FriendVoiceMute.tsx","utf8"),controls=readFileSync("web-spa/src/friends/FriendCallControls.tsx","utf8");
  assert.match(page,/import \{FriendVoiceMute\} from "\.\.\/friends\/FriendVoiceMute"/);
  assert.match(page,/\{ready&&<FriendVoiceMute volume=\{live.volume\} onVolume=\{live.setVolume\}\/>\}/);
  assert.match(page,/className="friend-voice-avatar-anchor"/);
- assert.match(page,/onClick=\{live.toggleMute\}/);
+ assert.match(controls,/onClick=\{live.toggleMute\}/);
  assert.match(volume,/type="range" min="0" max="100"/);
  assert.match(volume,/onChange=\{e=>onVolume\(Number\(e.target.value\)\)\}/);
 });

@@ -10,10 +10,10 @@ body.teacher-theme.session-page main.english-assessment-page{flex:1 1 0;min-heig
 .english-assessment-page .english-assessment-entry>.notice.guest-live-entry{display:flex;flex-direction:column;align-items:stretch;box-sizing:border-box;width:100%;max-width:100%;min-width:0;margin:0;padding:16px;flex:0 0 auto}
 .english-assessment-page .guest-live-entry>*{min-width:0;max-width:100%;box-sizing:border-box}
 .english-assessment-page .guest-live-entry .btn{width:100%;max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:center;justify-content:center;min-height:44px;box-sizing:border-box}
-.english-assessment-page .english-assessment-status{order:2;flex:none;text-align:center;margin:0;color:#e5e7eb;font-size:13px}
 .english-assessment-page .teacher-live-stage.friend-phone-stage>.friend-phone-captions{order:3;flex:1 1 0;min-height:0;min-width:0;width:100%;overflow-y:auto}
 .english-assessment-page .teacher-live-stage.friend-phone-stage>.english-assessment-controls{order:5;flex:0 0 auto;display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:8px}
-.english-assessment-page .english-assessment-controls .btn{min-height:44px;white-space:normal;text-align:center;max-width:100%}
+.english-assessment-page .english-assessment-controls .friend-phone-controls{width:100%;max-width:560px}
+.english-assessment-page .english-assessment-controls .friend-phone-duration{display:none}
 
 .english-assessment-radar-result{transform-box:view-box;transform-origin:50% 50%;animation:english-assessment-expand 1000ms cubic-bezier(.2,.7,.2,1) both}
 @keyframes english-assessment-expand{from{transform:scale(0)}to{transform:scale(1)}}
