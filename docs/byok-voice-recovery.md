@@ -1,0 +1,6 @@
+# BYOK conversation recovery
+Ordinary friend calls with selectable voice input use the same fresh-transport recovery as eligible teacher and textbook calls. A reply stall or connection fault can trigger one replacement of the current model socket, without replacing the logical call or its microphone. The fresh setup carries only recent completed exchanges and the current language policy. It does not resend the pending utterance, replay the greeting, or tell the user that an unfinished turn completed. Another fault before a completed reply falls back to manual recovery.
+
+Metered free/paid calls, translation, pronunciation drills and specialized friend flows are not opted into this fresh-transport path. Existing native session resumption is separate.
+
+Android/Web acceptance: start a BYOK voice call with an ordinary friend and finish an exchange. Switch networks while submitting the next sentence. Confirm reconnect keeps the role, language, visible transcript, microphone and clock; the user can repeat the interrupted sentence after reconnection. Repeat for an ordinary teacher, then check a second interruption before completing a reply displays manual recovery. Test device offline/online separately from a mocked socket close.
