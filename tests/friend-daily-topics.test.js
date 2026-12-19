@@ -36,13 +36,13 @@ test("chat hub surfaces daily topics and voice uses the same gated Live session 
  assert.match(live,/friendDailyScene\(friend.id,params,Boolean\(homePhoto.file\|\|shortsPost\|\|postUnavailable\|\|intent\|\|dailyTopic\|\|selectedQuote\|\|dailyEntry\)/);
  assert.match(live,/const gameStarter=gameRoundStarter\(language,friend.name,params.toString\(\)\)/);
  // Generic precall help must never supersede an explicit handoff.
- assert.match(live,/useFriendPrecallStarter\(friend,language,!geminiKey\(\)&&!\(homePhoto.file\|\|shortsPost\|\|postUnavailable\|\|intent\|\|dailyTopic\|\|selectedQuote\|\|selectedScene\|\|dailyEntry\|\|canvasEnabled\|\|gameStarter\|\|params.get\("from"\)==="fortune"\)\)/);
- assert.match(live,/conversationHint:starter.hint\|\|fortuneContinue\|\|gameStarter\|\|scenePrompt\|\|openingHint\|\|topicOpening\(dailyQuoteStarter\|\|dailyTopicStarter\)\|\|conversationOpening\(intent,"friend"\)/);
+ assert.match(live,/useFriendPrecallStarter\(friend,language,!geminiKey\(\)&&!\(flirt\|\|homePhoto.file\|\|shortsPost\|\|postUnavailable\|\|intent\|\|dailyTopic\|\|selectedQuote\|\|selectedScene\|\|dailyEntry\|\|canvasEnabled\|\|gameStarter\|\|params.get\("from"\)==="fortune"\)\)/);
+ assert.match(live,/conversationHint:flirt\|\|starter.hint\|\|fortuneContinue\|\|gameStarter\|\|scenePrompt\|\|openingHint\|\|topicOpening\(dailyQuoteStarter\|\|dailyTopicStarter\)\|\|conversationOpening\(intent,"friend"\)/);
  const precall=source("web-spa/src/friends/FriendPrecallStarter.tsx");
  assert.match(precall,/if\(!eligible\)return \{hint:"",card:null,gateProps\}/);
  assert.match(live,/system\+\(scenePrompt\?"\\n"\+scenePrompt:""\)/);
  assert.match(live,/buildFriendVoiceOpening\(\{/);
- assert.match(live,/const \[lifeOpening\]=useState\(\(\)=>!starter.hint&&!shortsPost&&!intent&&!selectedScene&&!dailyTopic\?nextFriendLifeOpening\(friend.id\):""\)/);
+ assert.match(live,/const \[lifeOpening\]=useState\(\(\)=>!flirt&&!starter.hint&&!shortsPost&&!intent&&!selectedScene&&!dailyTopic\?nextFriendLifeOpening\(friend.id\):""\)/);
  assert.match(live,/lifeOpening:starter.hint\|\|dailyTopic\|\|selectedScene\|\|openingRecall.returning&&openingRecall.verifiedTopic\?"":lifeOpening/);
  assert.match(live,/<GuestLiveStarter role="friend"/);
  assert.match(live,/live.start\(grant\)/);
@@ -71,11 +71,11 @@ test("Zoe profile reuses the authored scene and keeps open chat separate",async(
  const fakeLink=({to,...props})=>React.createElement("a",{...props,href:to});
  const fakeAvatar=()=>null;
  const make=new Function("React","useEffect","useRef","useState","Link","useTranslation","characterLifeView","lifeBookLabels",
-  "resolveFriendDailyTopic","friendDailyTopicPath","FriendAvatar","getCrewFriend",code+"\nreturn ZoeStoryEntry");
+  "resolveFriendDailyTopic","friendDailyTopicPath","FriendAvatar","getCrewFriend","ZOE_FLIRT_PATH",code+"\nreturn ZoeStoryEntry");
  const render=(locale)=>renderToStaticMarkup(React.createElement(make(React,React.useEffect,React.useRef,React.useState,fakeLink,
   ()=>({i18n:{language:locale}}),()=>({language:locale,summary:"Fictional illustrator",current:"Drawing",people:"Friends"}),
   ()=>({title:"About",current:"Today",people:"People",note:"Fictional, separate from memory"}),route.resolveFriendDailyTopic,route.friendDailyTopicPath,
-  fakeAvatar,id=>({id}))));
+  fakeAvatar,id=>({id}),"/friend/live?id=zoe&tone=flirty")));
  const english=render("en"),chinese=render("zh-TW");
  assert.ok(english.includes(topic.en));
  assert.match(english,/device voice/);
@@ -85,4 +85,20 @@ test("Zoe profile reuses the authored scene and keeps open chat separate",async(
  assert.match(chinese,/認識 Zoe/);
  assert.doesNotMatch(english,/<audio|<video|autoplay/);
  assert.match(source("web-spa/src/pages/ChatSectionPage.tsx"),/<ZoeStoryEntry\/>/);
+});
+
+test("Zoe light flirt is a separate explicit entry, not a global or persistent mode",async()=>{
+ const {zoeFlirt,ZOE_FLIRT_PATH,FLIRT}=await import("data:text/javascript;charset=utf-8,"+encodeURIComponent(stripTypeScriptTypes(source("web-spa/src/friends/zoeFlirt.ts"),{mode:"strip"})));
+ assert.equal(zoeFlirt(new URL(ZOE_FLIRT_PATH,"https://koolo.app").searchParams),true);
+ for(const query of ["id=zoe","id=noah&tone=flirty","id=zoe&tone=flirty&post=1","id=zoe&tone=flirty&id=noah","id=zoe&tone=flirty&scene=life-1","id=zoe&tone=flirty&canvas=1","id=zoe&tone=flirty&text=1"]){
+  assert.equal(zoeFlirt(new URLSearchParams(query)),false,query);
+ }
+ assert.match(FLIRT,/switch to ordinary conversation/);
+ const live=source("web-spa/src/friends/FriendLiveConversation.tsx");
+ assert.match(live,/friendMemoryEnabled\(\)&&!flirt/);
+ assert.match(live,/buildFriendSystem\(friend,language,friendNativeLanguage,friendChatMode,!flirt\)/);
+ assert.match(live,/learningFeedback=\{!flirt\}/);
+ const entry=source("web-spa/src/friends/ZoeStoryEntry.tsx");
+ assert.match(entry,/to=\{ZOE_FLIRT_PATH\}/);
+ assert.match(entry,/to="\/friend\/live\?id=zoe"/);
 });
