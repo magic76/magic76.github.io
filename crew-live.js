@@ -386,23 +386,10 @@
       if(this.options.manualSpeaking)attempt.manualReplyOpen=true;
       this.localVoicedFrames=0;this.lastLearnerVoiceAt=0;this.learnerListeningPhase="";
       if(photo)this._notifyPhoto(photo,true);
+      attempt.voiceOnlyPending=!!(voiceActivity&&this.options.manualSpeaking&&this.options.onVoiceActivityEnd&&attempt.startVisionSeq===this.visionSeq);
       if(voiceActivity&&this.options.onVoiceActivityEnd){try{this.options.onVoiceActivityEnd();}catch(_){}}
       if(this.options.onReadingPhase)this.options.onReadingPhase("reviewing");
       this._armTurnWatchdog(attempt);
-      // Keep the original reply eligible until the learner actually retries.
-      if(voiceActivity&&this.options.onVoiceActivityEnd&&this.options.manualSpeaking&&
-         attempt.turnWatchdogTimer!=null&&!this.voiceInputSeen&&attempt.startVisionSeq===this.visionSeq){
-        var self=this;
-        var timer=this._deps.setTimeout(function(){
-          if(attempt.recognitionTimer!==timer||!self._isActiveAttempt(attempt))return;
-          attempt.recognitionTimer=null;
-          if(!self.ready||!attempt.readingPending||attempt.readingToolPending||self.voiceInputSeen||
-             self.modelSpeaking||self.currentTurnHadValidOutput)return;
-          attempt.retrySpeech=true;
-          if(self.options.onTurnWatchdog)self.options.onTurnWatchdog("no-transcript");
-        },8000);
-        attempt.recognitionTimer=timer;
-      }
       return true;
     }catch(error){this._beginRecovery(attempt,"reading-end",error);return false;}
   };
@@ -1473,7 +1460,10 @@
   // of silence. All audio uses the existing explicit activity and transcript path.
   LiveSession.prototype._handleAutomaticSpeech=function(attempt,frame){
     if(!this.ready||!this._isActiveAttempt(attempt))return;
-    if(attempt.openingProtected||(attempt.readingPending&&!attempt.retrySpeech)||this.modelSpeaking||this.hasPendingPlayback()){
+    // Keep late replies eligible until sustained speech follows the UI retry hint.
+    var retry=attempt.readingPending&&attempt.voiceOnlyPending&&!attempt.readingToolPending&&
+      !this.voiceInputSeen&&!this.currentTurnHadValidOutput&&this.options.canRetrySpeech?.();
+    if(attempt.openingProtected||(attempt.readingPending&&!retry)||this.modelSpeaking||this.hasPendingPlayback()){
       attempt.autoSpeech=null;return;
     }
     var vad=attempt.autoSpeech||(attempt.autoSpeech={frames:[],samples:0,voiced:0,quiet:0});
@@ -1482,7 +1472,7 @@
       while(vad.samples>3840&&vad.frames.length>1)vad.samples-=vad.frames.shift().samples;
       vad.voiced=frame.voiced?vad.voiced+frame.samples:0;
       if(vad.voiced<1920)return;
-      if(!(attempt.retrySpeech?this.interrupt():this.beginReading())){attempt.autoSpeech=null;return;}
+      if(!(retry?this.interrupt():this.beginReading())){attempt.autoSpeech=null;return;}
       if(this.options.onListeningPhase)this.options.onListeningPhase("speaking");
       for(var i=0;i<vad.frames.length;i++)this._sendMicFrame(attempt,vad.frames[i]);
       vad.frames=[];vad.samples=0;vad.quiet=0;
@@ -1708,8 +1698,7 @@
 
   LiveSession.prototype._clearTurnWatchdog=function(attempt){
     if(!attempt)return;
-    if(attempt.recognitionTimer!=null)this._deps.clearTimeout(attempt.recognitionTimer);
-    attempt.recognitionTimer=null;attempt.retrySpeech=false;
+    attempt.voiceOnlyPending=false;
     if(attempt.photoReplyTimer!=null)this._deps.clearTimeout(attempt.photoReplyTimer);
     attempt.photoReplyTimer=null;
     if(attempt.turnWatchdogTimer!=null)this._deps.clearTimeout(attempt.turnWatchdogTimer);
@@ -1836,7 +1825,7 @@
 
     var input=server.inputTranscription||server.input_transcription;
     if(input&&input.text&&(!this.options.manualSpeaking||attempt.readingOpen||attempt.manualReplyOpen)){
-      if(input.text.trim()){this.voiceInputSeen=true;attempt.retrySpeech=false;}
+      if(input.text.trim())this.voiceInputSeen=true;
       this.lastInputTranscriptAt=this._deps.now();
       this.inputTurn=mergeTranscript(this.inputTurn,input.text);
       if(this.options.onInputTranscript)this.options.onInputTranscript(this.inputTurn);
@@ -1971,7 +1960,7 @@
       };
       // An empty server boundary ends a voice-only attempt. Tool acknowledgements
       // and interrupted turns have already returned above.
-      if((attempt.recognitionTimer!=null||attempt.retrySpeech)&&!this.voiceInputSeen&&!result.hasValidOutput&&!result.input.trim()&&!result.output.trim()){
+      if(attempt.voiceOnlyPending&&!this.voiceInputSeen&&!result.hasValidOutput&&!result.input.trim()&&!result.output.trim()){
         this._clearTurnWatchdog(attempt);
         attempt.readingPending=false;
         if(this.options.onReadingPhase)this.options.onReadingPhase("ready");
