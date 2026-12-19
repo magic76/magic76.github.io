@@ -1,0 +1,16 @@
+.zoe-story-entry{display:grid;gap:1rem;padding:clamp(1rem,4vw,1.45rem);border:1px solid color-mix(in srgb,#a95778 28%,transparent);border-radius:1.2rem;background:color-mix(in srgb,#f18c90 11%,transparent)}
+.zoe-story-person{display:grid;grid-template-columns:3.8rem minmax(0,1fr);gap:.9rem;align-items:start}
+.zoe-story-person .crew-friend-avatar{width:3.8rem;height:3.8rem;object-fit:cover;object-position:center 29%;border-radius:1rem}
+.zoe-story-person h2,.zoe-story-entry p{margin:0}
+.zoe-story-person h2{margin-block:.1rem .22rem}
+.zoe-story-kicker{font-size:.78rem;font-weight:700;letter-spacing:.045em}
+.zoe-story-opening{display:grid;justify-items:start;gap:.4rem;padding:.9rem 1rem;border-radius:.9rem;background:color-mix(in srgb,#a95778 9%,transparent)}
+.zoe-story-opening p[lang]{font-weight:650;font-size:1.04rem}
+.zoe-story-translation{font-size:.88rem}
+.zoe-story-details summary{padding:.6rem 0;cursor:pointer;font-weight:650}
+.zoe-story-details dl{display:grid;gap:.3rem;margin:.25rem 0 .65rem}
+.zoe-story-details dt{font-weight:650}
+.zoe-story-details dd{margin:0 0 .4rem}
+.zoe-story-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem}
+.zoe-story-actions a,.zoe-story-opening button{min-height:44px}
+.zoe-story-actions a:not(.btn){display:inline-flex;align-items:center;text-underline-offset:.16em}
