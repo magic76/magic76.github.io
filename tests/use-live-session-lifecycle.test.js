@@ -834,8 +834,9 @@ test("waits until the old reservation settles before requesting exactly one new 
  assert.equal((await a.run()).token,"free.new");
  assert.deepEqual(a.calls.map(x=>x[0]),["/api/auth/session","/api/auth/session","/api/auth/session","/api/auth/guest-ticket","https://worker.invalid/api/guest/token"]);
  const sent=JSON.parse(a.calls.at(-1)[1]);
- assert.deepEqual(Object.keys(sent).sort(),["authTicket","meteredVoice","role","teacherAuxiliary"]);
+ assert.deepEqual(Object.keys(sent).sort(),["authTicket","meteredVoice","resumeFreeGrant","role","teacherAuxiliary"]);
  assert.equal(sent.teacherAuxiliary,true);
+ assert.equal(sent.resumeFreeGrant,"free.old");
 });
 test("no grant while the first reservation remains, after cancel, or on account change",async()=>{
  for(const options of [{reserved:[100]},{owner:"bob"},{ticketOwner:"bob"},{visible:false},{cancelBeforeMint:true},{admin:true}]){

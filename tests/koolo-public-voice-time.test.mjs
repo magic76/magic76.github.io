@@ -76,6 +76,48 @@ test("public policy uses 180 guest seconds and 300 member seconds; abandoned gra
   assert.equal((await f.issue({meteredVoice:true,authTicket:await createGuestTicket(uid,f.env.CREW_GUEST_TICKET_SECRET)},true)).status,429,"legacy grant prevents a second allowance on cutover day");
  }finally{Date.now=old;f.sql.close()}
 });
+test("member teacher retry keeps the old server cutoff after delayed setup and settles only actual seconds",async()=>{
+ const f=setup(),originalNow=Date.now;let time=now;Date.now=()=>time;
+ try{
+  f.sql.prepare("INSERT INTO crew_guest_voice_usage(visitor_hash,day,used,free_admin_offset_seconds) VALUES(?,?,0,-2700)").run("metered:"+identity,"2026-12-07");
+  const attempt=(extra={},id=uid)=>createGuestTicket(id,f.env.CREW_GUEST_TICKET_SECRET).then(authTicket=>f.issue({meteredVoice:true,authTicket,role:"teacher",...extra},true));
+  const upgrade=token=>new Request("https://p.koolo.app/api/guest/voice-relay",{headers:{Origin:origin,Upgrade:"websocket","Sec-WebSocket-Protocol":"koolo-metered-v1, grant."+token.split(".").slice(1,-1).join(".")}});
+  const deps={fingerprint,guestVoiceTools,guestAuxiliaryTools:GUEST_AUXILIARY_TOOLS,selectGuestGeminiKey:()=>"offline-test"};
+  let relay;
+  const redeem=token=>publicFreeVoiceSocket({request:upgrade(token),env:f.env,ctx:{waitUntil(){}},deps,openRelay:options=>{relay=options;return new Response(null,{status:204})}});
+  const initial=await (await attempt()).json();
+  assert.equal(initial.seconds,300);
+  assert.equal((await redeem(initial.token)).status,204);
+  time+=1000;
+  const first=await relay.activate(time);assert.equal(first.status,"active");
+  const limit=first.session.deadlineMs;
+  time+=120000; // The original short socket token has expired, not the call.
+  assert.equal((await redeem(initial.token)).status,403,"expired token cannot reopen the old socket");
+  assert.equal((await attempt({resumeFreeGrant:initial.token})).status,503,"no reservation while old segment is unsettled");
+  assert.equal((await relay.settle("closed",time)).session.usedSeconds,120);
+  const other="22222222-2222-4222-8222-222222222222";
+  assert.equal((await attempt({resumeFreeGrant:initial.token},other)).status,400);
+  assert.equal((await attempt({resumeFreeGrant:initial.auxiliaryToken})).status,400);
+  const results=await Promise.all([attempt({resumeFreeGrant:initial.token}),attempt({resumeFreeGrant:initial.token})]);
+  assert.deepEqual(results.map(r=>r.status).sort(),[200,503]);
+  const second=await results.find(r=>r.ok).json();
+  assert.equal(second.seconds,180);
+  assert.notEqual(second.token,initial.token);
+  assert.equal((await redeem(second.token)).status,204);
+  time+=18000; // Setup latency must not shift the active server deadline.
+  const continued=await relay.activate(time);
+  assert.equal(continued.status,"active");
+  assert.equal(continued.session.deadlineMs,limit);
+  assert.equal((await relay.settle("expired",limit)).session.usedSeconds,162);
+  assert.equal((await relay.settle("expired",limit)).status,"duplicate");
+  const balance=await freeVoiceBalance({db:f.db,identity,timestamp:limit});
+  assert.equal(balance.reservedSeconds,0);
+  assert.equal(balance.availableSeconds,3000-120-162);
+  assert.equal((await attempt({resumeFreeGrant:second.token})).status,400,"an already resumed credential cannot be retried");
+  assert.equal((await attempt({resumeFreeGrant:initial.token})).status,503,"the replaced original ID cannot be re-used");
+ }finally{Date.now=originalNow;f.sql.close()}
+});
+
 class Socket{
  readyState=1;listeners=new Map();sent=[];closes=[];
  addEventListener(type,fn){const list=this.listeners.get(type)||[];list.push(fn);this.listeners.set(type,list)}

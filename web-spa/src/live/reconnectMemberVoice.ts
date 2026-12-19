@@ -37,7 +37,7 @@ export async function reconnectMemberVoice(owner:string,previous:GuestTrialGrant
    const [encoded,signature]=ticket.split(".");
    if(!signature||JSON.parse(atob(encoded.replace(/-/g,"+").replace(/_/g,"/"))).sub!==owner)return null;
    if((await bounded(fetchAccountSession())).user?.id!==owner||!live())return null;
-   const response=await fetch(GUEST_TOKEN_ENDPOINT,{method:"POST",cache:"no-store",signal,headers:{"content-type":"application/json"},body:JSON.stringify({authTicket:ticket,meteredVoice:true,role:"teacher",teacherAuxiliary:Boolean(previous.auxiliaryToken)})});
+   const response=await fetch(GUEST_TOKEN_ENDPOINT,{method:"POST",cache:"no-store",signal,headers:{"content-type":"application/json"},body:JSON.stringify({authTicket:ticket,meteredVoice:true,role:"teacher",teacherAuxiliary:Boolean(previous.auxiliaryToken),resumeFreeGrant:previous.token})});
    if(!response.ok||!live())return null;
    const next=await response.json() as GuestTrialGrant;
    return live()&&next.meteredVoice===true&&!next.source&&!next.partnerToken&&next.model===previous.model&&isMeteredVoiceToken(next.token)&&next.token!==previous.token?next:null;
