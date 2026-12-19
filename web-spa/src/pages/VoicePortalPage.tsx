@@ -9,8 +9,6 @@ import {isEnglishPlacement} from "../teacher/coursePlacement";
 import {readPortalMode,portalState,type PortalMode} from "./portalJourney";
 import {trackUsageEvent} from "../analytics/usage";
 import {portalCopy} from "./voicePortalCopy";
-import {practiceDay,readSentencePractice,saveSentencePractice,selectSentencePractice,finishSentencePractice,sentencePractice,type SentencePracticeState} from "./sentencePractice";
-import "./sentencePracticeHome.css";
 import {useTeacherStore} from "../store/teacherStore";
 import {getTeacherProfile} from "../teacher/teacherProfiles";
 import {TARGET_LANGUAGES} from "../teacher/targetLanguages";
@@ -24,7 +22,6 @@ import {warmAdjacentPrimaryRoutes} from "./primaryRouteWarmup";
 import {schedulePrimaryRouteWarmup,observePrimaryNavigation,finishPrimaryNavigation} from "../runtime/primaryNavigation";
 import "./voicePortal.css";
 
-const SentencePracticeDialog=lazy(()=>import("./SentencePracticeDialog"));
 const HomeShortsPreview=lazy(()=>import("../teacher/HomeShortsPreview").then(m=>({default:m.HomeShortsPreview})));
 const TeacherProfilePicker=lazy(()=>import("../teacher/TeacherProfilePicker").then(m=>({default:m.TeacherProfilePicker})));
 const TEACHER="/teacher/live?intent=continue";
@@ -49,31 +46,6 @@ export default function VoicePortalPage(){
  const selectedProfile=useTeacherStore(s=>s.teacherProfile),profile=getTeacherProfile(ready?selectedProfile:"emma");
  const savedTarget=useTeacherStore(s=>s.targetLanguage),target=ready?savedTarget:"英文";
  const english=isEnglishPlacement(target);
- const quickPractice=isHome&&locale==="zh-TW"&&english&&import.meta.env.MODE!=="tv-compat";
- const [practiceState,setPracticeState]=useState<SentencePracticeState>({next:0,pending:null});
- const [day,setDay]=useState(0);
- const [practiceOpen,setPracticeOpen]=useState<ReturnType<typeof selectSentencePractice>|null>(null);
- const practiceButton=useRef<HTMLButtonElement>(null);
- useEffect(()=>{
-  if(!quickPractice)return;
-  function sync(){
-   setDay(practiceDay(new Date()));
-   try{setPracticeState(readSentencePractice(window.localStorage))}catch{/* Storage may be disabled. */}
-  }
-  sync();
-  document.addEventListener("visibilitychange",sync);
-  window.addEventListener("focus",sync);
-  return()=>{document.removeEventListener("visibilitychange",sync);window.removeEventListener("focus",sync)};
- },[quickPractice]);
- const practice=selectSentencePractice(practiceState,day),exercise=sentencePractice[practice.index];
- const reviewPractice=practice.kind==="review";
- const closePractice=()=>{setPracticeOpen(null);requestAnimationFrame(()=>practiceButton.current?.focus({preventScroll:true}))};
- const submitPractice=()=>{
-  if(!practiceOpen)return;
-  const next=finishSentencePractice(practiceState,practiceOpen.index,practiceOpen.kind,practiceDay(new Date()));
-  setPracticeState(next);
-  try{saveSentencePractice(window.localStorage,next)}catch{/* Keep the current session usable. */}
- };
  const {next,pending}=useLearningPlanRecommendation(ready,english);
  const destinationFor=(mode:PortalMode)=>mode==="free"?TEACHER:mode==="course"?(english?next?.href||"/learn/plan":"/learn"):mode==="scenario"?"/teacher/course":"/teacher/pronunciation";
  const targetCode=(TARGET_LANGUAGES.find(lang=>lang.value===target)||TARGET_LANGUAGES[0]).code.toUpperCase();
@@ -127,7 +99,6 @@ export default function VoicePortalPage(){
  },[isHome,location.search,navigate]);
  useEffect(()=>{if(isHome)document.title=common("seo.home")},[isHome,common]);
  const market=internationalLearningCopy(locale);
- const orb=<VoicePortalOrb motion={!paused&&visible&&!launching&&!practiceOpen}/>;
  const launch=(event:MouseEvent<HTMLAnchorElement>,choice:PortalMode)=>{
   if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
   event.preventDefault();
@@ -136,35 +107,19 @@ export default function VoicePortalPage(){
   busy.current=true;
   trackUsageEvent("home_entry_click","learn");
   const go=()=>navigate(destinationFor(choice),{state:{...portalState(choice),startVoice:true}});
-  if(quickPractice||paused||motionRestricted()||!visible){go();return}
+  if(paused||motionRestricted()||!visible){go();return}
   setLaunching(true);
   timer.current=window.setTimeout(go,WARP_MS);
  };
- return <><main className="voice-portal" data-home={isHome?"true":undefined} data-sentence-practice={quickPractice?"true":undefined} data-mode={mode} data-motion={paused||!visible?"off":"on"} data-launching={launching?"true":"false"} aria-busy={launching}>
+ return <><main className="voice-portal" data-home={isHome?"true":undefined} data-mode={mode} data-motion={paused||!visible?"off":"on"} data-launching={launching?"true":"false"} aria-busy={launching}>
   <div className="vp-space" aria-hidden="true"><i className="vp-nebula vp-nebula-a"/><i className="vp-nebula vp-nebula-b"/><i className="vp-horizon"/><div className="vp-stars">{Array.from({length:32},(_,i)=><i key={i} style={{left:((i*37+13)%101)+"%",top:((i*53+7)%97)+"%",animationDelay:-(i%9)*.7+"s",opacity:.25+(i%5)*.13}}/>)}</div></div>
   <header className="vp-header">
    <Link to="/" className="vp-logo" aria-label={copy.home}><img src="/brand/koolo-wordmark-sticker.png" alt="Koolo" width="160" height="56"/></Link>
    <HeaderControls dark disabled={launching} motion={{paused,onToggle:()=>setPaused(value=>!value),enableLabel:copy.motionOn,disableLabel:copy.motionOff}}/>
   </header>
-  {quickPractice?<div className="vp-quick-content">
-   <div className="vp-quick-orb" aria-hidden="true">{orb}</div>
-   <div className="vp-quick-intro"><span>KOOLO PRACTICE</span><h1>每天一句，說得更順。</h1><p>練一點今天用得上的英文。</p></div>
-   <section className="vp-quick-card" aria-labelledby="home-practice-title">
-    <div className="vp-quick-meta"><span>{reviewPractice?"上次練過 · 複習":practice.kind==="repeat"?"今天練過":"今日一練 · "+exercise.topic.split(" · ")[0]}</span><span>約 30 秒</span></div>
-    <h2 id="home-practice-title">{reviewPractice?"上次那句，還會說嗎？":exercise.title}</h2>
-    <p>{reviewPractice?exercise.topic.split(" · ")[1]+" · 先想一句，忘了再看答案。":practice.kind==="repeat"?"想再練一次也可以，下次回來會接著複習。":"選一句最適合的說法，馬上看懂差在哪。"}</p>
-    <button ref={practiceButton} type="button" data-quick-practice onClick={()=>setPracticeOpen(selectSentencePractice(practiceState,practiceDay(new Date())))} disabled={launching||!!practiceOpen}>{reviewPractice||practice.kind==="repeat"?"再試一次":"開始練這句"}<span aria-hidden="true">→</span></button>
-    <small>不用開麥克風</small>
-    <noscript><Link to="/learn/plan">前往學習計畫</Link></noscript>
-   </section>
-   <div className="vp-launch-rail" role="group" aria-label={copy.other} inert={launching||!!practiceOpen}>
-    <Link data-choice="free" to={TEACHER} state={portalState("free")} onClick={event=>launch(event,"free")}><Icon name="messages-square"/>{copy.quickChat}</Link>
-    <Link className="vp-quick-camera" to={CAMERA_COMPANION_HOME_ROUTE} onClick={()=>trackUsageEvent("home_entry_click","learn")}><Icon name="book"/>{cameraCompanionEntryCopy(locale)[0]}</Link>
-   </div>
-   {launching&&<p className="vp-status" role="status">{copy.warp}</p>}
-  </div>:<div className="vp-content">
+  <div className="vp-content">
    <div className="vp-intro"><h1>{copy.title}</h1><div className="vp-mode-descriptions">{MODES.map(item=><p key={item.id} data-active={mode===item.id} aria-hidden={mode!==item.id}>{copy.modes[item.id].description}</p>)}</div></div>
-   <div className="vp-orb-stage">{orb}</div>
+   <div className="vp-orb-stage"><VoicePortalOrb motion={!paused&&visible&&!launching}/></div>
    <div className="vp-teacher-anchor" inert={launching}>
     <button type="button" className="vp-teacher-switch" aria-label={t("tutor.change")+" · "+profile.name+" · "+t("learn.targetLabel")+" "+targetCode} aria-haspopup="dialog" aria-expanded={picker} disabled={launching} onClick={()=>setPicker(true)}><TeacherAvatar profile={profile} className="vp-teacher-avatar" decorative/><strong>{profile.name} · {copy.teacher.split(" · ")[0]} {targetCode}</strong><Chevron/></button>
     {isHome&&<Link className="vp-camera-companion" to={CAMERA_COMPANION_HOME_ROUTE} onClick={()=>trackUsageEvent("home_entry_click","learn")}>
@@ -182,9 +137,8 @@ export default function VoicePortalPage(){
    <p className="vp-next-lesson">{mode==="course"&&english&&next?<>{t(next.review?"course.review":"course.nextLesson")} · {next.title}</>:null}</p>
    <p className="vp-status" role="status">{launching?copy.warp:""}</p>
 
-  </div>}
+  </div>
 
- {quickPractice&&practiceOpen&&<Suspense fallback={<span className="vp-quick-loading" role="status">{common("loading")}</span>}><SentencePracticeDialog exercise={sentencePractice[practiceOpen.index]} review={practiceOpen.kind==="review"} onClose={closePractice} onComplete={submitPractice}/></Suspense>}
  </main>{showShorts&&<div className="vp-home-shorts" ref={shortsSlot}>
   <Suspense fallback={<Link className="vp-shorts-fallback" to="/teacher/shorts">{copy.moments}</Link>}>
    {shortsNear?<HomeShortsPreview maxPosts={3} compact motionEnabled={!paused&&visible}/>:<Link className="vp-shorts-fallback" to="/teacher/shorts">{copy.moments}</Link>}
