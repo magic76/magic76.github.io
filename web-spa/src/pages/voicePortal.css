@@ -143,5 +143,3 @@ body:has(.voice-portal) #root{padding:0;width:100%;max-width:none}
 
 /* Public home only: a clickable sticker on the upper-right edge of the
    decorative orb. No new layout row, animation loop, or blocked voice CTA. */
-
-
