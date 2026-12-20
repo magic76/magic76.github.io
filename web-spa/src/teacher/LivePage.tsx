@@ -8,7 +8,7 @@ const aa=useRef(0),navigate=nav(),endRequestedRef=useRef(false),usageSentRef=use
 const[p]=useSearchParams(),s=useTeacherStore(),courseSavedRef=useRef(false),[courseResult,setCourseResult]=useState<VoicePracticeResult|null>(null),[finishError,setFinishError]=useState(false);
 const[endingCourse,setEndingCourse]=useState(false),[leavingCall,setLeavingCall]=useState(false);
 const[callOptions,setCallOptions]=useState(false),[historyOpen,setHistoryOpen]=useDesktopHistory();
-const profile=getTeacherProfile(s.teacherProfile),legacy=customScenario?customScenarioMission(customScenario,t("teacher:customScenario.title"),t("teacher:customScenario.goal")):(locale.resolvedLanguage==="ja"?legacyMissionsJa:legacyMissions)[p.get("mission")||""]||null,mission=course?courseMission(course,api!,locale.resolvedLanguage||"en"):legacy,scene=p.get("scene")||mission?.scene||"",previous=previousCall(p);
+const profile=getTeacherProfile(s.teacherProfile),legacyMission=customScenario?customScenarioMission(customScenario,t("teacher:customScenario.title"),t("teacher:customScenario.goal")):(locale.resolvedLanguage==="ja"?legacyMissionsJa:legacyMissions)[p.get("mission")||""]||null,mission=course?courseMission(course,api!,locale.resolvedLanguage||"en"):legacyMission,scene=p.get("scene")||mission?.scene||"",previous=previousCall(p);
 useEffect(()=>{document.body.className="teacher-theme session-page";return()=>{document.body.className=""}},[]);
 const fortuneKind:FortuneSpeakingKind|null=p.get("fortune")==="reading"?"reading":p.get("fortune")==="daily"?"daily":p.get("fortune")==="culture"?"culture":null;
 const[fortuneContext]=useState(()=>fortuneKind==="reading"?readFortuneSpeakingContext():null);
@@ -71,7 +71,7 @@ onSessionFinished:item=>{
   if(!item)return;
   planPractice.finish(item.durationMs);
   if(item.durationMs>0)trackUsageEvent("teacher_session_end",sessionDurationDetail(item.durationMs));
-  if(isReview&&item.turns.filter(t=>Boolean(t.input?.trim())).length>=2&&!news&&!material)markReviewPracticed(s.targetLanguage,reviewFocus);
+  if(isReview&&item.turns.filter(t=>t.input?.trim()).length>=2&&!news&&!material)markReviewPracticed(s.targetLanguage,reviewFocus);
   if(isRoleplay||!memory.canSaveProfile())return;
   if(memory.needsFinal(item.turns))
    void rememberTeacherConversation(s.targetLanguage,item.turns,geminiKey());
@@ -97,7 +97,7 @@ if(live.state==="requesting-mic"){tutorHistoryRecorded.current=false;return}
 if(live.state!=="ended"||tutorHistoryRecorded.current)return;
 tutorHistoryRecorded.current=true;
 recordCompletedTutorSession(profile.id,s.targetLanguage,live.durationMs,
-  live.turns.filter(turn=>Boolean(turn.input?.trim())).length,isRoleplay);
+  live.turns.filter(turn=>turn.input?.trim()).length,isRoleplay);
 },[live.state,live.durationMs,live.turns,profile.id,s.targetLanguage,isRoleplay,guest]);
  const [postCall,finishPostCall]=usePostCallReturn(live,profile,s,!guest&&!!fortuneKind,navigate,take.enabled?()=>take.finish(live):undefined);
  const endAndReturn=async(preserve=false)=>{
