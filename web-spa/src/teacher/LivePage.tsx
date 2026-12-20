@@ -8,7 +8,7 @@ const aa=useRef(0),navigate=nav(),endRequestedRef=useRef(false),usageSentRef=use
 const[p]=useSearchParams(),s=useTeacherStore(),courseSavedRef=useRef(false),[courseResult,setCourseResult]=useState<VoicePracticeResult|null>(null),[finishError,setFinishError]=useState(false);
 const[endingCourse,setEndingCourse]=useState(false),[leavingCall,setLeavingCall]=useState(false);
 const[callOptions,setCallOptions]=useState(false),[historyOpen,setHistoryOpen]=useDesktopHistory();
-const profile=getTeacherProfile(s.teacherProfile),legacyMission=customScenario?customScenarioMission(customScenario,t("teacher:customScenario.title"),t("teacher:customScenario.goal")):(locale.resolvedLanguage==="ja"?legacyMissionsJa:legacyMissions)[p.get("mission")||""]||null,mission=course?courseMission(course,api!,locale.resolvedLanguage||"en"):legacyMission,scene=p.get("scene")||mission?.scene||"",previous=previousCall(p);
+const profile=getTeacherProfile(s.teacherProfile),legacy=customScenario?customScenarioMission(customScenario,t("teacher:customScenario.title"),t("teacher:customScenario.goal")):(locale.resolvedLanguage==="ja"?legacyMissionsJa:legacyMissions)[p.get("mission")||""]||null,mission=course?courseMission(course,api!,locale.resolvedLanguage||"en"):legacy,scene=p.get("scene")||mission?.scene||"",previous=previousCall(p);
 useEffect(()=>{document.body.className="teacher-theme session-page";return()=>{document.body.className=""}},[]);
 const fortuneKind:FortuneSpeakingKind|null=p.get("fortune")==="reading"?"reading":p.get("fortune")==="daily"?"daily":p.get("fortune")==="culture"?"culture":null;
 const[fortuneContext]=useState(()=>fortuneKind==="reading"?readFortuneSpeakingContext():null);
@@ -154,7 +154,7 @@ const missionNotes=<>
 {isReview&&<div className="notice live-mission"><div><b>{news?(zh?"新聞口說":"News discussion"):material?(zh?"教材講解":"Material lesson"):t("learnToday.reviewTitle")}</b><p>{reviewFocus||t("learnToday.reviewFallback")}</p></div></div>}
 </>;
 const quickActions=<TeacherLiveQuickActions live={live} english={english} sessionActive={sessionActive} isRoleplay={isRoleplay} guestStarted={guest} targetLanguage={s.targetLanguage} languageDirective={languageDirective} guidedCourse={isGuidedCourse}/>;
-const options=useTeacherLiveEntryOptions({profile,compact:sp.available});
+const teacherOptions=useTeacherLiveEntryOptions({profile,compact:sp.available});
 if(postCall)return postCall;
 if(leavingCall)return <main className="session-shell"><p role="status">{t("live.endingTitle")}</p></main>;
 return <><header className="app-header teacher-call-header"><div className="shell inner"><div className="app-brand"><Link className="back-btn" to={customScenario?"/teacher/course":grammarReturn||(fortuneKind?"/teacher/fortune":"/learn")} onClick={e=>{e.preventDefault();void endAndReturn(true)}} aria-label={course?t("briefing.back"):t("voice:controls.end")}><Arrow direction="left" className="crew-arrow--plain"/></Link><TeacherHeaderIdentity live={live} profile={profile} language={s.targetLanguage} connected={voiceConnected&&!endingCourse} movable={pic} avatarAudio={aa}/></div><div className="friend-call-header-actions">{voiceConnected&&!endingCourse&&<FriendVoiceMute volume={live.volume} onVolume={live.setVolume} compact/>}{(!sessionActive||endingCourse)&&<CallStatus live={live} state={presenceState} label={voiceStatus}/>}<TeacherCallHeaderButtons live={live} endingCourse={endingCourse} historyOpen={historyOpen} onHistoryToggle={()=>setHistoryOpen(v=>!v)}/><FriendCallMenuTrigger active={true} open={callOptions} label={t("voice:callCaptions.more")} onToggle={()=>setCallOptions(v=>!v)}/>{sessionActive&&!endingCourse&&<FriendCallEnd live={live} onEnd={endAndReturn}/>}</div></div></header>
@@ -164,7 +164,7 @@ return <><header className="app-header teacher-call-header"><div className="shel
 <div className="friend-call-settings">
   {canRefresh&&<TeacherCallReconnect live={live} onClose={()=>setCallOptions(false)}/>}
   {!fortuneKind&&<TeacherConversationSettings live={live} roleplay={isRoleplay} level={level} hints={replyHints} display={display}/>}
-  {missionNotes}{options}{!sp.available&&quickActions}
+  {missionNotes}{teacherOptions}{!sp.available&&quickActions}
   {!isGuidedCourse&&(!sp.available||p.get("qa")==="1")&&<InlineTeacherBoardMenu board={showVisual?inlineBoard:{...inlineBoard,enabled:false}} zh={zh} send={live.sendText} canSend={live.state==="listening"} onRequested={()=>setCallOptions(false)} qa={p.get("qa")==="1"} showLessons={!sp.available}/>}
   {!guest&&<TeacherLiveTools includePace={!!fortuneKind} live={live} store={s} profile={profile} sessionActive={sessionActive}/>}
 </div>

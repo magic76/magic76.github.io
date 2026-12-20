@@ -966,7 +966,8 @@ export function useLiveSession(config:Config){
        });
        return;
       }
-      handoff("failed");attempt.active=false;
+      handoff("failed");
+      attempt.active=false;
       if(info?.state==="error")recordGuestFailure();
       clearGuestTimer();guestDeadlineRef.current=0;setGuestSecondsLeft(0);
       cancelRescue();cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();setFriendPhase("idle");
