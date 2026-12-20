@@ -322,6 +322,17 @@ test("actual React reply markup includes caption-derived teaching card before su
   assert.match(idleHtml,/>My old words<\/p>/);
   assert.match(idleHtml,/>My current words<\/p>/);
   assert.match(renderBubbles({input:"",recognizingPending:true}),/role="status" class="friend-caption-pending">Recognizing/);
+  for(const output of ["Streaming reply","Latest reply",""]){
+   const teacherHtml=renderBubbles({speakerAvatar:undefined,compactSpeaker:true,output,speaking:!!output});
+   assert.equal(avatarCount(teacherHtml),0,"teacher completed and streaming bubbles have no repeat portrait");
+   assert.doesNotMatch(teacherHtml,/teacher\.webp|>You<|Recognizing/);
+   assert.match(teacherHtml,/<small>Lina<\/small>/);
+   assert.match(teacherHtml,/>My old words<\/p>/);
+   assert.match(teacherHtml,/data-assist="hints"/);
+  }
+  const openingWithoutPortrait=renderBubbles({speakerAvatar:undefined,compactSpeaker:true,output:"",input:"",turns:[]});
+  assert.equal(avatarCount(openingWithoutPortrait),0);
+  assert.match(openingWithoutPortrait,/<small>Lina<\/small>[\s\S]*?>Waiting</);
   const friendHtml=renderBubbles({speakerAvatar:undefined,output:"Streaming reply",speaking:true});
   assert.equal(avatarCount(friendHtml),0);
   assert.match(friendHtml,/You · Recognizing/);
