@@ -234,3 +234,27 @@ test("server-issued one-use grant retains eager auxiliary setup",async t=>{
  const h=harness({key:""});h.api.startAuxiliarySession("ephemeral-auxiliary-test");t.after(()=>h.api.stopAuxiliarySession());
  await settle();assert.equal(h.sessions.length,1);
 });
+
+test("reply suggestions send two bounded exchanges unless the latest turn explicitly refers back",async t=>{
+ const calls=[];
+ const h=harness({send:(session,prompt)=>{
+  const req=JSON.parse(prompt);calls.push(req);
+  result(session,req,{replies:[{text:"I'll check.",translation:"我會確認。"}]});
+ }});
+ h.api.startAuxiliarySession();t.after(()=>h.api.stopAuxiliarySession());
+ const turns=Array.from({length:7},(_,i)=>({input:`Learner ${i} `+"a".repeat(500),output:`Teacher ${i} `+"b".repeat(650)}));
+ await h.api.suggestWithProvider(turns,"en","zh-TW");
+ assert.equal(calls[0].recent.length,2);
+ assert.ok(calls[0].recent[0].learner.startsWith("Learner 5 "));
+ assert.equal(calls[0].recent[0].learner.length,350);
+ assert.equal(calls[0].recent[1].friend.length,500);
+ for(const [input,output] of [["What I mentioned earlier.","Could you confirm?"],["好啊","剛剛那個例子，你會怎麼說？"],["はい","さっきの例はどうですか？"]]){
+  await h.api.suggestWithProvider([...turns.slice(0,-1),{input,output}],"en","zh-TW");
+  assert.equal(calls.at(-1).recent.length,5);
+  assert.ok(calls.at(-1).recent[0].learner.startsWith("Learner 2 "));
+  assert.deepEqual(calls.at(-1).recent.at(-1),{learner:input,friend:output});
+ }
+ assert.equal((await h.api.suggestWithProvider([{input:"Hi"}],"en","zh-TW")).length,0);
+ assert.equal(calls.length,4);
+ assert.equal(h.sessions.length,1);
+});
