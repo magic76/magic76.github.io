@@ -9,3 +9,4 @@ export function writeCheckpoint(store:Storage,scope:string,owner:string|null,tur
 export function discardCheckpoint(store:Storage,scope?:string):void;
 export function checkpointOpening(turns:LiveTurn[],languageDirective?:string):string;
 export function continuityContext(turns:LiveTurn[],maxTurns?:number):string;
+export function teacherContinuationContext(turns:LiveTurn[],partial:LiveTurn):string;
