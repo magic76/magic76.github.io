@@ -982,7 +982,9 @@ test("teacher stays in call across settlement, signals slow at 5s and continues 
   const app=harness({key:"",memberId:"member",reconnectMemberVoice:()=>next.promise});
   const live=app.render({pageKey:"teacher",manualSpeaking:true,openingPrompt:"Original greeting"});
   await live.start({...freeGrant,freeContinuation:true});
-  const first=app.sessions[0];
+  const first=app.sessions[0],attached=[],detached=[];
+  first.constructor.prototype.observeInputLevel=function(){attached.push(this);return ()=>detached.push(this)};
+  const detach=live.observeInputLevel(()=>{});
   first.options.onInputTranscript("Can I pay by card?");
   if(partial)first.options.onOutputTranscript(partial);
   settledLimit(app,{status:"ready",day:"2026-12-19",availableSeconds:120,reservedSeconds:0});
@@ -993,6 +995,8 @@ test("teacher stays in call across settlement, signals slow at 5s and continues 
   await new Promise(setImmediate);
   const current=app.render(),second=app.sessions[1];
   assert.equal(current.state,"listening");assert.equal(current.rejoining,null);
+  assert.deepEqual(attached,[first,second]);assert.deepEqual(detached,[first]);
+  detach();assert.deepEqual(detached,[first,second]);
   assert.equal(current.captionTurns.length,1);assert.equal(current.captionTurns[0].input,"Can I pay by card?");
   assert.match(second.options.system,/Can I pay by card/);
   assert.match(second.options.openingPrompt,partial?/unfinished spoken answer/:/last unanswered/);

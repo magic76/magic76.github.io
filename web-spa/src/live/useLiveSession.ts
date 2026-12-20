@@ -17,9 +17,8 @@ import {getLgRemoteMic} from "../tv/remoteMic";
 import {ConversationFlowState,type ConversationFlowKind} from "./conversationFlow";
 import {extractGroundingSources,extractSearchSuggestions,mergeGroundingSources,type GroundingSource} from "./grounding";
 
-import type {GuestTrialGrant,GuestTeacherVisualMode} from "../lib/guestTrial";
+import {fetchGuestTrialConfig,type GuestTrialGrant,type GuestTeacherVisualMode} from "../lib/guestTrial";
 import {isMeteredVoiceToken,meteredGuestOptions} from "../lib/meteredGuestVoice";
-import {fetchGuestTrialConfig} from "../lib/guestTrial";
 import {reconnectMemberVoice} from "./reconnectMemberVoice";
 import {requestPaidVoiceGrant} from "../lib/paidVoice";
 import {canContinueMeteredVoice,paidRemainingTime} from "./paidVoiceContinuation.mjs";
