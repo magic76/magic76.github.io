@@ -2,9 +2,10 @@ import {useCallback,useEffect,useState,type ChangeEvent,type FormEvent} from "re
 import {Link,useNavigate} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {validVoiceId} from "../live/characterVoicePolicy.mjs";
+import {centeredPortrait,cropPortrait,CustomPortraitCrop,loadPortrait} from "./CustomPortraitCrop";
 import {CustomFriendVoicePicker} from "./CustomFriendVoicePicker";
 import {trackUsageEvent} from "../analytics/usage";
-import {CUSTOM_FRIEND_KIND,list,save,update,remove,pid,photoFromFile,trim,type Photo,type Soul,type SoulHistoryEntry} from "./soulData";
+import {CUSTOM_FRIEND_KIND,list,save,update,remove,pid,trim,type Photo,type Soul,type SoulHistoryEntry} from "./soulData";
 import "./souls.css";
 import "./customFriends.css";
 
@@ -13,7 +14,7 @@ const QUICK_SETTINGS=[
  {zh:"個性",en:"Personality",choices:[["溫柔","Gentle"],["幽默","Funny"],["毒舌","Sarcastic"],["理性","Analytical"],["活潑","Lively"]]},
  {zh:"說話風格",en:"Speaking style",choices:[["簡短","Concise"],["直接","Direct"],["細膩","Thoughtful"],["愛開玩笑","Playful"]]}
 ] as const;
-type Draft={id?:string;name:string;description:string;voice:string;photo?:Photo;remember:boolean};
+type Draft={id?:string;name:string;description:string;voice:string;photo?:Photo;portraitSource?:string;portraitAdjusted?:boolean;frame?:typeof centeredPortrait;remember:boolean};
 const empty=():Draft=>({name:"",description:"",voice:"Kore",remember:true});
 const validPhoto=(value:unknown):value is string=>typeof value==="string"&&value.length<=1000000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(value);
 function importedRole(value:unknown):Soul{
@@ -39,14 +40,16 @@ export default function CustomFriendsPage(){
   const file=event.target.files?.[0];event.target.value="";
   if(!file)return;
   setBusy(true);setError(false);
-  try{const photo=await photoFromFile(file);setDraft(d=>d?{...d,photo}:d);trackUsageEvent("souls_photo_ready")}
+  try{const portraitSource=await loadPortrait(file);setDraft(d=>d?{...d,portraitSource,portraitAdjusted:true,frame:centeredPortrait}:d);trackUsageEvent("souls_photo_ready")}
   catch{setError(true)}finally{setBusy(false)}
  }
  async function commit(event:FormEvent<HTMLFormElement>){
   event.preventDefault();if(!draft||!draft.name.trim()||!draft.description.trim()||busy)return;
   setBusy(true);setError(false);
   try{
-   const settings={name:trim(draft.name,40),description:trim(draft.description,500),voice:draft.voice,photos:draft.photo?[draft.photo]:[],remember:draft.remember};
+   const source=draft.portraitSource||draft.photo?.image;
+   const photo=source&&draft.portraitAdjusted?await cropPortrait(source,draft.frame||centeredPortrait):draft.photo;
+   const settings={name:trim(draft.name,40),description:trim(draft.description,500),voice:draft.voice,photos:photo?[photo]:[],remember:draft.remember};
    if(draft.id){if(!await update(draft.id,s=>({...s,...settings})))throw Error("missing")}
    else{const now=Date.now();await save({id:pid(),kind:CUSTOM_FRIEND_KIND,subjectType:"person",personality:"witty",notes:[],createdAt:now,lastSeenAt:now,...settings});trackUsageEvent("souls_created","person")}
    setDraft(null);await refresh();
@@ -81,8 +84,11 @@ export default function CustomFriendsPage(){
    <div className="souls-actions custom-friend-toolbar">{!draft&&<button type="button" className="souls-primary" disabled={busy} onClick={()=>setDraft(empty())}>＋ {t("新增角色","New character")}</button>}<label className="custom-friend-file custom-friend-import">↥ {t("匯入備份","Import backup")}<input className="souls-hidden" type="file" accept=".json,application/json" disabled={busy} onChange={e=>void restore(e)}/></label></div>
    {draft&&<form className="souls-panel souls-form" onSubmit={e=>void commit(e)}>
     <h2>{draft.id?t("編輯角色","Edit character"):t("新增角色","New character")}</h2>
-    <div className="custom-friend-portrait-editor"><label className="custom-friend-file"><span className="custom-friend-avatar">{draft.photo?<img src={draft.photo.image} alt=""/>:draft.name.slice(0,1)||"＋"}</span><span>{draft.photo?t("更換頭像","Change portrait"):t("加入頭像（選填）","Add portrait (optional)")}</span><input className="souls-hidden" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e=>void pick(e)}/></label>
-    {draft.photo&&<button type="button" disabled={busy} onClick={()=>setDraft(d=>d?{...d,photo:undefined}:d)}>{t("移除照片","Remove photo")}</button>}</div>
+    <div className="custom-friend-portrait-editor">
+     {draft.portraitSource||draft.photo?<CustomPortraitCrop key={draft.portraitSource?"new":"saved"} en={en} source={draft.portraitSource||draft.photo?.image||""} frame={draft.frame||centeredPortrait} disabled={busy} setFrame={frame=>setDraft(d=>d?{...d,frame,portraitAdjusted:d.portraitAdjusted||frame.zoom!==1||frame.x!==0||frame.y!==0}:d)}/>:<span className="custom-friend-avatar">{draft.name.slice(0,1)||"＋"}</span>}
+     <label className="custom-friend-file">{draft.portraitSource||draft.photo?t("更換頭像","Change portrait"):t("加入頭像（選填）","Add portrait (optional)")}<input className="souls-hidden" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e=>void pick(e)}/></label>
+     {(draft.portraitSource||draft.photo)&&<button type="button" disabled={busy} onClick={()=>setDraft(d=>d?{...d,photo:undefined,portraitSource:undefined,portraitAdjusted:false,frame:undefined}:d)}>{t("移除照片","Remove photo")}</button>}
+    </div>
     <label>{t("角色名稱","Name")}<input required maxLength={40} value={draft.name} onChange={e=>setDraft({...draft,name:e.target.value})}/></label>
     <div className="custom-friend-traits"><p className="souls-muted">{t("快速加入設定，也可在下方自由修改。","Add traits quickly, then edit them below.")}</p>{QUICK_SETTINGS.map(group=><fieldset key={group.en}><legend>{t(group.zh,group.en)}</legend><div className="souls-pills">{group.choices.map(([zh,english])=>{const title=t(group.zh,group.en),trait=t(zh,english),token=title+"： "+trait;const added=draft.description.split("；").some(part=>part.trim()===token);return <button key={english} type="button" aria-pressed={added} disabled={busy||(!added&&draft.description.trim().length+token.length+(draft.description.trim()?1:0)>500)} onClick={()=>added?setDraft(d=>d?{...d,description:d.description.split("；").filter(part=>part.trim()!==token).join("；")}:d):addTrait(title,trait)}>{trait}</button>})}</div></fieldset>)}</div>
     <label>{t("個性、關係與背景","Personality, relationship and background")}<textarea required maxLength={500} value={draft.description} placeholder={t("例如：嘴硬、愛辯論的虛構死對頭","For example: a stubborn fictional rival who likes debating")} onChange={e=>setDraft({...draft,description:e.target.value})}/><small className="custom-friend-count">{draft.description.length}/500</small></label>

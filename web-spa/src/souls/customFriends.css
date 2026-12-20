@@ -40,3 +40,11 @@
 /* A caption badge fills its 36px frame, independent of the larger call avatar. */
 .custom-friend-call .friend-caption-avatar>.mirror-caption-initial{display:grid;place-items:center;box-sizing:border-box;width:100%;height:100%;background:#eee4f9;color:#49356b;font-size:16px;font-weight:750;line-height:1}
 .custom-friend-call .friend-phone-stage .friend-chat-bubbles .friend-caption-speaker:has(.mirror-caption-initial) small{color:inherit}
+
+.custom-portrait-crop{display:grid;justify-items:center;gap:8px;width:min(100%,220px)}
+.custom-portrait-crop p{margin:0;font-size:13px}
+.custom-portrait-frame{position:relative;overflow:hidden;width:min(100%,176px);aspect-ratio:1;border-radius:50%;background:#eee4f9;outline:2px solid #d9c9ef;touch-action:none;cursor:grab}
+.custom-portrait-frame:active{cursor:grabbing}
+.custom-portrait-frame:focus-visible{outline:3px solid #9774d3;outline-offset:3px}
+.custom-portrait-frame img{position:absolute;max-width:none;max-height:none;pointer-events:none}
+.custom-portrait-crop label,.custom-portrait-crop input{width:100%;min-width:0}

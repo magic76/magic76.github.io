@@ -114,7 +114,13 @@ test("custom AI characters reuse local Souls storage and privacy-safe events wit
  const hub=read("web-spa/src/pages/ChatSectionPage.tsx");
  assert.match(hub,/to="\/chat\?custom=1"/);
  assert.match(app,/import\("\.\/souls\/CustomFriendsPage"\)/);
- assert.match(custom,/await photoFromFile\(file\)/);
+ const portrait=read("web-spa/src/souls/CustomPortraitCrop.tsx");
+ assert.match(custom,/await loadPortrait\(file\)/);
+ assert.match(custom,/await cropPortrait\(source,draft.frame/);
+ assert.match(portrait,/URL\.revokeObjectURL\(url\)/);
+ assert.match(portrait,/setPointerCapture/);
+ assert.match(portrait,/type="range"/);
+ assert.doesNotMatch(portrait,/fetch\(|localStorage|indexedDB/);
  assert.match(custom,/QUICK_SETTINGS\.map/);
  assert.match(custom,/aria-pressed=\{added\}/);
  assert.match(custom,/next\.length<=500/);
@@ -136,6 +142,8 @@ test("custom AI characters reuse local Souls storage and privacy-safe events wit
  assert.match(chat,/<CustomFriendCallView/);
  assert.match(call,/<FriendCallControls/);
  assert.match(call,/<FriendCallCaptions/);
+ assert.match(call,/compactSpeaker=\{!mirror\}/);
+ assert.match(call,/connectionHint==="slow"&&live.voicePhase==="pause"\?"processing"/);
  assert.match(call,/<LiveComposer/);
  assert.match(call,/await live\.stop\(true,preserve\)/);
  assert.match(call,/<GuestLiveStarter role="friend" allowPaid/);

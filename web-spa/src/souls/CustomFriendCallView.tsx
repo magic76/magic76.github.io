@@ -73,8 +73,11 @@ export function CustomFriendCallView({mirror=false,mirrorReplyLanguage,soul,en,l
  const photo=usePhotoPreview(connected,!en,setMenu,"custom",{id:soul.id,name:soul.name,avatar:soul.photos[0]?.image||""});
  useFriendBodyTheme(false);useFriendVoiceTheme(!active);useFriendTextViewport(true,stage);
  const needsKey=live.state==="error"&&live.errorKind==="key";
- const visual=friendVisualStateKey(live.state,live.voicePhase,needsKey);
- const status=sp.status(live,t("friends:liveStatus.processing"))||t(friendVoiceStatusKey(live.state,live.voicePhase,needsKey,active,live.micEnabled,live.muted),{ns:"friends",name:soul.name});
+ // The slow hint means the transport is already timing a submitted turn, not asking for more speech.
+ const voicePhase=!mirror&&live.connectionHint==="slow"&&live.voicePhase==="pause"?"processing":live.voicePhase;
+ const visual=friendVisualStateKey(live.state,voicePhase,needsKey);
+ const speechStatus=!mirror&&voicePhase==="processing"&&live.readingPhase==="ready"?"":sp.status(live,t("friends:liveStatus.processing"));
+ const status=speechStatus||t(friendVoiceStatusKey(live.state,voicePhase,needsKey,active,live.micEnabled,live.muted),{ns:"friends",name:soul.name});
  const language=en?"英文":"中文",nativeLanguage=en?"en":"zh-TW";
  const end=async(preserve=false)=>{
   if(closing.current)return;
@@ -82,7 +85,7 @@ export function CustomFriendCallView({mirror=false,mirrorReplyLanguage,soul,en,l
   try{await live.stop(true,preserve)}finally{onReturn()}
  };
  const avatar=soul.photos[0]?.image?<img className="crew-friend-avatar" src={soul.photos[0].image} alt=""/>:<span className="crew-friend-avatar custom-call-initial" aria-hidden="true">{soul.name.slice(0,1)}</span>;
- const captionAvatar=mirror?<span className="mirror-caption-initial" aria-hidden="true">{soul.name.slice(0,1)}</span>:avatar;
+ const captionAvatar=mirror?<span className="mirror-caption-initial" aria-hidden="true">{soul.name.slice(0,1)}</span>:undefined;
  if(leaving)return <main className="session-shell"><p role="status">{t("compact.finishing")}</p></main>;
  return <>
   <header className="app-header"><div className="shell inner">
@@ -108,7 +111,7 @@ export function CustomFriendCallView({mirror=false,mirrorReplyLanguage,soul,en,l
      <FriendChatHistory turns={live.captionTurns} friendName={soul.name} youLabel={t("friendLive.youLabel")} summary={t("friendLive.historySummary")}/>
     </FriendCallMenu>
     {!textMode&&!dock.expanded&&photo.portrait}
-    {active||interrupted?<FriendCallCaptions name={soul.name} turns={live.captionTurns} input={live.input} output={live.output} photo={live.captionMedia.photo} recognizingPending={live.captionMedia.recognizingPending} learnerDraft={live.captionMedia.learnerDraft} recognitionInterrupted={interrupted} learningLanguage={language} nativeLanguage={nativeLanguage} speaking={live.state==="speaking"} speakerAvatar={captionAvatar} captionLanguage={mirrorReplyLanguage} translationEnabled={false}/>:null}
+    {active||interrupted?<FriendCallCaptions name={soul.name} turns={live.captionTurns} input={live.input} output={live.output} photo={live.captionMedia.photo} recognizingPending={live.captionMedia.recognizingPending} learnerDraft={live.captionMedia.learnerDraft} recognitionInterrupted={interrupted} learningLanguage={language} nativeLanguage={nativeLanguage} speaking={live.state==="speaking"} speakerAvatar={captionAvatar} captionLanguage={mirrorReplyLanguage} compactSpeaker={!mirror} translationEnabled={false}/>:null}
     {(active||interrupted)&&<LiveComposer live={live} {...dock.composerProps} collapsed={textMode?false:dock.composerProps.collapsed} onClose={textMode?undefined:dock.composerProps.onClose} blocked={sp.blocked(live)}/>}
     {error&&<p role="alert">{error}</p>}
    </section>{active&&live.micEnabled&&!textMode&&<DesktopLivePanel kind="friend" label={soul.name} language={language} turns={live.captionTurns} input={live.input} output={live.output} state={live.state}/>}</div>
