@@ -17,6 +17,7 @@
     "restart": "Bắt đầu lại",
     "retryMic": "Cho phép micrô lại",
     "reconnect": "Kết nối lại",
+    "restoring": "Đang kết nối lại…",
     "micBlocked": "Nếu trình duyệt đã chặn micrô, hãy cho phép trong thanh địa chỉ hoặc cài đặt trang web.",
     "networkHint": "Trang này được giữ nguyên; hãy kết nối lại khi mạng ổn định.",
     "unmute": "Bật micrô",

@@ -17,6 +17,7 @@
     "restart": "Neu starten",
     "retryMic": "Mikrofon erneut erlauben",
     "reconnect": "Neu verbinden",
+    "restoring": "Verbindung wird wiederhergestellt…",
     "micBlocked": "Falls der Browser das Mikrofon blockiert, erlaube es zuerst über die Adressleiste oder die Website-Einstellungen.",
     "networkHint": "Diese Seite bleibt erhalten; verbinde dich neu, sobald das Netz wieder da ist.",
     "unmute": "Mikrofon einschalten",

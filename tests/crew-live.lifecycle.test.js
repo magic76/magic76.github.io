@@ -2929,3 +2929,28 @@ test("a late canceled completion cannot claim a newly recognized teacher retry",
   assert.match(CrewLive.getVoiceLog().split(" start ").pop(),/time-continuation/);
  }finally{await session.stop({silentStatus:true,emitTerminal:false})}
 });
+
+test("confirmed teacher time cutoff drains queued sound and ignores a drain after hangup",async()=>{
+ for(const cancel of [false,true]){
+  resetSockets();
+  const {deps}=makeDeps([]),ends=[];
+  const session=new CrewLive.Session({models:["m1"],guestAccessToken:"test-grant",manualSpeaking:true,
+   deps,drainAtCutoff:()=>true,onVoiceActivityEnd:()=>{},onTerminal:e=>ends.push(e)});
+  const starting=session.start(),socket=await waitForSocket(0);
+  socket.open();socket.message({setupComplete:{}});await starting;
+  assert.equal(session.sendText("Question",true),true);
+  socket.message({serverContent:{modelTurn:{parts:[{inlineData:{mimeType:"audio/pcm;rate=24000",data:Buffer.alloc(4800).toString("base64")}}]}}});
+  assert.ok(session.hasPendingPlayback());
+  let drain;
+  session.waitForPlaybackDrain=ms=>{assert.equal(ms,2500);return new Promise(resolve=>{drain=resolve})};
+  socket.serverClose(1000);
+  assert.equal(session.ready,false);assert.equal(ends.length,0);
+  if(cancel)await session.stop({emitTerminal:false});
+  drain();await wait(20);
+  assert.equal(ends.length,cancel?0:1);assert.equal(session.running,false);
+ }
+ CrewLive.logVoiceHandoff("private data",50);
+ CrewLive.logVoiceHandoff("ready",129.6);
+ assert.match(CrewLive.getVoiceLog(),/handoff \+130ms ready/);
+ assert.doesNotMatch(CrewLive.getVoiceLog(),/private data/);
+});

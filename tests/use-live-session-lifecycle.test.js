@@ -83,11 +83,12 @@ function harness({
     close(){this.readyState=3;const event=new Event("close");Object.defineProperty(event,"code",{value:1000});this.dispatchEvent(event)}
     receive(value){this.dispatchEvent(new MessageEvent("message",{data:JSON.stringify(value)}))}
   }
+  const handoffs=[];
   const events = new EventTarget(), timeouts = new Map();
   let nextTimeout = 0;
   const window = {
     addEventListener: events.addEventListener.bind(events), removeEventListener: events.removeEventListener.bind(events), dispatchEvent:events.dispatchEvent.bind(events),
-    CrewLive: { Session }, CrewTeacherReport: teacherReport, WebSocket:Socket,location:{host:"koolo.app",origin:"https://koolo.app",search:""},
+    CrewLive: { Session,logVoiceHandoff:(stage,ms)=>handoffs.push([stage,ms]) }, CrewTeacherReport: teacherReport, WebSocket:Socket,location:{host:"koolo.app",origin:"https://koolo.app",search:""},
     sessionStorage:{getItem:key=>checkpointStorage.get(key)??null,setItem:(key,value)=>checkpointStorage.set(key,value),removeItem:key=>checkpointStorage.delete(key)},
     localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
     setInterval: () => 0,
@@ -143,6 +144,7 @@ function harness({
       saveLive: (key, item) => saved.push({ key, item }),
     },
     // Execute the actual relay adapter below; mock only its guest-config I/O.
+    "../lib/guestTrial":guestTrial,
     "../lib/meteredGuestVoice": relayAdapter,
     "../lib/paidVoice": {requestPaidVoiceGrant},
     "./reconnectMemberVoice": {reconnectMemberVoice},
@@ -167,7 +169,7 @@ function harness({
     exports, window, performance, AbortSignal, Event, require: name => {assert.ok(Object.hasOwn(deps,name),name);return deps[name]}, clearInterval: () => {},
   });
   return {
-    sessions, saved, sockets, usage, memoryWrites, account, callsToEnsureLive: () => callsToEnsureLive,
+    handoffs, sessions, saved, sockets, usage, memoryWrites, account, callsToEnsureLive: () => callsToEnsureLive,
     render(changes) { Object.assign(config, changes); cursor = effects = 0; return exports.useLiveSession({ ...config }); },
     runTimeouts(wait) {
       for (const [id, item] of [...timeouts]) if (item.wait === wait && timeouts.delete(id)) item.fn();
@@ -972,6 +974,66 @@ test("hanging up during a free reconnect blocks the next session",async()=>{
  app.sessions[0].options.onTerminal({state:"error",reason:"transport-lost"});
  await app.render().stop();next.resolve(reconnectNew);await new Promise(setImmediate);
  assert.equal(app.sessions.length,1);
+});
+
+test("teacher stays in call across settlement, signals slow at 5s and continues the pending exchange only",async()=>{
+ for(const partial of ["","A partial reply"]){
+  const next=deferred();
+  const app=harness({key:"",memberId:"member",reconnectMemberVoice:()=>next.promise});
+  const live=app.render({pageKey:"teacher",manualSpeaking:true,openingPrompt:"Original greeting"});
+  await live.start({...freeGrant,freeContinuation:true});
+  const first=app.sessions[0];
+  first.options.onInputTranscript("Can I pay by card?");
+  if(partial)first.options.onOutputTranscript(partial);
+  settledLimit(app,{status:"ready",day:"2026-12-19",availableSeconds:120,reservedSeconds:0});
+  assert.equal(app.render().rejoining,"waiting");
+  assert.equal(app.render().micEnabled,false);
+  app.runTimeouts(5000);assert.equal(app.render().rejoining,"slow");
+  next.resolve({...freeGrant,token:freeGrant.token.replace("aaaa","bbbb")});
+  await new Promise(setImmediate);
+  const current=app.render(),second=app.sessions[1];
+  assert.equal(current.state,"listening");assert.equal(current.rejoining,null);
+  assert.equal(current.captionTurns.length,1);assert.equal(current.captionTurns[0].input,"Can I pay by card?");
+  assert.match(second.options.system,/Can I pay by card/);
+  assert.match(second.options.openingPrompt,partial?/unfinished spoken answer/:/last unanswered/);
+  assert.doesNotMatch(second.options.openingPrompt,/Original greeting|Can I pay/);
+  second.options.onSpeaking(true);
+  assert.deepEqual(app.handoffs.map(x=>x[0]),["time",partial?"resume-partial":"resume-answer","slow","grant-ready","ready","first-audio"]);
+  assert.ok(app.handoffs.every(x=>x[1]>=0));
+  await current.stop();
+ }
+});
+test("eligible teacher network retry never starts after hangup or repeats after failure",async()=>{
+ for(const cancel of [false,true]){
+  const pending=deferred();
+  const app=harness({key:"",memberId:reconnectOwner,reconnectMemberVoice:()=>pending.promise});
+  await app.render({pageKey:"teacher",manualSpeaking:true}).start(reconnectFree);activateReconnectMeter(app);
+  app.sessions[0].options.onTerminal({state:"error",reason:"transport-lost"});
+  assert.equal(app.render().rejoining,"waiting");
+  if(cancel)await app.render().stop();
+  pending.resolve(cancel?reconnectNew:null);await new Promise(setImmediate);app.runTimeouts(5000);
+  assert.equal(app.render().rejoining,null);
+  assert.equal(app.sessions.length,1);
+  assert.equal(app.handoffs.at(-1)[0],cancel?"cancelled":"grant-failed");
+  if(!cancel)assert.equal(app.render().state,"error");
+ }
+});
+
+test("automatic teacher transport refresh requests only an unfinished voice reply, never a manual replay",async()=>{
+ for(const automatic of [true,false]){
+  const app=harness(),sent=[];
+  await app.render({pageKey:"teacher",manualSpeaking:true}).start();
+  const session=app.sessions[0],o=session.options;
+  session.sendControl=s=>{sent.push(s);return true};
+  o.onVoiceActivityEnd();o.onInputTranscript("One question");
+  o.onState("connecting");assert.equal(app.render().rejoining,"waiting");
+  o.onState("ready");o.onRecovered({refreshed:true,automatic});
+  app.runTimeouts(5000);assert.equal(app.render().rejoining,null);
+  assert.equal(sent.length,automatic?1:0);
+  if(automatic)assert.match(sent[0],/One question/);
+  assert.equal(app.render().captionTurns.length,1);
+  await app.render().stop();
+ }
 });
 
 // The public signed-member grant helper uses the real request and quota policy.

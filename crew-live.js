@@ -322,6 +322,13 @@
     session.voiceTrace.seen=Object.create(null);
     voiceEvent(session,interrupt?"interrupt-start":session.options.automaticSpeaking?"auto-start":"manual-start");
   }
+  // Includes grant preparation between Session instances, on the same local ring.
+  function logVoiceHandoff(stage,elapsed){
+    if(!voiceEvents.length||!Number.isFinite(elapsed)||typeof stage!=="string"||
+       !/^(prepare|time|network|transport|grant-ready|grant-failed|resume-answer|resume-partial|wait-input|slow|ready|failed|cancelled|first-audio)$/.test(stage))return;
+    if(voiceEvents.length>=120)voiceEvents.shift();
+    voiceEvents.push("handoff +"+Math.max(0,Math.round(elapsed))+"ms "+stage);
+  }
   function getVoiceLog(){
     return voiceEvents.length?["Koolo teacher voice v1 | elapsed session.turn event | copied "+new Date().toISOString()].concat(voiceEvents).join("\n"):"";
   }
@@ -2492,6 +2499,17 @@
           return;
         }
         if(event.code===1000){
+          // Only drain already received audio at a confirmed time boundary.
+          if(self.options.drainAtCutoff?.()&&self.hasPendingPlayback()){
+            self.ready=false;
+            voiceEvent(self,"cutoff-drain");
+            self.waitForPlaybackDrain(2500).then(function(){
+              if(!self._isActiveAttempt(attempt)||self.stopping)return;
+              voiceEvent(self,self.hasPendingPlayback()?"drain-limit":"drained");
+              self._terminal("stopped",null,"Live session 已由伺服器正常結束");
+            });
+            return;
+          }
           self._terminal(
             "stopped",
             null,
@@ -3301,6 +3319,7 @@
 
   return {
     Session:LiveSession,
+    logVoiceHandoff:logVoiceHandoff,
     getVoiceLog:getVoiceLog,
     hasVoiceLog:function(){return voiceEvents.length>0;},
     models:DEFAULT_MODELS.slice(),

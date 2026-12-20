@@ -17,6 +17,7 @@
     "restart": "再開始",
     "retryMic": "重新允許麥克風",
     "reconnect": "重新連線",
+    "restoring": "正在恢復連線…",
     "micBlocked": "若瀏覽器已封鎖麥克風，請先在網址列或瀏覽器網站設定中允許。",
     "networkHint": "會保留目前頁面；網路恢復後可直接重新連線。",
     "unmute": "開啟麥克風",

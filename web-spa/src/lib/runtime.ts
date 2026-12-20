@@ -39,6 +39,7 @@ export type LiveSessionOptions={
  readingOpeningPolicy?:ReadingOpeningPolicy;
  onOpeningProgress?:(phase:"idle"|"article-waiting"|"voice-preparing"|"slow"|"article-slow"|"audio-timeout"|"article-timeout"|"spoken"|"skipped"|"retrying")=>void;
  onOpeningProtectionChange?:(protectedOpening:boolean)=>void;onPassageRequestChange?:(state:"pending"|"ready"|"failed")=>void;
+ drainAtCutoff?:()=>boolean;
  continuationKind?:"time"|"network";
  maxLiveAttempts?:number;maxResumeAttempts?:number;connectTimeoutMs?:number;replyTimeoutMs?:number;
  conversationReconnectDirective?:()=>string;
@@ -139,6 +140,7 @@ export interface LiveHealthSnapshot{
 export interface CrewLiveExports{
  hasVoiceLog():boolean;
  getVoiceLog():string;
+ logVoiceHandoff(stage:string,elapsed:number):void;
  Session:new(options:LiveSessionOptions)=>LiveSession;
  models:string[];
  sanitizeDetail(value:unknown):string;
