@@ -2955,7 +2955,7 @@ test("confirmed teacher time cutoff drains queued sound and ignores a drain afte
  assert.doesNotMatch(CrewLive.getVoiceLog(),/private data/);
 });
 
-for(const outcome of ["missing","recognized","answered","muted","busy","long","stopped","replaced","tool","late","photo","disabled"]){
+for(const outcome of ["missing","manual-after-retry","recognized","answered","muted","busy","long","stopped","replaced","tool","late","photo","disabled"]){
  test("teacher bounded speech retry: "+outcome,async()=>{
   resetSockets();
   const {deps}=makeDeps([]),timers=[],turns=[];
@@ -2985,12 +2985,17 @@ for(const outcome of ["missing","recognized","answered","muted","busy","long","s
    now+=outcome==="late"?9000:4000;
    for(const tick of timers.slice()){tick();tick()}
    assert.ok(!attempt.unheard);
-   if(outcome!=="missing"){assert.equal(socket.sent.length,before);return}
+   if(outcome!=="missing"&&outcome!=="manual-after-retry"){assert.equal(socket.sent.length,before);return}
    const replay=socket.sent.slice(before);
    assert.equal(timers.length,1);
    assert.ok(replay[0].realtimeInput.activityStart);
    assert.deepEqual(audio(replay),original);
    assert.ok(replay.at(-1).realtimeInput.activityEnd);
+   if(outcome==="manual-after-retry"){
+    assert.ok(session.interrupt());
+    feed(12,.05);
+    if(attempt.readingOpen)assert.ok(session.finishReading());
+   }
    send({inputTranscription:{text:"one coffee"}});
    send({outputTranscription:{text:"What size?"}});
    send({turnComplete:true});
