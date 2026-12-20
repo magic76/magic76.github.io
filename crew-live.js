@@ -2368,10 +2368,12 @@
         if(!self._isActiveAttempt(attempt))return;
         attempt.openedAt=self._deps.now();
         try{
-          // Only explicitly opted-in Gemini 3.8 sessions receive language hints.
-          // Older models and ordinary sessions preserve the exact original handshake.
-          var inputLanguageCodes=model==="gemini-3.8-live"&&Array.isArray(self.options.inputLanguageCodes)
-            ?Array.from(new Set(self.options.inputLanguageCodes.filter(function(code){return typeof code==="string"&&/^[a-z]{2}-[A-Z]{2}$/.test(code);}))).slice(0,2):[];
+          // Keep constrained Live 4 tokens on their original setup. Only direct
+          // teacher calls can retry this optional caption field on rejection.
+          var hints=model==="gemini-3.8-live"?self.options.inputLanguageCodes||self.options.teacherCaptionLanguages:
+            model==="gemini-4-live"&&!self.guestMode&&!self.captionHintsRejected?self.options.teacherCaptionLanguages:null;
+          var inputLanguageCodes=Array.isArray(hints)
+            ?Array.from(new Set(hints.filter(function(code){return typeof code==="string"&&/^[a-z]{2}-[A-Z]{2}$/.test(code);}))).slice(0,2):[];
           if(self.options.onPromptSetup||self.options.onToolDiagnostics||self.options.openingRequiresQuote===true){
             attempt.toolNames=(self.options.tools||[]).flatMap(function(group){return (group.functionDeclarations||group.function_declarations||[]).map(function(tool){return tool.name;}).filter(function(name){return typeof name==="string";});});
           }
@@ -2724,6 +2726,17 @@
     });
   };
 
+  LiveSession.prototype._connectWithCaptionHints=async function(model,index){
+    try{return await this._connectCandidate(model,index);}
+    catch(error){
+      if(this.guestMode||model!=="gemini-4-live"||this.captionHintsRejected||!this.options.teacherCaptionLanguages?.length||
+         !/language[_ ]?codes|input[_ ]?audio[_ ]?transcription|invalid.argument|unsupported|\b400\b/i.test(error.message)||
+         /tool|function.declaration|api.key/i.test(error.message))throw error;
+      this.captionHintsRejected=true;
+      return this._connectCandidate(model,index,{countAttempt:false});
+    }
+  };
+
   LiveSession.prototype._connectFrom=function(startIndex){
     var self=this;
     return (async function(){
@@ -2731,7 +2744,7 @@
       for(var i=startIndex;i<self.models.length&&self.attemptsUsed<self.maxLiveAttempts;i++){
         try{
           var attempt;
-          try{attempt=await self._connectCandidate(self.models[i],i);}
+          try{attempt=await self._connectWithCaptionHints(self.models[i],i);}
           catch(setupError){
             // Optional board tools may be rejected by a preview model/version.
             // Retry the SAME selected model once without tools, never switch models.

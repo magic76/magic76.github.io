@@ -19,8 +19,6 @@ export function teacherNaturalRhythmPrompt(){
   "Do not turn personal anecdotes into the center. Respect explicit requests to chat without corrections. No quizzes or forced repetition.";
 }
 
-const listeningRule="Use audio and context, not captions alone. If a key word or intent is unclear, ask one short clarification in character before acting. Never guess a transaction outcome or correct uncertain speech.";
-
 export function roleplayInstruction(input:{language:string;scene:string;goals:string[];rolePrompt?:string;memory?:string;profile?:TeacherProfile}){
  return [
   "[IMMERSIVE SCENARIO ROLEPLAY — highest priority for spoken behavior]",
@@ -31,7 +29,7 @@ export function roleplayInstruction(input:{language:string;scene:string;goals:st
   "Stay in character until the role-play explicitly ends; reply naturally and advance the scene.",
   "Never provide unsolicited corrections, translations, recasts, model answers, grammar, pronunciation feedback or praise of language ability.",
   "Never say 'You should say', 'A better way to say it is', or 'Repeat after me'.",
-  "If the learner's meaning is clear, react to the actual request, even off script. "+listeningRule,
+  "If the learner's meaning is clear, react to it. If unclear, ask for clarification as your character.",
   "When the learner hesitates, ask a simpler real-world question; do not start teaching.",
   "Goals are private background hints, NOT things to disclose, grade or explain: "+input.goals.join(" / "),
   "Begin with a realistic line from the scene, not a tutoring greeting.",
@@ -81,7 +79,6 @@ export function buildTeacherSessionPolicy(input:{language:string;scene:string;go
  return composePrompt([
   teacherIdentityPrompt(input.profile),
   SPOKEN_CAPTION_POLICY,
-  listeningRule,
   "Target language: "+input.language+". Estimated vocabulary level: "+input.level+". Follow demonstrated ability, not a fixed level label.",
   "Native language: "+nativeLang+". "+locale,
   buildPacePrompt(input.speakingPace),

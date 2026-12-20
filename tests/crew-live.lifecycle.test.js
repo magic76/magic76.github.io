@@ -3003,3 +3003,35 @@ for(const outcome of ["missing","recognized","answered","muted","busy","long","s
   }finally{await session.stop({silentStatus:true,emitTerminal:false})}
  });
 }
+
+test("teacher caption hints affect only input transcription and respect constrained Live 4 setup",async()=>{
+ for(const [model,extra,enabled] of [
+  ["gemini-4-live",{},true],["gemini-3.8-live",{},true],
+  ["gemini-4-live",{guestAccessToken:"ephemeral-test"},false],
+  ["gemini-3.1-flash-live-preview",{},false]
+ ]){
+  resetSockets();const {deps}=makeDeps([]);
+  const teacherCaptionLanguages=["zh-TW","en-US"];
+  const session=new CrewLive.Session({models:[model],teacherCaptionLanguages,deps,...extra});
+  const starting=session.start(),socket=await waitForSocket(0);socket.open();
+  const setup=socket.sent[0].setup;
+  assert.deepEqual(setup.inputAudioTranscription,enabled?{languageCodes:teacherCaptionLanguages}:{});
+  assert.deepEqual(setup.outputAudioTranscription,{});
+  assert.equal("languageCode" in setup.generationConfig.speechConfig,false);
+  socket.message({setupComplete:{}});await starting;
+  await session.stop({silentStatus:true,emitTerminal:false});
+ }
+});
+
+test("rejected teacher ASR hints retry once without changing model or removing tools",async()=>{
+ resetSockets();const {deps}=makeDeps([]);
+ const session=new CrewLive.Session({models:["gemini-4-live"],teacherCaptionLanguages:["zh-TW","en-US"],
+  tools:[{googleSearch:{}}],maxLiveAttempts:1,deps});
+ const starting=session.start(),first=await waitForSocket(0);first.open();
+ first.message({error:{code:400,status:"INVALID_ARGUMENT",message:"unsupported languageCodes"}});
+ const retry=await waitForSocket(1);retry.open();
+ assert.deepEqual(retry.sent[0].setup,{...first.sent[0].setup,inputAudioTranscription:{}});
+ retry.message({setupComplete:{}});await starting;
+ assert.equal(MockWebSocket.instances.length,2);
+ await session.stop({silentStatus:true,emitTerminal:false});
+});

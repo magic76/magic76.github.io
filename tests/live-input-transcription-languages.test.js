@@ -22,3 +22,9 @@ test("Gemini experiment uses both languages independent of chat mode; browser ca
  for(const path of ["web-spa/src/friends/useFriendRecognition.ts","web-spa/src/live/useBrowserSpeechCaptions.ts","web-spa/src/live/browserSpeechRecognition.ts","web-spa/public/stt-lab/index.html"])assert.equal(fs.existsSync(path),false,path);
  for(const path of ["web-spa/src/friends/FriendLiveConversation.tsx","web-spa/src/friends/FriendCallCaptions.tsx","web-spa/src/friends/FriendCallBubbleList.tsx"])assert.doesNotMatch(read(path),/browserSpeech|browserInput|browserLanguage|browserRecognition|useFriendRecognition/);
 });
+
+test("teacher roleplay and ordinary calls use the selected language pair without overriding explicit input hints",()=>{
+ const hook=read("web-spa/src/live/useLiveSession.ts");
+ assert.match(hook,/teacherCaptionLanguages:memoryConfig.pageKey==="teacher"&&memoryConfig.roleplay!==undefined.*!memoryConfig.inputLanguageCodes.*\s+\?inputTranscriptionLanguageCodes\(memoryConfig.language,memoryConfig.nativeLanguage\)/);
+ assert.match(read("web-spa/src/teacher/LivePage.tsx"),/roleplay:isRoleplay/);
+});

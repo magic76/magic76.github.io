@@ -1,4 +1,5 @@
 import {fetchAccountSession,getAssessmentMemberId,subscribeAssessmentMember} from "../lib/accountSession";
+import {inputTranscriptionLanguageCodes} from "./inputTranscriptionLanguageCodes";
 import {ASSESSMENT_TOOL_NAME} from "./englishAssessment.mjs";
 import {appendLearningFeedbackTool,createLearningFeedbackQueue,LEARNING_FEEDBACK_FUNCTION,LEARNING_FEEDBACK_POLICY,TEACHER_LEARNING_FEEDBACK_POLICY,type LearningFeedback,type LearningFeedbackByTurn} from "./learningFeedback.mjs";
 import {promptSetupObserver} from "./promptInspection";
@@ -597,6 +598,8 @@ export function useLiveSession(config:Config){
     continuationKind:continuation?.networkRetry?"network":continuation?"time":undefined,
     ...(continuation?.networkRetry?{connectTimeoutMs:8000}:{}),
     inputLanguageCodes:configRef.current.inputLanguageCodes,
+    teacherCaptionLanguages:memoryConfig.pageKey==="teacher"&&memoryConfig.roleplay!==undefined&&!textOnly&&!translationTargetLanguage&&!transcriptionOnly&&!rollingCaptionAudio&&!memoryConfig.inputLanguageCodes&&memoryConfig.language&&memoryConfig.nativeLanguage
+     ?inputTranscriptionLanguageCodes(memoryConfig.language,memoryConfig.nativeLanguage):undefined,
     textOnly:textOnly&&configRef.current.sessionKind==="friend",
     playbackSuppressed:playbackSuppressedRef.current,
     allowMicUpgrade:configRef.current.sessionKind==="friend",
