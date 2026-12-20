@@ -43,7 +43,7 @@ export type LiveSessionOptions={
  continuationKind?:"time"|"network";
  maxLiveAttempts?:number;maxResumeAttempts?:number;connectTimeoutMs?:number;replyTimeoutMs?:number;
  conversationReconnectDirective?:()=>string;
- manualReading?:boolean;manualSpeaking?:boolean;automaticSpeaking?:boolean;onReadingPhase?:(phase:"ready"|"reading"|"reviewing")=>void;onVoiceActivityEnd?:()=>void;canRetrySpeech?:()=>boolean;
+ manualReading?:boolean;manualSpeaking?:boolean;automaticSpeaking?:boolean;onReadingPhase?:(phase:"ready"|"reading"|"reviewing")=>void;onVoiceActivityEnd?:()=>void;retryUnheardSpeech?:boolean;canRetrySpeech?:()=>boolean;
  turnTiming?:{silenceDurationMs:number;endOfSpeechSensitivity:"END_SENSITIVITY_LOW"|"END_SENSITIVITY_HIGH"};
  tools?:Array<{functionDeclarations:Array<Record<string,unknown>>}|{googleSearch:Record<string,never>}>;
   onGrounding?:(metadata:unknown)=>void;

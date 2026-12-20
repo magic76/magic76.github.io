@@ -187,6 +187,7 @@ test("teacher voice with no transcript shows retry without closing or repeating 
   const app = harness();
   await app.render({pageKey:"teacher", courseTeaching:true, manualSpeaking:true, automaticSpeaking:true}).start();
   const session = app.sessions[0], options = session.options;
+  assert.equal(options.retryUnheardSpeech,true);
   options.onReadingPhase("reading");
   options.onVoiceActivityEnd();
   options.onReadingPhase("reviewing");
