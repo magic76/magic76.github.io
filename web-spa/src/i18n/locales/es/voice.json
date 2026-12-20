@@ -6,6 +6,7 @@
     "speechAutomatic": "Detección automática",
     "speechManual": "Turnos manuales",
     "manualStart": "Toca para hablar",
+    "sayAgain": "Decirlo otra vez",
     "manualFinish": "Terminé de hablar",
     "manualWaiting": "Esperando al profesor",
     "composerFinishRecording": "Termina la grabación antes de enviar un mensaje.",

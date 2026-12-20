@@ -6,6 +6,7 @@
     "speechAutomatic": "自動検出",
     "speechManual": "手動発話",
     "manualStart": "タップして話す",
+    "sayAgain": "もう一度話す",
     "manualFinish": "話し終わり",
     "manualWaiting": "先生の返答を待つ",
     "composerFinishRecording": "録音を終了してからメッセージを送信してください。",

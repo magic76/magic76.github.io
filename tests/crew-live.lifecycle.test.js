@@ -3115,3 +3115,38 @@ test("ordinary automatic calls keep beginner pauses open without changing defaul
   }finally{await session.stop({silentStatus:true,emitTerminal:false})}
  }
 });
+
+test("explicit say-again opens one fresh metered voice activity, with no resend or reconnect",async()=>{
+ resetSockets();
+ const {deps}=makeDeps([]),turns=[];
+ let canRetry=false;
+ const session=new CrewLive.Session({models:["m1"],guestAccessToken:"test-grant",manualSpeaking:true,automaticSpeaking:false,
+  turnWatchdog:true,deps,canRetrySpeech:()=>canRetry,onVoiceActivityEnd:()=>{},onTranscriptTurn:t=>turns.push(t)});
+ const starting=session.start(),socket=await waitForSocket(0);
+ try{
+  socket.open();socket.message({setupComplete:{}});await starting;
+  const feed=()=>{for(let i=0;i<12;i++)session._handleMicFrame(new Float32Array(960).fill(.06),48000,.06)};
+  assert.equal(session.beginReading(),true);feed();assert.equal(session.finishReading(),true);
+  const before=socket.sent.length;
+  assert.equal(session.retryVoiceTurn(),false,"ordinary reply wait remains untouched");
+  canRetry=true;
+  session.activeAttempt.readingToolPending=true;
+  assert.equal(session.retryVoiceTurn(),false);
+  session.activeAttempt.readingToolPending=false;
+  session.modelSpeaking=true;
+  assert.equal(session.retryVoiceTurn(),false,"a late reply takes priority over a stale button");
+  session.modelSpeaking=false;
+  assert.equal(session.retryVoiceTurn(),true);
+  assert.equal(session.retryVoiceTurn(),false,"double tap must not open a second activity");
+  assert.deepEqual(socket.sent.slice(before),[{realtimeInput:{activityStart:{}}}]);
+  socket.message({serverContent:{interrupted:true,turnComplete:true}});
+  feed();assert.equal(session.finishReading(),true);
+  socket.message({serverContent:{inputTranscription:{text:"A new recording"}}});
+  socket.message({serverContent:{outputTranscription:{text:"I heard you"}}});
+  socket.message({serverContent:{turnComplete:true}});
+  await wait(25);
+  assert.equal(MockWebSocket.instances.length,1);
+  assert.equal(turns.length,1);
+  assert.equal(turns[0].input,"A new recording");
+ }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+});

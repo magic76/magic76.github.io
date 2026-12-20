@@ -6,6 +6,7 @@
     "speechAutomatic": "Auto detection",
     "speechManual": "Manual turns",
     "manualStart": "Tap to speak",
+    "sayAgain": "Say it again",
     "manualFinish": "Done speaking",
     "manualWaiting": "Waiting for teacher",
     "composerFinishRecording": "Finish recording before sending a message.",

@@ -1099,6 +1099,10 @@ export function useLiveSession(config:Config){
   },[]);
  const setAutomaticSpeaking=useCallback((automatic:boolean)=>sessionRef.current?.setAutomaticSpeaking?.(automatic)??false,[]);
  const refreshConnection=useCallback(()=>configRef.current.pageKey==="teacher"&&configRef.current.manualSpeaking&&!guestModeRef.current&&!guestPaidRef.current?(sessionRef.current?.refreshConnection?.()??false):false,[]);
+ const retrySpeech=useCallback(()=>{
+  if(!["no-transcript","no-reply"].includes(voicePhaseRef.current))return false;
+  return sessionRef.current?.retryVoiceTurn?.()??false;
+ },[]);
  const beginReading=useCallback(()=>sessionRef.current?.beginReading?.()??false,[]);
  const finishReading=useCallback(()=>sessionRef.current?.finishReading?.()??false,[]);
  const sendControl=useCallback((text:string)=>sessionRef.current?.sendControl?.(text)??false,[]);
@@ -1193,5 +1197,5 @@ export function useLiveSession(config:Config){
    leave();
   };
  },[handoff,closeSession,snapshot,offerResume]);
- return{state,status,rejoining:state==="connecting"?rejoining:null,callClockMs:callClockMs||durationMs,resumePending,chooseResume,readingPhase,setAutomaticSpeaking,refreshConnection,beginReading,finishReading,micEnabled,openingProtected,openingProgress,retryOpening,skipOpening,enableMicrophone,guestMode:guestModeRef.current,guestMetered:guestMeteredRef.current,quotaExhausted,paidVoice:guestPaidRef.current,guestSecondsLeft,paidRemainingSeconds,guestExpired,connectionHint:state==="connecting"||state==="listening"||state==="speaking"?connectionHint:"healthy" as const,voicePhase,turns,captionTurns,captionMedia:{photo:currentPhoto,recognizingPending,learnerDraft:pendingCaption.current.input||""},learningFeedback,input,output,searchSources,searchSuggestions,searchUnavailable,presentGrounding,muted,durationMs,report,volume,errorKind,visionSending,lastImage,pendingImage,discardStagedImage,sendStagedImage,visionError,start,stop,switchInterpreter,interrupt,toggleMute,sendText,sendControl,hasPendingPlayback,retryOpeningArticle,requestNextPassage,passageRequest,sendImageFile,sendPreparedImage,stageCameraImage,sendVideoFrame,setVolume,setPlaybackSuppressed,observeInputLevel,observeOutputLevel};
+ return{state,status,rejoining:state==="connecting"?rejoining:null,callClockMs:callClockMs||durationMs,resumePending,chooseResume,readingPhase,setAutomaticSpeaking,refreshConnection,retrySpeech,beginReading,finishReading,micEnabled,openingProtected,openingProgress,retryOpening,skipOpening,enableMicrophone,guestMode:guestModeRef.current,guestMetered:guestMeteredRef.current,quotaExhausted,paidVoice:guestPaidRef.current,guestSecondsLeft,paidRemainingSeconds,guestExpired,connectionHint:state==="connecting"||state==="listening"||state==="speaking"?connectionHint:"healthy" as const,voicePhase,turns,captionTurns,captionMedia:{photo:currentPhoto,recognizingPending,learnerDraft:pendingCaption.current.input||""},learningFeedback,input,output,searchSources,searchSuggestions,searchUnavailable,presentGrounding,muted,durationMs,report,volume,errorKind,visionSending,lastImage,pendingImage,discardStagedImage,sendStagedImage,visionError,start,stop,switchInterpreter,interrupt,toggleMute,sendText,sendControl,hasPendingPlayback,retryOpeningArticle,requestNextPassage,passageRequest,sendImageFile,sendPreparedImage,stageCameraImage,sendVideoFrame,setVolume,setPlaybackSuppressed,observeInputLevel,observeOutputLevel};
 }

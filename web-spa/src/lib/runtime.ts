@@ -90,6 +90,7 @@ export interface LiveSession{
  setMicMuted(muted:boolean):boolean;
  enableMicrophone():Promise<void>;
  interrupt():boolean;
+ retryVoiceTurn():boolean;
  sendText(text:string,trackAsLearnerInput?:boolean):boolean;
  sendControl(instruction:string):boolean;
  retryOpeningArticle():boolean;

@@ -107,6 +107,9 @@
 
 /* Only abnormal calls occupy space; high contrast in light and dark call surfaces. */
 .call-connection-hint{box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:6px;max-width:100%;margin:4px auto;padding:5px 10px;border-radius:12px;background:#47371e;color:#ffe5a1;font-size:12px;line-height:1.4;text-align:center;overflow-wrap:anywhere}
+.call-speech-retry{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 10px;max-width:100%;margin:4px auto;padding:0 8px;color:#e0e5fa;font-size:.85rem;text-align:center}
+.call-speech-retry button{min-height:44px;border:1px solid #777593;border-radius:10px;padding:0 12px;background:#303443;color:#fff;font:inherit;cursor:pointer}
+.call-speech-retry button:focus-visible{outline:2px solid #b8adff;outline-offset:2px}
 .call-connection-hint svg{flex:none}
 .call-connection-hint[data-quality="poor"],.call-connection-hint[data-quality="disconnected"]{background:#502b35;color:#ffd5da}
 .call-connection-hint[data-quality="recovered"]{background:#214a37;color:#c5f8d6}

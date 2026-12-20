@@ -6,6 +6,7 @@
     "speechAutomatic": "ตรวจจับอัตโนมัติ",
     "speechManual": "กำหนดรอบพูดเอง",
     "manualStart": "แตะเพื่อพูด",
+    "sayAgain": "พูดอีกครั้ง",
     "manualFinish": "พูดจบแล้ว",
     "manualWaiting": "รอครูตอบ",
     "composerFinishRecording": "จบการบันทึกเสียงก่อนส่งข้อความ",
