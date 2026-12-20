@@ -1143,3 +1143,31 @@ test("automatic retry preserves the unanswered learner caption and clears the ol
   assert.equal(app.render().captionTurns.at(-1).input,"I play tennis");
   await app.render().stop();
 });
+
+test("ordinary free teacher rollover uses a small recap only in the new session and keeps visible history",async()=>{
+ for(const freeContext of [false,true]){
+  const initial={...freeGrant,freeContinuation:true,seconds:300};
+  const next={...freeGrant,token:freeGrant.token.replace("aaaa","cccc"),seconds:300};
+  const app=harness({key:"",memberId:"member",requestPaidVoiceGrant:async()=>assert.fail("must not acquire paid time"),reconnectMemberVoice:async()=>next});
+  await app.render({pageKey:"teacher",freeContext,recoveryCaptionScope:"ordinary-mia",openingPrompt:"Say hello"}).start(initial);
+  const first=app.sessions[0],history=[];
+  for(let i=0;i<12;i++){
+   const turn={input:`Learner question ${i}`,output:i===6?'Try “Can I share this data plan?” What would you ask next?':`Teacher answer ${i}, let's keep practising.`};
+   history.push(turn);first.options.onTranscriptTurn(turn,history.slice());
+  }
+  assert.equal(app.sessions.length,1);
+  assert.doesNotMatch(first.options.system,/earlierTeacherPractice/);
+  first.options.onInputTranscript("What is the next question?");
+  settledLimit(app,{status:"ready",day:"2026-12-20",availableSeconds:300,reservedSeconds:0});
+  await new Promise(setImmediate);
+  assert.equal(app.sessions.length,2);
+  const system=app.sessions[1].options.system;
+  assert.equal(system.includes("earlierTeacherPractice"),freeContext);
+  assert.match(system,/Can I share this data plan/);
+  assert.match(system,/What is the next question/);
+  assert.equal(app.sessions[1].options.openingPrompt,"");
+  assert.equal(app.render().turns.length,12);
+  assert.equal(app.render().captionTurns[0].input,"Learner question 0");
+  await app.render().stop();
+ }
+});

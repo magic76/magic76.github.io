@@ -191,3 +191,34 @@ test("ordinary voice opens in character and leaves the next turn to the learner"
  assert.match(scene,/\[AUTHORED SCENE\]/);
  assert.doesNotMatch(scene,/one brief in-character thought/);
 });
+
+test("long ordinary teacher continuation carries limited older teaching evidence and an unfinished turn",async()=>{
+ const {continuityContext,teacherContinuationContext}=await import("../web-spa/src/live/callCheckpoint.mjs");
+ const turns=Array.from({length:12},(_,i)=>({
+  input:i<7?"Unreliable learned caption "+i:"Learner reply "+i,
+  output:i===6?'Try “Can I use a hotspot with this plan?” How would you ask politely?':`Teacher line ${i}. Let's practise for your trip.`
+ }));
+ const partial={input:"Can I share",output:""};
+ const legacy=continuityContext([...turns.slice(-10),partial],10);
+ const snapshot=teacherContinuationContext(turns,partial);
+ const compact=JSON.parse(snapshot);
+ assert.ok(snapshot.length<legacy.length);
+ assert.equal(compact.earlierTeacherPractice.example,"Can I use a hotspot with this plan?");
+ assert.ok(!snapshot.includes("Unreliable learned caption"));
+ assert.deepEqual(compact.recent.slice(0,-1),turns.slice(-5));
+ assert.deepEqual(compact.recent.at(-1),partial);
+ assert.equal(teacherContinuationContext(turns.slice(0,6),partial),continuityContext([...turns.slice(0,6),partial],10));
+ assert.equal(teacherContinuationContext(turns.map(turn=>({...turn,output:"No earlier question or example."})),partial),
+  continuityContext([...turns.slice(-10).map(turn=>({...turn,output:"No earlier question or example."})),partial],10));
+});
+
+test("teacher continuation keeps the legacy size ceiling even for escaped, long caption fragments",async()=>{
+ const {continuityContext,teacherContinuationContext}=await import("../web-spa/src/live/callCheckpoint.mjs");
+ const turns=Array.from({length:12},()=>({input:"Learner "+"\\\\\"".repeat(480),output:'Try “Could I share the connection?” '+ "abc ".repeat(300)}));
+ const partial={input:"Last question that must stay visible?",output:""};
+ const actual=teacherContinuationContext(turns,partial);
+ const legacy=continuityContext([...turns.slice(-10),partial],10);
+ assert.ok(actual.length<=legacy.length&&actual.length<=2400);
+ const payload=JSON.parse(actual);
+ assert.deepEqual((payload.recent||payload).at(-1),partial);
+});

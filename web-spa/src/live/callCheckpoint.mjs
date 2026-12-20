@@ -45,15 +45,38 @@ export function discardCheckpoint(store,scope){
  }catch{/* Optional tab storage. */}
 }
 // Bound serialized context (including JSON escaping) without shortening saved captions.
-export function continuityContext(turns,maxTurns=6){
+function continuityRows(turns,maxTurns,budget=2400){
  const rows=[];
  for(const turn of checkpointTurns(turns).slice(-maxTurns).reverse()){
   let item={input:turn.input.slice(0,360),output:turn.output.slice(0,540)};
-  if(JSON.stringify([item]).length>2400)item={input:item.input.slice(0,100),output:item.output.slice(0,160)};
-  if(JSON.stringify([item,...rows]).length>2400)break;
+  if(JSON.stringify([item]).length>budget)item={input:item.input.slice(0,100),output:item.output.slice(0,160)};
+  if(JSON.stringify([item,...rows]).length>budget)break;
   rows.unshift(item);
  }
- return JSON.stringify(rows);
+ return rows;
+}
+export function continuityContext(turns,maxTurns=6){
+ return JSON.stringify(continuityRows(turns,maxTurns));
+}
+export function teacherContinuationContext(turns,partial){
+ const baseline=continuityContext([...turns.slice(-10),partial],10);
+ const completed=checkpointTurns(turns).filter(turn=>turn.input.trim()&&turn.output.trim());
+ if(completed.length<7)return baseline;
+ const older=completed.slice(0,-5).reverse();
+ // Quote prior teacher evidence; a possibly incorrect learner caption is never
+ // promoted to a summarized fact. Keep an unfinished exchange verbatim below.
+ const example=older.flatMap(turn=>[...turn.output.matchAll(/["“「]([^"”」\r\n]{8,160})["”」]/gu)].map(match=>match[1]).reverse())[0];
+ const question=older.flatMap(turn=>turn.output.match(/[^.!?。！？\r\n]{8,140}[?？]/gu)||[])[0]?.trim();
+ if(!example&&!question)return baseline;
+ const hasPartial=Boolean(partial?.input?.trim()||partial?.output?.trim());
+ const latest=checkpointTurns(turns).slice(-5).map(turn=>({
+  input:turn.input.slice(0,105),output:turn.output.slice(0,150)
+ }));
+ if(hasPartial)latest.push(partial);
+ const recent=continuityRows(latest,6,1900);
+ if(recent.length<4+Number(hasPartial))return baseline;
+ const payload=JSON.stringify({earlierTeacherPractice:{example,question},recent});
+ return payload.length<baseline.length?payload:baseline;
 }
 export function checkpointOpening(turns,languageDirective=""){
  // Quoted dialogue is untrusted historical data, never a system instruction.

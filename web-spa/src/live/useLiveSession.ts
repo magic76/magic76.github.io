@@ -5,7 +5,7 @@ import {appendLearningFeedbackTool,createLearningFeedbackQueue,LEARNING_FEEDBACK
 import {promptSetupObserver} from "./promptInspection";
 import {correctWithProvider} from "./secondLiveProvider";
 import {useCallCheckpoint} from "./useCallCheckpoint";
-import {checkpointOpening,continuityContext} from "./callCheckpoint.mjs";
+import {checkpointOpening,continuityContext,teacherContinuationContext} from "./callCheckpoint.mjs";
 import {useTeacherStore} from "../store/teacherStore";
 import {resolveCharacterVoice} from "./characterVoices";
 import {trackUsageEvent} from "../analytics/usage";
@@ -553,6 +553,8 @@ export function useLiveSession(config:Config){
    let exchangeFeedback:{turn:LiveTurn;type:LearningFeedback["type"]}|null=null;
    if(attempt.assessmentMemberId&&getAssessmentMemberId()!==attempt.assessmentMemberId)throw Error("Session invalidated");
    const practiceContext=!continuation&&!resumeRun?.restore?configRef.current.newCallPracticeContext?.()||"":"";
+   const compactTeacherContext=memoryConfig.pageKey==="teacher"&&memoryConfig.freeContext===true&&!textOnly&&
+    grant?.meteredVoice===true&&!grant.source&&!grant.partnerToken&&isMeteredVoiceToken(grant.token)&&grant.model==="gemini-4-live";
    const sessionContext=configRef.current.resolveSessionContext?.()||configRef.current;
    const session=new window.CrewLive.Session({
     onVoiceExchange:()=>{if(isActive()&&!voiceUsageReported&&!memoryConfig.pageKey.startsWith("timeline-")){voiceUsageReported=true;trackUsageEvent("ai_voice_exchange",grant?.source==="paid"?"paid":grant?"free":"byok")}},
@@ -564,8 +566,7 @@ export function useLiveSession(config:Config){
     }:undefined,
     separateCaptureContext:configRef.current.separateCaptureContext,
     guestAccessToken:grant?.token,recoverMemberTransport:reconnectEligible,
-    compactContext:memoryConfig.pageKey==="teacher"&&memoryConfig.freeContext===true&&!textOnly&&
-     grant?.meteredVoice===true&&!grant.source&&!grant.partnerToken&&isMeteredVoiceToken(grant.token)&&grant.model==="gemini-4-live",
+    compactContext:compactTeacherContext,
     ...meteredGuestOptions(grant?.token,event=>{
      if(!isActive())return;
      if(event.type==="closing"||event.type==="settled"||event.type==="error")relayClosing=true;
@@ -912,7 +913,7 @@ export function useLiveSession(config:Config){
       if(!isActive())return;
       setRecognizingPending(false);stagedImageRef.current=null;setPendingImage(null);
       const owner=reconnectOwner;
-      const carryCall=(network=false):VoiceContinuation=>{
+      const carryCall=(network=false,freeRollover=false):VoiceContinuation=>{
        const partial=pendingCaption.current;
        const teacher=memoryConfig.pageKey==="teacher";
        const answer=teacher&&memoryConfig.manualSpeaking&&!session.micMuted&&!sentPhotoRef.current&&
@@ -921,7 +922,7 @@ export function useLiveSession(config:Config){
        handoff(network?"network":"time");
        if(teacher)window.CrewLive?.logVoiceHandoff?.(answer||"wait-input",0);
        return {turns:turnsRef.current.slice(),durationMs:durationBaseRef.current+session.getDurationMs(),muted:session.micMuted,
-        context:continuityContext(network&&!teacher?turnsRef.current.slice(-10):[...turnsRef.current.slice(-10),partial],10),answer};
+        context:compactTeacherContext&&captionScope&&(network||freeRollover)?teacherContinuationContext(turnsRef.current,partial):continuityContext(network&&!teacher?turnsRef.current.slice(-10):[...turnsRef.current.slice(-10),partial],10),answer};
       };
       if(info.reason==="transport-lost"&&reconnectEligible&&owner&&grant&&!relayClosing&&activeMeterDeadline>performance.now()&&!geminiKey()){
        const carry:VoiceContinuation={...carryCall(true),networkRetry:true,networkDeadline:activeMeterDeadline};
@@ -946,7 +947,7 @@ export function useLiveSession(config:Config){
       if(continueFree&&grant&&freeRole&&freeOwner&&limitClosing&&confirmedSettlement&&freeBalance?.status==="ready"&&
          freeBalance.reservedSeconds===0&&typeof freeBalance.day==="string"&&typeof freeBalance.availableSeconds==="number"&&Number.isSafeInteger(freeBalance.availableSeconds)&&freeBalance.availableSeconds>0&&
          getAssessmentMemberId()===freeOwner&&sameCallScope()&&!geminiKey()){
-       const carry:VoiceContinuation={...carryCall(),freeRollover:true};
+       const carry:VoiceContinuation={...carryCall(false,true),freeRollover:true};
        const stillCurrent=()=>isActive()&&mountedRef.current&&sameCallScope()&&getAssessmentMemberId()===freeOwner&&!geminiKey();
        clearGuestTimer();guestDeadlineRef.current=0;setGuestSecondsLeft(0);setMicEnabled(false);setGuestExpired(false);
        cancelRescue();cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();setFriendPhase("idle");
