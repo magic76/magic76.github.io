@@ -623,6 +623,7 @@ export function useLiveSession(config:Config){
      if(phase==="ready"){cancelUnrecognizedSpeechTimer();setRecognizingPending(false)}
      if(phase==="reading"&&(voicePhaseRef.current==="no-reply"||voicePhaseRef.current==="no-transcript"))setFriendPhase("idle")
     },
+    retryUnheardSpeech:memoryConfig.pageKey==="teacher"&&memoryConfig.manualSpeaking===true&&memoryConfig.promptMode!=="english-assessment"&&!textOnly&&!translationTargetLanguage&&!transcriptionOnly&&!rollingCaptionAudio,
     canRetrySpeech:()=>isActive()&&voicePhaseRef.current==="no-transcript",
     onVoiceActivityEnd:memoryConfig.pageKey==="teacher"?()=>{
      if(!isActive())return;
@@ -631,7 +632,7 @@ export function useLiveSession(config:Config){
      setFriendPhase("processing");
      cancelUnrecognizedSpeechTimer();
      if(firstUtteranceTranscript)return;
-     // A learner can take a fresh turn without ending the call or replaying audio.
+     // A new activity (including the single engine retry) replaces this fallback timer.
      unrecognizedSpeechTimerRef.current=window.setTimeout(()=>{
       unrecognizedSpeechTimerRef.current=null;
       if(!isActive()||!session.ready||!session.running||session.micMuted||firstUtteranceTranscript||firstUtteranceAudio)return;

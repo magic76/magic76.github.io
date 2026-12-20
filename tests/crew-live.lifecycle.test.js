@@ -2954,3 +2954,52 @@ test("confirmed teacher time cutoff drains queued sound and ignores a drain afte
  assert.match(CrewLive.getVoiceLog(),/handoff \+130ms ready/);
  assert.doesNotMatch(CrewLive.getVoiceLog(),/private data/);
 });
+
+for(const outcome of ["missing","recognized","answered","muted","busy","long","stopped","replaced","tool","late","photo","disabled"]){
+ test("teacher bounded speech retry: "+outcome,async()=>{
+  resetSockets();
+  const {deps}=makeDeps([]),timers=[],turns=[];
+  let now=100;
+  const session=new CrewLive.Session({models:["gemini-4-live"],guestAccessToken:"test-grant",manualSpeaking:true,automaticSpeaking:true,
+   turnWatchdog:true,retryUnheardSpeech:outcome!=="disabled",onVoiceActivityEnd:()=>{},onTranscriptTurn:t=>turns.push(t),
+   deps:{...deps,now:()=>now,setTimeout(fn,ms){if(ms!==4000)return setTimeout(fn,ms);timers.push(fn);return 12345}}});
+  const starting=session.start(),socket=await waitForSocket(0);
+  try{
+   socket.open();socket.message({setupComplete:{}});await starting;
+   const feed=(n,rms)=>{const frame=new Float32Array(960).fill(rms);for(let i=0;i<n;i++)session._handleMicFrame(frame,48000,rms)};
+   const send=serverContent=>socket.message({serverContent});
+   const attempt=session.activeAttempt;
+   feed(outcome==="long"?310:51,.05);feed(46,0);
+   const audio=messages=>messages.filter(m=>m.realtimeInput?.audio).map(m=>m.realtimeInput.audio.data);
+   const original=audio(socket.sent);
+   assert.ok(original.length>45);
+   if(outcome==="recognized")send({inputTranscription:{text:"one coffee"}});
+   if(outcome==="answered")send({outputTranscription:{text:"Already answered"}});
+   if(outcome==="muted"){session.setMicMuted(true);session.setMicMuted(false)}
+   if(outcome==="busy")socket.bufferedAmount=987;
+   if(outcome==="stopped")await session.stop({silentStatus:true,emitTerminal:false});
+   if(outcome==="replaced")assert.ok(session.interrupt());
+   if(outcome==="tool")socket.message({toolCall:{functionCalls:[{name:"render_reply",id:"a",args:{}}]}});
+   if(outcome==="photo")assert.ok(session.sendVideoFrame({data:"AAAA",mimeType:"image/jpeg"}));
+   const before=socket.sent.length;
+   now+=outcome==="late"?9000:4000;
+   for(const tick of timers.slice()){tick();tick()}
+   assert.ok(!attempt.unheard);
+   if(outcome!=="missing"){assert.equal(socket.sent.length,before);return}
+   const replay=socket.sent.slice(before);
+   assert.equal(timers.length,1);
+   assert.ok(replay[0].realtimeInput.activityStart);
+   assert.deepEqual(audio(replay),original);
+   assert.ok(replay.at(-1).realtimeInput.activityEnd);
+   send({inputTranscription:{text:"one coffee"}});
+   send({outputTranscription:{text:"What size?"}});
+   send({turnComplete:true});
+   assert.equal(turns.length,1);
+   assert.equal(turns[0].input,"one coffee");
+   assert.equal(turns[0].output,"What size?");
+   const log=CrewLive.getVoiceLog();
+   assert.match(log,/speech-resubmitted/);
+   assert.ok(!log.includes(original[0])&&!log.includes("one coffee"));
+  }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+ });
+}

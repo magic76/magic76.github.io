@@ -330,7 +330,7 @@
     voiceEvents.push("handoff +"+Math.max(0,Math.round(elapsed))+"ms "+stage);
   }
   function getVoiceLog(){
-    return voiceEvents.length?["Koolo teacher voice v1 | elapsed session.turn event | copied "+new Date().toISOString()].concat(voiceEvents).join("\n"):"";
+    return voiceEvents.length?["Koolo teacher voice v2 | speech-retry=06D4D607 | elapsed session.turn event | copied "+new Date().toISOString()].concat(voiceEvents).join("\n"):"";
   }
 
   LiveSession.prototype._state=function(value,reason){
@@ -390,6 +390,46 @@
     return percent;
   };
 
+  // Keep only one short utterance on this socket. Never persist, log or
+  // transfer audio to a new connection. Drop the whole turn on overflow.
+  function forgetSpeech(session,attempt){
+    var speech=attempt&&attempt.unheard;
+    if(!speech)return;
+    if(speech.timer!=null)session._deps.clearTimeout(speech.timer);
+    attempt.unheard=null;
+  }
+  function retryUnheard(session,attempt){
+    var speech=attempt.unheard;
+    if(!speech)return;
+    if(!attempt.voiceOnlyPending||speech.voiced<1920||session.voiceInputSeen){
+      forgetSpeech(session,attempt);return;
+    }
+    var ended=session._deps.now();
+    speech.timer=session._deps.setTimeout(function(){
+      if(attempt.unheard!==speech)return;
+      forgetSpeech(session,attempt);
+      var socket=attempt.socket;
+      if(!session.ready||!session._isActiveAttempt(attempt)||session.micMuted||
+        !attempt.readingPending||attempt.readingOpen||!attempt.manualReplyOpen||!attempt.voiceOnlyPending||
+        session.voiceInputSeen||session.inputTurn||session.currentTurnHadValidOutput||session.outputTurn||
+        session.modelSpeaking||session.hasPendingPlayback()||attempt.readingToolPending||
+        attempt.pendingPhoto||attempt.startVisionSeq!==session.visionSeq||
+        socket.readyState!==1||socket.bufferedAmount>0||session._deps.now()-ended>6000){
+        voiceEvent(session,"speech-retry-skipped");return;
+      }
+      // Reuse manual interruption's late-output fence. Only beginReading
+      // collects frames, so this retry cannot schedule another replay.
+      attempt.replyRetry=true;
+      voiceEvent(session,"speech-retry");
+      if(!session.interrupt())return;
+      try{
+        for(var i=0;i<speech.packets.length;i++)socket.send(speech.packets[i]);
+        attempt.audioStreamOpen=true;
+        if(session.finishReading())voiceEvent(session,"speech-resubmitted");
+      }catch(error){session._beginRecovery(attempt,"audio-send",error);}
+    },4000);
+  }
+
   // Explicit reading activity: one user-controlled audio turn, regardless of pauses.
   LiveSession.prototype.beginReading=function(){
     var attempt=this.activeAttempt;
@@ -399,6 +439,8 @@
       attempt.socket.send(JSON.stringify({realtimeInput:{activityStart:{}}}));
       attempt.readingOpen=true;
       attempt.startVisionSeq=this.visionSeq;
+      if(this.options.retryUnheardSpeech&&!attempt.pendingPhoto)
+        attempt.unheard={packets:[],samples:0,voiced:0};
       voiceTurn(this,false);
       if(this.options.onReadingPhase)this.options.onReadingPhase("reading");
       return true;
@@ -430,6 +472,7 @@
       this.localVoicedFrames=0;this.lastLearnerVoiceAt=0;this.learnerListeningPhase="";
       if(photo)this._notifyPhoto(photo,true);
       attempt.voiceOnlyPending=!!(voiceActivity&&this.options.manualSpeaking&&this.options.onVoiceActivityEnd&&attempt.startVisionSeq===this.visionSeq);
+      if(attempt.unheard)retryUnheard(this,attempt);
       if(voiceActivity&&this.options.onVoiceActivityEnd){try{this.options.onVoiceActivityEnd();}catch(_){}}
       if(this.options.onReadingPhase)this.options.onReadingPhase("reviewing");
       this._armTurnWatchdog(attempt);
@@ -441,7 +484,7 @@
   LiveSession.prototype.setMicMuted=function(muted){
     var changed=this.micMuted!==!!muted;
     this.micMuted=!!muted;
-    if(changed&&this.micMuted)this._emitInputLevel(0);
+    if(changed&&this.micMuted){forgetSpeech(this,this.activeAttempt);this._emitInputLevel(0);}
     if(this.micMuted){
       this.preSetupFrames=[];this.preSetupSamples=0;
       var attempt=this.activeAttempt;
@@ -1306,6 +1349,7 @@
   };
 
   LiveSession.prototype._writePhoto=function(attempt,photo,prompt,withSpeech){
+    forgetSpeech(this,attempt);
     this.visionSeq+=1;
     var realtimeInput={video:{data:photo.data,mimeType:photo.mimeType}};
     if(!withSpeech){
@@ -1334,6 +1378,7 @@
     var data=frame&&frame.data,kind=frame&&frame.mimeType||"image/jpeg";
     if(typeof data!=="string"||!data||!/^image\/(?:jpeg|png|webp)$/.test(kind))return false;
     try{
+      forgetSpeech(this,attempt);
       attempt.socket.send(JSON.stringify({realtimeInput:{video:{data:data,mimeType:kind}}}));
       return true;
     }catch(error){
@@ -1374,9 +1419,17 @@
       attempt.pendingPhoto=null;
       this._notifyPhoto(photo,true);
     }
-    attempt.socket.send(JSON.stringify({realtimeInput:{audio:{
+    var packet=JSON.stringify({realtimeInput:{audio:{
       data:frame.audio,mimeType:"audio/pcm;rate=16000"
-    }}}));
+    }}});
+    attempt.socket.send(packet);
+    var speech=attempt.unheard;
+    if(speech){
+      speech.samples+=frame.samples;
+      if(frame.voiced)speech.voiced+=frame.samples;
+      if(speech.samples>96000||speech.packets.length>=600)forgetSpeech(this,attempt);
+      else speech.packets.push(packet);
+    }
     if(!attempt.audioStreamOpen)voiceEvent(this,"mic-sent",true);
     attempt.audioStreamOpen=true;
     this.lastAudioSentAt=this._deps.now();
@@ -1781,6 +1834,7 @@
   LiveSession.prototype._clearTurnWatchdog=function(attempt,progress){
     if(!attempt)return;
     if(!progress){
+      forgetSpeech(this,attempt);
       if(attempt.progressTimer!=null)this._deps.clearTimeout(attempt.progressTimer);
       attempt.progressTimer=null;attempt.replyRetry=false;attempt.voiceOnlyPending=false;
     }
@@ -2176,6 +2230,7 @@
     // Opt-in tool calls: acknowledge on the same socket, without waiting for a render.
     var toolCall=message.toolCall||message.tool_call;
     var calls=toolCall&&(toolCall.functionCalls||toolCall.function_calls);
+    if(calls&&calls.length)forgetSpeech(this,attempt);
     if(Array.isArray(calls)&&calls.length&&this.options.onToolCall){
       voiceEvent(this,"tool-call");
       var responses=[];
@@ -2227,6 +2282,7 @@
 
     var server=message.serverContent||message.server_content;
     if(server){
+      forgetSpeech(this,attempt);
       var grounding=server.groundingMetadata||server.grounding_metadata||(server.modelTurn&&server.modelTurn.groundingMetadata);
       if(grounding&&this.options.onGrounding)this.options.onGrounding(grounding);
       this._handleServer(server,attempt);
