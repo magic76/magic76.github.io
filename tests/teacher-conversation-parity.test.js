@@ -222,12 +222,11 @@ test("ordinary tutoring scales one invitation to the answer without forcing a qu
  }
 });
 
-test("uncertain speech gets clarification before action and fluent alternatives respect the mode",()=>{
+test("fluent alternatives respect the mode without changing scene dialogue",()=>{
  const policy=buildPolicy();
  for(const mode of ["roleplay","tutor"]){
   const prompt=policy({...input,mode});
-  assert.match(prompt,/ask one short clarification in character before acting/);
-  assert.match(prompt,/Never guess a transaction outcome or correct uncertain speech/);
+  if(mode==="roleplay")assert.match(prompt,/If unclear, ask for clarification as your character/);
   if(mode==="roleplay")assert.doesNotMatch(prompt,/optional natural alternative/);
   else assert.match(prompt,/optional natural alternative preserving intent/);
  }

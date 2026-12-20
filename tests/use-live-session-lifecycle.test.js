@@ -10,6 +10,13 @@ const source = stripTypeScriptTypes(readFileSync(path.join(__dirname, "../web-sp
   .replace('import("./adminLiveModel")', 'Promise.resolve(require("./adminLiveModel"))')
   .replace("export function useLiveSession", "exports.useLiveSession = function useLiveSession");
 
+const captionLanguages = vm.runInNewContext(
+  ["teacher/targetLanguages.ts", "live/inputTranscriptionLanguageCodes.ts"].map(file =>
+    stripTypeScriptTypes(readFileSync(path.join(__dirname, "../web-spa/src", file), "utf8"))
+      .replace(/^import .*$/gm, "").replace(/^export /gm, "")
+  ).join("\n") + "\n({inputTranscriptionLanguageCodes})"
+);
+
 function deferred() {
   let resolve, reject;
   const promise = new Promise((yes, no) => { resolve = yes; reject = no; });
@@ -153,6 +160,7 @@ function harness({
     "./conversationFlow": { ConversationFlowState: class { observe() {} } },
     "./grounding": {},
     "./learningFeedback.mjs": require("../web-spa/src/live/learningFeedback.mjs"),
+    "./inputTranscriptionLanguageCodes": captionLanguages,
     "./secondLiveProvider": {correctWithProvider:async()=>[]},
     "./englishAssessment.mjs": require("../web-spa/src/live/englishAssessment.mjs"),
     // Outside the embedded LG TV route, the optional remote microphone is absent.
@@ -182,6 +190,13 @@ function harness({
   };
 }
 
+
+test("teacher roleplay passes native and study languages to caption setup", async () => {
+  const app = harness();
+  await app.render({pageKey:"teacher", roleplay:true, language:"英文", nativeLanguage:"zh-TW"}).start();
+  assert.deepEqual(Array.from(app.sessions[0].options.teacherCaptionLanguages), ["zh-TW", "en-US"]);
+  await app.render().stop();
+});
 
 test("teacher voice with no transcript shows retry without closing or repeating the turn", async () => {
   const app = harness();
