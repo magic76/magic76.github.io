@@ -64,6 +64,10 @@
   },
   "loading": "Memuat…",
   "guestTrial": {
+    "freeQuotaEnded": "Waktu panggilan gratis hari ini sudah habis",
+    "paidQuotaEnded": "Kuota panggilan berbayar sudah habis",
+    "meteredTimeEnded": "Waktu untuk panggilan ini sudah habis",
+    "viewVoiceCredits": "Lihat kuota panggilan",
     "leave": "Keluar",
     "signInToTry": "Masuk untuk memulai panggilan.",
     "signInAction": "Masuk",

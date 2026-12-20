@@ -64,6 +64,10 @@
   },
   "loading": "불러오는 중…",
   "guestTrial": {
+    "freeQuotaEnded": "오늘의 무료 통화 시간을 모두 사용했어요",
+    "paidQuotaEnded": "유료 통화 시간을 모두 사용했어요",
+    "meteredTimeEnded": "이번 통화 시간이 끝났어요",
+    "viewVoiceCredits": "통화 잔여 시간 보기",
     "leave": "나가기",
     "signInToTry": "통화를 시작하려면 로그인하세요.",
     "signInAction": "로그인",

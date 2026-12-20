@@ -144,6 +144,7 @@ export function useLiveSession(config:Config){
  const paidOutsideSegmentRef=useRef<number|null>(null);
  const [paidRemainingSeconds,setPaidRemainingSeconds]=useState<number|null>(null);
  const [guestExpired,setGuestExpired]=useState(false),guestWrapUpSentRef=useRef(false);
+ const [quotaExhausted,setQuotaExhausted]=useState(false);
  const continuationEnabledRef=useRef(false),durationBaseRef=useRef(0),guestPaidRef=useRef(false);
  const [rejoining,setRejoining]=useState<"waiting"|"slow"|null>(null);
  // The orb stays mounted while a metered segment replaces its media graph.
@@ -359,6 +360,7 @@ export function useLiveSession(config:Config){
   const isActive=()=>attempt.active&&attemptRef.current===attempt;
   const priorTurns=continuation?.turns||[];
   durationBaseRef.current=continuation?.durationMs||0;
+  setQuotaExhausted(false);
   let activeMeterDeadline=0,relayClosing=false;
   let restoreMute=Boolean(continuation?.muted),limitClosing=false,confirmedSettlement=false,settledBalance:unknown;
   const continuePaid=Boolean(grant?.paidContinuation&&isMeteredVoiceToken(grant.token)&&!textOnly&&!geminiKey());
@@ -720,6 +722,7 @@ export function useLiveSession(config:Config){
      else if(v==="connecting"){if(connectingAt===undefined&&readyAt===undefined)connectingAt=clock();setReadingPhase("ready");setOpeningProtected(false);setOpeningProgress("idle");setState("connecting")}
      else if(v==="ready"){if(continuation)setMicEnabled(!textOnly);handoff("ready");markReady();recordGuestVoiceStage("ready");setState("listening");setFriendPhase("idle")}
      else if(v==="error"){
+      if(limitClosing){setState("ending");return}
       recordGuestFailure();
       if(reason==="transport-lost"&&memoryConfig.pageKey==="teacher"&&reconnectEligible&&!relayClosing&&activeMeterDeadline>performance.now()&&!geminiKey()){
        handoff("network");setMicEnabled(false);setState("connecting");
@@ -909,7 +912,7 @@ export function useLiveSession(config:Config){
        if(!guestModeRef.current)configRef.current.onTurnComplete?.(turn,turnsRef.current.slice());
        else if(guestGameAllowed&&sameCallScope())configRef.current.onTurnComplete?.(turn,turnsRef.current.slice());
      },
-     onError:e=>{if(!isActive())return;setRecognizingPending(false);stagedImageRef.current=null;setPendingImage(null);recordGuestFailure();cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();setFriendPhase("idle");const kind=classifyError(e.message);if(kind==="key"&&!grant)setGeminiVerified(false);clearGuestTimer();guestDeadlineRef.current=0;setGuestSecondsLeft(0);setErrorKind(kind);setStatus(uiMessage(e.message))},
+     onError:e=>{if(!isActive()||limitClosing)return;setRecognizingPending(false);stagedImageRef.current=null;setPendingImage(null);recordGuestFailure();cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();setFriendPhase("idle");const kind=classifyError(e.message);if(kind==="key"&&!grant)setGeminiVerified(false);clearGuestTimer();guestDeadlineRef.current=0;setGuestSecondsLeft(0);setErrorKind(kind);setStatus(uiMessage(e.message))},
      onTerminal:info=>{
       if(!isActive())return;
       setRecognizingPending(false);stagedImageRef.current=null;setPendingImage(null);
@@ -980,6 +983,18 @@ export function useLiveSession(config:Config){
         handoff("grant-failed");const item=snapshot("guest-limit");
         void finish(item,attempt,configRef.current,guestMode);
        });
+       return;
+      }
+      if(limitClosing){
+       // The relay confirmed a time boundary. A transport error at that boundary
+       // must not replace normal completion or offer a broken resume.
+       const item=snapshot("guest-limit");
+       attempt.active=false;sessionRef.current=null;
+       clearGuestTimer();guestDeadlineRef.current=0;setGuestSecondsLeft(0);
+       cancelRescue();cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();setFriendPhase("idle");
+       setMicEnabled(false);setOpeningProtected(false);setErrorKind(null);setGuestExpired(true);
+       setQuotaExhausted(confirmedSettlement&&freeBalance?.reservedSeconds===0&&freeBalance.availableSeconds===0);
+       void finish(item,attempt,configRef.current,guestMode);
        return;
       }
       handoff("failed");
@@ -1178,5 +1193,5 @@ export function useLiveSession(config:Config){
    leave();
   };
  },[handoff,closeSession,snapshot,offerResume]);
- return{state,status,rejoining:state==="connecting"?rejoining:null,callClockMs:callClockMs||durationMs,resumePending,chooseResume,readingPhase,setAutomaticSpeaking,refreshConnection,beginReading,finishReading,micEnabled,openingProtected,openingProgress,retryOpening,skipOpening,enableMicrophone,guestMode:guestModeRef.current,guestMetered:guestMeteredRef.current,paidVoice:guestPaidRef.current,guestSecondsLeft,paidRemainingSeconds,guestExpired,connectionHint:state==="connecting"||state==="listening"||state==="speaking"?connectionHint:"healthy" as const,voicePhase,turns,captionTurns,captionMedia:{photo:currentPhoto,recognizingPending,learnerDraft:pendingCaption.current.input||""},learningFeedback,input,output,searchSources,searchSuggestions,searchUnavailable,presentGrounding,muted,durationMs,report,volume,errorKind,visionSending,lastImage,pendingImage,discardStagedImage,sendStagedImage,visionError,start,stop,switchInterpreter,interrupt,toggleMute,sendText,sendControl,hasPendingPlayback,retryOpeningArticle,requestNextPassage,passageRequest,sendImageFile,sendPreparedImage,stageCameraImage,sendVideoFrame,setVolume,setPlaybackSuppressed,observeInputLevel,observeOutputLevel};
+ return{state,status,rejoining:state==="connecting"?rejoining:null,callClockMs:callClockMs||durationMs,resumePending,chooseResume,readingPhase,setAutomaticSpeaking,refreshConnection,beginReading,finishReading,micEnabled,openingProtected,openingProgress,retryOpening,skipOpening,enableMicrophone,guestMode:guestModeRef.current,guestMetered:guestMeteredRef.current,quotaExhausted,paidVoice:guestPaidRef.current,guestSecondsLeft,paidRemainingSeconds,guestExpired,connectionHint:state==="connecting"||state==="listening"||state==="speaking"?connectionHint:"healthy" as const,voicePhase,turns,captionTurns,captionMedia:{photo:currentPhoto,recognizingPending,learnerDraft:pendingCaption.current.input||""},learningFeedback,input,output,searchSources,searchSuggestions,searchUnavailable,presentGrounding,muted,durationMs,report,volume,errorKind,visionSending,lastImage,pendingImage,discardStagedImage,sendStagedImage,visionError,start,stop,switchInterpreter,interrupt,toggleMute,sendText,sendControl,hasPendingPlayback,retryOpeningArticle,requestNextPassage,passageRequest,sendImageFile,sendPreparedImage,stageCameraImage,sendVideoFrame,setVolume,setPlaybackSuppressed,observeInputLevel,observeOutputLevel};
 }

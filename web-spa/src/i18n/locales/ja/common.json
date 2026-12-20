@@ -64,6 +64,10 @@
   },
   "loading": "読み込み中…",
   "guestTrial": {
+    "freeQuotaEnded": "今日の無料通話時間を使い切りました",
+    "paidQuotaEnded": "有料通話の残り時間を使い切りました",
+    "meteredTimeEnded": "今回の通話時間が終了しました",
+    "viewVoiceCredits": "通話残高を見る",
     "leave": "退出する",
     "signInToTry": "通話を始めるにはログインしてください。",
     "signInAction": "ログイン",

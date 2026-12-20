@@ -123,7 +123,7 @@ test("Post-call return uses real learner inputs and preserves the paid, failed a
  assert.match(finish,/nativeShare\(\{text,url\}\)/);
  assert.match(finish,/if\(result==="unsupported"\)\{[\s\S]*?copyShareLink\(text\+"\\n"\+url\)/);
  assert.match(finish,/to=\{isFriend\?"\/":"\/teacher"\}/);
- assert.match(finish,/\{metered&&onRetry&&<button/);
+ assert.match(finish,/\{metered&&!expired&&onRetry&&<button/);
  assert.match(finish,/if\(failed&&onRetry\)return[\s\S]*?voice:controls.reconnect/);
  assert.doesNotMatch(finish,/localStorage|sessionStorage|fetch\(|trackUsageEvent/);
  for(const path of ["friends/FriendLiveConversation","teacher/LivePage"]){

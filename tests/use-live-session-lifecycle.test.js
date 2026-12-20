@@ -1171,3 +1171,40 @@ test("ordinary free teacher rollover uses a small recap only in the new session 
   await app.render().stop();
  }
 });
+
+test("teacher relay limit finishes normally despite an error close; only settled zero proves empty quota",async()=>{
+ for(const balance of [undefined,{status:"ready",availableSeconds:0,reservedSeconds:0},{status:"ready",availableSeconds:90,reservedSeconds:0}]){
+  let relays=0,paid=0;
+  const app=harness({key:"",memberId:"member",reconnectMemberVoice:async()=>{relays++;return null},requestPaidVoiceGrant:async()=>{paid++;return null}});
+  await app.render({pageKey:"teacher",reconnectMemberFreeVoice:"member"}).start({...freeGrant,paidContinuation:false,freeContinuation:false});
+  const first=app.sessions[0],turn={input:"My last sentence",output:"Teacher reply"};
+  first.options.onTranscriptTurn(turn,[turn]);
+  app.sockets[0].receive({kooloMeter:{type:"active",deadlineMs:2000,serverNowMs:0}});
+  app.sockets[0].receive({kooloMeter:{type:"closing",reason:"limit"}});
+  if(balance)app.sockets[0].receive({kooloMeter:{type:"settled",usedSeconds:20,balance}});
+  first.options.onError(Error("Live 已中斷"));
+  first.options.onState("error","transport-lost");
+  first.options.onTerminal({state:"error",reason:"transport-lost",status:"Live 已中斷"});
+  await new Promise(setImmediate);
+  const live=app.render();
+  assert.equal(live.state,"ended");assert.equal(live.errorKind,null);
+  assert.equal(live.guestExpired,true);assert.equal(live.quotaExhausted,balance?.availableSeconds===0);
+  assert.equal(live.captionTurns[0].input,"My last sentence");
+  assert.equal(live.resumePending,false);
+  assert.equal(relays,0);assert.equal(paid,0);
+ }
+});
+
+test("metered voice loss with time left still shows an error and does not report used-up quota",async()=>{
+ const app=harness({key:""});
+ await app.render({pageKey:"teacher"}).start(freeGrant);
+ app.sockets[0].receive({kooloMeter:{type:"active",deadlineMs:2000,serverNowMs:0}});
+ const first=app.sessions[0];
+ first.options.onError(new Error("WebSocket disconnected"));
+ first.options.onState("error","transport-lost");
+ first.options.onTerminal({state:"error",reason:"transport-lost"});
+ const live=app.render();
+ assert.equal(live.state,"error");
+ assert.equal(live.guestExpired,false);
+ assert.equal(live.quotaExhausted,false);
+});

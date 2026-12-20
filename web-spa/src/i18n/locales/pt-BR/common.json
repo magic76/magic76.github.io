@@ -64,6 +64,10 @@
   },
   "loading": "Carregando…",
   "guestTrial": {
+    "freeQuotaEnded": "Seu tempo de voz gratuito de hoje acabou",
+    "paidQuotaEnded": "Seu saldo de voz pago acabou",
+    "meteredTimeEnded": "O tempo desta chamada acabou",
+    "viewVoiceCredits": "Ver saldo de voz",
     "leave": "Sair",
     "signInToTry": "Entre na sua conta para iniciar a chamada.",
     "signInAction": "Entrar",

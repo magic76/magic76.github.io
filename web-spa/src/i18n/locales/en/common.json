@@ -64,6 +64,10 @@
   },
   "loading": "Loading…",
   "guestTrial": {
+    "freeQuotaEnded": "Today's free voice time is used up",
+    "paidQuotaEnded": "Paid voice time is used up",
+    "meteredTimeEnded": "This call's voice time has ended",
+    "viewVoiceCredits": "View voice credits",
     "leave": "Leave",
     "signInToTry": "Sign in to start your call.",
     "signInAction": "Sign in",
