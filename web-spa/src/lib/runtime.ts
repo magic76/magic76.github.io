@@ -136,6 +136,8 @@ export interface LiveHealthSnapshot{
  online:boolean|null;
 }
 export interface CrewLiveExports{
+ hasVoiceLog?:()=>boolean;
+ getVoiceLog?:()=>string;
  Session:new(options:LiveSessionOptions)=>LiveSession;
  models:string[];
  sanitizeDetail(value:unknown):string;

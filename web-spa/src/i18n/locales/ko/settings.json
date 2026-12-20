@@ -96,6 +96,7 @@
     "voiceSuccess": "✓ Gemini Live 음성 연결 정상",
     "missingRuntime": "Live 실행 환경을 불러오지 못했습니다",
     "diagnostics": "연결 진단",
+    "copyVoiceLog": "통화 진단 로그 복사",
     "diagnosticsDesc": "마이크 API를 지원한다고 시스템이 권한을 허용한 것은 아닙니다. 마이크 확인 버튼을 누를 때만 접근을 요청합니다.",
     "micAuthorization": "마이크 권한",
     "micAPI": "마이크 API",

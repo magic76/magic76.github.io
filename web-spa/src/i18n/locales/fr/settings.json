@@ -96,6 +96,7 @@
     "voiceSuccess": "✓ La connexion vocale Gemini Live fonctionne",
     "missingRuntime": "Impossible de charger l'environnement Live",
     "diagnostics": "Diagnostics de connexion",
+    "copyVoiceLog": "Copier le diagnostic de l’appel",
     "diagnosticsDesc": "La prise en charge de l'API micro ne signifie pas que le système a donné son accord. Seul le bouton Vérifier le micro demande l'accès.",
     "micAuthorization": "Autorisation du micro",
     "micAPI": "API du micro",

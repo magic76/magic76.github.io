@@ -96,6 +96,7 @@
     "voiceSuccess": "✓ Gemini Live voice connection works",
     "missingRuntime": "Live runtime failed to load",
     "diagnostics": "Connection diagnostics",
+    "copyVoiceLog": "Copy call diagnostics",
     "diagnosticsDesc": "Microphone API support does not mean your system has granted permission. Only the 'Check microphone' button requests access.",
     "micAuthorization": "Microphone permission",
     "micAPI": "Microphone API",

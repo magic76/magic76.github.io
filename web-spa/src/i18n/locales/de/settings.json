@@ -96,6 +96,7 @@
     "voiceSuccess": "✓ Gemini-Live-Sprachverbindung funktioniert",
     "missingRuntime": "Live-Laufzeit konnte nicht geladen werden",
     "diagnostics": "Verbindungsdiagnose",
+    "copyVoiceLog": "Anrufdiagnose kopieren",
     "diagnosticsDesc": "Dass eine Mikrofon-API unterstützt wird, bedeutet nicht, dass der Systemzugriff erlaubt ist. Nur Mikrofon prüfen fordert Zugriff an.",
     "micAuthorization": "Mikrofonberechtigung",
     "micAPI": "Mikrofon-API",

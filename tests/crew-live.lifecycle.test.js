@@ -2822,3 +2822,39 @@ test("teacher recovers recognized unanswered speech, stalled output and input-on
   feed(8,.05);assert.equal(starts(),4);assert.equal(MockWebSocket.instances.length,1);
  }finally{await session.stop({silentStatus:true,emitTerminal:false})}
 });
+
+test("teacher diagnostics retain boundaries across retries without text, audio, tokens or close reasons",async()=>{
+ resetSockets();
+ const {deps}=makeDeps([]);
+ const session=new CrewLive.Session({models:["m1"],guestAccessToken:"private-ticket",manualSpeaking:true,
+  turnWatchdog:true,deps,onVoiceActivityEnd:()=>{}});
+ const starting=session.start(),socket=await waitForSocket(0);
+ try{
+  socket.open();socket.message({setupComplete:{}});await starting;
+  const send=serverContent=>socket.message({serverContent});
+  const speak=()=>{
+   assert.ok(session.beginReading());
+   session._handleMicFrame(new Float32Array(960).fill(.05),48000,.05);
+   assert.ok(session.finishReading());
+   send({inputTranscription:{text:"private-question"}});
+   send({inputTranscription:{text:"private-followup"}});
+  };
+  speak();send({generationComplete:true,turnComplete:true});
+  await wait(20);
+  assert.equal(CrewLive.hasVoiceLog(),true);
+  assert.match(CrewLive.getVoiceLog(),/speech-end ws=1[^\n]*\n[^\n]+input-transcript\n[^\n]+generation-complete\n[^\n]+turn-complete\n[^\n]+empty-turn/);
+  speak();
+  const data=Buffer.alloc(4800,7).toString("base64");
+  send({outputTranscription:{text:"private-reply"},modelTurn:{parts:[{inlineData:{mimeType:"audio/pcm;rate=24000",data}}]},turnComplete:true});
+  await wait(20);
+  const log=CrewLive.getVoiceLog().split(" start ").pop();
+  assert.equal(log.match(/input-transcript/g).length,2);
+  assert.match(log,/output-transcript[\s\S]+audio-received[\s\S]+playback-scheduled/);
+  socket.serverClose(1006,"private-reason",false);
+  await wait(15);
+  assert.match(CrewLive.getVoiceLog(),/socket-close 1006/);
+  assert.doesNotMatch(CrewLive.getVoiceLog(),/private-|BwcHBwcH/);
+  for(let i=0;i<125;i++)session._state("connecting");
+  assert.equal(CrewLive.getVoiceLog().split("\n").length,121);
+ }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+});

@@ -96,6 +96,7 @@
     "voiceSuccess": "✓ Kết nối giọng nói Gemini Live hoạt động",
     "missingRuntime": "Không tải được môi trường Live",
     "diagnostics": "Chẩn đoán kết nối",
+    "copyVoiceLog": "Sao chép nhật ký chẩn đoán cuộc gọi",
     "diagnosticsDesc": "Hỗ trợ API micro không có nghĩa hệ thống đã cấp quyền. Chỉ nút Kiểm tra micro mới yêu cầu truy cập.",
     "micAuthorization": "Quyền micro",
     "micAPI": "API micro",
