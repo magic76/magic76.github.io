@@ -3,7 +3,7 @@ import {Link} from "react-router-dom";
 import {armPromptInspection,clearPromptInspection,promptInspectionState} from "../live/promptInspection";
 import {coachRules,coachPolicy,fallbackPolicy,READING_AUTO_OPENING,READING_SELECTED_OPENING} from "../teacher/pronunciationCoachPolicy";
 import {PRONUNCIATION_DISPLAY_POLICY} from "../teacher/pronunciationFeedback";
-import {DEFAULT_TEACHER_OPENING,REVIEW_TEACHER_OPENING,REVIEW_TEACHER_POLICY,TEACHER_CURRENT_FACTS} from "../teacher/teacherOpeningPrompts";
+import {DEFAULT_TEACHER_OPENING,LEAN_TEACHER_OPENING,LEAN_TEACHER_CONTINUE,REVIEW_TEACHER_OPENING,REVIEW_TEACHER_POLICY,TEACHER_CURRENT_FACTS} from "../teacher/teacherOpeningPrompts";
 import {teacherNaturalRhythmPrompt} from "../teacher/teacherPolicy";
 import {NATURAL_SESSION_OPENING_RULES,TEACHER_PROFILES,teacherIdentityPrompt} from "../teacher/teacherProfiles";
 import {CREW_FRIENDS} from "../friends/friendProfiles";
@@ -26,6 +26,8 @@ const catalog={
   {id:"teacher.rhythm",source:"teacher/teacherPolicy.ts",text:teacherNaturalRhythmPrompt()},
   {id:"teacher.opening.rules",source:"teacher/teacherProfiles.ts",text:NATURAL_SESSION_OPENING_RULES},
   {id:"teacher.opening.default",source:"teacher/teacherOpeningPrompts.ts",text:DEFAULT_TEACHER_OPENING},
+  {id:"teacher.opening.lean",source:"teacher/teacherOpeningPrompts.ts",text:LEAN_TEACHER_OPENING},
+  {id:"teacher.opening.continue",source:"teacher/teacherOpeningPrompts.ts",text:LEAN_TEACHER_CONTINUE},
   {id:"teacher.opening.review",source:"teacher/teacherOpeningPrompts.ts",text:REVIEW_TEACHER_OPENING},
   {id:"teacher.review",source:"teacher/teacherOpeningPrompts.ts",text:REVIEW_TEACHER_POLICY},
   {id:"teacher.current-facts",source:"teacher/teacherOpeningPrompts.ts",text:TEACHER_CURRENT_FACTS},
@@ -61,7 +63,7 @@ const catalog={
    {id:"teacher.language.reminder",source:"teacher/teacherLanguage.ts",text:teacherLanguageReminder(target.value,native,mode,level)}
   ]));
   const profile=TEACHER_PROFILES.find(p=>p.id===role);
-  if(profile)languageBlocks.push({id:"teacher.identity",source:"teacher/teacherProfiles.ts",text:teacherIdentityPrompt(profile)});
+  if(profile)for(const compact of [false,true])languageBlocks.push({id:compact?"teacher.identity.lean":"teacher.identity",source:"teacher/teacherProfiles.ts",text:teacherIdentityPrompt(profile,true,compact)});
   return languageBlocks;
  }
 };

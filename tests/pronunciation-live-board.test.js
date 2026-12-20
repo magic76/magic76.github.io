@@ -501,7 +501,7 @@ test("reading correction coverage is not limited by pedagogical prioritization o
  const specialized=policy.slice(start,end);
  const prompt=read("web-spa/src/teacher/pronunciationCoachPolicy.ts");
  assert.match(specialized,/without a pedagogical count limit\."\},false\)/);
- assert.match(profiles,/teacherIdentityPrompt\(profile:TeacherProfile,conciseReplies=true\)/);
+ assert.match(profiles,/teacherIdentityPrompt\(profile:TeacherProfile,conciseReplies=true,compactOpening=false\)/);
  assert.match(profiles,/\(conciseReplies\?"Keep spoken replies concise; ":""\)/);
  assert.match(policy,/teacherIdentityPrompt\(input\.profile\)/,"other teacher modes keep their default");
  assert.match(prompt,/Complete diagnostic coverage takes priority over brevity/);

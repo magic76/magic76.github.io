@@ -3,11 +3,12 @@ import {pictureLessonFor,picturePolicyFor} from "./pictureLessonData";
 import {fortuneSpeakingOpening,type FortuneSpeakingKind,type FortuneSpeakingContext} from "./fortuneSpeaking";
 import {liveCourseOpening} from "./liveCourseGuide";
 import {conversationOpening,type ConversationIntent} from "./conversationIntent";
-import {DEFAULT_TEACHER_OPENING,REVIEW_TEACHER_OPENING,teacherResumeOpening,teacherRoleplayOpening} from "./teacherOpeningPrompts";
+import {DEFAULT_TEACHER_OPENING,LEAN_TEACHER_OPENING,LEAN_TEACHER_CONTINUE,REVIEW_TEACHER_OPENING,teacherResumeOpening,teacherRoleplayOpening} from "./teacherOpeningPrompts";
 import type {CourseLesson} from "./courseTypes";
 
 type OpeningContext={
  language:string;
+ lean?:boolean;
  fortuneKind:FortuneSpeakingKind|null;
  fortuneContext:FortuneSpeakingContext|null;
  news:{opening:string}|null;
@@ -23,7 +24,7 @@ type OpeningContext={
 };
 
 /** Select the existing teacher mode and opening without mounting the call or loading course catalogs. */
-export function teacherOpening({language,fortuneKind,fortuneContext,news,material,isReview,previous,isGuidedCourse,course,isRoleplay,mission,scene,intent}:OpeningContext){
+export function teacherOpening({language,lean,fortuneKind,fortuneContext,news,material,isReview,previous,isGuidedCourse,course,isRoleplay,mission,scene,intent}:OpeningContext){
  const room=(scene==="Bedroom"||!!pictureLessonFor(scene))&&language==="英文"&&!mission&&!material&&!news&&!fortuneKind&&!isReview&&!intent;
  const opening=room?(scene==="Bedroom"?roomOpening:picturePolicyFor(scene)):fortuneKind
   ?fortuneSpeakingOpening(fortuneKind,fortuneContext)
@@ -40,7 +41,7 @@ export function teacherOpening({language,fortuneKind,fortuneContext,news,materia
   :isRoleplay
    ?teacherRoleplayOpening(mission?.title||scene||"selected")
    :intent==="continue"
-    ?conversationOpening(intent,"teacher")
-    :DEFAULT_TEACHER_OPENING;
+    ?(lean?LEAN_TEACHER_CONTINUE:conversationOpening(intent,"teacher"))
+    :(lean?LEAN_TEACHER_OPENING:DEFAULT_TEACHER_OPENING);
  return {room,opening};
 }
