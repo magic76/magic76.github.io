@@ -306,6 +306,9 @@
     }
   },
   "callCaptions": {
+    "focusView": "Destacar la última respuesta",
+    "listenSlow": "Escuchar despacio",
+    "closeWord": "Cerrar las opciones de la palabra",
     "aria": "Subtítulos bilingües",
     "more": "Más opciones",
     "closeMenu": "Cerrar opciones",

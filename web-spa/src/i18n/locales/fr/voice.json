@@ -306,6 +306,9 @@
     }
   },
   "callCaptions": {
+    "focusView": "Mettre en avant la dernière réponse",
+    "listenSlow": "Écouter lentement",
+    "closeWord": "Fermer les outils du mot",
     "aria": "Sous-titres bilingues",
     "more": "Autres options",
     "closeMenu": "Fermer les options",

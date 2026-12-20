@@ -306,6 +306,9 @@
     }
   },
   "callCaptions": {
+    "focusView": "最新の返答に集中",
+    "listenSlow": "ゆっくり聞く",
+    "closeWord": "単語ツールを閉じる",
     "aria": "通話字幕と翻訳",
     "more": "その他の操作",
     "closeMenu": "オプションを閉じる",

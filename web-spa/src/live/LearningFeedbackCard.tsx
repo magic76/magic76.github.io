@@ -20,7 +20,7 @@ export function LearningFeedbackCard({feedback,language,transcript,transcriptLan
  const label=t("learningFeedback."+feedback.type,{defaultValue:feedback.type==="natural"?"More natural":feedback.type==="grammar"?"Grammar":"Word choice"});
  const save=()=>{try{addDeckItem({category:"correction",originalText:feedback.corrected,translation:"",notes:feedback.original+" → "+feedback.explanation,language:normalizeLearningLanguage(language)});setSaved(true);setFailed(false)}catch{setFailed(true)}};
  const body=<div className="live-learning-feedback-body">
-   <p dir="auto">{feedback.type==="natural"?feedback.original:<del>{feedback.original}</del>}</p>
+   <p dir="auto" className="live-feedback-original">{feedback.original}</p>
    <p dir="auto">{feedback.explanation}</p>
    <button type="button" disabled={saved} onClick={save}>{t(saved?"learningFeedback.saved":"learningFeedback.save",{defaultValue:saved?"Saved":"Save to phrases"})}</button>
    {failed&&<small role="status">{t("learningFeedback.failed",{defaultValue:"Could not save. Try again."})}</small>}

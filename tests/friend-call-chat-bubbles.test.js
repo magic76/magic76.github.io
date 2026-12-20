@@ -172,3 +172,12 @@ test("a new message resumes follow, streaming of the same message does not inter
  const board=read("web-spa/src/teacher/InlineTeacherBoard.tsx");
  assert.match(board,/arrivalKeys:\[\.\.\.visibleEntries\.map\(e=>"direct:"\+e\.id\),\.\.\.board\.journal\.map\(e=>"journal:"\+e\.id\)\]/);
 });
+
+test("caption focus and quick reply assistance are opt-in and preserve transcript history",()=>{
+ assert.match(list,/\[focusView,setFocusView\]=useState\(false\)/);
+ assert.match(list,/aria-pressed=\{focusView\}/);
+ assert.match(list,/const hintsOpen=openHints===hintKey;/);
+ assert.match(list,/completed\.map\(\(turn,index\)=>/);
+ assert.match(list,/previewSpeech\(audioKey,item\.text\)/);
+ assert.doesNotMatch(list,/codeSwitchHints|spokenUnits|visibleCompleted/);
+});

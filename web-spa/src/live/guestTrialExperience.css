@@ -39,3 +39,6 @@
 .teacher-call-page .teacher-live-stage.friend-phone-stage>.teacher-call-voice-dock:has(.guest-trial-finish.is-return){order:-1;margin-top:0}
 .guest-trial-finish.is-return .guest-trial-tomorrow .btn.secondary{background:transparent;color:inherit;border:1px solid currentColor}
 .friend-precall-stage:has(.guest-trial-finish.is-return)>.live-identity,.teacher-call-page .teacher-live-stage.friend-phone-stage:has(.guest-trial-finish.is-return)>.live-identity{display:none}
+.guest-trial-upgrade-actions{display:flex;gap:8px;margin-top:6px}
+.guest-trial-upgrade-actions button{min-height:32px;padding:3px 10px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit;font-size:12px;cursor:pointer}
+.guest-trial-upgrade-actions button:disabled{opacity:.6;cursor:default}

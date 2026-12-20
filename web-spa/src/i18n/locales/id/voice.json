@@ -306,6 +306,9 @@
     }
   },
   "callCaptions": {
+    "focusView": "Fokus pada balasan terbaru",
+    "listenSlow": "Dengarkan perlahan",
+    "closeWord": "Tutup alat bantu kata",
     "aria": "Teks panggilan dwibahasa",
     "more": "Opsi lainnya",
     "closeMenu": "Tutup opsi",

@@ -306,6 +306,9 @@
     }
   },
   "callCaptions": {
+    "focusView": "최근 답변에 집중",
+    "listenSlow": "천천히 듣기",
+    "closeWord": "단어 도구 닫기",
     "aria": "이중 언어 통화 자막",
     "more": "추가 옵션",
     "closeMenu": "옵션 닫기",

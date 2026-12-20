@@ -693,6 +693,7 @@ export function useLiveSession(config:Config){
      onReadingDebug:memoryConfig.pageKey==="teacher_pronunciation"&&memoryConfig.onReadingDebug?event=>{if(isActive())memoryConfig.onReadingDebug?.(event)}:undefined,
       onToolDiagnostics:configRef.current.onToolDiagnostics?event=>{if(isActive())configRef.current.onToolDiagnostics?.(event)}:undefined,
     // Crew Teacher/Friends only; other Crew products retain their current VAD.
+    autoSilenceDurationMs:teacherVoiceSession&&memoryConfig.pageKey==="teacher"&&!configRef.current.manualReading&&memoryConfig.promptMode!=="english-assessment"&&memoryConfig.promptMode!=="guided-course"&&memoryConfig.promptMode!=="roleplay"&&(!memoryConfig.teacherVisual||memoryConfig.teacherVisual.mode==="reply")&&/^(A1|A2)$/.test(speakingLevel)?turnTimingForLevel(speakingLevel).silenceDurationMs:undefined,
     turnTiming:teacherVoiceSession&&!configRef.current.manualReading?(configRef.current.manualSpeaking?undefined:configRef.current.pageKey==="teacher_pronunciation"?turnTimingForLevel("reading"):turnTimingForLevel(speakingLevel)):undefined,
     models:teacherVoiceSession?[useTeacherStore.getState().liveModel]:undefined,
     manualInterruptOnly:true,maxLiveAttempts:teacherVoiceSession?1:2,maxResumeAttempts:2,

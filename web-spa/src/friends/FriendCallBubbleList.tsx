@@ -6,7 +6,10 @@ import {useTranslation} from "react-i18next";
 import type {SuggestedReply} from "../live/suggestReplies";
 import type {TurnAssist} from "../live/useSuggestedReplies";
 import {formatCaptionMarkdown} from "../live/CaptionMarkdown";
+import {addDeckItem} from "../teacher/learningDeck";
+import {normalizeLearningLanguage,speakLearningText} from "../teacher/learningSpeech";
 import "./friendCallBubbles.css";
+function tokenizeCaption(text:string){return text.split(/([A-Za-zÀ-ɏ']+|[^A-Za-zÀ-ɏ']+)/g).filter(Boolean)}
 
 type Turn={id?:string;input?:string;output?:string;photo?:string};
 type TranslationRow={kind:string;value:string};
@@ -14,6 +17,11 @@ type Props={photo?:string;recognizingPending?:boolean;learnerDraft?:string;inlin
 export function FriendCallBubbleList({inlineLearning=false,photo,recognizingPending=false,learnerDraft,name,turns,learningFeedback={},learningLanguage,input,output,source,nativeLanguage,translationRows,historicalTranslations,completedAssists,suggestions,suggestionsEnabled,translationEnabled,needTranslation,speaking,speakerAvatar,waitingText,youLabel,recognizingLabel,recognizedLabel,translateStatus,headerAccessory,replyExtra,visualReply}:Props){
  const {t}=useTranslation("voice");
  const [openTranslation,setOpenTranslation]=useState<number|null>(null),[openHints,setOpenHints]=useState<number|null>(null);
+ const [playingHint,setPlayingHint]=useState<string|null>(null);
+ const [selectedWord,setSelectedWord]=useState<{turnIndex:number;word:string;sentence:string;saved:boolean}|null>(null);
+ const [focusView,setFocusView]=useState(false);
+ const previewSpeech=(key:string,text:string)=>{if(speaking||playingHint)return;setPlayingHint(key);void speakLearningText(text,learningLanguage||source,{speed:"slow"}).catch(()=>{}).finally(()=>setPlayingHint(cur=>cur===key?null:cur))};
+ const saveSelectedWord=()=>{if(!selectedWord)return;try{addDeckItem({category:"vocab",originalText:selectedWord.word,translation:"",notes:selectedWord.sentence,language:normalizeLearningLanguage(learningLanguage||source)});setSelectedWord(cur=>cur?{...cur,saved:true}:null)}catch{}};
  const scrollRef=useRef<HTMLDivElement>(null),followRef=useRef(true);
  const hasVisual=(key:number|"stream")=>visualReply?.keys.includes(key)??false;
  const autoTop=useRef<number|null>(null),lastTop=useRef(0),touchStart=useRef<number|null>(null);
@@ -68,7 +76,7 @@ export function FriendCallBubbleList({inlineLearning=false,photo,recognizingPend
   const hintKey=key==="stream"?turns.length:key;
   const hintsOpen=openHints===hintKey;
   return <div className={inlineLearning?"teacher-inline-hints":"friend-floating-hints"} data-expanded={hintsOpen} data-assist-kind="hints" data-assist-index={hintKey}>
-   {hintsOpen&&<div className={inlineLearning?"friend-bubble-suggestions":"friend-bubble-suggestions friend-floating-hints-panel"} aria-label={t("suggestReplies.label")}>{replies.slice(0,3).map((item,index)=><div className="friend-bubble-suggestion" key={index}><span className="friend-hint-index">{index+1}</span><div><strong lang={source}>{item.text}</strong>{item.translation?<small lang={nativeLanguage}>{item.translation}</small>:null}</div></div>)}</div>}
+   {hintsOpen&&<div className={inlineLearning?"friend-bubble-suggestions":"friend-bubble-suggestions friend-floating-hints-panel"} aria-label={t("suggestReplies.label")}>{replies.slice(0,3).map((item,index)=>{const audioKey=hintKey+"-"+index;return <div className="friend-bubble-suggestion" key={index}><span className="friend-hint-index">{index===0?"⚡":index+1}</span><div className="friend-hint-copy"><strong lang={source}>{item.text}</strong>{item.translation?<small lang={nativeLanguage}>{item.translation}</small>:null}</div><button type="button" className={"friend-hint-speak"+(playingHint===audioKey?" is-playing":"")} disabled={speaking||!!playingHint} aria-label={t("callCaptions.listenSlow")} onClick={e=>{e.stopPropagation();previewSpeech(audioKey,item.text)}}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button></div>})}</div>}
    <button type="button" className="friend-bubble-assist-toggle" data-assist="hints" aria-label={t("suggestReplies.label")} title={t("suggestReplies.label")} aria-expanded={hintsOpen} onClick={()=>toggleHints(hintKey)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2Z"/></svg>{!inlineLearning&&<span>{t("suggestReplies.label")}</span>}</button>
   </div>;
  };
@@ -151,7 +159,7 @@ export function FriendCallBubbleList({inlineLearning=false,photo,recognizingPend
   else if(top>previous)followRef.current=pane.scrollHeight-pane.clientHeight-pane.scrollTop<=48;
  }
  function finishTouch(){touchStart.current=null;settleCompletionScroll()}
- return <div ref={scrollRef} data-inline-learning={inlineLearning||undefined} onClickCapture={e=>{if(inlineLearning&&(e.target as HTMLElement).closest("button,summary")&&!(e.target as HTMLElement).closest("[data-assist]"))followRef.current=false}} onWheel={e=>{
+ return <div ref={scrollRef} data-inline-learning={inlineLearning||undefined} data-focus-view={focusView?"true":undefined} onClickCapture={e=>{if(inlineLearning&&(e.target as HTMLElement).closest("button,summary")&&!(e.target as HTMLElement).closest("[data-assist]"))followRef.current=false}} onWheel={e=>{
   if(e.deltaY<0)followRef.current=false;
   else if(e.deltaY>0&&e.currentTarget.scrollHeight-e.currentTarget.clientHeight-e.currentTarget.scrollTop<=48)followRef.current=true;
  }} onTouchStart={e=>{touchStart.current=e.touches[0]?.clientY??null}} onTouchMove={e=>{
@@ -160,10 +168,13 @@ export function FriendCallBubbleList({inlineLearning=false,photo,recognizingPend
   touchStart.current=y??touchStart.current;
  }} onTouchEnd={finishTouch} onTouchCancel={finishTouch} onScroll={event=>onScroll(event.currentTarget)} className="friend-phone-captions friend-chat-bubbles" aria-label={name}>
   {headerAccessory}
+  {completed.length>1&&<div className="live-call-topbar">
+   <button type="button" className="live-focus-toggle" aria-pressed={focusView} onClick={()=>setFocusView(v=>!v)}>{t("callCaptions.focusView")}</button>
+  </div>}
   {completed.map((turn,index)=><Fragment key={turn.index}>{renderStandalone(completed[index-1]?.index??-1,turn.index)}<div className="friend-bubble-turn">
    {turn.input?.trim()||turn.photo?<section className="friend-bubble friend-bubble-user" aria-label={youLabel}>{!speakerAvatar&&<small>{youLabel}</small>}{turn.photo&&<img className="friend-caption-photo" src={turn.photo} alt={t("lesson:live.tools.latestAlt")}/>}{turn.input?.trim()?(learningFeedback[turn.index]?<LearningFeedbackCard inline={inlineLearning} feedback={learningFeedback[turn.index]} language={learningLanguage||source} transcript={turn.input.trim()} transcriptLanguage={source}/>:<p lang={source}>{turn.input.trim()}</p>):null}{inlineLearning&&(()=>{const finding=visualReply?.learnerPronunciation?.(turn.index);return finding?<details className="teacher-inline-pronunciation"><summary><span>{t("lesson:pronunciation.title",{defaultValue:"Pronunciation"})}</span><strong lang={source}>{finding.word} · {finding.ipa}</strong></summary><p lang={nativeLanguage}>{finding.guidance}</p></details>:null})()}</section>:null}
-   {turn.output?.trim()||hasVisual(turn.index)?(()=>{const hasTr=translationRowsFor(!showCurrentOutput&&latestAiKey===turn.index,turn.id||"caption:"+turn.index).length>0;return <section className={"friend-bubble friend-bubble-ai"+(hasVisual(turn.index)?" has-visual-reply":"")} data-reply-key={visualReply?turn.index:undefined} data-reply-template={visualReply?.kind?.(turn.index)} data-has-translation={hasTr||undefined} onClick={e=>onBubbleClick(e,turn.index,hasTr)} aria-label={name}>
-    {renderSpeaker(activeSpeakerKey===turn.index)}{visualReply?.passive&&visualReply.render(turn.index)}{turn.output?.trim()&&(visualReply?.renderCaption?visualReply.renderCaption(turn.output.trim(),source,turn.index):speakerAvatar&&formatCaptionMarkdown(turn.output.trim(),source)||<p lang={source}>{turn.output.trim()}</p>)}
+   {turn.output?.trim()||hasVisual(turn.index)?(()=>{const hasTr=translationRowsFor(!showCurrentOutput&&latestAiKey===turn.index,turn.id||"caption:"+turn.index).length>0;return <section className={"friend-bubble friend-bubble-ai"+(hasVisual(turn.index)?" has-visual-reply":"")} data-latest-ai={latestAiKey===turn.index||undefined} data-reply-key={visualReply?turn.index:undefined} data-reply-template={visualReply?.kind?.(turn.index)} data-has-translation={hasTr||undefined} onClick={e=>onBubbleClick(e,turn.index,hasTr)} aria-label={name}>
+    {renderSpeaker(activeSpeakerKey===turn.index)}{visualReply?.passive&&visualReply.render(turn.index)}{turn.output?.trim()&&(visualReply?.renderCaption?visualReply.renderCaption(turn.output.trim(),source,turn.index):focusView&&!visualReply&&activeSpeakerKey!==turn.index&&latestAiKey===turn.index?<p lang={source}>{tokenizeCaption(turn.output.trim()).map((tok,ti)=>/^[A-Za-z\u00C0-\u024F']{2,}$/.test(tok)?<button type="button" key={ti} className={"live-caption-word"+(selectedWord?.turnIndex===turn.index&&selectedWord.word===tok?" is-selected":"")} onClick={e=>{e.stopPropagation();setSelectedWord({turnIndex:turn.index,word:tok,sentence:turn.output!.trim(),saved:false})}}>{tok}</button>:<Fragment key={ti}>{tok}</Fragment>)}</p>:(speakerAvatar&&formatCaptionMarkdown(turn.output.trim(),source)||<p lang={source}>{turn.output.trim()}</p>))}{focusView&&latestAiKey===turn.index&&selectedWord?.turnIndex===turn.index&&<div className="live-word-pill" onClick={e=>e.stopPropagation()}><strong lang={source}>{selectedWord.word}</strong><button type="button" disabled={speaking||!!playingHint} onClick={()=>previewSpeech("pill-"+turn.index,selectedWord.word)}>{t("callCaptions.listenSlow")}</button><button type="button" disabled={selectedWord.saved} onClick={saveSelectedWord}>{selectedWord.saved?t("learningFeedback.saved"):t("learningFeedback.save")}</button><button type="button" className="live-word-pill-close" aria-label={t("callCaptions.closeWord")} onClick={()=>setSelectedWord(null)}>×</button></div>}
     {inlineLearning&&!visualReply?.passive&&visualReply?.render(turn.index)}
     <div className={inlineLearning?"teacher-inline-assists":"friend-bubble-assist-group"}>
      {renderTranslation(turn.output?.trim()||"",!showCurrentOutput&&latestAiKey===turn.index,turn.id||"caption:"+turn.index,turn.index)}

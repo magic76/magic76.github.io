@@ -1614,7 +1614,7 @@
   };
 
   // Local VAD is used only by the switchable ordinary teacher session.
-  // Require 120 ms sustained speech, retain <= 240 ms preroll, end after 900 ms
+  // Require 120 ms sustained speech, retain <= 240 ms preroll, end after the selected duration
   // of silence. All audio uses the existing explicit activity and transcript path.
   LiveSession.prototype._handleAutomaticSpeech=function(attempt,frame){
     if(!this.ready||!this._isActiveAttempt(attempt))return;
@@ -1641,7 +1641,9 @@
     if(!frame.voiced&&!attempt.audioStreamOpen)return;
     this._sendMicFrame(attempt,frame);
     vad.quiet=frame.voiced?0:vad.quiet+frame.samples;
-    if(vad.quiet>=14400){
+    var quietMs=Number(this.options.autoSilenceDurationMs||900);
+    var quietLimit=Math.round(16*Math.max(800,Math.min(2600,Number.isFinite(quietMs)?quietMs:900)));
+    if(vad.quiet>=quietLimit){
       if(this.options.onListeningPhase)this.options.onListeningPhase("waiting");
       this.finishReading();
     }
