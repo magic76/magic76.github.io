@@ -145,6 +145,15 @@ export function useLiveSession(config:Config){
  const [guestExpired,setGuestExpired]=useState(false),guestWrapUpSentRef=useRef(false);
  const continuationEnabledRef=useRef(false),durationBaseRef=useRef(0),guestPaidRef=useRef(false);
  const [rejoining,setRejoining]=useState<"waiting"|"slow"|null>(null);
+ // The orb stays mounted while a metered segment replaces its media graph.
+ const meters=useRef(new Set<(session:LiveSession)=>void>());
+ const observeMeter=useCallback((kind:"observeInputLevel"|"observeOutputLevel",listener:(level:number)=>void)=>{
+  let detach:(()=>void)|undefined;
+  const attach=(session:LiveSession)=>{detach?.();detach=session[kind]?.(listener)};
+  meters.current.add(attach);
+  if(sessionRef.current?.ready)attach(sessionRef.current);
+  return ()=>{meters.current.delete(attach);detach?.()};
+ },[]);
  const bridge=useRef<{start:number;timer:number}|null>(null);
  const nextAudio=useRef<number|null>(null),clockStart=useRef<number|null>(null),warmFree=useRef(false);
  const [callClockMs,setCallClockMs]=useState(0);
@@ -384,6 +393,7 @@ export function useLiveSession(config:Config){
   };
   const markReady=()=>{
    if(readyAt!==undefined)return;
+   if(continuation&&sessionRef.current)for(const attach of meters.current)attach(sessionRef.current);
    if(memoryConfig.pageKey==="teacher"&&!textOnly&&clockStart.current===null)clockStart.current=performance.now()-durationBaseRef.current-(sessionRef.current?.getDurationMs()||0);
    readyAt=clock();timing("connect",connectingAt);timing("start-to-ready",startAt);
   };
@@ -1099,8 +1109,8 @@ export function useLiveSession(config:Config){
  const discardStagedImage=useCallback(()=>{sessionRef.current?.sendImage(null,{clear:true});stagedImageRef.current=null;setPendingImage(null);setVisionError("")},[]);
  const sendStagedImage=useCallback(()=>sessionRef.current?.sendImage(null,{usePending:true,prompt:"Explain the newest photo in our current conversation language, without restarting."})??false,[]);
  const sendVideoFrame=useCallback((frame:unknown)=>sessionRef.current?.sendVideoFrame?.(frame)??false,[]);
- const observeInputLevel=useCallback((listener:(level:number)=>void)=>sessionRef.current?.observeInputLevel?.(listener),[]);
- const observeOutputLevel=useCallback((listener:(level:number)=>void)=>sessionRef.current?.observeOutputLevel(listener),[]);
+ const observeInputLevel=useCallback((listener:(level:number)=>void)=>observeMeter("observeInputLevel",listener),[observeMeter]);
+ const observeOutputLevel=useCallback((listener:(level:number)=>void)=>observeMeter("observeOutputLevel",listener),[observeMeter]);
  const setPlaybackSuppressed=useCallback((suppressed:boolean)=>{
   playbackSuppressedRef.current=suppressed;
   sessionRef.current?.setPlaybackSuppressed(suppressed);
