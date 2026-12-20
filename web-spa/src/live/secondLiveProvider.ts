@@ -46,7 +46,7 @@ export class SecondLiveProvider{
    if(this.closed||!window.CrewLive)return;
    const previous=this.session;
    if(previous){this.session=null;try{await previous.stop()}catch{};if(this.closed)return}
-   const tools=this.guestToken?baseTools:[{functionDeclarations:[...baseTools[0].functionDeclarations,correctionTool]}];
+   const tools=[{functionDeclarations:[...baseTools[0].functionDeclarations,correctionTool]}];
    const session:LiveSession=new window.CrewLive.Session({
     textOnly:true,models:["gemini-4-live"],maxLiveAttempts:1,auxiliaryToolMode:true,tools,
     ...(this.guestToken?{guestAccessToken:this.guestToken}:{}),
@@ -96,7 +96,7 @@ export class SecondLiveProvider{
   this.finish(reason);
  }
  request(prompt:Record<string,unknown>,translation=false,signal?:AbortSignal):Promise<unknown>{
-  if(this.closed||signal?.aborted||this.guestToken&&prompt.task==="correct")return Promise.reject(new Error("auxiliary unavailable"));
+  if(this.closed||signal?.aborted)return Promise.reject(new Error("auxiliary unavailable"));
   return new Promise((resolve,reject)=>{
    this.queue.push({prompt,translation,signal,queuedAt:Date.now(),resolve,reject});
    void this.drain();
@@ -177,6 +177,6 @@ export async function suggestWithProvider(turns:LiveTurn[],language:string,nativ
 export async function correctWithProvider(input:string,turns:LiveTurn[],language:string,nativeLanguage:string):Promise<LearningFeedback[]>{
  const recent=turns.slice(-3).map(turn=>({learner:(turn.input||"").slice(0,400),friend:(turn.output||"").slice(0,400)}));
  if(!input.trim()||input.length>4000)return [];
- const result=await requireAuxiliary().request({task:"correct",input,recent,language,nativeLanguage,instructions:"Call deliver_corrections with the exact requestId and an array, empty for already natural or unclear input. Strictly inspect EVERY clear grammar, tense, word choice, syntax and fluency issue in the current input only, not the context or AI replies. Return each distinct non-overlapping issue separately, with the smallest uniquely identifiable original span copied exactly from input and a replacement for that span, not a rewritten sentence. Keep names, facts, numbers, negation and intent; never invent missing words or finish an unfinished thought. For clearly awkward but grammatical speech, offer one fluent equivalent as type natural, even without errors. Use the complete short sentence for sentence-level flow, otherwise a phrase. Treat filler and repetition as optional natural edits. Never guess a misheard word from the reply. Accept legitimate dialect and slang. Skip native-language speech, quoted material, ambiguous ASR, uncertain intent and assessment answers. Do not infer pronunciation from text. Respect explicit requests not to correct. Explain briefly in nativeLanguage. Never speak."});
+ const result=await requireAuxiliary().request({task:"correct",input,recent,language,nativeLanguage,instructions:"Call deliver_corrections with the exact requestId and an array, empty when the input is already natural, unclear, or no useful alternative preserves its meaning. Offer one useful idiomatic alternative for clear grammatical sentences when it improves the expression. Strictly inspect EVERY clear grammar, tense, word choice, syntax and fluency issue in the current input only, not the context or AI replies. Return each distinct non-overlapping issue separately, with the smallest uniquely identifiable original span copied exactly from input and a replacement for that span, not a rewritten sentence. Keep names, facts, numbers, negation and intent; never invent missing words or finish an unfinished thought. For clearly awkward but grammatical speech, offer one fluent equivalent as type natural, even without errors. Use the complete short sentence for sentence-level flow, otherwise a phrase. Treat filler and repetition as optional natural edits. Never guess a misheard word from the reply. Accept legitimate dialect and slang. Skip native-language speech, quoted material, ambiguous ASR, uncertain intent and assessment answers. Do not infer pronunciation from text. Respect explicit requests not to correct. Explain briefly in nativeLanguage. Never speak."});
  return (result as {corrections:LearningFeedback[]}).corrections;
 }

@@ -246,6 +246,7 @@ async function mintToken(key,now,friendMemory=false,learningFeedback=false,teach
 
 const requestId={type:"STRING",description:"Exact requestId copied from the current task"};
 const GUEST_AUXILIARY_TOOLS=[{functionDeclarations:[
+ {name:"deliver_corrections",description:"Return zero or more grounded language corrections for the current completed learner transcript.",behavior:"NON_BLOCKING",parameters:{type:"OBJECT",properties:{requestId,corrections:{type:"ARRAY",items:{type:"OBJECT",properties:{original:{type:"STRING"},corrected:{type:"STRING"},explanation:{type:"STRING"},type:{type:"STRING",enum:["grammar","wording","natural"]}},required:["original","corrected","explanation","type"]}}},required:["requestId","corrections"]}},
  {name:"deliver_translation",description:"Return the translation for the current task silently.",behavior:"NON_BLOCKING",parameters:{type:"OBJECT",properties:{requestId,translation:{type:"STRING"}},required:["requestId","translation"]}},
  {name:"deliver_replies",description:"Return short bilingual next-reply suggestions silently.",behavior:"NON_BLOCKING",parameters:{type:"OBJECT",properties:{requestId,replies:{type:"ARRAY",items:{type:"OBJECT",properties:{text:{type:"STRING"},translation:{type:"STRING"}},required:["text","translation"]}}},required:["requestId","replies"]}}
 ]}];

@@ -187,13 +187,13 @@ test("closing the auxiliary rejects active and queued work",async()=>{
 test("guest auxiliary uses its one-use credential without BYOK and cannot re-redeem it",async t=>{
  const h=harness({key:"",send:(session,prompt)=>{
   const req=JSON.parse(prompt);
-  result(session,req,req.task==="translate"?{translation:"你好"}:{replies:[{text:"Hi",translation:"嗨"}]});
+  result(session,req,req.task==="translate"?{translation:"你好"}:req.task==="correct"?{corrections:[{original:"I goes",corrected:"I go",explanation:"Subject agreement",type:"grammar"}]}:{replies:[{text:"Hi",translation:"嗨"}]});
  }});
  h.api.startAuxiliarySession("ephemeral-auxiliary-test");t.after(()=>h.api.stopAuxiliarySession());
  assert.equal(await h.translate(),"你好");assert.equal((await h.suggest()).length,1);
  assert.equal(h.sessions.length,1);assert.equal(h.sessions[0].options.guestAccessToken,"ephemeral-auxiliary-test");
- assert.equal(h.sessions[0].options.tools[0].functionDeclarations.length,2);
- await assert.rejects(h.api.correctWithProvider("I goes.",[],"en","zh-TW"),/auxiliary unavailable/);
+ assert.equal(h.sessions[0].options.tools[0].functionDeclarations.length,3);
+ assert.equal((await h.api.correctWithProvider("I goes.",[],"en","zh-TW"))[0].corrected,"I go");
  h.sessions[0].options.onTerminal();
  await assert.rejects(h.suggest(),/credential spent/);
  assert.equal(h.sessions.length,1);
