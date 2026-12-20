@@ -57,6 +57,7 @@ export type LiveSessionOptions={
  turnWatchdog?:boolean;onTurnWatchdog?:(phase:"checking"|"no-transcript"|"no-reply")=>void;
  onListeningPhase?:(phase:"speaking"|"waiting")=>void;onLocalUtteranceEnd?:()=>void;
  onMicHealth?:(status:{captureMode:string;trackState:string;muted:boolean;rms:number;dbfs:number;lastFrameAt:number;lastVoiceAt:number;setupBufferedMs:number})=>void;
+ getOutputTempo?:()=>number; // playback only, sampled at each reply
  onOutputLevel?:(level:number)=>void; // optional output-only PCM envelope
  onMicMuted?:(muted:boolean)=>void;onInputTranscript?:(text:string)=>void;onOutputTranscript?:(text:string)=>void;
  onVoiceExchange?:()=>void;onTranscriptTurn?:(turn:LiveTurn,turns:LiveTurn[])=>void;onTurnComplete?:(turn:{hasValidOutput:boolean;hadAudio:boolean;hadVoiceInput?:boolean;input:string;output:string;model:string})=>void;

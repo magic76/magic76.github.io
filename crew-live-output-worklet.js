@@ -9,6 +9,7 @@ class CrewLiveOutputProcessor extends AudioWorkletProcessor {
     this.playing=false;
     this.forceOutput=false;
     this.fadeRemaining=0;
+    this.stretch=null;
     this.startThresholdSamples=Math.max(256,Math.round(sampleRate*0.12));
 
     this.port.onmessage=(event)=>{
@@ -17,9 +18,17 @@ class CrewLiveOutputProcessor extends AudioWorkletProcessor {
         const source=new Float32Array(message.samples);
         const converted=this.resample(source,Number(message.sampleRate)||24000,sampleRate);
         if(converted.length){
-          this.queue.push(converted);
-          this.samples+=converted.length;
-          this.port.postMessage({type:'queue-state',samples:this.samples});
+          const tempo=message.tempo===1.2||message.tempo===0.9?message.tempo:1;
+          if(!this.stretch&&tempo!==1)this.stretch={tempo,input:new Float32Array(0),base:0,total:0,produced:0,tail:null};
+          if(this.stretch){
+            const state=this.stretch,joined=new Float32Array(state.input.length+converted.length);
+            joined.set(state.input);
+            joined.set(converted,state.input.length);
+            state.input=joined;
+            state.total+=converted.length;
+            this.stretchOutput(false);
+          }else this.enqueue(converted);
+          this.postQueueState();
         }
       }else if(message.type==='clear-output'){
         this.queue=[];
@@ -28,11 +37,71 @@ class CrewLiveOutputProcessor extends AudioWorkletProcessor {
         this.playing=false;
         this.forceOutput=false;
         this.fadeRemaining=0;
+        this.stretch=null;
         this.port.postMessage({type:'output-drained'});
       }else if(message.type==='turn-complete'){
+        if(this.stretch){
+          this.stretchOutput(true);
+          this.stretch=null;
+          this.postQueueState();
+        }
         this.forceOutput=true;
       }
     };
+  }
+
+  enqueue(samples){
+    this.queue.push(samples);
+    this.samples+=samples.length;
+  }
+
+  postQueueState(){
+    const state=this.stretch;
+    const remaining=state?Math.max(0,Math.round(state.total/state.tempo)-state.produced):0;
+    this.port.postMessage({type:'queue-state',samples:this.samples+remaining});
+  }
+
+  // Move analysis frames instead of resampling speech, aligning each overlap
+  // to the previous waveform so the selected tempo doesn't transpose pitch.
+  stretchOutput(flush){
+    const state=this.stretch;
+    const hop=Math.round(sampleRate*0.02),overlap=Math.round(sampleRate*0.01),search=Math.round(sampleRate*0.006);
+    const target=flush?Math.round(state.total/state.tempo):Infinity;
+    const input=state.input;
+    const sample=at=>input[Math.max(0,Math.min(input.length-1,at-state.base))]||0;
+    while(state.produced<target){
+      const expected=Math.round(state.produced*state.tempo);
+      if(!flush&&expected+hop+overlap+search>state.total)break;
+      const count=Math.min(hop,target-state.produced);
+      const lo=Math.max(state.base,expected-search);
+      const hi=Math.max(lo,Math.min(expected+search,state.total-count));
+      let start=Math.max(lo,Math.min(expected,hi));
+      if(state.tail&&hi>lo){
+        let best=-Infinity;
+        for(let at=lo;at<=hi;at+=2){
+          let dot=0,energy=0;
+          for(let j=0;j<overlap;j+=4){
+            const next=sample(at+j);
+            dot+=state.tail[j]*next;
+            energy+=next*next;
+          }
+          const score=dot/Math.sqrt(energy+1e-8)-0.001*Math.abs(at-expected);
+          if(score>best){best=score;start=at;}
+        }
+      }
+      const frame=new Float32Array(count);
+      for(let j=0;j<count;j++){
+        const next=sample(start+j);
+        frame[j]=state.tail&&j<overlap?state.tail[j]+(next-state.tail[j])*(j+1)/overlap:next;
+      }
+      const tail=state.tail||new Float32Array(overlap);
+      for(let j=0;j<overlap;j++)tail[j]=sample(start+hop+j);
+      state.tail=tail;
+      state.produced+=count;
+      this.enqueue(frame);
+    }
+    const keep=Math.max(state.base,Math.floor(state.produced*state.tempo)-search);
+    if(keep>state.base){state.input=input.slice(keep-state.base);state.base=keep;}
   }
 
   resample(input,sourceRate,targetRate){
@@ -84,7 +153,7 @@ class CrewLiveOutputProcessor extends AudioWorkletProcessor {
       }
     }
 
-    if(this.playing&&this.samples===0&&this.queue.length===0){
+    if(this.playing&&this.samples===0&&this.queue.length===0&&!this.stretch){
       this.playing=false;
       this.forceOutput=false;
       this.port.postMessage({type:'output-drained'});
