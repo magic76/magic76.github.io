@@ -6,6 +6,7 @@
     "speechAutomatic": "自动检测",
     "speechManual": "手动发言",
     "manualStart": "点击说话",
+    "sayAgain": "再说一次",
     "manualFinish": "说完了",
     "manualWaiting": "等待老师回复",
     "composerFinishRecording": "请先结束录音，再发送文字。",

@@ -23,7 +23,7 @@ export function FriendCallEnd({live,onEnd,label}:{live:ReturnTypeOfLive;onEnd:()
  useAndroidCallBack(live.state,onEnd,accessibleLabel);
  return <button type="button" className="friend-call-menu-trigger friend-call-end" disabled={live.state==="ending"||live.state==="reporting"} onClick={()=>void onEnd()} aria-label={accessibleLabel} title={accessibleLabel}><HangupIcon/></button>;
 }
-export function FriendCallControls({live,onEnd,accessory,keyboard,dock,textMode=false,disableInterrupt=false,showVoiceBalance=false,manualSpeaking=false,speechMode,interruptLabel,statusLabel,endLabel,header=false,splitSideControls=false}:{live:ReturnTypeOfLive;onEnd:()=>void|Promise<unknown>;accessory?:ReactNode;keyboard?:ReactNode;dock?:ReturnType<typeof useCallComposerDock>;textMode?:boolean;disableInterrupt?:boolean;showVoiceBalance?:boolean;manualSpeaking?:boolean;speechMode?:(manual:boolean)=>boolean;interruptLabel?:string;statusLabel?:string;endLabel?:string;header?:boolean;splitSideControls?:boolean}){
+export function FriendCallControls({live,onEnd,accessory,keyboard,dock,textMode=false,disableInterrupt=false,showVoiceBalance=false,manualSpeaking=false,speechMode,interruptLabel,statusLabel,endLabel,header=false,splitSideControls=false,retrySpeech=false}:{live:ReturnTypeOfLive;onEnd:()=>void|Promise<unknown>;accessory?:ReactNode;keyboard?:ReactNode;dock?:ReturnType<typeof useCallComposerDock>;textMode?:boolean;disableInterrupt?:boolean;showVoiceBalance?:boolean;manualSpeaking?:boolean;speechMode?:(manual:boolean)=>boolean;interruptLabel?:string;statusLabel?:string;endLabel?:string;header?:boolean;splitSideControls?:boolean;retrySpeech?:boolean}){
  const {t,i18n}=useTranslation(["voice","common"]);const ready=live.state==="listening"||live.state==="speaking";
  const zh=/^zh(?:-|$)/i.test(i18n.resolvedLanguage||i18n.language);
  const showBalance=showVoiceBalance&&live.guestMode;
@@ -38,7 +38,10 @@ export function FriendCallControls({live,onEnd,accessory,keyboard,dock,textMode=
  const autoLabel=t(live.muted?"controls.unmute":"controls.mute");
  const phase=live.rejoining?"waiting":!ready?"inactive":live.muted?"muted":recording?"recording":live.state==="speaking"?"replying":interruptible?"waiting":!manualSpeaking?"listening":"ready";
  const manualIdle=!textControls&&manualSpeaking&&phase==="ready"&&live.micEnabled&&!["recovering","no-transcript","no-reply"].includes(live.voicePhase);
- const hideDockStatus=manualIdle||(manualSpeaking&&recording);
+ const canRetry=retrySpeech&&live.state==="listening"&&live.micEnabled&&!live.muted&&!recording&&!dock?.expanded&&
+  !textControls&&!live.rejoining&&!live.openingProtected&&!live.quotaExhausted&&live.connectionHint!=="disconnected"&&
+  (live.voicePhase==="no-transcript"||live.voicePhase==="no-reply");
+ const hideDockStatus=manualIdle||(manualSpeaking&&recording)||canRetry;
  const [showIdleTip,setShowIdleTip]=useState(false);
  const touch=useRef<{x:number;y:number}|null>(null);
  const swipeStart=(event:TouchEvent<HTMLDivElement>)=>{const p=event.touches[0];touch.current=event.touches.length===1?{x:p.clientX,y:p.clientY}:null};
@@ -63,9 +66,10 @@ export function FriendCallControls({live,onEnd,accessory,keyboard,dock,textMode=
  const choose=(next:boolean)=>{if(next!==manualSpeaking&&speechMode?.(next)){try{navigator.vibrate?.(12)}catch{/* optional device feedback */}}};
  return <div className="friend-phone-controls" data-composer-mode={textControls?"text":dock?.button?(dock.expanded&&!recording?"text":"voice"):undefined} onTouchStart={!textControls&&dock?.button?swipeStart:undefined} onTouchEnd={!textControls&&dock?.button?swipeEnd:undefined} onTouchCancel={()=>{touch.current=null}} aria-label={t("callCaptions.callControls")}>
   <span className="friend-phone-duration" data-header-clock={header&&!showBalance?"true":undefined}>{formatCallClock(Math.floor(live.callClockMs/1000))}{showBalance&&<span className={"friend-phone-balance"+(soon?" is-soon":"")} role="timer" aria-label={label}>{typeof remaining==="number"&&remaining>0?` · ${label} ${formatCallClock(remaining)}`:live.paidVoice?(zh?" · 付費通話":" · Paid call"):null}</span>}</span>
-  {!live.rejoining&&<CallConnectionHint hint={live.connectionHint}/>}
+  {!live.rejoining&&(!canRetry||live.connectionHint!=="slow")&&<CallConnectionHint hint={live.connectionHint}/>}
+  {canRetry&&<div className="call-speech-retry"><span role="status">{statusLabel}</span><button type="button" onClick={live.retrySpeech}>{t("controls.sayAgain")}</button></div>}
   <div className="call-composer-switch-row">
-  <span className="friend-call-dock-status" data-idle={hideDockStatus||undefined} role="status" aria-live="polite">{statusLabel||t(!ready?live.state==="ending"||live.state==="reporting"?"compact.finishing":"compact.connecting":live.state==="speaking"?"compact.speaking":live.muted?"controls.unmute":"compact.listening")}</span>
+  <span className="friend-call-dock-status" data-idle={hideDockStatus||undefined} role="status" aria-live="polite">{!canRetry&&(statusLabel||t(!ready?live.state==="ending"||live.state==="reporting"?"compact.finishing":"compact.connecting":live.state==="speaking"?"compact.speaking":live.muted?"controls.unmute":"compact.listening"))}</span>
   {!textControls&&dock?.button&&<button type="button" id={dock.composerProps.inputId+"-mode"} className="call-composer-switch" aria-label={t(dock.expanded?"compact.aria":"textChat.ui.message")} title={t(dock.expanded?"compact.aria":"textChat.ui.message")} aria-controls={dock.composerProps.inputId} onClick={dock.expanded?dock.close:dock.open}>{dock.expanded?<MicIcon/>:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M10 13h.01M14 13h.01M18 13h.01M8 16h8"/></svg>}</button>}
   </div>
   {!textControls&&<div className="friend-phone-buttons is-modern" data-call-phase={phase}>

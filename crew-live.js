@@ -589,6 +589,20 @@
   // realtimeInput audio frame does not: auto-VAD treats it as silence.
   // Ignore late chunks from the canceled answer until a new utterance is
   // recognized. This also prevents the worklet from restarting old speech.
+  // A recovery button opens a fresh microphone turn on this socket;
+  // it never replays audio, requests a new grant, or sends a text nudge.
+  LiveSession.prototype.retryVoiceTurn=function(){
+    var attempt=this.activeAttempt;
+    if(!this.options.manualSpeaking||!this.running||!this.ready||!this._isActiveAttempt(attempt)||
+       this.stopping||this.micMuted||this.textOnly||attempt.openingProtected||attempt.readingOpen||
+       this.modelSpeaking||this.hasPendingPlayback()||attempt.readingToolPending||attempt.pendingPhoto||
+       (global.navigator&&global.navigator.onLine===false)||attempt.socket.readyState!==1)return false;
+    if(!attempt.readingPending)return this.beginReading();
+    if(!attempt.voiceOnlyPending||(!attempt.replyRetry&&
+       (!this.options.canRetrySpeech?.()||this.voiceInputSeen||this.inputTurn||this.currentTurnHadValidOutput)))return false;
+    return this.interrupt();
+  };
+
   LiveSession.prototype.interrupt=function(){
     if(this.options.translationTargetLanguage||this.options.transcriptionOnly)return false; // Translation accepts audio only.
     var attempt=this.activeAttempt;
