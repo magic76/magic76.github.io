@@ -2823,7 +2823,7 @@ test("teacher recovers recognized unanswered speech, stalled output and input-on
  }finally{await session.stop({silentStatus:true,emitTerminal:false})}
 });
 
-test("teacher diagnostics retain boundaries across retries without text, audio, tokens or close reasons",async()=>{
+test("teacher diagnostics retain boundaries across retries without text, audio, credentials or close reasons",async()=>{
  resetSockets();
  const {deps}=makeDeps([]);
  const session=new CrewLive.Session({models:["m1"],guestAccessToken:"private-ticket",manualSpeaking:true,
@@ -2842,7 +2842,7 @@ test("teacher diagnostics retain boundaries across retries without text, audio, 
   speak();send({generationComplete:true,turnComplete:true});
   await wait(20);
   assert.equal(CrewLive.hasVoiceLog(),true);
-  assert.match(CrewLive.getVoiceLog(),/speech-end ws=1[^\n]*\n[^\n]+input-transcript\n[^\n]+generation-complete\n[^\n]+turn-complete\n[^\n]+empty-turn/);
+  assert.match(CrewLive.getVoiceLog(),/speech-end attempt=1 ws=1[^\n]*sentMs=20 voicedMs=20\n[^\n]+input-transcript attempt=1\n[^\n]+generation-complete attempt=1\n[^\n]+turn-complete attempt=1\n[^\n]+empty-turn attempt=1/);
   speak();
   const data=Buffer.alloc(4800,7).toString("base64");
   send({outputTranscription:{text:"private-reply"},modelTurn:{parts:[{inlineData:{mimeType:"audio/pcm;rate=24000",data}}]},turnComplete:true});
@@ -2854,8 +2854,8 @@ test("teacher diagnostics retain boundaries across retries without text, audio, 
   await wait(15);
   assert.match(CrewLive.getVoiceLog(),/socket-close 1006/);
   assert.doesNotMatch(CrewLive.getVoiceLog(),/private-|BwcHBwcH/);
-  for(let i=0;i<125;i++)session._state("connecting");
-  assert.equal(CrewLive.getVoiceLog().split("\n").length,121);
+  for(let i=0;i<245;i++)session._state("connecting");
+  assert.equal(CrewLive.getVoiceLog().split("\n").length,241);
  }finally{await session.stop({silentStatus:true,emitTerminal:false})}
 });
 
@@ -3039,4 +3039,54 @@ test("rejected teacher ASR hints retry once without changing model or removing t
  retry.message({setupComplete:{}});await starting;
  assert.equal(MockWebSocket.instances.length,2);
  await session.stop({silentStatus:true,emitTerminal:false});
+});
+
+test("copyable teacher diagnostics distinguish configured compression from provider usage",async()=>{
+  resetSockets();
+  const {deps}=makeDeps([]);
+  const session=new CrewLive.Session({
+    models:["gemini-4-live"],guestAccessToken:"private-grant-test",
+    system:"private-system-test",compactContext:true,
+    manualSpeaking:true,automaticSpeaking:true,onVoiceActivityEnd:()=>{},deps,
+  });
+  const starting=session.start(),socket=await waitForSocket(0);
+  try{
+    socket.open();
+    assert.deepEqual(socket.sent[0].setup.contextWindowCompression,{triggerTokens:"9500",slidingWindow:{targetTokens:"5500"}});
+    socket.message({setupComplete:{}});
+    await starting;
+    socket.message({usageMetadata:{promptTokenCount:9600,candidatesTokenCount:64,cachedContentTokenCount:0,totalTokenCount:9664}});
+    socket.message({usageMetadata:{promptTokenCount:9600,candidatesTokenCount:64,cachedContentTokenCount:0,totalTokenCount:9664}});
+    socket.message({usage_metadata:{prompt_token_count:5501,response_token_count:8,total_token_count:-1,thoughts_token_count:"private-field-test"}});
+    socket.message({sessionResumptionUpdate:{resumable:true,newHandle:"private-handle-test"}});
+    socket.message({serverContent:{waitingForInput:true,outputTranscription:{text:"private-transcript-test"}}});
+    const log=CrewLive.getVoiceLog();
+    assert.match(log,/Koolo teacher voice v3/);
+    assert.match(log,/context-config mode=bounded trigger=9500 target=5500 attempt=1/);
+    assert.equal(log.match(/context-usage prompt=9600 reply=64 total=9664 cached=0 attempt=1/g)?.length,1);
+    assert.match(log,/context-usage prompt=5501 reply=8 promptDelta=-4099 attempt=1/);
+    assert.match(log,/server-waiting-for-input/);
+    assert.match(log,/resumption-resumable=true/);
+    assert.doesNotMatch(log,/private-(grant|system|field|handle|transcript)-test|total=-1|compact-(started|completed)/);
+  }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+});
+
+test("compression logging leaves provider defaults and speech path unchanged",async()=>{
+  resetSockets();
+  const {deps}=makeDeps([]);
+  const session=new CrewLive.Session({models:["gemini-4-live"],manualSpeaking:true,automaticSpeaking:true,onVoiceActivityEnd:()=>{},deps});
+  const starting=session.start(),socket=await waitForSocket(0);
+  try{
+    socket.open();
+    assert.deepEqual(socket.sent[0].setup.contextWindowCompression,{slidingWindow:{}});
+    socket.message({setupComplete:{}});
+    await starting;
+    const frame=new Float32Array(960).fill(.06);
+    for(let i=0;i<20;i++)session._handleMicFrame(frame,48000,.06);
+    assert.ok(session.finishReading());
+    const log=CrewLive.getVoiceLog();
+    assert.match(log,/context-config mode=provider-default attempt=1/);
+    assert.match(log,/speech-end .*sentMs=[1-9][0-9]* voicedMs=[1-9][0-9]*/);
+    assert.doesNotMatch(log,/context-config mode=provider-default trigger=/);
+  }finally{await session.stop({silentStatus:true,emitTerminal:false})}
 });
