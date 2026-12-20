@@ -336,7 +336,10 @@
   LiveSession.prototype._state=function(value,reason){
     voiceEvent(this,value);
     if(this.options.onReadingDebug)this._readingDebug({kind:"state",state:value});
-    if(this.options.onState)this.options.onState(value,reason);
+    if(this.options.onState){
+      if(reason==="transport-lost")this.options.onState(value,reason);
+      else this.options.onState(value);
+    }
   };
 
   LiveSession.prototype._error=function(error){
