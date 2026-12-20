@@ -47,6 +47,7 @@ function AuxiliaryFeedbackMarks({transcript,transcriptLanguage,corrections,langu
  const [selected,setSelected]=useState<LearningFeedback|null>(null);
  let end=0;
  const spans=corrections.map(item=>({item,start:transcript.indexOf(item.original)})).filter(row=>row.start>=0).sort((a,b)=>a.start-b.start);
+ const suggestion=spans.find(({item})=>item.type==="natural")?.item;
  const label=(item:LearningFeedback)=>t("learningFeedback."+item.type,{defaultValue:item.type==="grammar"?"Grammar":item.type==="wording"?"Word choice":"More natural"});
  return <>
   <p lang={transcriptLanguage} dir="auto">{spans.map(({item,start})=>{
@@ -54,6 +55,9 @@ function AuxiliaryFeedbackMarks({transcript,transcriptLanguage,corrections,langu
    const before=transcript.slice(end,start);end=start+item.original.length;
    return <Fragment key={start}>{before}<button type="button" className="live-feedback-mark live-feedback-strict" data-kind={item.type} aria-haspopup="dialog" aria-label={label(item)+": "+item.original} onClick={()=>setSelected(item)}>{item.original}</button></Fragment>;
   })}{transcript.slice(end)}</p>
+  {suggestion&&<button type="button" className="live-learning-feedback" aria-haspopup="dialog" onClick={()=>setSelected(suggestion)}>
+   <span>{label(suggestion)}</span> · <strong lang={transcriptLanguage} dir="auto">{suggestion.corrected}</strong>
+  </button>}
   {selected&&<QuickDialog title={label(selected)} onClose={()=>setSelected(null)}><div className="live-feedback-dialog"><LearningFeedbackCard key={selected.original} feedback={selected} language={language} detailsOnly/></div></QuickDialog>}
  </>;
 }

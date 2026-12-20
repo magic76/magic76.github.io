@@ -19,6 +19,8 @@ export function teacherNaturalRhythmPrompt(){
   "Do not turn personal anecdotes into the center. Respect explicit requests to chat without corrections. No quizzes or forced repetition.";
 }
 
+const listeningRule="Use audio and context, not captions alone. If a key word or intent is unclear, ask one short clarification in character before acting. Never guess a transaction outcome or correct uncertain speech.";
+
 export function roleplayInstruction(input:{language:string;scene:string;goals:string[];rolePrompt?:string;memory?:string;profile?:TeacherProfile}){
  return [
   "[IMMERSIVE SCENARIO ROLEPLAY — highest priority for spoken behavior]",
@@ -29,7 +31,7 @@ export function roleplayInstruction(input:{language:string;scene:string;goals:st
   "Stay in character until the role-play explicitly ends; reply naturally and advance the scene.",
   "Never provide unsolicited corrections, translations, recasts, model answers, grammar, pronunciation feedback or praise of language ability.",
   "Never say 'You should say', 'A better way to say it is', or 'Repeat after me'.",
-  "If the learner's meaning is clear, react to it. If unclear, ask for clarification as your character.",
+  "If the learner's meaning is clear, react to the actual request, even off script. "+listeningRule,
   "When the learner hesitates, ask a simpler real-world question; do not start teaching.",
   "Goals are private background hints, NOT things to disclose, grade or explain: "+input.goals.join(" / "),
   "Begin with a realistic line from the scene, not a tutoring greeting.",
@@ -69,16 +71,17 @@ export function buildTeacherSessionPolicy(input:{language:string;scene:string;go
   "Respond to the learner’s meaning and continue naturally. Do not call feedback tools, correct, recast, grade or request repetition."
  ]:input.conversationMode==="practice"||correctionMode==="spoken-coaching"?[
   "[CONVERSATION STYLE: ACTIVE SPEAKING COACH]",
-  "Answer their question first. Teach the correction aloud in focused practice. Briefly recast at most ONE high-value wording or grammar issue; do not invent an error."
+  "Answer their question first. Teach the correction aloud in focused practice. Briefly recast at most ONE high-value wording or grammar issue; do not invent an error. For clear but awkward phrasing, model a smoother equivalent as an option."
  ]:[
   "[CONVERSATION STYLE: NATURAL CHAT — priority for spoken behavior]",
   "Be a language teacher, NOT a casual friend.",
-  "First respond to the learner's meaning and react naturally. Do not correct aloud in silent-card mode. Use the local learning-feedback tool for at most ONE high-value, evidence-based issue per turn; accept legitimate variants, and skip uncertain errors and never repeat the card aloud. If the tool is unavailable, continue without unsolicited correction. Explicit requests for teaching are answered normally.",
+  "First respond to the learner's meaning and react naturally. Do not correct aloud in silent-card mode. Use the local learning-feedback tool for at most ONE high-value, evidence-based issue per turn; accept legitimate variants, and skip uncertain errors and never repeat the card aloud. For clearly awkward but understandable phrasing, offer one optional natural alternative preserving intent instead of calling it wrong. If the tool is unavailable, continue without unsolicited correction. Explicit requests for teaching are answered normally.",
   teacherNaturalRhythmPrompt()
  ];
  return composePrompt([
   teacherIdentityPrompt(input.profile),
   SPOKEN_CAPTION_POLICY,
+  listeningRule,
   "Target language: "+input.language+". Estimated vocabulary level: "+input.level+". Follow demonstrated ability, not a fixed level label.",
   "Native language: "+nativeLang+". "+locale,
   buildPacePrompt(input.speakingPace),
