@@ -44,7 +44,7 @@ export function LanguageModePicker<M extends Mode>({role,mode,onChange,disabled=
  </div>;
 }
 export function liveSettingLocked(live:Live){return ["requesting-mic","connecting","ending","reporting"].includes(live.state)}
-export function LivePacePicker({role,live}:{role:Role;live:Live}){
+export function LivePacePicker({role,live,localPlayback=false}:{role:Role;live:Live;localPlayback?:boolean}){
  const {t}=useTranslation(["teacher","settings"]);
  const s=useTeacherStore(),[note,setNote]=useState("");
  const pace=role==="friend"?s.friendSpeakingPace:s.speakingPace;
@@ -52,11 +52,11 @@ export function LivePacePicker({role,live}:{role:Role;live:Live}){
  const change=(next:SpeakingPace)=>{
   if(disabled||next===pace)return;
   const connected=["listening","speaking"].includes(live.state);
-  if(connected&&!live.sendControl("[SPEAKING PACE CHANGE — explicit user setting, overrides previous pace] "+buildPacePrompt(next)+" Apply on the next reply, without greeting or generating a new turn.")){
+  if(connected&&!localPlayback&&!live.sendControl("[SPEAKING PACE CHANGE — explicit user setting, overrides previous pace] "+buildPacePrompt(next)+" Apply on the next reply, without greeting or generating a new turn.")){
    setNote(t("settings:group.modeFailed",{defaultValue:"Setting was not sent. Try again."}));return;
   }
   (role==="friend"?s.setFriendSpeakingPace:s.setSpeakingPace)(next);
-  setNote(t(connected?"settings:group.nextReplyHint":"settings:group.savedPreference",{defaultValue:connected?"Setting sent for the next reply.":"Preference saved."}));
+  setNote(t(connected&&!localPlayback?"settings:group.nextReplyHint":"settings:group.savedPreference",{defaultValue:connected?"Setting sent for the next reply.":"Preference saved."}));
  };
  const title=t("teacher:tutor.paceLabel");
  return <div className="friend-language-switch" role="group" aria-label={title}>

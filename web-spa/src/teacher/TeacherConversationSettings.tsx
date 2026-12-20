@@ -31,7 +31,7 @@ export function TeacherConversationSettings({live,roleplay,level,hints,display}:
  const hint=roleplay?t("teacher:tutor.roleplayLanguageLocked",{defaultValue:"Scenario practice uses full immersion."}):teacherLanguageLiveHint(mode,level,nativeLanguageName(s.nativeLanguage),locale==="zh-TW"?s.targetLanguage:friendSpokenLanguage(s.targetLanguage),locale==="en",locale);
  return <>
   <LanguageModePicker role="teacher" mode={mode} onChange={change} disabled={roleplay||locked} hint={hint} note={note?t(note==="failed"?"teacher:tutor.modeChangeFailed":note==="changed"?"friends:chatModeChanged":"friends:chatModeSavedNext",{defaultValue:note==="failed"?"Could not switch. Please try again.":"Preference saved."}):undefined}/>
-  <LivePacePicker role="teacher" live={live}/><FriendCallMenuPreferences hintsEnabled={hints.enabled} hintsLocked={replyHintsLocked(live.state)} onHintsToggle={hints.toggle} translationEnabled={display.enabled} onTranslationToggle={display.toggle}/>
+  <LivePacePicker role="teacher" live={live} localPlayback/><FriendCallMenuPreferences hintsEnabled={hints.enabled} hintsLocked={replyHintsLocked(live.state)} onHintsToggle={hints.toggle} translationEnabled={display.enabled} onTranslationToggle={display.toggle}/>
   <CopyVoiceLog/>
  </>;
 }

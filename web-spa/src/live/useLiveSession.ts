@@ -37,6 +37,7 @@ const resumeReply=(answer:NonNullable<VoiceContinuation["answer"]>)=>answer==="r
      :"Answer the last unanswered learner utterance in the quoted dialogue now. Keep the same role and language. Do not greet, restart, or run tools.";
 type Config={
  createPlaybackRoute?:LiveSessionOptions["createPlaybackRoute"];
+ localTeacherTempo?:boolean;
  separateCaptureContext?:boolean;
  rememberPlaybackVolume?:boolean;
  recoveryCaptionScope?:string;
@@ -557,6 +558,10 @@ export function useLiveSession(config:Config){
     onVoiceExchange:()=>{if(isActive()&&!voiceUsageReported&&!memoryConfig.pageKey.startsWith("timeline-")){voiceUsageReported=true;trackUsageEvent("ai_voice_exchange",grant?.source==="paid"?"paid":grant?"free":"byok")}},
     remoteMic:configRef.current.pageKey==="teacher"?getLgRemoteMic():undefined,
     createPlaybackRoute:configRef.current.createPlaybackRoute,
+    getOutputTempo:configRef.current.localTeacherTempo?()=>{
+     const pace=useTeacherStore.getState().speakingPace;
+     return pace==="fast"?1.2:pace==="slow"?0.9:1;
+    }:undefined,
     separateCaptureContext:configRef.current.separateCaptureContext,
     guestAccessToken:grant?.token,recoverMemberTransport:reconnectEligible,
     compactContext:memoryConfig.pageKey==="teacher"&&memoryConfig.freeContext===true&&!textOnly&&

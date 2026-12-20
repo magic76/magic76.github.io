@@ -725,6 +725,7 @@
       try{this.outputWorkletNode.port.postMessage({type:"clear-output"});}catch(_){}
       this.outputWorkletPending=false;
       this.outputWorkletQueuedMs=0;
+      this.outputTempo=null;
     }
     this.sources.forEach(function(source){
       try{source.stop();}catch(_){}
@@ -764,7 +765,7 @@
     var ctx=this.outputContext;
     if(!ctx||!ctx.audioWorklet||typeof ctx.audioWorklet.addModule!=="function")return false;
     try{
-      await ctx.audioWorklet.addModule(this.options.outputWorkletUrl||"crew-live-output-worklet.js?v=20261004b");
+      await ctx.audioWorklet.addModule(this.options.outputWorkletUrl||"crew-live-output-worklet.js?v=20261220-tempo");
       if(this.outputContext!==ctx||this.stopping||this._startCanceled)return false;
       var node=this._deps.createAudioWorkletNode(ctx,"crew-live-output",{
         numberOfInputs:0,
@@ -847,11 +848,15 @@
     for(var i=0;i<samples;i++)floats[i]=view.getInt16(i*2,true)/32768;
 
     if(this.outputWorkletNode&&this.outputWorkletReady){
+      if(this.outputTempo==null){
+        var selectedTempo=this.options.getOutputTempo?this.options.getOutputTempo():1;
+        this.outputTempo=selectedTempo===1.2||selectedTempo===0.9?selectedTempo:1;
+      }
       this.outputWorkletPending=true;
-      this.outputWorkletQueuedMs+=samples/rate*1000;
+      this.outputWorkletQueuedMs+=samples/rate/this.outputTempo*1000;
       try{
         this.outputWorkletNode.port.postMessage(
-          {type:"output",samples:floats.buffer,sampleRate:rate},
+          {type:"output",samples:floats.buffer,sampleRate:rate,tempo:this.outputTempo},
           [floats.buffer]
         );
         if(this.firstAudioPlayback!=="started")this.firstAudioPlayback="queued";
@@ -2103,6 +2108,7 @@
       }
       if(this.outputWorkletNode){
         try{this.outputWorkletNode.port.postMessage({type:"turn-complete"});}catch(_){}
+        this.outputTempo=null;
       }
       var result={
         input:this.inputTurn,
