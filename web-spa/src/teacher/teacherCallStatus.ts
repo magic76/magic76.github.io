@@ -8,8 +8,7 @@ export function teacherCallStatusKey({state,errorKind,voicePhase,openingProtecte
   if(openingProtected)return "live.status.processing";
   if(voicePhase==="no-transcript")return "voice:status.noTranscript";
   if(voicePhase==="no-reply")return "live.status.noReply";
-  if(voicePhase==="recovering")return "live.status.connecting";
-  if(voicePhase==="processing")return "live.status.processing";
+  if(voicePhase==="recovering"||voicePhase==="processing")return "live.status.processing";
   if(muted)return "voice:controls.mute";
   return "live.status.listening";
  }

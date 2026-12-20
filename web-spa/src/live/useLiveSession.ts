@@ -543,6 +543,7 @@ export function useLiveSession(config:Config){
       }
      }
     }),
+    continuationKind:continuation?.networkRetry?"network":continuation?"time":undefined,
     ...(continuation?.networkRetry?{connectTimeoutMs:8000}:{}),
     inputLanguageCodes:configRef.current.inputLanguageCodes,
     textOnly:textOnly&&configRef.current.sessionKind==="friend",

@@ -505,6 +505,11 @@
       if(attempt.readingOpen)return true;
       if(this.micMuted||(!attempt.readingPending&&!attempt.openingProtected&&!this.modelSpeaking&&!this.hasPendingPlayback()))return false;
       var serverTurnEnded=!attempt.manualReplyOpen;
+      // A silent turn can already have ended at a tool acknowledgement, or
+      // never have reached ASR. A second cancellation boundary may never arrive.
+      attempt.silentRetry=!!(attempt.voiceOnlyPending&&!attempt.readingToolPending&&
+        !this.currentTurnHadValidOutput&&!this.modelSpeaking&&!this.hasPendingPlayback()&&
+        (attempt.replyRetry||(!this.voiceInputSeen&&this.options.canRetrySpeech?.())));
       try{
         attempt.socket.send(JSON.stringify({realtimeInput:{activityStart:{}}}));
       }catch(error){this._beginRecovery(attempt,"manual-interrupt",error);return false;}
@@ -1851,6 +1856,11 @@
     },this.replyTimeoutMs);
   };
 
+  function recognizedRetry(session,attempt){
+    return attempt.silentRetry&&attempt.voiceOnlyPending&&attempt.manualReplyOpen&&
+      !attempt.readingOpen&&session.voiceInputSeen;
+  }
+
   LiveSession.prototype._handleServer=function(server,attempt){
     if(!this._isActiveAttempt(attempt))return;
     if(this.options.rollingCaptionAudio){this._handleRollingCaption(server,attempt);return;}
@@ -1905,10 +1915,12 @@
       if(this.interruptPending)this.interruptInputSeen=true;
     }
 
-    // Server messages from the canceled response may arrive after the button
-    // clears local playback. Do not admit them to audio, transcripts or history.
-    // The next answer is allowed only after BOTH the canceled turn has ended
-    // and the server has transcribed new user speech.
+    // Only a real, finished voice retry with fresh ASR can replace the missing
+    // boundary. Never admit the interrupted packet or a late canceled completion.
+    if(this.interruptPending&&!this.interruptStopSeen&&!turnComplete&&!interrupted&&recognizedRetry(this,attempt)){
+      manualCanResume=true;
+      voiceEvent(this,"retry-recognized",true);
+    }
     var silentPassage=!!(attempt.openingProtected&&attempt.nextPassagePending&&this.options.readingOpeningPolicy?.silentNextPassage);
     var manualClosed=this.options.manualSpeaking&&(!attempt.manualReplyOpen||attempt.readingOpen);
     var suppressOutput=this.interruptPending||interrupted||silentPassage||manualClosed;
@@ -2162,7 +2174,7 @@
         if(!call||typeof call.name!=="string")return;
         if(self.options.onToolDiagnostics){try{self.options.onToolDiagnostics({event:"tool-received",model:attempt.model,name:call.name});}catch(_){/* read-only observer */}}
         var result;
-        var manualStale=self.options.manualSpeaking&&(!attempt.manualReplyOpen||attempt.readingOpen||(self.interruptPending&&!self.interruptStopSeen));
+        var manualStale=self.options.manualSpeaking&&(!attempt.manualReplyOpen||attempt.readingOpen||(self.interruptPending&&!self.interruptStopSeen&&!recognizedRetry(self,attempt)));
         if(self.options.manualSpeaking&&!manualStale&&self.interruptPending)self.interruptPending=false;
         try{result=manualStale?{ok:false,error:"stale-turn"}:self.options.onToolCall(call)||{ok:true};}
         catch(_){result={ok:false,error:"tool-rejected"};}
@@ -2189,7 +2201,10 @@
         // During an opening that still requires spoken audio, never silence a
         // pre-audio render_reply or swallow its turnComplete without retrying.
         var openingAwaitsAudio=attempt.openingProtected&&self.options.requireOpeningAudio&&!self.openingSettled&&!self.currentTurnHadAudio;
-        var silentDisplay=call.name==="render_reply"&&result.ok===true&&!self.textOnly&&(!self.options.manualReading||self.options.manualSpeaking)&&!self.options.openingRequiresQuote&&!openingAwaitsAudio;
+        // A teacher board update before any reply must still allow speech.
+        var awaitingVoice=attempt.voiceOnlyPending&&!self.currentTurnHadValidOutput;
+        var silentDisplay=!awaitingVoice&&call.name==="render_reply"&&result.ok===true&&!self.textOnly&&(!self.options.manualReading||self.options.manualSpeaking)&&!self.options.openingRequiresQuote&&!openingAwaitsAudio;
+        if(call.name==="render_reply"&&awaitingVoice)voiceEvent(self,"display-before-reply");
         var silentAuxiliary=self.textOnly&&self.options.auxiliaryToolMode===true;
         responses.push({id:call.id,name:call.name,response:result,...(attempt.model==="gemini-4-live"&&(silentDisplay||silentAuxiliary)?{scheduling:"SILENT"}:{})});
       });
@@ -3166,6 +3181,8 @@
     if(this.options.onVoiceActivityEnd&&!this.textOnly){
       this.voiceTrace={id:++voiceSerial,start:Date.now(),turn:0,seen:Object.create(null)};
       voiceEvent(this,"start "+new Date().toISOString());
+      if(this.options.continuationKind==="network")voiceEvent(this,"network-retry");
+      if(this.options.continuationKind==="time")voiceEvent(this,"time-continuation");
     }
     if(!key)throw new Error("尚未設定 Gemini API key");
 

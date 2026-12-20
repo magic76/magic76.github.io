@@ -2858,3 +2858,74 @@ test("teacher diagnostics retain boundaries across retries without text, audio, 
   assert.equal(CrewLive.getVoiceLog().split("\n").length,121);
  }finally{await session.stop({silentStatus:true,emitTerminal:false})}
 });
+
+for(const toolOnly of [true,false])test("teacher speech retry accepts fresh audio without another canceled turn boundary after "+(toolOnly?"tool-only completion":"two untranscribed turns"),async()=>{
+ resetSockets();
+ const {deps}=makeDeps([]),turns=[],phases=[],outputs=[];
+ let retry=false,now=100;
+ const session=new CrewLive.Session({models:["gemini-4-live"],guestAccessToken:"test-grant",manualSpeaking:true,automaticSpeaking:true,
+  turnWatchdog:true,deps:{...deps,now:()=>now},onVoiceActivityEnd:()=>{retry=false},canRetrySpeech:()=>retry,
+  onTurnWatchdog:p=>phases.push(p),onToolCall:()=>({ok:true,displayed:true}),onTranscriptTurn:t=>turns.push(t),onOutputTranscript:t=>outputs.push(t)});
+ const starting=session.start(),socket=await waitForSocket(0);
+ try{
+  socket.open();socket.message({setupComplete:{}});await starting;
+  const send=serverContent=>socket.message({serverContent});
+  const feed=(n,rms)=>{const frame=new Float32Array(960).fill(rms);for(let i=0;i<n;i++)session._handleMicFrame(frame,48000,rms)};
+  const speak=()=>{feed(8,.05);feed(46,0)};
+  const audio={parts:[{inlineData:{mimeType:"audio/pcm;rate=24000",data:Buffer.alloc(2400).toString("base64")}}]};
+  speak();
+  if(toolOnly){
+   const original=session._deps.setTimeout;
+   let tick;
+   session._deps.setTimeout=(fn,ms)=>{if(ms!==10000)return original(fn,ms);tick=fn;return 123};
+   send({inputTranscription:{text:"First"}});
+   socket.message({toolCall:{functionCalls:[{id:"display",name:"render_reply",args:{}}]}});
+   send({generationComplete:true,turnComplete:true});
+   now+=10000;tick();session._deps.setTimeout=original;
+   assert.deepEqual(phases,["no-reply"]);
+  }else{
+   retry=true;speak();retry=true;
+  }
+  feed(8,.05);
+  send({outputTranscription:{text:"Canceled"},modelTurn:audio});
+  feed(46,0);
+  send({outputTranscription:{text:"Still canceled"},modelTurn:audio});
+  assert.equal(session.hasPendingPlayback(),false);
+  assert.deepEqual(outputs,[]);
+  send({inputTranscription:{text:"Fresh speech"}});
+  send({outputTranscription:{text:"Answer"},modelTurn:audio});
+  assert.deepEqual(outputs,["Answer"]);
+  assert.equal(session.currentTurnHadAudio,true);
+  socket.message({toolCall:{functionCalls:[{id:"after",name:"render_reply",args:{}}]}});
+  assert.equal(socket.sent.at(-1).toolResponse.functionResponses[0].scheduling,"SILENT");
+  send({generationComplete:true,turnComplete:true});
+  assert.deepEqual(turns.map(t=>[t.input,t.output]),[["Fresh speech","Answer"]]);
+  assert.equal(MockWebSocket.instances.length,1);
+  assert.equal(socket.sent.filter(m=>m.realtimeInput?.activityStart).length,toolOnly?2:3);
+  assert.equal(socket.sent.some(m=>m.clientContent),false);
+  if(toolOnly)assert.notEqual(socket.sent.find(m=>m.toolResponse).toolResponse.functionResponses[0].scheduling,"SILENT");
+ }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+});
+
+test("a late canceled completion cannot claim a newly recognized teacher retry",async()=>{
+ resetSockets();
+ const {deps}=makeDeps([]),turns=[];
+ let retry=false;
+ const session=new CrewLive.Session({models:["m1"],manualSpeaking:true,turnWatchdog:true,deps,
+  onVoiceActivityEnd:()=>{retry=false},canRetrySpeech:()=>retry,onTranscriptTurn:t=>turns.push(t),continuationKind:"time"});
+ const starting=session.start(),socket=await waitForSocket(0);
+ try{
+  socket.open();socket.message({setupComplete:{}});await starting;
+  const finish=()=>{session._handleMicFrame(new Float32Array(960).fill(.05),48000,.05);assert.ok(session.finishReading())};
+  assert.ok(session.beginReading());finish();
+  retry=true;assert.ok(session.interrupt());finish();
+  const send=serverContent=>socket.message({serverContent});
+  send({inputTranscription:{text:"Second"}});
+  send({outputTranscription:{text:"Stale"},turnComplete:true});
+  assert.equal(turns.length,0);
+  send({outputTranscription:{text:"New"},turnComplete:true});
+  assert.equal(turns.length,1);
+  assert.equal(turns[0].input,"Second");assert.equal(turns[0].output,"New");
+  assert.match(CrewLive.getVoiceLog().split(" start ").pop(),/time-continuation/);
+ }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+});
