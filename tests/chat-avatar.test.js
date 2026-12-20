@@ -53,11 +53,11 @@ test("both friend text bubbles and typing indicator have 36-40px circular avatar
  assert.match(styleRule(textCss,".crew-text-chat-history .crew-text-ai-row .crew-text-chat-message"),/min-width:0;max-width:calc\(90% - 46px\)/);
  assert.match(styleRule(textCss,".crew-text-chat-history .crew-text-typing-row .crew-text-typing-bubble"),/min-width:0/);
 });
-test("phone captions do not repeat the friend identity; teachers keep their speaker avatar",()=>{
+test("phone captions keep ordinary teacher and friend portraits out of reply bubbles",()=>{
  const teacher=read("web-spa/src/teacher/LivePage.tsx");
  // The shared captions must not resolve/render a second friend avatar.
  assert.doesNotMatch(captions,/\bFriendAvatar\b/);
- // Explicit teacher-provided avatar is the only way the speaker row appears.
+ // An explicit avatar is still supported by specialized calls, such as the mirror.
  assert.match(bubbleList,/\bspeakerAvatar\s*\?\s*<div\b/);
  assert.match(bubbleList,/\bspeakerAvatar\s*\?[\s\S]*?\bfriend-caption-speaker\b[\s\S]*?:\s*<small/);
  // Examine the JSX call sites, not the exact formatting or byte length.
@@ -66,7 +66,11 @@ test("phone captions do not repeat the friend identity; teachers keep their spea
  assert.equal(friendCalls.length,1,"friends render one call caption component");
  assert.equal(teacherCalls.length,1,"teachers render one call caption component");
  assert.ok(friendCalls.every(props=>!/\bspeakerAvatar\s*=/.test(props)),"friend relies on the large call avatar");
- assert.ok(teacherCalls.some(props=>/\bspeakerAvatar\s*=/.test(props)),"teacher passes an explicit avatar");
+ assert.ok(teacherCalls.every(props=>/\bcompactSpeaker\b/.test(props)&&!/\bspeakerAvatar\s*=/.test(props)),"teacher uses text-only bubble identity");
+ assert.match(teacher,/<TeacherHeaderIdentity\b/);
+ const textbookCalls=calls(read("web-spa/src/teacher/TextbookCallView.tsx"));
+ assert.equal(textbookCalls.length,1);
+ assert.ok(textbookCalls.every(props=>/\bcompactSpeaker\b/.test(props)&&!/\bspeakerAvatar\s*=/.test(props)));
 });
 test("small components and keyboard-open switches remain within the contract",()=>{
  assert.ok(Buffer.byteLength(text)<26000,`TextChatPanel=${Buffer.byteLength(text)}`);
