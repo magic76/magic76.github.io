@@ -405,8 +405,8 @@ export function useLiveSession(config:Config){
   if(attempt.topicMemoryAllowed)attempt.topicMemoryComplete=turns=>{
    if(sameMemoryScope())try{callScope.onGuestMemoryTurn?.(turns)}catch{/* Optional local capture. */}
   };
-  const auxiliaryFeedback=Boolean(!grant&&!textOnly&&memoryConfig.auxiliaryLearningFeedback&&geminiKey());
-  const feedbackAllowed=Boolean(memoryConfig.learningFeedback&&(!grant||grant.learningFeedback===true)&&!auxiliaryFeedback);
+  const auxiliaryFeedback=Boolean(!textOnly&&memoryConfig.auxiliaryLearningFeedback&&(grant?.auxiliaryToken||!grant&&geminiKey()));
+  const feedbackAllowed=Boolean(memoryConfig.learningFeedback&&(!grant||grant.learningFeedback===true)&&(!auxiliaryFeedback||!!grant));
   const reviewedTurns=new Set<string>();
    const visualMode=memoryConfig.teacherVisual?.mode;
    const guestVisualNames=visualMode==="assessment"?[ASSESSMENT_TOOL_NAME]:visualMode==="course"?["render_reply","focus_teaching_board","advance_course_stage"]:visualMode==="reading"?["render_reply","focus_teaching_board","show_reading_passage"]:["render_reply","focus_teaching_board"];
@@ -850,7 +850,7 @@ export function useLiveSession(config:Config){
        if(configRef.current.sessionKind==="friend")scheduleFriendReplyCheck();
       }else recoveryRequestRef.current=false;
     },
-     onTranscriptTurn:(turn,all)=>{if(!isActive())return;setRecognizingPending(false);if(utteranceEndedAt!==undefined)timing("utterance-end-to-complete-turn",utteranceEndedAt);utteranceEndedAt=undefined;exchangeFeedback=null;pendingCaption.current={};appendCaption(turn);cadenceRef.current.observe(turn);turnsRef.current=[...priorTurns,...all];setTurns(turnsRef.current);if(memoryConfig.promptMode==="english-assessment"&&(!grant||guestVisualAllowed)){try{configRef.current.onAssessmentTranscript?.(turnsRef.current.slice())}catch{/* Read-only observer. */}}if(feedbackAllowed){const correction=feedbackQueue.current.complete(turn.input,memoryConfig.language);if(correction){const observed=turnsRef.current.at(-1);if(observed)exchangeFeedback={turn:observed,type:correction.type};setLearningFeedback(previous=>({...previous,[attempt.captionOffset+currentCaptionsRef.current.length-1]:correction}))}}if(auxiliaryFeedback&&turn.input?.trim()&&sameCallScope()){
+     onTranscriptTurn:(turn,all)=>{if(!isActive())return;setRecognizingPending(false);if(utteranceEndedAt!==undefined)timing("utterance-end-to-complete-turn",utteranceEndedAt);utteranceEndedAt=undefined;exchangeFeedback=null;pendingCaption.current={};appendCaption(turn);cadenceRef.current.observe(turn);turnsRef.current=[...priorTurns,...all];setTurns(turnsRef.current);if(memoryConfig.promptMode==="english-assessment"&&(!grant||guestVisualAllowed)){try{configRef.current.onAssessmentTranscript?.(turnsRef.current.slice())}catch{/* Read-only observer. */}}if(feedbackAllowed&&!auxiliaryFeedback){const correction=feedbackQueue.current.complete(turn.input,memoryConfig.language);if(correction){const observed=turnsRef.current.at(-1);if(observed)exchangeFeedback={turn:observed,type:correction.type};setLearningFeedback(previous=>({...previous,[attempt.captionOffset+currentCaptionsRef.current.length-1]:correction}))}}if(auxiliaryFeedback&&turn.input?.trim()&&sameCallScope()){
        const index=attempt.captionOffset+currentCaptionsRef.current.length-1;
        const key=turn.id||String(index);
        if(!reviewedTurns.has(key)){
