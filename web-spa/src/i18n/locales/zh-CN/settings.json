@@ -96,6 +96,7 @@
     "voiceSuccess": "✓ Gemini Live 语音连接正常",
     "missingRuntime": "Live runtime 未加载",
     "diagnostics": "连接诊断",
+    "copyVoiceLog": "复制通话诊断日志",
     "diagnosticsDesc": "浏览器支持麦克风 API，不代表操作系统已授权；只有按「检查麦克风」才会要求访问权限。",
     "micAuthorization": "麦克风授权",
     "micAPI": "麦克风 API",

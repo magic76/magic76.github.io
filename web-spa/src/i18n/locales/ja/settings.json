@@ -96,6 +96,7 @@
     "voiceSuccess": "✓ Gemini Live の音声接続は正常です",
     "missingRuntime": "Live の実行環境を読み込めませんでした",
     "diagnostics": "接続の診断",
+    "copyVoiceLog": "通話の診断ログをコピー",
     "diagnosticsDesc": "マイク API が使えても許可されているとは限りません。「マイクを確認」ボタンを押したときだけアクセスを要求します。",
     "micAuthorization": "マイクの許可",
     "micAPI": "マイク API",

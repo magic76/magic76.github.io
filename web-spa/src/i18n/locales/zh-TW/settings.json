@@ -96,6 +96,7 @@
     "voiceSuccess": "✓ Gemini Live 語音連線正常",
     "missingRuntime": "Live runtime 未載入",
     "diagnostics": "連線診斷",
+    "copyVoiceLog": "複製通話診斷紀錄",
     "diagnosticsDesc": "瀏覽器支援麥克風 API，不代表作業系統已授權；只有按「檢查麥克風」才會要求存取權限。",
     "micAuthorization": "麥克風授權",
     "micAPI": "麥克風 API",

@@ -96,6 +96,7 @@
     "voiceSuccess": "✓ Koneksi suara Gemini Live berfungsi",
     "missingRuntime": "Runtime Live gagal dimuat",
     "diagnostics": "Diagnostik koneksi",
+    "copyVoiceLog": "Salin log diagnostik panggilan",
     "diagnosticsDesc": "Dukungan API mikrofon bukan berarti sistem sudah memberi izin. Hanya tombol Periksa mikrofon yang meminta akses.",
     "micAuthorization": "Izin mikrofon",
     "micAPI": "API mikrofon",

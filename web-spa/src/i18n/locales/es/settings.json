@@ -96,6 +96,7 @@
     "voiceSuccess": "✓ La conexión de voz Gemini Live funciona",
     "missingRuntime": "No se pudo cargar el entorno Live",
     "diagnostics": "Diagnóstico de conexión",
+    "copyVoiceLog": "Copiar diagnóstico de la llamada",
     "diagnosticsDesc": "La API de micrófono puede estar disponible sin permiso del sistema. Solo Comprobar micrófono solicita acceso.",
     "micAuthorization": "Permiso del micrófono",
     "micAPI": "API del micrófono",

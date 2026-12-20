@@ -1,3 +1,4 @@
+import {CopyVoiceLog} from "../live/CopyVoiceLog";
 import {useAssessmentAccount} from "../teacher/useAssessmentAccount";
 import {Arrow} from "../components/Arrow";
 import {useTeacherStore} from "../store/teacherStore";
@@ -95,6 +96,7 @@ export function SettingsPage(){
   <header className="crew-settings-group-heading"><h2>{t("gemini.diagnostics")}</h2>
   </header>
   <GeminiConnectionPanel section="voice"/>
+  <CopyVoiceLog/>
   <Link to={{hash:"#settings-device",search:location.search}} className="crew-settings-quick-link">{t("group.navDevice")} <Arrow/></Link>
  </div>}
  {activeCategory==="settings-data"&&<div id="settings-data" className="crew-settings-group">

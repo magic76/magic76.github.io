@@ -296,7 +296,38 @@
     if(this.options.onStatus)this.options.onStatus(value);
   };
 
+  // Tab memory only. Never retain payloads, error strings, URLs or credentials.
+  var voiceEvents=[],voiceSerial=0;
+  function voiceEvent(session,event,once){
+    var trace=session.voiceTrace;
+    if(!trace)return;
+    if(once&&trace.seen[event])return;
+    if(once)trace.seen[event]=true;
+    try{
+      var now=Date.now(),ws=session.ws;
+      var line=(now-trace.start)+"ms "+trace.id+"."+trace.turn+" "+event;
+      if(event==="speech-end"||event==="no-reply"||event==="reply-timeout"||event==="error"||event==="empty-turn"){
+        line+=" ws="+(ws?ws.readyState:"-")+" queuedBytes="+(ws?ws.bufferedAmount||0:0)
+          +" serverAgeMs="+(session.lastServerEventAt?Math.max(0,session._deps.now()-session.lastServerEventAt):"-")
+          +" online="+(typeof navigator==="undefined"?"-":navigator.onLine)
+          +" playback="+(session.hasPendingPlayback()?"pending":"idle");
+      }
+      if(voiceEvents.length>=120)voiceEvents.shift();
+      voiceEvents.push(line);
+    }catch(_){/* Diagnostics must not block voice. */}
+  }
+  function voiceTurn(session,interrupt){
+    if(!session.voiceTrace)return;
+    session.voiceTrace.turn++;
+    session.voiceTrace.seen=Object.create(null);
+    voiceEvent(session,interrupt?"interrupt-start":session.options.automaticSpeaking?"auto-start":"manual-start");
+  }
+  function getVoiceLog(){
+    return voiceEvents.length?["Koolo teacher voice v1 | elapsed session.turn event | copied "+new Date().toISOString()].concat(voiceEvents).join("\n"):"";
+  }
+
   LiveSession.prototype._state=function(value){
+    voiceEvent(this,value);
     if(this.options.onReadingDebug)this._readingDebug({kind:"state",state:value});
     if(this.options.onState)this.options.onState(value);
   };
@@ -358,6 +389,7 @@
       attempt.socket.send(JSON.stringify({realtimeInput:{activityStart:{}}}));
       attempt.readingOpen=true;
       attempt.startVisionSeq=this.visionSeq;
+      voiceTurn(this,false);
       if(this.options.onReadingPhase)this.options.onReadingPhase("reading");
       return true;
     }catch(error){this._beginRecovery(attempt,"reading-start",error);return false;}
@@ -382,6 +414,7 @@
       attempt.socket.send(JSON.stringify({realtimeInput:{activityEnd:{}}}));
       if(photo)attempt.pendingPhoto=null;
       attempt.readingOpen=false;attempt.readingPending=true;attempt.audioStreamOpen=false;attempt.cameraVoiceStarted=false;attempt.autoSpeech=null;
+      voiceEvent(this,voiceActivity?"speech-end":"activity-end");
       this._emitInputLevel(0);
       if(this.options.manualSpeaking)attempt.manualReplyOpen=true;
       this.localVoicedFrames=0;this.lastLearnerVoiceAt=0;this.learnerListeningPhase="";
@@ -480,6 +513,7 @@
       this._clearTurnWatchdog(attempt);
       this.interruptPending=true;this.interruptStopSeen=serverTurnEnded;this.interruptInputSeen=false;
       attempt.manualReplyOpen=false;attempt.readingPending=false;attempt.readingOpen=true;
+      voiceTurn(this,true);
       attempt.startVisionSeq=this.visionSeq;
       attempt.readingToolPending=false;attempt.openingToolPending=false;attempt.loopSuppressed=false;
       this.inputTurn="";this.voiceInputSeen=false;this.outputTurn="";this.textOutputSource="";
@@ -686,6 +720,7 @@
         if(message.type==="output-started"){
           if(self.interruptPending||!self.outputWorkletPending)return;
           self.firstAudioPlayback="started";
+          voiceEvent(self,"playback-start",true);
           if(self.options.onSpeaking)self.options.onSpeaking(true);
         }else if(message.type==="queue-state"){
           var samples=Math.max(0,Number(message.samples)||0);
@@ -787,6 +822,7 @@
 
     var start=Math.max((this.outputContext.currentTime||0)+0.06,this.nextPlayTime||0);
     source.start(start);
+    voiceEvent(this,"playback-scheduled",true);
     if(this.firstAudioPlayback!=="started")this.firstAudioPlayback="scheduled";
     this.nextPlayTime=start+buffer.duration;
     this.sources.push(source);
@@ -1326,6 +1362,7 @@
     attempt.socket.send(JSON.stringify({realtimeInput:{audio:{
       data:frame.audio,mimeType:"audio/pcm;rate=16000"
     }}}));
+    if(!attempt.audioStreamOpen)voiceEvent(this,"mic-sent",true);
     attempt.audioStreamOpen=true;
     this.lastAudioSentAt=this._deps.now();
     if(this.options.onReadingDebug){
@@ -1720,6 +1757,7 @@
         if(self.options.onSpeaking)self.options.onSpeaking(false);
       }
       attempt.replyRetry=true;
+      voiceEvent(self,"no-reply");
       if(self.options.onTurnWatchdog)self.options.onTurnWatchdog("no-reply");
     }
     var timer=attempt.progressTimer=this._deps.setTimeout(check,10000);
@@ -1765,6 +1803,7 @@
         if(!active()||!attempt.readingPending)return;
         // A long passage may require multiple tool events before the spoken review.
         var message=self.options.manualSpeaking?"老師回覆逾時，請重新連線":"朗讀分析逾時，請重新連線後重念";
+        voiceEvent(self,"reply-timeout");
         self._terminal("error",new Error(message),message);
       },attempt.photoReplyTimer!=null?20000:45000);
       return;
@@ -1841,6 +1880,7 @@
     var turnComplete=!!(server.turnComplete||server.turn_complete);
     var generationComplete=!!(server.generationComplete||server.generation_complete);
     var interrupted=!!server.interrupted;
+    if(interrupted)voiceEvent(this,"interrupted");
 
     // Capture the old-turn boundary before processing this event; the canceled
     // turnComplete itself must never be mistaken for the new reply.
@@ -1857,7 +1897,7 @@
 
     var input=server.inputTranscription||server.input_transcription;
     if(input&&input.text&&(!this.options.manualSpeaking||attempt.readingOpen||attempt.manualReplyOpen)){
-      if(input.text.trim()){this.voiceInputSeen=true;this._watchTeacherProgress(attempt);}
+      if(input.text.trim()){this.voiceInputSeen=true;voiceEvent(this,"input-transcript",true);this._watchTeacherProgress(attempt);}
       this.lastInputTranscriptAt=this._deps.now();
       this.inputTurn=mergeTranscript(this.inputTurn,input.text);
       if(this.options.onInputTranscript)this.options.onInputTranscript(this.inputTurn);
@@ -1884,6 +1924,7 @@
 
     var output=server.outputTranscription||server.output_transcription;
     if(!suppressOutput&&!attempt.loopSuppressed&&output&&output.text){
+      voiceEvent(this,"output-transcript",true);
       // The explicit audio transcript supersedes any inline text fragments.
       if(this.textOnly&&this.textOutputSource==="text")this.outputTurn="";
       if(this.textOnly)this.textOutputSource="transcript";
@@ -1905,6 +1946,7 @@
 
     var turn=server.modelTurn||server.model_turn;
     var parts=turn&&turn.parts;
+    if((suppressOutput||attempt.loopSuppressed)&&(output?.text||parts?.length))voiceEvent(this,"output-suppressed",true);
     if(!suppressOutput&&!attempt.loopSuppressed&&Array.isArray(parts)){
       parts.forEach(function(part){
         if(self.textOnly&&part&&typeof part.text==="string"&&self.textOutputSource!=="transcript"){
@@ -1916,11 +1958,14 @@
         var inline=part&&(part.inlineData||part.inline_data);
         var mime=inline&&(inline.mimeType||inline.mime_type||"");
         if(inline&&inline.data&&String(mime).indexOf("audio/pcm")===0){
+          voiceEvent(self,"audio-received",true);
           self._playPcm(inline.data,mime,attempt);
         }
       });
     }
 
+    if(generationComplete)voiceEvent(this,"generation-complete");
+    if(turnComplete)voiceEvent(this,"turn-complete");
     // GenerationComplete may precede turnComplete, especially for native audio.
     // Text sessions can consume the final transcript without waiting for audio playback.
     if(this.textOnly&&generationComplete&&this.options.onGenerationComplete&&!suppressOutput){
@@ -1993,6 +2038,7 @@
       // A server boundary without an answer ends a voice-only attempt. Tool acknowledgements
       // and interrupted turns have already returned above.
       if(attempt.voiceOnlyPending&&!result.hasValidOutput&&!result.output.trim()){
+        voiceEvent(this,"empty-turn");
         this._clearTurnWatchdog(attempt);
         attempt.readingPending=false;
         if(this.options.onReadingPhase)this.options.onReadingPhase("ready");
@@ -2109,6 +2155,7 @@
     var toolCall=message.toolCall||message.tool_call;
     var calls=toolCall&&(toolCall.functionCalls||toolCall.function_calls);
     if(Array.isArray(calls)&&calls.length&&this.options.onToolCall){
+      voiceEvent(this,"tool-call");
       var responses=[];
       var self=this;
       calls.slice(0,8).forEach(function(call){
@@ -2148,7 +2195,7 @@
       });
       if(responses.length){
         if(this.options.manualReading&&(!this.options.manualSpeaking||(attempt.manualReplyOpen&&!attempt.readingOpen&&!attempt.openingProtected&&!this.interruptPending)))attempt.readingToolPending=true;
-        try{attempt.socket.send(JSON.stringify({toolResponse:{functionResponses:responses}}));}
+        try{attempt.socket.send(JSON.stringify({toolResponse:{functionResponses:responses}}));voiceEvent(this,"tool-response");}
         catch(error){this._beginRecovery(attempt,"tool-response-send",error);}
       }
     }
@@ -2368,6 +2415,7 @@
 
       socket.onerror=function(){
         if(!self._isActiveAttempt(attempt))return;
+        voiceEvent(self,"socket-error");
         if(!attempt.setupComplete){
           failBeforeSetup(new Error(model+" WebSocket error"),"socket-error");
           return;
@@ -2385,6 +2433,7 @@
       socket.onclose=function(event){
         self._logClose(attempt,event);
         if(!self._isActiveAttempt(attempt))return;
+        voiceEvent(self,"socket-close "+(Number.isInteger(event.code)?event.code:0));
 
         var pendingReply=!!attempt.turnWaitAt||!!self.inputTurn;
         self._clearAttemptTimers(attempt);
@@ -3065,6 +3114,7 @@
   };
 
   LiveSession.prototype._shutdown=async function(options){
+    voiceEvent(this,"shutdown",true);
     options=options||{};
     var reason=options.reason||"user-stop";
     var attempt=this.activeAttempt;
@@ -3113,6 +3163,10 @@
   LiveSession.prototype.start=async function(){
     if(this.running)return this;
     var key=this._deps.getKey();
+    if(this.options.onVoiceActivityEnd&&!this.textOnly){
+      this.voiceTrace={id:++voiceSerial,start:Date.now(),turn:0,seen:Object.create(null)};
+      voiceEvent(this,"start "+new Date().toISOString());
+    }
     if(!key)throw new Error("尚未設定 Gemini API key");
 
     this.running=true;
@@ -3230,6 +3284,8 @@
 
   return {
     Session:LiveSession,
+    getVoiceLog:getVoiceLog,
+    hasVoiceLog:function(){return voiceEvents.length>0;},
     models:DEFAULT_MODELS.slice(),
     sanitizeDetail:sanitizeDetail,
     bytesToBase64:bytesToBase64,
