@@ -1208,3 +1208,30 @@ test("metered voice loss with time left still shows an error and does not report
  assert.equal(live.guestExpired,false);
  assert.equal(live.quotaExhausted,false);
 });
+
+test("guided teacher keeps the visual lesson tools and grounds a silent correction in the same learner turn",async()=>{
+ for(const [key,grant,allowed] of [["",freeGrant,true],["",paidGrant,true],["test-key",undefined,true],["",{...freeGrant,learningFeedback:false},false]]){
+  const app=harness({key});
+  const board=[{functionDeclarations:[{name:"render_reply"},{name:"focus_teaching_board"}]}];
+  await app.render({pageKey:"teacher",language:"英文",courseTeaching:true,promptMode:"guided-course",learningFeedback:true,
+   auxiliaryLearningFeedback:false,tools:board,teacherVisual:{mode:"reply",policy:"COURSE OUTLINE",fallbackPolicy:"COURSE OUTLINE"},
+   onToolCall:()=>({ok:true})}).start(grant?{...grant,teacherVisual:"reply"}:undefined);
+  const options=app.sessions[0].options;
+  const names=options.tools.flatMap(group=>group.functionDeclarations.map(tool=>tool.name));
+  assert.ok(names.includes("render_reply"));
+  assert.equal(names.includes("show_learning_feedback"),allowed);
+  assert.match(options.system,/COURSE OUTLINE/);
+  assert.equal(/use only the tool, not a spoken recast/.test(options.system),allowed);
+  assert.doesNotMatch(options.system,/clear error requires one brief spoken correction/);
+  const turn={input:"I go to school yesterday.",output:"How was school?"};
+  const unrelated={type:"grammar",original:"This is my phone.",corrected:"That is my phone.",explanation:"Different object."};
+  assert.equal(options.onToolCall({name:"show_learning_feedback",id:"first",args:unrelated}).ok,allowed);
+  assert.equal(options.onToolCall({name:"show_learning_feedback",id:"lesson",args:{type:"grammar",original:turn.input,corrected:"I went to school yesterday.",explanation:"Past tense."}}).ok,allowed);
+  options.onTranscriptTurn(turn,[turn]);
+  const live=app.render();
+  assert.equal(live.captionTurns[0].input,turn.input);
+  assert.equal(live.learningFeedback[0]?.corrected,allowed?"I went to school yesterday.":undefined);
+  assert.equal(live.captionTurns[0].output,turn.output);
+  await live.stop();
+ }
+});

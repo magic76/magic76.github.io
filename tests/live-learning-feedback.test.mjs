@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {parseAuxiliaryCorrections,appendLearningFeedbackTool,createLearningFeedbackQueue,validateLearningFeedback,preservesEnglishGrammarContent,feedbackTranscriptMark,LEARNING_FEEDBACK_FUNCTION,LEARNING_FEEDBACK_POLICY,TEACHER_LEARNING_FEEDBACK_POLICY,LEARNING_FEEDBACK_TOOL} from "../web-spa/src/live/learningFeedback.mjs";
+import {parseAuxiliaryCorrections,appendLearningFeedbackTool,createLearningFeedbackQueue,validateLearningFeedback,preservesEnglishGrammarContent,feedbackTranscriptMark,LEARNING_FEEDBACK_FUNCTION,LEARNING_FEEDBACK_POLICY,LEARNING_FEEDBACK_TOOL} from "../web-spa/src/live/learningFeedback.mjs";
 import {selectVoiceTakeaway,saveVoiceTakeaway,readVoiceTakeaway,consumeVoiceTakeaway,clearVoiceTakeaway,voiceTakeawayContext} from "../web-spa/src/teacher/voiceTakeaway.mjs";
 const correction={original:"Yesterday I go home.",corrected:"Yesterday I went home.",explanation:"Past tense.",type:"grammar"};
 test("feedback accepts bounded corrections, not unchanged text or pronunciation claims",()=>{
@@ -40,15 +40,13 @@ test("friend and teacher opt in; guest tool is explicitly negotiated",()=>{
  assert.match(read("web-spa/src/live/useLiveSession.ts"),/grant\.learningFeedback===true/);
 });
 
-test("ordinary teacher, friend and board use silent feedback; guided course retains spoken feedback",()=>{
- assert.match(TEACHER_LEARNING_FEEDBACK_POLICY,/clear error requires one brief spoken correction, even without this tool/);
- assert.match(TEACHER_LEARNING_FEEDBACK_POLICY,/Never start a second reply or repeat the correction after a tool acknowledgement/);
- assert.doesNotMatch(TEACHER_LEARNING_FEEDBACK_POLICY,/use only the tool/);
+test("guided and ordinary calls use one silent card instruction without changing the authorized tool",()=>{
  assert.match(LEARNING_FEEDBACK_POLICY,/use only the tool, not a spoken recast or explanation/);
+ assert.match(LEARNING_FEEDBACK_POLICY,/must not verbally repeat or explain the card/);
  assert.match(LEARNING_FEEDBACK_TOOL.description,/Follow the session's spoken correction policy/);
- assert.doesNotMatch(LEARNING_FEEDBACK_TOOL.description,/never .*verbally explain/);
  const hook=readFileSync(new URL("../web-spa/src/live/useLiveSession.ts",import.meta.url),"utf8");
- assert.match(hook,/feedbackAllowed\?\(memoryConfig\.pageKey==="teacher"&&memoryConfig\.courseTeaching\?TEACHER_LEARNING_FEEDBACK_POLICY:LEARNING_FEEDBACK_POLICY\)/);
+ assert.match(hook,/feedbackAllowed\?LEARNING_FEEDBACK_POLICY\+/);
+ assert.doesNotMatch(hook,/TEACHER_LEARNING_FEEDBACK_POLICY/);
 });
 test("reported school-to-cafe regression is rejected; tense-only repair is accepted",()=>{
  const queue=createLearningFeedbackQueue();

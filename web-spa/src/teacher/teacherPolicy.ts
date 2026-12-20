@@ -73,7 +73,7 @@ export function buildTeacherSessionPolicy(input:{language:string;scene:string;go
  const conversation=correctionMode==="off"?[
   "[CORRECTION MODE: OFF]",
   "Respond to the learner’s meaning and continue naturally. Do not call feedback tools, correct, recast, grade or request repetition."
- ]:input.conversationMode==="practice"||correctionMode==="spoken-coaching"?[
+ ]:correctionMode==="spoken-coaching"?[
   "[CONVERSATION STYLE: ACTIVE SPEAKING COACH]",
   "Answer their question first. Teach the correction aloud in focused practice. Briefly recast at most ONE high-value wording or grammar issue; do not invent an error. For clear but awkward phrasing, model a smoother equivalent as an option."
  ]:[
