@@ -121,7 +121,7 @@ test("teacher natural coaching respects all language modes and does not inject c
  assert.match(read("web-spa/src/teacher/teacherOpeningPrompts.ts"),/not a fictional personal-life anecdote/);
  assert.doesNotMatch(live,/nextTeacherLifeOpening|teacherLifeBookPrompt/);
  const selection=read("web-spa/src/teacher/teacherCallOpening.ts");
- assert.match(live,/const \{room,opening\}=teacherOpening\(\{language:s\.targetLanguage,fortuneKind,fortuneContext,news,material,isReview,previous,isGuidedCourse,course,isRoleplay,mission,scene,intent\}\)/);
+ assert.match(live,/const \{room,opening\}=teacherOpening\(\{language:s\.targetLanguage,lean,fortuneKind,fortuneContext,news,material,isReview,previous,isGuidedCourse,course,isRoleplay,mission,scene,intent\}\)/);
  assert.match(selection,/fortuneSpeakingOpening\(fortuneKind,fortuneContext\)/);
  assert.match(selection,/conversationOpening\(intent,"teacher"\)/);
  assert.match(selection,/teacherRoleplayOpening\(mission\?\.title\|\|scene\|\|"selected"\)/);
@@ -231,4 +231,26 @@ test("fluent alternatives respect the mode without changing scene dialogue",()=>
   else assert.match(prompt,/optional natural alternative preserving intent/);
  }
  assert.doesNotMatch(policy({...input,correctionMode:"off"}),/optional natural alternative/);
+});
+
+test("ordinary teacher opt-in has one concise policy and preserves correction and language boundaries",()=>{
+ const build=buildPolicy();
+ const before=build(input),after=build({...input,lean:true});
+ assert.ok(after.length<before.length*.8);
+ assert.match(after,/at most one evidence-based issue/);
+ assert.match(after,/tool if available; never correct aloud/);
+ assert.match(after,/turn off spoken and visual corrections if requested/);
+ assert.match(after,/Never infer pronunciation from text/);
+ assert.match(after,/verified|tutor history/);
+ assert.equal(after.split("[CREW TEACHER SPOKEN LANGUAGE]").length-1,1);
+ for(const specialization of [
+  {conversationMode:"practice",correctionMode:"spoken-coaching"},
+  {mode:"roleplay"},{focus:"pronunciation"},{correctionMode:"off"}
+ ]){
+  assert.equal(build({...input,...specialization,lean:true}),build({...input,...specialization}));
+ }
+ const live=read("web-spa/src/teacher/LivePage.tsx");
+ assert.match(live,/const plain=quiet&&!course&&!mission&&!scene&&!grammarReturn,lean=plain&&!previous&&!p\.has\("from"\);/);
+ const opening=read("web-spa/src/teacher/teacherCallOpening.ts");
+ assert.match(opening,/previous\?\.turns\?\.length[\s\S]+teacherResumeOpening\(previous\.turns\)[\s\S]+lean\?LEAN_TEACHER_OPENING:DEFAULT_TEACHER_OPENING/);
 });

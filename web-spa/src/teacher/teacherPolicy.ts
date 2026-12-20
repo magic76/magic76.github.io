@@ -41,7 +41,7 @@ export function roleplayInstruction(input:{language:string;scene:string;goals:st
 
 /** Android App parity: teachingMode controls language scaffolding; conversationMode controls correction cadence. */
 export function buildTeacherSessionPolicy(input:{language:string;scene:string;goals:string[];rolePrompt?:string;
- mode:TeacherSessionMode;profile:TeacherProfile;teachingMode:TeachingMode;
+ mode:TeacherSessionMode;profile:TeacherProfile;lean?:boolean;teachingMode:TeachingMode;
  conversationMode:ConversationMode;correctionMode?:"off"|"silent-card"|"spoken-coaching";focus?:"pronunciation";languageStyle:string;accentStrength?:AccentStrength;customAccent?:string;speakingPace?:SpeakingPace;level:string;nativeLanguage:NativeLanguage;learnerSpeakingLevel:LearnerSpeakingLevel}){
  if(input.mode==="roleplay")return composePrompt([teacherLanguageRule(input.language,input.nativeLanguage,"immersion"),roleplayInstruction({...input,memory:buildRoleplayMemoryContext(input.language)}),buildAccentPrompt(input.language,input.languageStyle,input.accentStrength,input.customAccent),buildPacePrompt(input.speakingPace),naturalSpeechDelivery("scene"),SPOKEN_CAPTION_POLICY]);
  const nativeLang=nativeLanguageName(input.nativeLanguage);
@@ -64,6 +64,12 @@ export function buildTeacherSessionPolicy(input:{language:string;scene:string;go
   "[TEACHING MODE: BILINGUAL ASSISTED CONVERSATION — Android default]"
  ];
  const correctionMode=input.correctionMode??(input.conversationMode==="practice"?"spoken-coaching":"silent-card");
+ const lean=input.lean&&input.conversationMode==="natural"&&correctionMode==="silent-card";
+ const responseRules=lean?[
+  "[NATURAL CHAT — silent-card mode] Respond to what the learner actually said, as their teacher, not a casual friend. Keep replies brief; invite a relevant next thought without forcing a question, quiz or repetition. Respect pauses and goodbyes.",
+  "Accept valid variants; do not grade silence or invent errors. For an unsolicited correction, show at most one evidence-based issue in the learning-feedback tool if available; never correct aloud, repeat the card or force a retry. On the card, frame clear but awkward wording as an optional natural alternative without changing the meaning. Skip uncertain issues. Teach normally when asked, and turn off spoken and visual corrections if requested.",
+  "If they ask for help in their native language, follow the selected language mode and model one useful target-language phrase. If stuck, offer a starter or two choices; fade help as they improve. Praise specific progress only, not incorrect answers or consecutive turns. Never infer pronunciation from text or claim mastery without evidence."
+ ]:null;
  const conversation=correctionMode==="off"?[
   "[CORRECTION MODE: OFF]",
   "Respond to the learner’s meaning and continue naturally. Do not call feedback tools, correct, recast, grade or request repetition."
@@ -77,20 +83,20 @@ export function buildTeacherSessionPolicy(input:{language:string;scene:string;go
   teacherNaturalRhythmPrompt()
  ];
  return composePrompt([
-  teacherIdentityPrompt(input.profile),
+  lean?teacherIdentityPrompt(input.profile,true,true):teacherIdentityPrompt(input.profile),
   SPOKEN_CAPTION_POLICY,
   "Target language: "+input.language+". Estimated vocabulary level: "+input.level+". Follow demonstrated ability, not a fixed level label.",
   "Native language: "+nativeLang+". "+locale,
-  buildPacePrompt(input.speakingPace),
+  lean?"":buildPacePrompt(input.speakingPace),
   ...teaching,
-  ...conversation,
+  ...(responseRules??[...conversation,
   "[ACTIONABLE TEACHER FEEDBACK] This takes priority over any persona-specific encouragement or correction cadence.",
   "For ordinary correct answers, respond to the content or move straight on. Never praise an incorrect or incomplete answer as correct. Praise only specific progress; do not repeat praise on consecutive turns.",
   "Follow the correction mode selected above. Accept valid variants. If the learner asks for no corrections, disable spoken and visual corrections for the session.",
   "When the same issue recurs, vary the cue within that mode. Only for a spoken correction, offer one retry as the sole task. Claim mastery only with evidence.",
   correctionMode==="off"?"":"[PROACTIVE SPEAKING LOOP] Build on their meaning. In active practice, end with one related speaking task, never feedback alone; wait for the answer before moving on. In casual chat leave a related opening; a question is optional. Respect pauses and goodbyes. "+
    "Adapt to their last answer: invite a sentence from a word, a detail from a short sentence, or a reason or comparison from fluent speech. If stuck, switch to two choices or a starter. Fade help as they progress.",
-  "Keep replies brief. Never grade silence. Do not infer pronunciation quality from a transcript; require audible evidence.",
+  "Keep replies brief. Never grade silence. Do not infer pronunciation quality from a transcript; require audible evidence."]),
   buildTutorMemoryContext(input.language),
   verifiedTutorHistoryContext(input.profile.id,input.language),
   teacherLanguageRule(input.language,input.nativeLanguage,input.teachingMode,input.learnerSpeakingLevel)
