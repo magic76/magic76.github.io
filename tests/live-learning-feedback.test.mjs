@@ -143,3 +143,10 @@ test("opt-out deletion, expiry and unavailable browser storage remain safe; an o
  assert.equal(readVoiceTakeaway(blocked,"member-a","英文",now),null);
  assert.doesNotThrow(()=>saveVoiceTakeaway(blocked,"member-a","英文",takeawayCorrection.corrected,now));
 });
+
+test("optional fluency advice stays anchored to the actual request",()=>{
+ const original="Please check my receipt as soon as possible.";
+ const advice={original,corrected:"Could you check my receipt right away, please?",type:"natural",explanation:"A more polite request."};
+ assert.deepEqual(parseAuxiliaryCorrections("I'm so glad. "+original,[advice],"en"),[advice]);
+ assert.deepEqual(parseAuxiliaryCorrections("Please check my payment.",[advice],"en"),[]);
+});

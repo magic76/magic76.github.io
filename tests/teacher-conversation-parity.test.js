@@ -221,3 +221,15 @@ test("ordinary tutoring scales one invitation to the answer without forcing a qu
   assert.doesNotMatch(build({...input,...patch}),/one related speaking task|sentence from a word/);
  }
 });
+
+test("uncertain speech gets clarification before action and fluent alternatives respect the mode",()=>{
+ const policy=buildPolicy();
+ for(const mode of ["roleplay","tutor"]){
+  const prompt=policy({...input,mode});
+  assert.match(prompt,/ask one short clarification in character before acting/);
+  assert.match(prompt,/Never guess a transaction outcome or correct uncertain speech/);
+  if(mode==="roleplay")assert.doesNotMatch(prompt,/optional natural alternative/);
+  else assert.match(prompt,/optional natural alternative preserving intent/);
+ }
+ assert.doesNotMatch(policy({...input,correctionMode:"off"}),/optional natural alternative/);
+});
