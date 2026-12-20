@@ -3090,3 +3090,28 @@ test("compression logging leaves provider defaults and speech path unchanged",as
     assert.doesNotMatch(log,/context-config mode=provider-default trigger=/);
   }finally{await session.stop({silentStatus:true,emitTerminal:false})}
 });
+
+test("ordinary automatic calls keep beginner pauses open without changing default or explicit push-to-talk",async()=>{
+ for(const [autoSilenceDurationMs,endAfter,automaticSpeaking] of [[undefined,45,true],[2000,100,true],[1400,70,true],[2000,100,false]]){
+  resetSockets();
+  const {deps}=makeDeps([]);
+  const session=new CrewLive.Session({models:["m1"],guestAccessToken:"test-grant",manualSpeaking:true,automaticSpeaking,autoSilenceDurationMs,deps});
+  const starting=session.start(),socket=await waitForSocket(0);
+  try{
+   socket.open();socket.message({setupComplete:{}});await starting;
+   const voiced=new Float32Array(960).fill(.05),quiet=new Float32Array(960);
+   const feed=(n,frame)=>{for(let i=0;i<n;i++)session._handleMicFrame(frame,48000,frame[0])};
+   const boundaries=()=>socket.sent.filter(m=>m.realtimeInput?.activityEnd).length;
+   if(!automaticSpeaking)assert.equal(session.beginReading(),true);
+   feed(8,voiced);feed(endAfter-1,quiet);
+   assert.equal(boundaries(),0);
+   if(automaticSpeaking){
+    feed(3,voiced);feed(endAfter-1,quiet);assert.equal(boundaries(),0,"resumed speech resets the pause");
+    feed(1,quiet);assert.equal(boundaries(),1);
+   }else{
+    feed(150,quiet);assert.equal(boundaries(),0);
+    assert.equal(session.finishReading(),true);assert.equal(boundaries(),1);
+   }
+  }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+ }
+});

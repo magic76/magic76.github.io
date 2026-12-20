@@ -306,6 +306,9 @@
     }
   },
   "callCaptions": {
+    "focusView": "聚焦最新回复",
+    "listenSlow": "慢速试听",
+    "closeWord": "关闭单词工具",
     "aria": "双语通话字幕",
     "more": "更多选项",
     "closeMenu": "关闭菜单",

@@ -67,3 +67,18 @@
 .friend-chat-bubbles .live-caption-markdown :is(p,h4,ul,ol){margin:0;font-size:inherit;line-height:1.55}
 .friend-chat-bubbles .live-caption-markdown :is(ul,ol){padding-inline-start:1.4em}
 .friend-chat-bubbles .live-caption-markdown p{white-space:pre-wrap;font-weight:inherit}
+.friend-chat-bubbles .friend-hint-copy{flex:1 1 auto;min-width:0}
+.friend-chat-bubbles .friend-hint-speak{flex:none;width:32px;height:32px;border-radius:50%;border:1px solid #ffffff26;background:#ffffff0f;color:#e6e2ff;display:grid;place-items:center;cursor:pointer;padding:0}
+.friend-chat-bubbles .friend-hint-speak svg{width:15px;height:15px}
+.friend-chat-bubbles .friend-hint-speak.is-playing,.friend-chat-bubbles .friend-hint-speak:hover{background:#7558ee55;border-color:#b4a2ff99}
+.friend-chat-bubbles .live-caption-word{appearance:none;display:inline;padding:0 1px;margin:0;border:0;border-bottom:1px dotted transparent;background:transparent;color:inherit;font:inherit;cursor:pointer;border-radius:3px}
+.friend-chat-bubbles .live-caption-word:hover,.friend-chat-bubbles .live-caption-word.is-selected{background:#9d86ff2e;border-bottom-color:#c7bcff}
+.friend-chat-bubbles .live-word-pill{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;padding:4px 8px;border-radius:10px;background:#161926eb;border:1px solid #9d86ff55;font-size:12px}
+.friend-chat-bubbles .live-word-pill button{min-height:28px;padding:2px 8px;border-radius:7px;border:1px solid #ffffff26;background:#ffffff12;color:inherit;font-size:11.5px;cursor:pointer}
+.friend-chat-bubbles .live-word-pill button:disabled{opacity:.65;cursor:default}
+.friend-chat-bubbles .live-word-pill .live-word-pill-close{border-color:transparent;background:transparent;padding:2px 5px;opacity:.75}
+.friend-chat-bubbles .live-call-topbar{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;pointer-events:none}
+.friend-chat-bubbles .live-call-topbar>*{pointer-events:auto}
+.friend-chat-bubbles .live-focus-toggle{min-height:28px;padding:3px 10px;border-radius:999px;border:1px solid #9d86ff55;background:#202232eb;color:#e6e2ff;font-size:11.5px;font-weight:600;cursor:pointer;backdrop-filter:blur(10px)}
+.friend-chat-bubbles .live-focus-toggle:hover{background:#302b4deb;border-color:#b4a2ff88}
+.friend-chat-bubbles[data-focus-view="true"] .friend-bubble-ai[data-latest-ai="true"]>p{font-size:1.1rem;line-height:1.65;letter-spacing:.01em}

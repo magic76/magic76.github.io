@@ -306,6 +306,9 @@
     }
   },
   "callCaptions": {
+    "focusView": "Tập trung vào câu trả lời mới nhất",
+    "listenSlow": "Nghe chậm",
+    "closeWord": "Đóng công cụ từ vựng",
     "aria": "Phụ đề cuộc gọi song ngữ",
     "more": "Tùy chọn khác",
     "closeMenu": "Đóng tùy chọn",

@@ -172,7 +172,7 @@ export async function suggestWithProvider(turns:LiveTurn[],language:string,nativ
  const refersBack=earlierTurnReference.test(latest?.input||"")||earlierTurnReference.test(latest?.output||"");
  const recent=turns.slice(refersBack?-5:-2).map(turn=>({learner:(turn.input||"").slice(0,350),friend:(turn.output||"").slice(0,500)}));
  if(!recent.some(turn=>turn.friend.trim()))return [];
- const result=await requireAuxiliary().request({task:"suggest",recent,language,nativeLanguage,instructions:"Call deliver_replies with requestId and 2 or 3 distinct short natural next replies in the learning language and their native-language translations. Never give away assessed answers. Do not speak."},false,signal);
+ const result=await requireAuxiliary().request({task:"suggest",recent,language,nativeLanguage,instructions:"Call deliver_replies with requestId and 2 or 3 distinct natural next replies in the learning language and their native-language translations. Make reply #1 an effortless 3-to-5-word starter (or an equally short phrase in languages without word spacing) anyone can say immediately, and replies #2-#3 slightly richer natural continuations or reactions. Never give away assessed answers. Do not speak."},false,signal);
  if(signal?.aborted)throw new DOMException("Aborted","AbortError");
  return parseSuggestedReplies(result,1);
 }

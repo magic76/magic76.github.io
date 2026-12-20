@@ -34,7 +34,7 @@ export type LiveSessionOptions={
  allowMicUpgrade?:boolean; // Friend text-first Live: capture mic later on the same socket
  trackTextTurns?:boolean; // Include keyboard input in the same voice transcript
  includeVoiceInputEvidence?:boolean; // Opt-in local completion metadata; no wire changes
- system:string;openingPrompt:string;voice:string;volume:number;models?:string[];manualInterruptOnly?:boolean;
+ system:string;openingPrompt:string;voice:string;volume:number;models?:string[];manualInterruptOnly?:boolean;autoSilenceDurationMs?:number;
  protectOpening?:boolean;openingRequiresQuote?:boolean;requireOpeningAudio?:boolean;fastReadingOpening?:boolean;
  // Optional product policy: classic/standalone Session keeps its existing defaults.
  readingOpeningPolicy?:ReadingOpeningPolicy;

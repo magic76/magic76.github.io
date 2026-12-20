@@ -306,6 +306,9 @@
     }
   },
   "callCaptions": {
+    "focusView": "Letzte Antwort hervorheben",
+    "listenSlow": "Langsam anhören",
+    "closeWord": "Worthilfe schließen",
     "aria": "Zweisprachige Anrufuntertitel",
     "more": "Weitere Optionen",
     "closeMenu": "Optionen schließen",

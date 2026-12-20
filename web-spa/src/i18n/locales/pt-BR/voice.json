@@ -306,6 +306,9 @@
     }
   },
   "callCaptions": {
+    "focusView": "Destacar a última resposta",
+    "listenSlow": "Ouvir devagar",
+    "closeWord": "Fechar as opções da palavra",
     "aria": "Legendas bilíngues da chamada",
     "more": "Mais opções",
     "closeMenu": "Fechar opções",

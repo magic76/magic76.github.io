@@ -1,3 +1,5 @@
+import {addDeckItem} from "../teacher/learningDeck";
+import {normalizeLearningLanguage,speakLearningText} from "../teacher/learningSpeech";
 import type{LearningFeedback}from"./learningFeedback.mjs";
 import{useState}from"react";
 import{Link,useLocation}from"react-router-dom";
@@ -71,6 +73,7 @@ export function GuestTrialFinish({expired,failed,name,onRetry,metered=false,paid
     <p>{t("guestTrial.takeawayOriginal")} <q dir="auto">{correction.original}</q></p>
     <p>{t("guestTrial.takeawayRephrased")} <strong dir="auto">{correction.corrected}</strong></p>
     <small dir="auto">{correction.explanation}</small>
+    <TakeawayActions key={correction.corrected} phrase={correction} language={lang||"en"}/>
    </div>:correction===undefined&&sentence&&<div className="guest-trial-recap">
     <p>{t("guestTrial.recap",{name:displayName})} <q dir="auto">{sentence}</q></p>
     <button className="btn" type="button" onClick={()=>void share()}>{labels.share}</button>
@@ -92,6 +95,13 @@ export function GuestTrialFinish({expired,failed,name,onRetry,metered=false,paid
  </section>;
 }
 
+function TakeawayActions({phrase,language}:{phrase:LearningFeedback;language:string}){
+ const {t}=useTranslation("voice");
+ const [saved,setSaved]=useState(false),[playing,setPlaying]=useState(false),[failed,setFailed]=useState(false);
+ const listen=()=>{if(playing)return;setPlaying(true);void speakLearningText(phrase.corrected,language,{speed:"slow"}).catch(()=>{}).finally(()=>setPlaying(false))};
+ const save=()=>{try{addDeckItem({category:"correction",originalText:phrase.corrected,translation:"",notes:phrase.original+" → "+phrase.explanation,language:normalizeLearningLanguage(language)});setSaved(true);setFailed(false)}catch{setFailed(true)}};
+ return <><div className="guest-trial-upgrade-actions"><button type="button" disabled={playing} onClick={listen}>{t("callCaptions.listenSlow")}</button><button type="button" disabled={saved} onClick={save}>{t(saved?"learningFeedback.saved":"learningFeedback.save")}</button></div>{failed&&<small role="status">{t("learningFeedback.failed")}</small>}</>;
+}
 export function TeacherCallFinish({live,profile,language,retry,correction}:{live:{guestMode:boolean;guestExpired:boolean;state:string;guestMetered:boolean;paidVoice:boolean;captionTurns:readonly RecapTurn[]};profile:{name:string};language:string;retry:()=>void;correction?:LearningFeedback|null}){
  return <GuestTrialFinish expired={live.guestExpired} failed={live.state==="error"} name={profile.name}
   onRetry={live.guestMode||live.paidVoice?retry:undefined} metered={live.guestMetered} paid={live.paidVoice}
