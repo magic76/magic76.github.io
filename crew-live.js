@@ -297,7 +297,40 @@
   };
 
   // Tab memory only. Never retain payloads, error strings, URLs or credentials.
-  var voiceEvents=[],voiceSerial=0;
+  var voiceEvents=[],voiceSerial=0,voiceLogLimit=240;
+  function traceCount(value){
+    return Number.isSafeInteger(value)&&value>=0?value:null;
+  }
+  function traceContextUsage(session,attempt,usage){
+    if(!session.voiceTrace||!usage||typeof usage!=="object")return;
+    var fields=[
+      ["prompt","promptTokenCount","prompt_token_count"],
+      ["reply","responseTokenCount","response_token_count","candidatesTokenCount","candidates_token_count"],
+      ["total","totalTokenCount","total_token_count"],
+      ["cached","cachedContentTokenCount","cached_content_token_count"],
+      ["thoughts","thoughtsTokenCount","thoughts_token_count"],
+      ["tools","toolUsePromptTokenCount","tool_use_prompt_token_count"]
+    ];
+    var parts=[],prompt=null;
+    fields.forEach(function(field){
+      for(var i=1;i<field.length;i++){
+        var count=traceCount(usage[field[i]]);
+        if(count===null)continue;
+        if(field[0]==="prompt")prompt=count;
+        parts.push(field[0]+"="+count);
+        break;
+      }
+    });
+    if(!parts.length)return;
+    var values=parts.join(" "),turn=session.voiceTrace.turn;
+    if(attempt.traceUsageTurn===turn&&attempt.traceUsageValues===values)return;
+    // A lower prompt size may reflect several causes, not a provider compact event.
+    if(prompt!==null&&attempt.tracePromptCount!=null)parts.push("promptDelta="+(prompt-attempt.tracePromptCount));
+    attempt.traceUsageTurn=turn;
+    attempt.traceUsageValues=values;
+    if(prompt!==null)attempt.tracePromptCount=prompt;
+    voiceEvent(session,"context-usage "+parts.join(" "));
+  }
   function voiceEvent(session,event,once){
     var trace=session.voiceTrace;
     if(!trace)return;
@@ -306,19 +339,23 @@
     try{
       var now=Date.now(),ws=session.ws;
       var line=(now-trace.start)+"ms "+trace.id+"."+trace.turn+" "+event;
+      if(session.activeAttempt)line+=" attempt="+session.activeAttempt.id;
       if(event==="speech-end"||event==="no-reply"||event==="reply-timeout"||event==="error"||event==="empty-turn"){
         line+=" ws="+(ws?ws.readyState:"-")+" queuedBytes="+(ws?ws.bufferedAmount||0:0)
           +" serverAgeMs="+(session.lastServerEventAt?Math.max(0,session._deps.now()-session.lastServerEventAt):"-")
           +" online="+(typeof navigator==="undefined"?"-":navigator.onLine)
           +" playback="+(session.hasPendingPlayback()?"pending":"idle");
       }
-      if(voiceEvents.length>=120)voiceEvents.shift();
+      if(event==="speech-end")line+=" sentMs="+Math.round(trace.micSamples/16)+" voicedMs="+Math.round(trace.voicedSamples/16);
+      if(voiceEvents.length>=voiceLogLimit)voiceEvents.shift();
       voiceEvents.push(line);
     }catch(_){/* Diagnostics must not block voice. */}
   }
   function voiceTurn(session,interrupt){
     if(!session.voiceTrace)return;
     session.voiceTrace.turn++;
+    session.voiceTrace.micSamples=0;
+    session.voiceTrace.voicedSamples=0;
     session.voiceTrace.seen=Object.create(null);
     voiceEvent(session,interrupt?"interrupt-start":session.options.automaticSpeaking?"auto-start":"manual-start");
   }
@@ -326,11 +363,11 @@
   function logVoiceHandoff(stage,elapsed){
     if(!voiceEvents.length||!Number.isFinite(elapsed)||typeof stage!=="string"||
        !/^(prepare|time|network|transport|grant-ready|grant-failed|resume-answer|resume-partial|wait-input|slow|ready|failed|cancelled|first-audio)$/.test(stage))return;
-    if(voiceEvents.length>=120)voiceEvents.shift();
+    if(voiceEvents.length>=voiceLogLimit)voiceEvents.shift();
     voiceEvents.push("handoff +"+Math.max(0,Math.round(elapsed))+"ms "+stage);
   }
   function getVoiceLog(){
-    return voiceEvents.length?["Koolo teacher voice v2 | speech-retry=06D4D607 | elapsed session.turn event | copied "+new Date().toISOString()].concat(voiceEvents).join("\n"):"";
+    return voiceEvents.length?["Koolo teacher voice v3 | speech-retry=06D4D607 | promptDelta is not a compact event | elapsed session.turn event | copied "+new Date().toISOString()].concat(voiceEvents).join("\n"):"";
   }
 
   LiveSession.prototype._state=function(value,reason){
@@ -424,6 +461,10 @@
       if(!session.interrupt())return;
       try{
         for(var i=0;i<speech.packets.length;i++)socket.send(speech.packets[i]);
+        if(session.voiceTrace){
+          session.voiceTrace.micSamples=speech.samples;
+          session.voiceTrace.voicedSamples=speech.voiced;
+        }
         attempt.audioStreamOpen=true;
         if(session.finishReading()){voiceEvent(session,"speech-resubmitted");session._watchTeacherProgress(attempt);}
       }catch(error){session._beginRecovery(attempt,"audio-send",error);}
@@ -1428,6 +1469,10 @@
       data:frame.audio,mimeType:"audio/pcm;rate=16000"
     }}});
     attempt.socket.send(packet);
+    if(this.voiceTrace){
+      this.voiceTrace.micSamples+=frame.samples;
+      if(frame.voiced)this.voiceTrace.voicedSamples+=frame.samples;
+    }
     var speech=attempt.unheard;
     if(speech){
       speech.samples+=frame.samples;
@@ -2197,6 +2242,7 @@
 
     var resumptionUpdate=message.sessionResumptionUpdate||message.session_resumption_update;
     if(resumptionUpdate){
+      voiceEvent(this,"resumption-resumable="+(resumptionUpdate.resumable===true),true);
       var handle=resumptionUpdate.newHandle||resumptionUpdate.new_handle||resumptionUpdate.handle||"";
       if(resumptionUpdate.resumable&&handle){
         this.resumptionHandle=String(handle);
@@ -2206,6 +2252,7 @@
 
     var goAway=message.goAway||message.go_away;
     if(goAway){
+      voiceEvent(this,"server-go-away");
       if(!this.refreshConnection(true))this._resumeAfterGoAway(attempt,goAway);
       return;
     }
@@ -2232,6 +2279,7 @@
     }
 
     if(!attempt.setupComplete)return;
+    traceContextUsage(this,attempt,message.usageMetadata||message.usage_metadata);
 
     // Opt-in tool calls: acknowledge on the same socket, without waiting for a render.
     var toolCall=message.toolCall||message.tool_call;
@@ -2288,6 +2336,7 @@
 
     var server=message.serverContent||message.server_content;
     if(server){
+      if(server.waitingForInput===true||server.waiting_for_input===true)voiceEvent(this,"server-waiting-for-input",true);
       forgetSpeech(this,attempt);
       var grounding=server.groundingMetadata||server.grounding_metadata||(server.modelTurn&&server.modelTurn.groundingMetadata);
       if(grounding&&this.options.onGrounding)this.options.onGrounding(grounding);
@@ -2383,8 +2432,7 @@
           if(self.options.onPromptSetup||self.options.onToolDiagnostics||self.options.openingRequiresQuote===true){
             attempt.toolNames=(self.options.tools||[]).flatMap(function(group){return (group.functionDeclarations||group.function_declarations||[]).map(function(tool){return tool.name;}).filter(function(name){return typeof name==="string";});});
           }
-          socket.send(JSON.stringify({
-            setup:self.options.transcriptionOnly?{
+          var setup=self.options.transcriptionOnly?{
               model:"models/"+model,generationConfig:{responseModalities:["TEXT"]},
               inputAudioTranscription:{languageCodes:[],mode:"VERBATIM"}
             }:self.options.translationTargetLanguage?{
@@ -2422,8 +2470,14 @@
               systemInstruction:{
                 parts:[{text:connectOptions.systemOverride||self.options.system||"你是 Crew 的 Live 助手。自然、簡短地對話。"}]
               }
-            }
-          }));
+            };
+          socket.send(JSON.stringify({setup:setup}));
+          if(self.voiceTrace){
+            var compression=setup.contextWindowCompression;
+            var profile=!compression?"not-requested":compression.triggerTokens?"bounded":"provider-default";
+            voiceEvent(self,"context-config mode="+profile+(profile==="bounded"
+              ?" trigger="+compression.triggerTokens+" target="+compression.slidingWindow.targetTokens:""));
+          }
           if(self.options.onPromptSetup){try{self.options.onPromptSetup({model:model,voice:self.options.voice||"Kore",system:self.options.system||"你是 Crew 的 Live 助手。自然、簡短地對話。",opening:String(self.options.openingPrompt||""),tools:attempt.toolNames||[]});}catch(_){/* Optional local diagnostics must not affect setup. */}}
         }catch(error){
           failBeforeSetup(error,"setup-send-failed");
@@ -3275,7 +3329,7 @@
     if(this.running)return this;
     var key=this._deps.getKey();
     if(this.options.onVoiceActivityEnd&&!this.textOnly){
-      this.voiceTrace={id:++voiceSerial,start:Date.now(),turn:0,seen:Object.create(null)};
+      this.voiceTrace={id:++voiceSerial,start:Date.now(),turn:0,micSamples:0,voicedSamples:0,seen:Object.create(null)};
       voiceEvent(this,"start "+new Date().toISOString());
       if(this.options.continuationKind==="network")voiceEvent(this,"network-retry");
       if(this.options.continuationKind==="time")voiceEvent(this,"time-continuation");
