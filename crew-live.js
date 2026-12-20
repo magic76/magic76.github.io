@@ -333,10 +333,10 @@
     return voiceEvents.length?["Koolo teacher voice v1 | elapsed session.turn event | copied "+new Date().toISOString()].concat(voiceEvents).join("\n"):"";
   }
 
-  LiveSession.prototype._state=function(value){
+  LiveSession.prototype._state=function(value,reason){
     voiceEvent(this,value);
     if(this.options.onReadingDebug)this._readingDebug({kind:"state",state:value});
-    if(this.options.onState)this.options.onState(value);
+    if(this.options.onState)this.options.onState(value,reason);
   };
 
   LiveSession.prototype._error=function(error){
@@ -3178,7 +3178,7 @@
   LiveSession.prototype._terminal=function(state,error,status,reason){
     if(!this.running&&state!=="error")return;
     var self=this;
-    this._state(state);
+    this._state(state,reason);
     if(status)this._status(status);
     if(error)this._error(error);
 

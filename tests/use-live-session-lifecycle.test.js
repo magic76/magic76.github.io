@@ -1012,7 +1012,13 @@ test("eligible teacher network retry never starts after hangup or repeats after 
   const pending=deferred();
   const app=harness({key:"",memberId:reconnectOwner,reconnectMemberVoice:()=>pending.promise});
   await app.render({pageKey:"teacher",manualSpeaking:true}).start(reconnectFree);activateReconnectMeter(app);
-  app.sessions[0].options.onTerminal({state:"error",reason:"transport-lost"});
+  const old=app.sessions[0].options;
+  old.onState("error","transport-lost");
+  old.onSpeaking(false);
+  assert.equal(app.render().state,"connecting");
+  assert.equal(app.render().rejoining,"waiting");
+  old.onTerminal({state:"error",reason:"transport-lost"});
+  assert.equal(app.handoffs.filter(([stage])=>stage==="network").length,1);
   assert.equal(app.render().rejoining,"waiting");
   if(cancel)await app.render().stop();
   pending.resolve(cancel?reconnectNew:null);await new Promise(setImmediate);app.runTimeouts(5000);

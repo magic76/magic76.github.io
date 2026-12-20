@@ -52,7 +52,7 @@ export type LiveSessionOptions={
  onToolsUnavailable?:()=>void;
  onToolDiagnostics?:(event:LiveToolDiagnostic)=>void;
  onPromptSetup?:(setup:{model:string;voice:string;system:string;opening:string;tools:string[]})=>void;
- onStatus?:(value:string)=>void;onState?:(value:string)=>void;onSpeaking?:(value:boolean)=>void;
+ onStatus?:(value:string)=>void;onState?:(value:string,reason?:string)=>void;onSpeaking?:(value:boolean)=>void;
  turnWatchdog?:boolean;onTurnWatchdog?:(phase:"checking"|"no-transcript"|"no-reply")=>void;
  onListeningPhase?:(phase:"speaking"|"waiting")=>void;onLocalUtteranceEnd?:()=>void;
  onMicHealth?:(status:{captureMode:string;trackState:string;muted:boolean;rms:number;dbfs:number;lastFrameAt:number;lastVoiceAt:number;setupBufferedMs:number})=>void;

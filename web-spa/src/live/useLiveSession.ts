@@ -701,17 +701,22 @@ export function useLiveSession(config:Config){
       if(isActive()||(level===0&&mountedRef.current&&attemptRef.current===attempt))configRef.current.onOutputLevel?.(level);
      }:undefined,
      onStatus:v=>{if(isActive())setStatus(uiMessage(v))},
-    onState:v=>{
+    onState:(v,reason)=>{
       if(!isActive())return;
      if(v==="connecting"&&readyAt!==undefined)handoff("transport");
      if(v==="connecting"||v==="error"){cancelRescue();cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();setFriendPhase("idle");stagedImageRef.current=null;setPendingImage(null);setRecognizingPending(false);utteranceEndedAt=undefined}
      if(v==="requesting-mic")setState(continuation?"connecting":"requesting-mic");
      else if(v==="connecting"){if(connectingAt===undefined&&readyAt===undefined)connectingAt=clock();setReadingPhase("ready");setOpeningProtected(false);setOpeningProgress("idle");setState("connecting")}
      else if(v==="ready"){if(continuation)setMicEnabled(!textOnly);handoff("ready");markReady();recordGuestVoiceStage("ready");setState("listening");setFriendPhase("idle")}
-     else if(v==="error"){recordGuestFailure();setState("ending")}
+     else if(v==="error"){
+      recordGuestFailure();
+      if(reason==="transport-lost"&&memoryConfig.pageKey==="teacher"&&reconnectEligible&&!relayClosing&&activeMeterDeadline>performance.now()&&!geminiKey()){
+       handoff("network");setMicEnabled(false);setState("connecting");
+      }else setState("ending");
+     }
     },
     onSpeaking:v=>{
-      if(!isActive())return;
+      if(!isActive()||bridge.current)return;
      setState(v?"speaking":"listening");
      if(v){
       if(nextAudio.current!==null){window.CrewLive?.logVoiceHandoff?.("first-audio",performance.now()-nextAudio.current);nextAudio.current=null}
