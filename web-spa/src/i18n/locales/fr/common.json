@@ -64,6 +64,10 @@
   },
   "loading": "Chargement…",
   "guestTrial": {
+    "freeQuotaEnded": "Ton temps de conversation gratuit pour aujourd’hui est épuisé",
+    "paidQuotaEnded": "Ton crédit de conversation payant est épuisé",
+    "meteredTimeEnded": "Le temps de cet appel est écoulé",
+    "viewVoiceCredits": "Voir le crédit vocal",
     "leave": "Quitter",
     "signInToTry": "Connectez-vous pour lancer l’appel.",
     "signInAction": "Se connecter",

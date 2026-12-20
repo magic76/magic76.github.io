@@ -36,7 +36,7 @@ function recapSentence(turns:readonly RecapTurn[]):string{
 }
 
 /** Keep the recap in session and the original free destinations available. */
-export function GuestTrialFinish({expired,failed,name,onRetry,metered=false,paid=false,turns,lang,exitTo,correction}:{expired:boolean;failed:boolean;name?:string;onRetry?:()=>void;metered?:boolean;paid?:boolean;turns?:readonly RecapTurn[];lang?:string;exitTo?:string;correction?:LearningFeedback|null}){
+export function GuestTrialFinish({expired,failed,name,onRetry,metered=false,paid=false,quotaExhausted=false,turns,lang,exitTo,correction}:{expired:boolean;failed:boolean;name?:string;onRetry?:()=>void;metered?:boolean;paid?:boolean;quotaExhausted?:boolean;turns?:readonly RecapTurn[];lang?:string;exitTo?:string;correction?:LearningFeedback|null}){
  const {t,i18n}=useTranslation(["common","voice"]);
  const [shareStatus,setShareStatus]=useState("");
  const locale=i18n.resolvedLanguage||i18n.language;
@@ -47,6 +47,7 @@ export function GuestTrialFinish({expired,failed,name,onRetry,metered=false,paid
  const isFriend=location.pathname.startsWith("/friend/live");
  const displayName=name||(isFriend&&friendId?getCrewFriend(friendId).name:t("guestTrial.aiFriend"));
  const returnCard=!failed&&turns!==undefined;
+ const atMeteredLimit=metered&&expired&&!failed;
  const sentence=returnCard?recapSentence(turns):"";
  const share=async()=>{
   setShareStatus("");
@@ -65,7 +66,7 @@ export function GuestTrialFinish({expired,failed,name,onRetry,metered=false,paid
  </section>;
  return <section className={"guest-trial-finish"+(returnCard?" is-return":"")} data-target-language={returnCard?lang:undefined} role="region" aria-labelledby="guest-trial-finish-title">
   <div className="guest-trial-finish-icon" aria-hidden="true">✦</div>
-  <h2 id="guest-trial-finish-title">{metered&&!failed?t("guestTrial.ended"):failed?t("guestTrial.interrupted"):expired?t("guestTrial.completeTitle",{name:displayName}):t("guestTrial.ended")}</h2>
+  <h2 id="guest-trial-finish-title">{atMeteredLimit?t(quotaExhausted?(paid?"guestTrial.paidQuotaEnded":"guestTrial.freeQuotaEnded"):"guestTrial.meteredTimeEnded"):metered&&!failed?t("guestTrial.ended"):failed?t("guestTrial.interrupted"):expired?t("guestTrial.completeTitle",{name:displayName}):t("guestTrial.ended")}</h2>
   {!returnCard&&<p>{paid&&!failed?copy("本次通話已結束，實際扣除秒數請查看語音額度。","This call has ended. Check your voice credits for the actual time used."):failed?t("guestTrial.interruptedBody"):t("guestTrial.completeBody")}</p>}
   {returnCard&&<>
    {correction?<div className="guest-trial-recap" data-voice-takeaway="">
@@ -79,18 +80,19 @@ export function GuestTrialFinish({expired,failed,name,onRetry,metered=false,paid
     <button className="btn" type="button" onClick={()=>void share()}>{labels.share}</button>
     {shareStatus&&<small role="status">{shareStatus}</small>}
    </div>}
-   <div className="guest-trial-tomorrow">
+   {!atMeteredLimit&&<div className="guest-trial-tomorrow">
     <p>{t(correction?"guestTrial.takeawayNext":isFriend?"guestTrial.nextPhoto":"guestTrial.nextPractice",{name:displayName})}</p>
     <Link className="btn secondary" to={isFriend?"/":"/teacher"}>{t(isFriend?"nav.home":"guestTrial.teacher")}</Link>
-   </div>
+   </div>}
   </>}
   <div className="guest-trial-finish-actions" aria-label={t("guestTrial.freeNextTitle")}>
    {exitTo&&<Link className="btn" replace to={exitTo}>{t("guestTrial.leave")}</Link>}
-   {paid&&<Link className="btn secondary" to="/me/voice-credits">{copy("語音額度","Voice credits")}</Link>}
-   {metered&&onRetry&&<button type="button" className="btn" onClick={onRetry}>{t("guestTrial.start")}</button>}
-   <Link className={returnCard?"guest-trial-free-link":"btn"} to="/games?mode=friend">{t("guestTrial.freeGames")}</Link>
+   {!exitTo&&atMeteredLimit&&<Link className="btn" replace to={isFriend?"/":"/learn"}>{t("guestTrial.leave")}</Link>}
+   {(paid||atMeteredLimit)&&<Link className="btn secondary" to="/me/voice-credits">{t("guestTrial.viewVoiceCredits")}</Link>}
+   {metered&&!expired&&onRetry&&<button type="button" className="btn" onClick={onRetry}>{t("guestTrial.start")}</button>}
+   {!atMeteredLimit&&<><Link className={returnCard?"guest-trial-free-link":"btn"} to="/games?mode=friend">{t("guestTrial.freeGames")}</Link>
    <Link className={returnCard?"guest-trial-free-link":"btn secondary"} to="/teacher/vocabulary">{t("guestTrial.freeVocabulary")}</Link>
-   <Link className={returnCard?"guest-trial-free-link":"btn secondary"} to="/fortune">{t("guestTrial.freeFortune")}</Link>
+   <Link className={returnCard?"guest-trial-free-link":"btn secondary"} to="/fortune">{t("guestTrial.freeFortune")}</Link></>}
   </div>
  </section>;
 }
@@ -102,9 +104,9 @@ function TakeawayActions({phrase,language}:{phrase:LearningFeedback;language:str
  const save=()=>{try{addDeckItem({category:"correction",originalText:phrase.corrected,translation:"",notes:phrase.original+" → "+phrase.explanation,language:normalizeLearningLanguage(language)});setSaved(true);setFailed(false)}catch{setFailed(true)}};
  return <><div className="guest-trial-upgrade-actions"><button type="button" disabled={playing} onClick={listen}>{t("callCaptions.listenSlow")}</button><button type="button" disabled={saved} onClick={save}>{t(saved?"learningFeedback.saved":"learningFeedback.save")}</button></div>{failed&&<small role="status">{t("learningFeedback.failed")}</small>}</>;
 }
-export function TeacherCallFinish({live,profile,language,retry,correction}:{live:{guestMode:boolean;guestExpired:boolean;state:string;guestMetered:boolean;paidVoice:boolean;captionTurns:readonly RecapTurn[]};profile:{name:string};language:string;retry:()=>void;correction?:LearningFeedback|null}){
+export function TeacherCallFinish({live,profile,language,retry,correction}:{live:{guestMode:boolean;guestExpired:boolean;state:string;guestMetered:boolean;quotaExhausted?:boolean;paidVoice:boolean;captionTurns:readonly RecapTurn[]};profile:{name:string};language:string;retry:()=>void;correction?:LearningFeedback|null}){
  return <GuestTrialFinish expired={live.guestExpired} failed={live.state==="error"} name={profile.name}
-  onRetry={live.guestMode||live.paidVoice?retry:undefined} metered={live.guestMetered} paid={live.paidVoice}
+  onRetry={live.guestMode||live.paidVoice?retry:undefined} metered={live.guestMetered} paid={live.paidVoice} quotaExhausted={live.quotaExhausted}
   turns={live.captionTurns} lang={language} exitTo={live.guestMode?undefined:"/learn"} correction={correction}/>;
 }
 

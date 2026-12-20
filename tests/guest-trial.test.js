@@ -1096,3 +1096,24 @@ test("teacher call sign-in opens a modal without replacing the call or starting 
  assert.match(starter,/<TeacherVoiceSignIn[^\n]+setPhase\("checking"\);setQuotaRefresh/);
  assert.doesNotMatch(dialog,/getUserMedia|\.start\(/);
 });
+
+test("metered cutoff finish keeps the takeaway and offers credits rather than retry; true interruption still retries",async()=>{
+ const {transformSync}=require("esbuild"),React=require("react"),{renderToStaticMarkup}=require("react-dom/server");
+ const component=fs.readFileSync(path.join(root,"web-spa/src/live/GuestTrialExperience.tsx"),"utf8")
+  .replace(/^import[^\n]*\n/gm,"").replace(/^export /gm,"");
+ const {code}=transformSync(component,{loader:"tsx",jsx:"transform"});
+ const Finish=new Function("React","useState","useTranslation","useLocation","shareLabels","Link",code+"\nreturn GuestTrialFinish;")(
+  React,React.useState,()=>({t:key=>key,i18n:{language:"zh-TW"}}),()=>({pathname:"/teacher/live",search:""}),()=>({}),({to,children})=>React.createElement("a",{href:to},children)
+ );
+ const props={expired:true,failed:false,metered:true,quotaExhausted:true,onRetry:()=>{},name:"Mia",exitTo:"/learn",lang:"en",turns:[{input:"My sentence",output:"The reply"}],correction:{original:"My sentence",corrected:"An improved sentence",explanation:"A useful note"}};
+ const render=(override={})=>renderToStaticMarkup(React.createElement(Finish,{...props,...override}));
+ const html=render();
+ assert.match(html,/guestTrial.freeQuotaEnded/);
+ assert.match(html,/guestTrial.viewVoiceCredits/);
+ assert.match(html,/href="\/learn"/);
+ assert.match(html,/An improved sentence/);
+ assert.doesNotMatch(html,/controls.reconnect|guestTrial.start|guestTrial.freeGames/);
+ assert.match(render({quotaExhausted:false}),/guestTrial.meteredTimeEnded/);
+ assert.match(render({paid:true}),/guestTrial.paidQuotaEnded/);
+ assert.match(render({expired:false,failed:true,quotaExhausted:false}),/controls.reconnect/);
+});

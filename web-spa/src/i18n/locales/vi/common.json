@@ -64,6 +64,10 @@
   },
   "loading": "Đang tải…",
   "guestTrial": {
+    "freeQuotaEnded": "Bạn đã dùng hết thời gian gọi miễn phí hôm nay",
+    "paidQuotaEnded": "Bạn đã dùng hết thời gian gọi trả phí",
+    "meteredTimeEnded": "Thời gian của cuộc gọi này đã hết",
+    "viewVoiceCredits": "Xem thời gian gọi còn lại",
     "leave": "Rời đi",
     "signInToTry": "Đăng nhập để bắt đầu cuộc gọi.",
     "signInAction": "Đăng nhập",

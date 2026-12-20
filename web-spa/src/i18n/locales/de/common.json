@@ -64,6 +64,10 @@
   },
   "loading": "Wird geladen…",
   "guestTrial": {
+    "freeQuotaEnded": "Deine kostenlose Gesprächszeit für heute ist aufgebraucht",
+    "paidQuotaEnded": "Dein bezahltes Gesprächsguthaben ist aufgebraucht",
+    "meteredTimeEnded": "Die Zeit für diesen Anruf ist abgelaufen",
+    "viewVoiceCredits": "Gesprächsguthaben ansehen",
     "leave": "Verlassen",
     "signInToTry": "Melde dich an, um zu telefonieren.",
     "signInAction": "Anmelden",

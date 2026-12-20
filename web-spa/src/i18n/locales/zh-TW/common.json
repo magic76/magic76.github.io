@@ -64,6 +64,10 @@
   },
   "loading": "載入中…",
   "guestTrial": {
+    "freeQuotaEnded": "今日免費語音已用完",
+    "paidQuotaEnded": "付費語音額度已用完",
+    "meteredTimeEnded": "本次通話時間已用完",
+    "viewVoiceCredits": "查看語音額度",
     "leave": "離開",
     "signInToTry": "請先登入再開始通話。",
     "signInAction": "登入",

@@ -64,6 +64,10 @@
   },
   "loading": "กำลังโหลด…",
   "guestTrial": {
+    "freeQuotaEnded": "ใช้เวลาโทรฟรีของวันนี้หมดแล้ว",
+    "paidQuotaEnded": "ใช้เวลาโทรแบบชำระเงินหมดแล้ว",
+    "meteredTimeEnded": "หมดเวลาสำหรับการโทรครั้งนี้แล้ว",
+    "viewVoiceCredits": "ดูโควตาการโทร",
     "leave": "ออก",
     "signInToTry": "เข้าสู่ระบบเพื่อเริ่มการโทร",
     "signInAction": "เข้าสู่ระบบ",
