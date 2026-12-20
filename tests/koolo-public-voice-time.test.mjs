@@ -141,7 +141,7 @@ test("teacher main and optional auxiliary share one activation and one settlemen
  r.client.receive({channel:0,body:setupFrame});r.main.receive({setupComplete:{}});await r.flush();
  assert.deepEqual(r.calls,[["activate",1000]]);
  r.client.receive({channel:1,body:setupFrame});r.aux.receive({setupComplete:{}});
- assert.equal(r.aux.sent[0].setup.tools[0].functionDeclarations.length,2);
+ assert.deepEqual(r.aux.sent[0].setup.tools[0].functionDeclarations.map(tool=>tool.name),["deliver_corrections","deliver_translation","deliver_replies"]);
  r.at(9000);r.client.receive({channel:1,body:{clientContent:{turns:[]}}});assert.equal(r.aux.sent.length,2);
  r.client.receive({channel:0,close:true});r.main.closed();assert.equal(r.calls.length,1);
  r.client.receive({channel:1,body:{realtimeInput:{text:"late"}}});assert.equal(r.aux.sent.length,2);

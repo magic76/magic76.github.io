@@ -214,7 +214,7 @@ test("teacher auxiliary uses two global slots, one personal grant, and the origi
   assert.equal(total(),2);assert.equal(sql.prepare("SELECT used FROM crew_guest_voice_usage").get().used,1);
   assert.equal(issued[0].expireTime,issued[1].expireTime);
   assert.equal(issued[1].uses,1);
-  assert.deepEqual(issued[1].bidiGenerateContentSetup.tools[0].functionDeclarations.map(t=>t.name),["deliver_translation","deliver_replies"]);
+  assert.deepEqual(issued[1].bidiGenerateContentSetup.tools[0].functionDeclarations.map(t=>t.name),["deliver_corrections","deliver_translation","deliver_replies"]);
   assert.match(issued[1].fieldMask,/systemInstruction,tools/);
   now+=15000;
   const resume=await (await voice()).json();
