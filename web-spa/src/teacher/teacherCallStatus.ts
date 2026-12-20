@@ -1,8 +1,9 @@
 import type {ReturnTypeOfLive} from "../live/types";
 
-type TeacherCallStatus=Pick<ReturnTypeOfLive,"state"|"errorKind"|"voicePhase">&Partial<Pick<ReturnTypeOfLive,"openingProtected"|"muted">>;
+type TeacherCallStatus=Pick<ReturnTypeOfLive,"state"|"errorKind"|"voicePhase">&Partial<Pick<ReturnTypeOfLive,"openingProtected"|"muted"|"rejoining">>;
 
-export function teacherCallStatusKey({state,errorKind,voicePhase,openingProtected,muted}:TeacherCallStatus){
+export function teacherCallStatusKey({state,errorKind,voicePhase,openingProtected,muted,rejoining}:TeacherCallStatus){
+ if(state==="connecting"&&rejoining)return rejoining==="slow"?"voice:controls.restoring":"live.status.processing";
  if(state==="error"&&errorKind==="key")return "common:gemini.keyNeeded";
  if(state==="listening"){
   if(openingProtected)return "live.status.processing";
@@ -19,6 +20,7 @@ export function teacherCallStatusKey({state,errorKind,voicePhase,openingProtecte
 
 export function teacherPresenceState(live:TeacherCallStatus){
  const awaitingReply=live.openingProtected||["processing","recovering","no-transcript","no-reply"].includes(live.voicePhase);
+ if(live.rejoining)return "waiting";
  if(live.state==="speaking")return "speaking";
  if(live.state==="listening")return awaitingReply?"waiting":live.muted?"idle":"listening";
  if(live.state==="connecting"||live.state==="requesting-mic")return "connecting";

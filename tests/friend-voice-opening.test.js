@@ -99,7 +99,8 @@ test("checkpoint gate is explicit and restores captions without replaying confir
  assert.match(session,/sessionRef.current\|\|resumeBlocked\(\)\)return/);
  assert.match(session,/attempt.captionOffset=restored.length;setEarlierCaptions\(restored\)/);
  assert.match(session,/turnsRef.current=continuation\?\.turns.slice\(\)\|\|\[\]/);
- assert.match(session,/openingPrompt:continuation\?"":resumeRun\?\.restore\?checkpointOpening/);
+ assert.match(session,/const teacher=memoryConfig\.pageKey==="teacher";\s*const answer=teacher&&memoryConfig\.manualSpeaking/);
+ assert.match(session,/openingPrompt:continuation\?\.answer\?resumeReply\(continuation\.answer\):continuation\?"":resumeRun\?\.restore\?checkpointOpening/);
  assert.match(session,/if\(!preserveCheckpoint\)clearResume\(\)/);
  assert.match(session,/if\(reason==="guest-limit"\)clearResume\(\)/);
  assert.match(page,/void endAndReturn\(true\)/);

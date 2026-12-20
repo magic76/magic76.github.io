@@ -39,6 +39,7 @@ export type LiveSessionOptions={
  readingOpeningPolicy?:ReadingOpeningPolicy;
  onOpeningProgress?:(phase:"idle"|"article-waiting"|"voice-preparing"|"slow"|"article-slow"|"audio-timeout"|"article-timeout"|"spoken"|"skipped"|"retrying")=>void;
  onOpeningProtectionChange?:(protectedOpening:boolean)=>void;onPassageRequestChange?:(state:"pending"|"ready"|"failed")=>void;
+ drainAtCutoff?:()=>boolean;
  continuationKind?:"time"|"network";
  maxLiveAttempts?:number;maxResumeAttempts?:number;connectTimeoutMs?:number;replyTimeoutMs?:number;
  conversationReconnectDirective?:()=>string;
@@ -51,7 +52,7 @@ export type LiveSessionOptions={
  onToolsUnavailable?:()=>void;
  onToolDiagnostics?:(event:LiveToolDiagnostic)=>void;
  onPromptSetup?:(setup:{model:string;voice:string;system:string;opening:string;tools:string[]})=>void;
- onStatus?:(value:string)=>void;onState?:(value:string)=>void;onSpeaking?:(value:boolean)=>void;
+ onStatus?:(value:string)=>void;onState?:(value:string,reason?:string)=>void;onSpeaking?:(value:boolean)=>void;
  turnWatchdog?:boolean;onTurnWatchdog?:(phase:"checking"|"no-transcript"|"no-reply")=>void;
  onListeningPhase?:(phase:"speaking"|"waiting")=>void;onLocalUtteranceEnd?:()=>void;
  onMicHealth?:(status:{captureMode:string;trackState:string;muted:boolean;rms:number;dbfs:number;lastFrameAt:number;lastVoiceAt:number;setupBufferedMs:number})=>void;
@@ -139,6 +140,7 @@ export interface LiveHealthSnapshot{
 export interface CrewLiveExports{
  hasVoiceLog():boolean;
  getVoiceLog():string;
+ logVoiceHandoff(stage:string,elapsed:number):void;
  Session:new(options:LiveSessionOptions)=>LiveSession;
  models:string[];
  sanitizeDetail(value:unknown):string;

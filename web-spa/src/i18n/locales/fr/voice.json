@@ -17,6 +17,7 @@
     "restart": "Recommencer",
     "retryMic": "Autoriser à nouveau le micro",
     "reconnect": "Se reconnecter",
+    "restoring": "Reconnexion en cours…",
     "micBlocked": "Si le navigateur a bloqué le micro, autorisez-le depuis la barre d’adresse ou les paramètres du site.",
     "networkHint": "Cette page est conservée ; reconnectez-vous dès que le réseau revient.",
     "unmute": "Réactiver le micro",

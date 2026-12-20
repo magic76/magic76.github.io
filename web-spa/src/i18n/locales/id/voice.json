@@ -17,6 +17,7 @@
     "restart": "Mulai lagi",
     "retryMic": "Izinkan mikrofon lagi",
     "reconnect": "Sambungkan ulang",
+    "restoring": "Menyambungkan kembali…",
     "micBlocked": "Jika browser memblokir mikrofon, izinkan dulu dari bilah alamat atau pengaturan situs.",
     "networkHint": "Halaman ini tetap tersimpan; sambungkan ulang setelah jaringan pulih.",
     "unmute": "Nyalakan mikrofon",
