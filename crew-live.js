@@ -425,7 +425,7 @@
       try{
         for(var i=0;i<speech.packets.length;i++)socket.send(speech.packets[i]);
         attempt.audioStreamOpen=true;
-        if(session.finishReading())voiceEvent(session,"speech-resubmitted");
+        if(session.finishReading()){voiceEvent(session,"speech-resubmitted");session._watchTeacherProgress(attempt);}
       }catch(error){session._beginRecovery(attempt,"audio-send",error);}
     },4000);
   }
@@ -562,7 +562,7 @@
       // never have reached ASR. A second cancellation boundary may never arrive.
       attempt.silentRetry=!!(attempt.voiceOnlyPending&&!attempt.readingToolPending&&
         !this.currentTurnHadValidOutput&&!this.modelSpeaking&&!this.hasPendingPlayback()&&
-        (attempt.replyRetry||(!this.voiceInputSeen&&this.options.canRetrySpeech?.())));
+        (attempt.replyRetry||attempt.silentRetry&&!this.voiceInputSeen||(!this.voiceInputSeen&&this.options.canRetrySpeech?.())));
       try{
         attempt.socket.send(JSON.stringify({realtimeInput:{activityStart:{}}}));
       }catch(error){this._beginRecovery(attempt,"manual-interrupt",error);return false;}
