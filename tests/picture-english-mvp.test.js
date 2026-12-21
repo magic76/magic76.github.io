@@ -25,7 +25,7 @@ test("a selected lesson supplies one validated teacher material context without 
  const {PICTURE_ENGLISH_LESSONS:lessons,pictureEnglishMaterial}=api();
  assert.equal(pictureEnglishMaterial("missing"),null);
  const lesson=lessons[4],material=pictureEnglishMaterial(lesson.id);
- assert.match(material.opening,/Ask what the learner notices before showing example chunks/);
+ assert.match(material.opening,/Start with this one question and then wait/);
  assert.match(material.policy,/not a Chinese-English translation list/);
  assert.match(material.policy,new RegExp(lesson.word.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")));
  assert.ok(material.returnHref.includes(lesson.id));
@@ -40,6 +40,21 @@ test("a selected lesson supplies one validated teacher material context without 
  assert.match(page,/const guided=isGuidedCourse\|\|material\?\.picture/);
  assert.match(page,/guided\|\|mode==="natural"\?"silent-card"/);
  assert.match(page,/auxiliaryLearningFeedback:!fortuneKind&&!guided&&!isReview/);
+});
+
+test("openers ask about one detail without supplying the answer, and modeling hands the turn back",()=>{
+ const {PICTURE_ENGLISH_LESSONS:lessons,pictureEnglishMaterial}=api();
+ for(const lesson of lessons){
+  const material=pictureEnglishMaterial(lesson.id);
+  assert.ok(material.opening.endsWith("Question: "+lesson.firstQuestion),lesson.id);
+  assert.equal((material.opening.match(/\?/g)||[]).length,1,lesson.id);
+  assert.doesNotMatch(material.opening,new RegExp(lesson.scene.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")));
+  assert.match(material.policy,/After modeling, give one clear next turn: invite the learner to change just one detail/);
+  assert.match(material.policy,/Do not expect an echo unless you explicitly ask them to repeat/);
+ }
+ const commute=pictureEnglishMaterial("by-with");
+ assert.match(commute.opening,/How did he get home\?$/);
+ assert.doesNotMatch(commute.opening,/bus|key/i);
 });
 
 test("local progress safely defaults, filters unknown ids, and resumes the saved scene",()=>{
