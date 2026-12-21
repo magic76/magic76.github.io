@@ -24,7 +24,8 @@ test("Friend precall starter offers optional target-language help without script
  assert.match(gate,/phase==="login"&&[\s\S]*?guestTrial\.signInToTry[\s\S]*?<TeacherVoiceSignIn/);
  assert.match(read(root+"live/TeacherVoiceSignIn.tsx"),/guestTrial\.signInAction/);
  assert.match(gate,/guestTrial\.dailyTime/);
- assert.match(card,/friendLive.footnote/);
+ assert.doesNotMatch(card,/friendLive\.footnote/);
+ assert.equal((page.match(/friendLive\.footnote/g)||[]).length,1,"keep the privacy note in one location on the call page");
  assert.match(page,/\{\.\.\.starter\.gateProps\}/);
  assert.match(card,/autoStart:eligible&&cardStart\?\(\)=>\{setCardStart\(false\);return true\}:undefined/);
  assert.match(card,/onStart=\{\(\)=>setCardStart\(true\)\}/);

@@ -26,6 +26,7 @@ export function sectionForRoute(pathname:string,search=""):CrewSection{
  }
  // Personal collections reached from Mine stay on Mine, not Home.
  if(pathname==="/story/me"||pathname==="/fortune/history"||(pathname==="/fortune/premium"&&!new URLSearchParams(search).has("history"))||pathname.startsWith("/fortune/purchases"))return "me";
+ if(pathname==="/purchase-info")return "me";
  if(["settings","account","privacy","usage","feedback"].includes(root))return "me";
  return "home";
 }
