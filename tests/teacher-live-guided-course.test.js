@@ -19,14 +19,18 @@ test("guided course keeps the exchange moving and bridges to the next lesson",()
  const policy=api.liveCoursePolicy(current,false);
  assert.match(policy,/During an active lesson, respond to the learner and give brief, specific feedback when useful/);
  assert.match(policy,/do not end with praise, correction or recap alone/);
- assert.match(policy,/exactly one manageable, related speaking question or task, then stop and wait for a learner turn/);
+ assert.match(policy,/from what the learner just said: a concrete question, a sentence starter, or two choices/);
+ assert.match(policy,/accept a short answer.*without demanding repetition/);
+ assert.match(policy,/Then stop and wait for a learner turn/i);
  assert.match(policy,/Tool acknowledgements never count as learner turns/);
  assert.match(policy,/Respect requests to wrap up, pause, change topic, review or move on/);
  assert.match(policy,/Food preferences/);
- assert.match(policy,/When the learner has practiced the current goal and signals they are ready to wrap up/);
- assert.match(policy,/ask if they would like to try its first prompt now/);
+ assert.match(policy,/Finishing a goal does not end the call/);
+ assert.match(policy,/Offer the listed next lesson only if they want to move on/);
+ assert.match(policy,/If they want to stop, wrap up briefly; do not pitch another lesson/);
  api.lessons=[current];
  assert.doesNotMatch(api.liveCoursePolicy(current,false),/NEXT LESSON OPTION/);
+ assert.match(api.liveCoursePolicy(current,false),/Finishing a goal does not end the call/);
 });
 test("guided course is additive and roleplay remains accessible",()=>{
  const page=read("teacher/LivePage.tsx"),brief=read("teacher/CourseBriefing.tsx");
@@ -120,7 +124,7 @@ test("guided lessons never inherit natural chat silence rescue and tools cannot 
  const lesson={titleEn:"Present simple",scene:"Grammar",missions:[],specialty:"grammar"};
  for(const visual of [true,false]){
   const policy=api.liveCoursePolicy(lesson,visual);
-  assert.match(policy,/then stop and wait for a learner turn/);
+  assert.match(policy,/then stop and wait for a learner turn/i);
   assert.match(policy,/Tool acknowledgements never count as learner turns/);
   assert.match(policy,/never call a visual tool after the prompt/);
   assert.match(policy,/Complete useful board calls before asking the learner to respond/);

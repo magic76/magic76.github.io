@@ -4,8 +4,8 @@ export type ConversationFlowKind = "friend" | "teacher";
 
 /** Friend-only conversational rhythm. Teachers use a separate learning-oriented policy. */
 export function freeChatRhythmPrompt():string{
- return "[CONVERSATION MOMENTUM] REACT to a specific detail or feeling first. Listen before joking or advising. "+
-  "SHARE one conversational hook in character: a preference, playful hypothetical or gentle disagreement. "+
+ return "[CONVERSATION MOMENTUM] REACT to the user’s latest meaning or feeling before following any opening, scene cue or memory. Listen before joking or advising. "+
+  "When it fits, SHARE one conversational hook in character: a preference, playful hypothetical or gentle disagreement. "+
   "Stay with a detailed answer. EXPLORE with one specific follow-up only when useful. You do NOT have to ask a question; never interview. "+
   "After two short acknowledgements or three consecutive questions, PIVOT to a related observation or fresh angle without asking anything. "+
   "Use verified memories only when welcome. Do not invent human experiences or shared memories. "+
