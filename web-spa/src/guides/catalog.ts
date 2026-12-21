@@ -38,7 +38,7 @@ export const guides:Record<GuideSlug,Record<GuideLocale,GuideContent>>={
     {question:"如何開始免費的 AI 英文口說練習？",answer:"開啟 Koolo 後選 AI 英文老師並允許麥克風，再依頁面提示確認登入要求與每日免費語音額度。實際可用資格與剩餘時間以網站顯示為準。"},
     {question:"零基礎適合使用 AI 練口說嗎？",answer:"可以，但建議先用熟悉的中文理解情境，再練最簡單的英文句子。練習重點是能說出意思，不是一開始就全英文。"},
     {question:"一定要每天練一小時嗎？",answer:"不用。從每天 5 分鐘的固定主題開始，能持續比偶爾長時間練習更容易養成習慣。"}
-   ],cta:"開始 AI 英文口說練習",target:"/learn",secondary:"看免費英文口說指南",secondaryTarget:"/guides/free-english-speaking"
+   ],cta:"開始 AI 英文口說練習",target:"/learn",secondary:"查看 Gemini Key 設定教學",secondaryTarget:"/guides/gemini-key-for-ai-practice"
   },
   en:{
    title:"English Conversation Practice with an AI Tutor | Koolo",

@@ -50,7 +50,7 @@ test("Traditional Chinese speaking guide matches the AI tutor intent and preserv
  assert.match(zh,/headline:"和 AI 英文老師即時語音練口說，先評估程度再選練習"/);
  assert.match(zh,/target:"\/teacher\/live\?intent=assessment"/);
  assert.match(zh,/進行約四分鐘的 AI 英文口說評估/);
- assert.match(zh,/secondaryTarget:"\/guides\/free-english-speaking"/);
+ assert.match(zh,/secondaryTarget:"\/guides\/gemini-key-for-ai-practice"/);
  assert.doesNotMatch(zh,/BYOK|Gemini API Key|訪客通話|免費工具與實際練習法/);
  const intent=readFileSync(new URL("../scripts/intent-seo.mjs",import.meta.url),"utf8");
  assert.match(intent,/slug:"free-english-speaking",kind:"english",zh:\["免費英文口說練習/);
