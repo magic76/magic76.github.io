@@ -404,6 +404,7 @@
     "local": "Las fotos y el texto se guardan solo en este navegador, sin sincronización.",
     "language": "Idioma hablado",
     "start": "Dictar",
+    "photoHint": "Dicta o escribe un texto y guárdalo con la foto en una sola nota.",
     "hint": "El dictado se guarda automáticamente. También puedes escribir.",
     "save": "Guardar",
     "edit": "Editar",
