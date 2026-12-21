@@ -939,7 +939,7 @@
         {
           "path": "web-spa/src/teacher/LivePage.tsx",
           "contains": [
-            "teacherOpening({language:s.targetLanguage",
+            "useTeacherOpening({language:s.targetLanguage",
             "intent!==\"continue\""
           ]
         },

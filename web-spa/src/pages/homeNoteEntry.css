@@ -1,0 +1,7 @@
+.home-note-entry{box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 auto;width:min(100%,520px);padding:10px 12px;border:1px solid #c8dbff33;border-radius:14px;background:#101a2bb3;color:#edf5ff}
+.home-note-entry>svg{flex:none;width:21px;height:21px;fill:none;stroke:currentColor}
+.home-note-copy{flex:1 1 190px;min-width:0;display:grid;gap:3px;overflow-wrap:anywhere}
+.home-note-copy span{font-size:.83rem;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.home-note-entry .btn{min-height:44px;max-width:100%;white-space:normal}
+.home-note-entry .btn{border-color:#a9d9f56b;background:transparent;color:inherit}
+.home-note-entry .btn:hover{background:#ffffff12}

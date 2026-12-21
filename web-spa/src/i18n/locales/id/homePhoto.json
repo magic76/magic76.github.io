@@ -21,5 +21,12 @@
     },
     "teacherCta": "Tanya lewat foto",
     "teacherStart": "Mulai belajar dengan foto ini"
+  },
+  "lifeNote": {
+    "title": "Hidup adalah buku belajarmu.",
+    "hint": "Bingung cara mengatakannya? Catat sekarang dan berlatih bersama tutor nanti.",
+    "resume": "Lanjutkan dari catatan ini",
+    "practice": "Berlatih bersama tutor",
+    "capture": "Catat momen ini"
   }
 }

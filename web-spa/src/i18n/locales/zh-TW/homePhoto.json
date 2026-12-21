@@ -21,5 +21,12 @@
     },
     "teacherCta": "拍照問老師",
     "teacherStart": "帶著照片開始學習"
+  },
+  "lifeNote": {
+    "title": "你今天遇到的，就是教材。",
+    "hint": "有句話不知道怎麼用英文說？先記下來，晚點跟老師練。",
+    "resume": "接著練這則筆記",
+    "practice": "跟老師練",
+    "capture": "記下這一刻"
   }
 }

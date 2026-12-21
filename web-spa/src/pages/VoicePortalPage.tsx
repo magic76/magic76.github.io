@@ -1,3 +1,4 @@
+import {HomeNoteEntry} from "./HomeNoteEntry";
 import {lazy,Suspense,useEffect,useLayoutEffect,useRef,useState,type MouseEvent} from "react";
 import {Link,useLocation,useNavigate} from "react-router-dom";
 import {useTranslation} from "react-i18next";
@@ -135,6 +136,7 @@ export default function VoicePortalPage(){
    </div>
    {!isHome&&<div className="vp-launch-dots" aria-hidden="true">{MODES.map(item=><i key={item.id} data-active={mode===item.id}/>)}</div>}
    <p className="vp-next-lesson">{mode==="course"&&english&&next?<>{t(next.review?"course.review":"course.nextLesson")} · {next.title}</>:null}</p>
+   {isHome&&!launching&&<HomeNoteEntry/>}
    <p className="vp-status" role="status">{launching?copy.warp:""}</p>
 
   </div>

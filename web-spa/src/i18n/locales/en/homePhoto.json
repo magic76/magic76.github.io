@@ -21,5 +21,12 @@
     },
     "teacherCta": "Ask with a photo",
     "teacherStart": "Start learning with this photo"
+  },
+  "lifeNote": {
+    "title": "Life is your textbook.",
+    "hint": "Not sure how to say something? Save it now and practice with a tutor later.",
+    "resume": "Pick up where you left off",
+    "practice": "Practice with a tutor",
+    "capture": "Capture this moment"
   }
 }

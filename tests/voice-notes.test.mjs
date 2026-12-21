@@ -113,3 +113,30 @@ test("note microphones use the button foreground and capture actions get their o
  assert.equal(zh.voiceNotes.language,"口述語言");
  assert.match(css,/\.note-capture \.btn\{[^}]*flex:1 0 max-content/);
 });
+
+test("homepage practice stages only an explicitly selected note for its own signed-in member",async()=>{
+ const {stageHomeNote,readHomeNote,homeNoteOpening}=await import("../web-spa/src/pages/homeNotePractice.ts");
+ const sentence='這杯可以去冰嗎？ "example"';
+ const id=stageHomeNote("member-a"," "+sentence+" ");
+ assert.equal(readHomeNote(id,null),"");
+ assert.equal(readHomeNote(id,"member-b"),"");
+ assert.equal(readHomeNote("unknown","member-a"),"");
+ assert.equal(readHomeNote(id,"member-a"),sentence);
+ assert.ok(homeNoteOpening(sentence).includes(JSON.stringify(sentence)));
+ const next=stageHomeNote("member-a","x".repeat(800));
+ assert.equal(readHomeNote(id,"member-a"),"");
+ assert.equal(readHomeNote(next,"member-a").length,600);
+});
+
+test("the public homepage keeps its conversation and camera actions and shares the lazy note editor",()=>{
+ const read=name=>readFileSync(new URL("../web-spa/src/pages/"+name,import.meta.url),"utf8");
+ const portal=read("VoicePortalPage.tsx");
+ assert.match(portal,/<p className="vp-next-lesson">[\s\S]*?\s*\{isHome&&!launching&&<HomeNoteEntry\/>\}/);
+ assert.match(portal,/CAMERA_COMPANION_HOME_ROUTE/);
+ assert.match(portal,/\/teacher\/live/);
+ const home=read("HomeNoteEntry.tsx");
+ assert.match(home,/lazy\(\(\)=>import\("\.\/HomeNoteDialog"\)\)/);
+ assert.match(read("HomeNoteDialog.tsx"),/<VoiceNotes/);
+ assert.match(home,/confirmVoiceStart:true/);
+ assert.doesNotMatch(home,/localStorage\.setItem|URLSearchParams\(.*text/);
+});

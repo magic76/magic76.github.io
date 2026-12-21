@@ -21,5 +21,12 @@
     },
     "teacherCta": "Hỏi bằng ảnh",
     "teacherStart": "Bắt đầu học với ảnh này"
+  },
+  "lifeNote": {
+    "title": "Cuộc sống là giáo trình của bạn.",
+    "hint": "Chưa biết nói thế nào? Ghi lại để luyện với gia sư sau.",
+    "resume": "Luyện tiếp với ghi chú này",
+    "practice": "Luyện với gia sư",
+    "capture": "Ghi lại khoảnh khắc này"
   }
 }

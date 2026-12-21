@@ -21,5 +21,12 @@
     },
     "teacherCta": "Pregunta con una foto",
     "teacherStart": "Aprender con esta foto"
+  },
+  "lifeNote": {
+    "title": "La vida es tu libro de texto.",
+    "hint": "¿No sabes cómo decir algo? Anótalo y practícalo después con un tutor.",
+    "resume": "Sigue practicando con esta nota",
+    "practice": "Practicar con un tutor",
+    "capture": "Anota este momento"
   }
 }
