@@ -845,7 +845,10 @@ check("international locale routes only index explicitly reviewed pages; other p
    if(entry.path==="/"){
     const copy=JSON.parse(fs.readFileSync(path.join(ROOT,"web-spa/src/pages/voicePortalLocales.json"),"utf8"))[code];
     assert.ok(html.includes("<h1>"+copy.title+"</h1>"),code+" localized home headline");
-    for(const route of ["teacher/live?intent=continue","learn/plan"])assert.ok(html.includes('href="/'+code+"/"+route+'"'),code+" localized practice link "+route);
+    const noteCopy=JSON.parse(fs.readFileSync(path.join(ROOT,"web-spa/src/i18n/locales",code,"homePhoto.json"),"utf8")).lifeNote;
+    assert.ok(html.includes('href="/'+code+'/teacher/live?intent=continue"'),code+" localized direct chat link");
+    assert.ok(html.includes(noteCopy.capture),code+" localized note action");
+    assert.doesNotMatch(html,/data-choice="course"|class="vp-camera-companion"/,code+" no retired home actions");
    }
    if(entry.path==="/features"){
     const copy=JSON.parse(fs.readFileSync(path.join(ROOT,"web-spa/src/pages/featuresLandingLocales.json"),"utf8"))[code];
