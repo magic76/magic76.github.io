@@ -1,4 +1,4 @@
-import {useEffect,useState} from "react";
+import {lazy,Suspense,useEffect,useState} from "react";
 import {Link} from "react-router-dom";
 import {armPromptInspection,clearPromptInspection,promptInspectionState} from "../live/promptInspection";
 import {coachRules,coachPolicy,fallbackPolicy,READING_AUTO_OPENING,READING_SELECTED_OPENING} from "../teacher/pronunciationCoachPolicy";
@@ -18,6 +18,8 @@ import {LEARNING_FEEDBACK_POLICY} from "../live/learningFeedback.mjs";
 import {LIVE_RENDER_POLICY} from "../teacher/liveReplyLayout";
 import {currentBuild} from "../runtime/buildUpdates";
 import "./usage-dashboard.css";
+
+const PromptSceneReview=lazy(()=>import("./PromptSceneReview"));
 
 // Only authored constants and pure, fixed-argument builders. Never call a memory,
 // history, user-profile or session-system builder to construct this catalog.
@@ -75,7 +77,7 @@ function Channel({label,channel}:{label:string;channel:Capture["system"]}){
  {channel.segments.map((segment,index)=>segment.id?<details key={index} className="usage-fold"><summary>{segment.id} · {segment.chars} 字元</summary><p className="meta">{segment.source}</p><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{segment.text}</pre></details>:<p key={index} className="meta">[未列入安全清單的內容已遮蔽：{segment.chars} 字元]</p>)}
  </section>;
 }
-function Inspector(){
+function CallDiagnostics(){
  const [state,setState]=useState(promptInspectionState);
  const [notice,setNotice]=useState("");
  const refresh=()=>setState(promptInspectionState());
@@ -89,7 +91,14 @@ function Inspector(){
  {report&&<><section className="panel section"><h2>實際組合資訊</h2><p>Build：{currentBuild.commit||currentBuild.buildId||"未知"}</p><p>{report.feature} · {report.role} · {report.mode}</p><p>語言：{report.language} / {report.nativeLanguage} · 模型：{report.model} · 聲線：{report.voice}</p><p>工具：{report.tools.join("、")||"無"}</p><p className="meta">{new Date(report.capturedAt).toLocaleString("zh-TW")}</p><button type="button" onClick={()=>void copy()}>複製遮蔽後的診斷</button><p role="status">{notice}</p></section><Channel label="System Instruction（已送出）" channel={report.system}/><Channel label="設定的開場指令（非重試或實際開場回合）" channel={report.opening}/></>}
  <section className="panel section"><h2>安全規則清冊</h2><p>固定規則的原始文字。只有確實出現在通話組合中的允許區塊才會顯示在擷取結果；其他內容一律遮蔽。</p>{catalog.blocks.map(block=><details key={block.id} className="usage-fold"><summary>{block.id}</summary><p className="meta">{block.source}</p><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{block.text}</pre></details>)}</section></>;
 }
-export function PromptInspectorPage(){
+function Inspector(){
+ const [diagnostics,setDiagnostics]=useState(()=>{const capture=promptInspectionState();return capture.armed||capture.report!==null});
+ return <><div className="usage-toolbar" role="group" aria-label="提示詞檢視方式">
+  <button type="button" aria-pressed={!diagnostics} onClick={()=>setDiagnostics(false)}>依場景 Review</button>
+  <button type="button" aria-pressed={diagnostics} onClick={()=>setDiagnostics(true)}>單次通話診斷</button>
+ </div>{diagnostics?<CallDiagnostics/>:<Suspense fallback={<p role="status">正在載入場景規則…</p>}><PromptSceneReview/></Suspense>}</>;
+}
+export default function PromptInspectorPage(){
  const [access,setAccess]=useState<"checking"|"allowed"|"denied">("checking");
  useEffect(()=>{
   const controller=new AbortController();

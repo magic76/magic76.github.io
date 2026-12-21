@@ -12,7 +12,7 @@ const ENDPOINT="/api/voice/character-voices";
 const FILTERS=[["language","語言"],["accent","口音"],["gender","性別"],["pitch","音高"],["context","使用情境"],["persona","人物風格"]] as const;
 type FilterKey=typeof FILTERS[number][0];
 const PAGE_SIZE=40;
-export function CharacterVoiceAdminPage(){
+export default function CharacterVoiceAdminPage(){
  const [access,setAccess]=useState<"checking"|"allowed"|"denied">("checking");
  const [revision,setRevision]=useState(0);
  const [catalog,setCatalog]=useState<CatalogVoice[]>([]);

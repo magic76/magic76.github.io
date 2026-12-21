@@ -271,7 +271,7 @@ test("export distinguishes unavailable paid details from a successful empty resu
 
 test("admin view navigation preserves legacy anchors, period and export state, and mounts only the selected sections",()=>{
  const start=pageSource.indexOf("const views=[");
- const end=pageSource.indexOf("export function UsageDashboardPage",start);
+ const end=pageSource.indexOf("export default function UsageDashboardPage",start);
  assert.ok(start>=0&&end>start);
  const {views,usageView}=new Function(stripTypeScriptTypes(pageSource.slice(start,end),{mode:"strip"})+"\nreturn {views,usageView};")();
  assert.deepEqual(views.map(([id])=>id),["overview","voice-credits","paid","tools"]);
