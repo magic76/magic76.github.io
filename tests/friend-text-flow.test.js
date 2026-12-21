@@ -220,7 +220,7 @@ test("home photo confirmation protects both paid and BYOK entry and the send use
  assert.match(photo,/confirm\(\);if\(geminiKey\(\)&&!live.resumePending\)void live.start\(\)/);
  assert.match(photo,/!confirmed&&<div className="home-photo-preview-actions">/);
  assert.match(photo,/URL.revokeObjectURL\(url\)/);
- assert.match(photo,/if\(ok\)setFile\(current=>current===file\?null:current\);else setFailed\(true\)/);
+ assert.match(photo,/if\(ok\)setSelection\(current=>current===selection\?null:current\);else setFailed\(true\)/);
  assert.match(photo,/onClick=\{\(\)=>setFailed\(false\)\}/);
  assert.doesNotMatch(photo,/localStorage|sessionStorage|indexedDB|fetch\(/);
  const raw=stripTypeScriptTypes(read("web-spa/src/pages/homePhotoHandoff.ts"),{mode:"strip"}).replace(/^export /gm,"");
@@ -229,6 +229,7 @@ test("home photo confirmation protects both paid and BYOK entry and the send use
  const id=ctx.stageHomePhoto(file);
  assert.equal(ctx.readHomePhoto(id,false),null);
  assert.equal(ctx.readHomePhoto("wrong",true),null);
- assert.equal(ctx.readHomePhoto(id,true),file);
+ assert.equal(ctx.readHomePhoto(id,true).file,file);
+ assert.equal(ctx.readHomePhoto(id,true).note,undefined);
  ctx.clearHomePhoto(id);assert.equal(ctx.readHomePhoto(id,true),null);
 });
