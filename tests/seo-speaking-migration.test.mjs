@@ -37,6 +37,28 @@ test("English speaking guide keeps its existing slug and teacher route, with con
  assert.match(guide,/not a certified pronunciation assessment/);
 });
 
+
+test("Traditional Chinese speaking guide matches the AI tutor intent and preserves the assessment route",()=>{
+ const catalog=readFileSync(new URL("../web-spa/src/guides/catalog.ts",import.meta.url),"utf8");
+ const start=catalog.indexOf(' "ai-english-speaking":{');
+ const end=catalog.indexOf(' "ai-conversation-partner":{',start);
+ const guide=catalog.slice(start,end);
+ const zhStart=guide.indexOf("  zh:{");
+ const zhEnd=guide.indexOf("  en:{",zhStart);
+ const zh=guide.slice(zhStart,zhEnd);
+ assert.match(zh,/title:"AI 英文口說怎麼練？即時語音對話與糾錯｜Koolo"/);
+ assert.match(zh,/description:"[^"]*即時對話[^"]*自然回覆建議[^"]*每日免費語音額度[^"]*網站顯示/);
+ assert.match(zh,/headline:"和 AI 英文老師即時語音練口說，先評估程度再選練習"/);
+ assert.match(zh,/target:"\/teacher\/live\?intent=assessment"/);
+ assert.match(zh,/進行約四分鐘的 AI 英文口說評估/);
+ assert.match(zh,/secondaryTarget:"\/guides\/free-english-speaking"/);
+ assert.doesNotMatch(zh,/BYOK|Gemini API Key|訪客通話|免費工具與實際練習法/);
+ const intent=readFileSync(new URL("../scripts/intent-seo.mjs",import.meta.url),"utf8");
+ assert.match(intent,/slug:"free-english-speaking",kind:"english",zh:\["免費英文口說練習/);
+ const home=readFileSync(new URL("../scripts/generate-seo.mjs",import.meta.url),"utf8");
+ assert.match(home,/Koolo 酷囉｜即時 AI 語音對話、英文口說練習/);
+});
+
 test("public aliases are exact, retain locale and query, and exclude dynamic app paths",async()=>{
  assert.equal(new Set(PUBLIC_ALIAS_PATHS).size,PUBLIC_ALIAS_PATHS.length);
  for(const path of ["/en","/en/games","/en/story","/en/fortune","/guides/ai-english-speaking","/en/guides/ai-english-speaking"])assert.ok(PUBLIC_ALIAS_PATHS.includes(path),path);

@@ -23,22 +23,22 @@ export type GuideContent={
 export const guides:Record<GuideSlug,Record<GuideLocale,GuideContent>>={
  "ai-english-speaking":{
   zh:{
-   title:"AI 英文口說練習怎麼開始？免費工具與實際練習法｜Koolo Teacher",
-   description:"想在家練英文口說？用 3 個步驟安排 AI 英文對話，搭配可直接開口的例句、糾錯節奏與 Koolo Teacher 語音練習入口。",
-   label:"AI 英文口說練習",headline:"AI 英文口說練習：從不敢開口到每天練 5 分鐘",
-   intro:"不用等到背熟文法才開口。把 AI 當作一個願意等待、可以重來的練習對象，先能把意思說完整，再慢慢修正自然度。Koolo Teacher 提供老師帶練、情境課程與朋友聊天兩種不同互動節奏。",
-   bullets:["第一天先從你真的會遇到的事情開始，不必先背 100 句。","一次只修正一個錯誤，保留把話講完的機會。","每次結束，記下一句下次用得上的自然說法。"],
+   title:"AI 英文口說怎麼練？即時語音對話與糾錯｜Koolo",
+   description:"用說的和 Koolo AI 英文老師即時對話，練習後可請老師指出關鍵錯誤、提供自然回覆建議；登入後能先做口說程度評估。每日免費語音額度與使用條件依網站顯示。",
+   label:"AI 英文口說練習",headline:"和 AI 英文老師即時語音練口說，先評估程度再選練習",
+   intro:"不用先背熟文法，直接開口與 Koolo AI 英文老師進行即時語音對話。可請老師指出關鍵英文錯誤，並提供更自然的說法或接話建議；也能先做口說程度評估，再選擇適合的練習。每日免費語音額度、登入要求與剩餘時間以網站顯示為準。",
+   bullets:["用說的和 AI 英文老師即時對話，不只讀例句。","說完可請老師修正關鍵錯誤，並提供更自然的說法或回覆建議。","先透過口說評估了解英文程度，再選擇適合的練習。"],
    sections:[
     {heading:"5 分鐘的練習流程",paragraphs:["前 1 分鐘：用英文說明今天做了什麼，說錯也繼續。接下來 3 分鐘：讓 AI 針對同一個主題延伸對話。最後 1 分鐘：請老師指出一個最影響理解的地方，換句話重說一次。","對初學者來說，能持續開口，比一次記住所有文法更重要。"]},
     {heading:"第一句可以怎麼說？",paragraphs:["不要只說「陪我練英文」，把練習需求講具體：場景、難度、回饋方式。這能減少 AI 一直出題或追問的情況。"],sample:{label:"可以直接使用的開場",text:"I want to practice talking about my weekend. Please keep it casual, ask one question at a time, and correct only the biggest mistake.",note:"想更自然聊天，選 Koolo 朋友；想要糾正與回饋，選 Koolo 老師。"}},
     {heading:"不知道自己的英文程度？先做口說評估",paragraphs:["如果不知道該從哪個難度開始，可以登入 Koolo，進行約四分鐘的 AI 英文口說評估（另有最多一分鐘收尾時間）。依實際英文回答取得程度估計，作為選擇練習難度的參考，而非正式英語檢定。語音使用資格與額度以網站顯示為準。"],link:{label:"測測我的英文程度",target:"/teacher/live?intent=assessment"}},
-    {heading:"怎麼知道有沒有進步？",paragraphs:["用同樣主題每週重說一次，觀察能不能減少停頓、使用更完整的句子，以及能不能主動追問對方。不要只用文法錯誤數量評分。","Koolo 提供每日免費 AI 語音額度，不需要先設定 Gemini API Key。額度與登入後可用方案以網站顯示為準；BYOK 是進階選項。"],inlineLink:{before:"如果是幫團隊安排練習，可參考",label:"員工英文課程與培訓規劃指南",target:"/guides/employee-english-training/",after:"，用四週把會議、簡報和協商排進日常。"}}
+    {heading:"怎麼知道有沒有進步？",paragraphs:["用同樣主題每週重說一次，觀察能不能減少停頓、使用更完整的句子，以及能不能主動追問對方。不要只用文法錯誤數量評分。","Koolo 提供每日免費 AI 語音額度；可用資格、登入要求和剩餘時間以網站顯示為準。"],inlineLink:{before:"如果是幫團隊安排練習，可參考",label:"員工英文課程與培訓規劃指南",target:"/guides/employee-english-training/",after:"，用四週把會議、簡報和協商排進日常。"}}
    ],
    faq:[
-    {question:"有沒有不用下載 App 或申請 API Key 的英文口說練習？",answer:"Koolo（酷囉）可在瀏覽器開啟 AI 老師或朋友，使用每日免費語音額度。語音需允許麥克風；用量與登入選項以網站當下顯示為準。"},
+    {question:"如何開始免費的 AI 英文口說練習？",answer:"開啟 Koolo 後選 AI 英文老師並允許麥克風，再依頁面提示確認登入要求與每日免費語音額度。實際可用資格與剩餘時間以網站顯示為準。"},
     {question:"零基礎適合使用 AI 練口說嗎？",answer:"可以，但建議先用熟悉的中文理解情境，再練最簡單的英文句子。練習重點是能說出意思，不是一開始就全英文。"},
     {question:"一定要每天練一小時嗎？",answer:"不用。從每天 5 分鐘的固定主題開始，能持續比偶爾長時間練習更容易養成習慣。"}
-   ],cta:"開始 AI 英文口說練習",target:"/learn",secondary:"查看 Gemini Key 設定教學",secondaryTarget:"/guides/gemini-key-for-ai-practice"
+   ],cta:"開始 AI 英文口說練習",target:"/learn",secondary:"看免費英文口說指南",secondaryTarget:"/guides/free-english-speaking"
   },
   en:{
    title:"English Conversation Practice with an AI Tutor | Koolo",
