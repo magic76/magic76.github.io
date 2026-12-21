@@ -153,3 +153,15 @@ test("custom AI characters reuse local Souls storage and privacy-safe events wit
  assert.match(custom,/await remove\(id\)/);
  assert.match(custom,/history:\[\],notes:\[\]/);
 });
+
+test("custom character deletion uses an explicit cancelable confirmation and persists through IndexedDB",()=>{
+ const custom=read("web-spa/src/souls/CustomFriendsPage.tsx");
+ const data=read("web-spa/src/souls/soulData.ts");
+ assert.match(custom,/onClick=\{\(\)=>setPendingDelete\(s\.id\)\}/);
+ assert.match(custom,/pendingDelete===s\.id&&/);
+ assert.match(custom,/onClick=\{\(\)=>void action\(s\.id,true\)\}/);
+ assert.match(custom,/onClick=\{\(\)=>setPendingDelete\(null\)\}/);
+ assert.match(custom,/await remove\(id\);setItems\(current=>current\.filter\(item=>item\.id!==id\)\)/);
+ assert.match(data,/tx\.objectStore\("souls"\)\.delete\(id\)/);
+ assert.doesNotMatch(custom,/window\.confirm/);
+});

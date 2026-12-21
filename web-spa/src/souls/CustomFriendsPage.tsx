@@ -33,7 +33,7 @@ export default function CustomFriendsPage(){
  const en=i18n.language!=="zh-TW"&&i18n.language!=="zh-CN";
  const t=(zh:string,english:string)=>en?english:zh;
  const navigate=useNavigate();
- const [items,setItems]=useState<Soul[]>([]),[draft,setDraft]=useState<Draft|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(false);
+ const [items,setItems]=useState<Soul[]>([]),[draft,setDraft]=useState<Draft|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(false),[pendingDelete,setPendingDelete]=useState<string|null>(null);
  const refresh=useCallback(async()=>{try{setItems((await list()).filter(s=>s.kind===CUSTOM_FRIEND_KIND))}catch{setError(true)}},[]);
  useEffect(()=>{trackUsageEvent("souls_open");void refresh()},[refresh]);
  async function pick(event:ChangeEvent<HTMLInputElement>){
@@ -56,9 +56,9 @@ export default function CustomFriendsPage(){
   }catch{setError(true)}finally{setBusy(false)}
  }
  async function action(id:string,erase:boolean){
-  if(busy||!window.confirm(erase?t("刪除角色及所有本機記憶？","Delete this character and its local data?"):t("清除所有本機對話與記憶？","Clear local conversations and memories?")))return;
+  if(busy)return;
   setBusy(true);setError(false);
-  try{if(erase)await remove(id);else await update(id,s=>({...s,history:[],notes:[]}));await refresh()}catch{setError(true)}finally{setBusy(false)}
+  try{if(erase){await remove(id);setItems(current=>current.filter(item=>item.id!==id));setPendingDelete(null)}else await update(id,s=>({...s,history:[],notes:[]}));await refresh()}catch{setError(true)}finally{setBusy(false)}
  }
  function backup(s:Soul){
   const url=URL.createObjectURL(new Blob([JSON.stringify(s)],{type:"application/json"}));
@@ -99,7 +99,8 @@ export default function CustomFriendsPage(){
    </form>}
    {items.map(s=><section className="souls-panel custom-friend-card" key={s.id}>
     <div className="custom-friend-identity">{avatar(s)}<div><h2>{s.name}</h2><p>{s.description}</p></div></div>
-    <div className="souls-actions"><button type="button" className="souls-primary" disabled={busy} onClick={()=>navigate("/friend/live?custom=1",{state:{customFriendId:s.id}})}>{t("開始通話","Start call")}</button><button type="button" disabled={busy} onClick={()=>setDraft({id:s.id,name:s.name,description:s.description,voice:s.voice,photo:s.photos[0],remember:s.remember})}>{t("編輯","Edit")}</button><button type="button" disabled={busy} onClick={()=>backup(s)}>{t("匯出","Export")}</button><button type="button" disabled={busy} onClick={()=>void action(s.id,true)}>{t("刪除","Delete")}</button></div>
+    <div className="souls-actions"><button type="button" className="souls-primary" disabled={busy} onClick={()=>navigate("/friend/live?custom=1",{state:{customFriendId:s.id}})}>{t("開始通話","Start call")}</button><button type="button" disabled={busy} onClick={()=>setDraft({id:s.id,name:s.name,description:s.description,voice:s.voice,photo:s.photos[0],remember:s.remember})}>{t("編輯","Edit")}</button><button type="button" disabled={busy} onClick={()=>backup(s)}>{t("匯出","Export")}</button><button type="button" disabled={busy} onClick={()=>setPendingDelete(s.id)}>{t("刪除","Delete")}</button></div>
+    {pendingDelete===s.id&&<div className="souls-actions" role="group" aria-label={t("確認刪除角色","Confirm character deletion")}><p role="alert">{t("刪除角色及所有本機記憶？","Delete this character and its local data?")}</p><button type="button" disabled={busy} onClick={()=>void action(s.id,true)}>{t("確認刪除","Confirm delete")}</button><button type="button" disabled={busy} onClick={()=>setPendingDelete(null)}>{t("取消","Cancel")}</button></div>}
     <details><summary>{t("本機對話與記憶","Local conversations and memories")}</summary>{s.notes.map(n=><p key={n.id}>{n.text}</p>)}{(s.history||[]).map(row=><div key={row.id}>{row.input&&<p>{t("你：","You: ")}{row.input}</p>}{row.output&&<p>{s.name}：{row.output}</p>}{row.photo&&<img className="custom-friend-photo" src={row.photo} alt={t("已傳送照片","Sent photo")}/>}</div>)}<button type="button" disabled={busy} onClick={()=>void action(s.id,false)}>{t("清除對話與記憶","Clear history and memories")}</button></details>
    </section>)}
    {!items.length&&!draft&&<p>{t("還沒有角色。先建立一個自己的 AI 角色吧。","No characters yet. Create your own AI character.")}</p>}

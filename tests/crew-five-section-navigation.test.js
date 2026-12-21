@@ -40,11 +40,14 @@ test("legacy product routes and contextual bottom-nav selection remain reachable
  for(const root of ["lab","town","magic","discover","orb","guides","fortune","timeline","story","research","briefing","circle","books","mate","souls"])assert.equal(routes.sectionForRoute("/"+root),"home",root);
  assert.equal(routes.sectionForRoute("/story/me"),"me");
  assert.equal(routes.sectionForRoute("/fortune/history"),"me");
+ assert.equal(routes.sectionForRoute("/me"),"me");
+ assert.equal(routes.sectionForRoute("/purchase-info"),"me");
  assert.equal(routes.portalSectionForRoute("/explore/translate"),"me");
  assert.equal(routes.sectionForRoute("/teacher/shorts"),"learn");
  assert.equal(routes.sectionForRoute("/teacher/friends"),"learn");
  assert.equal(routes.portalSectionForRoute("/teacher/shorts"),"adventure");
  assert.match(model,/\["settings","account","privacy","usage","feedback"\]/);
+ assert.match(model,/pathname==="\/purchase-info"/);
 });
 
 test("new sections link to existing real screens and preserve the main Shorts feed",()=>{
