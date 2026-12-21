@@ -211,3 +211,21 @@ body.teacher-theme.session-page .friend-live-page .live-stage.friend-phone-stage
 .friend-live-page .live-stage.friend-phone-stage:has(>.call-camera-companion .camera-discard-photo)>.friend-unified-composer>.teacher-photo-draft[data-voice-only]{display:none}
 .call-camera-companion .material-camera-actions{z-index:9}
 .call-camera-companion .material-live-camera:not(.is-gesture-mode) .material-camera-actions{position:absolute;top:calc(64px + env(safe-area-inset-top,0px));right:12px;display:flex}
+
+/* The video element stays mounted for the next permission request. */
+.reading-snapshot{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;padding:8px;font-size:14px}
+.reading-snapshot img{width:54px;height:64px;object-fit:contain;border-radius:6px;background:#222}
+.reading-snapshot span{max-width:40%;overflow-wrap:anywhere}
+.reading-snapshot button,.reading-continuous{min-width:44px;min-height:44px;padding:6px 12px;color:#fff;background:#242424;border:1px solid #666;border-radius:22px;font:inherit}
+.reading-continuous{background:#111d;font-size:13px;max-width:45vw}
+.reading-continuous[aria-pressed=true]{background:#daf6e7;color:#123d2a;border-color:#297857}
+.reading-snapshot~.textbook-camera-heading,.reading-snapshot~.material-camera-layout :is(.material-camera-frame,.material-camera-actions){display:none}
+.textbook-workspace[data-call="true"] .material-live-camera.is-gesture-mode .material-camera-actions [data-shutter]{
+ position:fixed;bottom:calc(166px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);width:60px;height:60px;background:#141414ba;color:white;border:2px solid white
+}
+.textbook-workspace [data-shutter] svg{width:48px;height:48px}
+.textbook-workspace[data-call="true"]:has([data-shutter]) .textbook-call-captions{inset-block-end:calc(234px + env(safe-area-inset-bottom,0px))}
+@media(max-height:520px){
+ .textbook-workspace[data-call="true"] .material-live-camera.is-gesture-mode .material-camera-actions [data-shutter]{left:auto;right:10px;bottom:36%;transform:none}
+ .textbook-workspace[data-call="true"]:has([data-shutter]) .textbook-call-captions{inset-inline-end:78px;inset-block-end:130px}
+}

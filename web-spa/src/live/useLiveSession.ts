@@ -217,6 +217,8 @@ export function useLiveSession(config:Config){
  // the current session's turns, so retrying never submits a previous message again.
  const [earlierCaptions,setEarlierCaptions]=useState<VisibleCaption[]>([]);
  const pendingCaption=useRef<LiveTurn>({});
+ // Keep only the unsent camera draft in memory across transport changes within this call.
+ const readingDraft=useRef<LiveImage|null>(null);
  const sentPhotoRef=useRef(""),stagedImageRef=useRef<LiveImage|null>(null);
  const [currentPhoto,setCurrentPhoto]=useState(""),[pendingImage,setPendingImage]=useState<LiveImage|null>(null),[recognizingPending,setRecognizingPending]=useState(false);
  // The visible caption timeline also includes user-interrupted partial turns.
@@ -340,6 +342,7 @@ export function useLiveSession(config:Config){
   setPassageRequest("idle");setConnectionHint("healthy");
   if(!geminiKey()&&!grant){trackUsageEvent("gemini_key_missing");setErrorKind("key");setState("error");setStatus("尚未設定 Gemini API key。");return}
   if(!continuation){
+   readingDraft.current=null;
    handoff("cancelled");nextAudio.current=null;clockStart.current=null;setCallClockMs(0);
   }else handoff("grant-ready");
   const promptOwner=renderedAssessmentOwner.current;
@@ -663,7 +666,7 @@ export function useLiveSession(config:Config){
     onVisionSent:event=>{
      if(isActive()&&sameCallScope()&&configRef.current.reading)attempt.reading?.image(configRef.current.reading.source);
      if(!isActive()||!event.staged||!stagedImageRef.current)return;
-     const photo=stagedImageRef.current;stagedImageRef.current=null;
+     const photo=stagedImageRef.current;stagedImageRef.current=null;readingDraft.current=null;
      showSentPhoto(photo);setPendingImage(null);
     },
     onTurnWatchdog:phase=>{
@@ -730,7 +733,13 @@ export function useLiveSession(config:Config){
      if(v==="connecting"||v==="error"){cancelRescue();cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();setFriendPhase("idle");stagedImageRef.current=null;setPendingImage(null);setRecognizingPending(false);utteranceEndedAt=undefined}
      if(v==="requesting-mic")setState(continuation?"connecting":"requesting-mic");
      else if(v==="connecting"){if(connectingAt===undefined&&readyAt===undefined)connectingAt=clock();setReadingPhase("ready");setOpeningProtected(false);setOpeningProgress("idle");setState("connecting")}
-     else if(v==="ready"){if(continuation)setMicEnabled(!textOnly);handoff("ready");markReady();recordGuestVoiceStage("ready");setState("listening");setFriendPhase("idle")}
+     else if(v==="ready"){
+      const draft=readingDraft.current;
+      if(draft&&!stagedImageRef.current&&sameCallScope()&&memoryConfig.pageKey==="teacher_textbook"&&
+         getAssessmentMemberId()===attempt.assessmentMemberId&&session.sendImage(draft.preview,{stage:true,voiceOnly:true})){
+       stagedImageRef.current=draft;setPendingImage(draft);
+      }
+      if(continuation)setMicEnabled(!textOnly);handoff("ready");markReady();recordGuestVoiceStage("ready");setState("listening");setFriendPhase("idle")}
      else if(v==="error"){
       if(limitClosing){setState("ending");return}
       recordGuestFailure();
@@ -1078,7 +1087,7 @@ export function useLiveSession(config:Config){
   const attempt=attemptRef.current;
   if(!attempt)return null;
   attempt.active=false;
-  stagedImageRef.current=null;setPendingImage(null);setRecognizingPending(false);
+  readingDraft.current=null;stagedImageRef.current=null;setPendingImage(null);setRecognizingPending(false);
   const s=sessionRef.current;if(!s){if(!attempt.failed)setState("ended");return null}
   clearGuestTimer();guestDeadlineRef.current=0;setGuestSecondsLeft(0);
   cancelRescue();cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();setFriendPhase("idle");setState("ending");setStatus("正在結束…");
@@ -1133,6 +1142,7 @@ export function useLiveSession(config:Config){
   const s=sessionRef.current;
   if(!s?.ready||!s.sendImage(image,{stage:true,voiceOnly:true}))return false;
   const photo={preview:image.preview,width:image.width,height:image.height,voiceOnly:true as const};
+  if(configRef.current.pageKey==="teacher_textbook")readingDraft.current=photo;
   stagedImageRef.current=photo;setPendingImage(photo);return true;
  },[]);
  const sendImageFile=useCallback(async(file:File,prompt:string,mode:boolean|"opening"=false)=>{
@@ -1143,6 +1153,7 @@ export function useLiveSession(config:Config){
    await ensureLive();
    const image=await window.CrewLiveUI?.prepareImage(file,{maxSide:1600,quality:.84});
    if(!image||sessionRef.current!==s||!s.ready)return false;
+   if(configRef.current.pageKey==="teacher_textbook"&&configRef.current.reading?.source.kind==="camera")return stageCameraImage(image);
    const ok=stage?s.sendImage(image,{stage:true}):s.sendImage(image,{prompt,statusText:"最新照片已送出"});
    if(ok){const preview={preview:image.preview,name:image.name,width:image.width,height:image.height};if(stage){stagedImageRef.current=preview;setPendingImage(preview)}else if(mode==="opening")showSentPhoto(preview);else setLastImage(preview)}
    else setVisionError("照片沒有送出，請再試一次。");
@@ -1153,8 +1164,8 @@ export function useLiveSession(config:Config){
   }finally{
    visionSendingRef.current=false;setVisionSending(false);
   }
- },[showSentPhoto]);
- const discardStagedImage=useCallback(()=>{sessionRef.current?.sendImage(null,{clear:true});stagedImageRef.current=null;setPendingImage(null);setVisionError("")},[]);
+ },[showSentPhoto,stageCameraImage]);
+ const discardStagedImage=useCallback(()=>{readingDraft.current=null;sessionRef.current?.sendImage(null,{clear:true});stagedImageRef.current=null;setPendingImage(null);setVisionError("")},[]);
  const sendStagedImage=useCallback(()=>sessionRef.current?.sendImage(null,{usePending:true,prompt:"Explain the newest photo in our current conversation language, without restarting."})??false,[]);
  const sendVideoFrame=useCallback((frame:unknown)=>sessionRef.current?.sendVideoFrame?.(frame)??false,[]);
  const observeInputLevel=useCallback((listener:(level:number)=>void)=>observeMeter("observeInputLevel",listener),[observeMeter]);

@@ -1255,3 +1255,32 @@ test("camera progress follows sent images and completed exchanges across one fre
  assert.deepEqual(seen,[["emma","英文",reconnectOwner],"camera",turn.input,turn.input]);
  await app.render().stop();
 });
+
+test("textbook restores only unsent voice photos to the same call, never cancelled or consumed pages",async()=>{
+ for(const action of ["pending","cancel","sent"]){
+  const staged=[];
+  const app=harness({memberId:reconnectOwner,key:"",reconnectMemberVoice:async()=>reconnectNew,startSession:async session=>{
+   session.sendImage=(image,options)=>{
+    if(options.clear)return true;
+    assert.ok(options.stage&&options.voiceOnly);
+    staged.push(image.preview||image);return true;
+   };
+  }});
+  const live=app.render({pageKey:"teacher_textbook",reconnectMemberFreeVoice:reconnectOwner});
+  await live.start(reconnectFree);activateReconnectMeter(app);
+  const first=app.sessions[0].options;
+  for(const preview of ["page1","page2"])assert.equal(live.stageCameraImage({preview}),true);
+  if(action==="cancel")live.discardStagedImage();
+  if(action==="sent")first.onVisionSent({staged:true});
+  first.onState("error","transport-lost");
+  first.onTerminal({state:"error",reason:"transport-lost"});
+  await new Promise(setImmediate);
+  assert.equal(app.sessions.length,2);
+  assert.deepEqual(staged,action==="pending"?["page1","page2","page2"]:["page1","page2"]);
+  assert.equal(app.render().pendingImage?.preview,action==="pending"?"page2":undefined);
+  app.sessions[1].options.onVisionSent({staged:true});
+  app.sessions[1].options.onState("connecting");app.sessions[1].options.onState("ready");
+  assert.equal(app.render().pendingImage,null);
+  await app.render().stop();
+ }
+});
