@@ -548,7 +548,7 @@ check("every SPA route has a built direct-entry contract in both published local
   const {days}=readPublishedResearch(ROOT);
   const families=new Map([
    ["/games/:gameId",GAME_SEO_SLUGS.map(slug=>"/games/"+slug)],
-   ["/teacher/course/:slug",COURSE_SEO.map(course=>"/teacher/course/"+course.slug)],
+   ["/teacher/course/:slug",[...COURSE_SEO.map(course=>"/teacher/course/"+course.slug),"/teacher/course/picture-english"]],
    ["/guides/:slug",guideSlugs.map(slug=>"/guides/"+slug)],
    ["/teacher/confusing-words/:slug",confusingWordsSeoPages().filter(page=>page.locale==="zh-TW"&&page.slug).map(page=>page.path)],
    ["/research/:date/:id",[...days].flatMap(([date,day])=>day.items.map(item=>articlePath(date,item).replace(/\/$/,"")))],
