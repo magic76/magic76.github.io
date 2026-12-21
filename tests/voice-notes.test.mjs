@@ -144,3 +144,26 @@ test("the public homepage keeps one conversation action and shares the lazy note
  assert.match(home,/confirmVoiceStart:true/);
  assert.doesNotMatch(home,/localStorage\.setItem|URLSearchParams\(.*text/);
 });
+
+test("studying a photo note hands the teacher its matching caption in the same image turn",async()=>{
+ const {stageHomePhoto,readHomePhoto,clearHomePhoto,withPhotoNote}=await import("../web-spa/src/pages/homePhotoHandoff.ts");
+ const image=new File(["image"],"note.jpg",{type:"image/jpeg"});
+ const sentence='這杯可以「去冰」嗎？\n"Can I get it without ice?"';
+ const id=stageHomePhoto(image,{owner:"member-a",text:sentence});
+ assert.equal(readHomePhoto(id,true,"member-b"),null);
+ assert.equal(readHomePhoto(id,true),null);
+ assert.equal(readHomePhoto(id,false,"member-a"),null);
+ const selection=readHomePhoto(id,true,"member-a");
+ assert.equal(selection.file,image);
+ const prompt="Help the learner in English.";
+ assert.equal(JSON.parse(withPhotoNote(prompt,selection.note.text).split(" Note: ")[1]),sentence);
+ assert.equal(withPhotoNote(prompt,undefined),prompt);
+ clearHomePhoto(id);
+ assert.equal(readHomePhoto(id,true,"member-a"),null);
+ const plain=stageHomePhoto(image);
+ assert.equal(readHomePhoto(plain,true).note,undefined);
+ const source=path=>readFileSync(new URL("../web-spa/src/"+path,import.meta.url),"utf8");
+ assert.match(source("pages/PhotoNotes.tsx"),/study\(photo,caption\)/);
+ assert.match(source("friends/FriendHomePhoto.tsx"),/send\(file,withPhotoNote\(prompt,note\?\.text\),"opening"\)/);
+ assert.match(source("friends/FriendHomePhoto.tsx"),/setSelection\(\{file:next\}\)/);
+});

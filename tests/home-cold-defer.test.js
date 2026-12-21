@@ -44,10 +44,10 @@ test("compact home teacher photo entry has one upload action and preserves confi
  assert.match(css,/\.home-photo-preview img\{[^}]*object-fit:contain/);
  const handoff=read("web-spa/src/pages/homePhotoHandoff.ts");
  assert.match(handoff,/HOME_PHOTO_ROUTE="\/teacher\/live\?intent=continue&from=home-photo"/);
- assert.match(handoff,/pending=\{id,file\}/);
+ assert.match(handoff,/pending=\{id,file,note\}/);
  assert.doesNotMatch(handoff,/localStorage|sessionStorage|indexedDB|fetch\(/);
  const preview=read("web-spa/src/friends/FriendHomePhoto.tsx");
- assert.match(preview,/readHomePhoto\(id,enabled\)/);
+ assert.match(preview,/readHomePhoto\(id,enabled,getAssessmentMemberId\(\)\)/);
  assert.match(preview,/\{preview&&<img src=\{preview\}/);
  assert.match(preview,/!confirmed&&<div className="home-photo-preview-actions">/);
  assert.match(preview,/!confirmed&&<button className="home-photo-cta"[^>]*onClick=\{\(\)=>\{confirm\(\);if\(geminiKey\(\)&&!live\.resumePending\)void live\.start\(\)\}\}/);

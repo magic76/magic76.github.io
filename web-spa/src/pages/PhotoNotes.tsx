@@ -19,9 +19,9 @@ export function PhotoNotes({owner,notes,locked,onEdit,onRemove}:Props){
   }).catch(()=>{if(active)setStatus("voiceNotes.reload")});
   return()=>{active=false};
  },[owner,page,retry]);
- function study(photo:PagePhoto){
+ function study(photo:PagePhoto,caption:string|undefined){
   try{
-   const homePhotoId=stageHomePhoto(photoFile(owner,photo));
+   const homePhotoId=stageHomePhoto(photoFile(owner,photo),caption?{owner,text:caption}:undefined);
    navigate(HOME_PHOTO_ROUTE,{state:{homePhotoId,portalMode:"free"}});
   }catch{setStatus("voiceNotes.reload")}
  }
@@ -36,7 +36,7 @@ export function PhotoNotes({owner,notes,locked,onEdit,onRemove}:Props){
     {caption&&<p>{caption}</p>}
     <div className="voice-notes-actions">
      <button type="button" className="btn secondary small" disabled={disabled} onClick={()=>onEdit(photo.id)}>{t("voiceNotes.edit")}</button>
-     <button type="button" className="btn small" disabled={disabled} onClick={()=>study(photo)}>{t("voiceNotes.study")}</button>
+     <button type="button" className="btn small" disabled={disabled} onClick={()=>study(photo,caption)}>{t("voiceNotes.study")}</button>
      <button type="button" className="btn secondary small" disabled={disabled} onClick={()=>void onRemove(photo.id)}>{t("teacher:phrasebook.delete")}</button>
     </div>
    </div>

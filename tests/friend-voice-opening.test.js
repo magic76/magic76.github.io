@@ -169,7 +169,7 @@ test("confirmed home photo is the first learner bubble, with no preliminary gree
  assert.match(opening(),/SAME CHARACTER/);
  assert.match(opening({shortsPost:true}),/FRIEND POST REACTION/);
  assert.match(handoff,/if\(!file\|\|!confirmed\|\|!ready\|\|failed\|\|sending\.current\)return/);
- assert.equal(handoff.match(/send\(file,prompt,"opening"\)/g)?.length,1);
+ assert.equal(handoff.match(/send\(file,withPhotoNote\(prompt,note\?\.text\),"opening"\)/g)?.length,1);
  assert.match(session,/if\(ok\)\{const preview=.*else if\(mode==="opening"\)showSentPhoto\(preview\)/);
  assert.match(session,/showSentPhoto\(photo\);setPendingImage\(null\)/);
  assert.match(session,/sentPhotoRef\.current=photo\.preview;setCurrentPhoto\(photo\.preview\)/);
