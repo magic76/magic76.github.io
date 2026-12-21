@@ -30,7 +30,7 @@ test("guided course keeps the exchange moving and bridges to the next lesson",()
 });
 test("guided course is additive and roleplay remains accessible",()=>{
  const page=read("teacher/LivePage.tsx"),brief=read("teacher/CourseBriefing.tsx");
- assert.match(page,/const isRoleplay=!isGuidedCourse/);
+ assert.match(page,/const isRoleplay=!guided/);
  assert.match(page,/useInlineTeacherBoard\(!isRoleplay&&!fortuneKind&&\(!course\|\|isGuidedCourse\)/);
  assert.match(page,/teacherVisual=\{inlineBoard\.enabled\?visualMode:undefined\}/);
  assert.match(page,/<LiveCourseProgress/);
@@ -132,12 +132,15 @@ test("picture practice keeps scenario preference out of roleplay without blockin
  const page=read("teacher/LivePage.tsx");
  const expression=page.match(/const isRoleplay=([^;]+);/);
  assert.ok(expression);
- const roleplay=values=>vm.runInNewContext(expression[1],{isGuidedCourse:false,isReview:false,fortuneKind:null,intent:null,mission:null,scene:"Picture",s:{conversationMode:"scenario"},...values});
+ const guided=page.match(/const guided=[^;]+;/)?.[0];
+ assert.ok(guided);
+ const roleplay=values=>vm.runInNewContext(guided+"\n"+expression[1],{isGuidedCourse:false,material:null,isReview:false,fortuneKind:null,intent:null,mission:null,scene:"Picture",s:{conversationMode:"scenario"},...values});
  assert.equal(roleplay({}),false);
  assert.equal(roleplay({scene:"PictureCafe"}),false);
  assert.equal(roleplay({scene:"PictureAirport"}),false);
  assert.equal(roleplay({scene:"Cafe"}),true);
  assert.equal(roleplay({mission:{title:"Mission"}}),true);
  assert.equal(roleplay({scene:"Cafe",isGuidedCourse:true}),false);
+ assert.equal(roleplay({scene:"Cafe",material:{picture:true}}),false);
  assert.equal(roleplay({scene:"Cafe",intent:"continue"}),false);
 });

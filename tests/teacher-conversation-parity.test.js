@@ -68,7 +68,7 @@ test("correction modes select one consistent spoken or visual channel",()=>{
  assert.doesNotMatch(card,/offer ONE brief natural recast|Teach the correction aloud/);
  const coaching=build({...input,correctionMode:"spoken-coaching"});
  assert.match(coaching,/Teach the correction aloud in focused practice/);
- assert.match(read("web-spa/src/teacher/LivePage.tsx"),/correctionMode=isRoleplay\|\|fortuneKind\?"off":isGuidedCourse\|\|mode==="natural"\?"silent-card":"spoken-coaching"/);
+ assert.match(read("web-spa/src/teacher/LivePage.tsx"),/correctionMode=isRoleplay\|\|fortuneKind\?"off":guided\|\|mode==="natural"\?"silent-card":"spoken-coaching"/);
  assert.match(read("web-spa/src/teacher/LivePage.tsx"),/learningFeedback:correctionMode==="silent-card"/);
  const live=read("web-spa/src/teacher/LivePage.tsx");
  assert.match(live,/<FriendCallCaptions inlineLearning=\{!isRoleplay&&!fortuneKind\}/);

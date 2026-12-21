@@ -374,7 +374,13 @@ test("actual React reply markup includes caption-derived teaching card before su
   const extra=[{kind:"sentence_parts",parts:["I","Subject","eat","Verb"]},{kind:"pronunciation",parts:["re","unstressed","CORD","stressed"]},{kind:"word_tree",parts:["un-","prefix","happy","root"]},{kind:"correction",parts:["I goes","I go"]},{kind:"timeline",parts:["Past","went","Now","go"]},{kind:"quiz",parts:["Choose the verb","go","went"]}];
   const newBlocks=parseLiveReply({blocks:extra});assert.ok(newBlocks);
   const nativeHtml=renderToStaticMarkup(React.createElement(LiveReplyLayout,{blocks:newBlocks,english:true}));
-  for(const kind of extra.map(b=>b.kind))assert.match(nativeHtml,new RegExp('data-kind="'+kind+'"'));
+  for(const kind of extra.map(b=>b.kind==="correction"?"usage":b.kind))assert.match(nativeHtml,new RegExp('data-kind="'+kind+'"'));
+  const report=parseLiveReply({blocks:[{kind:"correction",parts:["bring the coffee to my friend","The coffee travels to them. For ‘for’, point to the person it’s meant to help."]}]});
+  const reportHtml=renderToStaticMarkup(React.createElement(LiveReplyLayout,{blocks:report,english:false}));
+  assert.match(reportHtml,/用法對照/);
+  assert.match(reportHtml,/bring the coffee to my friend/);
+  assert.match(reportHtml,/The coffee travels to them/);
+  assert.doesNotMatch(reportHtml,/錯誤|正確|teacher-semantic-correction/);
   assert.match(nativeHtml,/<button[^>]*disabled/);
   const fill=parseLiveReply({blocks:[{kind:"fill_blank",parts:["I ___ home."]}]});assert.ok(fill);
   assert.match(renderToStaticMarkup(React.createElement(LiveReplyLayout,{blocks:fill})),/<input[^>]*disabled/);

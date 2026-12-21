@@ -20,6 +20,13 @@ test("a selected lesson supplies one validated teacher material context without 
  assert.match(material.policy,/not a Chinese-English translation list/);
  assert.match(material.policy,new RegExp(lesson.word.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")));
  assert.ok(material.returnHref.includes(lesson.id));
+ assert.equal(material.picture,true);
+ assert.match(material.opening,/never require one/);
+ assert.match(material.policy,/only for a real error or a clearly useful natural alternative/);
+ const page=fs.readFileSync("web-spa/src/teacher/LivePage.tsx","utf8");
+ assert.match(page,/const guided=isGuidedCourse\|\|material\?\.picture/);
+ assert.match(page,/guided\|\|mode==="natural"\?"silent-card"/);
+ assert.match(page,/auxiliaryLearningFeedback:!fortuneKind&&!guided&&!isReview/);
 });
 
 test("local progress safely defaults, filters unknown ids, and resumes the saved scene",()=>{
