@@ -107,6 +107,9 @@ test("note microphones use the button foreground and capture actions get their o
  assert.match(read("learnHub.css"),/\.crew-learn-notes-trigger svg,\.voice-notes-actions \.btn svg\{[^}]*fill:none;stroke:currentColor/);
  assert.match(read("VoiceNotes.tsx"),/className="voice-notes-actions note-capture"/);
  const css=read("voiceNotes.css");
- assert.match(css,/\.note-capture select\{[^}]*flex:1 0 100%/);
+ assert.match(css,/\.note-language\{[^}]*flex:1 0 100%/);
+ assert.match(read("VoiceNotes.tsx"),/<label className="note-language">\s*<small>\{t\("lesson:voiceNotes.language"\)\}<\/small>\s*<select[\s\S]*?<\/select>\s*<\/label>/);
+ const zh=JSON.parse(readFileSync(new URL("../web-spa/src/i18n/locales/zh-TW/lesson.json",import.meta.url),"utf8"));
+ assert.equal(zh.voiceNotes.language,"口述語言");
  assert.match(css,/\.note-capture \.btn\{[^}]*flex:1 0 max-content/);
 });

@@ -122,9 +122,12 @@ function Notebook({owner,shot,changeShot,native,target,nativeName,targetName}:Pr
  return <div className="voice-notes">
   <small>{t("lesson:voiceNotes.local")}</small>
   <div className="voice-notes-actions note-capture">
-   {nativeTag!==targetTag&&<select aria-label={t("lesson:voiceNotes.language")} value={editing?.spoken??spoken} disabled={active||saving||!!editing} onChange={event=>setSpoken(event.target.value)}>
-    <option value={nativeTag}>{nativeName}</option><option value={targetTag}>{targetName}</option>
-   </select>}
+   {nativeTag!==targetTag&&<label className="note-language">
+    <small>{t("lesson:voiceNotes.language")}</small>
+    <select value={editing?.spoken??spoken} disabled={active||saving||!!editing} onChange={event=>setSpoken(event.target.value)}>
+     <option value={nativeTag}>{nativeName}</option><option value={targetTag}>{targetName}</option>
+    </select>
+   </label>}
    <input hidden type="file" ref={input} accept="image/*" capture="environment" onChange={event=>{
     const file=event.currentTarget.files?.[0];event.currentTarget.value="";
     if(file&&getAssessmentMemberId()===owner)changeShot({file,owner,time:Date.now(),token:crypto.randomUUID()});
