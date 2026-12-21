@@ -210,10 +210,11 @@ test("explicit camera triggers replace a local photo without sending and stop wh
  const streamRef={current:{}},videoRef={current:{}},captures=[];
  const nop=()=>{};
  const snap=vm.runInNewContext(stripTypeScriptTypes(code)+";snap",{
+  recentPage:{current:null},friendMode:false,pageSample:()=>null,
   cancelPendingGestureSnap:nop,performance:{now:()=>now},lastSnapAtRef:{current:0},
   SNAP_COOLDOWN_MS:1500,document,videoRef,streamRef,connected:true,stageOnly:false,requesting:false,
   live:{stageCameraImage:frame=>{latest=frame;return true},sendPreparedImage:()=>assert.fail("shutter must not upload")},
-  lockedFrame:{current:null},zoomRef:{current:1},capture:()=>({id:++id,width:720,height:1280}),
+  lockedFrame:{current:null},zoomRef:{current:1},capture:()=>({id:++id,preview:String(id),width:720,height:1280}),
   playCameraGestureCue:nop,notifyAdminCapture:trigger=>captures.push(trigger),setError:nop,setGestureFeedback:nop,
   feedbackTimer:{current:null},window:{setTimeout:()=>1,clearTimeout:nop}
  });
@@ -223,6 +224,36 @@ test("explicit camera triggers replace a local photo without sending and stop wh
  now+=2000;snap("gesture");assert.deepEqual(captures,["button","gesture"]);assert.equal(latest.id,2);
  now+=2000;document.hidden=true;snap();assert.equal(latest.id,2);
  document.hidden=false;streamRef.current=null;snap();assert.equal(latest.id,2);
+});
+
+test("camera only reuses a recently sent teacher page on the same connection",()=>{
+ const vm=require("node:vm"),{stripTypeScriptTypes}=require("node:module");
+ const camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx");
+ const helpers=camera.slice(camera.indexOf("function pageSample("),camera.indexOf("export function MaterialLiveCamera"));
+ const reset=camera.slice(camera.indexOf(" useEffect(",camera.indexOf(" const recentPage=")),camera.indexOf(" const immersive=active"));
+ const code=camera.slice(camera.indexOf(" const snap=("),camera.indexOf(" snapRef.current=snap;"));
+ const nop=()=>{},staged=[],pixels=new Uint8ClampedArray(64*64*4).fill(80);
+ const canvas={getContext:()=>({drawImage:nop,getImageData:()=>({data:pixels.slice()})})};
+ let now=0,resetPage;
+ const live={stageCameraImage(frame){assert.ok(!("canvas" in frame));staged.push(frame);live.pendingImage=frame;return true}};
+ const env={
+  useEffect:fn=>{resetPage=fn},recentPage:{current:null},live,friendMode:false,active:true,
+  cancelPendingGestureSnap:nop,performance:{now:()=>now},lastSnapAtRef:{current:-Infinity},
+  SNAP_COOLDOWN_MS:1500,document:{hidden:false},videoRef:{current:{}},streamRef:{current:{}},
+  connected:true,stageOnly:false,requesting:false,lockedFrame:{current:null},zoomRef:{current:1},
+  capture:()=>({canvas,preview:String(now),width:720,height:1280}),
+  playCameraGestureCue:nop,notifyAdminCapture:nop,setError:nop,setGestureFeedback:nop
+ };
+ const snap=vm.runInNewContext(stripTypeScriptTypes(helpers+reset+code)+";snap",env);
+ const step=(expected,reason)=>{now+=2000;snap("gesture");assert.equal(staged.length,expected,reason)};
+ const sent=()=>{live.lastImage=live.pendingImage;live.pendingImage=null;resetPage()};
+ step(1,"first page");step(2,"still pending, last shutter wins");sent();
+ pixels.fill(82);step(2,"sensor noise should reuse the page");
+ pixels.fill(150,0,36);step(3,"a local change must reach the teacher");sent();
+ env.zoomRef.current=2;step(4,"zoom");sent();
+ env.connected=false;resetPage();env.connected=true;step(5,"reconnect");sent();
+ now+=31000;step(6,"expire to allow an intentional retry");sent();
+ env.friendMode=true;step(7,"friend mode unchanged");
 });
 
 test("home companion preview requires an explicit start and preserves direct Learn camera entry",()=>{

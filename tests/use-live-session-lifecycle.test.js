@@ -1235,3 +1235,23 @@ test("guided teacher keeps the visual lesson tools and grounds a silent correcti
   await live.stop();
  }
 });
+
+test("camera progress follows sent images and completed exchanges across one free reconnect without a new memory grant",async()=>{
+ const seen=[];
+ const app=harness({memberId:reconnectOwner,key:"",reconnectMemberVoice:async()=>reconnectNew});
+ const reading={source:{kind:"camera"},start:(_source,teacher,language,owner)=>{
+  seen.push([teacher,language,owner]);
+  return {context:()=>"BOOKMARK",image:s=>seen.push(s.kind),observe:t=>seen.push(t.input)};
+ }};
+ const live=app.render({pageKey:"teacher_textbook",promptRoleId:"emma",language:"英文",reading,reconnectMemberFreeVoice:reconnectOwner});
+ await live.start(reconnectFree);activateReconnectMeter(app);
+ const first=app.sessions[0].options;
+ assert.match(first.system,/BOOKMARK/);first.onVisionSent({staged:true});
+ const turn=emitTeacherExchange(app);
+ first.onTerminal({state:"error",reason:"transport-lost"});
+ await new Promise(setImmediate);
+ assert.equal(app.sessions.length,2);assert.doesNotMatch(app.sessions[1].options.system,/BOOKMARK/);
+ first.onVisionSent({staged:true});emitTeacherExchange(app);
+ assert.deepEqual(seen,[["emma","英文",reconnectOwner],"camera",turn.input,turn.input]);
+ await app.render().stop();
+});

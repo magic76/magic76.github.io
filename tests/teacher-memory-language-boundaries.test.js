@@ -113,3 +113,56 @@ test("teacher startup, reconnect, silence and quick actions all retain spoken la
  assert.doesNotMatch(friendMemory,/friendPersonalContext\(language\)\+friendTopicContext/);
  assert.match(friendMemory,/savePersonal=false/);
 });
+
+function readingHarness(){
+ const localStorage=storage();
+ let member="one";
+ const memory=evaluate("web-spa/src/teacher/studentMemory.ts",
+  ["getPersonalMemoryEpoch","hasMeaningfulLearnerSpeech","personalMemoryEnabled","safeReadingEvidence","saveReadingTopic","teacherTopics","teacherTopicContext"],{localStorage});
+ const reading=evaluate("web-spa/src/teacher/readingCompanion.ts",["readingSession","READING_GUIDE","PAGE_GUIDE"],{...memory,getAssessmentMemberId:()=>member});
+ const start=(source={kind:"camera"},teacher="emma",language="英文")=>reading.readingSession(source).start(source,teacher,language,member);
+ return {...reading,...memory,localStorage,start,switchOwner:value=>{member=value}};
+}
+const readingTurn={input:"I have went there twice.",output:'In paragraph 2, it should be "have gone". Can you try another example?'};
+test("camera bookmarks require a delivered frame and learner evidence, stay bounded and never feed ordinary chat",()=>{
+ const h=readingHarness(),r=h.start();
+ r.observe(readingTurn);assert.equal(r.context(),"");
+ r.image({kind:"camera"});
+ r.observe({output:"Just a greeting"});r.observe({...readingTurn,input:"OK"});
+ assert.equal(r.context(),"");
+ r.observe(readingTurn);
+ const context=h.start().context();
+ assert.match(context,/explicit learner confirmation/);
+ assert.match(context,/paragraph 2/);assert.match(context,/have gone/);assert.match(context,/another example/);
+ assert.doesNotMatch(context,/I have went/);
+ assert.equal(h.teacherTopicContext("emma","英文"),"");
+ assert.equal(h.start(undefined,"other").context(),"");
+ assert.equal(h.start(undefined,"emma","日文").context(),"");
+ for(let i=0;i<12;i++)r.observe(readingTurn);
+ const notes=h.teacherTopics("英文");
+ assert.equal(notes.length,1);assert.ok(notes[0].summary.length<=180);
+ r.image({kind:"camera"});r.observe({input:"Let's read the new page",output:'Try "rivers" on line 5. Which is longest?'});
+ assert.match(r.context(),/line 5/);assert.doesNotMatch(r.context(),/paragraph 2 ·/);
+});
+test("exact lesson and uploaded page resume exclude a different ID, memory epoch, account or sensitive turn",()=>{
+ const h=readingHarness(),lesson={kind:"lesson",id:"a",title:"Tenses"},r=h.start(lesson);
+ r.observe({...readingTurn,input:"My password is private"});assert.equal(r.context(),"");
+ r.observe(readingTurn);assert.match(h.start(lesson).context(),/Tenses/);
+ assert.equal(h.start({...lesson,id:"b"}).context(),"");assert.equal(h.start().context(),"");
+ const photo={kind:"photos",id:"book",page:1},p=h.start(photo);
+ p.image({...photo,page:3});p.observe(readingTurn);assert.match(h.start(photo).context(),/p\.3/);
+ assert.equal(h.start({...photo,id:"other"}).context(),"");
+ h.switchOwner("other");assert.equal(h.start(lesson).context(),"");assert.equal(r.context(),"");
+ h.switchOwner("one");h.localStorage.setItem("crew_teacher_personal_memory_epoch_v1","1");
+ assert.equal(r.context(),"");
+ h.localStorage.setItem("crew_teacher_personal_memory_opt_in_v2","0");
+ assert.equal(h.start(lesson).context(),"");
+ h.start({...lesson,id:"c"}).observe(readingTurn);
+ assert.equal(h.teacherTopics("英文").length,2);
+});
+test("reading guide stays short and covers interruptions, evidence-based correction, scaffolding and page changes",()=>{
+ const {READING_GUIDE:guide,PAGE_GUIDE:page}=readingHarness();
+ for(const term of ["meaning check","clear audio","interruptions","skips","if stuck","wait","evidence of understanding"])assert.ok(guide.includes(term));
+ assert.match(page,/never restarts/);assert.match(page,/newest received/);
+ assert.ok(guide.length+page.length<900);
+});

@@ -26,7 +26,31 @@ function capture(video:HTMLVideoElement,fullFrame=false,zoom=1,maxSide=960){
  const ctx=canvas.getContext("2d");if(!ctx)return null;
  ctx.drawImage(video,(sw-cropWidth)/2,(sh-cropHeight)/2,cropWidth,cropHeight,0,0,canvas.width,canvas.height);
  const preview=canvas.toDataURL("image/jpeg",maxSide>960?.84:.66);
- return{data:preview.split(",")[1],mimeType:"image/jpeg",preview,width:canvas.width,height:canvas.height};
+ return{canvas,data:preview.split(",")[1],mimeType:"image/jpeg",preview,width:canvas.width,height:canvas.height};
+}
+// Sample only an explicit shutter capture, after encoding the original JPEG.
+function pageSample(canvas:HTMLCanvasElement){
+ try{
+  const ctx=canvas.getContext("2d");
+  if(!ctx)return null;
+  ctx.drawImage(canvas,0,0,64,64);
+  return ctx.getImageData(0,0,64,64).data;
+ }catch{return null} // Restricted canvas readback must never block a photo.
+}
+type CameraPage={preview:string;zoom:number;at:number;sample:ReturnType<typeof pageSample>};
+function sameCameraPage(previous:CameraPage,current:CameraPage){
+ if(previous.zoom!==current.zoom||current.at-previous.at>30000)return false;
+ if(previous.preview===current.preview)return true;
+ const a=previous.sample,b=current.sample;
+ if(!a||!b)return false;
+ // Tolerate small sensor noise but keep local edits (a different word or fingertip).
+ let difference=0,changed=0;
+ for(let i=0;i<a.length;i+=4){
+  const delta=Math.max(Math.abs(a[i]-b[i]),Math.abs(a[i+1]-b[i+1]),Math.abs(a[i+2]-b[i+2]));
+  if(delta>24&&++changed>4)return false;
+  difference+=delta;
+ }
+ return difference<=4*64*64;
 }
 export function MaterialLiveCamera(props:{live:ReturnTypeOfLive;shared?:boolean;onClose?:()=>void;onGallery?:()=>void;friendMode?:boolean;stageOnly?:boolean}){
  const {t}=useTranslation("lesson");
@@ -67,6 +91,11 @@ function CameraSession({live,shared=false,onClose,onGallery,friendMode=false,sta
  },[]);
  const {state}=live;
  const connected=state==="listening"||state==="speaking";
+ const recentPage=useRef<CameraPage|null>(null);
+ useEffect(()=>{
+  const page=recentPage.current;
+  if(!connected||!active||(page&&page.preview!==live.pendingImage?.preview&&page.preview!==live.lastImage?.preview))recentPage.current=null;
+ },[active,connected,live.pendingImage,live.lastImage]);
  const immersive=active;
  const context=friendMode?"friend":shared?"teacher":"lesson";
  const gallery=useRef<HTMLInputElement>(null);
@@ -196,10 +225,16 @@ function CameraSession({live,shared=false,onClose,onGallery,friendMode=false,sta
   const now=performance.now();
   if(now-lastSnapAtRef.current<SNAP_COOLDOWN_MS)return;
   if(!videoRef.current||!streamRef.current||document.hidden||!connected||requesting||live.visionSending)return;
-  const frame=lockedFrame.current||(stageOnly?capture(videoRef.current,true,zoomRef.current,1600):capture(videoRef.current,true,zoomRef.current));if(!frame){setError(t("textbook.camera.errFrame"));return}
-  const ok=live.stageCameraImage(frame);
+  const shot=lockedFrame.current||(stageOnly?capture(videoRef.current,true,zoomRef.current,1600):capture(videoRef.current,true,zoomRef.current));if(!shot){setError(t("textbook.camera.errFrame"));return}
+  const {canvas,...frame}=shot;
+  const page=friendMode||stageOnly?null:{preview:frame.preview,zoom:zoomRef.current,at:now,sample:pageSample(canvas)};
+  const previous=recentPage.current;
+  // Pending photos can always be replaced. Only reuse an image actually sent on this connection.
+  const reuse=page&&previous&&!live.pendingImage&&live.lastImage?.preview===previous.preview&&sameCameraPage(previous,page);
+  const ok=reuse||live.stageCameraImage(frame);
   if(ok&&stageOnly){closeShared();return}
   if(!ok){setError(t("textbook.camera.errStartVoice"));return}
+  if(!reuse)recentPage.current=page;
   lastSnapAtRef.current=now;
   playCameraGestureCue("shutter");
   notifyAdminCapture(trigger,frame.width,frame.height);

@@ -10,7 +10,7 @@ export function grammarExplanation(id:string){
  const titleEn=extra?.en||lesson?.titleEn||"",titleZh=extra?.zh||lesson?.titleZh||titleEn;
  const level=extra?.level||lesson?.level||"";
  const returnHref="/teacher/course/grammar?"+(extra?"study=":"briefing=")+encodeURIComponent(id);
- const opening="[GRAMMAR OPENING] Explain "+titleEn+" now using a short concrete example. No greeting or diagnostic question; invite the learner to ask about the rule.";
+ const opening="[GRAMMAR OPENING] Explain "+titleEn+" now using a short concrete example. No greeting or diagnostic question; invite one short application or continue a matching bookmark.";
  return {titleEn,titleZh,level,material,returnHref,note:grammarReaderNote(id),opening};
 }
 export function grammarExplainHref(id:string,scroll:number){
@@ -28,5 +28,5 @@ export function grammarExplanationPolicy(context:NonNullable<ReturnType<typeof g
   "Curated rule: "+context.material.ruleEn+"\n"+
   "Contrast: "+context.material.contrast+"\n"+
   (context.note?"Pattern: "+context.note[0]+". Example: "+context.note[1]+"\n":"")+
-  "Explain the rule immediately in the configured teaching language and give a short everyday example. Adapt to the learner's questions; offer additional examples or optional practice when asked. Do not require a diagnostic question, a five-stage lesson, an assessment or completion. Use the available visual reply tool for a concise contrast or sentence pattern when helpful. Do not claim to have shown anything unless the tool succeeds.";
+  "Explain the rule immediately in the configured teaching language and give a short everyday example. Use a matching bookmark to choose the next example. Do not require a diagnostic question, a five-stage lesson, an assessment or completion. Use the available visual reply tool for a concise contrast or sentence pattern when helpful. Do not claim to have shown anything unless the tool succeeds.";
 }

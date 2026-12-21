@@ -1,3 +1,6 @@
+import {PAGE_GUIDE,READING_GUIDE,readingSession} from "./readingCompanion";
+import {effectiveSpeakingLevel} from "./speakingLevelMemory";
+import {personalMemoryEnabled} from "./studentMemory";
 import "../../../features/teacher/textbook/styles.css";
 import {normalizeLiveVoice,voiceIdentityPrompt} from "../live/voiceIdentity";
 import {buildAccentPrompt,buildPacePrompt,readRegionalPreference,writeRegionalPreference,type RegionalPreference} from "./teacherAccent";
@@ -37,14 +40,16 @@ export function TextbookPage(){const navigate=useNavigate(),location=useLocation
   if(language===targetLanguage){const store=useTeacherStore.getState();store.setLanguageStyle(preference.region);store.setCustomAccent(preference.custom)}
   else{writeRegionalPreference(localStorage,language,"teacher",preference);setRegionOverride({language,preference})}
  };
- const languageDirective=teacherLanguageReminder(language,nativeLanguage,teachingMode,learnerSpeakingLevel)+"\n"+buildPacePrompt(speakingPace);
+ const speakingLevel=effectiveSpeakingLevel(language,learnerSpeakingLevel,personalMemoryEnabled());
+ const languageDirective=teacherLanguageReminder(language,nativeLanguage,teachingMode,speakingLevel)+"\n"+buildPacePrompt(speakingPace);
  const {region:accentRegion,strength:regionStrength,custom:regionCustom}=region;
  const delivery=useMemo(()=>{
-  return [voiceIdentityPrompt("teacher",profile.id,language),buildAccentPrompt(language,accentRegion,regionStrength,regionCustom),buildPacePrompt(speakingPace),teacherLanguageRule(language,nativeLanguage,teachingMode,learnerSpeakingLevel)].filter(Boolean).join("\n");
- },[language,accentRegion,regionStrength,regionCustom,speakingPace,profile.id,nativeLanguage,teachingMode,learnerSpeakingLevel]);
- const system=useMemo(()=>session?"你是 Crew Teacher 的教材陪讀老師。"+teacherIdentityPrompt(profile)+" 學生正在閱讀自己上傳的教材圖片。目標語言："+session.targetLanguage+"，程度："+session.level+"。依目前頁面圖片教學；若有備課重點，可參考但不得取代實際圖片。一次只教一小段，先問再講，不要假裝看到圖片以外的內容。教材模式直接進活動，不要使用泛用招呼。" :"你是 Crew Teacher 的即時相機教材陪讀老師。"+teacherIdentityPrompt(profile)+" 學生會自行開啟相機，你只能根據實際收到的影格描述眼前內容。目標語言："+lang+"，程度："+level+"。先觀察再詢問，一次只教一小段，不要假裝看見尚未收到的畫面。",[session,profile,lang,level]);
+  return [voiceIdentityPrompt("teacher",profile.id,language),buildAccentPrompt(language,accentRegion,regionStrength,regionCustom),buildPacePrompt(speakingPace),teacherLanguageRule(language,nativeLanguage,teachingMode,speakingLevel)].filter(Boolean).join("\n");
+ },[language,accentRegion,regionStrength,regionCustom,speakingPace,profile.id,nativeLanguage,teachingMode,speakingLevel]);
+ const system=useMemo(()=>[teacherIdentityPrompt(profile),"Be the learner's reading companion.",session?"Use the selected page over preparation notes.":"Wait for an actual camera image before describing anything.",
+  "Target: "+language+". Level: "+(speakingLevel==="auto"?session?.level||level:speakingLevel)+".",READING_GUIDE,PAGE_GUIDE].join("\n"),[profile,session,language,speakingLevel,level]);
  const sp=useCallSpeechMode(false,true);
- const live=useLiveSession({pageKey:"teacher_textbook",title:(session?.plan?.title||"教材陪讀")+" · "+profile.name+" · 第 "+(current+1)+" 頁",system:system+"\n"+delivery,openingPrompt:"",voice:normalizeLiveVoice(voice),promptRoleId:profile.id,promptMode:"textbook",rememberPlaybackVolume:true,language,nativeLanguage,languageDirective,languageDriftGuard:(text:string)=>unexpectedTeacherKorean(text,language,nativeLanguage,teachingMode),teacherReport:true,reconnectMemberFreeVoice:memberCamera?memberOwner:undefined,recoveryCaptionScope:memberCamera?"textbook-camera":undefined,onMeteredContinuation:grant=>setAuxiliaryToken(grant.auxiliaryToken),...sp.transport});
+ const live=useLiveSession({pageKey:"teacher_textbook",reading:readingSession(session?{kind:"photos",id:session.id,page:current+1}:{kind:"camera"}),title:(session?.plan?.title||"教材陪讀")+" · "+profile.name+" · 第 "+(current+1)+" 頁",system:system+"\n"+delivery,openingPrompt:"",voice:normalizeLiveVoice(voice),promptRoleId:profile.id,promptMode:"textbook",rememberPlaybackVolume:true,language,nativeLanguage,languageDirective,languageDriftGuard:(text:string)=>unexpectedTeacherKorean(text,language,nativeLanguage,teachingMode),teacherReport:true,reconnectMemberFreeVoice:memberCamera?memberOwner:undefined,recoveryCaptionScope:memberCamera?"textbook-camera":undefined,onMeteredContinuation:grant=>setAuxiliaryToken(grant.auxiliaryToken),...sp.transport});
  const liveStartRef=useRef(live.start);
  useEffect(()=>{liveStartRef.current=live.start},[live]);
  useEffect(()=>{if(live.state==="requesting-mic")sentRef.current=""},[live.state]);
