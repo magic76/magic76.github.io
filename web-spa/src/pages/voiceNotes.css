@@ -1,5 +1,6 @@
 .voice-notes{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 .voice-notes-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.voice-notes .note-capture svg{flex:none;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .voice-notes :is(button,select){min-height:44px;max-width:100%}
 .voice-notes :is(textarea,select){background:var(--surface);color:var(--text);padding:10px;border:1px solid var(--line);border-radius:12px;font:inherit;font-size:16px}
 .voice-notes textarea{width:100%;box-sizing:border-box;resize:vertical}
