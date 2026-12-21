@@ -249,7 +249,7 @@ const privatePaths=[
  "/teacher/scenarios",...scenarioSlugs.map(slug=>"/teacher/scenarios/"+slug),
  "/teacher/mixed-quiz","/news",
  "/portal","/adventure","/learn/plan","/me/voice-credits","/fortune/purchases","/fortune/premium","/usage/voices","/usage/prompts",
- "/teacher/sync/live","/souls","/explore/translate","/teacher/chinese","/teacher/japanese","/try",
+ "/teacher/sync/live","/souls","/explore/translate","/teacher/chinese","/teacher/japanese","/teacher/course/picture-english","/try",
  "/mate","/town","/magic","/lab/ai-talk","/me","/orb",
  "/settings","/account","/privacy","/usage","/usage/feedback","/feedback","/purchase-info","/me/orders","/research/board",
  "/briefing","/briefing/board","/friend/live","/teacher/live","/teacher/board",
