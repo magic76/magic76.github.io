@@ -20,7 +20,7 @@ test("Japanese materials are lazy, explicitly scoped and reuse Japanese speech a
  for(const group of ["kana","grammar","travel","daily","vocab","reading"])assert.ok(hub.includes('"/teacher/japanese/'+group+'"'));
  assert.ok(!hub.includes("japaneseLessons.mjs"));
  assert.match(learn,/<RolePreferenceSummary role="teacher"\/>/);
- assert.match(learn,/shownTarget==="英文"\?\[\{id:"focus"/);
+ assert.match(learn,/shownTarget==="英文"\?/);assert.match(learn,/"\/teacher\/japanese"/);
  assert.match(learn,/<LearningPlanEntry withTeacher learnHubHint=\{shownHint\} afterTeacher=\{content\}/);
  const entry=read("teacher/LearningPlanEntry.tsx"),dialog=read("pages/LearnHubDialog.tsx");
  assert.match(entry,/isEnglishPlacement\(ready\?language:"英文"\)/);

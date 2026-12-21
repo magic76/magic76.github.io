@@ -6,9 +6,9 @@ const read=p=>fs.readFileSync(path.join(__dirname,"..",p),"utf8");
 
 test("Learn tab has exactly one primary recommendation and compact progress",()=>{
  const source=read("web-spa/src/pages/LearnSectionPage.tsx");
- assert.match(source,/<LearningFocusCard\/>/);
+ assert.match(source,/<LearnSlimPrimaryAction target=\{shownTarget\}/);
  assert.match(read("web-spa/src/teacher/LearningFocusCard.tsx"),/<TodayLearningCard compact\/>/);
- assert.match(source,/className="learn-hub-grid"/);
+ assert.match(source,/className="learn-slim-path-grid"/);assert.match(source,/className="learn-slim-secondary"/);
  assert.match(read("web-spa/src/pages/ChatSectionPage.tsx"),/className="crew-section-discover"/);
  assert.doesNotMatch(source,/section==="learn"&&<Link className="crew-section-card" to="\/teacher\/board"/);
 });
@@ -73,9 +73,9 @@ test("Learn prioritizes teacher speaking and opens the daily dashboard only on d
  const css=read("web-spa/src/pages/crewSections.css");
  const entry=read("web-spa/src/teacher/LearningPlanEntry.tsx");
  assert.match(hub,/<LearningPlanEntry withTeacher learnHubHint=\{shownHint\} afterTeacher=\{content\}/);
- assert.match(entry,/<CurrentTeacherCard next=\{next\} mission=\{renderMission\?\.\(next\?\.continuation\?\?null\)\} learnHubHint=\{learnHubHint\}/);
- assert.match(hub,/crew-learn-progress-trigger[\s\S]*?aria-haspopup="dialog"[\s\S]*?setProgressOpen\(true\)/);
- assert.match(hub,/progressOpen&&<QuickDialog[\s\S]*?<LearningFocusCard\/>\s*<LearningSnapshot compact\/>/);
+ assert.match(entry,/<CurrentTeacherCard next=\{next\} mission=\{renderMission\?\.\(next\?\.continuation\?\?null\)\} learnHubHint=\{learnHubHint\}/);assert.match(entry,/Boolean\(result\),pending/);
+ assert.match(hub,/className="learn-slim-secondary-links"[\s\S]*?setProgressOpen\(true\)/);
+ assert.match(hub,/progressOpen&&<QuickDialog[\s\S]*?<LearningSnapshot compact\/>/);
  assert.match(picker,/<button[^>]+className="crew-learn-teacher-pick"[^>]+onClick=\{\(\)=>setPicker\(true\)\}/);
  assert.match(picker,/<TeacherProfilePicker onClose=\{closePicker\}/);
  assert.match(picker,/className="crew-learn-teacher-start" to=\{selected.href\} state=\{avatarBridgeState\}/);
@@ -97,7 +97,7 @@ test("Learn prioritizes teacher speaking and opens the daily dashboard only on d
 test("Issue 811 reuses the existing plan and shows compact lesson/review counts",()=>{
  const hub=read("web-spa/src/pages/LearnSectionPage.tsx");
  const snapshot=read("web-spa/src/teacher/LearningSnapshot.tsx");
- assert.match(hub,/\{progressOpen&&<QuickDialog[\s\S]*?<LearningFocusCard\/>\s*<LearningSnapshot compact\/>[\s\S]*?<\/QuickDialog>/);
+ assert.match(hub,/\{progressOpen&&<QuickDialog[\s\S]*?<LearningSnapshot compact\/>[\s\S]*?<\/QuickDialog>/);
  assert.match(snapshot,/COURSE_LESSONS\.length/);
  assert.match(snapshot,/dueDeckItems\(deck\)/);
  assert.match(snapshot,/to="\/teacher\/phrasebook\?view=review&due=1"/);

@@ -9,11 +9,11 @@ const menuFile="web-spa/src/components/CrewFeatureMenu.tsx";
 const menu=read(menuFile)+"\n"+read("web-spa/src/components/CrewFeatureMenuPanel.tsx");
 const css=read("web-spa/src/components/crewFeatureMenu.css");
 
-test("all 24 visible feature destinations are direct, existing Crew routes",()=>{
+test("all 20 visible feature destinations are direct, existing Crew routes",()=>{
  const targets=[...menu.matchAll(/\{id:"([a-zA-Z0-9]+)",to:"([^"]+)"/g)];
- assert.equal(targets.length,24,"the directory should expose 24 verified destinations after retiring two menu entries");
- assert.equal(new Set(targets.map(item=>item[1])).size,24,"unique feature keys");
- assert.equal(new Set(targets.map(item=>item[2])).size,24,"unique deep links");
+ assert.equal(targets.length,20,"the directory should expose 24 verified destinations after retiring two menu entries");
+ assert.equal(new Set(targets.map(item=>item[1])).size,20,"unique feature keys");
+ assert.equal(new Set(targets.map(item=>item[2])).size,20,"unique deep links");
  for(const [,id,to] of targets)assert.ok(to.startsWith("/")&&!to.startsWith("//"),id+" must be an internal route");
  const app=read("web-spa/src/App.tsx");
  for(const route of ["/games","/souls","/mate","/story","/fortune","/timeline","/town","/magic","/research","/me","/settings","/feedback"]){

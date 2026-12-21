@@ -14,3 +14,23 @@ test('learn modes use language-specific destinations and real continuations',()=
  assert.equal(learnStartOption('日文','scenario',continuation).href,'/teacher/japanese/ramen');
  assert.equal(unfinishedPracticeBriefing({id:'travel_u1_l1',trackId:'travel'},'Cafe',{exchanges:0,practiced:false}),null);
 });
+
+test('slim Learn keeps the first screen to one recommendation and two learning paths',async()=>{
+ const fs=await import('node:fs');
+ const page=fs.readFileSync(new URL('../web-spa/src/pages/LearnSectionPage.tsx',import.meta.url),'utf8');
+ const primary=fs.readFileSync(new URL('../web-spa/src/pages/LearnSlimPrimaryAction.tsx',import.meta.url),'utf8');
+ const app=fs.readFileSync(new URL('../web-spa/src/App.tsx',import.meta.url),'utf8');
+ const menu=fs.readFileSync(new URL('../web-spa/src/components/CrewFeatureMenuPanel.tsx',import.meta.url),'utf8');
+ assert.match(page,/className="learn-slim-path-grid"/);
+ assert.match(page,/to="\/teacher\/textbook\?entry=camera"/);
+ assert.match(page,/PictureEnglishEntryCard/);
+ assert.match(page,/progressOnly/);
+ assert.match(page,/className="learn-slim-secondary"/);
+ assert.match(primary,/hasAssessment&&personalized/);
+ assert.match(primary,/fallback\.kind==="textbook"/);
+ assert.match(primary,/fallback\.kind==="picture"/);
+ assert.match(app,/path="\/teacher" element=\{<TeacherLayout\/>\}><Route index element=\{<Navigate to="\/learn" replace\/>\}/);
+ assert.match(app,/path="course\/:slug"/);
+ assert.match(menu,/id:"learn",icon:"graduation",items:\[/);
+ assert.doesNotMatch(menu,/id:"phrasebook",to:"\/teacher\/phrasebook"/);
+});

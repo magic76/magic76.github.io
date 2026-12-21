@@ -742,5 +742,26 @@
     "topicScenario": "Bahas situasi",
     "topicPhoto": "Bahas foto",
     "topicChat": "Obrolan bebas"
+  },
+  "learnSlim": {
+    "loading": "Memuat rekomendasi hari ini…",
+    "paths": "Dua cara untuk mulai",
+    "myMaterial": "Gunakan materi saya",
+    "noMaterial": "Belajar tanpa materi",
+    "specific": "Saya ingin berlatih hal tertentu",
+    "courseMap": "Peta kursus",
+    "vocabulary": "Kosakata dan penggunaan",
+    "progress": "Progres belajar dan ingatan guru",
+    "assessment": "Periksa tingkat bahasa Inggris",
+    "guides": "Panduan belajar bahasa Inggris",
+    "planLabel": "Lanjutkan rencana belajar",
+    "planReason": "Berdasarkan penilaian bahasa Inggris Anda: {{title}}",
+    "textbookReason": "Lanjutkan dari bagian terakhir: {{title}} · halaman {{page}} dari {{total}}",
+    "pictureLabel": "Lanjutkan pelajaran gambar: {{word}}",
+    "pictureReason": "Tidak perlu buku. Lanjutkan pelajaran gambar hari ini.",
+    "freeLabel": "Mulai berbicara dengan guru",
+    "freeReason": "Tidak ada materi yang belum selesai. Mulai percakapan bebas.",
+    "levelPlanLabel": "Lanjutkan pada tingkat {{band}}",
+    "levelPlanReason": "Hasil pemeriksaan bahasa Inggris terakhir menyarankan tingkat {{band}}."
   }
 }

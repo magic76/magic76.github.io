@@ -742,5 +742,26 @@
     "topicScenario": "Scenario",
     "topicPhoto": "Discuss a photo",
     "topicChat": "Free conversation"
+  },
+  "learnSlim": {
+    "loading": "Loading today’s recommendation…",
+    "paths": "Two ways to start",
+    "myMaterial": "Use my material",
+    "noMaterial": "Learn without materials",
+    "specific": "I want to practise something specific",
+    "courseMap": "Course map",
+    "vocabulary": "Vocabulary & usage",
+    "progress": "Learning progress & teacher memory",
+    "assessment": "Check my English level",
+    "guides": "English learning guides",
+    "planLabel": "Continue your learning plan",
+    "planReason": "Chosen from your English level assessment: {{title}}",
+    "textbookReason": "Pick up where you left off: {{title}} · page {{page}} of {{total}}",
+    "pictureLabel": "Continue picture lesson: {{word}}",
+    "pictureReason": "No textbook needed. Continue today’s Picture English lesson.",
+    "freeLabel": "Start speaking with your teacher",
+    "freeReason": "No unfinished material found. Start a free conversation.",
+    "levelPlanLabel": "Continue at {{band}} level",
+    "levelPlanReason": "Your latest English self-check suggests level {{band}}."
   }
 }

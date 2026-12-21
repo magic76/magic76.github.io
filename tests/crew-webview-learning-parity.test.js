@@ -21,22 +21,22 @@ test("Android Crew shell is detected by an explicit marker, not by generic Andro
 test("main Learn tab prioritizes teacher speaking and retains native-equivalent daily activity",()=>{
  const hub=read("web-spa/src/pages/LearnSectionPage.tsx");
  const learn=read("web-spa/src/teacher/LearnPage.tsx");
- assert.match(hub,/<LearningFocusCard\/>/);
+ assert.match(hub,/<LearnSlimPrimaryAction/);
  const focus=read("web-spa/src/teacher/LearningFocusCard.tsx");
  assert.match(focus,/<TodayLearningCard compact\/>/);
  // #1299 deliberately retired the duplicate Zoe shortcut from the main Learn hub.
  const extras=read("web-spa/src/pages/LearnHubExtras.tsx"),teacher=read("web-spa/src/teacher/CurrentTeacherCard.tsx");
  assert.doesNotMatch(hub+extras,/crew-learn-three-minute|threeMinuteSpeakingPath|\/friend\/live\?id=zoe&intent=speak/);
- assert.match(hub,/<LearningPlanEntry withTeacher\/>/);assert.match(read("web-spa/src/teacher/LearningPlanEntry.tsx"),/<CurrentTeacherCard next=\{next\}\/>/);
- assert.match(hub,/\{progressOpen&&<div className="crew-learn-progress-content">/);
+ assert.match(hub,/<LearningPlanEntry withTeacher learnHubHint=\{shownHint\}/);assert.match(read("web-spa/src/teacher/LearningPlanEntry.tsx"),/<CurrentTeacherCard next=\{next\}/);
+ assert.match(hub,/\{progressOpen&&<QuickDialog[\s\S]*?crew-learn-progress-content/);
  assert.match(teacher,/const startPath="\/teacher\/live"\+/);
  assert.match(teacher,/<Link className="crew-learn-teacher-start" to=\{selected.href\} state=\{avatarBridgeState\}>/);
  assert.match(teacher,/teacherHomeChoices\(next,startPath,resume\)/);
- assert.match(hub,/crew-learn-tool-grid/);
+ assert.match(hub,/learn-slim-secondary-links/);
  assert.match(hub,/<RolePreferenceSummary/);
  assert.match(read("web-spa/src/components/RolePreferencesDialog.tsx"),/onChange=\{event=>s\.setTargetLanguage\(event\.target\.value\)\}/);
  assert.doesNotMatch(hub,/<details className="crew-learn-more"/);
- assert.match(hub,/LearnHubExtras/);
+ assert.match(hub,/LearnHubDialog/);
  assert.match(hub,/<SectionFrame section="learn">/);
  assert.match(learn,/<TodayLearningCard\/>/);
  assert.match(learn,/<ContinueLearningCard compact\/>/);

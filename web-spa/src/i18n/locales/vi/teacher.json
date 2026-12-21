@@ -742,5 +742,26 @@
     "topicScenario": "Trò chuyện theo tình huống",
     "topicPhoto": "Thảo luận về ảnh",
     "topicChat": "Trò chuyện tự do"
+  },
+  "learnSlim": {
+    "loading": "Đang tải gợi ý hôm nay…",
+    "paths": "Hai cách để bắt đầu",
+    "myMaterial": "Dùng tài liệu của tôi",
+    "noMaterial": "Học không cần tài liệu",
+    "specific": "Tôi muốn luyện một nội dung cụ thể",
+    "courseMap": "Bản đồ khóa học",
+    "vocabulary": "Từ vựng và cách dùng",
+    "progress": "Tiến độ học và ghi nhớ của giáo viên",
+    "assessment": "Kiểm tra trình độ tiếng Anh",
+    "guides": "Hướng dẫn học tiếng Anh",
+    "planLabel": "Tiếp tục kế hoạch học",
+    "planReason": "Dựa trên đánh giá trình độ tiếng Anh: {{title}}",
+    "textbookReason": "Tiếp tục từ chỗ đã dừng: {{title}} · trang {{page}} trên {{total}}",
+    "pictureLabel": "Tiếp tục bài học qua hình: {{word}}",
+    "pictureReason": "Không cần sách. Hãy tiếp tục bài học tiếng Anh qua hình hôm nay.",
+    "freeLabel": "Bắt đầu trò chuyện với giáo viên",
+    "freeReason": "Không có tài liệu đang học dở. Bắt đầu trò chuyện tự do.",
+    "levelPlanLabel": "Tiếp tục ở trình độ {{band}}",
+    "levelPlanReason": "Bài tự đánh giá tiếng Anh gần nhất gợi ý trình độ {{band}}."
   }
 }
