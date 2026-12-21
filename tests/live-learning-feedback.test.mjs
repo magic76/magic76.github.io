@@ -59,6 +59,31 @@ test("reported school-to-cafe regression is rejected; tense-only repair is accep
  queue.propose({id:"fragment",args:{...wrong,original:"I go",corrected:"I went"}});
  assert.equal(queue.complete(original,"en"),null);
 });
+test("the coffee lesson shows only a grounded sentence rewrite, not a usage contrast",()=>{
+ const queue=createLearningFeedbackQueue();
+ const correct="I bring the coffee to my friend.";
+ const wrong="Yesterday I bring the coffee to my friend.";
+ const revised="Yesterday I brought the coffee to my friend.";
+ const offer=(original,corrected,type="grammar")=>queue.propose({args:{original,corrected,type,explanation:"Feedback"}});
+ for(const type of ["grammar","wording","natural"]){
+  offer(correct,"I bring the coffee for my friend.",type);
+  assert.equal(queue.complete(correct,"英文"),null);
+  offer(correct,"The coffee travels to them. For ‘for’, point to the person it’s meant to help.",type);
+  assert.equal(queue.complete(correct,"英文"),null);
+ }
+ offer("bring the coffee to my friend",revised);
+ assert.equal(queue.complete(correct,"英文"),null);
+ offer(wrong,revised);
+ const result=queue.complete(wrong,"英文");
+ assert.equal(result?.corrected,revised);
+ assert.equal(result?.type,"grammar");
+ assert.equal(feedbackTranscriptMark(wrong,result)?.marked,"bring");
+ offer(correct,"I'm bringing the coffee to my friend.","natural");
+ assert.equal(queue.complete(correct,"英文")?.type,"natural");
+ offer("I bring food for eat.","I bring food to eat.");
+ assert.equal(queue.complete("I bring food for eat.","英文")?.type,"grammar","do not suppress purpose-infinitive fixes");
+});
+
 test("English grammar repairs preserve content words, quantities and polarity",()=>{
  for(const [a,b] of [["She go to school.","She goes to school."],["I buy some apples.","I bought some apples."],["He is play football.","He is playing football."],["I have two child.","I have two children."]])assert.equal(preservesEnglishGrammarContent(a,b),true,a);
  for(const [a,b] of [["I go to school today.","I went to a new cafe today."],["I like tea.","I like coffee."],["I bought 2 books.","I bought 3 books."],["I do not like tea.","I like tea."]])assert.equal(preservesEnglishGrammarContent(a,b),false,a);

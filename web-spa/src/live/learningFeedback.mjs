@@ -76,6 +76,24 @@ export function preservesEnglishGrammarContent(original,corrected){
 }
 const isEnglish=language=>/^(en(?:[-_].*)?|english|英文|英語|英语)$/i.test(String(language||"").trim());
 
+// A destination and a beneficiary can both be grammatical, but aren't the same
+// meaning. A bare to/for swap with a transfer verb is an explanation, not a repair.
+function isTransferUsageContrast(original,corrected){
+ const a=englishTokens(original),b=englishTokens(corrected);
+ if(a.length!==b.length)return false;
+ const diff=a.findIndex((word,i)=>word!==b[i]);
+ return diff>0&&diff<a.length-1&&["to","for"].includes(a[diff])&&["to","for"].includes(b[diff])&&
+  /^(?:a|an|the|this|that|my|your|his|her|our|their|me|you|him|us|them)$/.test(a[diff+1])&&
+  a.slice(diff+1).every((word,i)=>word===b[diff+i+1])&&
+  a.slice(0,diff).some(word=>["bring","give","send","hand","deliver"].some(verb=>sameLexeme(word,verb)));
+}
+function isSingleRewrite(text){
+ if(typeof Intl.Segmenter!=="function")return true;
+ let count=0;
+ for(const _ of new Intl.Segmenter("en",{granularity:"sentence"}).segment(text))if(++count>1)return false;
+ return true;
+}
+
 export function createLearningFeedbackQueue(){
  let pending=[],seen=new Set();
  return {
@@ -92,7 +110,8 @@ export function createLearningFeedbackQueue(){
    for(const item of candidates){
     const original=matchingSentence(input,item.original);
     if(!original)continue;
-    if(item.type==="grammar"&&isEnglish(language)&&!preservesEnglishGrammarContent(original,item.corrected))continue;
+    if(isEnglish(language)&&(!isSingleRewrite(item.corrected)||isTransferUsageContrast(original,item.corrected)||
+      item.type==="grammar"&&!preservesEnglishGrammarContent(original,item.corrected)))continue;
     return {...item,original};
    }
    return null;
@@ -117,7 +136,8 @@ export function parseAuxiliaryCorrections(input,raw,language){
   // Do not highlight a substring of an unrelated Latin-script word.
   if(/[a-z0-9]/i.test(item.original[0])&&/[a-z0-9]/i.test(input[start-1]||"")||
      /[a-z0-9]/i.test(item.original.at(-1))&&/[a-z0-9]/i.test(input[end]||""))continue;
-  if(item.type==="grammar"&&isEnglish(language)&&!preservesEnglishGrammarContent(item.original,item.corrected))continue;
+  if(isEnglish(language)&&(isTransferUsageContrast(item.original,item.corrected)||
+    item.type==="grammar"&&!preservesEnglishGrammarContent(item.original,item.corrected)))continue;
   const quantities=value=>value.match(/\p{N}+(?:[.,]\p{N}+)*/gu)||[];
   if(JSON.stringify(quantities(item.original))!==JSON.stringify(quantities(item.corrected)))continue;
   if(isEnglish(language)){

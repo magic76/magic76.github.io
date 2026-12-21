@@ -17,11 +17,11 @@ function ExerciseBlock({block,english,answer,onAnswer}:{block:ReplyBlock;english
  </div>;
 }
 function SemanticCaptionBlock({block,english,answer,onAnswer}:{block:ReplyBlock;english:boolean;answer?:string;onAnswer?:(value:string)=>boolean}){
- const {kind,parts}=block;
+ const {parts}=block,kind=block.kind==="correction"?"usage":block.kind;
  if(kind==="quiz"||kind==="fill_blank")return <ExerciseBlock block={block} english={english} answer={answer} onAnswer={onAnswer}/>;
- if(kind==="sentence_parts"||kind==="pronunciation"||kind==="word_tree"||kind==="correction"||kind==="timeline"){
+ if(kind==="sentence_parts"||kind==="pronunciation"||kind==="word_tree"||kind==="usage"||kind==="timeline"){
   const rows=Array.from({length:parts.length/2},(_,i)=>parts.slice(i*2,i*2+2));
-  return <dl className={"teacher-semantic-pairs teacher-semantic-"+kind} data-kind={kind}>{rows.map(([term,note],i)=><div key={i}><dt>{kind==="correction"&&<small>{english?"Incorrect":"錯誤"}</small>}{term}</dt><dd>{kind==="correction"&&<small>{english?"Correct":"正確"}</small>}{note}</dd></div>)}</dl>;
+  return <>{kind==="usage"&&<h4>{english?"Usage comparison":"用法對照"}</h4>}<dl className={"teacher-semantic-pairs teacher-semantic-"+kind} data-kind={kind}>{rows.map(([term,note],i)=><div key={i}><dt>{term}</dt><dd>{note}</dd></div>)}</dl></>;
  }
  if(kind==="heading")return <h4>{parts[0]}</h4>;
  if(kind==="quote")return <blockquote>{parts[0]}</blockquote>;

@@ -10,7 +10,7 @@ import {pictureEnglishMaterial} from "./pictureEnglishMvp";
 
 type CourseApi=typeof import("./courseCatalog")&typeof import("./courseProgress")&typeof import("./courseLocale");
 type GrammarApi=typeof import("./grammarExplanation");
-type ReadingMaterial={titleEn:string;titleZh:string;opening:string;policy:string;returnHref:string};
+type ReadingMaterial={titleEn:string;titleZh:string;opening:string;policy:string;returnHref:string;picture?:boolean};
 type ReadingLookup=(id:string)=>ReadingMaterial|null;
 let japanesePending:Promise<ReadingLookup>|undefined;
 let chinesePending:Promise<ReadingLookup>|undefined;
