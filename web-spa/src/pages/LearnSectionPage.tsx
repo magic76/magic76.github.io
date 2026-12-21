@@ -16,6 +16,7 @@ import {Icon,type IconName} from "../components/Icon";
 import type {LearnContinuation} from "../teacher/learnStartOptions";
 import "./learnHub.css";
 
+const PictureEnglishEntryCard=lazy(()=>import("../teacher/PictureEnglishEntryCard"));
 const VoiceNotes=lazy(()=>import("./VoiceNotes"));
 const LearnHubDialog=lazy(()=>import("./LearnHubDialog"));
 const LearningFocusCard=lazy(()=>import("../teacher/LearningFocusCard").then(m=>({default:m.LearningFocusCard})));
@@ -43,7 +44,7 @@ export function LearnSectionPage(){
  const loading=<p role="status">{t("common:loading")}</p>;
  function content(banner:ReactNode,continuation:LearnContinuation|null){
   const tiles:{id:Panel|"pronunciation";icon:IconName}[]=[{id:"scenario",icon:"messages-square"},{id:"pronunciation",icon:"learn-pronunciation"},{id:"study",icon:"book-open"},...(shownTarget==="英文"?[{id:"focus" as const,icon:"sparkles" as const}]:[])];
-  return <>{banner&&<div className="learn-hub-assessment-entry">{banner}</div>}<section className="learn-hub-modes" aria-labelledby="learn-hub-modes-title"><h2 id="learn-hub-modes-title">{teacher("learnHub.choose")}</h2><div className="learn-hub-grid">{tiles.map(({id,icon})=>{
+  return <>{banner&&<div className="learn-hub-assessment-entry">{banner}</div>}{shownTarget==="英文"&&<Suspense fallback={null}><PictureEnglishEntryCard uiLanguage={uiLanguage}/></Suspense>}<section className="learn-hub-modes" aria-labelledby="learn-hub-modes-title"><h2 id="learn-hub-modes-title">{teacher("learnHub.choose")}</h2><div className="learn-hub-grid">{tiles.map(({id,icon})=>{
    const inner=<><span className="learn-hub-icon"><Icon name={icon}/></span><strong>{teacher("learnHub."+id)}</strong><small>{teacher("learnHub."+id+"Desc")}</small></>;
    return id==="pronunciation"?<Link key={id} className="learn-hub-tile" to="/teacher/pronunciation">{inner}</Link>:<button key={id} type="button" className="learn-hub-tile" aria-haspopup="dialog" onClick={event=>{panelTrigger.current=event.currentTarget;setPanel(id)}}>{inner}</button>;
   })}</div></section>

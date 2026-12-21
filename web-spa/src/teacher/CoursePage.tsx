@@ -17,6 +17,7 @@ import {useManualStudyMarks,ManualStudyStatus} from "./ManualStudyMarks";
 import {localizedNativeName} from "./teacherLocale";
 import {neutralCourseCopy} from "./teacherLanguageUx";
 import "./learningFlow.css";
+import PictureEnglishPage from "./PictureEnglishPage";
 
 const TRACK_KEY="crew_teacher_course_track";
 function storedTrack():string{
@@ -75,6 +76,7 @@ export function CoursePage(){
  const route=(id:string)=>"/teacher/course/"+track.id+"?briefing="+encodeURIComponent(id);
  // Unknown course URLs must not silently show a previously stored track.
  if(ready&&otherLanguage&&(pathTrack?.englishOnly||requested?.specialty||briefing?.specialty))return <Navigate to="/learn" replace/>;
+ if(slug==="picture-english")return <PictureEnglishPage/>;
  if(slug&&!pathTrack)return <Navigate to={"/teacher/course"+location.search} replace/>;
  // Valid catalog lessons are freely selectable; language gates above remain.
  if(briefing&&lessonUnlocked(briefing.id))return <CourseBriefing lesson={briefing}/>;
