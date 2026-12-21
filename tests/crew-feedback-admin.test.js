@@ -129,9 +129,7 @@ test("admin endpoint stays under /usage Access route; public feedback API has no
  const adapter=fs.readFileSync(path.join(__dirname,"../scripts/prepare-cloudflare.mjs"),"utf8");
  const client=fs.readFileSync(path.join(__dirname,"../web-spa/src/analytics/FeedbackInboxPage.tsx"),"utf8");
  const publicApi=fs.readFileSync(path.join(__dirname,"../functions/api/feedback.js"),"utf8");
- assert.match(app,/path="\/usage\/\*"/);
- const adminRoutes=fs.readFileSync("web-spa/src/analytics/AdminRoutes.tsx","utf8");
- assert.match(adminRoutes,/path="feedback" element=\{<FeedbackInboxPage\/>\}/);
+ assert.match(app,/path="\/usage\/feedback" element=\{<AdminRoutes page="feedback"\/>\}/);
  assert.match(adapter,/"\/usage\/feedback"/);
  assert.match(client,/\/api\/usage\/report\?/);
  assert.match(client,/credentials:"same-origin"/);

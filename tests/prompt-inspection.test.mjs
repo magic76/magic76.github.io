@@ -57,9 +57,9 @@ test("admin page is lazy and verifies access; setup observer is local and option
  const app=read("web-spa/src/App.tsx"),page=read("web-spa/src/analytics/PromptInspectorPage.tsx"),hook=read("web-spa/src/live/useLiveSession.ts"),runtime=read("crew-live.js"),source=read("web-spa/src/live/promptInspection.ts");
  const adminRoutes=read("web-spa/src/analytics/AdminRoutes.tsx");
  assert.match(app,/const AdminRoutes=lazy/);
- assert.match(app,/path="\/usage\/\*"/);
+ assert.match(app,/path="\/usage\/prompts" element=\{<AdminRoutes page="prompts"\/>\}/);
  assert.match(adminRoutes,/const PromptInspectorPage=lazy/);
- assert.match(adminRoutes,/path="prompts" element=\{<PromptInspectorPage\/>\}/);
+ assert.match(adminRoutes,/prompts:PromptInspectorPage/);
  assert.match(page,/fetch\("\/api\/usage\/admin"/);
  assert.match(page,/access==="allowed"\?<Inspector\/>/);
  assert.match(read("web-spa/src/analytics/UsageDashboardPage.tsx"),/\{view==="tools"&&data&&<>[^}]*<a href="\/usage\/prompts"/);
