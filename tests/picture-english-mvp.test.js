@@ -1,0 +1,29 @@
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const vm=require("node:vm");
+const {stripTypeScriptTypes}=require("node:module");
+const source=stripTypeScriptTypes(fs.readFileSync("web-spa/src/teacher/pictureEnglishMvp.ts","utf8"),{mode:"strip"}).replace(/^export /gm,"");
+function api(storage={}){const context=vm.createContext({localStorage:{getItem:key=>storage[key]??null}});vm.runInContext(source+"\nObject.assign(globalThis,{PICTURE_ENGLISH_LESSONS,PICTURE_ENGLISH_PROGRESS_KEY,readPictureEnglishProgress,pictureEnglishMaterial})",context);return context}
+
+test("Picture English MVP has six authored scenes with chunks, output prompts and visual correction",()=>{
+ const {PICTURE_ENGLISH_LESSONS:lessons}=api();
+ assert.deepEqual(Array.from(lessons,x=>x.id),["get","take","make","by-with","to-for","in-on-at"]);
+ for(const lesson of lessons){assert.equal(lesson.blocks.length,3,lesson.id);assert.equal(lesson.prompts.length,2,lesson.id);assert.ok(lesson.visual.length>20,lesson.id);assert.ok(lesson.correction.length>40,lesson.id);assert.ok(lesson.next.length>10,lesson.id)}
+});
+
+test("a selected lesson supplies one validated teacher material context without translation tables",()=>{
+ const {PICTURE_ENGLISH_LESSONS:lessons,pictureEnglishMaterial}=api();
+ assert.equal(pictureEnglishMaterial("missing"),null);
+ const lesson=lessons[4],material=pictureEnglishMaterial(lesson.id);
+ assert.match(material.opening,/Ask what the learner notices before showing example chunks/);
+ assert.match(material.policy,/not a Chinese-English translation list/);
+ assert.match(material.policy,new RegExp(lesson.word.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")));
+ assert.ok(material.returnHref.includes(lesson.id));
+});
+
+test("local progress safely defaults, filters unknown ids, and resumes the saved scene",()=>{
+ const {PICTURE_ENGLISH_PROGRESS_KEY,readPictureEnglishProgress}=api({["koolo.picture-english.progress.v1"]:JSON.stringify({completed:["get","not-a-lesson"],last:"make"})});
+ assert.equal(PICTURE_ENGLISH_PROGRESS_KEY,"koolo.picture-english.progress.v1");
+ const progress=readPictureEnglishProgress();assert.deepEqual(Array.from(progress.completed),["get"]);assert.equal(progress.last,"make");
+});

@@ -6,6 +6,7 @@ import {teacherNewsContext} from "../news/newsData";
 import {useTeacherStore} from "../store/teacherStore";
 import type {CourseLesson} from "./courseTypes";
 import {readCustomScenario} from "./customScenario";
+import {pictureEnglishMaterial} from "./pictureEnglishMvp";
 
 type CourseApi=typeof import("./courseCatalog")&typeof import("./courseProgress")&typeof import("./courseLocale");
 type GrammarApi=typeof import("./grammarExplanation");
@@ -49,8 +50,10 @@ export function useTeacherCallMaterials():TeacherCallMaterials{
  const reading=readingAllowed&&target==="日文"&&materialId.startsWith("ja:")?use(loadJapaneseReading())(materialId.slice(3)):
   readingAllowed&&target==="中文"&&materialId.startsWith("zh:")?use(loadChineseReading())(materialId.slice(3)):null;
  const grammar=!course&&!news&&!params.has("fortune")&&!params.has("material")&&target==="英文"&&grammarApi?grammarApi.grammarExplanation(grammarId||""):null;
- const selected=reading||(grammar?{...grammar,policy:grammarApi!.grammarExplanationPolicy(grammar)}:null);
- const material=selected?{...selected,source:readingSession({kind:"lesson",id:selected.returnHref,title:selected.titleEn}),policy:READING_GUIDE+"\n"+selected.policy}:null;
+ const pictureId=(state as {pictureEnglishId?:unknown}|null)?.pictureEnglishId;
+ const picture=typeof pictureId==="string"?pictureEnglishMaterial(pictureId):null;
+ const selected=reading||(grammar?{...grammar,policy:grammarApi!.grammarExplanationPolicy(grammar)}:picture);
+ const material=selected?{...selected,source:readingSession({kind:"lesson",id:selected.returnHref,title:selected.titleEn}),policy:(picture&&selected===picture?"":READING_GUIDE+"\n")+selected.policy}:null;
  return {course,courseApi,grammarApi,news,customScenario:readCustomScenario(params,state),material};
 }
 
