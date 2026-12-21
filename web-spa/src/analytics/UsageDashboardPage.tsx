@@ -2,6 +2,7 @@ import {useEffect,useMemo,useState} from "react";
 import {Link,useLocation} from "react-router-dom";
 import {VoiceCreditAdminPanel} from "./VoiceCreditAdminPanel";
 import {AccountStatsPanel} from "./AccountStatsPanel";
+import {UsageHistoryDiagnostics,VoiceFrequencyDistribution} from "./UsageHistoryDiagnostics";
 import {FreeQuotaPanel} from "./FreeQuotaPanel";
 import {UsageOverviewCards} from "./UsageOverviewCards";
 import {FortuneUsagePanel,type CommercePurchaseIntent,type CommerceOrder} from "./FortuneUsagePanel";
@@ -11,7 +12,7 @@ import "./usage-dashboard.css";
 import {UsageJourneySection,type JourneyCounts} from "./UsageJourneySection";
 import {RetentionUsagePanel,type RetentionSummary} from "./RetentionUsagePanel";
 import {SoulsUsagePanel} from "./SoulsUsagePanel";
-import {names,categories,games,eventRatio,chatStart,chatSpeech,chatReply,chatEffective,type Category} from "./usageDashboardDefinitions";
+import {categories,games,eventRatio,type Category} from "./usageDashboardDefinitions";
 import {UsageExportControls} from "./UsageExportControls";
 import {num,total,totalMany,type Row,type EventUsers,type PaidCommerceEvent} from "./usageExport";
 
@@ -43,33 +44,23 @@ function LiveTokenPanel({days}:{days:1|7|30}){
   <p className="usage-explain">伺服器轉送的免費／付費語音，包含管理員測試；不含 BYOK 直連、未完成輪次或缺少最終用量的費用。快取與工具等可能和輸入重疊，不可直接加總。Analytics Engine 可能抽樣；非 Google 帳單，不變更分鐘扣款。</p>
  </section>;
 }
-function VoiceFrequencyDistribution({buckets}:{buckets?:number[]|null}){
- if(buckets?.length!==5)return <p role="status">暫無完整的通話次數分布。</p>;
- const browsers=buckets.reduce((sum,count)=>sum+count,0);
- return <>
-  <p>有效使用：<strong>{num(browsers)} 個瀏覽器</strong> · 重複通話比例：<strong>{browsers?eventRatio(browsers-buckets[0],browsers):"—"}</strong>（至少 2 次）</p>
-  <div className="usage-funnel">
-   {buckets.map((count,i)=><div className="usage-funnel-step" key={i}>
-    <div><span>{["1 次","2 次","3–5 次","6–10 次","11 次以上"][i]}</span><strong>{num(count)} 個瀏覽器</strong></div>
-    <div className="usage-funnel-track"><span style={{width:count/Math.max(1,browsers)*100+"%"}}/></div>
-   </div>)}
-  </div>
- </>;
-}
 const views=[
- ["overview","總覽"],["voice","語音"],["features","功能分析"],["paid","付費"],["manage","管理"],["voice-credits","會員額度"]
+ ["overview","總覽"],["voice-credits","會員與額度"],["paid","訂單與回饋"],["tools","測試與診斷"]
 ] as const;
-type View=typeof views[number][0];
+const overviewViews=[["overview","營運總覽"],["voice","語音"],["features","功能分析"]] as const;
+type View=typeof views[number][0]|typeof overviewViews[number][0];
+const overviewView=(view:View)=>overviewViews.some(([key])=>view===key);
 function usageView(hash:string):View{
  const id=hash.slice(1);
- if(id==="legacy-voice-depth"||id==="usage-chat"||id==="free-quota")return "manage";
+ if(id==="manage"||id==="free-quota")return "voice-credits";
+ if(id==="legacy-voice-depth"||id==="usage-chat")return "tools";
  if(id==="usage-learning"||id==="usage-ranking"||id==="usage-journey"||id==="souls-usage")return "features";
  if(id==="fortune-usage")return "paid";
  if(id==="guest-trial-stats")return "voice";
- return views.find(([key])=>key===id)?.[0]??"overview";
+ return [...views,...overviewViews].find(([key])=>key===id)?.[0]??"overview";
 }
 export function UsageDashboardPage(){
- const {hash}=useLocation(),view=usageView(hash);
+ const {hash}=useLocation(),view=usageView(hash),area=overviewView(view)?"overview":view;
  const[days,setDays]=useState<1|7|30>(7),[category,setCategory]=useState<Category>("chat");
  const[data,setData]=useState<Report|null>(null),[error,setError]=useState(""),[loading,setLoading]=useState(true);
  useEffect(()=>{
@@ -88,7 +79,7 @@ return()=>{cancelled=true};
  },[days]);
  useEffect(()=>{
   const id=hash.slice(1);
-  if(id&&!views.some(([key])=>key===id)){
+  if(id&&![...views,...overviewViews].some(([key])=>key===id)){
    const target=document.getElementById(id);
    const disclosure=target?.closest("details");
    if(disclosure)disclosure.open=true;
@@ -107,14 +98,11 @@ return Array.from({length:days+1},(_,i)=>{
 });
  },[data,days,selected.events]);
  const max=Math.max(1,...bars.map(item=>item.count));
- const stats=[
-{name:"老師",start:"teacher_conversation_start",spoke:"teacher_user_spoke",reply:"teacher_ai_replied",success:"teacher_conversation"},
-{name:"朋友",start:"friend_conversation_start",spoke:"friend_user_spoke",reply:"friend_ai_replied",success:"friend_conversation"}
- ];
  return <main className="usage-dashboard">
 <section className="hero">
  <h1>Koolo 管理後台</h1>
- <nav className="usage-admin-nav" aria-label="後台分頁">{views.map(([key,label])=><Link key={key} to={"#"+key} aria-current={view===key?"page":undefined}>{label}</Link>)}</nav>
+ <nav className="usage-admin-nav" aria-label="後台分頁">{views.map(([key,label])=><Link key={key} to={"#"+key} aria-current={area===key?"page":undefined}>{label}</Link>)}</nav>
+ {area==="overview"&&<nav className="usage-subnav" aria-label="總覽分類">{overviewViews.map(([key,label])=><Link key={key} to={"#"+key} aria-current={view===key?"page":undefined}>{label}</Link>)}</nav>}
  <div className="usage-toolbar" role="group" aria-label="統計期間">
   <button type="button" aria-pressed={days===1} onClick={()=>setDays(1)}>最近 24 小時</button>
   <button type="button" aria-pressed={days===7} onClick={()=>setDays(7)}>最近 7 天</button>
@@ -123,19 +111,19 @@ return Array.from({length:days+1},(_,i)=>{
   <span className="usage-source">資料來源：Cloudflare Web 事件（Android Firebase 另計）</span>
  </div>
 </section>
- {view==="voice-credits"&&<VoiceCreditAdminPanel/>}
- {view==="manage"&&<>
- <FreeQuotaPanel/>
- <section className="panel section"><div className="section-head"><h2>意見回饋</h2></div><div className="usage-toolbar"><a href="/usage/feedback" className="usage-jump">意見回饋管理</a></div></section>
-  <details className="usage-fold panel section">
-  <summary>進階開發工具</summary>
-  <div className="usage-toolbar" aria-label="開發工具">
-   {data&&<a href="/sandbox-lab" className="usage-jump">即時互動沙盒</a>}
-   {data&&<a href="/usage/prompts" className="usage-jump">Prompt Inspector</a>}
-    {data&&<a href="/usage/voices" className="usage-jump">角色音色管理</a>}
-  </div>
- </details>
-
+ {view==="voice-credits"&&<>
+  <VoiceCreditAdminPanel/>
+  <details className="usage-fold panel section"><summary>全站免費語音設定</summary><FreeQuotaPanel/></details>
+ </>}
+ {view==="paid"&&<section className="panel section"><div className="section-head"><h2>意見回饋</h2></div><div className="usage-toolbar"><a href="/usage/feedback" className="usage-jump">意見回饋管理</a></div></section>}
+ {view==="tools"&&data&&<>
+  <section className="panel section"><div className="section-head"><h2>通話診斷與驗收</h2></div><div className="usage-toolbar" aria-label="通話診斷與驗收">
+   <a href="/usage/prompts" className="usage-jump">Prompt Inspector</a>
+   <a href="/me/voice-credits" className="usage-jump">語音扣秒與續接驗收</a>
+   <a href="/fortune/report-lab" className="usage-jump usage-report-lab-link" aria-label="開啟專屬命書私人驗收台">專屬命書驗收</a>
+   <a href="https://koolo.app/admin/payment-test" className="usage-jump">正式金流驗證（會扣款）</a>
+  </div></section>
+  <section className="panel section"><div className="section-head"><h2>全站角色音色</h2><small>發布後會變更全站配置，不是驗收操作。</small></div><div className="usage-toolbar"><a href="/usage/voices" className="usage-jump">角色音色管理</a></div></section>
  </>}
 {loading?<section className="panel section" role="status">正在讀取匿名使用事件…</section>:
  error?<section className="panel section" role="alert"><strong>無法讀取使用資料</strong><p>{error}</p><p className="meta">請確認 Cloudflare Access、Analytics Engine Binding 與唯讀 Token，參考 docs/CREW_USAGE.md。</p></section>:
@@ -285,62 +273,8 @@ return Array.from({length:days+1},(_,i)=>{
   </>}
   {view==="paid"&&<CommerceUsagePanel totals={data.commerceTotals} billing={data.billingStats}/>}
    {view==="paid"&&<FortuneUsagePanel rows={rows} eventUsers={data.eventUsers} paidEvents={data.paidEvents} purchaseIntents={data.purchaseIntents} commerceOrders={data.commerceOrders}/>}
-  {view==="manage"&&<>
-  <details id="legacy-voice-depth" className="usage-fold panel section"><summary>舊資料：通話次數分布</summary>
-   <div className="section-head"><h2>歷史通話統計</h2><small>所選期間 · 僅 2026/12/05 12:31（台灣時間）以前</small></div>
-   <h3>AI 老師＋AI 朋友（舊口徑）</h3>
-   <VoiceFrequencyDistribution buckets={data.legacyVoiceFrequency?.teacherFriend}/>
-   <h3>免費語音體驗（純語音舊事件）</h3>
-   <VoiceFrequencyDistribution buckets={data.legacyVoiceFrequency?.guestVoice}/>
-   <p className="usage-explain">獨立歷史統計，不計入新版語音指標。老師／朋友事件可能包含鍵盤輸入，且與免費語音事件重疊；兩組不可相加。截止於新版事件合併時間，之後的舊事件不納入。Cloudflare 抽樣可能造成近似值。</p>
-  </details>
-  <details id="usage-chat" className="usage-fold panel section">
-   <summary>歷史資料與聊天診斷</summary>
-   <p className="usage-explain">舊口徑事件及持續收集的功能診斷，依上方期間查看；不參與新版 AI 語音指標，不是凍結的歷史快照。</p>
-   <div className="usage-feature-list">
-    {["teacher_conversation","friend_conversation","souls_conversation","pronunciation_exchange","guest_trial_voice_exchange","shorts_conversation","text_chat_exchange"].map(event=><div className="usage-feature" key={event}><span>{names[event]}<small>{num(unique(event))} 個瀏覽器（單事件去重）</small></span><strong>{num(total(rows,event))} 次</strong></div>)}
-   </div>
-   <div className="section-head"><h2>聊天階段診斷</h2><small>事件次數 · 非同一批人的精準轉換率</small></div>
-   <div className="usage-funnel">
-    {[
-     {label:"成功建立語音連線",events:chatStart},
-     {label:"使用者真正發話",events:chatSpeech},
-     {label:"AI 在發話後回覆",events:chatReply},
-     {label:"完成有效雙向對話",events:chatEffective}
-    ].map((stage,i)=>{
-     const value=totalMany(rows,stage.events);
-     const denominator=Math.max(1,totalMany(rows,chatStart));
-     return <div key={stage.label} className="usage-funnel-step">
-      <div><span>{i+1}. {stage.label}</span><strong>{num(value)} 次</strong></div>
-      <div className="usage-funnel-track"><span style={{width:Math.min(100,value/denominator*100)+"%"}}/></div>
-     </div>;
-    })}
-   </div>
-   <p className="usage-explain">漏斗並非使用者追蹤：分開統計事件，再比較數量；不同日期、重連或多角色可能影響前後段關係。這是舊口徑的 Live 診斷，可能含鍵盤輸入，不是新版 AI 語音漏斗。</p>
-   <div className="usage-feature"><span>文字有效雙向對話（新版）<small>{num(unique("text_chat_exchange"))} 個瀏覽器</small></span><strong>{num(total(rows,"text_chat_exchange"))} 次</strong></div>
-   <div className="usage-feature-list usage-role-list">
-    {stats.map(item=><div className="usage-feature" key={item.name}><span><strong>{item.name}</strong><small>有效對話去重瀏覽器 {num(unique(item.success))}</small></span>
-     <span>連線 {num(total(rows,item.start))} · 發話 {num(total(rows,item.spoke))} · 回覆 {num(total(rows,item.reply))} · <b>有效 {num(total(rows,item.success))}</b></span></div>)}
-   </div>
-  </details>
-
-  <details className="usage-fold panel section"><summary>自備金鑰診斷</summary>
-   <section className="panel section">
-    <div className="section-head"><h2>Gemini 自備 Key</h2></div>
-    <div className="usage-feature-list">
-     <div className="usage-feature"><span>缺少 Key</span><strong>{num(total(rows,"gemini_key_missing"))} 次</strong></div>
-     <div className="usage-feature"><span>Key 驗證成功</span><strong>{num(total(rows,"gemini_key_verified"))} 次</strong></div>
-    </div>
-    <p className="usage-explain">驗證事件不是 BYOK 使用者占比；缺少 Key 不代表聊天失敗。</p>
-   </section>
-
-  </details>
-  </>}
+  {view==="tools"&&<UsageHistoryDiagnostics rows={rows} eventUsers={data.eventUsers} legacyVoiceFrequency={data.legacyVoiceFrequency}/>}
   <p className="usage-note">這是匿名瀏覽器統計，不是可識別的真人數，也不包含 Android Firebase 的原生事件。無法區分同一人在不同裝置的瀏覽器，亦不會記錄已選擇退出或使用 GPC／DNT 的訪客。Cloudflare Analytics Engine 可能抽樣，去重數為近似值。過去缺失的事件不會回填；資料最長保留約三個月。更新：{new Date(data.generatedAt).toLocaleString("zh-TW")}。</p>
  </>}
- {view==="paid"&&<section className="panel section"><div className="section-head"><h2>付費驗收工具</h2></div><div className="usage-toolbar" aria-label="付費驗收工具">
-   <a href="/fortune/report-lab" className="usage-jump usage-report-lab-link" aria-label="開啟專屬命書私人驗收台">專屬命書驗收</a>
-   <a href="https://koolo.app/admin/payment-test" className="usage-jump">正式金流驗證</a>
-  </div></section>}
  </main>;
 }
