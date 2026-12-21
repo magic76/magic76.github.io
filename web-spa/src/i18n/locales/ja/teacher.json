@@ -742,5 +742,6 @@
     "topicScenario": "場面で会話",
     "topicPhoto": "写真について話す",
     "topicChat": "自由に会話"
-  }
+  },
+  "voiceNotesTitle": "音声メモ"
 }

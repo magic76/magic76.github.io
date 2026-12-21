@@ -396,5 +396,20 @@
     "reviewLink": "Revisar um ponto de melhoria",
     "retryLesson": "Tentar esta lição novamente",
     "goalLabel": "Minha meta"
+  },
+  "voiceNotes": {
+    "local": "O texto fica neste navegador, sem sincronização entre dispositivos.",
+    "language": "Idioma falado",
+    "start": "Ditar",
+    "hint": "O ditado é salvo automaticamente. Você também pode digitar.",
+    "save": "Salvar",
+    "edit": "Editar",
+    "confirm": "Excluir esta nota?",
+    "saved": "Salvo",
+    "permission": "Permita o uso do microfone e tente de novo ou digite.",
+    "failed": "Reconhecimento interrompido. Tente novamente ou edite o texto.",
+    "storage": "Falha ao atualizar. Verifique o espaço disponível e tente de novo.",
+    "unsupported": "Reconhecimento de voz indisponível. Você pode digitar.",
+    "reload": "Falha ao carregar. Tentar de novo"
   }
 }

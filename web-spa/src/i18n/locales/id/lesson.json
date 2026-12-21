@@ -396,5 +396,20 @@
     "reviewLink": "Latihan yang perlu diulang",
     "retryLesson": "Coba pelajaran ini lagi",
     "goalLabel": "Tujuan belajar saya"
+  },
+  "voiceNotes": {
+    "local": "Teks hanya disimpan di peramban ini dan tidak disinkronkan antarperangkat.",
+    "language": "Bahasa lisan",
+    "start": "Dikte",
+    "hint": "Ucapan disimpan otomatis. Kamu juga bisa mengetik.",
+    "save": "Simpan",
+    "edit": "Edit",
+    "confirm": "Hapus catatan ini?",
+    "saved": "Tersimpan",
+    "permission": "Izinkan akses mikrofon dan coba lagi, atau ketik saja.",
+    "failed": "Pengenalan terputus. Coba lagi atau edit teks.",
+    "storage": "Gagal memperbarui. Periksa ruang penyimpanan dan coba lagi.",
+    "unsupported": "Pengenalan suara tidak tersedia. Kamu bisa mengetik.",
+    "reload": "Gagal memuat. Coba lagi"
   }
 }

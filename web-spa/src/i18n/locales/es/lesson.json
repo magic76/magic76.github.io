@@ -396,5 +396,20 @@
     "reviewLink": "Repasar un punto pendiente",
     "retryLesson": "Repetir esta lección",
     "goalLabel": "Mi objetivo"
+  },
+  "voiceNotes": {
+    "local": "El texto se guarda en este navegador y no se sincroniza con otros dispositivos.",
+    "language": "Idioma hablado",
+    "start": "Dictar",
+    "hint": "El dictado se guarda automáticamente. También puedes escribir.",
+    "save": "Guardar",
+    "edit": "Editar",
+    "confirm": "¿Eliminar esta nota?",
+    "saved": "Guardado",
+    "permission": "Permite el uso del micrófono y reintenta o escribe.",
+    "failed": "Reconocimiento interrumpido. Reintenta o edita el texto.",
+    "storage": "Error al actualizar. Revisa el espacio disponible y reintenta.",
+    "unsupported": "Reconocimiento de voz no disponible. Puedes escribir.",
+    "reload": "Error al cargar. Reintentar"
   }
 }

@@ -396,5 +396,20 @@
     "reviewLink": "上次待加强",
     "retryLesson": "重新挑战这堂课",
     "goalLabel": "我的目标"
+  },
+  "voiceNotes": {
+    "local": "仅在此浏览器保存文字，不跨设备同步。",
+    "language": "识别语言",
+    "start": "说一句",
+    "hint": "说完自动保存，也能直接打字。",
+    "save": "保存",
+    "edit": "修改",
+    "confirm": "删除这条笔记？",
+    "saved": "已保存",
+    "permission": "请允许使用麦克风再试，或直接打字。",
+    "failed": "识别中断，请重试或修改文字。",
+    "storage": "无法更新，请检查存储空间再试。",
+    "unsupported": "此浏览器不支持语音识别，可直接打字。",
+    "reload": "读取失败，重新加载"
   }
 }

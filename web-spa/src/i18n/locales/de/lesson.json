@@ -396,5 +396,20 @@
     "reviewLink": "Noch einmal üben",
     "retryLesson": "Diese Lektion erneut versuchen",
     "goalLabel": "Mein Lernziel"
+  },
+  "voiceNotes": {
+    "local": "Text bleibt in diesem Browser. Keine Synchronisierung mit anderen Geräten.",
+    "language": "Gesprochene Sprache",
+    "start": "Diktieren",
+    "hint": "Diktate werden automatisch gespeichert. Du kannst auch tippen.",
+    "save": "Speichern",
+    "edit": "Bearbeiten",
+    "confirm": "Diese Notiz löschen?",
+    "saved": "Gespeichert",
+    "permission": "Erlaube den Mikrofonzugriff und versuche es erneut oder tippe.",
+    "failed": "Erkennung unterbrochen. Versuche es erneut oder bearbeite den Text.",
+    "storage": "Änderung fehlgeschlagen. Prüfe den Speicherplatz und versuche es erneut.",
+    "unsupported": "Spracherkennung nicht verfügbar. Du kannst tippen.",
+    "reload": "Laden fehlgeschlagen. Erneut versuchen"
   }
 }
