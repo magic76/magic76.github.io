@@ -11,6 +11,6 @@
 .photo-note img{display:block;width:80px;height:92px;object-fit:cover;border-radius:8px}
 .photo-note [aria-expanded=true] img{width:100%;height:auto;max-height:60dvh;object-fit:contain}
 .photo-note>div{flex:1;min-width:min(165px,100%)}
-.note-capture select{flex:1 0 100%;min-width:0}
+.note-language{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;flex:1 0 100%;min-width:0}
 .note-capture .btn{flex:1 0 max-content;gap:6px;word-break:keep-all;overflow-wrap:break-word;padding-inline:12px}
 .note-photo-draft img{width:64px;height:56px;border-radius:8px;object-fit:cover}
