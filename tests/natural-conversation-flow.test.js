@@ -21,6 +21,10 @@ test("natural chat should react, share, explore, or pivot, not interrogate",()=>
  assert.match(p,/SHARE/);assert.match(p,/PIVOT/);
  assert.match(p,/NOT have to ask a question/);
  assert.match(p,/Do not invent human experiences/);
+ assert.match(p,/latest meaning or feeling before following any opening, scene cue or memory/);
+ assert.match(p,/When it fits, SHARE/);
+ assert.match(read("web-spa/src/live/friendVoiceOpening.ts"),/Once they speak, follow their lead/);
+ assert.match(read("web-spa/src/souls/soulData.ts"),/React to what the user just said before using character cues or memory/);
 });
 
 test("two short replies or three consecutive questions trigger a pivot",()=>{

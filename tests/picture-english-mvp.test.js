@@ -30,7 +30,11 @@ test("a selected lesson supplies one validated teacher material context without 
  assert.match(material.policy,new RegExp(lesson.word.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")));
  assert.ok(material.returnHref.includes(lesson.id));
  assert.equal(material.picture,true);
- assert.match(material.opening,/never require one/);
+ assert.doesNotMatch(material.opening,/3–5|at least two|preview/i);
+ assert.match(material.policy,/reuse their person, object or situation/);
+ assert.match(material.policy,/Accept a short answer/);
+ assert.match(material.policy,/wrap up only when they ask to stop/);
+ assert.match(material.policy,/optional, never as a required ending/);
  assert.match(material.policy,/only for a real error or a clearly useful natural alternative/);
  const page=fs.readFileSync("web-spa/src/teacher/LivePage.tsx","utf8");
  assert.match(page,/const guided=isGuidedCourse\|\|material\?\.picture/);
