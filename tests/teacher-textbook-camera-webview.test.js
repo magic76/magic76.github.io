@@ -346,3 +346,12 @@ test("ordinary fullscreen camera keeps the voice dock below drafts and the text 
  assert.match(css,/:has\(>\.call-camera-companion \.camera-discard-photo\)>\.friend-unified-composer>\.teacher-photo-draft\[data-voice-only\]\{display:none\}/);
  assert.match(read("web-spa/src/live/LiveComposer.tsx"),/data-voice-only=\{live\.pendingImage\.voiceOnly\|\|undefined\}/);
 });
+
+test("textbook shutter reserves caption clearance above the voice dock",()=>{
+ const css=read("features/teacher/textbook/styles.css");
+ const rule=css.match(/:has\(\.material-live-camera\.is-gesture-mode \[data-shutter\]\) \.textbook-call-captions\{inset-block-end:calc\((\d+)px/);
+ const shutter=css.match(/\[data-shutter\]\{\s*position:fixed;bottom:calc\((\d+)px[^}]+?;height:(\d+)px/);
+ assert.ok(rule&&shutter);
+ assert.ok(Number(rule[1])>=Number(shutter[1])+Number(shutter[2])+8);
+ assert.match(css,/\[data-shutter\]\) \.textbook-call-captions\{inset-inline-end:78px/);
+});

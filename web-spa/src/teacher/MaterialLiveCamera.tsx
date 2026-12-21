@@ -193,6 +193,7 @@ function CameraSession({live,shared=false,onClose,onGallery,friendMode=false,sta
     setLensIndex(activeIdx);
    }
    void applyContinuousFocus(track);
+   lastSnapAtRef.current=-Infinity;
    setError("");setActive(true);setPaused(false);setLocked(false);
   }catch(e){
    if(version!==requestVersion.current)return;
