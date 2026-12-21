@@ -394,5 +394,20 @@
     "reviewLink": "上次待加強",
     "retryLesson": "重新挑戰這堂課",
     "goalLabel": "我的目標"
+  },
+  "voiceNotes": {
+    "local": "只在此瀏覽器保存文字，不跨裝置同步。",
+    "language": "辨識語言",
+    "start": "說一句",
+    "hint": "說完自動儲存，也能直接打字。",
+    "save": "儲存",
+    "edit": "修改",
+    "confirm": "刪除這則筆記？",
+    "saved": "已儲存",
+    "permission": "請允許使用麥克風再試，或直接打字。",
+    "failed": "辨識中斷，請再說一次或修改文字。",
+    "storage": "無法更新，請檢查儲存空間再試。",
+    "unsupported": "此瀏覽器不支援語音辨識，可直接打字。",
+    "reload": "讀取失敗，重新載入"
   }
 }

@@ -394,5 +394,20 @@
     "reviewLink": "Point à retravailler",
     "retryLesson": "Recommencer cette leçon",
     "goalLabel": "Mon objectif"
+  },
+  "voiceNotes": {
+    "local": "Le texte reste dans ce navigateur, sans synchronisation entre appareils.",
+    "language": "Langue parlée",
+    "start": "Dicter",
+    "hint": "La dictée est enregistrée automatiquement. Vous pouvez aussi écrire.",
+    "save": "Enregistrer",
+    "edit": "Modifier",
+    "confirm": "Supprimer cette note ?",
+    "saved": "Enregistré",
+    "permission": "Autorisez le micro puis réessayez, ou saisissez le texte.",
+    "failed": "Dictée interrompue. Réessayez ou modifiez le texte.",
+    "storage": "Échec de la mise à jour. Vérifiez l’espace libre puis réessayez.",
+    "unsupported": "Reconnaissance vocale indisponible. Vous pouvez écrire.",
+    "reload": "Échec du chargement. Réessayer"
   }
 }

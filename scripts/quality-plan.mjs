@@ -93,6 +93,10 @@ export function plan(paths, available) {
       else missing.push(name);
     }
   }
+  if (paths.some(p=>/^web-spa\/src\/(?:pages\/(?:LearnSectionPage|VoiceNotes|voiceNoteStore|voiceNotes)|teacher\/syncTeachingSpeech)\./.test(p))) {
+    if (available.has('voice-notes.test.mjs')) selected.add('tests/voice-notes.test.mjs');
+    else missing.push('voice-notes.test.mjs');
+  }
   if (names.has('teacher')) {
     if (!available.has('english-self-study-history.test.js')) missing.push('english-self-study-history.test.js');
     else selected.add('tests/english-self-study-history.test.js');

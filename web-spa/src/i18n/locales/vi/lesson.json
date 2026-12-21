@@ -394,5 +394,20 @@
     "reviewLink": "Ôn lại điểm cần cải thiện",
     "retryLesson": "Thử lại bài học này",
     "goalLabel": "Mục tiêu của tôi"
+  },
+  "voiceNotes": {
+    "local": "Văn bản chỉ được lưu trong trình duyệt này, không đồng bộ giữa các thiết bị.",
+    "language": "Ngôn ngữ nói",
+    "start": "Đọc ghi chú",
+    "hint": "Tự động lưu khi nói xong. Bạn cũng có thể nhập chữ.",
+    "save": "Lưu",
+    "edit": "Sửa",
+    "confirm": "Xóa ghi chú này?",
+    "saved": "Đã lưu",
+    "permission": "Cho phép dùng micrô rồi thử lại hoặc nhập chữ.",
+    "failed": "Nhận dạng bị gián đoạn. Hãy thử lại hoặc sửa văn bản.",
+    "storage": "Không thể cập nhật. Kiểm tra dung lượng trống rồi thử lại.",
+    "unsupported": "Không hỗ trợ nhận dạng giọng nói. Bạn có thể nhập chữ.",
+    "reload": "Không thể tải. Thử lại"
   }
 }

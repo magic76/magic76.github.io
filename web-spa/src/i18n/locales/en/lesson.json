@@ -394,5 +394,20 @@
     "reviewLink": "Review a skill",
     "retryLesson": "Try this lesson again",
     "goalLabel": "My goal"
+  },
+  "voiceNotes": {
+    "local": "Text stays in this browser. No sync across devices.",
+    "language": "Spoken language",
+    "start": "Dictate",
+    "hint": "Speak to save automatically, or type here.",
+    "save": "Save",
+    "edit": "Edit",
+    "confirm": "Delete this note?",
+    "saved": "Saved",
+    "permission": "Allow microphone access and retry, or type instead.",
+    "failed": "Speech interrupted. Try again or edit the text.",
+    "storage": "Update failed. Check available storage and retry.",
+    "unsupported": "Speech recognition unavailable. You can type instead.",
+    "reload": "Couldn’t load notes. Retry"
   }
 }
