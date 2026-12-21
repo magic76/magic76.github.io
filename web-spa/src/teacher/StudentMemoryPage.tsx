@@ -15,10 +15,12 @@ export function StudentMemoryPage(){
  const [items,setItems]=useState(()=>studentMemories(lang));
  const [type,setType]=useState<MemoryKind>("goal"),[text,setText]=useState("");
  const consent=personalMemoryEnabled();
- const {loading:memoryAccountLoading}=useAssessmentAccount();
+ const {loading:memoryAccountLoading,account}=useAssessmentAccount();
  const [edit,setEdit]=useState(""),[draft,setDraft]=useState("");
  const [filter,setFilter]=useState<MemoryKind|"all">("all");
- const [topics,setTopics]=useState(()=>teacherTopics(lang));
+ const [storedTopics,setTopics]=useState(()=>teacherTopics(lang));
+ const owner=account?.user?.id;
+ const topics=storedTopics.filter(t=>!t.key.startsWith("reading:")||owner&&t.key.startsWith("reading:"+encodeURIComponent(owner)+":"));
  const refresh=()=>{setItems(studentMemories(lang));setTopics(teacherTopics(lang))};
  // Re-read storage whenever language changes; no cross-language leakage.
  const [currentLang,setCurrentLang]=useState(lang);
