@@ -4,6 +4,7 @@ const fs=require("node:fs");
 const os=require("node:os");
 const path=require("node:path");
 const vm=require("node:vm");
+const ROOT=path.resolve(__dirname,"..");
 test("six distinct bilingual SEO intent guides are crawlable and functional",async()=>{
  const m=await import("../scripts/intent-seo.mjs");
  assert.equal(m.INTENT_SEO_SLUGS.length,6);
@@ -33,6 +34,20 @@ test("six distinct bilingual SEO intent guides are crawlable and functional",asy
    const embedded=html.match(/<script>([\s\S]*?)<\/script><\/body>/);
    assert.ok(embedded,rel);
    new vm.Script(embedded[1],{filename:rel});
+   if(slug==="free-english-speaking"){
+    const cameraPath="/"+(en?"en/":"")+"teacher/textbook?entry=camera-home";
+    assert.ok(html.includes('<title>'+(en?"Use Your English Textbook with an AI Tutor":"AI 英文課本陪讀｜用手機相機練口說")+' | Koolo</title>'),rel+" title");
+    assert.ok(html.includes('<h1>'+(en?"Study with Your Own English Textbook and an AI Tutor":"用自己的英文課本，和 AI 老師相機陪讀")+'</h1>'),rel+" h1");
+    const targets=[...html.matchAll(/data-seo-cta="[^"]+" class="cta" href="([^"]+)"/g)].map(m=>m[1]);
+    assert.deepEqual(targets,[cameraPath,cameraPath],rel+" camera CTAs");
+    assert.ok(html.includes('href="'+cameraPath+'">'),rel+" camera action link");
+    for(const term of (en?["English textbook","phone camera","voice","vocabulary","grammar","passage","speaking"]:["英文課本","手機相機","語音","單字","文法","課文","口說"]))assert.ok(html.includes(term),rel+" missing "+term);
+    const entry=fs.readFileSync(path.join(ROOT,"web-spa/src/teacher/cameraCompanionEntry.ts"),"utf8");
+    const page=fs.readFileSync(path.join(ROOT,"web-spa/src/teacher/TextbookPage.tsx"),"utf8");
+    assert.ok(entry.includes('CAMERA_COMPANION_HOME_ENTRY="camera-home"'));
+    assert.ok(entry.includes('CAMERA_COMPANION_HOME_ROUTE="/teacher/textbook?entry="+CAMERA_COMPANION_HOME_ENTRY'));
+    assert.ok(page.includes('navigate(CAMERA_COMPANION_SIGN_IN_ROUTE,{replace:true})'));
+   }
    if(slug.startsWith("2027-")){
     assert.ok(html.includes("www-ws.gov.taipei"),rel);
     for(const other of m.INTENT_SEO_SLUGS.filter(x=>x.startsWith("2027-")&&x!==slug))assert.ok(html.includes('href="/'+(en?"en/":"")+'guides/'+other+'/"'),rel+" related "+other);
