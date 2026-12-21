@@ -224,8 +224,9 @@ body.teacher-theme.session-page .friend-live-page .live-stage.friend-phone-stage
  position:fixed;bottom:calc(166px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);width:60px;height:60px;background:#141414ba;color:white;border:2px solid white
 }
 .textbook-workspace [data-shutter] svg{width:48px;height:48px}
-.textbook-workspace[data-call="true"]:has([data-shutter]) .textbook-call-captions{inset-block-end:calc(234px + env(safe-area-inset-bottom,0px))}
+.textbook-workspace[data-call="true"]:has(.material-live-camera.is-gesture-mode [data-shutter]) .textbook-call-captions{inset-block-end:calc(234px + env(safe-area-inset-bottom,0px))}
 @media(max-height:520px){
  .textbook-workspace[data-call="true"] .material-live-camera.is-gesture-mode .material-camera-actions [data-shutter]{left:auto;right:10px;bottom:36%;transform:none}
- .textbook-workspace[data-call="true"]:has([data-shutter]) .textbook-call-captions{inset-inline-end:78px;inset-block-end:130px}
+ .textbook-workspace[data-call="true"]:has(.material-live-camera.is-gesture-mode [data-shutter]) .textbook-call-captions{inset-inline-end:78px;inset-block-end:130px}
 }
+.material-live-camera:has([data-shutter]) .camera-immersive-toast{top:calc(114px + env(safe-area-inset-top,0px));max-width:calc(100% - 124px)}
