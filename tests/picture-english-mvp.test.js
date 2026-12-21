@@ -19,6 +19,12 @@ test("each Picture English lesson renders its own matching scene with visible En
  assert.match(diagrams,/role="img"[^>]*aria-label=\{alt\}/);
  assert.match(diagrams,/picture-english-visual-label/);
  assert.match(diagrams,/markerEnd="url\(#flow\)"/);
+ assert.ok(diagrams.includes('src={`/images/picture-english/${lessonId}.webp`}'));
+ assert.ok(diagrams.includes('loading="lazy"'));
+ assert.ok(diagrams.includes('onError={()=>setFailed(true)}'));
+ const css=fs.readFileSync("web-spa/src/teacher/pictureEnglish.css","utf8");
+ assert.ok(css.includes("aspect-ratio:16/9"));
+ assert.ok(css.includes("overflow:hidden"));
 });
 
 test("a selected lesson supplies one validated teacher material context without translation tables",()=>{
