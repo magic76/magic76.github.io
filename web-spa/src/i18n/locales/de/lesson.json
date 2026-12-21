@@ -404,6 +404,7 @@
     "local": "Fotos und Texte bleiben in diesem Browser und werden nicht synchronisiert.",
     "language": "Gesprochene Sprache",
     "start": "Diktieren",
+    "photoHint": "Sprich oder tippe etwas zum Foto. Speichere beides als eine Notiz.",
     "hint": "Diktate werden automatisch gespeichert. Du kannst auch tippen.",
     "save": "Speichern",
     "edit": "Bearbeiten",

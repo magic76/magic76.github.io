@@ -404,6 +404,7 @@
     "local": "Foto dan teks hanya disimpan di browser ini tanpa sinkronisasi antarperangkat.",
     "language": "Bahasa lisan",
     "start": "Dikte",
+    "photoHint": "Ucapkan atau ketik keterangan, lalu simpan bersama foto sebagai satu catatan.",
     "hint": "Ucapan disimpan otomatis. Kamu juga bisa mengetik.",
     "save": "Simpan",
     "edit": "Edit",

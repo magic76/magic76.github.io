@@ -75,9 +75,17 @@ test("photo notes retain only prepared JPEGs and require the same member to stud
  let member="a:b";
  const db={put:(store,row)=>{assert.equal(store,"media");records.set(row.id,row)},remove:(_,id)=>records.delete(id)};
  const app={CrewDB:db,CrewLiveUI:{prepareImage:async()=>({preview:"data:image/jpeg;base64,YQ=="})}};
- const {saveShot,deletePhoto,photoFile}=Function("window","getAssessmentMemberId","ensureLive",stripTypeScriptTypes(code.replace(/^import .*$/gm,"").replace(/^export /gm,""))+";return {saveShot,deletePhoto,photoFile}")(app,()=>member,()=>{});
+ const {saveShot,deletePhoto,photoFile,isPhotoNoteId}=Function("window","getAssessmentMemberId","ensureLive",stripTypeScriptTypes(code.replace(/^import .*$/gm,"").replace(/^export /gm,""))+";return {saveShot,deletePhoto,photoFile,isPhotoNoteId}")(app,()=>member,()=>{});
  const shot={owner:member,token:"x",time:123,file:new File(["private"],"original.jpg")};
  const id=await saveShot(shot);await saveShot(shot);
+ assert.equal(records.size,1);
+ assert.equal(isPhotoNoteId(member,id),true);
+ assert.equal(isPhotoNoteId("a",id),false);
+ changeNote(member,{...note,id});changeNote(member,{...note,id,text:"照片註記"});
+ assert.equal(records.size,1);
+ assert.deepEqual(readNotes(member),[{...note,id,text:"照片註記"}]);
+ assert.deepEqual(readNotes("a"),[]);
+ changeNote(member,{...note,id},true);
  assert.equal(records.size,1);
  const photo=records.get(id);
  assert.deepEqual(Object.keys(photo).sort(),["id","preview"]);

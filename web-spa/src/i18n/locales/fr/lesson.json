@@ -404,6 +404,7 @@
     "local": "Photos et textes restent dans ce navigateur, sans synchronisation entre appareils.",
     "language": "Langue parlée",
     "start": "Dicter",
+    "photoHint": "Dictez ou saisissez un texte, puis enregistrez-le avec la photo dans une seule note.",
     "hint": "La dictée est enregistrée automatiquement. Vous pouvez aussi écrire.",
     "save": "Enregistrer",
     "edit": "Modifier",

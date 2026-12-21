@@ -3,9 +3,12 @@ import {ensureLive,loadScript} from "../lib/runtime";
 
 export type Shot={owner:string;file:File;time:number;token:string};
 export type PagePhoto={id:string;preview:string};
+// Existing text and media records use the same note ID when paired.
+const photoPrefix=(owner:string)=>"learn-photo:"+encodeURIComponent(owner)+":";
+export function isPhotoNoteId(owner:string,id:string){return id.startsWith(photoPrefix(owner))}
 function scope(owner:string){
  if(!owner||owner!==getAssessmentMemberId())throw Error("Account changed");
- return "learn-photo:"+encodeURIComponent(owner)+":";
+ return photoPrefix(owner);
 }
 async function media(){
  if(!window.CrewDB)await loadScript("/features/shared/db.js");

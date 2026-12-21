@@ -404,6 +404,7 @@
     "local": "Ảnh và văn bản chỉ được lưu trong trình duyệt này, không đồng bộ giữa các thiết bị.",
     "language": "Ngôn ngữ nói",
     "start": "Đọc ghi chú",
+    "photoHint": "Nói hoặc nhập chú thích rồi lưu cùng ảnh thành một ghi chú.",
     "hint": "Tự động lưu khi nói xong. Bạn cũng có thể nhập chữ.",
     "save": "Lưu",
     "edit": "Sửa",

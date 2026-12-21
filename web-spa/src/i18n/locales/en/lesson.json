@@ -404,6 +404,7 @@
     "local": "Photos and text stay in this browser and don’t sync across devices.",
     "language": "Spoken language",
     "start": "Dictate",
+    "photoHint": "Speak or type a caption, then save it with the photo as one note.",
     "hint": "Speak to save automatically, or type here.",
     "save": "Save",
     "edit": "Edit",

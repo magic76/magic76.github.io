@@ -404,6 +404,7 @@
     "local": "Fotos e textos ficam apenas neste navegador, sem sincronização entre dispositivos.",
     "language": "Idioma falado",
     "start": "Ditar",
+    "photoHint": "Dite ou digite uma descrição e salve com a foto em uma única nota.",
     "hint": "O ditado é salvo automaticamente. Você também pode digitar.",
     "save": "Salvar",
     "edit": "Editar",
