@@ -1,4 +1,5 @@
-import{PICTURE_ENGLISH_WORDS_A,PICTURE_ENGLISH_WORDS_B}from"./pictureEnglishCoreLessons";
+import{PICTURE_ENGLISH_WORDS_A}from"./pictureEnglishCoreLessons";
+import{PICTURE_ENGLISH_WORDS_B}from"./pictureEnglishCoreLessonsB";
 import{PICTURE_ENGLISH_PREPOSITIONS}from"./pictureEnglishPrepositionLessons";
 export type {PictureEnglishBlock,PictureEnglishDialogueLine,PictureEnglishLesson} from "./pictureEnglishTypes";
 import type {PictureEnglishLesson} from "./pictureEnglishTypes";
