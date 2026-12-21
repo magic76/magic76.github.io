@@ -7,7 +7,9 @@ export function hasPublicHomeShell(html){
   /<header\b[^>]*\bclass="vp-header"/.test(html)&&
   /<h1\b[^>]*>[^<]+<\/h1>/.test(html)&&
   html.includes('class="vp-launch-rail"')&&
-  ["free","course"].every(mode=>new RegExp('<a\\b[^>]*\\bdata-choice="'+mode+'"[^>]*>').test(html))&&
+  /<a\b[^>]*\bdata-choice="free"[^>]*>/.test(html)&&
+  !/data-choice="course"|class="vp-camera-companion"/.test(html)&&
+  /<section\b[^>]*\bclass="home-note-entry"[^>]*>[\s\S]*?<button\b[^>]*\baria-haspopup="dialog"/.test(html)&&
   /<nav\b[^>]*\bclass="global-nav"/.test(html)&&
   /<nav\b[^>]*\bclass="crew-mobile-dock"[^>]*\bdata-surface="dark"/.test(html)&&
   /<section\b[^>]*\bclass="vp-home-resources"/.test(html)&&

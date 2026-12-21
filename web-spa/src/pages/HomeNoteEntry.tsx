@@ -43,13 +43,12 @@ export function HomeNoteEntry(){
   navigate("/teacher/live?intent=continue&from=home-note",{state:{homeNoteId:stageHomeNote(item.owner,item.text),confirmVoiceStart:true}});
  }
  return <section className="home-note-entry">
-  <Icon name="book-open"/>
-  <div className="home-note-copy">
-   <strong>{t(preview?"lifeNote.resume":"lifeNote.title")}</strong>
-   <span>{preview?preview.text:t("lifeNote.hint")}</span>
-  </div>
-  {preview&&<button type="button" className="btn secondary small" onClick={()=>void practice(preview).catch(()=>setOpen(true))}>{t("lifeNote.practice")}</button>}
-  <button type="button" className="btn secondary small" aria-haspopup="dialog" aria-expanded={open} onClick={()=>setOpen(true)}>{t("lifeNote.capture")}</button>
+  {preview?<><button type="button" className="home-note-row" onClick={()=>void practice(preview).catch(()=>setOpen(true))}>
+   <Icon name="book-open"/><span className="home-note-copy"><strong>{t("lifeNote.practice")}</strong><span>{preview.text}</span></span>
+  </button><button type="button" className="btn secondary small home-note-capture" aria-haspopup="dialog" aria-expanded={open} onClick={()=>setOpen(true)}>{t("lifeNote.capture")}</button></>:
+  <button type="button" className="home-note-row" aria-haspopup="dialog" aria-expanded={open} onClick={()=>setOpen(true)}>
+   <Icon name="book-open"/><span className="home-note-copy"><strong>{t("lifeNote.capture")}</strong><span>{t("lifeNote.hint")}</span></span><span className="home-note-chevron" aria-hidden="true">›</span>
+  </button>}
   {open&&<Suspense fallback={<p role="status">{t("common:loading")}</p>}><Dialog onClose={()=>{setOpen(false);refreshNotes.current()}}/></Suspense>}
  </section>;
 }

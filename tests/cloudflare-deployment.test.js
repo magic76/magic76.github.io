@@ -845,7 +845,10 @@ check("international locale routes only index explicitly reviewed pages; other p
    if(entry.path==="/"){
     const copy=JSON.parse(fs.readFileSync(path.join(ROOT,"web-spa/src/pages/voicePortalLocales.json"),"utf8"))[code];
     assert.ok(html.includes("<h1>"+copy.title+"</h1>"),code+" localized home headline");
-    for(const route of ["teacher/live?intent=continue","learn/plan"])assert.ok(html.includes('href="/'+code+"/"+route+'"'),code+" localized practice link "+route);
+    const noteCopy=JSON.parse(fs.readFileSync(path.join(ROOT,"web-spa/src/i18n/locales",code,"homePhoto.json"),"utf8")).lifeNote;
+    assert.ok(html.includes('href="/'+code+'/teacher/live?intent=continue"'),code+" localized direct chat link");
+    assert.ok(html.includes(noteCopy.capture),code+" localized note action");
+    assert.doesNotMatch(html,/data-choice="course"|class="vp-camera-companion"/,code+" no retired home actions");
    }
    if(entry.path==="/features"){
     const copy=JSON.parse(fs.readFileSync(path.join(ROOT,"web-spa/src/pages/featuresLandingLocales.json"),"utf8"))[code];
@@ -1108,14 +1111,15 @@ check("retired werewolf routes redirect to the games hub without published pages
  assert.doesNotMatch(read("sitemap.xml"),/\/games\/werewolf\//);
 });
 
-check("public home SSG renders practice, chat, camera and guide links without loading Shorts",async()=>{
+check("public home SSG renders chat, life notes and guide links without loading Shorts",async()=>{
  const {hasPublicHomeShell}=await import("../scripts/ssg-home-shell.mjs");
  for(const prefix of ["","en/"]){
   const html=read(prefix+"index.html"),body=html.slice(html.indexOf("<body"));
   assert.ok(hasPublicHomeShell(body),prefix+" complete published home shell");
   assert.ok(body.includes('class="voice-portal"'));
   assert.ok(body.includes('class="vp-launch-rail"'));
-  assert.ok(body.includes('class="vp-camera-companion"'));
+  assert.ok(body.includes('class="home-note-entry"'));
+  assert.doesNotMatch(body,/vp-camera-companion|data-choice="course"/);
   assert.doesNotMatch(body,/data-quick-practice=|data-sentence-practice=|今天練過|今日練過/);
   assert.ok(body.includes(prefix?"Start chatting":"直接開聊"));
   assert.doesNotMatch(body,/class="vp-launch-dots"/);
@@ -1127,8 +1131,8 @@ check("public home SSG renders practice, chat, camera and guide links without lo
   assert.ok(disclosure.includes('class="crew-guide-hub"'),prefix+" guide links are inside the disclosure before hydration");
   assert.ok(disclosure.includes('href="/'+prefix+'guides/ai-english-speaking/"'));
   assert.match(body,/<\/details><footer class="vp-home-footer"/);
-  for(const mode of ["free","course"])assert.ok(body.includes('data-choice="'+mode+'"'));
-  for(const route of ["teacher/live?intent=continue","learn/plan","teacher/textbook?entry=camera-home","guides/ai-english-speaking/"])assert.ok(body.includes('href="/'+prefix+route+'"'),route);
+  assert.ok(body.includes('data-choice="free"'));
+  for(const route of ["teacher/live?intent=continue","guides/ai-english-speaking/"])assert.ok(body.includes('href="/'+prefix+route+'"'),route);
   assert.ok(body.includes('href="/'+prefix+'explore"'));
   assert.doesNotMatch(body,/crew-home-shorts-seed|crew-home-short-card|crew-home-portal|crew-mobile-home|koolo-desktop-home/);
   assert.ok(body.includes('data-surface="dark"'));

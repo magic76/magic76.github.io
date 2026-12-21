@@ -99,12 +99,12 @@ test("voice-first curved glass orb retains transparency, independent motion and 
  for(const code of ["zh-TW","zh-CN"])assert.doesNotMatch(JSON.stringify(locales[code]),/穿越|傳送門|传送门|Zoe/);
 });
 
-test("home prioritizes daily practice and preserves the existing recommendation and free call",()=>{
+test("home prioritizes direct chat while the portal keeps its course recommendation",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),entry=read("web-spa/src/teacher/LearningPlanEntry.tsx"),css=read("web-spa/src/pages/voicePortal.css"),orb=read("web-spa/src/pages/VoicePortalOrb.tsx");
- assert.match(page,/MODES.map\(item=><Link key=\{item.id\}/);
+ assert.match(page,/availableModes.map\(item=><Link key=\{item.id\}/);
  assert.match(page,/const MODES:\{id:PortalMode;icon:IconName\}\[\]=\[\{id:"course",icon:"graduation"\},\{id:"free",icon:"messages-square"\}\]/);
  assert.doesNotMatch(page,/centerMode|syncMode|vp-scroll-emphasis/);
- assert.match(page,/useLearningPlanRecommendation\(ready,english\)/);
+ assert.match(page,/useLearningPlanRecommendation\(ready&&!isHome,english\)/);
  assert.match(page,/english\?next\?\.href\|\|"\/learn\/plan":"\/learn"/);
  assert.match(page,/mode==="scenario"\?"\/teacher\/course":"\/teacher\/pronunciation"/);
  assert.match(entry,/export function useLearningPlanRecommendation/);
@@ -326,12 +326,12 @@ test("public home SSG contract rejects incomplete renderings and is shared by re
  const {hasPublicHomeShell}=await import("../scripts/ssg-home-shell.mjs");
  const render=read("scripts/ssg-renderer.mjs"),publish=read("scripts/prepare-cloudflare.mjs");
  const fixture='<main class="voice-portal"><header class="vp-header"></header><h1>開口，就開始。</h1><div class="vp-launch-rail">'+
-  ["course","free"].map(mode=>'<a data-choice="'+mode+'" href="/teacher">Practice</a>').join("")+
-  '</div></main><section class="vp-home-resources"><section class="crew-guide-hub"><a href="/guides/ai-english-speaking/">Guide</a></section></section>'+
+  ["free"].map(mode=>'<a data-choice="'+mode+'" href="/teacher">Practice</a>').join("")+
+  '</div><section class="home-note-entry"><button aria-haspopup="dialog">Note</button></section></main><section class="vp-home-resources"><section class="crew-guide-hub"><a href="/guides/ai-english-speaking/">Guide</a></section></section>'+
   '<nav class="global-nav"></nav><nav class="crew-mobile-dock" data-surface="dark"></nav>';
  assert.equal(hasPublicHomeShell(fixture),true);
  for(const incomplete of [undefined,"",'<header class="app-header"></header><h1>Old home</h1>',
-  ...["voice-portal","vp-header","vp-launch-rail","vp-home-resources","crew-guide-hub","global-nav","crew-mobile-dock",'data-choice="course"','data-choice="free"','data-surface="dark"','href="/guides/ai-english-speaking/"',"開口，就開始。"].map(marker=>fixture.replace(marker,"missing"))]){
+  ...["voice-portal","vp-header","vp-launch-rail","vp-home-resources","crew-guide-hub","global-nav","crew-mobile-dock",'class="home-note-entry"','data-choice="free"','data-surface="dark"','href="/guides/ai-english-speaking/"',"開口，就開始。"].map(marker=>fixture.replace(marker,"missing"))]){
   // Removing heading text must actually leave an empty heading rather than substitute a word.
   const html=typeof incomplete==="string"?incomplete.replace("<h1>missing</h1>","<h1></h1>"):incomplete;
   assert.equal(hasPublicHomeShell(html),false,html);
@@ -440,7 +440,7 @@ test("portal mode changes reserve description and lesson space without moving th
  assert.match(page,/<p className="vp-next-lesson">\{mode==="course"&&english&&next\?<>{t\(next.review\?"course.review":"course.nextLesson"\)} · \{next.title\}<\/>:null\}<\/p>/);
  assert.equal((page.match(/className="vp-next-lesson"/g)||[]).length,1);
  assert.match(css,/\.vp-next-lesson\{[^}]*flex:none;block-size:3em;[^}]*line-height:1\.5;[^}]*overflow-y:auto/);
- assert.match(page,/<div className="vp-mode-descriptions">\{MODES.map\(item=><p key=\{item.id\} data-active=\{mode===item.id\} aria-hidden=\{mode!==item.id\}>\{copy.modes\[item.id\].description\}<\/p>\)\}<\/div>/);
+ assert.match(page,/<div className="vp-mode-descriptions">\{isHome\?<p data-active="true">\{common\("homePhoto:lifeNote.title"\)\}<\/p>:MODES.map\(item=><p key=\{item.id\} data-active=\{mode===item.id\} aria-hidden=\{mode!==item.id\}>\{copy.modes\[item.id\].description\}<\/p>\)\}<\/div>/);
  assert.match(css,/\.vp-mode-descriptions\{display:grid;min-width:0\}/);
  assert.match(css,/\.vp-mode-descriptions p\{grid-area:1\/1;align-self:center;visibility:hidden\}/);
  assert.match(css,/\.vp-mode-descriptions p\[data-active="true"\]\{visibility:visible\}/);
@@ -550,8 +550,8 @@ test("the public home removes secondary promotions while keeping their destinati
  assert.equal(locales["zh-TW"].quickChat,"直接開聊");
  assert.match(page,/isHome&&choice==="free"\?copy.quickChat/);
  assert.match(page,/const TEACHER="\/teacher\/live\?intent=continue"/);
- assert.match(css,/\[data-home="true"\] \.vp-launch-rail\{grid-template-columns:minmax\(0,1fr\) minmax\(44px,auto\)/);
- assert.match(css,/\[data-home="true"\] \.vp-start\[data-choice="free"\]\{min-height:44px/);
+ assert.match(css,/\[data-home="true"\] \.vp-launch-rail\{grid-template-columns:minmax\(0,1fr\)/);
+ assert.match(css,/\[data-home="true"\] \.vp-start\[data-choice="free"\]\{min-height:56px/);
  assert.match(page,/\{!isHome&&<div className="vp-launch-dots"/);
  for(const value of Object.values(locales)){
   assert.ok(value.modes.course.label&&value.modes.free.label&&value.quickChat);

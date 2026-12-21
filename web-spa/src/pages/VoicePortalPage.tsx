@@ -14,7 +14,6 @@ import {useTeacherStore} from "../store/teacherStore";
 import {getTeacherProfile} from "../teacher/teacherProfiles";
 import {TARGET_LANGUAGES} from "../teacher/targetLanguages";
 import {TeacherAvatar} from "../teacher/TeacherAvatar";
-import {cameraCompanionEntryCopy,CAMERA_COMPANION_HOME_ROUTE} from "../teacher/cameraCompanionEntry";
 import {VoicePortalOrb} from "./VoicePortalOrb";
 import {GuideHub} from "../guides/GuideHub";
 import {internationalLearningCopy} from "../i18n/internationalLearningCopy";
@@ -43,11 +42,12 @@ export default function VoicePortalPage(){
  const navigate=useNavigate(),location=useLocation(),ready=useClientReady();
  const isHome=location.pathname.replace(/\/+$/,"")==="";
  const showShorts=location.pathname.replace(/\/+$/,"")==="/portal";
- const [mode,setMode]=useState<PortalMode>("course");
+ const [mode,setMode]=useState<PortalMode>(isHome?"free":"course");
+ const availableModes=isHome?MODES.filter(item=>item.id==="free"):MODES;
  const selectedProfile=useTeacherStore(s=>s.teacherProfile),profile=getTeacherProfile(ready?selectedProfile:"emma");
  const savedTarget=useTeacherStore(s=>s.targetLanguage),target=ready?savedTarget:"英文";
  const english=isEnglishPlacement(target);
- const {next,pending}=useLearningPlanRecommendation(ready,english);
+ const {next,pending}=useLearningPlanRecommendation(ready&&!isHome,english);
  const destinationFor=(mode:PortalMode)=>mode==="free"?TEACHER:mode==="course"?(english?next?.href||"/learn/plan":"/learn"):mode==="scenario"?"/teacher/course":"/teacher/pronunciation";
  const targetCode=(TARGET_LANGUAGES.find(lang=>lang.value===target)||TARGET_LANGUAGES[0]).code.toUpperCase();
  const modeLabel=(choice:PortalMode,kind:"label"|"start")=>isHome&&choice==="free"?copy.quickChat:choice==="course"&&english&&next?.review?t("course.review"):copy.modes[choice][kind];
@@ -82,7 +82,7 @@ export default function VoicePortalPage(){
   desktop.addListener(sync);
   return()=>desktop.removeListener(sync);
  },[isHome]);
- useLayoutEffect(()=>{setMode(readPortalMode(location.state)||"course")},[location.state]);
+ useLayoutEffect(()=>{setMode(isHome?"free":readPortalMode(location.state)||"course")},[isHome,location.state]);
  useEffect(()=>{
   setPaused(motionRestricted());
   const update=()=>setVisible(document.visibilityState==="visible");
@@ -119,23 +119,19 @@ export default function VoicePortalPage(){
    <HeaderControls dark disabled={launching} motion={{paused,onToggle:()=>setPaused(value=>!value),enableLabel:copy.motionOn,disableLabel:copy.motionOff}}/>
   </header>
   <div className="vp-content">
-   <div className="vp-intro"><h1>{copy.title}</h1><div className="vp-mode-descriptions">{MODES.map(item=><p key={item.id} data-active={mode===item.id} aria-hidden={mode!==item.id}>{copy.modes[item.id].description}</p>)}</div></div>
+   <div className="vp-intro"><h1>{copy.title}</h1><div className="vp-mode-descriptions">{isHome?<p data-active="true">{common("homePhoto:lifeNote.title")}</p>:MODES.map(item=><p key={item.id} data-active={mode===item.id} aria-hidden={mode!==item.id}>{copy.modes[item.id].description}</p>)}</div></div>
    <div className="vp-orb-stage"><VoicePortalOrb motion={!paused&&visible&&!launching}/></div>
    <div className="vp-teacher-anchor" inert={launching}>
     <button type="button" className="vp-teacher-switch" aria-label={t("tutor.change")+" · "+profile.name+" · "+t("learn.targetLabel")+" "+targetCode} aria-haspopup="dialog" aria-expanded={picker} disabled={launching} onClick={()=>setPicker(true)}><TeacherAvatar profile={profile} className="vp-teacher-avatar" decorative/><strong>{profile.name} · {copy.teacher.split(" · ")[0]} {targetCode}</strong><Chevron/></button>
-    {isHome&&<Link className="vp-camera-companion" to={CAMERA_COMPANION_HOME_ROUTE} onClick={()=>trackUsageEvent("home_entry_click","learn")}>
-     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 7V4h3m12 0h3v3m0 10v3h-3M6 20H3v-3M7 8h3l2 1.5L14 8h3v8h-3l-2 1.5L10 16H7zm5 1.5v8"/></svg>
-     <span>{cameraCompanionEntryCopy(locale)[0]}</span>
-    </Link>}
    </div>
    {picker&&<Suspense fallback={null}><TeacherProfilePicker onClose={()=>setPicker(false)}/></Suspense>}
    <div className="vp-launch-rail" role="group" aria-label={copy.other} inert={launching}>
-    {MODES.map(item=><Link key={item.id} data-choice={item.id} to={destinationFor(item.id)} state={portalState(item.id)} className="vp-start" aria-current={mode===item.id?"true":undefined} aria-label={modeLabel(item.id,"start")} onClick={event=>launch(event,item.id)} aria-disabled={launching||(item.id==="course"&&preparing)} tabIndex={item.id==="course"&&preparing?-1:undefined}>
+    {availableModes.map(item=><Link key={item.id} data-choice={item.id} to={destinationFor(item.id)} state={portalState(item.id)} className="vp-start" aria-current={mode===item.id?"true":undefined} aria-label={modeLabel(item.id,"start")} onClick={event=>launch(event,item.id)} aria-disabled={launching||(item.id==="course"&&preparing)} tabIndex={item.id==="course"&&preparing?-1:undefined}>
      <Icon name={item.icon}/><span>{item.id==="course"&&preparing?common("loading"):modeLabel(item.id,"label")}</span><svg className="vp-start-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
     </Link>)}
    </div>
    {!isHome&&<div className="vp-launch-dots" aria-hidden="true">{MODES.map(item=><i key={item.id} data-active={mode===item.id}/>)}</div>}
-   <p className="vp-next-lesson">{mode==="course"&&english&&next?<>{t(next.review?"course.review":"course.nextLesson")} · {next.title}</>:null}</p>
+   {!isHome&&<p className="vp-next-lesson">{mode==="course"&&english&&next?<>{t(next.review?"course.review":"course.nextLesson")} · {next.title}</>:null}</p>}
    {isHome&&!launching&&<HomeNoteEntry/>}
    <p className="vp-status" role="status">{launching?copy.warp:""}</p>
 
