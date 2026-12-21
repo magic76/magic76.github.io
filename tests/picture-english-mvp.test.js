@@ -23,7 +23,7 @@ test("the reading flow keeps Chinese scaffolding, English examples and repair be
  const card=fs.readFileSync("web-spa/src/teacher/PictureEnglishEntryCard.tsx","utf8");assert.match(card,/getNextPictureEnglishLesson/);assert.match(card,/lesson\.word/);assert.match(card,/接著學/);assert.match(card,/\/42/);
 });
 test("every lesson image is lazy, descriptive, fixed-ratio and falls back to its SVG scene",()=>{
- const diagrams=fs.readFileSync("web-spa/src/teacher/PictureEnglishDiagrams.tsx","utf8");
+ const page=fs.readFileSync("web-spa/src/teacher/PictureEnglishPage.tsx","utf8"),diagrams=fs.readFileSync("web-spa/src/teacher/PictureEnglishDiagrams.tsx","utf8");
  assert.ok(page.includes("id={lesson.id}"));assert.ok(diagrams.includes("/images/picture-english/${lessonId}.webp"));
  assert.ok(diagrams.includes('src={`/images/picture-english/${lessonId}.webp`}'));
  assert.match(diagrams,/loading="lazy"/);assert.match(diagrams,/alt=\{alt\}/);assert.match(diagrams,/onError=\{\(\)=>setFailed\(true\)\}/);
