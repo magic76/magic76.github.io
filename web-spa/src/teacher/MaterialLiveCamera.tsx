@@ -94,9 +94,12 @@ function CameraSession({live,shared=false,onClose,onGallery,friendMode=false,sta
  const recentPage=useRef<CameraPage|null>(null);
  useEffect(()=>{
   const page=recentPage.current;
-  if(!connected||!active||(page&&page.preview!==live.pendingImage?.preview&&page.preview!==live.lastImage?.preview))recentPage.current=null;
+  if(!connected||(page&&page.preview!==live.pendingImage?.preview&&page.preview!==live.lastImage?.preview))recentPage.current=null;
  },[active,connected,live.pendingImage,live.lastImage]);
  const immersive=active;
+ const [continuous,setContinuous]=useState(false);
+ const snapshot=!shared&&!continuous;
+ const pending=live.pendingImage?.voiceOnly?live.pendingImage:null;
  const context=friendMode?"friend":shared?"teacher":"lesson";
  const gallery=useRef<HTMLInputElement>(null);
  const {zoom,zoomRef,resetZoom,pinchStart,onCameraTouchStart,onCameraTouchMove,onCameraTouchEnd}=useCameraZoom(active,streamRef);
@@ -120,7 +123,7 @@ function CameraSession({live,shared=false,onClose,onGallery,friendMode=false,sta
    snapRef.current("gesture");
   },1500);
  },[]);
- const handPointer=useCameraHandPointer({enabled:immersive&&!paused&&!locked&&connected&&!stageOnly,videoRef,frameRef:cameraFrameRef,zoomRef,targetRef:getHandTarget,onPoint:()=>snapRef.current("gesture"),onAction:target=>{if(target==="look")armGestureSnap();else gestureActionRef.current(1000)}});
+ const handPointer=useCameraHandPointer({enabled:immersive&&!paused&&!locked&&connected&&!stageOnly&&!snapshot,videoRef,frameRef:cameraFrameRef,zoomRef,targetRef:getHandTarget,onPoint:()=>snapRef.current("gesture"),onAction:target=>{if(target==="look")armGestureSnap();else gestureActionRef.current(1000)}});
  useEffect(()=>{
   if(!pendingGestureSnapRef.current||handPointer.skeleton)return;
   if(gestureSnapTimer.current!==null){window.clearTimeout(gestureSnapTimer.current);gestureSnapTimer.current=null}
@@ -223,7 +226,7 @@ function CameraSession({live,shared=false,onClose,onGallery,friendMode=false,sta
  const snap=(trigger:"gesture"|"button"="button")=>{
   cancelPendingGestureSnap();
   const now=performance.now();
-  if(now-lastSnapAtRef.current<SNAP_COOLDOWN_MS)return;
+  if(!snapshot&&now-lastSnapAtRef.current<SNAP_COOLDOWN_MS)return;
   if(!videoRef.current||!streamRef.current||document.hidden||!connected||requesting||live.visionSending)return;
   const shot=lockedFrame.current||(stageOnly?capture(videoRef.current,true,zoomRef.current,1600):capture(videoRef.current,true,zoomRef.current));if(!shot){setError(t("textbook.camera.errFrame"));return}
   const {canvas,...frame}=shot;
@@ -240,6 +243,7 @@ function CameraSession({live,shared=false,onClose,onGallery,friendMode=false,sta
   notifyAdminCapture(trigger,frame.width,frame.height);
   setError("");
   setGestureFeedback(null);
+  if(snapshot)stopCamera();
  };
  snapRef.current=snap;
  const focusAt=useCallback(async(clientX?:number,clientY?:number)=>{
@@ -290,6 +294,11 @@ function CameraSession({live,shared=false,onClose,onGallery,friendMode=false,sta
   :gestureFeedback?t("textbook.camera.gesture"+gestureFeedback[0].toUpperCase()+gestureFeedback.slice(1))
   :handPointer.status==="loading"?t("textbook.camera.handPointerLoading"):"";
  const view=<section className={"section panel material-live-camera"+(immersive?" is-gesture-mode":"")}>
+ {!shared&&!active&&<div className="reading-snapshot">
+  {pending&&<><img src={pending.preview} alt={t("textbook.camera.captured")}/><span role="status">{t("textbook.camera.gestureLook")}</span>
+   <button type="button" aria-label={t("teacher:englishAssessment.cancel")} onClick={live.discardStagedImage}>×</button></>}
+  <button type="button" disabled={requesting||!connected} onClick={()=>{if(pending)live.discardStagedImage();void openCamera()}}>{t(requesting?"textbook.camera.starting":pending?"textbook.camera.retake":"live.tools.takePhoto")}</button>
+ </div>}
  <div className="section-head textbook-camera-heading"><h2>{t("textbook.modeCamera")}</h2><small role="status">{active?(locked?t("textbook.camera.locked"):paused?t("textbook.camera.paused"):t("textbook.camera.on")):t("textbook.camera.off")}</small></div>
  <div className="material-camera-layout">
  <div className="material-camera-visual">
@@ -299,16 +308,17 @@ function CameraSession({live,shared=false,onClose,onGallery,friendMode=false,sta
    {focusIndicator&&<span className={"camera-focus-ring"+(focusIndicator.ok===true?" is-ok":focusIndicator.ok===false?" is-unsupported":"")} style={{left:focusIndicator.x,top:focusIndicator.y}} role="status" aria-live="polite"><small>{focusIndicator.label}</small></span>}
    {statusToast&&<div className="camera-immersive-toast"><span role="status" aria-live="polite">{statusToast}</span>{live.pendingImage?.voiceOnly&&<button type="button" className="camera-discard-photo" onClick={()=>live.discardStagedImage()} aria-label={t("teacher:englishAssessment.cancel")}>×</button>}</div>}
    {isAdmin&&adminCaptureNotice&&<span className="camera-admin-capture-toast" role="status" aria-live="polite">{adminCaptureNotice}</span>}
-   <CameraHandPointerOverlay enabled={immersive&&!paused&&!locked&&connected&&!stageOnly} point={handPointer.point} skeleton={handPointer.skeleton} target={handPointer.target} pinching={handPointer.pinching} status={handPointer.status} targetsLabel={t("textbook.camera.handTargets")} lookLabel={t("textbook.camera.handLook")} speakLabel={t("textbook.camera.handSpeak")} hint={t("textbook.camera.handPointerLoading")} onAction={target=>{if(target==="look")snap();else gestureActionRef.current(1000)}} onTargetRef={(target,node)=>{handTargetRefs.current[target]=node}}/>
-   {!active&&<CameraPlaceholder requesting={requesting} connected={connected} open={()=>void openCamera()}/>}
+   <CameraHandPointerOverlay enabled={immersive&&!paused&&!locked&&connected&&!stageOnly&&!snapshot} point={handPointer.point} skeleton={handPointer.skeleton} target={handPointer.target} pinching={handPointer.pinching} status={handPointer.status} targetsLabel={t("textbook.camera.handTargets")} lookLabel={t("textbook.camera.handLook")} speakLabel={t("textbook.camera.handSpeak")} hint={t("textbook.camera.handPointerLoading")} onAction={target=>{if(target==="look")snap();else gestureActionRef.current(1000)}} onTargetRef={(target,node)=>{handTargetRefs.current[target]=node}}/>
+   {shared&&!active&&<CameraPlaceholder requesting={requesting} connected={connected} open={()=>void openCamera()}/>}
   </div>
   {active&&!locked&&<div className="material-camera-zoom" role="group" aria-label={t("textbook.camera.switchLens",{defaultValue:"切換鏡頭"})}>
    <button type="button" className="textbook-camera-tool" disabled={requesting} onClick={toggleFacing} aria-label={t("textbook.camera.flipFacing",{defaultValue:"切換前後鏡頭"})} title={t("textbook.camera.flipFacing",{defaultValue:"切換前後鏡頭"})}><CameraIcon name="flip"/></button>
    {facing==="environment"&&rearCameras.length>1&&<button type="button" className="textbook-camera-tool" disabled={requesting} onClick={cycleRearLens} aria-label={t("textbook.camera.switchLens",{defaultValue:"切換後鏡頭"})} title={t("textbook.camera.switchLens",{defaultValue:"切換後鏡頭"})}><CameraIcon name="lens"/></button>}
   </div>}
   <div className="actions material-camera-actions">
-  {stageOnly&&active&&<button type="button" className="btn secondary small textbook-camera-tool" disabled={requesting||live.visionSending||!connected} onClick={()=>snap()} aria-label={t("live.tools.takePhoto")}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="6" fill="currentColor"/></svg></button>}
-  {!onGallery&&<input hidden ref={gallery} type="file" accept="image/*" onChange={event=>{const file=event.target.files?.[0];event.target.value="";if(file&&connected)void live.sendImageFile(file,cameraPrompt(context,"manual"))}}/>}
+  {!shared&&active&&<button type="button" className="reading-continuous" aria-pressed={continuous} onClick={()=>setContinuous(v=>!v)}>{t("textbook.camera.keepOpen")}</button>}
+  {(stageOnly||!shared)&&active&&<button type="button" className="btn secondary small textbook-camera-tool" disabled={requesting||live.visionSending||!connected} data-shutter={!shared||undefined} onClick={()=>snap()} aria-label={t("live.tools.takePhoto")}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="6" fill="currentColor"/></svg></button>}
+  {!onGallery&&<input hidden ref={gallery} type="file" accept="image/*" onChange={event=>{const file=event.target.files?.[0];event.target.value="";if(file&&connected)void live.sendImageFile(file,cameraPrompt(context,"manual")).then(ok=>{if(ok&&snapshot)stopCamera();else if(!ok)setError(t("textbook.camera.errFrame"))})}}/>}
   <button type="button" className="btn secondary small textbook-camera-tool" disabled={!connected||live.visionSending||!!live.pendingImage} onClick={onGallery??(()=>gallery.current?.click())} aria-label={t("live.tools.fromGallery")}><CameraIcon name="gallery"/></button>
   {(active||shared)&&<>
    <button type="button" className="btn secondary small textbook-camera-tool" aria-label={t("textbook.camera.close")} title={t("textbook.camera.close")} onClick={shared?closeShared:stopCamera}>
