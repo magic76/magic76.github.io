@@ -398,7 +398,10 @@
     "goalLabel": "My goal"
   },
   "voiceNotes": {
-    "local": "Text stays in this browser. No sync across devices.",
+    "title": "My notes",
+    "photo": "Snap a note",
+    "study": "Study with a tutor",
+    "local": "Photos and text stay in this browser and don’t sync across devices.",
     "language": "Spoken language",
     "start": "Dictate",
     "hint": "Speak to save automatically, or type here.",

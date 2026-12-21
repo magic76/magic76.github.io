@@ -398,7 +398,10 @@
     "goalLabel": "Tujuan belajar saya"
   },
   "voiceNotes": {
-    "local": "Teks hanya disimpan di peramban ini dan tidak disinkronkan antarperangkat.",
+    "title": "Catatan saya",
+    "photo": "Catatan foto",
+    "study": "Belajar dengan guru",
+    "local": "Foto dan teks hanya disimpan di browser ini tanpa sinkronisasi antarperangkat.",
     "language": "Bahasa lisan",
     "start": "Dikte",
     "hint": "Ucapan disimpan otomatis. Kamu juga bisa mengetik.",

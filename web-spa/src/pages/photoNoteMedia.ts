@@ -1,0 +1,53 @@
+import {getAssessmentMemberId} from "../lib/accountSession";
+import {ensureLive,loadScript} from "../lib/runtime";
+
+export type Shot={owner:string;file:File;time:number;token:string};
+export type PagePhoto={id:string;preview:string};
+function scope(owner:string){
+ if(!owner||owner!==getAssessmentMemberId())throw Error("Account changed");
+ return "learn-photo:"+encodeURIComponent(owner)+":";
+}
+async function media(){
+ if(!window.CrewDB)await loadScript("/features/shared/db.js");
+ return window.CrewDB;
+}
+
+// Reuse the existing media store and JPEG preparation. Never retain the original file or its EXIF.
+export async function saveShot({owner,file,time,token}:Shot){
+ scope(owner);
+ const [db]=await Promise.all([media(),ensureLive()]);
+ const image=await window.CrewLiveUI?.prepareImage(file,{maxSide:1600,quality:.84});
+ if(!image)throw Error("Invalid image");
+ const id=scope(owner)+time+":"+token;
+ await db.put("media",{id,preview:image.preview});
+ return id;
+}
+export async function readPhotos(owner:string,page:number){
+ const db:IDBDatabase=await (await media()).open();
+ const prefix=scope(owner);
+ const range=IDBKeyRange.bound(prefix,prefix+"\uffff");
+ return new Promise<PagePhoto[]>((resolve,reject)=>{
+  const result:PagePhoto[]=[];
+  const request=db.transaction("media").objectStore("media").openCursor(range,"prev");
+  request.onerror=()=>reject(request.error);
+  let skip=page*4;
+  request.onsuccess=()=>{
+   const cursor=request.result;
+   if(!cursor)return resolve(result);
+   if(skip){cursor.advance(skip);skip=0;return}
+   result.push(cursor.value);
+   if(result.length===5)resolve(result);
+   else cursor.continue();
+  };
+ });
+}
+export async function deletePhoto(owner:string,id:string){
+ const db=await media();
+ if(!id.startsWith(scope(owner)))throw Error("Wrong account");
+ await db.remove("media",id);
+}
+export function photoFile(owner:string,{id,preview}:PagePhoto){
+ if(!id.startsWith(scope(owner))||!preview.startsWith("data:image/jpeg;base64,"))throw Error("Invalid photo");
+ const bytes=Uint8Array.from(atob(preview.split(",")[1]),c=>c.charCodeAt(0));
+ return new File([bytes],"page.jpg",{type:"image/jpeg"});
+}

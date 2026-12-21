@@ -67,3 +67,29 @@ test("notes are lazy and independent of call, quota and audio storage APIs",()=>
  assert.match(ui,/listenOnce\(spoken/);
  assert.doesNotMatch(ui+read("voiceNoteStore.ts"),/useLiveSession|teacher\/live|MediaRecorder|fetch\(|WebSocket|[qQ]uota|[pP]aid/);
 });
+
+test("photo notes retain only prepared JPEGs and require the same member to study or delete",async()=>{
+ const {stripTypeScriptTypes}=await import("node:module");
+ const code=readFileSync(new URL("../web-spa/src/pages/photoNoteMedia.ts",import.meta.url),"utf8");
+ const records=new Map();
+ let member="a:b";
+ const db={put:(store,row)=>{assert.equal(store,"media");records.set(row.id,row)},remove:(_,id)=>records.delete(id)};
+ const app={CrewDB:db,CrewLiveUI:{prepareImage:async()=>({preview:"data:image/jpeg;base64,YQ=="})}};
+ const {saveShot,deletePhoto,photoFile}=Function("window","getAssessmentMemberId","ensureLive",stripTypeScriptTypes(code.replace(/^import .*$/gm,"").replace(/^export /gm,""))+";return {saveShot,deletePhoto,photoFile}")(app,()=>member,()=>{});
+ const shot={owner:member,token:"x",time:123,file:new File(["private"],"original.jpg")};
+ const id=await saveShot(shot);await saveShot(shot);
+ assert.equal(records.size,1);
+ const photo=records.get(id);
+ assert.deepEqual(Object.keys(photo).sort(),["id","preview"]);
+ assert.equal(await photoFile(member,photo).text(),"a");
+ member="a";
+ assert.throws(()=>photoFile(member,photo));
+ await assert.rejects(deletePhoto(member,id));
+ await assert.rejects(saveShot(shot));
+ member=shot.owner;
+ app.CrewLiveUI.prepareImage=async()=>{member="b";return {preview:"data:image/jpeg;base64,Yg=="}};
+ await assert.rejects(saveShot(shot));
+ assert.equal(records.get(id),photo);
+ member=shot.owner;
+ await deletePhoto(member,id);assert.equal(records.size,0);
+});

@@ -398,7 +398,10 @@
     "goalLabel": "Minha meta"
   },
   "voiceNotes": {
-    "local": "O texto fica neste navegador, sem sincronização entre dispositivos.",
+    "title": "Minhas notas",
+    "photo": "Nota com foto",
+    "study": "Estudar com o professor",
+    "local": "Fotos e textos ficam apenas neste navegador, sem sincronização entre dispositivos.",
     "language": "Idioma falado",
     "start": "Ditar",
     "hint": "O ditado é salvo automaticamente. Você também pode digitar.",
