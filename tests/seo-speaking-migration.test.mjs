@@ -37,7 +37,6 @@ test("English speaking guide keeps its existing slug and teacher route, with con
  assert.match(guide,/not a certified pronunciation assessment/);
 });
 
-
 test("Traditional Chinese speaking guide matches the AI tutor intent and preserves the assessment route",()=>{
  const catalog=readFileSync(new URL("../web-spa/src/guides/catalog.ts",import.meta.url),"utf8");
  const start=catalog.indexOf(' "ai-english-speaking":{');
@@ -47,7 +46,7 @@ test("Traditional Chinese speaking guide matches the AI tutor intent and preserv
  const zhEnd=guide.indexOf("  en:{",zhStart);
  const zh=guide.slice(zhStart,zhEnd);
  assert.match(zh,/title:"AI 英文口說怎麼練？即時語音對話與糾錯｜Koolo"/);
- assert.match(zh,/description:"[^"]*即時對話[^"]*自然回覆建議[^"]*每日免費語音額度[^"]*網站顯示/);
+ assert.match(zh,/description:"[^"]*即時語音對話[^"]*自然回覆建議[^"]*每日免費語音額度[^"]*網站顯示/);
  assert.match(zh,/headline:"和 AI 英文老師即時語音練口說，先評估程度再選練習"/);
  assert.match(zh,/target:"\/teacher\/live\?intent=assessment"/);
  assert.match(zh,/進行約四分鐘的 AI 英文口說評估/);
