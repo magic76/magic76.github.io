@@ -21,5 +21,12 @@
     },
     "teacherCta": "Question en photo",
     "teacherStart": "Apprendre avec cette photo"
+  },
+  "lifeNote": {
+    "title": "La vie est ton manuel.",
+    "hint": "Tu ne sais pas comment dire quelque chose ? Note-le et pratique plus tard avec un tuteur.",
+    "resume": "Reprendre avec cette note",
+    "practice": "Pratiquer avec un tuteur",
+    "capture": "Noter ce moment"
   }
 }

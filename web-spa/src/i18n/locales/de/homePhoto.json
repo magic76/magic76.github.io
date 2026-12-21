@@ -21,5 +21,12 @@
     },
     "teacherCta": "Mit Foto fragen",
     "teacherStart": "Mit diesem Foto lernen"
+  },
+  "lifeNote": {
+    "title": "Das Leben ist dein Lehrbuch.",
+    "hint": "Du weißt nicht, wie man etwas sagt? Notiere es jetzt und übe später mit deinem Tutor.",
+    "resume": "Mit dieser Notiz weiterüben",
+    "practice": "Mit Tutor üben",
+    "capture": "Diesen Moment festhalten"
   }
 }

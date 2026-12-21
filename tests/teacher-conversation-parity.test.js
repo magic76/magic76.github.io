@@ -127,7 +127,7 @@ test("teacher natural coaching respects all language modes and does not inject c
  assert.match(read("web-spa/src/teacher/teacherOpeningPrompts.ts"),/not a fictional personal-life anecdote/);
  assert.doesNotMatch(live,/nextTeacherLifeOpening|teacherLifeBookPrompt/);
  const selection=read("web-spa/src/teacher/teacherCallOpening.ts");
- assert.match(live,/const \{room,opening\}=teacherOpening\(\{language:s\.targetLanguage,lean,fortuneKind,fortuneContext,news,material,isReview,previous,isGuidedCourse,course,isRoleplay,mission,scene,intent\}\)/);
+ assert.match(live,/const \{room,opening\}=useTeacherOpening\(\{language:s\.targetLanguage,lean,fortuneKind,fortuneContext,news,material,isReview,previous,isGuidedCourse,course,isRoleplay,mission,scene,intent\}\)/);
  assert.match(selection,/fortuneSpeakingOpening\(fortuneKind,fortuneContext\)/);
  assert.match(selection,/conversationOpening\(intent,"teacher"\)/);
  assert.match(selection,/teacherRoleplayOpening\(mission\?\.title\|\|scene\|\|"selected"\)/);

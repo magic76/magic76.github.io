@@ -178,7 +178,7 @@ test("Teacher session openings stay natural across new sessions and reconnects",
  const core=fs.readFileSync(path.join(root,"crew-live.js"),"utf8");
  const opening=fs.readFileSync(path.join(root,"web-spa/src/teacher/teacherOpeningPrompts.ts"),"utf8");
  const selection=fs.readFileSync(path.join(root,"web-spa/src/teacher/teacherCallOpening.ts"),"utf8");
- assert.match(live,/teacherOpening\(\{[^;]+,intent\}\)/);
+ assert.match(live,/useTeacherOpening\(\{[^;]+,intent\}\)/);
  assert.ok(profiles.includes("Hi there"));
  assert.ok(profiles.includes("after an interruption, reconnect, session resumption, or topic transition"));
  assert.ok(selection.includes("DEFAULT_TEACHER_OPENING")&&opening.includes("This is the only proactive opening for this session"));

@@ -1,3 +1,6 @@
+import {useLocation} from "react-router-dom";
+import {getAssessmentMemberId} from "../lib/accountSession";
+import {homeNoteOpening,readHomeNote} from "../pages/homeNotePractice";
 import {roomOpening} from "./Room";
 import {pictureLessonFor,picturePolicyFor} from "./pictureLessonData";
 import {fortuneSpeakingOpening,type FortuneSpeakingKind,type FortuneSpeakingContext} from "./fortuneSpeaking";
@@ -44,4 +47,15 @@ export function teacherOpening({language,lean,fortuneKind,fortuneContext,news,ma
     ?(lean?LEAN_TEACHER_CONTINUE:conversationOpening(intent,"teacher"))
     :(lean?LEAN_TEACHER_OPENING:DEFAULT_TEACHER_OPENING);
  return {room,opening};
+}
+
+// A notebook topic is supplied only after the learner explicitly chooses to practice it.
+export function useTeacherOpening(context:OpeningContext){
+ const location=useLocation();
+ const normal=teacherOpening(context);
+ const {intent,course,mission,fortuneKind,material,news,scene,previous}=context;
+ if(intent!=="continue"||course||mission||fortuneKind||material||news||scene||previous||
+    new URLSearchParams(location.search).get("from")!=="home-note")return normal;
+ const note=readHomeNote(location.state?.homeNoteId,getAssessmentMemberId());
+ return note?{room:false,opening:homeNoteOpening(note)}:normal;
 }
