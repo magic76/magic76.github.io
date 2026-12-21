@@ -128,11 +128,12 @@ test("homepage practice stages only an explicitly selected note for its own sign
  assert.equal(readHomeNote(next,"member-a").length,600);
 });
 
-test("the public homepage keeps its conversation and camera actions and shares the lazy note editor",()=>{
+test("the public homepage keeps one conversation action and shares the lazy note editor",()=>{
  const read=name=>readFileSync(new URL("../web-spa/src/pages/"+name,import.meta.url),"utf8");
  const portal=read("VoicePortalPage.tsx");
- assert.match(portal,/<p className="vp-next-lesson">[\s\S]*?\s*\{isHome&&!launching&&<HomeNoteEntry\/>\}/);
- assert.match(portal,/CAMERA_COMPANION_HOME_ROUTE/);
+ assert.match(portal,/\{isHome&&!launching&&<HomeNoteEntry\/>\}/);
+ assert.doesNotMatch(portal,/vp-camera-companion/);
+ assert.match(portal,/availableModes=isHome\?MODES.filter\(item=>item.id==="free"\):MODES/);
  assert.match(portal,/\/teacher\/live/);
  const home=read("HomeNoteEntry.tsx");
  assert.match(home,/lazy\(\(\)=>import\("\.\/HomeNoteDialog"\)\)/);

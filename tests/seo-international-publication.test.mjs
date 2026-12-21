@@ -94,8 +94,8 @@ test("all reviewed localized home pages publish the real portal shell and recipr
   assert.ok(entries.some(entry=>entry.locale==="ja"));
   const copy=JSON.parse(readFileSync(new URL("../web-spa/src/pages/voicePortalLocales.json",import.meta.url),"utf8"));
   const shell=locale=>'<main class="voice-portal"><header class="vp-header"></header><h1>'+copy[locale].title+'</h1><div class="vp-launch-rail">'+
-   ["free","course"].map(mode=>'<a data-choice="'+mode+'" href="/teacher">'+copy[locale].modes[mode].label+'</a>').join("")+
-   '</div></main><section class="vp-home-resources"><section class="crew-guide-hub"><a href="/guides/ai-english-speaking/">Guide</a></section></section>'+
+   ["free"].map(mode=>'<a data-choice="'+mode+'" href="/teacher">'+copy[locale].modes[mode].label+'</a>').join("")+
+   '</div><section class="home-note-entry"><button aria-haspopup="dialog">Note</button></section></main><section class="vp-home-resources"><section class="crew-guide-hub"><a href="/guides/ai-english-speaking/">Guide</a></section></section>'+
    '<nav class="global-nav"></nav><nav class="crew-mobile-dock" data-surface="dark"></nav>';
   const rendered=new Map(entries.map(entry=>[entry.locale+":/",shell(entry.locale)]));
   const makeHtml=(entry,body,links)=>'<html lang="'+htmlLanguage(entry.locale)+'"><head><meta name="robots" content="index,follow">'+localizedSeoHead(entry,links)+'</head><body>'+body+'</body></html>';
@@ -107,7 +107,7 @@ test("all reviewed localized home pages publish the real portal shell and recipr
   }
   const initial='<urlset>'+bases.map(locale=>'<url><loc>'+canonicalUrl(locale,"/")+'</loc></url>').join("")+'</urlset>';
   const japanese=entries.find(entry=>entry.locale==="ja");
-  for(const invalid of [undefined,'<header class="app-header"></header><h1>Old home</h1>',shell("ja").replace('class="vp-launch-rail"','class="missing"'),shell("ja").replace('class="crew-guide-hub"','class="missing"'),shell("ja").replace('data-choice="course"','data-choice="missing"')]){
+  for(const invalid of [undefined,'<header class="app-header"></header><h1>Old home</h1>',shell("ja").replace('class="vp-launch-rail"','class="missing"'),shell("ja").replace('class="crew-guide-hub"','class="missing"'),shell("ja").replace('class="home-note-entry"','class="missing"')]){
    assert.throws(()=>publishInternationalPages({out,pages:[japanese],rendered:new Map([["ja:/",invalid]]),makeHtml,sitemap:initial}),/Missing localized SSG: ja:\//);
   }
   const result=publishInternationalPages({out,pages:entries,rendered,makeHtml,sitemap:initial});
