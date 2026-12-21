@@ -16,7 +16,7 @@ Source inventory baseline: master `e8b1b2352dc17f6cca13f5803012610306fd847f`. St
 | shared.feedback | `web-spa/src/live/learningFeedback.mjs`, `suggestReplies.ts`, `replyHintText.ts`, `secondLiveProvider.ts`, `searchGroundedText.ts`, `web-spa/src/friends/callTranslate.ts` |
 | shared.text-provider | `crew.js`, `workers/guest-trial/text-chat.mjs` |
 | labs.talk | `web-spa/src/labs/talkSession.mjs`, `guidedTalk.mjs`, `debateTalk.mjs` |
-| labs.sandbox | `web-spa/src/sandbox/SandboxLab.tsx`, `web-spa/src/pages/GeminiConnectionPanel.tsx` |
+| device.gemini-diagnostics | `web-spa/src/pages/GeminiConnectionPanel.tsx` |
 | games.live | `web-spa/src/games/MiniGameFrame.tsx`, `FriendGomokuPage.tsx`, `CrewPlayGamePage.tsx`, `TabooGamePage.tsx`, `judgeTwentySpeech.ts`, `judgeMysterySpeech.ts`, `wordGameTools.mjs` |
 | games.generate | `web-spa/src/games/generateMystery.ts`, `generateTwentyItem.ts` |
 | story.live | `web-spa/src/story/LivePage.tsx`, `player/useStoryNarrator.ts`, `features/story/create/generator.js`, `features/story/physical/analyzer.js`, `features/shared/gemini-vision.js` |

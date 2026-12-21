@@ -364,7 +364,7 @@ test("Koolo production analytics keeps historical rows but retires Magic diagnos
  assert.doesNotMatch(dashboard,/Magic 事件診斷|Crew Magic|magicDiagnostics/);
  assert.match(dashboard,/<h1>Koolo 管理後台<\/h1>/);
  assert.match(dashboard,/功能使用排行榜/);
- assert.match(dashboard,/<summary>進階開發工具<\/summary>/);
+ assert.match(dashboard,/<h2>通話診斷與驗收<\/h2>/);
  assert.match(dashboard,/<summary>進階分析/);
  const definitions=fs.readFileSync(path.join(root,"web-spa/src/analytics/usageDashboardDefinitions.ts"),"utf8");
  const current=definitions.slice(definitions.indexOf("export const categories"),definitions.indexOf("export const games"));
@@ -471,7 +471,7 @@ test("WAL distinguishes a measured zero from missing or failed data",async()=>{
   assert.doesNotMatch(overview,/有效對話次數|真的聊過天|網站開啟次數|totalMany/);
   const voiceEvents=source.match(/const chatEvents="([^"]+)"/)[1].split(",").map(event=>event.slice(1,-1));
   assert.deepEqual(voiceEvents,["ai_voice_exchange"]);
-  assert.match(dashboard,/<summary>歷史資料與聊天診斷<\/summary>/);
+  assert.match(fs.readFileSync(path.join(root,"web-spa/src/analytics/UsageHistoryDiagnostics.tsx"),"utf8"),/<summary>歷史資料與聊天診斷<\/summary>/);
   assert.match(source,/const activeEvents=.*'ai_voice_exchange'/);
   assert.equal((source.match(/\+chatEvents\+/g)||[]).length,3);
   for(const event of ["pronunciation_exchange","guest_trial_voice_exchange","shorts_conversation"]){
@@ -517,8 +517,9 @@ test("voice frequency groups the canonical event by browser across the selected 
  assert.ok(source.includes("frequency.reduce((sum,count)=>sum+count,0)===Number(chat[0]?.users||0)?frequency:null"));
  const dashboard=fs.readFileSync(path.join(root,"web-spa/src/analytics/UsageDashboardPage.tsx"),"utf8");
  assert.ok(dashboard.includes("語音使用深度"));
- assert.ok(dashboard.includes("重複通話比例"));
- assert.ok(dashboard.includes("暫無完整的通話次數分布"));
+ const distribution=fs.readFileSync(path.join(root,"web-spa/src/analytics/UsageHistoryDiagnostics.tsx"),"utf8");
+ assert.ok(distribution.includes("重複通話比例"));
+ assert.ok(distribution.includes("暫無完整的通話次數分布"));
 });
 test("voice frequency distinguishes empty data from failed, malformed or truncated queries",async()=>{
  for(const [rows,expected] of [[[],[0,0,0,0,0]],[[{count:0}],null],[[{count:""}],null],[[{count:1.5}],null],[Array.from({length:10000},()=>({count:1})),null]]){
@@ -544,12 +545,12 @@ test("legacy voice distribution uses a fixed cutoff and keeps mixed-mode and gue
  }
  assert.ok(queries[0].includes("blob1 IN ('teacher_conversation','friend_conversation') GROUP BY index1"));
  assert.ok(queries[1].includes("blob1 IN ('guest_trial_voice_exchange') GROUP BY index1"));
- const dashboard=fs.readFileSync(path.join(root,"web-spa/src/analytics/UsageDashboardPage.tsx"),"utf8");
+ const dashboard=fs.readFileSync(path.join(root,"web-spa/src/analytics/UsageHistoryDiagnostics.tsx"),"utf8");
  assert.ok(dashboard.includes('id="legacy-voice-depth"'));
  assert.ok(dashboard.includes("舊資料：通話次數分布"));
  assert.ok(dashboard.includes("兩組不可相加"));
- assert.ok(dashboard.includes("buckets={data.legacyVoiceFrequency?.teacherFriend}"));
- assert.ok(dashboard.includes("buckets={data.legacyVoiceFrequency?.guestVoice}"));
+ assert.ok(dashboard.includes("buckets={legacyVoiceFrequency?.teacherFriend}"));
+ assert.ok(dashboard.includes("buckets={legacyVoiceFrequency?.guestVoice}"));
 });
 test("legacy distribution errors are isolated from the other historical series",async()=>{
  const {legacyVoiceFrequency}=compile("functions/api/usage/report.ts",async(_url,options)=>options.body.includes("guest_trial_voice_exchange")?Response.json({data:[]}):new Response(null,{status:503}));

@@ -63,6 +63,16 @@ export function plan(paths, available) {
       if (available.has(name)) selected.add("tests/"+name); else missing.push(name);
     }
   }
+  if (paths.some(p=>/^web-spa\/src\/analytics\/(?:UsageDashboardPage|UsageHistoryDiagnostics|UsageExportControls|usageExport|usage-dashboard)\./.test(p))) {
+    const name='usage-export.test.js';
+    if (available.has(name)) selected.add('tests/'+name);
+    else missing.push(name);
+  }
+  if (paths.some(p=>p===source+'App.tsx'||p==='scripts/prepare-cloudflare.mjs'||p===source+'analytics/UsageDashboardPage.tsx'||p.startsWith(source+'sandbox/'))) {
+    const name='live-sandbox.test.mjs';
+    if (available.has(name)) selected.add('tests/'+name);
+    else missing.push(name);
+  }
   // The native Back event crosses router and call controls, but not every shared UI/Live file.
   if (paths.some(p=>[
     'web-spa/src/App.tsx',

@@ -59,7 +59,7 @@ test("admin page is lazy and verifies access; setup observer is local and option
  assert.match(app,/path="\/usage\/prompts"/);
  assert.match(page,/fetch\("\/api\/usage\/admin"/);
  assert.match(page,/access==="allowed"\?<Inspector\/>/);
- assert.match(read("web-spa/src/analytics/UsageDashboardPage.tsx"),/data&&<a href="\/usage\/prompts"/);
+ assert.match(read("web-spa/src/analytics/UsageDashboardPage.tsx"),/\{view==="tools"&&data&&<>[^}]*<a href="\/usage\/prompts"/);
  assert.match(hook,/onPromptSetup:promptSetupObserver\(/);
  assert.match(runtime,/if\(self\.options\.onPromptSetup\)\{try\{self\.options\.onPromptSetup/);
  assert.doesNotMatch(source,/localStorage|sessionStorage|fetch\(|console\.|window\./);

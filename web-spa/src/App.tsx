@@ -64,7 +64,6 @@ const MatePage=lazy(()=>withNamespace("mate",import("./mate/MatePage")).then(m=>
 
 const LiveTranslationPage=lazy(()=>withNamespace("voice",import("./translation/LiveTranslationPage")).then(m=>({default:m.LiveTranslationPage})));
 const AiTalkLab=lazy(()=>withNamespace("lesson",import("./labs/AiTalkLab")).then(m=>({default:m.AiTalkLab})));
-const SandboxLab=lazy(()=>import("./sandbox/SandboxLab").then(m=>({default:m.SandboxLab})));
 const BooksPage=lazy(()=>import("./books/BooksPage"));
 const OnboardingGate=lazy(()=>import("./onboarding/OnboardingGate").then(m=>({default:m.OnboardingGate})));
 const EnglishPronunciationPracticePage=lazy(()=>import("./teacher/EnglishPronunciationPracticePage").then(m=>({default:m.EnglishPronunciationPracticePage})));
@@ -191,7 +190,6 @@ export function App(){const {t}=useTranslation("common");useEffect(()=>{trackApp
 <Route path="/privacy" element={<AppChrome product="settings"><PrivacyPage/></AppChrome>}/>
 <Route path="/guides/:slug" element={<AppChrome product="teacher"><GuidePage/></AppChrome>}/>
 <Route path="/lab/ai-talk" element={<AiTalkLab/>}/>
-<Route path="/sandbox-lab" element={<AppChrome product="briefing"><SandboxLab/></AppChrome>}/>
 <Route path="/usage" element={<AppChrome product="briefing"><UsageDashboardPage/></AppChrome>}/>
 <Route path="/usage/voices" element={<AppChrome product="briefing"><CharacterVoiceAdminPage/></AppChrome>}/>
  <Route path="/usage/prompts" element={<AppChrome product="briefing"><PromptInspectorPage/></AppChrome>}/>
