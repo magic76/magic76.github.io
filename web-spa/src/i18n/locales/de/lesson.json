@@ -398,7 +398,10 @@
     "goalLabel": "Mein Lernziel"
   },
   "voiceNotes": {
-    "local": "Text bleibt in diesem Browser. Keine Synchronisierung mit anderen Geräten.",
+    "title": "Meine Notizen",
+    "photo": "Fotonotiz",
+    "study": "Mit Lehrkraft lernen",
+    "local": "Fotos und Texte bleiben in diesem Browser und werden nicht synchronisiert.",
     "language": "Gesprochene Sprache",
     "start": "Diktieren",
     "hint": "Diktate werden automatisch gespeichert. Du kannst auch tippen.",

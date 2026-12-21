@@ -5,3 +5,9 @@
 .voice-notes textarea{width:100%;box-sizing:border-box;resize:vertical}
 .voice-notes article{padding-top:12px;border-top:1px solid var(--line)}
 .voice-notes article p{white-space:pre-wrap;margin:8px 0;line-height:1.5}
+.photo-note{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.photo-note>button{padding:0;background:none;border:0;cursor:zoom-in}
+.photo-note>button[aria-expanded=true]{width:100%;cursor:zoom-out}
+.photo-note img{display:block;width:80px;height:92px;object-fit:cover;border-radius:8px}
+.photo-note [aria-expanded=true] img{width:100%;height:auto;max-height:60dvh;object-fit:contain}
+.photo-note>div{flex:1;min-width:min(165px,100%)}

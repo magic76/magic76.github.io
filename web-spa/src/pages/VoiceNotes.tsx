@@ -1,3 +1,5 @@
+import {PhotoNotes} from "./PhotoNotes";
+import type {Shot} from "./photoNoteMedia";
 import {useRouteNamespace} from "../i18n/useRouteNamespace";
 import {useEffect,useRef,useState} from "react";
 import {useTranslation} from "react-i18next";
@@ -9,7 +11,7 @@ import {useAssessmentAccount} from "../teacher/useAssessmentAccount";
 import {readNotes,changeNote,type VoiceNote} from "./voiceNoteStore";
 import "./voiceNotes.css";
 
-type Props={native:string;target:string;nativeName:string;targetName:string};
+type Props={shot:Shot|null;changeShot:(value:Shot|null)=>void;native:string;target:string;nativeName:string;targetName:string};
 export default function VoiceNotes(props:Props){
  const {t}=useTranslation("common");
  const {account,loading}=useAssessmentAccount();
@@ -20,8 +22,9 @@ export default function VoiceNotes(props:Props){
  return <Notebook key={owner} owner={owner} {...props}/>;
 }
 
-function Notebook({owner,native,target,nativeName,targetName}:Props&{owner:string}){
+function Notebook({owner,shot,changeShot,native,target,nativeName,targetName}:Props&{owner:string}){
  const {t,i18n}=useTranslation("teacher");
+ const input=useRef<HTMLInputElement>(null);
  const nativeTag=syncSpeechLocale(native),targetTag=syncSpeechLocale(target);
  const [spoken,setSpoken]=useState(nativeTag);
  const [notes,setNotes]=useState<VoiceNote[]|null>(()=>{try{return readNotes(owner)}catch{return null}});
@@ -74,15 +77,21 @@ function Notebook({owner,native,target,nativeName,targetName}:Props&{owner:strin
    {nativeTag!==targetTag&&<select aria-label={t("lesson:voiceNotes.language")} value={editing?.spoken??spoken} disabled={locked} onChange={event=>setSpoken(event.target.value)}>
     <option value={nativeTag}>{nativeName}</option><option value={targetTag}>{targetName}</option>
    </select>}
+   <input hidden type="file" ref={input} accept="image/*" capture="environment" onChange={event=>{
+    const file=event.currentTarget.files?.[0];event.currentTarget.value="";
+    if(file&&getAssessmentMemberId()===owner)changeShot({file,owner,time:Date.now(),token:crypto.randomUUID()});
+   }}/>
+   <button type="button" className="btn secondary" disabled={locked||!!shot} onClick={()=>input.current?.click()}>{t("lesson:voiceNotes.photo")}</button>
    {supported&&!editing&&<button type="button" className="btn" onClick={dictate} aria-pressed={active}><Icon name="mic"/>{t(active?"phrasebook.recordStop":"lesson:voiceNotes.start")}</button>}
   </div>
-  <textarea rows={3} readOnly={active} value={draft} aria-label={t("voiceNotesTitle")} placeholder={t("lesson:voiceNotes.hint")} onChange={event=>{setDraft(event.target.value);setStatus("")}}/>
+  <textarea rows={3} readOnly={active} value={draft} aria-label={t("lesson:voiceNotes.title")} placeholder={t("lesson:voiceNotes.hint")} onChange={event=>{setDraft(event.target.value);setStatus("")}}/>
   {!active&&locked&&<div className="voice-notes-actions">
    <button type="button" className="btn" disabled={!draft.trim()} onClick={()=>save(draft)}>{t("lesson:voiceNotes.save")}</button>
    <button type="button" className="btn secondary" onClick={reset}>{t("englishAssessment.cancel")}</button>
   </div>}
   <span role="status">{status?t("lesson:voiceNotes."+status):!supported?t("lesson:voiceNotes.unsupported"):null}</span>
   {notes===null&&<button type="button" className="btn secondary" onClick={()=>{try{setNotes(readNotes(owner));setStatus("")}catch{setStatus("storage")}}}>{t("lesson:voiceNotes.reload")}</button>}
+  <PhotoNotes owner={owner} shot={shot} clear={changeShot} locked={locked}/>
   {notes?.map(note=><article key={note.id}>
    <small>{new Date(note.createdAt).toLocaleString(i18n.language)} · {note.spoken} → {note.target}</small>
    <p>{note.text}</p>

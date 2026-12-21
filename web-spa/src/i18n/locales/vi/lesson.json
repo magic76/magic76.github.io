@@ -398,7 +398,10 @@
     "goalLabel": "Mục tiêu của tôi"
   },
   "voiceNotes": {
-    "local": "Văn bản chỉ được lưu trong trình duyệt này, không đồng bộ giữa các thiết bị.",
+    "title": "Ghi chú của tôi",
+    "photo": "Ghi chú ảnh",
+    "study": "Học cùng giáo viên",
+    "local": "Ảnh và văn bản chỉ được lưu trong trình duyệt này, không đồng bộ giữa các thiết bị.",
     "language": "Ngôn ngữ nói",
     "start": "Đọc ghi chú",
     "hint": "Tự động lưu khi nói xong. Bạn cũng có thể nhập chữ.",

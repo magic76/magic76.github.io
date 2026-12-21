@@ -47,3 +47,10 @@
 }
 
 .crew-learn-notes-trigger{min-height:44px;max-width:100%;height:auto;white-space:normal;overflow-wrap:anywhere}
+.crew-learn-heading-row .crew-learn-camera{min-height:44px;min-width:44px;gap:5px}
+@media(max-width:560px){
+ .crew-learn-heading-row .crew-learn-camera span{display:none}
+ .crew-section-learn .crew-learn-heading-row{gap:6px}
+ .crew-learn-heading-row .btn.small{padding-inline:7px;font-size:13px}
+ .crew-section-learn .crew-learn-heading .crew-learn-heading-row h1{font-size:21px}
+}

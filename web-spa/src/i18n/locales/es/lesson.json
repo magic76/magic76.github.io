@@ -398,7 +398,10 @@
     "goalLabel": "Mi objetivo"
   },
   "voiceNotes": {
-    "local": "El texto se guarda en este navegador y no se sincroniza con otros dispositivos.",
+    "title": "Mis notas",
+    "photo": "Nota con foto",
+    "study": "Estudiar con el profesor",
+    "local": "Las fotos y el texto se guardan solo en este navegador, sin sincronización.",
     "language": "Idioma hablado",
     "start": "Dictar",
     "hint": "El dictado se guarda automáticamente. También puedes escribir.",
