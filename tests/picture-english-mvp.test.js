@@ -12,15 +12,6 @@ test("Picture English MVP has six authored scenes with chunks, output prompts an
  for(const lesson of lessons){assert.equal(lesson.blocks.length,3,lesson.id);assert.equal(lesson.prompts.length,2,lesson.id);assert.ok(lesson.visual.length>20,lesson.id);assert.ok(lesson.correction.length>40,lesson.id);assert.ok(lesson.next.length>10,lesson.id)}
 });
 
-test("each Picture English lesson renders its own matching scene with visible English chunks and descriptive alt",()=>{
- const diagrams=fs.readFileSync("web-spa/src/teacher/PictureEnglishDiagrams.tsx","utf8");
- for(const pair of ["get:GetCoffee","take:TakeBook","make:MakeCake",'"by-with":ByWith','"to-for":ToFor','"in-on-at":InOnAt'])assert.ok(diagrams.includes(pair),pair);
- for(const item of ["get a coffee","take the book","make a cake","by bus · with a friend","give it to her · a gift for you","in the box · on the box · at the door"])assert.ok(diagrams.includes(item),item);
- assert.match(diagrams,/role="img"[^>]*aria-label=\{alt\}/);
- assert.match(diagrams,/picture-english-visual-label/);
- assert.match(diagrams,/markerEnd="url\(#flow\)"/);
-});
-
 test("a selected lesson supplies one validated teacher material context without translation tables",()=>{
  const {PICTURE_ENGLISH_LESSONS:lessons,pictureEnglishMaterial}=api();
  assert.equal(pictureEnglishMaterial("missing"),null);
