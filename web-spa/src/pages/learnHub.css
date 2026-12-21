@@ -46,7 +46,8 @@
  .learn-hub-modes h2{margin-bottom:4px}
 }
 
-.crew-learn-notes-trigger{min-height:44px;max-width:100%;height:auto;white-space:normal;overflow-wrap:anywhere}
+.crew-learn-notes-trigger{min-height:44px;max-width:100%;height:auto;gap:5px;word-break:keep-all;overflow-wrap:break-word}
+.crew-learn-notes-trigger svg,.voice-notes-actions .btn svg{flex:none;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .crew-learn-heading-row .crew-learn-camera{min-height:44px;min-width:44px;gap:5px}
 @media(max-width:560px){
  .crew-learn-heading-row .crew-learn-camera span{display:none}

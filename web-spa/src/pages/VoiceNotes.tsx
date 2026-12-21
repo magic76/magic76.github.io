@@ -73,7 +73,7 @@ function Notebook({owner,shot,changeShot,native,target,nativeName,targetName}:Pr
  const locked=active||Boolean(draft||editing);
  return <div className="voice-notes">
   <small>{t("lesson:voiceNotes.local")}</small>
-  <div className="voice-notes-actions">
+  <div className="voice-notes-actions note-capture">
    {nativeTag!==targetTag&&<select aria-label={t("lesson:voiceNotes.language")} value={editing?.spoken??spoken} disabled={locked} onChange={event=>setSpoken(event.target.value)}>
     <option value={nativeTag}>{nativeName}</option><option value={targetTag}>{targetName}</option>
    </select>}

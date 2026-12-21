@@ -93,3 +93,12 @@ test("photo notes retain only prepared JPEGs and require the same member to stud
  member=shot.owner;
  await deletePhoto(member,id);assert.equal(records.size,0);
 });
+
+test("note microphones use the button foreground and capture actions get their own row",()=>{
+ const read=name=>readFileSync(new URL("../web-spa/src/pages/"+name,import.meta.url),"utf8");
+ assert.match(read("learnHub.css"),/\.crew-learn-notes-trigger svg,\.voice-notes-actions \.btn svg\{[^}]*fill:none;stroke:currentColor/);
+ assert.match(read("VoiceNotes.tsx"),/className="voice-notes-actions note-capture"/);
+ const css=read("voiceNotes.css");
+ assert.match(css,/\.note-capture select\{[^}]*flex:1 0 100%/);
+ assert.match(css,/\.note-capture \.btn\{[^}]*flex:1 0 max-content/);
+});
