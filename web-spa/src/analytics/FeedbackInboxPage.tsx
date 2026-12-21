@@ -26,7 +26,7 @@ const messageForStatus=(status:number)=>status===403
  :status===503?"Cloudflare 尚未綁定 CREW_FEEDBACK_DB，請檢查 Production D1 Binding。"
  :"回饋資料暫時無法讀取或更新（HTTP "+status+"）。";
 
-export function FeedbackInboxPage(){
+export default function FeedbackInboxPage(){
  const [kind,setKind]=useState<Kind>("all"),[status,setStatus]=useState<Status>("all"),[refresh,setRefresh]=useState(0);
  const [items,setItems]=useState<Row[]>([]),[summary,setSummary]=useState<Summary|null>(null),[hasMore,setHasMore]=useState(false);
  const [loading,setLoading]=useState(true),[loadingMore,setLoadingMore]=useState(false),[savingId,setSavingId]=useState<number|null>(null);

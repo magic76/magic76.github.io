@@ -59,7 +59,7 @@ function usageView(hash:string):View{
  if(id==="guest-trial-stats")return "voice";
  return [...views,...overviewViews].find(([key])=>key===id)?.[0]??"overview";
 }
-export function UsageDashboardPage(){
+export default function UsageDashboardPage(){
  const {hash}=useLocation(),view=usageView(hash),area=overviewView(view)?"overview":view;
  const[days,setDays]=useState<1|7|30>(7),[category,setCategory]=useState<Category>("chat");
  const[data,setData]=useState<Report|null>(null),[error,setError]=useState(""),[loading,setLoading]=useState(true);

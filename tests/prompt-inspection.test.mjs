@@ -55,8 +55,11 @@ test("expired or superseded capture cannot write a report",()=>{
 });
 test("admin page is lazy and verifies access; setup observer is local and optional",()=>{
  const app=read("web-spa/src/App.tsx"),page=read("web-spa/src/analytics/PromptInspectorPage.tsx"),hook=read("web-spa/src/live/useLiveSession.ts"),runtime=read("crew-live.js"),source=read("web-spa/src/live/promptInspection.ts");
- assert.match(app,/const PromptInspectorPage=lazy/);
- assert.match(app,/path="\/usage\/prompts"/);
+ const adminRoutes=read("web-spa/src/analytics/AdminRoutes.tsx");
+ assert.match(app,/const AdminRoutes=lazy/);
+ assert.match(app,/path="\/usage\/prompts" element=\{<AdminRoutes page="prompts"\/>\}/);
+ assert.match(adminRoutes,/const PromptInspectorPage=lazy/);
+ assert.match(adminRoutes,/prompts:PromptInspectorPage/);
  assert.match(page,/fetch\("\/api\/usage\/admin"/);
  assert.match(page,/access==="allowed"\?<Inspector\/>/);
  assert.match(read("web-spa/src/analytics/UsageDashboardPage.tsx"),/\{view==="tools"&&data&&<>[^}]*<a href="\/usage\/prompts"/);
@@ -80,4 +83,15 @@ test("diagnostics count memory sections without retaining the private contents",
  assert.equal(result.memoryChars.friendTopics,privateText.length);
  assert.equal(JSON.stringify(result).includes("private secret"),false);
  assert.deepEqual(api.redactPrompt("STATIC RULE",catalog.blocks).memoryChars,{});
+});
+test("scene review reads only authored rules and keeps one-call diagnosis separate",()=>{
+ const page=read("web-spa/src/analytics/PromptInspectorPage.tsx");
+ const scene=read("web-spa/src/analytics/PromptSceneReview.tsx");
+ for(const title of ["一般老師","課程","畫面學英文","朗讀糾音","AI 朋友"])assert.ok(scene.includes('title:"'+title+'"'),title);
+ for(const label of ["意圖","應該","不應該","驗收例","實際規則與來源"])assert.ok(scene.includes(label),label);
+ assert.match(page,/return capture\.armed\|\|capture\.report!==null/);
+ assert.match(page,/diagnostics\?<CallDiagnostics\/>:<Suspense[^>]+>.*<PromptSceneReview\/>/);
+ assert.doesNotMatch(scene,/promptInspection|fetch\(|localStorage|sessionStorage|liveCoursePolicy\(|pictureEnglishMaterial\(/);
+ assert.match(read("web-spa/src/teacher/liveCourseGuide.ts"),/\n  GUIDED_COURSE_TURN_RULES,/);
+ assert.match(read("web-spa/src/teacher/pictureEnglishMvp.ts"),/policy:PICTURE_ENGLISH_TEACHING_RULES\+/);
 });
