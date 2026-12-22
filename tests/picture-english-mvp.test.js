@@ -14,13 +14,21 @@ test("Picture English includes all 42 supplied lessons in sequence with 30 words
 });
 test("the reading flow keeps Chinese scaffolding, English examples and repair before self-check",()=>{
  const page=fs.readFileSync("web-spa/src/teacher/PictureEnglishPage.tsx","utf8"),css=fs.readFileSync("web-spa/src/teacher/pictureEnglish.css","utf8");
- for(const key of ["lesson.core","lesson.firstQuestion","lesson.starter","lesson.dialogue.map","block.example","block.swap","lesson.tip","lesson.correct","lesson.incorrect","lesson.nextHook"])assert.ok(page.includes(key),key);
+ for(const key of ["lesson.dialogue.map","block.example","block.swap","lesson.tip","lesson.correct","lesson.incorrect","lesson.nextHook","renderIntro"] )assert.ok(page.includes(key),key);
  assert.ok(page.indexOf("lesson.tip")<page.indexOf("picture-english-checks"));
- assert.equal((page.match(/跟老師練/g)||[]).length,1);
- assert.match(page,/picture-english-groups/);assert.match(page,/picture-english-sticky/);assert.match(page,/PICTURE_ENGLISH_WORD_LESSONS/);assert.match(page,/PICTURE_ENGLISH_PREPOSITION_LESSONS/);
- for(const rule of ["min-width:0","aspect-ratio:16/9","overflow-wrap:anywhere","position:fixed"])assert.ok(css.includes(rule),rule);
+ assert.doesNotMatch(page,/跟老師練|picture-english-sticky|lesson.firstQuestion|lesson.starter/);
+ assert.match(page,/getPictureEnglishIntro/);assert.match(page,/picture-english-groups/);assert.match(page,/PICTURE_ENGLISH_WORD_LESSONS/);assert.match(page,/PICTURE_ENGLISH_PREPOSITION_LESSONS/);
+ for(const rule of ["min-width:0","aspect-ratio:16/9","overflow-wrap:anywhere","font-size:18px","font-size:22px"])assert.ok(css.includes(rule),rule);
  assert.match(css,/@media\(max-width:520px\)/);
  const card=fs.readFileSync("web-spa/src/teacher/PictureEnglishEntryCard.tsx","utf8");assert.match(card,/getNextPictureEnglishLesson/);assert.match(card,/lesson\.word/);assert.match(card,/接著學/);assert.match(card,/\/42/);
+});
+test("all 42 vivid intros preserve supplied Traditional Chinese and include readable English story lines",()=>{
+ const introSource=stripTypeScriptTypes(fs.readFileSync("web-spa/src/teacher/pictureEnglishIntros.ts","utf8"),{mode:"strip"}).replace(/^export /gm,"");
+ const context=vm.createContext({});vm.runInContext(introSource+"\nObject.assign(globalThis,{PICTURE_ENGLISH_INTROS,getPictureEnglishIntro})",context);
+ assert.deepEqual(Object.keys(context.PICTURE_ENGLISH_INTROS),ids);
+ for(const id of ids){assert.ok(context.PICTURE_ENGLISH_INTROS[id].zh.length>60,id);assert.ok(context.PICTURE_ENGLISH_INTROS[id].en.length>60,id);assert.match(context.PICTURE_ENGLISH_INTROS[id].en,/[A-Za-z]{2,}/,id)}
+ assert.equal(context.getPictureEnglishIntro("get","zh-TW"),context.PICTURE_ENGLISH_INTROS.get.zh);
+ assert.equal(context.getPictureEnglishIntro("get","en"),context.PICTURE_ENGLISH_INTROS.get.en);
 });
 test("every lesson image is lazy, descriptive, fixed-ratio and falls back to its SVG scene",()=>{
  const page=fs.readFileSync("web-spa/src/teacher/PictureEnglishPage.tsx","utf8"),diagrams=fs.readFileSync("web-spa/src/teacher/PictureEnglishDiagrams.tsx","utf8");
