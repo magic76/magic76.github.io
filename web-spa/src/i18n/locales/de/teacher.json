@@ -745,8 +745,8 @@
   },
   "learnSlim": {
     "loading": "Tagesempfehlung wird geladen …",
-    "paths": "Zwei Wege zum Start",
-    "myMaterial": "Mit meinem Material lernen",
+    "paths": "So kannst du heute starten",
+    "myMaterial": "Mit meinem Lehrbuch lernen",
     "noMaterial": "Ohne Material lernen",
     "specific": "Ich möchte gezielt etwas üben",
     "courseMap": "Kursübersicht",
@@ -757,11 +757,14 @@
     "planLabel": "Lernplan fortsetzen",
     "planReason": "Nach deiner Einstufung: {{title}}",
     "textbookReason": "Dort weitermachen, wo du aufgehört hast: {{title}} · Seite {{page}} von {{total}}",
-    "pictureLabel": "Bildlektion fortsetzen: {{word}}",
-    "pictureReason": "Kein Lehrbuch nötig. Setze die heutige Bildlektion fort.",
+    "pictureLabel": "Weiter mit dem heutigen Wort: {{word}}",
+    "pictureReason": "Mach mit dem heutigen Bildwortschatz weiter.",
     "freeLabel": "Mit der Lehrkraft sprechen",
     "freeReason": "Kein offenes Material gefunden. Starte ein freies Gespräch.",
     "levelPlanLabel": "Mit Niveau {{band}} weiterlernen",
-    "levelPlanReason": "Dein letzter Englisch-Selbsttest empfiehlt Niveau {{band}}."
+    "levelPlanReason": "Dein letzter Englisch-Selbsttest empfiehlt Niveau {{band}}.",
+    "myMaterialHint": "Bring dein Lehrbuch mit, die KI begleitet dich beim Lesen.",
+    "specificHint": "Tippe, um Übungen, Kurse und Lernfortschritt zu öffnen.",
+    "pictureTitle": "Englisch-Tipps"
   }
 }

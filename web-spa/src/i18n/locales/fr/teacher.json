@@ -745,8 +745,8 @@
   },
   "learnSlim": {
     "loading": "Chargement de la recommandation du jour…",
-    "paths": "Deux façons de commencer",
-    "myMaterial": "Utiliser mon matériel",
+    "paths": "Comment commencer aujourd’hui",
+    "myMaterial": "Lecture accompagnée par l’IA",
     "noMaterial": "Apprendre sans matériel",
     "specific": "Je veux pratiquer quelque chose de précis",
     "courseMap": "Parcours des cours",
@@ -757,11 +757,14 @@
     "planLabel": "Continuer votre parcours",
     "planReason": "Selon votre évaluation d’anglais : {{title}}",
     "textbookReason": "Reprenez là où vous en étiez : {{title}} · page {{page}} sur {{total}}",
-    "pictureLabel": "Continuer la leçon en images : {{word}}",
-    "pictureReason": "Pas besoin de manuel. Continuez la leçon en images du jour.",
+    "pictureLabel": "Continuer avec le mot du jour : {{word}}",
+    "pictureReason": "Continuer la leçon visuelle du jour.",
     "freeLabel": "Parler avec votre professeur",
     "freeReason": "Aucun support en cours. Commencez une conversation libre.",
     "levelPlanLabel": "Continuer au niveau {{band}}",
-    "levelPlanReason": "Votre dernière autoévaluation d’anglais recommande le niveau {{band}}."
+    "levelPlanReason": "Votre dernière autoévaluation d’anglais recommande le niveau {{band}}.",
+    "myMaterialHint": "Apporte ton manuel, l’IA t’accompagne dans la lecture.",
+    "specificHint": "Touchez pour ouvrir la prononciation, les cours et le progrès.",
+    "pictureTitle": "Astuces d’anglais"
   }
 }

@@ -745,8 +745,8 @@
   },
   "learnSlim": {
     "loading": "Cargando la recomendación de hoy…",
-    "paths": "Dos formas de empezar",
-    "myMaterial": "Usar mi material",
+    "paths": "Cómo empezar hoy",
+    "myMaterial": "Tutor de lectura con IA",
     "noMaterial": "Aprender sin material",
     "specific": "Quiero practicar algo específico",
     "courseMap": "Mapa de cursos",
@@ -757,11 +757,14 @@
     "planLabel": "Continuar mi plan de aprendizaje",
     "planReason": "Según tu evaluación de inglés: {{title}}",
     "textbookReason": "Continúa donde lo dejaste: {{title}} · página {{page}} de {{total}}",
-    "pictureLabel": "Continuar la lección visual: {{word}}",
-    "pictureReason": "No necesitas un libro. Continúa la lección visual de hoy.",
+    "pictureLabel": "Continúa con la palabra de hoy: {{word}}",
+    "pictureReason": "Continúa la lección visual de vocabulario de hoy.",
     "freeLabel": "Hablar con tu profesor",
     "freeReason": "No hay material pendiente. Empieza una conversación libre.",
     "levelPlanLabel": "Continuar en el nivel {{band}}",
-    "levelPlanReason": "Tu última autoevaluación de inglés recomienda el nivel {{band}}."
+    "levelPlanReason": "Tu última autoevaluación de inglés recomienda el nivel {{band}}.",
+    "myMaterialHint": "Trae tu libro y la IA te acompañará mientras lees.",
+    "specificHint": "Toca para abrir pronunciación, cursos y progreso.",
+    "pictureTitle": "Consejos de inglés"
   }
 }

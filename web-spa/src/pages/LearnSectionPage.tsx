@@ -38,7 +38,7 @@ export function LearnSectionPage({teacherEntry=false}:{teacherEntry?:boolean}={}
  const [notesOpen,setNotesOpen]=useState(false);
  const [progressOpen,setProgressOpen]=useState(false),[panel,setPanel]=useState<Panel|null>(null);
  const panelTrigger=useRef<HTMLButtonElement|null>(null);
- const {t,i18n}=useTranslation("home"),{t:teacher}=useTranslation("teacher"),{t:lesson}=useTranslation("lesson");
+ const {t,i18n}=useTranslation("home"),{t:teacher}=useTranslation("teacher");
  const clientReady=useClientReady(),targetLanguage=useTeacherStore(s=>s.targetLanguage),nativeLanguage=useTeacherStore(s=>s.nativeLanguage),teachingMode=useTeacherStore(s=>s.teachingMode);
  // Keep the hydration render aligned with the SSG default preferences.
  const shownTarget=clientReady?targetLanguage:"英文",shownNative=clientReady?nativeLanguage:"zh-TW";
@@ -50,16 +50,16 @@ export function LearnSectionPage({teacherEntry=false}:{teacherEntry?:boolean}={}
  const loading=<p role="status">{t("common:loading")}</p>;
  function content(banner:ReactNode,continuation:LearnContinuation|null){
   return <><section className="learn-slim-paths" aria-labelledby="learn-slim-paths-title"><h2 id="learn-slim-paths-title">{teacher("learnSlim.paths")}</h2><div className="learn-slim-path-grid">
-   <Link className="learn-slim-path-card" to="/teacher/textbook?entry=camera"><span className="learn-hub-icon"><Icon name="book"/></span><span><strong>{teacher("learnSlim.myMaterial")}</strong><small>{lesson("textbook.modeCamera")}</small></span></Link>
-   {shownTarget==="英文"?<Suspense fallback={loading}><PictureEnglishEntryCard uiLanguage={uiLanguage}/></Suspense>:<Link className="learn-slim-path-card" to={shownTarget==="日文"?"/teacher/japanese":shownTarget==="中文"?"/teacher/chinese":"/teacher/textbook"}><span className="learn-hub-icon"><Icon name="scene"/></span><span><strong>{teacher("learnSlim.noMaterial")}</strong><small>{teacher("learnStart.studyHint")}</small></span></Link>}
+   <Link className="learn-slim-path-card" to="/teacher/textbook?entry=camera"><span className="learn-hub-icon"><Icon name="book"/></span><span><strong>{teacher("learnSlim.myMaterial")}</strong><small>{teacher("learnSlim.myMaterialHint")}</small></span></Link>
+   {shownTarget==="英文"?<Suspense fallback={loading}><PictureEnglishEntryCard/></Suspense>:<Link className="learn-slim-path-card" to={shownTarget==="日文"?"/teacher/japanese":shownTarget==="中文"?"/teacher/chinese":"/teacher/textbook"}><span className="learn-hub-icon"><Icon name="scene"/></span><span><strong>{teacher("learnSlim.noMaterial")}</strong><small>{teacher("learnStart.studyHint")}</small></span></Link>}
   </div></section>
-  <details className="learn-slim-secondary"><summary>{teacher("learnSlim.specific")}</summary><div className="learn-slim-secondary-content">
+  <details className="learn-slim-secondary"><summary><span className="learn-slim-secondary-summary-copy"><strong>{teacher("learnSlim.specific")}</strong><small>{teacher("learnSlim.specificHint")}</small></span><span className="learn-slim-chevron" aria-hidden="true">⌄</span></summary><div className="learn-slim-secondary-content">
    <nav className="learn-slim-secondary-links" aria-label={teacher("learnSlim.specific")}>
     <Link to="/teacher/pronunciation"><Icon name="mic"/><span>{teacher("learnHub.pronunciation")}</span><span aria-hidden="true">›</span></Link>
     <section><strong><Icon name="scene"/>{teacher("learnSlim.courseMap")}</strong><Link to="/teacher/course">{teacher("learn.course")}</Link><Link to="/teacher/scenarios">{teacher("hub.scenarios")}</Link></section>
     <button type="button" onClick={event=>{panelTrigger.current=event.currentTarget;setPanel("scenario")}}><Icon name="messages-square"/><span>{teacher("learnHub.pictures")}</span><span aria-hidden="true">›</span></button>
     {shownTarget==="英文"&&<button type="button" onClick={event=>{panelTrigger.current=event.currentTarget;setPanel("focus")}}><Icon name="sparkles"/><span>{teacher("learnHub.focus")}</span><span aria-hidden="true">›</span></button>}
-    <button type="button" onClick={event=>{panelTrigger.current=event.currentTarget;setPanel("library")}}><Icon name="cards"/><span>{teacher("learnSlim.vocabulary")}</span><span aria-hidden="true">›</span></button>
+    <Link to="/teacher/vocabulary"><Icon name="cards"/><span>{teacher("learnSlim.vocabulary")}</span><span aria-hidden="true">›</span></Link>
     <button type="button" onClick={()=>setProgressOpen(true)}><Icon name="chart"/><span>{teacher("learnSlim.progress")}</span><span aria-hidden="true">›</span></button>
     <Link to="/teacher/memory"><Icon name="brain"/><span>{teacher("my.memory")}</span><span aria-hidden="true">›</span></Link>
     <button type="button" onClick={capture}><Icon name="image"/><span>{teacher("lesson:voiceNotes.photo")}</span><span aria-hidden="true">›</span></button>

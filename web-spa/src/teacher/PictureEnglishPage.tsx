@@ -1,5 +1,6 @@
 import{lazy,useState}from"react";
 import{useNavigate,useSearchParams}from"react-router-dom";
+import{useTranslation}from"react-i18next";
 import{SectionFrame}from"../pages/SectionFrame";
 import{Arrow}from"../components/Arrow";
 import{PICTURE_ENGLISH_LESSONS,PICTURE_ENGLISH_WORD_LESSONS,PICTURE_ENGLISH_PREPOSITION_LESSONS,PICTURE_ENGLISH_PROGRESS_KEY,readPictureEnglishProgress,getNextPictureEnglishLesson,type PictureEnglishLesson}from"./pictureEnglishMvp";
@@ -9,6 +10,7 @@ type Group="words"|"prepositions";
 const groupLessons=(group:Group)=>group==="words"?PICTURE_ENGLISH_WORD_LESSONS:PICTURE_ENGLISH_PREPOSITION_LESSONS;
 export default function PictureEnglishPage(){
  const navigate=useNavigate(),[params,setParams]=useSearchParams();
+ const{t}=useTranslation("teacher");
  const[progress,setProgress]=useState(readPictureEnglishProgress),[used,setUsed]=useState<string[]>([]);
  const next=getNextPictureEnglishLesson(progress),requested=params.get("lesson");
  const lesson=PICTURE_ENGLISH_LESSONS.find(item=>item.id===requested)||PICTURE_ENGLISH_LESSONS.find(item=>item.id===progress.last)||next;
@@ -16,7 +18,7 @@ export default function PictureEnglishPage(){
  const choose=(item:PictureEnglishLesson)=>{setUsed([]);setParams({lesson:item.id});const value={...progress,last:item.id};setProgress(value);try{localStorage.setItem(PICTURE_ENGLISH_PROGRESS_KEY,JSON.stringify(value))}catch{}};
  const markComplete=()=>{if(used.length<2)return;const value={completed:[...new Set([...progress.completed,lesson.id])],last:lesson.id};try{localStorage.setItem(PICTURE_ENGLISH_PROGRESS_KEY,JSON.stringify(value))}catch{}setProgress(value)};
  const start=()=>navigate("/teacher/live",{state:{pictureEnglishId:lesson.id}});
- return <SectionFrame section="learn"><main className="picture-english-page"><header className="picture-english-head"><button type="button" className="picture-english-back" onClick={()=>navigate("/learn")}><Arrow direction="left"/> 回學習</button><div><h1>畫面學英文</h1><p>已打通 {progress.completed.length}/42 · 萬用詞 {wordCount}/30 · 介系詞 {prepCount}/12</p></div></header>
+ return <SectionFrame section="learn"><main className="picture-english-page"><header className="picture-english-head"><button type="button" className="picture-english-back" onClick={()=>navigate("/learn")}><Arrow direction="left"/> 回學習</button><div><h1>{t("learnSlim.pictureTitle")}</h1><p>已打通 {progress.completed.length}/42 · 萬用詞 {wordCount}/30 · 介系詞 {prepCount}/12</p></div></header>
  <section className="picture-english-picker" aria-label="選擇今天的課程"><div className="picture-english-groups" role="group" aria-label="課程分類"><button type="button" aria-pressed={group==="words"} onClick={()=>choose(PICTURE_ENGLISH_WORD_LESSONS[0])}>萬用詞 <span>{wordCount}/30</span></button><button type="button" aria-pressed={group==="prepositions"} onClick={()=>choose(PICTURE_ENGLISH_PREPOSITION_LESSONS[0])}>介系詞 <span>{prepCount}/12</span></button></div><label className="picture-english-select">選課<select value={lesson.id} onChange={event=>{const value=PICTURE_ENGLISH_LESSONS.find(item=>item.id===event.target.value);if(value)choose(value)}}>{options.map((item,index)=><option key={item.id} value={item.id}>{index+1}. {item.word}{progress.completed.includes(item.id)?" ✓":""}</option>)}</select></label></section>
  <section className="picture-english-card picture-english-hero"><div className="picture-english-step"><span>1</span><h2>看圖，抓住核心畫面</h2></div><PictureEnglishDiagram key={lesson.id} id={lesson.id} alt={lesson.core} label={lesson.blocks[0].text}/><p className="picture-english-core">{lesson.core}</p></section>
  <div className="picture-english-sticky"><button className="btn primary" type="button" onClick={start}>跟老師練 <span aria-hidden="true">→</span></button></div>

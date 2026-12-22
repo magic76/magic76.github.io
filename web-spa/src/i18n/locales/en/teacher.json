@@ -745,8 +745,8 @@
   },
   "learnSlim": {
     "loading": "Loading today’s recommendation…",
-    "paths": "Two ways to start",
-    "myMaterial": "Use my material",
+    "paths": "How to start today",
+    "myMaterial": "AI Reading Tutor",
     "noMaterial": "Learn without materials",
     "specific": "I want to practise something specific",
     "courseMap": "Course map",
@@ -757,11 +757,14 @@
     "planLabel": "Continue your learning plan",
     "planReason": "Chosen from your English level assessment: {{title}}",
     "textbookReason": "Pick up where you left off: {{title}} · page {{page}} of {{total}}",
-    "pictureLabel": "Continue picture lesson: {{word}}",
-    "pictureReason": "No textbook needed. Continue today’s Picture English lesson.",
+    "pictureLabel": "Continue today’s word: {{word}}",
+    "pictureReason": "Continue today’s picture based word lesson.",
     "freeLabel": "Start speaking with your teacher",
     "freeReason": "No unfinished material found. Start a free conversation.",
     "levelPlanLabel": "Continue at {{band}} level",
-    "levelPlanReason": "Your latest English self-check suggests level {{band}}."
+    "levelPlanReason": "Your latest English self-check suggests level {{band}}.",
+    "myMaterialHint": "Bring your textbook; an AI tutor will read with you.",
+    "specificHint": "Tap to open pronunciation, courses and your learning progress.",
+    "pictureTitle": "English Tips"
   }
 }

@@ -745,8 +745,8 @@
   },
   "learnSlim": {
     "loading": "正在載入今天的推薦…",
-    "paths": "兩種開始方式",
-    "myMaterial": "用自己的教材",
+    "paths": "今天怎麼開始",
+    "myMaterial": "AI 陪讀",
     "noMaterial": "沒有教材也能學",
     "specific": "我想練特定內容",
     "courseMap": "課程地圖",
@@ -757,11 +757,14 @@
     "planLabel": "接續你的學習計畫",
     "planReason": "依你的英文程度評估安排：{{title}}",
     "textbookReason": "接著上次學到的地方：{{title}} · 第 {{page}} / {{total}} 頁",
-    "pictureLabel": "接續畫面課：{{word}}",
-    "pictureReason": "不需要教材，繼續今天的畫面學英文。",
+    "pictureLabel": "接著學今天的詞：{{word}}",
+    "pictureReason": "接著學今天的看圖單字課。",
     "freeLabel": "開始和老師練口說",
     "freeReason": "目前沒有待續教材，直接開始自由對話。",
     "levelPlanLabel": "接續 {{band}} 程度課程",
-    "levelPlanReason": "依你最近的英文自我檢測，建議從 {{band}} 程度開始。"
+    "levelPlanReason": "依你最近的英文自我檢測，建議從 {{band}} 程度開始。",
+    "myMaterialHint": "拿你的課本來，AI 老師陪你讀",
+    "specificHint": "點一下展開，查看發音、課程和學習進度。",
+    "pictureTitle": "英文小技巧"
   }
 }

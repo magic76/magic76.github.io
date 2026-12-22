@@ -67,9 +67,16 @@
 .learn-slim-path-card strong,.learn-slim-path-grid>.picture-english-entry strong{font-size:14px;line-height:1.25;overflow-wrap:anywhere}
 .learn-slim-path-card small,.learn-slim-path-grid>.picture-english-entry small{display:block;font-size:12px;line-height:1.3;color:var(--muted);overflow-wrap:anywhere}
 .learn-slim-path-card:focus-visible,.learn-slim-path-grid>.picture-english-entry:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.learn-slim-secondary{border-top:1px solid var(--line);padding-top:2px}
-.learn-slim-secondary>summary,.learn-slim-guides>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}
-.learn-slim-secondary-content{display:grid;gap:12px;padding:4px 0 10px}
+.learn-slim-secondary{border-top:1px solid var(--line);padding-top:4px}
+.learn-slim-secondary>summary{box-sizing:border-box;min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);cursor:pointer;list-style:none;font-weight:700}
+.learn-slim-secondary>summary::-webkit-details-marker{display:none}
+.learn-slim-guides>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}
+.learn-slim-secondary-summary-copy{display:grid;gap:2px;min-width:0}
+.learn-slim-secondary-summary-copy small{font-size:12px;line-height:1.3;color:var(--muted);font-weight:400}
+.learn-slim-chevron{flex:none;font-size:24px;line-height:1;transition:transform .18s ease}
+.learn-slim-secondary[open] .learn-slim-chevron{transform:rotate(180deg)}
+.learn-slim-secondary[open]{scroll-margin-bottom:calc(96px + env(safe-area-inset-bottom))}
+.learn-slim-secondary-content{display:grid;gap:12px;padding:8px 0 calc(100px + env(safe-area-inset-bottom))}
 .learn-slim-secondary-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .learn-slim-secondary-links>a,.learn-slim-secondary-links>button,.learn-slim-secondary-links>section{box-sizing:border-box;display:flex;align-items:center;gap:8px;min-width:0;min-height:48px;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;text-align:left;text-decoration:none}
 .learn-slim-secondary-links>button{cursor:pointer}

@@ -745,8 +745,8 @@
   },
   "learnSlim": {
     "loading": "Đang tải gợi ý hôm nay…",
-    "paths": "Hai cách để bắt đầu",
-    "myMaterial": "Dùng tài liệu của tôi",
+    "paths": "Bắt đầu hôm nay thế nào",
+    "myMaterial": "AI đồng hành đọc sách",
     "noMaterial": "Học không cần tài liệu",
     "specific": "Tôi muốn luyện một nội dung cụ thể",
     "courseMap": "Bản đồ khóa học",
@@ -757,11 +757,14 @@
     "planLabel": "Tiếp tục kế hoạch học",
     "planReason": "Dựa trên đánh giá trình độ tiếng Anh: {{title}}",
     "textbookReason": "Tiếp tục từ chỗ đã dừng: {{title}} · trang {{page}} trên {{total}}",
-    "pictureLabel": "Tiếp tục bài học qua hình: {{word}}",
-    "pictureReason": "Không cần sách. Hãy tiếp tục bài học tiếng Anh qua hình hôm nay.",
+    "pictureLabel": "Học tiếp từ hôm nay: {{word}}",
+    "pictureReason": "Tiếp tục bài học từ vựng qua hình ảnh hôm nay.",
     "freeLabel": "Bắt đầu trò chuyện với giáo viên",
     "freeReason": "Không có tài liệu đang học dở. Bắt đầu trò chuyện tự do.",
     "levelPlanLabel": "Tiếp tục ở trình độ {{band}}",
-    "levelPlanReason": "Bài tự đánh giá tiếng Anh gần nhất gợi ý trình độ {{band}}."
+    "levelPlanReason": "Bài tự đánh giá tiếng Anh gần nhất gợi ý trình độ {{band}}.",
+    "myMaterialHint": "Mang sách đến, AI sẽ đọc cùng bạn.",
+    "specificHint": "Chạm để mở phát âm, khóa học và tiến độ học.",
+    "pictureTitle": "Mẹo tiếng Anh"
   }
 }
