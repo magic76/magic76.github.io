@@ -38,7 +38,9 @@ test("mobile lessons switch through five swipeable sections and expose an access
  assert.match(page,/picture-english-zone-controls/);assert.match(page,/aria-current=\{active===index\?"step":undefined\}/);assert.match(css,/@keyframes picture-english-slide-in/);
  assert.match(page,/aria-haspopup="dialog"/);assert.match(page,/role="dialog" aria-modal="true"/);assert.match(page,/PICTURE_ENGLISH_WORD_LESSONS\.map\(drawLesson\)/);assert.match(page,/PICTURE_ENGLISH_PREPOSITION_LESSONS\.map\(drawLesson\)/);
  assert.match(page,/setActive\(0\);setDirection\(-1\);setSheetOpen\(false\)/);assert.match(page,/aria-current=\{item\.id===lesson\.id\?"true":undefined\}/);assert.match(page,/item\.id===next\.id/);assert.match(page,/localStorage\.setItem\(PICTURE_ENGLISH_PROGRESS_KEY/);assert.match(page,/completed:\[\.\.\.new Set/);
+ const footer=page.slice(page.indexOf('<footer className="picture-english-zone-controls"'),page.indexOf("</footer>"));assert.equal((footer.match(/<button/g)||[]).length,1);assert.doesNotMatch(footer,/zone-count|labels\.previous|labels\.next/);
  assert.doesNotMatch(page,/<select|跟老師練|picture-english-sticky/);
+ assert.doesNotMatch(css,/picture-english-zone-count|picture-english-zone-controls>button/);assert.match(css,/picture-english-dots button\{[^}]*width:44px;height:44px/);
  assert.match(css,/max-height:min\(80vh,80dvh\)/);assert.match(css,/overflow-y:auto/);
  for(const rule of ["min-height:44px","min-height:48px"])assert.ok(css.includes(rule),rule);
 });
