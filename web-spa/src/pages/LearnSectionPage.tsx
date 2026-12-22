@@ -67,7 +67,7 @@ export function LearnSectionPage({teacherEntry=false}:{teacherEntry?:boolean}={}
     <button type="button" onClick={()=>setNotesOpen(true)}><Icon name="mic"/><span>{teacher("lesson:voiceNotes.title")}</span><span aria-hidden="true">›</span></button>
    </nav>
    {banner&&<div className="learn-slim-assessment"><h3>{teacher("learnSlim.assessment")}</h3>{banner}</div>}
-   <details className="learn-slim-guides"><summary>{teacher("learnSlim.guides")}</summary><GuideHub hideGeminiKey/></details>
+   <details className="learn-slim-guides"><summary><span>{teacher("learnSlim.guides")}</span><Arrow direction="down" size={16} className="learn-slim-chevron"/></summary><GuideHub hideGeminiKey/></details>
   </div></details>
   {panel&&<Suspense fallback={loading}><LearnHubDialog panel={panel} onClose={()=>setPanel(null)} target={shownTarget} locale={uiLanguage} continuation={continuation} returnFocus={panelTrigger.current}/></Suspense>}</>;
  }
