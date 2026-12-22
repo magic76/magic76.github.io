@@ -29,7 +29,7 @@ test('slim Learn keeps the first screen to one recommendation and two learning p
  assert.match(primary,/hasAssessment&&personalized/);
  assert.match(primary,/fallback\.kind==="textbook"/);
  assert.match(primary,/fallback\.kind==="picture"/);
- assert.match(app,/path="\/teacher" element=\{<TeacherLayout\/>\}><Route index element=\{<LearnSectionPage\/>\}/);
+ assert.match(app,/path="\/teacher" element=\{<TeacherLayout\/>\}><Route index element=\{<LearnSectionPage teacherEntry\/>\}/);
  assert.match(app,/path="course\/:slug"/);
  assert.match(menu,/id:"learn",icon:"graduation",items:\[/);
  assert.doesNotMatch(menu,/id:"phrasebook",to:"\/teacher\/phrasebook"/);
