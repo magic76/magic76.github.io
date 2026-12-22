@@ -71,8 +71,10 @@
 .learn-slim-secondary>summary{box-sizing:border-box;min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);cursor:pointer;list-style:none;font-weight:700}
 .learn-slim-secondary>summary::-webkit-details-marker{display:none}
 .learn-slim-guides>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}
-.learn-slim-chevron{flex:none;font-size:24px;line-height:1;transition:transform .18s ease}
+.crew-arrow.learn-slim-chevron{width:28px;height:28px;border-radius:50%;background:var(--accent-soft);color:var(--accent);transition:transform .18s ease}
+.learn-slim-chevron svg{stroke-width:1.8}
 .learn-slim-secondary[open] .learn-slim-chevron{transform:rotate(180deg)}
+@media(prefers-reduced-motion:reduce){.crew-arrow.learn-slim-chevron{transition:none}}
 .learn-slim-secondary[open]{scroll-margin-bottom:calc(96px + env(safe-area-inset-bottom))}
 .learn-slim-secondary-content{display:grid;gap:12px;padding:8px 0 calc(100px + env(safe-area-inset-bottom))}
 .learn-slim-secondary-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}

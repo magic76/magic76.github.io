@@ -325,6 +325,11 @@ test("Learn secondary disclosure is visible, reachable, and links vocabulary dir
  assert.match(css,/scroll-margin-bottom:calc\(96px \+ env\(safe-area-inset-bottom\)\)/);
  assert.match(css,/padding:8px 0 calc\(100px \+ env\(safe-area-inset-bottom\)\)/);
  assert.match(css,/\.learn-slim-secondary\[open\] \.learn-slim-chevron/);
+ assert.match(page,/<Arrow direction="down" size=\{16\} className="learn-slim-chevron"\/>/);
+ assert.match(css,/\.crew-arrow\.learn-slim-chevron\{[^}]*width:28px;height:28px[^}]*background:var\(--accent-soft\)/);
+ assert.match(css,/\.learn-slim-chevron svg\{stroke-width:1\.8\}/);
+ assert.match(css,/\.learn-slim-secondary\[open\] \.learn-slim-chevron\{transform:rotate\(180deg\)\}/);
+ assert.match(css,/prefers-reduced-motion:reduce\)\{\.crew-arrow\.learn-slim-chevron\{transition:none\}/);
 });
 
 test("Learn paths and picture lesson use the updated names in both supported Chinese locales and English",()=>{
