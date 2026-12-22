@@ -343,3 +343,10 @@ test("Learn paths and picture lesson use the updated names in both supported Chi
  assert.match(course,/learnSlim\.pictureTitle/);
  assert.doesNotMatch(entry,/畫面學英文|今天學一個詞/);
 });
+
+test("Learn entry paths are full-width horizontal cards with reading and lesson artwork",()=>{
+ const page=read("web-spa/src/pages/LearnSectionPage.tsx"),entry=read("web-spa/src/teacher/PictureEnglishEntryCard.tsx"),css=read("web-spa/src/pages/learnHub.css");
+ assert.ok(page.includes('className="learn-slim-path-card learn-slim-path-card-reading"'));assert.ok(page.includes('/assets/koolo-artwork/learn-reading.webp'));assert.ok(page.includes('learnSlim.myMaterialHint'));
+ assert.ok(entry.includes('className="learn-slim-path-card picture-english-entry"'));assert.ok(entry.includes('src={"/images/picture-english/"+lesson.id+".webp"}'));assert.ok(entry.includes('role="progressbar"'));assert.ok(entry.includes("{done}"));assert.doesNotMatch(entry,/continueText|picture-english-entry-continue/);
+ assert.ok(css.includes(".learn-slim-path-grid{display:grid;grid-template-columns:minmax(0,1fr)"));assert.ok(css.includes("grid-template-columns:84px minmax(0,1fr) 20px"));assert.ok(css.includes("grid-template-columns:76px minmax(0,1fr) 18px"));assert.ok(css.includes("min-height:100px"));assert.ok(css.includes("object-fit:cover"));
+});
