@@ -19,7 +19,7 @@ test("the reading flow keeps Chinese scaffolding, English examples and repair be
  const page=fs.readFileSync("web-spa/src/teacher/PictureEnglishPage.tsx","utf8"),css=fs.readFileSync("web-spa/src/teacher/pictureEnglish.css","utf8");
  for(const key of ["lesson.dialogue.map","block.example","block.swap","lesson.tip","lesson.correct","lesson.incorrect","lesson.nextHook","renderIntro"] )assert.ok(page.includes(key),key);
  assert.ok(page.indexOf("lesson.tip")<page.indexOf("picture-english-checks"));
- assert.doesNotMatch(page,/跟老師練|picture-english-sticky|lesson.firstQuestion|lesson.starter/);
+ assert.doesNotMatch(page,/picture-english-sticky|lesson.firstQuestion|lesson.starter/);
  assert.match(page,/getLocalizedPictureEnglishIntro/);assert.match(page,/renderIntro\(getLocalizedPictureEnglishIntro\(lesson\.id,locale\),en\)/);assert.match(page,/picture-english-intro-bubble is-/);assert.match(page,/picture-english-intro-narration/);assert.match(css,/\.picture-english-intro-bubble\.is-left\{[^}]*background:var\(--accent-soft\)/);assert.match(css,/\.picture-english-intro-bubble\.is-right\{[^}]*background:#fff/);assert.match(css,/\.picture-english-intro-narration\{[^}]*color:var\(--muted\);font-size:14px/);assert.match(css,/picture-english-intro-bubble\{[^}]*max-width:88%[^}]*overflow-wrap:anywhere/);assert.match(page,/picture-english-sheet-grid/);assert.match(page,/PICTURE_ENGLISH_WORD_LESSONS/);assert.match(page,/PICTURE_ENGLISH_PREPOSITION_LESSONS/);
  for(const rule of ["min-width:0","aspect-ratio:16/9","overflow-wrap:anywhere","font-size:18px","font-size:22px"])assert.ok(css.includes(rule),rule);
  assert.match(css,/@media\(max-width:520px\)/);
@@ -43,13 +43,13 @@ test("all 102 stories across Chinese, English, Japanese and Korean preserve copy
 test("mobile lessons switch through five swipeable sections and expose an accessible grouped lesson sheet",()=>{
  const page=fs.readFileSync("web-spa/src/teacher/PictureEnglishPage.tsx","utf8"),css=fs.readFileSync("web-spa/src/teacher/pictureEnglish.css","utf8");
  assert.match(page,/const zones=\["story","chunks","dialogue","stuck","tomorrow"\]/);
- assert.match(page,/role="tablist"/);assert.match(page,/aria-selected=\{active===index\}/);assert.match(page,/aria-controls="picture-english-panel"/);
- assert.match(page,/onPointerDown=\{onPointerDown\}/);assert.match(page,/Math\.abs\(dx\)>=40/);assert.match(page,/Math\.abs\(dx\)>Math\.abs\(dy\)\*1\.2/);
- assert.match(page,/picture-english-zone-controls/);assert.match(page,/aria-current=\{active===index\?"step":undefined\}/);assert.match(css,/@keyframes picture-english-slide-in/);
+ assert.match(page,/role="tablist"/);assert.match(page,/aria-selected=\{active===index\}/);assert.match(page,/aria-controls=\{"picture-english-panel-"\+index\}/);
+ assert.match(page,/onPointerDown=\{onPointerDown\}/);assert.match(page,/onPointerMove=\{onPointerMove\}/);assert.match(page,/event\.currentTarget\.setPointerCapture/);assert.match(page,/Math\.round\(-projected\)/);assert.match(page,/Math\.abs\(start\.velocity\)>.65/);assert.match(css,/touch-action:pan-y/);assert.match(css,/picture-english-zone-track\.is-dragging\{transition:none;/);
+ assert.match(page,/picture-english-zone-controls/);assert.match(page,/aria-current=\{active===index\?"step":undefined\}/);assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{\.picture-english-zone-track\{transition:none\}\}/);
  assert.match(page,/aria-haspopup="dialog"/);assert.match(page,/role="dialog" aria-modal="true"/);assert.match(page,/PICTURE_ENGLISH_WORD_LESSONS\.map\(drawLesson\)/);assert.match(page,/PICTURE_ENGLISH_PREPOSITION_LESSONS\.map\(drawLesson\)/);assert.match(page,/PICTURE_ENGLISH_PHRASAL_VERB_LESSONS\.map\(drawLesson\)/);assert.match(page,/PICTURE_ENGLISH_UNDERSTANDING_LESSONS\.map\(drawLesson\)/);assert.match(page,/phrasalVerbs:"Phrasal verbs"/);assert.match(page,/season2:"Season 2 · Phrasal verbs"/);assert.match(page,/season2:"第二季 · 片語動詞"/);assert.match(page,/season3:"第三季 · 原來如此"/);assert.match(page,/season3:"シーズン3・なるほど"/);assert.match(page,/season3:"시즌 3 · 아하!"/);assert.match(page,/セクションの進行状況/);assert.match(page,/구역 진행 상황/);assert.match(page,/lessonIndex\+1}\/102/);assert.match(page,/PICTURE_ENGLISH_LESSONS\.find\(item=>item\.id===requested\)/);
  assert.match(page,/setActive\(0\);setDirection\(-1\);setSheetOpen\(false\)/);assert.match(page,/aria-current=\{item\.id===lesson\.id\?"true":undefined\}/);assert.match(page,/item\.id===next\.id/);assert.match(page,/localStorage\.setItem\(PICTURE_ENGLISH_PROGRESS_KEY/);assert.match(page,/completed:\[\.\.\.new Set/);
  const footer=page.slice(page.indexOf('<footer className="picture-english-zone-controls"'),page.indexOf("</footer>"));assert.equal((footer.match(/<button/g)||[]).length,1);assert.doesNotMatch(footer,/zone-count|labels\.previous|labels\.next/);
- assert.doesNotMatch(page,/<select|跟老師練|picture-english-sticky/);
+ assert.doesNotMatch(page,/<select|跟老師說|picture-english-sticky/);assert.match(page,/picture-english-teaching-cta/);assert.match(page,/practiceWithTeacher:"跟老師練這課"/);assert.match(page,/state:\{pictureEnglishId:lesson\.id\}/);assert.match(page,/Ask the learner to use/);assert.match(page,/lesson\.teacherPoint/);assert.match(css,/picture-english-save\{[^}]*margin:8px 0 10px/);assert.match(css,/picture-english-teaching/);
  assert.doesNotMatch(css,/picture-english-zone-count|picture-english-zone-controls>button/);assert.match(css,/picture-english-dots button\{[^}]*width:44px;height:44px/);
  assert.match(css,/max-height:min\(80vh,80dvh\)/);assert.match(css,/overflow-y:auto/);
  for(const rule of ["min-height:44px","min-height:48px"])assert.ok(css.includes(rule),rule);
@@ -70,10 +70,10 @@ test("every lesson image is lazy, descriptive, fixed-ratio and falls back to its
  assert.match(diagrams,/loading="lazy"/);assert.match(diagrams,/alt=\{alt\}/);assert.match(diagrams,/onError=\{\(\)=>setFailed\(true\)\}/);
  assert.match(diagrams,/Scene\?<svg/);assert.match(diagrams,/picture-english-diagram-placeholder/);assert.match(diagrams,/picture-english-visual-label/);
 });
-test("all private teacher notes reach the lesson-specific teacher context without appearing on the page",()=>{
+test("teacher notes appear locally and reach the lesson-specific teacher context",()=>{
  const {PICTURE_ENGLISH_LESSONS:lessons,pictureEnglishMaterial}=api();assert.equal(pictureEnglishMaterial("missing"),null);
- for(const lesson of lessons){const material=pictureEnglishMaterial(lesson.id);assert.ok(material.policy.includes(lesson.teacherPoint),lesson.id);assert.ok(material.opening.endsWith("Question: "+lesson.firstQuestion),lesson.id);assert.equal((material.opening.match(/\?/g)||[]).length,1,lesson.id)}
- const page=fs.readFileSync("web-spa/src/teacher/PictureEnglishPage.tsx","utf8");assert.doesNotMatch(page,/teacherPoint|Teacher focus/);
+ for(const lesson of lessons){const material=pictureEnglishMaterial(lesson.id);assert.ok(material.policy.includes(lesson.teacherPoint),lesson.id);assert.ok(material.opening.endsWith("Question: "+lesson.firstQuestion),lesson.id);assert.equal((material.opening.match(/\?/g)||[]).length,1,lesson.id)}const ja=pictureEnglishMaterial("a-vs-the","ja"),ko=pictureEnglishMaterial("a-vs-the","ko");assert.match(ja.policy,/同じもの/);assert.match(ja.policy,/公園/);assert.match(ko.policy,/머릿속에 같은 그림/);
+ const page=fs.readFileSync("web-spa/src/teacher/PictureEnglishPage.tsx","utf8");assert.match(page,/teacherPoint/);assert.match(page,/pictureEnglishId:lesson\.id/);
 });
 test("direct links receive private noindex HTML shells and route coverage includes Picture English",()=>{
  const prepare=fs.readFileSync("scripts/prepare-cloudflare.mjs","utf8"),contract=fs.readFileSync("tests/cloudflare-deployment.test.js","utf8");
