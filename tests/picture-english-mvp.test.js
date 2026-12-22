@@ -44,6 +44,15 @@ test("mobile lessons switch through five swipeable sections and expose an access
  assert.match(css,/max-height:min\(80vh,80dvh\)/);assert.match(css,/overflow-y:auto/);
  for(const rule of ["min-height:44px","min-height:48px"])assert.ok(css.includes(rule),rule);
 });
+test("lesson picker overlays fixed navigation and keeps the final lesson reachable",()=>{
+ const page=fs.readFileSync("web-spa/src/teacher/PictureEnglishPage.tsx","utf8"),css=fs.readFileSync("web-spa/src/teacher/pictureEnglish.css","utf8"),nav=fs.readFileSync("web-spa/src/components/mobileNavigation.css","utf8");
+ assert.match(page,/createPortal\(/);assert.match(page,/document\.body\)/);
+ const sheetZ=Number(css.match(/\.picture-english-sheet-layer\{[^}]*z-index:(\d+)/)?.[1]);const navZ=Number(nav.match(/\.crew-mobile-dock\{[^}]*z-index:(\d+)/)?.[1]);
+ assert.ok(Number.isFinite(sheetZ)&&Number.isFinite(navZ)&&sheetZ>navZ,JSON.stringify({sheetZ,navZ}));
+ assert.match(css,/\.picture-english-sheet-scroll\{[^}]*overflow-y:auto[^}]*padding-bottom:calc\(12px \+ env\(safe-area-inset-bottom,0px\)\)/);
+ assert.match(page,/PICTURE_ENGLISH_PREPOSITION_LESSONS\.map\(drawLesson\)/);assert.match(page,/className="picture-english-sheet-lesson"[^]*onClick=\{\(\)=>choose\(item\)\}/);
+ assert.match(page,/setSheetOpen\(false\)/);
+});
 test("every lesson image is lazy, descriptive, fixed-ratio and falls back to its SVG scene",()=>{
  const page=fs.readFileSync("web-spa/src/teacher/PictureEnglishPage.tsx","utf8"),diagrams=fs.readFileSync("web-spa/src/teacher/PictureEnglishDiagrams.tsx","utf8");
  assert.ok(page.includes("id={lesson.id}"));assert.ok(diagrams.includes("/images/picture-english/${lessonId}.webp"));
