@@ -116,3 +116,24 @@
 .call-connection-hint[data-quality="slow"]{background:#303443;color:#e0e5fa}
 
 .teacher-image-dock-button[aria-pressed="true"]{background:#5146a5;border-color:#8875de}
+
+/* Camera entry, capture and pending preview occupy the existing orb's upper belt.
+   The centered speech control and bottom row keep their original geometry. */
+.friend-phone-controls:not([data-composer-mode=text]) .friend-phone-buttons.is-modern :is(.camera-belt-shutter,.teacher-image-dock-button,.camera-belt-thumbnail){
+ position:absolute;top:-48px;z-index:3;box-sizing:border-box;width:44px;height:44px;min-width:44px;min-height:44px;margin:0;padding:0;display:grid;place-items:center
+}
+.friend-phone-controls:not([data-composer-mode=text]) .friend-phone-buttons.is-modern :is(.camera-belt-shutter,.teacher-image-dock-button){
+ left:calc(50% - 96px);border-radius:50%;background:#141414ba;color:white;border:2px solid white;cursor:pointer
+}
+.friend-phone-controls:not([data-composer-mode=text]) .friend-phone-buttons.is-modern :is(.camera-belt-shutter,.teacher-image-dock-button) svg{width:25px;height:25px;padding:0}
+.friend-phone-controls:not([data-composer-mode=text]) .friend-phone-buttons.is-modern:has(.camera-belt-shutter) .teacher-image-dock-button{visibility:hidden;pointer-events:none}
+.camera-belt-shutter.is-hovered{outline:3px solid #86efac}
+.friend-phone-controls:not([data-composer-mode=text]) .friend-phone-buttons.is-modern .camera-belt-thumbnail{right:calc(50% - 96px)}
+.camera-belt-thumbnail img{width:44px;height:44px;border:1px solid white;box-sizing:border-box;object-fit:cover;border-radius:8px;background:#242424}
+.camera-belt-thumbnail .camera-discard-photo{position:absolute;top:-9px;right:-9px;display:grid;place-items:center;width:24px;height:24px;min-height:24px;border:1px solid #fff;border-radius:50%;background:#151515;color:#fff;font-size:18px;cursor:pointer;padding:0}
+.friend-phone-controls[data-composer-mode=text] .camera-belt-thumbnail{display:none}
+.friend-phone-controls[data-composer-mode=text] .friend-phone-buttons.is-modern:has(.camera-belt-shutter) .teacher-image-dock-button{display:none}
+.friend-phone-controls[data-composer-mode=text] .camera-belt-shutter{display:grid;place-items:center;width:44px;height:44px;padding:8px;border-radius:50%;border:1px solid white;color:white;background:#141414ba}
+
+.friend-phone-stage:has(.friend-phone-controls:not([data-composer-mode=text]) .camera-belt-thumbnail)>.friend-unified-composer:has(.teacher-photo-draft[data-voice-only]):not(:has(.friend-unified-notice,.friend-unified-starters,.friend-unified-input-row:not([hidden]))){display:none}
+.friend-phone-stage:has(.friend-phone-controls:not([data-composer-mode=text]) .camera-belt-thumbnail)>.friend-unified-composer>.teacher-photo-draft[data-voice-only]{display:none}

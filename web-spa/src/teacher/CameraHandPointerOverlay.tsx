@@ -23,8 +23,8 @@ function smoothClosedPath(points:CameraPointerPoint[]):string{
  return d+" Z";
 }
 
-type Props={enabled:boolean;point?:CameraPointerPoint|null;skeleton?:(CameraPointerPoint|null)[]|null;target:string|null;pinching:boolean;status:string|null;targetsLabel:string;lookLabel:string;speakLabel?:string;hint:string;onAction:(target:"look"|"speak")=>void;onTargetRef:(target:"look"|"speak",node:HTMLButtonElement|null)=>void};
-export function CameraHandPointerOverlay({enabled,skeleton,target,pinching,status,targetsLabel,lookLabel,hint,onAction,onTargetRef}:Props){
+type Props={dockShutter?:boolean;enabled:boolean;point?:CameraPointerPoint|null;skeleton?:(CameraPointerPoint|null)[]|null;target:string|null;pinching:boolean;status:string|null;targetsLabel:string;lookLabel:string;speakLabel?:string;hint:string;onAction:(target:"look"|"speak")=>void;onTargetRef:(target:"look"|"speak",node:HTMLButtonElement|null)=>void};
+export function CameraHandPointerOverlay({dockShutter=false,enabled,skeleton,target,pinching,status,targetsLabel,lookLabel,hint,onAction,onTargetRef}:Props){
  const[helpOpen,setHelpOpen]=useState(false);
  if(!enabled)return null;
  const wrist=skeleton?.[0]??null,palmA=skeleton?.[5]??null,palmMid=skeleton?.[9]??null,palmB=skeleton?.[17]??null;
@@ -69,7 +69,7 @@ export function CameraHandPointerOverlay({enabled,skeleton,target,pinching,statu
    <rect className="camera-hand-outline" width="100%" height="100%" fill="url(#quest-hand-fade)" mask="url(#quest-hand-outline-mask)"/>
   </svg>}
   <div className="camera-hand-targets" aria-label={targetsLabel}>
-   <button ref={node=>onTargetRef("look",node)} type="button" className={"camera-hand-target camera-hand-target-look"+(target==="look"?" is-hovered":"")} onClick={event=>{event.stopPropagation();onAction("look")}} aria-label={lookLabel} title={lookLabel}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+   {!dockShutter&&<button ref={node=>onTargetRef("look",node)} type="button" className={"camera-hand-target camera-hand-target-look"+(target==="look"?" is-hovered":"")} onClick={event=>{event.stopPropagation();onAction("look")}} aria-label={lookLabel} title={lookLabel}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg></button>}
    <button type="button" className="camera-hand-target camera-hand-target-help" onClick={event=>{event.stopPropagation();setHelpOpen(v=>!v)}} aria-label="手勢操作說明" title="手勢操作說明" aria-expanded={helpOpen}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2-2.5 3.6"/><circle cx="12" cy="17.2" r=".7" fill="currentColor" stroke="none"/></svg></button>
   </div>
   {helpOpen&&<div className="camera-gesture-help-backdrop" role="dialog" aria-modal="true" aria-label="手勢操作說明" onClick={event=>{event.stopPropagation();setHelpOpen(false)}}>
