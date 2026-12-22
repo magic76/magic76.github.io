@@ -343,15 +343,21 @@ test("ordinary fullscreen camera keeps the voice dock below drafts and the text 
  assert.match(css,new RegExp(stage+"\\{[^}]*height:100dvh;max-height:none;[^}]*padding:0;gap:0"));
  assert.match(css,new RegExp(stage+':has\\(\\.friend-phone-controls\\[data-composer-mode="text"\\]\\)\\{height:var\\(--crew-friend-viewport-height,100dvh\\)'));
  assert.match(css,/:is\(\.teacher-call-voice-dock,\.friend-shorts-controls\):has\(\.friend-phone-controls\[data-composer-mode="voice"\]\)\{order:10\}/);
- assert.match(css,/:has\(>\.call-camera-companion \.camera-discard-photo\)>\.friend-unified-composer>\.teacher-photo-draft\[data-voice-only\]\{display:none\}/);
+ assert.match(read("web-spa/src/live/callDock.css"),/\.friend-phone-stage:has\(\.friend-phone-controls:not\(\[data-composer-mode=text\]\) \.camera-belt-thumbnail\)>\.friend-unified-composer>\.teacher-photo-draft\[data-voice-only\]\{display:none\}/);
  assert.match(read("web-spa/src/live/LiveComposer.tsx"),/data-voice-only=\{live\.pendingImage\.voiceOnly\|\|undefined\}/);
 });
 
-test("textbook shutter reserves caption clearance above the voice dock",()=>{
- const css=read("features/teacher/textbook/styles.css");
- const rule=css.match(/:has\(\.material-live-camera\.is-gesture-mode \[data-shutter\]\) \.textbook-call-captions\{inset-block-end:calc\((\d+)px/);
- const shutter=css.match(/\[data-shutter\]\{\s*position:fixed;bottom:calc\((\d+)px[^}]+?;height:(\d+)px/);
- assert.ok(rule&&shutter);
- assert.ok(Number(rule[1])>=Number(shutter[1])+Number(shutter[2])+8);
- assert.match(css,/\[data-shutter\]\) \.textbook-call-captions\{inset-inline-end:78px/);
+test("camera shutter and pending photo share the unchanged voice dock without a new height reservation",()=>{
+ const css=read("features/teacher/textbook/styles.css"),dock=read("web-spa/src/live/callDock.css"),camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx"),overlay=read("web-spa/src/teacher/CameraHandPointerOverlay.tsx"),tools=read("web-spa/src/teacher/TeacherLiveTools.tsx");
+ assert.match(camera,/belt&&createPortal\(<>{shutter}/);
+ assert.match(camera,/handTargetRefs\.current\.look=node/);
+ assert.match(camera,/reading-snapshot" hidden=\{!!belt\}/);
+ assert.match(overlay,/!dockShutter&&<button/);
+ assert.match(tools,/live\.pendingImage\?\.voiceOnly&&<CameraPendingThumbnail/);
+ assert.match(dock,/camera-belt-thumbnail\)\{\s*position:absolute;top:-48px/);
+ assert.match(dock,/left:calc\(50% - 96px\)/);
+ assert.match(dock,/camera-belt-thumbnail\{right:calc\(50% - 96px\)/);
+ assert.match(dock,/:has\(\.camera-belt-shutter\) \.teacher-image-dock-button\{visibility:hidden/);
+ assert.doesNotMatch(css,/\[data-shutter\]\) \.textbook-call-captions/);
+ assert.match(css,/\.textbook-call-captions\{position:absolute;inset:auto 8px calc\(160px/);
 });
