@@ -86,7 +86,7 @@ test("Learn start modes open existing public material or preparation without voi
  assert.match(card,/data-mode=\{value\}/);
  assert.match(card,/state=\{option.phrase\?\{phrase:option.phrase,language:option.language\}:undefined\}/);
  assert.doesNotMatch(card+code,/startVoice|fetch\(|getUserMedia|localStorage/);
- assert.match(hub,/setPanel\("library"\)/);
+ assert.match(hub,/<Link to="\/teacher\/vocabulary">/); assert.doesNotMatch(hub,/setPanel\("library"\)/);
  assert.match(read("pages/LearnHubDialog.tsx"),/panel==="library"&&<LearnHubExtras tools=/);
  assert.match(entry,/ready&&!loading&&!failed&&account\?\.enabled\?account.user\?\.id:null/);
  assert.match(entry,/if\(!active\|\|getAssessmentMemberId\(\)!==owner\)return/);
@@ -109,7 +109,7 @@ test("Learn start modes open existing public material or preparation without voi
 
 test("Learn directory opens accessible dialogs and keeps distinct public routes",()=>{
  const hub=read("pages/LearnSectionPage.tsx"),dialog=read("pages/LearnHubDialog.tsx"),extras=read("pages/LearnHubExtras.tsx"),css=read("pages/learnHub.css"),explore=read("pages/ExploreSectionPage.tsx"),quick=read("components/QuickDialog.tsx");
- assert.match(hub,/setPanel\("library"\)/);
+ assert.match(hub,/<Link to="\/teacher\/vocabulary">/); assert.doesNotMatch(hub,/setPanel\("library"\)/);
  assert.match(hub,/lazy\(\(\)=>import\("\.\/LearnHubDialog"\)\)/);
  assert.match(dialog,/panel==="library"&&<LearnHubExtras/);
  assert.doesNotMatch(dialog,/banner/);
