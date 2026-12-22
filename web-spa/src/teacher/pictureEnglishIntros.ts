@@ -1,3 +1,5 @@
+import{PICTURE_ENGLISH_SEASON2_INTROS_A}from"./pictureEnglishSeason2IntrosA";
+import{PICTURE_ENGLISH_SEASON2_INTROS_B}from"./pictureEnglishSeason2IntrosB";
 export const PICTURE_ENGLISH_INTROS:Record<string,{zh:string;en:string}>={
   "get": {
     "zh": "早上八點，你站在櫃檯前，店員看著你：What can I get you? 你只要說一句：Can I get a coffee? 咖啡滑到你手上——這個「到我手上」，就是 get。下次收到訊息、回到家，也都是它：I got a message. I get home at seven.",
@@ -169,4 +171,4 @@ export const PICTURE_ENGLISH_INTROS:Record<string,{zh:string;en:string}>={
   }
 };
 
-export function getPictureEnglishIntro(id:string,locale:string):string{const intro=PICTURE_ENGLISH_INTROS[id];return intro?(locale.startsWith("zh")?intro.zh:intro.en):""}
+export function getPictureEnglishIntro(id:string,locale:string):string{const intro=PICTURE_ENGLISH_INTROS[id]||PICTURE_ENGLISH_SEASON2_INTROS_A[id]||PICTURE_ENGLISH_SEASON2_INTROS_B[id];return intro?(locale.startsWith("zh")?intro.zh:intro.en):""}
