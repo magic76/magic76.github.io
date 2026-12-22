@@ -742,5 +742,26 @@
     "topicScenario": "Situation besprechen",
     "topicPhoto": "Über ein Foto sprechen",
     "topicChat": "Freies Gespräch"
+  },
+  "learnSlim": {
+    "loading": "Tagesempfehlung wird geladen …",
+    "paths": "Zwei Wege zum Start",
+    "myMaterial": "Mit meinem Material lernen",
+    "noMaterial": "Ohne Material lernen",
+    "specific": "Ich möchte gezielt etwas üben",
+    "courseMap": "Kursübersicht",
+    "vocabulary": "Wortschatz und Sprachgebrauch",
+    "progress": "Lernfortschritt und Lehrergedächtnis",
+    "assessment": "Englischniveau prüfen",
+    "guides": "Englisch-Lernratgeber",
+    "planLabel": "Lernplan fortsetzen",
+    "planReason": "Nach deiner Einstufung: {{title}}",
+    "textbookReason": "Dort weitermachen, wo du aufgehört hast: {{title}} · Seite {{page}} von {{total}}",
+    "pictureLabel": "Bildlektion fortsetzen: {{word}}",
+    "pictureReason": "Kein Lehrbuch nötig. Setze die heutige Bildlektion fort.",
+    "freeLabel": "Mit der Lehrkraft sprechen",
+    "freeReason": "Kein offenes Material gefunden. Starte ein freies Gespräch.",
+    "levelPlanLabel": "Mit Niveau {{band}} weiterlernen",
+    "levelPlanReason": "Dein letzter Englisch-Selbsttest empfiehlt Niveau {{band}}."
   }
 }

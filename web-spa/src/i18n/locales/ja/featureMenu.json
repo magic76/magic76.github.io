@@ -70,10 +70,6 @@
       "title": "シーン別コース",
       "desc": "旅行・生活・仕事で会話"
     },
-    "vocabulary": {
-      "title": "単語練習",
-      "desc": "使える語彙を増やす"
-    },
     "pronunciation": {
       "title": "発音練習",
       "desc": "自然な話し方へ"
@@ -81,14 +77,6 @@
     "textbook": {
       "title": "教材を撮って学習",
       "desc": "自分の教材で練習"
-    },
-    "phrasebook": {
-      "title": "便利なフレーズ",
-      "desc": "よく使う表現を学ぶ"
-    },
-    "reading": {
-      "title": "読解練習",
-      "desc": "記事や物語を読む"
     },
     "gomoku": {
       "title": "五目並べ",
@@ -125,10 +113,6 @@
     "feedback": {
       "title": "ご意見・ご感想",
       "desc": "不具合の報告や改善の提案"
-    },
-    "news": {
-      "title": "毎日の語学学習",
-      "desc": "語彙・文法のコツとレベル別ニュース"
     }
   },
   "featureCount": "機能"

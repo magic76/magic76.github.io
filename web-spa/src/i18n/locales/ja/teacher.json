@@ -742,5 +742,26 @@
     "topicScenario": "場面で会話",
     "topicPhoto": "写真について話す",
     "topicChat": "自由に会話"
+  },
+  "learnSlim": {
+    "loading": "今日のおすすめを読み込み中…",
+    "paths": "始め方を選ぶ",
+    "myMaterial": "手元の教材で学ぶ",
+    "noMaterial": "教材なしで学ぶ",
+    "specific": "練習内容を選びたい",
+    "courseMap": "コース一覧",
+    "vocabulary": "単語と使い方",
+    "progress": "学習の進捗と先生の記憶",
+    "assessment": "英語レベルを確認",
+    "guides": "英語学習ガイド",
+    "planLabel": "学習プランを続ける",
+    "planReason": "英語レベル評価に基づくおすすめ：{{title}}",
+    "textbookReason": "前回の続きから：{{title}}・{{total}}ページ中{{page}}ページ",
+    "pictureLabel": "画像レッスンを続ける：{{word}}",
+    "pictureReason": "教材は不要です。今日の画像英語レッスンを続けましょう。",
+    "freeLabel": "先生と話す",
+    "freeReason": "続きの教材はありません。自由に会話を始めましょう。",
+    "levelPlanLabel": "{{band}}レベルから続ける",
+    "levelPlanReason": "前回の英語セルフチェックでは{{band}}レベルがおすすめです。"
   }
 }

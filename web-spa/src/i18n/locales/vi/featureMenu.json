@@ -70,10 +70,6 @@
       "title": "Khóa học tình huống",
       "desc": "Du lịch, đời sống, công việc"
     },
-    "vocabulary": {
-      "title": "Luyện từ vựng",
-      "desc": "Học từ ngữ hữu ích"
-    },
     "pronunciation": {
       "title": "Luyện phát âm",
       "desc": "Nói tự nhiên hơn"
@@ -81,14 +77,6 @@
     "textbook": {
       "title": "Học qua ảnh",
       "desc": "Dùng tài liệu của bạn"
-    },
-    "phrasebook": {
-      "title": "Cụm từ thông dụng",
-      "desc": "Câu nói hằng ngày"
-    },
-    "reading": {
-      "title": "Luyện đọc",
-      "desc": "Đọc bài viết và truyện"
     },
     "gomoku": {
       "title": "Cờ caro Gomoku",
@@ -125,10 +113,6 @@
     "feedback": {
       "title": "Góp ý",
       "desc": "Báo lỗi hoặc đề xuất cải tiến"
-    },
-    "news": {
-      "title": "Học ngôn ngữ mỗi ngày",
-      "desc": "Từ vựng, ngữ pháp và tin tức theo trình độ"
     }
   },
   "featureCount": "tính năng"

@@ -21,13 +21,9 @@ export const FEATURE_MENU_GROUPS:readonly MenuGroup[]=[
  ]},
  {id:"learn",icon:"graduation",items:[
   {id:"teacher",to:"/learn",icon:"mic",detail:"learn"},
-  {id:"courses",to:"/teacher/course",icon:"chat",detail:"learn"},
-  {id:"vocabulary",to:"/teacher/vocabulary",icon:"book",detail:"learn"},
-  {id:"pronunciation",to:"/teacher/pronunciation",icon:"volume",detail:"learn"},
   {id:"textbook",to:"/teacher/textbook",icon:"image",detail:"learn"},
-  {id:"phrasebook",to:"/teacher/phrasebook",icon:"bulb",detail:"learn"},
-  {id:"reading",to:"/teacher/reading-library",icon:"story",detail:"learn"},
-  {id:"news",to:"/news",icon:"book",detail:"learn"}
+  {id:"courses",to:"/teacher/course",icon:"chat",detail:"learn"},
+  {id:"pronunciation",to:"/teacher/pronunciation",icon:"volume",detail:"learn"}
  ]},
  {id:"games",icon:"gamepad",items:[
   {id:"games",to:"/games",icon:"gamepad",detail:"play"},

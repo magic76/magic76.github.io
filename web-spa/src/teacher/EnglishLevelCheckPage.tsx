@@ -1,8 +1,9 @@
-import {useState} from "react";
+import {useEffect,useState} from "react";
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {SelfStudyQuiz} from "./SelfStudyQuiz";
 import {ENGLISH_LEVEL_QUESTIONS,estimateEnglishLevel,type EnglishLevelReport} from "./englishLevelCheck";
+import {readEnglishLevelResult,saveEnglishLevelResult} from "./englishLevelResultStore";
 import "./learningFlow.css";
 import "./englishLevelCheck.css";
 const advice={
@@ -14,6 +15,7 @@ const advice={
 export function EnglishLevelCheckPage(){
  const {i18n}=useTranslation("teacher"),locale=i18n.resolvedLanguage||"en",zh=locale.startsWith("zh");
  const [report,setReport]=useState<EnglishLevelReport|null>(null);
+ useEffect(()=>{setReport(readEnglishLevelResult())},[]);
  const weak={vocabulary:zh?"詞彙":"Vocabulary",grammar:zh?"文法":"Grammar",reading:zh?"閱讀":"Reading"};
  return <main className="crew-learning-focus crew-level-check">
   <Link className="btn secondary small" to="/learn">{zh?"← 返回學習":"← Back to learning"}</Link>
@@ -22,7 +24,7 @@ export function EnglishLevelCheckPage(){
    <p>{zh?"共 30 題：詞彙 10、文法 10、閱讀 10。":"30 questions: 10 vocabulary, 10 grammar and 10 reading."}</p>
    <p><strong>{zh?"提醒：這不是正式 CEFR 認證或標準化分級測驗；結果僅供安排學習順序。":"This is not an official CEFR certification or standardized placement test. Results are rough self-study guidance only."}</strong></p>
   </header>
-  <SelfStudyQuiz questions={ENGLISH_LEVEL_QUESTIONS} locale={locale} onComplete={value=>setReport(estimateEnglishLevel(value))} onRestart={()=>setReport(null)} answerContext={report&&<section className="crew-level-advice" role="status">
+  <SelfStudyQuiz questions={ENGLISH_LEVEL_QUESTIONS} locale={locale} onComplete={value=>{const saved=estimateEnglishLevel(value);saveEnglishLevelResult(saved);setReport(saved)}} onRestart={()=>{saveEnglishLevelResult(null);setReport(null)}} answerContext={report&&<section className="crew-level-advice" role="status">
    <h2>{zh?"自學建議：":"Suggested study starting point: "}{report.band}</h2>
    <p>{zh?`答對 ${report.correct} / 30 題`:`${report.correct} of 30 correct`}</p>
    <p>{zh?"詞彙":"Vocabulary"} {report.domainCorrect.vocabulary}/10 · {zh?"文法":"Grammar"} {report.domainCorrect.grammar}/10 · {zh?"閱讀":"Reading"} {report.domainCorrect.reading}/10</p>

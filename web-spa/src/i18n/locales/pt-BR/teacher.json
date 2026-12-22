@@ -742,5 +742,26 @@
     "topicScenario": "Conversar sobre uma situação",
     "topicPhoto": "Conversar sobre uma foto",
     "topicChat": "Conversa livre"
+  },
+  "learnSlim": {
+    "loading": "Carregando a recomendação de hoje…",
+    "paths": "Duas formas de começar",
+    "myMaterial": "Usar meu material",
+    "noMaterial": "Aprender sem material",
+    "specific": "Quero praticar algo específico",
+    "courseMap": "Mapa de cursos",
+    "vocabulary": "Vocabulário e uso",
+    "progress": "Progresso e memória do professor",
+    "assessment": "Verificar meu nível de inglês",
+    "guides": "Guias para aprender inglês",
+    "planLabel": "Continuar meu plano de estudos",
+    "planReason": "Com base na sua avaliação de inglês: {{title}}",
+    "textbookReason": "Continue de onde parou: {{title}} · página {{page}} de {{total}}",
+    "pictureLabel": "Continuar aula com imagem: {{word}}",
+    "pictureReason": "Sem livro? Continue a aula visual de inglês de hoje.",
+    "freeLabel": "Conversar com seu professor",
+    "freeReason": "Nenhum material pendente. Comece uma conversa livre.",
+    "levelPlanLabel": "Continuar no nível {{band}}",
+    "levelPlanReason": "Sua última autoavaliação de inglês recomenda o nível {{band}}."
   }
 }

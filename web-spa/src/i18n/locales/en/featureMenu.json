@@ -70,10 +70,6 @@
       "title": "Scenario courses",
       "desc": "Travel, life and work practice"
     },
-    "vocabulary": {
-      "title": "Vocabulary practice",
-      "desc": "Build useful vocabulary"
-    },
     "pronunciation": {
       "title": "Pronunciation",
       "desc": "Speak more naturally"
@@ -81,14 +77,6 @@
     "textbook": {
       "title": "Study from photos",
       "desc": "Practice with your own materials"
-    },
-    "phrasebook": {
-      "title": "Useful phrases",
-      "desc": "Everyday expressions"
-    },
-    "reading": {
-      "title": "Reading practice",
-      "desc": "Read articles and stories"
     },
     "gomoku": {
       "title": "Gomoku",
@@ -125,10 +113,6 @@
     "feedback": {
       "title": "Feedback",
       "desc": "Report a problem or share an idea"
-    },
-    "news": {
-      "title": "Daily Language Learning",
-      "desc": "Word patterns, grammar, practical expressions and graded news"
     }
   },
   "featureCount": "features"
