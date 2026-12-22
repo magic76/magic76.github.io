@@ -324,11 +324,13 @@ test("Learn secondary disclosure is visible, reachable, and links vocabulary dir
  assert.match(css,/min-height:56px/);
  assert.match(css,/scroll-margin-bottom:calc\(96px \+ env\(safe-area-inset-bottom\)\)/);
  assert.match(css,/padding:8px 0 calc\(100px \+ env\(safe-area-inset-bottom\)\)/);
- assert.match(css,/\.learn-slim-secondary\[open\] \.learn-slim-chevron/);
+ assert.match(css,/\.learn-slim-secondary\[open\]>summary \.learn-slim-chevron/);
  assert.match(page,/<Arrow direction="down" size=\{16\} className="learn-slim-chevron"\/>/);
  assert.match(css,/\.crew-arrow\.learn-slim-chevron\{[^}]*width:28px;height:28px[^}]*background:var\(--accent-soft\)/);
  assert.match(css,/\.learn-slim-chevron svg\{stroke-width:1\.8\}/);
- assert.match(css,/\.learn-slim-secondary\[open\] \.learn-slim-chevron\{transform:rotate\(180deg\)\}/);
+ assert.match(css,/\.learn-slim-secondary\[open\]>summary \.learn-slim-chevron,\.learn-slim-guides\[open\]>summary \.learn-slim-chevron\{transform:rotate\(180deg\)\}/);
+ assert.match(page,/<details className="learn-slim-guides"><summary><span>\{teacher\("learnSlim.guides"\)\}<\/span><Arrow direction="down" size=\{16\} className="learn-slim-chevron"\/><\/summary><GuideHub hideGeminiKey\/>/);
+ assert.match(css,/\.learn-slim-guides \.crew-guide-hub\{margin:0;padding:0;border:0\}/);
  assert.match(css,/prefers-reduced-motion:reduce\)\{\.crew-arrow\.learn-slim-chevron\{transition:none\}/);
 });
 

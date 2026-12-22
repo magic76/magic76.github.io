@@ -70,10 +70,10 @@
 .learn-slim-secondary{border-top:1px solid var(--line);padding-top:4px}
 .learn-slim-secondary>summary{box-sizing:border-box;min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);cursor:pointer;list-style:none;font-weight:700}
 .learn-slim-secondary>summary::-webkit-details-marker{display:none}
-.learn-slim-guides>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}
+.learn-slim-guides>summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 10px;cursor:pointer;font-weight:700;list-style:none}
 .crew-arrow.learn-slim-chevron{width:28px;height:28px;border-radius:50%;background:var(--accent-soft);color:var(--accent);transition:transform .18s ease}
 .learn-slim-chevron svg{stroke-width:1.8}
-.learn-slim-secondary[open] .learn-slim-chevron{transform:rotate(180deg)}
+.learn-slim-secondary[open]>summary .learn-slim-chevron,.learn-slim-guides[open]>summary .learn-slim-chevron{transform:rotate(180deg)}
 @media(prefers-reduced-motion:reduce){.crew-arrow.learn-slim-chevron{transition:none}}
 .learn-slim-secondary[open]{scroll-margin-bottom:calc(96px + env(safe-area-inset-bottom))}
 .learn-slim-secondary-content{display:grid;gap:12px;padding:8px 0 calc(100px + env(safe-area-inset-bottom))}
@@ -90,7 +90,8 @@
 .learn-slim-assessment h3{font-size:14px;margin:0}
 .learn-slim-assessment .crew-learning-plan-entry{min-height:54px}
 .learn-slim-guides{border-top:1px solid var(--line);padding-top:4px}
-.learn-slim-guides .guide-hub{margin:0}
+.learn-slim-guides .crew-guide-hub{margin:0;padding:0;border:0}
+.learn-slim-guides .crew-guide-hub h2{font-size:14px;margin:0 0 8px}
 @media(max-width:440px){
  .learn-slim-secondary-links{grid-template-columns:repeat(2,minmax(0,1fr))}
  .learn-slim-path-card,.learn-slim-path-grid>.picture-english-entry{grid-template-columns:76px minmax(0,1fr) 18px;min-height:100px;padding:10px;gap:10px}.learn-slim-path-art{width:76px;height:76px}.learn-slim-path-card strong,.learn-slim-path-grid>.picture-english-entry strong{font-size:16px}.learn-slim-path-card small,.learn-slim-path-grid>.picture-english-entry small{font-size:12px}
