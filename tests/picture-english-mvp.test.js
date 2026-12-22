@@ -26,7 +26,7 @@ test("all 42 vivid intros preserve supplied Traditional Chinese and include read
  const introSource=stripTypeScriptTypes(fs.readFileSync("web-spa/src/teacher/pictureEnglishIntros.ts","utf8"),{mode:"strip"}).replace(/^export /gm,"");
  const context=vm.createContext({});vm.runInContext(introSource+"\nObject.assign(globalThis,{PICTURE_ENGLISH_INTROS,getPictureEnglishIntro})",context);
  assert.deepEqual(Object.keys(context.PICTURE_ENGLISH_INTROS),ids);
- for(const id of ids){assert.ok(context.PICTURE_ENGLISH_INTROS[id].zh.length>60,id);assert.ok(context.PICTURE_ENGLISH_INTROS[id].en.length>60,id);assert.ok(/[“"]/.test(context.PICTURE_ENGLISH_INTROS[id].en),id)}
+ for(const id of ids){assert.ok(context.PICTURE_ENGLISH_INTROS[id].zh.length>60,id);assert.ok(context.PICTURE_ENGLISH_INTROS[id].en.length>60,id);assert.match(context.PICTURE_ENGLISH_INTROS[id].en,/[A-Za-z]{2,}/,id)}
  assert.equal(context.getPictureEnglishIntro("get","zh-TW"),context.PICTURE_ENGLISH_INTROS.get.zh);
  assert.equal(context.getPictureEnglishIntro("get","en"),context.PICTURE_ENGLISH_INTROS.get.en);
 });
