@@ -312,3 +312,34 @@ test("Teacher primary action uses one microphone and a compact text stack withou
  assert.match(css,/\.crew-learn-teacher-card\[data-mission\] \.crew-learn-teacher-start\{[^}]*flex-wrap:nowrap/);
  assert.match(teacher,/className="crew-learn-mission-shortcut"[\s\S]*?<Arrow\/>/);
 });
+
+
+test("Learn secondary disclosure is visible, reachable, and links vocabulary directly",()=>{
+ const page=read("web-spa/src/pages/LearnSectionPage.tsx");
+ const css=read("web-spa/src/pages/learnHub.css");
+ assert.match(page,/<details className="learn-slim-secondary"><summary>[\s\S]*?learn-slim-chevron/);
+ assert.match(page,/learnSlim\.specific/);
+ assert.match(page,/<Link to="\/teacher\/vocabulary">[\s\S]*?learnSlim\.vocabulary/);
+ assert.doesNotMatch(page,/setPanel\("library"\)/);
+ assert.match(css,/min-height:56px/);
+ assert.match(css,/scroll-margin-bottom:calc\(96px \+ env\(safe-area-inset-bottom\)\)/);
+ assert.match(css,/padding:8px 0 calc\(100px \+ env\(safe-area-inset-bottom\)\)/);
+ assert.match(css,/\.learn-slim-secondary\[open\] \.learn-slim-chevron/);
+});
+
+test("Learn paths and picture lesson use the updated names in both supported Chinese locales and English",()=>{
+ const page=read("web-spa/src/pages/LearnSectionPage.tsx");
+ const entry=read("web-spa/src/teacher/PictureEnglishEntryCard.tsx");
+ const course=read("web-spa/src/teacher/PictureEnglishPage.tsx");
+ for(const locale of ["zh-TW","zh-CN","en"]){
+  const teacher=JSON.parse(read(`web-spa/src/i18n/locales/${locale}/teacher.json`));
+  assert.ok(teacher.learnSlim.paths);
+  assert.equal(teacher.learnSlim.myMaterial,locale==="en"?"AI Reading Tutor":locale==="zh-CN"?"AI 陪读":"AI 陪讀");
+  assert.ok(teacher.learnSlim.myMaterialHint);
+  assert.equal(teacher.learnSlim.pictureTitle,locale==="en"?"English Tips":locale==="zh-CN"?"英文小技巧":"英文小技巧");
+ }
+ assert.match(page,/learnSlim\.myMaterialHint/);
+ assert.match(entry,/learnSlim\.pictureTitle/);
+ assert.match(course,/learnSlim\.pictureTitle/);
+ assert.doesNotMatch(entry,/畫面學英文|今天學一個詞/);
+});

@@ -745,8 +745,8 @@
   },
   "learnSlim": {
     "loading": "正在载入今天的推荐…",
-    "paths": "两种开始方式",
-    "myMaterial": "用自己的教材",
+    "paths": "今天怎么开始",
+    "myMaterial": "AI 陪读",
     "noMaterial": "没有教材也能学",
     "specific": "我想练习特定内容",
     "courseMap": "课程地图",
@@ -757,11 +757,13 @@
     "planLabel": "继续学习计划",
     "planReason": "根据你的英语程度评估推荐：{{title}}",
     "textbookReason": "接着上次学到的地方：{{title}} · 第 {{page}} / {{total}} 页",
-    "pictureLabel": "继续看图学英语：{{word}}",
-    "pictureReason": "不需要教材，继续今天的看图英语课。",
+    "pictureLabel": "继续今天的单词：{{word}}",
+    "pictureReason": "继续今天的看图单词课程。",
     "freeLabel": "开始和老师练口说",
     "freeReason": "目前没有待续教材，直接开始自由对话。",
     "levelPlanLabel": "继续学习 {{band}} 级",
-    "levelPlanReason": "你最近的英语自测建议从 {{band}} 级开始。"
+    "levelPlanReason": "你最近的英语自测建议从 {{band}} 级开始。",
+    "myMaterialHint": "拿你的课本来，AI老师陪你读",
+    "pictureTitle": "英文小技巧"
   }
 }

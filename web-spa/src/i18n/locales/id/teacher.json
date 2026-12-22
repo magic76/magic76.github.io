@@ -745,8 +745,8 @@
   },
   "learnSlim": {
     "loading": "Memuat rekomendasi hari ini…",
-    "paths": "Dua cara untuk mulai",
-    "myMaterial": "Gunakan materi saya",
+    "paths": "Mulai belajar hari ini",
+    "myMaterial": "Pendamping baca AI",
     "noMaterial": "Belajar tanpa materi",
     "specific": "Saya ingin berlatih hal tertentu",
     "courseMap": "Peta kursus",
@@ -757,11 +757,13 @@
     "planLabel": "Lanjutkan rencana belajar",
     "planReason": "Berdasarkan penilaian bahasa Inggris Anda: {{title}}",
     "textbookReason": "Lanjutkan dari bagian terakhir: {{title}} · halaman {{page}} dari {{total}}",
-    "pictureLabel": "Lanjutkan pelajaran gambar: {{word}}",
-    "pictureReason": "Tidak perlu buku. Lanjutkan pelajaran gambar hari ini.",
+    "pictureLabel": "Lanjutkan kata hari ini: {{word}}",
+    "pictureReason": "Lanjutkan pelajaran kata bergambar hari ini.",
     "freeLabel": "Mulai berbicara dengan guru",
     "freeReason": "Tidak ada materi yang belum selesai. Mulai percakapan bebas.",
     "levelPlanLabel": "Lanjutkan pada tingkat {{band}}",
-    "levelPlanReason": "Hasil pemeriksaan bahasa Inggris terakhir menyarankan tingkat {{band}}."
+    "levelPlanReason": "Hasil pemeriksaan bahasa Inggris terakhir menyarankan tingkat {{band}}.",
+    "myMaterialHint": "Bawa buku pelajaranmu, AI akan menemanimu membaca.",
+    "pictureTitle": "Tips bahasa Inggris"
   }
 }
