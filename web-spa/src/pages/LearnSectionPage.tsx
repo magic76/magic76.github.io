@@ -16,6 +16,7 @@ import {friendSpokenLanguage} from "../friends/friendLanguage";
 import {SectionFrame} from "./SectionFrame";
 import {LearnDailyMilestones} from "./LearnDailyMilestones";
 import {Icon} from "../components/Icon";
+import {Arrow} from "../components/Arrow";
 import {LearnSlimPrimaryAction} from "./LearnSlimPrimaryAction";
 import type {LearnContinuation} from "../teacher/learnStartOptions";
 import "./learnHub.css";
@@ -53,7 +54,7 @@ export function LearnSectionPage({teacherEntry=false}:{teacherEntry?:boolean}={}
    <Link className="learn-slim-path-card learn-slim-path-card-reading" to="/teacher/textbook?entry=camera"><img className="learn-slim-path-art" src="/assets/koolo-artwork/learn-reading.webp" alt="" loading="eager"/><span className="learn-slim-path-card-copy"><strong>{teacher("learnSlim.myMaterial")}</strong><small>{teacher("learnSlim.myMaterialHint")}</small></span><span className="learn-slim-path-card-arrow" aria-hidden="true">›</span></Link>
    {shownTarget==="英文"?<Suspense fallback={loading}><PictureEnglishEntryCard/></Suspense>:<Link className="learn-slim-path-card" to={shownTarget==="日文"?"/teacher/japanese":shownTarget==="中文"?"/teacher/chinese":"/teacher/textbook"}><span className="learn-hub-icon"><Icon name="scene"/></span><span><strong>{teacher("learnSlim.noMaterial")}</strong><small>{teacher("learnStart.studyHint")}</small></span></Link>}
   </div></section>
-  <details className="learn-slim-secondary"><summary><strong>{teacher("learnSlim.specific")}</strong><span className="learn-slim-chevron" aria-hidden="true">⌄</span></summary><div className="learn-slim-secondary-content">
+  <details className="learn-slim-secondary"><summary><strong>{teacher("learnSlim.specific")}</strong><Arrow direction="down" size={16} className="learn-slim-chevron"/></summary><div className="learn-slim-secondary-content">
    <nav className="learn-slim-secondary-links" aria-label={teacher("learnSlim.specific")}>
     <Link to="/teacher/pronunciation"><Icon name="mic"/><span>{teacher("learnHub.pronunciation")}</span><span aria-hidden="true">›</span></Link>
     <section><strong><Icon name="scene"/>{teacher("learnSlim.courseMap")}</strong><Link to="/teacher/course">{teacher("learn.course")}</Link><Link to="/teacher/scenarios">{teacher("hub.scenarios")}</Link></section>
