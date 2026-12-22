@@ -1,6 +1,7 @@
 import {READING_GUIDE,readingSession} from "./readingCompanion";
 import {history,lastLive} from "../lib/runtime";
 import {use,useMemo} from "react";
+import{useTranslation}from"react-i18next";
 import {useLocation,useSearchParams} from "react-router-dom";
 import {teacherNewsContext} from "../news/newsData";
 import {useTeacherStore} from "../store/teacherStore";
@@ -39,7 +40,7 @@ function loadTeacherGrammar(){
 export type TeacherCallMaterials={course:CourseLesson|null;courseApi:CourseApi|null;grammarApi:GrammarApi|null;news:ReturnType<typeof teacherNewsContext>;customScenario:string|null;material:(ReadingMaterial&{source:ReturnType<typeof readingSession>})|null};
 /** Suspend before mounting the session only when the URL requests actual teaching material. */
 export function useTeacherCallMaterials():TeacherCallMaterials{
- const [params]=useSearchParams(),lessonId=params.get("lesson"),grammarId=params.get("grammar");
+ const [params]=useSearchParams(),lessonId=params.get("lesson"),grammarId=params.get("grammar"),{i18n}=useTranslation();
  const {state}=useLocation(),target=useTeacherStore(s=>s.targetLanguage);
  const news=useMemo(()=>teacherNewsContext(params,state,target),[params,state,target]);
  const courseApi=lessonId?use(loadTeacherCourse()):null;
@@ -51,7 +52,7 @@ export function useTeacherCallMaterials():TeacherCallMaterials{
   readingAllowed&&target==="中文"&&materialId.startsWith("zh:")?use(loadChineseReading())(materialId.slice(3)):null;
  const grammar=!course&&!news&&!params.has("fortune")&&!params.has("material")&&target==="英文"&&grammarApi?grammarApi.grammarExplanation(grammarId||""):null;
  const pictureId=(state as {pictureEnglishId?:unknown}|null)?.pictureEnglishId;
- const picture=typeof pictureId==="string"?pictureEnglishMaterial(pictureId):null;
+ const picture=typeof pictureId==="string"?pictureEnglishMaterial(pictureId,i18n.resolvedLanguage||i18n.language):null;
  const selected=reading||(grammar?{...grammar,policy:grammarApi!.grammarExplanationPolicy(grammar)}:picture);
  const material=selected?{...selected,source:readingSession({kind:"lesson",id:selected.returnHref,title:selected.titleEn}),policy:(picture&&selected===picture?"":READING_GUIDE+"\n")+selected.policy}:null;
  return {course,courseApi,grammarApi,news,customScenario:readCustomScenario(params,state),material};
