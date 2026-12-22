@@ -6,6 +6,7 @@ import {useTranslation} from "react-i18next";
 import {QuickDialog} from "../components/QuickDialog";
 import {RolePreferenceSummary} from "../components/ConversationPreferences";
 import {ProductDiscoverability} from "../components/ProductDiscoverability";
+import {internationalLearningCopy} from "../i18n/internationalLearningCopy";
 import {GuideHub} from "../guides/GuideHub";
 import {LearningPlanEntry} from "../teacher/LearningPlanEntry";
 import {useClientReady} from "../lib/useClientReady";
@@ -42,6 +43,7 @@ export function LearnSectionPage({teacherEntry=false}:{teacherEntry?:boolean}={}
  // Keep the hydration render aligned with the SSG default preferences.
  const shownTarget=clientReady?targetLanguage:"英文",shownNative=clientReady?nativeLanguage:"zh-TW";
  const uiLanguage=i18n.resolvedLanguage||i18n.language;
+ const market=internationalLearningCopy(uiLanguage);
  const shownTargetName=t("friends:languages."+shownTarget,{defaultValue:friendSpokenLanguage(shownTarget)});
  const shownNativeName=localizedNativeName(shownNative,uiLanguage);
  const shownHint=t("teacher:languageHint."+(clientReady&&teachingMode==="immersion"?"immersion":"switchHelp"),{native:shownNativeName,target:shownTargetName});
@@ -68,7 +70,7 @@ export function LearnSectionPage({teacherEntry=false}:{teacherEntry?:boolean}={}
   </div></details>
   {panel&&<Suspense fallback={loading}><LearnHubDialog panel={panel} onClose={()=>setPanel(null)} target={shownTarget} locale={uiLanguage} continuation={continuation} returnFocus={panelTrigger.current}/></Suspense>}</>;
  }
- return <SectionFrame section="learn"><header className={teacherEntry?"hero crew-section-heading crew-learn-heading":"crew-section-heading crew-learn-heading"}><div className="crew-learn-heading-row"><h1>{teacher("learn.title")}</h1>
+ return <SectionFrame section="learn"><header className={teacherEntry?"hero crew-section-heading crew-learn-heading":"crew-section-heading crew-learn-heading"}><div className="crew-learn-heading-row"><h1>{teacherEntry&&market?market.teacherHeading:teacher("learn.title")}</h1>
    <input hidden ref={camera} type="file" accept="image/*" capture="environment" onChange={event=>{
     const file=event.currentTarget.files?.[0],owner=captureOwner.current;
     event.currentTarget.value="";
@@ -78,7 +80,7 @@ export function LearnSectionPage({teacherEntry=false}:{teacherEntry?:boolean}={}
 </div><RolePreferenceSummary role="teacher"/></header>
   <LearningPlanEntry withTeacher learnHubHint={shownHint} afterTeacher={content} hubActions={(href,state,continuation,personalized,hasAssessment,pending)=><div className="learn-slim-session"><LearnDailyMilestones target={shownTarget} continuation={continuation} personalized={personalized} conversationHref={href} conversationState={state} dialogOpen={panel!==null} openFocus={button=>{panelTrigger.current=button;setPanel("focus")}} progressOnly/><LearnSlimPrimaryAction target={shownTarget} personalized={personalized} hasAssessment={hasAssessment} pending={pending}/></div>}/>
   {teacherEntry&&<ProductDiscoverability product="teacher"/>}
-  <noscript><nav aria-label={teacher("learnHub.library")}><Link to="/teacher/live">{teacher("learnDailyMilestones.start")}</Link><Link to="/learn/plan">{teacher("englishAssessment.reportTitle")}</Link>{shownTarget==="英文"&&<><Link to="/teacher/course/grammar">{teacher("hub.englishGrammar")}</Link><Link to="/teacher/course/writing">{teacher("hub.englishWriting")}</Link></>}<Link to="/teacher/textbook">{teacher("learn.textbook")}</Link><Link to="/teacher/reading-library">{teacher("learn.library")}</Link><Link to="/teacher/confusing-words">{teacher("learnSlim.vocabulary")}</Link></nav></noscript>
+  <noscript><nav aria-label={teacher("learnHub.library")}><Link to="/teacher/live">{teacher("learnDailyMilestones.start")}</Link><Link to="/learn/plan">{teacher("englishAssessment.reportTitle")}</Link>{shownTarget==="英文"&&<><Link to="/teacher/course/grammar">{teacher("hub.englishGrammar")}</Link><Link to="/teacher/course/writing">{teacher("hub.englishWriting")}</Link></>}<Link to="/teacher/textbook">{teacher("learn.textbook")}</Link><Link to="/teacher/reading-library">{teacher("learn.library")}</Link><Link to="/teacher/confusing-words/">{teacher("learnSlim.vocabulary")}</Link></nav></noscript>
   {notesOpen&&<QuickDialog title={teacher("lesson:voiceNotes.title")} onClose={()=>{setNotesOpen(false);setShot(null)}}><Suspense fallback={loading}><VoiceNotes shot={shot} changeShot={setShot} native={shownNative} target={shownTarget} nativeName={shownNativeName} targetName={shownTargetName}/></Suspense></QuickDialog>}
   {progressOpen&&<QuickDialog title={teacher("my.kicker")} onClose={()=>setProgressOpen(false)}><div className="crew-learn-progress-content"><Suspense fallback={loading}><LearningSnapshot compact/></Suspense><Link className="btn secondary small" to="/teacher/memory">{teacher("my.memory")}</Link></div></QuickDialog>}
  </SectionFrame>;
