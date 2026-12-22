@@ -87,3 +87,9 @@ test("local progress validates all 102 ids and preserves existing lesson progres
  const season2Api=api({["koolo.picture-english.progress.v1"]:JSON.stringify({completed:[...season1Ids,...season2Ids],last:"work-out"})});assert.equal(season2Api.getNextPictureEnglishLesson(season2Api.readPictureEnglishProgress()).id,"a-vs-the");
  const completeApi=api({["koolo.picture-english.progress.v1"]:JSON.stringify({completed:ids,last:"work-out"})});assert.equal(completeApi.getNextPictureEnglishLesson(completeApi.readPictureEnglishProgress()).id,"get");
 });
+
+test("picture English hides only the shared contact footer",()=>{
+ const chrome=fs.readFileSync("web-spa/src/components/AppChrome.tsx","utf8");
+ assert.match(chrome,/const hideContactFooter=\/\^.*picture-english.*\.test\(location\.pathname\)/);
+ assert.match(chrome,/fortuneHome\?<footer className="fortune-home-footer"[^]*:hideContactFooter\?null:<footer className="crew-contact-footer shell"/);
+});
