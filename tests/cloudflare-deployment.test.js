@@ -1206,7 +1206,8 @@ check("Learn SSG exposes the teacher, practice choices and accessible no-JS libr
   assert.equal((milestone.match(/class="is-done"/g)||[]).length,0,file+" SSG has no completed milestones");
   assert.match(milestone,/Today 0|今天已練 0|0 min practiced today/,file+" zero minutes in static HTML");
   assert.match(html,/<a\b[^>]*class="crew-learn-teacher-start"[^>]*href=/,file+" primary recommendation is available in static HTML");
-  assert.equal((html.match(/class="learn-slim-path-card"/g)||[]).length,2,file+" two primary learning paths");
+  assert.equal((html.match(/class="learn-slim-path-card"/g)||[]).length,1,file+" own-material path");
+  assert.match(html,/class="learn-hub-library picture-english-entry"/,file+" Picture English path");
   assert.match(html,/href="[^"]*\/teacher\/pronunciation"/);
   assert.doesNotMatch(html,/class="crew-learn-mission-shortcut"|crew-live-course-recommendation/);
   const fallback=html.match(/<noscript>([\s\S]*?)<\/noscript>/)?.[1];
