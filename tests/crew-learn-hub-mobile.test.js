@@ -318,7 +318,7 @@ test("Learn secondary disclosure is visible, reachable, and links vocabulary dir
  const page=read("web-spa/src/pages/LearnSectionPage.tsx");
  const css=read("web-spa/src/pages/learnHub.css");
  assert.match(page,/<details className="learn-slim-secondary"><summary>[\s\S]*?learn-slim-chevron/);
- assert.match(page,/learnSlim\.specificHint/);
+ assert.match(page,/learnSlim\.specific/);
  assert.match(page,/<Link to="\/teacher\/vocabulary">[\s\S]*?learnSlim\.vocabulary/);
  assert.doesNotMatch(page,/setPanel\("library"\)/);
  assert.match(css,/min-height:56px/);

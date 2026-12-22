@@ -764,7 +764,6 @@
     "levelPlanLabel": "Continuer au niveau {{band}}",
     "levelPlanReason": "Votre dernière autoévaluation d’anglais recommande le niveau {{band}}.",
     "myMaterialHint": "Apporte ton manuel, l’IA t’accompagne dans la lecture.",
-    "specificHint": "Touchez pour ouvrir la prononciation, les cours et le progrès.",
     "pictureTitle": "Astuces d’anglais"
   }
 }

@@ -764,7 +764,6 @@
     "levelPlanLabel": "Continue at {{band}} level",
     "levelPlanReason": "Your latest English self-check suggests level {{band}}.",
     "myMaterialHint": "Bring your textbook; an AI tutor will read with you.",
-    "specificHint": "Tap to open pronunciation, courses and your learning progress.",
     "pictureTitle": "English Tips"
   }
 }
