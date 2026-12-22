@@ -50,7 +50,7 @@ export function LearnSectionPage({teacherEntry=false}:{teacherEntry?:boolean}={}
  const loading=<p role="status">{t("common:loading")}</p>;
  function content(banner:ReactNode,continuation:LearnContinuation|null){
   return <><section className="learn-slim-paths" aria-labelledby="learn-slim-paths-title"><h2 id="learn-slim-paths-title">{teacher("learnSlim.paths")}</h2><div className="learn-slim-path-grid">
-   <Link className="learn-slim-path-card" to="/teacher/textbook?entry=camera"><span className="learn-hub-icon"><Icon name="book"/></span><span><strong>{teacher("learnSlim.myMaterial")}</strong><small>{teacher("learnSlim.myMaterialHint")}</small></span></Link>
+   <Link className="learn-slim-path-card learn-slim-path-card-reading" to="/teacher/textbook?entry=camera"><img className="learn-slim-path-art" src="/assets/koolo-artwork/learn-reading.webp" alt="" loading="eager"/><span className="learn-slim-path-card-copy"><strong>{teacher("learnSlim.myMaterial")}</strong><small>{teacher("learnSlim.myMaterialHint")}</small></span><span className="learn-slim-path-card-arrow" aria-hidden="true">›</span></Link>
    {shownTarget==="英文"?<Suspense fallback={loading}><PictureEnglishEntryCard/></Suspense>:<Link className="learn-slim-path-card" to={shownTarget==="日文"?"/teacher/japanese":shownTarget==="中文"?"/teacher/chinese":"/teacher/textbook"}><span className="learn-hub-icon"><Icon name="scene"/></span><span><strong>{teacher("learnSlim.noMaterial")}</strong><small>{teacher("learnStart.studyHint")}</small></span></Link>}
   </div></section>
   <details className="learn-slim-secondary"><summary><strong>{teacher("learnSlim.specific")}</strong><span className="learn-slim-chevron" aria-hidden="true">⌄</span></summary><div className="learn-slim-secondary-content">
