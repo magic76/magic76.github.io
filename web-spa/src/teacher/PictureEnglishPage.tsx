@@ -12,7 +12,7 @@ const PictureEnglishDiagram=lazy(()=>import("./PictureEnglishDiagrams").then(mod
 const zones=["story","chunks","dialogue","stuck","tomorrow"] as const;
 function renderIntro(text:string,english:boolean){return splitPictureEnglishIntro(text,english).map((part,index)=>part.kind==="bubble"?<span key={index} className={"picture-english-intro-bubble is-"+part.side} lang="en">{part.text}</span>:<span key={index} className="picture-english-intro-narration">{part.text}</span>)}
 export default function PictureEnglishPage(){
- const navigate=useNavigate(),[params,setParams]=useSearchParams(),{t,i18n}=useTranslation("teacher");
+ const navigate=useNavigate(),[params,setParams]=useSearchParams(),{i18n}=useTranslation("teacher");
  const[progress,setProgress]=useState(readPictureEnglishProgress),[used,setUsed]=useState<string[]>([]),[active,setActive]=useState(0),[dragX,setDragX]=useState(0),[dragging,setDragging]=useState(false),[zoneHeight,setZoneHeight]=useState(0),[sheetOpen,setSheetOpen]=useState(false);
  const pointerStart=useRef<{x:number;y:number;lastX:number;lastAt:number;velocity:number;axis:"pending"|"x"|"y";pointerId:number}|null>(null),suppressClickUntil=useRef(0),zonePanelRefs=useRef<Array<HTMLElement|null>>([]),sheetStart=useRef<number|null>(null),pickerTrigger=useRef<HTMLButtonElement|null>(null),tabRefs=useRef<Array<HTMLButtonElement|null>>([]);
  const next=getNextPictureEnglishLesson(progress),requested=params.get("lesson");
