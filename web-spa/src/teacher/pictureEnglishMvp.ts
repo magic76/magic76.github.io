@@ -1,13 +1,16 @@
 import{PICTURE_ENGLISH_WORDS_A}from"./pictureEnglishCoreLessons";
 import{PICTURE_ENGLISH_WORDS_B}from"./pictureEnglishCoreLessonsB";
 import{PICTURE_ENGLISH_PREPOSITIONS}from"./pictureEnglishPrepositionLessons";
+import{PICTURE_ENGLISH_SEASON2_A}from"./pictureEnglishSeason2LessonsA";
+import{PICTURE_ENGLISH_SEASON2_B}from"./pictureEnglishSeason2LessonsB";
 export type {PictureEnglishBlock,PictureEnglishDialogueLine,PictureEnglishLesson} from "./pictureEnglishTypes";
 import type {PictureEnglishLesson} from "./pictureEnglishTypes";
 const lessonOrder=["get","take","make","by-with","to-for","in-on-at","give","go","come","put","keep","let","see","look","want","need","know","think","feel","say","tell","ask","try","use","find","bring","hold","turn","run","move","work","play","help","from","into-vs-out-of","over-vs-under","behind-vs-in-front-of","between","through","about","before-vs-after","of-vs-off"];
 const byId=Object.fromEntries([...PICTURE_ENGLISH_WORDS_A,...PICTURE_ENGLISH_WORDS_B,...PICTURE_ENGLISH_PREPOSITIONS].map(lesson=>[lesson.id,lesson])) as Record<string,PictureEnglishLesson>;
-export const PICTURE_ENGLISH_LESSONS:PictureEnglishLesson[]=lessonOrder.map(id=>byId[id]).filter(Boolean);
+export const PICTURE_ENGLISH_LESSONS:PictureEnglishLesson[]=[...lessonOrder.map(id=>byId[id]).filter(Boolean),...PICTURE_ENGLISH_SEASON2_A,...PICTURE_ENGLISH_SEASON2_B];
 export const PICTURE_ENGLISH_WORD_LESSONS=PICTURE_ENGLISH_LESSONS.filter(lesson=>lesson.group==="words");
 export const PICTURE_ENGLISH_PREPOSITION_LESSONS=PICTURE_ENGLISH_LESSONS.filter(lesson=>lesson.group==="prepositions");
+export const PICTURE_ENGLISH_PHRASAL_VERB_LESSONS=PICTURE_ENGLISH_LESSONS.filter(lesson=>lesson.group==="phrasalVerbs");
 export const PICTURE_ENGLISH_PROGRESS_KEY="koolo.picture-english.progress.v1";
 export type PictureEnglishProgress={completed:string[];last:string};
 export function readPictureEnglishProgress():PictureEnglishProgress{try{const value=JSON.parse(localStorage.getItem(PICTURE_ENGLISH_PROGRESS_KEY)||"{}");return{completed:Array.isArray(value.completed)?value.completed.filter((id:string)=>PICTURE_ENGLISH_LESSONS.some(lesson=>lesson.id===id)):[],last:PICTURE_ENGLISH_LESSONS.some(lesson=>lesson.id===value.last)?value.last:PICTURE_ENGLISH_LESSONS[0].id}}catch{return{completed:[],last:PICTURE_ENGLISH_LESSONS[0].id}}}
