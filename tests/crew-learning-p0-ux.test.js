@@ -99,7 +99,7 @@ test("all Today entry points use the shared priority and do not invent duration"
  assert.match(focus,/<button className="crew-action-primary"[^>]*disabled/);
  assert.doesNotMatch(focus,/to=\{plan\?\.to\|\|"\/teacher\/live"\}/);
  assert.match(focus,/<TodayLearningCard compact\/>/);
- assert.match(hub,/<LearningFocusCard\/>/);
+ assert.match(hub,/<LearnSlimPrimaryAction/);
  assert.doesNotMatch(focus,/suggestedTime|Suggested: 5 min|\/teacher\/roles\?mode=teacher"\s*:\s*"/);
 });
 

@@ -70,10 +70,6 @@
       "title": "Kursus situasi",
       "desc": "Latihan perjalanan dan kerja"
     },
-    "vocabulary": {
-      "title": "Latihan kosakata",
-      "desc": "Tambah kosakata berguna"
-    },
     "pronunciation": {
       "title": "Pelafalan",
       "desc": "Bicara lebih alami"
@@ -81,14 +77,6 @@
     "textbook": {
       "title": "Belajar dari foto",
       "desc": "Gunakan materi sendiri"
-    },
-    "phrasebook": {
-      "title": "Frasa praktis",
-      "desc": "Ungkapan sehari-hari"
-    },
-    "reading": {
-      "title": "Latihan membaca",
-      "desc": "Baca artikel dan cerita"
     },
     "gomoku": {
       "title": "Gomoku",
@@ -125,10 +113,6 @@
     "feedback": {
       "title": "Masukan",
       "desc": "Laporkan masalah atau beri saran"
-    },
-    "news": {
-      "title": "Belajar bahasa harian",
-      "desc": "Kosakata, tata bahasa, dan berita sesuai level"
     }
   },
   "featureCount": "fitur"

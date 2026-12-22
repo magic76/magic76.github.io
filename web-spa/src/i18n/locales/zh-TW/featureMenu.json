@@ -70,10 +70,6 @@
       "title": "情境課程",
       "desc": "旅遊、生活與工作對話"
     },
-    "vocabulary": {
-      "title": "單字練習",
-      "desc": "累積實用詞彙"
-    },
     "pronunciation": {
       "title": "發音訓練",
       "desc": "改善口說與發音"
@@ -81,14 +77,6 @@
     "textbook": {
       "title": "拍教材學習",
       "desc": "用自己的課本練習"
-    },
-    "phrasebook": {
-      "title": "實用片語",
-      "desc": "學習常用句型"
-    },
-    "reading": {
-      "title": "閱讀陪讀",
-      "desc": "讀文章與故事"
     },
     "gomoku": {
       "title": "五子棋",
@@ -125,10 +113,6 @@
     "feedback": {
       "title": "意見回饋",
       "desc": "回報問題或分享新點子"
-    },
-    "news": {
-      "title": "每日語言學習",
-      "desc": "字首、單字、文法技巧與分級新聞"
     }
   },
   "featureCount": "個功能"

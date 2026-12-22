@@ -70,10 +70,6 @@
       "title": "Cursos por situaciones",
       "desc": "Viajes, vida y trabajo"
     },
-    "vocabulary": {
-      "title": "Vocabulario",
-      "desc": "Aprende palabras útiles"
-    },
     "pronunciation": {
       "title": "Pronunciación",
       "desc": "Habla con más naturalidad"
@@ -81,14 +77,6 @@
     "textbook": {
       "title": "Aprende con fotos",
       "desc": "Usa tus propios materiales"
-    },
-    "phrasebook": {
-      "title": "Frases útiles",
-      "desc": "Expresiones cotidianas"
-    },
-    "reading": {
-      "title": "Lectura guiada",
-      "desc": "Lee artículos e historias"
     },
     "gomoku": {
       "title": "Gomoku",
@@ -125,10 +113,6 @@
     "feedback": {
       "title": "Comentarios",
       "desc": "Informa problemas o sugiere mejoras"
-    },
-    "news": {
-      "title": "Aprendizaje diario",
-      "desc": "Vocabulario, gramática y noticias por nivel"
     }
   },
   "featureCount": "funciones"

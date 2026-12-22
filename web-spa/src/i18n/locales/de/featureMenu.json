@@ -70,10 +70,6 @@
       "title": "Situationskurse",
       "desc": "Reisen, Alltag und Beruf"
     },
-    "vocabulary": {
-      "title": "Vokabeltraining",
-      "desc": "Nützliche Wörter lernen"
-    },
     "pronunciation": {
       "title": "Aussprache",
       "desc": "Natürlicher sprechen"
@@ -81,14 +77,6 @@
     "textbook": {
       "title": "Mit Fotos lernen",
       "desc": "Eigene Materialien nutzen"
-    },
-    "phrasebook": {
-      "title": "Nützliche Sätze",
-      "desc": "Ausdrücke für den Alltag"
-    },
-    "reading": {
-      "title": "Leseübungen",
-      "desc": "Artikel und Geschichten lesen"
     },
     "gomoku": {
       "title": "Gomoku",
@@ -125,10 +113,6 @@
     "feedback": {
       "title": "Feedback",
       "desc": "Probleme melden oder Ideen teilen"
-    },
-    "news": {
-      "title": "Tägliches Sprachlernen",
-      "desc": "Wortschatz, Grammatik und Nachrichten nach Niveau"
     }
   },
   "featureCount": "Funktionen"
