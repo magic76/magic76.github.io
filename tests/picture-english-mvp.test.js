@@ -17,7 +17,7 @@ test("the reading flow keeps Chinese scaffolding, English examples and repair be
  for(const key of ["lesson.dialogue.map","block.example","block.swap","lesson.tip","lesson.correct","lesson.incorrect","lesson.nextHook","renderIntro"] )assert.ok(page.includes(key),key);
  assert.ok(page.indexOf("lesson.tip")<page.indexOf("picture-english-checks"));
  assert.doesNotMatch(page,/跟老師練|picture-english-sticky|lesson.firstQuestion|lesson.starter/);
- assert.match(page,/getPictureEnglishIntro/);assert.match(page,/picture-english-groups/);assert.match(page,/PICTURE_ENGLISH_WORD_LESSONS/);assert.match(page,/PICTURE_ENGLISH_PREPOSITION_LESSONS/);
+ assert.match(page,/getPictureEnglishIntro/);assert.match(page,/picture-english-sheet-grid/);assert.match(page,/PICTURE_ENGLISH_WORD_LESSONS/);assert.match(page,/PICTURE_ENGLISH_PREPOSITION_LESSONS/);
  for(const rule of ["min-width:0","aspect-ratio:16/9","overflow-wrap:anywhere","font-size:18px","font-size:22px"])assert.ok(css.includes(rule),rule);
  assert.match(css,/@media\(max-width:520px\)/);
  const card=fs.readFileSync("web-spa/src/teacher/PictureEnglishEntryCard.tsx","utf8");assert.match(card,/getNextPictureEnglishLesson/);assert.match(card,/lesson\.word/);assert.match(card,/接著學/);assert.match(card,/\/42/);
@@ -29,6 +29,18 @@ test("all 42 vivid intros preserve supplied Traditional Chinese and include read
  for(const id of ids){assert.ok(context.PICTURE_ENGLISH_INTROS[id].zh.length>60,id);assert.ok(context.PICTURE_ENGLISH_INTROS[id].en.length>60,id);assert.match(context.PICTURE_ENGLISH_INTROS[id].en,/[A-Za-z]{2,}/,id)}
  assert.equal(context.getPictureEnglishIntro("get","zh-TW"),context.PICTURE_ENGLISH_INTROS.get.zh);
  assert.equal(context.getPictureEnglishIntro("get","en"),context.PICTURE_ENGLISH_INTROS.get.en);
+});
+test("mobile lessons switch through five swipeable sections and expose an accessible grouped lesson sheet",()=>{
+ const page=fs.readFileSync("web-spa/src/teacher/PictureEnglishPage.tsx","utf8"),css=fs.readFileSync("web-spa/src/teacher/pictureEnglish.css","utf8");
+ assert.match(page,/const zones=\["story","chunks","dialogue","stuck","tomorrow"\]/);
+ assert.match(page,/role="tablist"/);assert.match(page,/aria-selected=\{active===index\}/);assert.match(page,/aria-controls="picture-english-panel"/);
+ assert.match(page,/onPointerDown=\{onPointerDown\}/);assert.match(page,/Math\.abs\(dx\)>=40/);assert.match(page,/Math\.abs\(dx\)>Math\.abs\(dy\)\*1\.2/);
+ assert.match(page,/picture-english-zone-controls/);assert.match(page,/aria-current=\{active===index\?"step":undefined\}/);assert.match(css,/@keyframes picture-english-slide-in/);
+ assert.match(page,/aria-haspopup="dialog"/);assert.match(page,/role="dialog" aria-modal="true"/);assert.match(page,/PICTURE_ENGLISH_WORD_LESSONS\.map\(drawLesson\)/);assert.match(page,/PICTURE_ENGLISH_PREPOSITION_LESSONS\.map\(drawLesson\)/);
+ assert.match(page,/setActive\(0\);setDirection\(-1\);setSheetOpen\(false\)/);assert.match(page,/aria-current=\{item\.id===lesson\.id\?"true":undefined\}/);assert.match(page,/item\.id===next\.id/);assert.match(page,/localStorage\.setItem\(PICTURE_ENGLISH_PROGRESS_KEY/);assert.match(page,/completed:\[\.\.\.new Set/);
+ assert.doesNotMatch(page,/<select|跟老師練|picture-english-sticky/);
+ assert.match(css,/max-height:min\(80vh,80dvh\)/);assert.match(css,/overflow-y:auto/);
+ for(const rule of ["min-height:44px","min-height:48px"])assert.ok(css.includes(rule),rule);
 });
 test("every lesson image is lazy, descriptive, fixed-ratio and falls back to its SVG scene",()=>{
  const page=fs.readFileSync("web-spa/src/teacher/PictureEnglishPage.tsx","utf8"),diagrams=fs.readFileSync("web-spa/src/teacher/PictureEnglishDiagrams.tsx","utf8");
