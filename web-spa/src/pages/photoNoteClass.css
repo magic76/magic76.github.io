@@ -93,3 +93,15 @@
 .photo-note-class-home .photo-note-class-camera-controls .photo-note-class-shutter{width:88px;height:88px;border:0;background:radial-gradient(circle,#fff 0 58%,transparent 59%),conic-gradient(from 210deg,#f6a8d0,#c99ae8 35%,#8f7bf0 60%,#f6a8d0);box-shadow:0 16px 36px #b98fcb55}
 .photo-note-class-home .photo-note-class-label{margin-top:104px}
 @media(prefers-reduced-motion:reduce){.crew-quick-dialog:has(.photo-note-class-home){animation:none}}
+
+/* Home full-page flow: camera only first, text after capture; pending horizontal card. */
+.photo-note-class-home .photo-note-class[data-step="1"] .photo-note-class-camera-stage{height:clamp(420px,62dvh,620px)}
+.photo-note-class-home .photo-note-class-text-polaroid{width:min(88%,360px);margin:8px auto 4px;padding:12px 12px 6px;border-radius:18px;transform:rotate(-1deg)}
+.photo-note-class-home .photo-note-class-text-polaroid img{aspect-ratio:4/3;border-radius:12px;filter:none;animation:none}
+.photo-note-class-home .photo-note-class-text-polaroid small{display:block;text-align:right;color:#8a7f8c;font-size:12px;padding:0 4px 6px}
+.photo-note-class-home .photo-note-class[data-step="2"] .photo-note-class-label{margin-top:16px}
+.photo-note-class-home .photo-note-class-prompts button[data-selected="true"]{background:#5b3df0;color:#fff;border-color:#5b3df0;font-weight:750}
+.photo-note-class-home .photo-note-class-saved{display:flex;align-items:center;gap:14px;width:min(100%,440px);padding:14px 16px;border-radius:24px;background:#fff7fa;border-color:#f3dce8;box-shadow:0 12px 30px #e8b8d033}
+.photo-note-class-home .photo-note-class-saved-polaroid{flex:none;width:76px;transform:rotate(-2deg)}
+.photo-note-class-home .photo-note-class-saved-polaroid img{height:60px}
+.photo-note-class-home .photo-note-class-saved>.btn{margin-left:auto;border-radius:10px;border:2.5px solid #d6455a;background:transparent;color:#d6455a;font-weight:850;transform:rotate(-4deg);padding:8px 14px}
