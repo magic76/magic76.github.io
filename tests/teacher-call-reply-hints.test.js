@@ -14,7 +14,7 @@ test("teacher call removes status dot from teacher avatar",()=>{
  // Verify the connected and pre-call portrait owners, not the old inline DOM.
  assert.match(page,/\{!endingCourse&&<div className="live-identity">/);
  assert.match(page,/if\(leavingCall\)return <main[^>]*><p role="status">/);
- assert.match(page,/<TeacherPrecallPortrait profile=\{profile\} state=\{presenceState\} hidden=\{pic\}\/>/);
+ assert.match(page,/<TeacherPrecallPortrait profile=\{profile\} state=\{presenceState\} hidden=\{false\}\/>/);
  assert.match(page,/<TeacherHeaderIdentity live=\{live\} profile=\{profile\} language=\{s.targetLanguage\} connected=\{voiceConnected&&!endingCourse\} movable=\{pic\} avatarAudio=\{aa\}\/>/);
   // Connected identities always keep the static photo and expandable photo overlay.
  assert.doesNotMatch(header,/ANIMATED_AVATAR_IDS|CallAvatarStage|avatarAudio\.speaking/);
