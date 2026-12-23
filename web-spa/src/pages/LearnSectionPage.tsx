@@ -27,7 +27,7 @@ const VoiceNotes=lazy(()=>import("./VoiceNotes"));
 const LearnHubDialog=lazy(()=>import("./LearnHubDialog"));
 
 const LearningSnapshot=lazy(()=>import("../teacher/LearningSnapshot").then(m=>({default:m.LearningSnapshot})));
-const CustomScenarioEntry=lazy(()=>import("../teacher/CustomScenarioEntry").then(m=>({default:m.CustomScenarioEntry})));
+const PhotoNoteClass=lazy(()=>import("./PhotoNoteClass").then(m=>({default:m.PhotoNoteClass})));
 type Panel="scenario"|"study"|"focus"|"library";
 export function LearnSectionPage({teacherEntry=false}:{teacherEntry?:boolean}={}){
  const camera=useRef<HTMLInputElement>(null),captureOwner=useRef<string|null>(null);
@@ -80,7 +80,7 @@ export function LearnSectionPage({teacherEntry=false}:{teacherEntry?:boolean}={}
     setShot({owner,file,time:Date.now(),token:crypto.randomUUID()});setNotesOpen(true);
    }}/>
 </div><RolePreferenceSummary role="teacher"/></header>
-  <Suspense fallback={loading}><CustomScenarioEntry targetName={shownTargetName}/></Suspense>
+  <Suspense fallback={loading}><PhotoNoteClass target={shownTarget} native={shownNative}/></Suspense>
   <LearningPlanEntry withTeacher learnHubHint={shownHint} afterTeacher={content} hubActions={(href,state,continuation,personalized,hasAssessment,pending)=><div className="learn-slim-session"><LearnDailyMilestones target={shownTarget} continuation={continuation} personalized={personalized} conversationHref={href} conversationState={state} dialogOpen={panel!==null} openFocus={button=>{panelTrigger.current=button;setPanel("focus")}} progressOnly/><LearnSlimPrimaryAction target={shownTarget} personalized={personalized} hasAssessment={hasAssessment} pending={pending}/></div>}/>
   {teacherEntry&&<ProductDiscoverability product="teacher"/>}
   <noscript><nav aria-label={teacher("learnHub.library")}><Link to="/teacher/live">{teacher("learnDailyMilestones.start")}</Link><Link to="/learn/plan">{teacher("englishAssessment.reportTitle")}</Link>{shownTarget==="英文"&&<><Link to="/teacher/course/grammar">{teacher("hub.englishGrammar")}</Link><Link to="/teacher/course/writing">{teacher("hub.englishWriting")}</Link></>}<Link to="/teacher/textbook">{teacher("learn.textbook")}</Link><Link to="/teacher/reading-library">{teacher("learn.library")}</Link><Link to="/teacher/confusing-words/">{teacher("learnSlim.vocabulary")}</Link></nav></noscript>

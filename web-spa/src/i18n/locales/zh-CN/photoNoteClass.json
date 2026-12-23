@@ -1,0 +1,38 @@
+{
+  "entry": "拍一张，留句话",
+  "hint": "老师看着你的照片陪你说",
+  "title": "照片和留言",
+  "stepLabel": "第 {{current}} 步，共 {{total}} 步",
+  "stepPhoto": "拍照和留言",
+  "stepReview": "确认记录",
+  "takePhoto": "拍一张照片",
+  "album": "从相册选择",
+  "photoPreview": "照片预览",
+  "retake": "重新拍照",
+  "noteLabel": "留句话",
+  "placeholder": "你想问什么，或者想怎么说？",
+  "speak": "语音留言",
+  "stop": "停止录音",
+  "promptsLabel": "选一句开始",
+  "next": "下一步",
+  "photoOnly": "只有照片",
+  "saveAndStudy": "记录下来，立刻上课",
+  "saveOnly": "只记录下来",
+  "backEdit": "返回修改",
+  "continue": "立刻上课",
+  "errors": {
+    "permission": "请允许使用麦克风再试，或直接打字。",
+    "failed": "识别中断，请再说一次或修改文字。",
+    "unsupported": "此浏览器不支持语音识别，可以直接打字。",
+    "storage": "无法保存，请检查设备空间后再试。",
+    "session": "暂存失败，请先登录后再试。"
+  },
+  "prompts": {
+    "what": "这是什么？",
+    "say": "这时候怎么说？",
+    "tell": "我想跟对方说…",
+    "buy": "我想买这个，怎么开口？",
+    "place": "帮我介绍一下这里",
+    "price": "我想问价格，怎么问？"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "entry": "Toma una foto y deja una nota",
+  "hint": "Tu profesor te ayudará a hablar sobre la foto",
+  "title": "Foto y nota",
+  "stepLabel": "Paso {{current}} de {{total}}",
+  "stepPhoto": "Foto y nota",
+  "stepReview": "Revisar nota",
+  "takePhoto": "Tomar una foto",
+  "album": "Elegir de la galería",
+  "photoPreview": "Vista previa de la foto",
+  "retake": "Volver a tomar",
+  "noteLabel": "Deja una nota",
+  "placeholder": "¿Qué quieres preguntar o decir?",
+  "speak": "Grabar nota de voz",
+  "stop": "Detener grabación",
+  "promptsLabel": "Elige una pregunta",
+  "next": "Siguiente",
+  "photoOnly": "Solo foto",
+  "saveAndStudy": "Guardar y empezar la clase",
+  "saveOnly": "Guardar solamente",
+  "backEdit": "Volver a editar",
+  "continue": "Empezar clase",
+  "errors": {
+    "permission": "Permite el micrófono o escribe la nota.",
+    "failed": "Se detuvo el reconocimiento. Inténtalo de nuevo o edita la nota.",
+    "unsupported": "Este navegador no admite reconocimiento de voz. Puedes escribir.",
+    "storage": "No se pudo guardar. Revisa el almacenamiento del dispositivo.",
+    "session": "No se pudo conservar el borrador. Inicia sesión y vuelve a intentarlo."
+  },
+  "prompts": {
+    "what": "¿Qué es esto?",
+    "say": "¿Cómo se dice esto aquí?",
+    "tell": "Quiero decirle…",
+    "buy": "¿Cómo pregunto para comprar esto?",
+    "place": "Cuéntame sobre este lugar",
+    "price": "¿Cómo pregunto el precio?"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "entry": "Take a photo, leave a note",
+  "hint": "Your teacher will look at it and help you talk",
+  "title": "Photo and note",
+  "stepLabel": "Step {{current}} of {{total}}",
+  "stepPhoto": "Photo and note",
+  "stepReview": "Review your note",
+  "takePhoto": "Take a photo",
+  "album": "Choose from photos",
+  "photoPreview": "Photo preview",
+  "retake": "Retake photo",
+  "noteLabel": "Leave a note",
+  "placeholder": "What would you like to ask or say?",
+  "speak": "Record a voice note",
+  "stop": "Stop recording",
+  "promptsLabel": "Choose a prompt",
+  "next": "Next",
+  "photoOnly": "Photo only",
+  "saveAndStudy": "Save and start a lesson",
+  "saveOnly": "Save only",
+  "backEdit": "Back to edit",
+  "continue": "Start lesson",
+  "errors": {
+    "permission": "Allow microphone access or type your note.",
+    "failed": "Speech recognition stopped. Try again or edit your note.",
+    "unsupported": "Speech recognition is not supported here. You can type instead.",
+    "storage": "Could not save. Check your device storage and try again.",
+    "session": "Could not keep this draft. Sign in and try again."
+  },
+  "prompts": {
+    "what": "What is this?",
+    "say": "How do I say this here?",
+    "tell": "I want to tell them…",
+    "buy": "How do I ask to buy this?",
+    "place": "Tell me about this place",
+    "price": "How do I ask the price?"
+  }
+}

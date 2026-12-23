@@ -1,0 +1,38 @@
+{
+  "entry": "Chụp ảnh, để lại lời nhắn",
+  "hint": "Giáo viên sẽ xem ảnh và giúp bạn trò chuyện",
+  "title": "Ảnh và lời nhắn",
+  "stepLabel": "Bước {{current}} trên {{total}}",
+  "stepPhoto": "Ảnh và lời nhắn",
+  "stepReview": "Xem lại ghi chú",
+  "takePhoto": "Chụp ảnh",
+  "album": "Chọn từ thư viện",
+  "photoPreview": "Xem trước ảnh",
+  "retake": "Chụp lại",
+  "noteLabel": "Để lại lời nhắn",
+  "placeholder": "Bạn muốn hỏi hoặc nói điều gì?",
+  "speak": "Ghi âm lời nhắn",
+  "stop": "Dừng ghi âm",
+  "promptsLabel": "Chọn câu gợi ý",
+  "next": "Tiếp theo",
+  "photoOnly": "Chỉ có ảnh",
+  "saveAndStudy": "Lưu và vào học ngay",
+  "saveOnly": "Chỉ lưu lại",
+  "backEdit": "Quay lại chỉnh sửa",
+  "continue": "Vào học ngay",
+  "errors": {
+    "permission": "Hãy cho phép dùng mic hoặc nhập lời nhắn.",
+    "failed": "Nhận dạng giọng nói bị dừng. Hãy thử lại hoặc sửa lời nhắn.",
+    "unsupported": "Trình duyệt này không hỗ trợ nhận dạng giọng nói. Bạn có thể nhập chữ.",
+    "storage": "Không thể lưu. Hãy kiểm tra dung lượng thiết bị.",
+    "session": "Không thể giữ bản nháp. Hãy đăng nhập rồi thử lại."
+  },
+  "prompts": {
+    "what": "Đây là gì?",
+    "say": "Trong tình huống này nói thế nào?",
+    "tell": "Tôi muốn nói với họ…",
+    "buy": "Muốn mua món này thì hỏi thế nào?",
+    "place": "Giới thiệu cho tôi về nơi này",
+    "price": "Hỏi giá thế nào?"
+  }
+}

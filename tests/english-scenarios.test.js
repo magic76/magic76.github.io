@@ -92,7 +92,8 @@ test("custom scenario starts from Learn and keeps regular courses and quota gate
  const page=read("teacher/CoursePage.tsx"),entry=read("teacher/CustomScenarioEntry.tsx"),materials=read("teacher/teacherCallMaterials.ts"),gate=read("teacher/TopicCourseGate.tsx"),live=read("teacher/LivePage.tsx");
  const learn=read("pages/LearnSectionPage.tsx");
  assert.doesNotMatch(page,/CustomScenarioEntry/);
- assert.match(learn,/<Suspense fallback=\{loading\}><CustomScenarioEntry targetName=\{shownTargetName\}\/><\/Suspense>/);
+ assert.match(learn,/<Suspense fallback=\{loading\}><PhotoNoteClass target=\{shownTarget\} native=\{shownNative\}\/><\/Suspense>/);
+ assert.doesNotMatch(learn,/<CustomScenarioEntry/);
  assert.match(entry,/function start\(value:string\)/);
  assert.match(entry,/state:\{customScenario,\.\.\.journey,startVoice:true\}/);
  assert.match(entry,/normalizeCustomScenario\(script\)/);
@@ -113,6 +114,11 @@ test("custom scenario starts from Learn and keeps regular courses and quota gate
  assert.match(live,/if\(customScenario\)\{try\{await live\.stop\(true\)\}finally\{navigate\("\/teacher\/course"\)\}return\}/);
  const locales=JSON.parse(fs.readFileSync("config/ui-locales.json","utf8")).locales;
  for(const {code} of locales){
+  const photoCopy=JSON.parse(read("i18n/locales/"+code+"/photoNoteClass.json"));
+  assert.ok(photoCopy.entry&&photoCopy.hint&&photoCopy.saveAndStudy&&photoCopy.saveOnly,code+"/photo note class copy");
+  assert.equal(Object.keys(photoCopy.prompts).length,6,code+"/photo note prompts");
+  const photoStrings=value=>typeof value==="string"?Boolean(value.trim()):value&&typeof value==="object"?Object.values(value).every(photoStrings):false;
+  assert.ok(photoStrings(photoCopy),code+"/photo note strings");
   const copy=JSON.parse(read("i18n/locales/"+code+"/teacher.json")).customScenario;
   for(const key of ["title","description","label","placeholder","privacy","start","goal"])assert.ok(copy[key]?.trim(),code+"/"+key);
   const entryCopy=JSON.parse(read("i18n/locales/"+code+"/scenarioEntry.json"));

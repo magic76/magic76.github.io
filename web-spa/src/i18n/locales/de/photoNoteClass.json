@@ -1,0 +1,38 @@
+{
+  "entry": "Foto machen und eine Notiz hinterlassen",
+  "hint": "Deine Lehrkraft hilft dir, über das Foto zu sprechen",
+  "title": "Foto und Notiz",
+  "stepLabel": "Schritt {{current}} von {{total}}",
+  "stepPhoto": "Foto und Notiz",
+  "stepReview": "Notiz prüfen",
+  "takePhoto": "Foto aufnehmen",
+  "album": "Aus Fotos auswählen",
+  "photoPreview": "Fotovorschau",
+  "retake": "Erneut aufnehmen",
+  "noteLabel": "Notiz hinterlassen",
+  "placeholder": "Was möchtest du fragen oder sagen?",
+  "speak": "Sprachnotiz aufnehmen",
+  "stop": "Aufnahme beenden",
+  "promptsLabel": "Frage auswählen",
+  "next": "Weiter",
+  "photoOnly": "Nur Foto",
+  "saveAndStudy": "Speichern und Unterricht starten",
+  "saveOnly": "Nur speichern",
+  "backEdit": "Zurück zum Bearbeiten",
+  "continue": "Unterricht starten",
+  "errors": {
+    "permission": "Erlaube den Mikrofonzugriff oder tippe deine Notiz.",
+    "failed": "Spracherkennung beendet. Versuche es erneut oder bearbeite die Notiz.",
+    "unsupported": "Dieser Browser unterstützt keine Spracherkennung. Du kannst schreiben.",
+    "storage": "Speichern fehlgeschlagen. Prüfe den verfügbaren Gerätespeicher.",
+    "session": "Entwurf konnte nicht behalten werden. Melde dich an und versuche es erneut."
+  },
+  "prompts": {
+    "what": "Was ist das?",
+    "say": "Wie sagt man das hier?",
+    "tell": "Ich möchte der Person sagen…",
+    "buy": "Wie frage ich, ob ich das kaufen kann?",
+    "place": "Erzähl mir etwas über diesen Ort",
+    "price": "Wie frage ich nach dem Preis?"
+  }
+}

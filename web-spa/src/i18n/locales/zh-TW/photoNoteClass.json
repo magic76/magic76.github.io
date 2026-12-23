@@ -1,0 +1,38 @@
+{
+  "entry": "拍一張，留一句",
+  "hint": "老師看著你的照片陪你說",
+  "title": "照片和留言",
+  "stepLabel": "第 {{current}} 步，共 {{total}} 步",
+  "stepPhoto": "拍照和留言",
+  "stepReview": "確認記錄",
+  "takePhoto": "拍一張照片",
+  "album": "從相簿選擇",
+  "photoPreview": "照片預覽",
+  "retake": "重新拍照",
+  "noteLabel": "留一句話",
+  "placeholder": "你想問什麼，或想怎麼說？",
+  "speak": "語音留言",
+  "stop": "停止錄音",
+  "promptsLabel": "選一句開始",
+  "next": "下一步",
+  "photoOnly": "只有照片",
+  "saveAndStudy": "記錄下來，立刻上課",
+  "saveOnly": "只記錄下來",
+  "backEdit": "返回修改",
+  "continue": "立刻上課",
+  "errors": {
+    "permission": "請允許使用麥克風再試，或直接打字。",
+    "failed": "辨識中斷，請再說一次或修改文字。",
+    "unsupported": "此瀏覽器不支援語音辨識，可直接打字。",
+    "storage": "無法儲存，請檢查裝置空間後再試。",
+    "session": "暫存失敗，請先登入後再試。"
+  },
+  "prompts": {
+    "what": "這是什麼？",
+    "say": "這時候怎麼說？",
+    "tell": "我想跟對方說…",
+    "buy": "我想買這個，怎麼開口？",
+    "place": "幫我介紹一下這裡",
+    "price": "我想問價格，怎麼問？"
+  }
+}
