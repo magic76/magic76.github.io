@@ -12,3 +12,23 @@
 @media(prefers-reduced-motion:reduce){.photo-note-class-progress>span.active{transform:none}}
 
 .photo-note-class-top-back{margin-left:auto;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font:inherit;font-size:13px}
+.photo-note-class-camera-stage{position:relative;display:grid;place-items:center;overflow:hidden;height:clamp(230px,42vh,390px);border-radius:20px;background:#18202b;color:white}
+.photo-note-class-live{position:absolute;width:100%;height:100%;object-fit:cover}
+.photo-note-class-camera-controls{position:absolute;z-index:2;bottom:12px;left:50%;display:flex;align-items:center;gap:18px;transform:translateX(-50%)}
+.photo-note-class-camera-controls button{display:grid;place-items:center;flex:none;min-width:44px;min-height:44px;border:0;border-radius:50%;color:white;background:#15191db8;font-size:24px;cursor:pointer}
+.photo-note-class-camera-controls .photo-note-class-shutter{width:68px;height:68px;border:4px solid white;background:var(--accent,#e35783);box-shadow:0 0 0 3px #ffffff66}
+.photo-note-class-fallback{position:relative;z-index:1;display:grid;justify-items:center;gap:8px;padding:20px;text-align:center}.photo-note-class-fallback p{max-width:30ch;margin:0;font-size:14px}.photo-note-class-fallback>div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.photo-note-class-fallback button{min-height:48px;font-size:14px}
+.photo-note-class-polaroid{position:relative;z-index:1;width:min(54%,230px);padding:10px 10px 0;background:#fff;color:#29252a;box-shadow:0 8px 24px #0004;transform:rotate(-2deg);animation:photo-polaroid-develop 1.2s ease-out both}
+.photo-note-class-polaroid img{display:block;width:100%;aspect-ratio:1 / 1;object-fit:cover;background:#eee;filter:blur(6px) brightness(1.2);animation:photo-image-develop 1.2s ease-out both}
+.photo-note-class-polaroid p{min-height:34px;margin:6px 0 8px;overflow-wrap:anywhere;white-space:pre-wrap;text-align:center;font:16px/1.2 cursive}
+.photo-note-class-flash{position:absolute;z-index:4;inset:0;background:white;pointer-events:none;animation:photo-flash .14s ease-out}
+.photo-note-class-retake{position:absolute;z-index:3;top:10px;right:10px;min-height:44px;font-size:13px}
+.photo-note-class-review{position:relative;justify-content:center;min-height:180px;border:0;background:transparent}.photo-note-class-review-polaroid{width:min(72%,280px);padding:10px 10px 4px;animation:photo-stamp-in .38s ease-out both}.photo-note-class-review-polaroid img{width:100%;height:auto;aspect-ratio:4/3}.photo-note-class-review-polaroid p{min-height:34px}.photo-note-class-review-polaroid small{display:block;margin:0 0 8px;text-align:center;color:#625d60;font:12px/1.2 system-ui}
+.photo-note-class-stamp{position:absolute;top:14px;right:12px;padding:8px 10px;border:3px solid #c94447;border-radius:8px;color:#c94447;font-weight:800;font-size:14px;transform:rotate(10deg);animation:photo-stamp-in .38s .12s ease-out both}
+.photo-note-class-saved{grid-template-columns:minmax(0,1fr) auto}.photo-note-class-saved-polaroid{width:108px;padding:6px 6px 2px;background:#fff;color:#29252a;box-shadow:0 2px 8px #0002;transform:rotate(-2deg)}.photo-note-class-saved-polaroid img{display:block;width:100%;height:72px;object-fit:cover}.photo-note-class-saved-polaroid p{min-height:18px;margin:4px 0;text-align:center;font:12px/1.1 cursive}.photo-note-class-saved-polaroid small{display:block;margin-bottom:3px;text-align:center;font-size:10px;color:#625d60}.photo-note-class-saved>.btn{grid-column:2;grid-row:1;min-height:48px}
+@keyframes photo-polaroid-develop{from{opacity:0;transform:translateY(-18px) rotate(4deg)}to{opacity:1;transform:translateY(0) rotate(-2deg)}}
+@keyframes photo-image-develop{from{filter:blur(8px) brightness(1.28)}to{filter:blur(0) brightness(1)}}
+@keyframes photo-flash{from{opacity:.9}to{opacity:0}}
+@keyframes photo-stamp-in{from{opacity:0;transform:scale(1.6) rotate(18deg)}to{opacity:1;transform:scale(1) rotate(10deg)}}
+@media(max-width:600px){.photo-note-class-camera-stage{height:clamp(220px,34vh,310px)}.photo-note-class-polaroid{width:min(56%,190px)}.photo-note-class-stamp{right:8px}.photo-note-class-saved-polaroid{width:98px}.photo-note-class-saved>.btn{grid-column:2;grid-row:1;width:auto}}
+@media(prefers-reduced-motion:reduce){.photo-note-class-polaroid,.photo-note-class-polaroid img,.photo-note-class-flash,.photo-note-class-stamp{animation:none;filter:none}.photo-note-class-flash{display:none}}

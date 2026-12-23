@@ -34,5 +34,11 @@
     "buy": "Muốn mua món này thì hỏi thế nào?",
     "place": "Giới thiệu cho tôi về nơi này",
     "price": "Hỏi giá thế nào?"
-  }
+  },
+  "livePreview": "Xem trước camera trực tiếp",
+  "cameraFallback": "Camera không khả dụng hoặc quyền truy cập bị từ chối. Bạn vẫn có thể dùng camera điện thoại hoặc chọn ảnh.",
+  "phoneCamera": "Dùng camera điện thoại",
+  "shutter": "Chụp ảnh",
+  "switchCamera": "Đổi camera trước hoặc sau",
+  "pending": "Chờ học"
 }

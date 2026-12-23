@@ -34,5 +34,11 @@
     "buy": "Como pergunto para comprar isto?",
     "place": "Me fale sobre este lugar",
     "price": "Como pergunto o preço?"
-  }
+  },
+  "livePreview": "Prévia ao vivo da câmera",
+  "cameraFallback": "A câmera não está disponível ou a permissão foi negada. Você ainda pode usar a câmera do celular ou escolher uma foto.",
+  "phoneCamera": "Usar câmera do celular",
+  "shutter": "Tirar foto",
+  "switchCamera": "Alternar câmera frontal ou traseira",
+  "pending": "Aguardando aula"
 }

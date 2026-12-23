@@ -34,5 +34,11 @@
     "buy": "Wie frage ich, ob ich das kaufen kann?",
     "place": "Erzähl mir etwas über diesen Ort",
     "price": "Wie frage ich nach dem Preis?"
-  }
+  },
+  "livePreview": "Live-Kameravorschau",
+  "cameraFallback": "Die Kamera ist nicht verfügbar oder der Zugriff wurde verweigert. Du kannst die Handykamera nutzen oder ein Foto auswählen.",
+  "phoneCamera": "Handykamera verwenden",
+  "shutter": "Foto aufnehmen",
+  "switchCamera": "Kamera wechseln",
+  "pending": "Noch zu lernen"
 }

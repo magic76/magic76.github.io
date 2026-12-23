@@ -34,5 +34,11 @@
     "buy": "我想买这个，怎么开口？",
     "place": "帮我介绍一下这里",
     "price": "我想问价格，怎么问？"
-  }
+  },
+  "livePreview": "实时相机预览",
+  "cameraFallback": "相机无法开启或权限未允许。你仍可使用手机相机或从相册选择照片。",
+  "phoneCamera": "用手机相机拍",
+  "shutter": "拍照",
+  "switchCamera": "切换前后摄像头",
+  "pending": "待上课"
 }
