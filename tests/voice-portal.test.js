@@ -566,10 +566,11 @@ test("the public home removes secondary promotions while keeping their destinati
  }
 });
 
-test("homepage does not render scrollable resource or footer links",()=>{
+test("homepage resource links stay in SSG markup without extending the visible page",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),css=read("web-spa/src/pages/voicePortal.css");
- assert.doesNotMatch(page,/vp-home-resources|vp-resource-disclosure|vp-home-footer|GuideHub/);
- assert.doesNotMatch(css,/vp-home-resources|vp-resource-disclosure|vp-home-footer/);
+ assert.match(page,/<section className="vp-home-resources"/);
+ assert.match(page,/<GuideHub\/>/);
+ assert.match(css,/\.vp-home-resources\{display:none\}/);
  assert.match(page,/<nav className="vp-home-links"/);
 });
 
