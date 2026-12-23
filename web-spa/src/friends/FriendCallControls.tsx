@@ -79,7 +79,7 @@ export function FriendCallControls({live,onEnd,accessory,keyboard,dock,textMode=
    {speechMode?<div className="friend-call-mode" role="group" aria-label={t("controls.speechMode")}>
     <button type="button" disabled={!ready||!live.micEnabled} aria-pressed={!manualSpeaking} aria-label={t("controls.speechAutomatic")} title={t("controls.speechAutomatic")} onClick={()=>choose(false)}><InputModeIcon manual={false}/></button>
     <button type="button" disabled={!ready||!live.micEnabled} aria-pressed={manualSpeaking} aria-label={t("controls.speechManual")} title={t("controls.speechManual")} onClick={()=>choose(true)}><InputModeIcon manual/></button>
-   </div>:<div className="friend-call-side">{!splitSideControls&&!manualSpeaking&&interrupt}{!header&&<FriendCallEnd live={live} onEnd={onEnd} label={endLabel}/>}</div>}
+   <FriendCallEnd live={live} onEnd={onEnd} label={endLabel}/></div>:<div className="friend-call-side">{!splitSideControls&&!manualSpeaking&&interrupt}{!header&&<FriendCallEnd live={live} onEnd={onEnd} label={endLabel}/>}</div>}
   </div>}
 
  </div>;
