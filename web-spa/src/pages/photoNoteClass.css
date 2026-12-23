@@ -124,3 +124,13 @@
 .photo-note-class-home .photo-note-class-saved-text strong{font-size:15px;color:#2e2733;overflow-wrap:anywhere}
 .photo-note-class-home .photo-note-class-saved-text small{font-size:12px;color:#8a7f8c}
 @media(prefers-reduced-motion:reduce){.photo-note-home-page{animation:none;clip-path:none}}
+
+/* Polish: hide dock on full page, stamp on photo, smooth expand. */
+body:has(.photo-note-home-page) .crew-mobile-dock{display:none!important}
+.photo-note-home-page{animation:home-page-expand .38s cubic-bezier(.2,.8,.25,1) both;clip-path:none;will-change:transform,opacity}
+@keyframes home-page-expand{from{transform:scale(.86);opacity:0;border-radius:48px}to{transform:none;opacity:1;border-radius:0}}
+.photo-note-class-review{position:relative}
+.photo-note-class-home .photo-note-class-stamp{position:absolute;z-index:3;top:18px;right:6px;transform:rotate(8deg);background:#ffffffcc;animation:home-stamp-down .45s cubic-bezier(.2,1.4,.4,1) .25s both}
+@keyframes home-stamp-down{from{transform:rotate(8deg) scale(2.2);opacity:0}60%{opacity:1}to{transform:rotate(8deg) scale(1);opacity:1}}
+.photo-note-class-camera-controls button{display:grid;place-items:center}
+@media(prefers-reduced-motion:reduce){.photo-note-class-home .photo-note-class-stamp{animation:none}}
