@@ -27,10 +27,11 @@ test("Japanese learner names are localized in Learn, tutor, hub and onboarding",
   if(file.endsWith("LearnSectionPage.tsx")){
    assert.match(src,/t\("teacher:languageHint\."\+/);
    assert.match(src,/\{native:shownNativeName,target:shownTargetName\}/);
-   assert.match(src,/role="note">\{shownHint\}<\/p>/);
+   assert.match(src,/learnHubHint=\{shownHint\}/);
+   assert.match(read("web-spa/src/teacher/CurrentTeacherCard.tsx"),/<small>\{learnHubHint\}<\/small>/);
   }else assert.match(src,/teacherLanguageHomeHint\(/);
  }
- assert.match(read("web-spa/src/onboarding/LearningLanguageGate.tsx"),/localizedNativeName\(/);
+ assert.match(read("web-spa/src/onboarding/LearningLanguageGate.tsx"),/t\("languages\."\+/);
  assert.match(read("web-spa/src/teacher/PracticePage.tsx"),/t\("friends:languages\."\+target/);
 });
 
@@ -101,7 +102,7 @@ test("LivePage remains wired to the unchanged six-argument live hint",()=>{
  assert.match(live,/const teacherOptions=useTeacherLiveEntryOptions\(/);
  assert.match(live,/\{teacherOptions\}/);
  const settings=teacher("TeacherConversationSettings.tsx"),entry=teacher("useTeacherLiveEntryOptions.tsx");
- for(const source of [settings,entry])assert.match(source,/import\s*\{\s*teacherLanguageLiveHint\s*\}\s*from\s*"\.\/teacherLanguageUx";/);
+ assert.match(settings,/import\s*\{\s*teacherLanguageLiveHint\s*\}\s*from\s*"\.\/teacherLanguageUx";/);
  assert.match(settings,/teacherLanguageLiveHint\(\s*mode,\s*level,\s*nativeLanguageName\(s\.nativeLanguage\),\s*locale==="zh-TW"\?s\.targetLanguage:friendSpokenLanguage\(s\.targetLanguage\),\s*locale==="en",\s*locale\s*\)/);
- assert.match(entry,/teacherLanguageLiveHint\(\s*s\.teachingMode,\s*effectiveLevel,\s*nativeLanguageName\(s\.nativeLanguage\),\s*zh\?s\.targetLanguage:friendSpokenLanguage\(s\.targetLanguage\),\s*english,\s*locale\.resolvedLanguage\|\|"en"\s*\)/);
+ assert.match(entry,/teacherProfileDisplay\(profile,locale\.resolvedLanguage\|\|"en"\)\.description/);
 });

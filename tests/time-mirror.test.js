@@ -61,7 +61,8 @@ test("Self reflection requires a chart, uses only the explicitly marked self pro
  assert.match(read("web-spa/src/souls/timeMirror.css"),/\.time-mirror svg\{fill:none;stroke:currentColor/);
  assert.match(page,/onSubmit=\{start\}/);assert.doesNotMatch(page,/live\.start\(|getUserMedia/);
  assert.doesNotMatch(explore,/to="\/explore\?mirror=1&topic=daily"/);
- assert.match(read("web-spa/src/pages/VoicePortalPage.tsx"),/to="\/explore\?mirror=1&topic=daily"/);
+ assert.doesNotMatch(read("web-spa/src/pages/VoicePortalPage.tsx"),/to="\/explore\?mirror=1&topic=daily"/);
+ assert.match(read("web-spa/src/pages/VoicePortalPage.tsx"),/<HomeNoteEntry\/>/);
 });
 
 test("Inner Mirror text mode reuses the same Live session and preserves existing voice settings",()=>{

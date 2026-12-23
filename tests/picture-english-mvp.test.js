@@ -23,7 +23,7 @@ test("the reading flow keeps Chinese scaffolding, English examples and repair be
  assert.match(page,/getLocalizedPictureEnglishIntro/);assert.match(page,/renderIntro\(getLocalizedPictureEnglishIntro\(lesson\.id,locale\),en\)/);assert.match(page,/picture-english-intro-bubble is-/);assert.match(page,/picture-english-intro-narration/);assert.match(css,/\.picture-english-intro-bubble\.is-left\{[^}]*background:var\(--accent-soft\)/);assert.match(css,/\.picture-english-intro-bubble\.is-right\{[^}]*background:#fff/);assert.match(css,/\.picture-english-intro-narration\{[^}]*color:var\(--muted\);font-size:14px/);assert.match(css,/picture-english-intro-bubble\{[^}]*max-width:88%[^}]*overflow-wrap:anywhere/);assert.match(page,/picture-english-sheet-grid/);assert.match(page,/PICTURE_ENGLISH_WORD_LESSONS/);assert.match(page,/PICTURE_ENGLISH_PREPOSITION_LESSONS/);
  for(const rule of ["min-width:0","aspect-ratio:16/9","overflow-wrap:anywhere","font-size:18px","font-size:22px"])assert.ok(css.includes(rule),rule);
  assert.match(css,/@media\(max-width:520px\)/);
- const card=fs.readFileSync("web-spa/src/teacher/PictureEnglishEntryCard.tsx","utf8");assert.match(card,/getNextPictureEnglishLesson/);assert.match(card,/lesson\.word/);assert.match(card,/接著學/);assert.match(card,/\/102/);
+ const card=fs.readFileSync("web-spa/src/teacher/PictureEnglishEntryCard.tsx","utf8");assert.match(card,/getNextPictureEnglishLesson/);assert.match(card,/lesson\.word/);assert.match(card,/今天：/);assert.match(card,/已打通/);assert.match(card,/\/102/);
 });
 test("all 72 existing plus 30 new intros preserve supplied copy and include readable English story lines",()=>{
  const introSource=source;

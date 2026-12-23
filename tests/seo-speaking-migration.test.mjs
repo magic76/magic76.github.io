@@ -53,7 +53,7 @@ test("Traditional Chinese speaking guide matches the AI tutor intent and preserv
  assert.match(zh,/secondaryTarget:"\/guides\/gemini-key-for-ai-practice"/);
  assert.doesNotMatch(zh,/BYOK|Gemini API Key|訪客通話|免費工具與實際練習法/);
  const intent=readFileSync(new URL("../scripts/intent-seo.mjs",import.meta.url),"utf8");
- assert.match(intent,/slug:"free-english-speaking",kind:"english",zh:\["免費英文口說練習/);
+ assert.match(intent,/slug:"free-english-speaking",kind:"english",zh:\["AI 英文課本陪讀｜用手機相機練口說/);
  const home=readFileSync(new URL("../scripts/generate-seo.mjs",import.meta.url),"utf8");
  assert.match(home,/Koolo 酷囉｜即時 AI 語音對話、英文口說練習/);
 });

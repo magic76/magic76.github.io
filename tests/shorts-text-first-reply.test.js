@@ -72,7 +72,7 @@ test("Shorts changes are opt-in, other chat and visible user message stay untouc
  const friend=read("web-spa/src/friends/FriendLiveConversation.tsx");
  const {buildShortsTextSystems}=await asModule("web-spa/src/live/shortsTextContext.ts");
  assert.match(friend,/buildShortsFriendContext\(shortsPost\)/);
- assert.match(friend,/starters=\{\[gameRoundStarter\(/);
+ assert.match(friend,/starters=\{\[gameStarter,shortsStarter,/);
  assert.match(panel,/shortsContext\?buildShortsTextSystems\(baseSystem,shortsContext\):null/);
  assert.match(panel,/const system=gameRoundContext\(shortsSystems\?\.live\|\|baseSystem,sessionScope\)/);
   assert.match(read("web-spa/src/live/gameRoundHandoff.ts"),/!scope\.startsWith\("friend:zoe"\)/);

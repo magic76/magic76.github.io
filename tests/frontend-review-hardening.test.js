@@ -130,7 +130,7 @@ test("FriendLiveConversation avoids render-time resolveSessionContext and memoiz
  const page=read("web-spa/src/friends/FriendLiveConversation.tsx");
  assert.match(page,/system:"",openingPrompt:"",resolveSessionContext,languageDirective/);
  assert.doesNotMatch(page,/\.\.\.resolveSessionContext\(\)/);
- assert.match(page,/const homeTopic=useMemo\(\(\)=>showHomeStarters\?getHomeChatTopic\(friend\.id,language\):undefined,\[showHomeStarters,friend\.id,language\]\)/);
+ assert.match(read("web-spa/src/friends/useHomeFriendStarters.ts"),/const topic=useMemo\(\(\)=>enabled\?getHomeChatTopic\(friendId,language\):undefined,\[enabled,friendId,language\]\)/);
 });
 
 test("useLiveSession only runs its 500ms ticker while a session is active",async()=>{
@@ -181,6 +181,7 @@ test("useLiveSession only runs its 500ms ticker while a session is active",async
   setTimeout:()=>0,clearTimeout:()=>{},
  };
  const exports={};
+ const checkpoint={resumePending:false,pending:()=>false,choose:async()=>{},offer:()=>{},clear:()=>{},prepare:()=>null,write:()=>{}};
  const deps={
   react,
   "../store/teacherStore":{useTeacherStore:{getState:()=>({})}},
@@ -189,7 +190,13 @@ test("useLiveSession only runs its 500ms ticker while a session is active",async
   "../lib/accountSession":{fetchAccountSession:async()=>({user:null}),getAssessmentMemberId:()=>null,subscribeAssessmentMember:()=>()=>{}},
   "../teacher/speakingLevelMemory":{effectiveSpeakingLevel:()=>"beginner"},
   "./englishAssessment.mjs":{ASSESSMENT_TOOL_NAME:"record_english_assessment"},
+  "./inputTranscriptionLanguageCodes":{inputTranscriptionLanguageCodes:()=>undefined},
   "./promptInspection":{promptSetupObserver:()=>undefined},
+  "./secondLiveProvider":{correctWithProvider:async()=>[]},
+  "./useCallCheckpoint":{useCallCheckpoint:()=>checkpoint},
+  "./callCheckpoint.mjs":require("../web-spa/src/live/callCheckpoint.mjs"),
+  "./reconnectMemberVoice":{reconnectMemberVoice:async()=>null},
+  "../lib/guestTrial":{fetchGuestTrialConfig:async()=>({enabled:false})},
   "./adminLiveModel":{resolveAdminLiveModel:async()=>null},
   "./characterVoices":{resolveCharacterVoice:async(_r,v)=>v},
   "./turnTiming":{turnTimingForLevel:()=>undefined},

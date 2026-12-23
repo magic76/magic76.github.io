@@ -22,7 +22,8 @@ test("Crew Souls public route is retired while historical implementation remains
  assert.doesNotMatch(app,/import\("\.\/souls\/SoulsPage"\)/);
  assert.match(app,/<Route path="\/souls" element=\{<Navigate to="\/" replace\/>\}/);
  assert.doesNotMatch(explore,/to="\/souls"/);
- assert.match(nav,/,"souls"\]/);
+ assert.doesNotMatch(nav,/"souls"/);
+ assert.match(nav,/return "home";\s*\}/);
 });
 test("photo-first camera/gallery inputs create exactly one new image, no live camera",()=>{
  assert.match(page,/capture="environment"/);

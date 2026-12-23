@@ -24,9 +24,10 @@ test("voice selection stays inside active profile and next-session accent and pa
  const preview=read("web-spa/src/teacher/teacherVoicePreview.ts");
  for(const key of ["speakingPace","accentStrength","customAccent"])
   assert.ok(store.includes(key)&&tutor.includes("s."+key)&&live.includes("s."+key),key);
- assert.match(live,/speakingPace:s\.speakingPace/);
+ assert.match(live,/const pace=fortuneKind\?s\.speakingPace:"normal"/);
+ assert.match(live,/speakingPace:pace/);
  assert.match(picker,/detail\.id===active\?activeVoice:detail\.recommendedVoice/);
- assert.match(preview,/const selectedVoice=catalogVoice\|\|await resolveCharacterVoice\("teacher:"\+profile\.id,normalizeLiveVoice\(opts\?\.voice\|\|profile\.recommendedVoice\),selectedModel\)/);
+ assert.match(preview,/const selectedVoice=catalogVoice\|\|customVoice\|\|await resolveCharacterVoice\("teacher:"\+profile\.id,normalizeLiveVoice\(opts\?\.voice\|\|profile\.recommendedVoice\),selectedModel\)/);
  assert.match(preview,/voiceName:selectedVoice/);
 });
 test("manual interrupt remains in its dock position but can only be used while speaking",()=>{

@@ -237,8 +237,9 @@ test("Cyber Orb is available directly in Settings only after native capability n
  assert.ok(settings.includes("probeNativeDeviceCapabilities()"),"do not trust the Android user agent alone");
  assert.ok(settings.includes("Boolean(c?.cyberOrb)"),"only a supported APK can open the Orb");
  assert.ok(settings.includes('orbAvailable&&<Link to="/orb"'),"one-tap route to existing Cyber Orb picker");
- assert.ok(settings.indexOf('to="/orb"')<settings.indexOf('<nav className="crew-settings-nav"'),
-  "Cyber Orb should appear at the first level of Settings without scrolling to Device");
+ assert.ok(settings.indexOf('<section id="settings-device"')<settings.indexOf('to="/orb"')&&
+  settings.indexOf('to="/orb"')<settings.indexOf('{activeCategory==="settings-advanced"'),
+  "Cyber Orb should appear inside the Device settings section");
  assert.ok(!device.includes("<CyberOrbPanel/>"),"do not duplicate the full Orb picker in device diagnostics");
  assert.ok(app.includes('path="/orb"'),"retain the existing dedicated Orb route");
 });

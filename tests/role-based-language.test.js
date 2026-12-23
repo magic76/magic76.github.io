@@ -27,7 +27,7 @@ test("friend mode and teacher speaking level are independently saved and used in
  assert.match(page,/<LanguageModePicker role="friend" mode=\{friendChatMode\}/);
  assert.match(read("web-spa/src/components/ConversationPreferences.tsx"),/aria-pressed=\{mode===value\}/);
  assert.match(read("web-spa/src/live/useLiveSession.ts"),/sendControl=useCallback/);
- assert.match(teacher,/teacherLanguageGuidance\(input\.learnerSpeakingLevel/);
+ assert.match(teacher,/teacherLanguageRule\(input\.language,input\.nativeLanguage,input\.teachingMode,input\.learnerSpeakingLevel\)/);
  assert.match(read("web-spa/src/teacher/teacherLanguageGuidance.ts"),/Do NOT invent or claim a CEFR level/);
 });
 
@@ -82,6 +82,7 @@ test("Friend adjusts actual target conversations, never CEFR-tests or bilingual-
  assert.match(p,/friend/i);
  assert.match(p,/FRIEND ADAPTIVE TARGET CHAT/);
  assert.match(p,/one reply/i);
- assert.match(friendLanguageReminder("英文","zh-TW","immersion"),/FRIEND ADAPTIVE TARGET CHAT/);
+ assert.match(friendLanguageRule("英文","zh-TW","immersion"),/FRIEND ADAPTIVE TARGET CHAT/);
+ assert.match(friendLanguageReminder("英文","zh-TW","immersion"),/FULL IMMERSION/);
  assert.match(friendLanguageRule("英文","zh-TW","natural"),/Start in Traditional Chinese/);
 });

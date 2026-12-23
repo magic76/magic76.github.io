@@ -12,7 +12,7 @@ const extract=(name)=>{
 };
 const names=["shortsHook","selectedQuestion","shortsHookText","replyPrompt","shortsStarter"];
 const expressions=names.map(name=>`const ${name}=${extract(name)};`).join("\n");
-const first=friend.match(/starters=\{\[gameRoundStarter\([^)]*\),(.+?),\.\.\.\(fortuneReplies\|\|\[\]\)/);
+const first=friend.match(/starters=\{\[gameStarter,(.+?),\.\.\.\(fortuneReplies\|\|\[\]\)/);
 assert.ok(first,"must read the real unified Live starter list");
 const firstExpression=first[1].split(",").map(value=>value.trim()).filter(Boolean).join("||");
 const script=new vm.Script(expressions+"\nthis.result={shortsHook,selectedQuestion,shortsHookText,shortsStarter,firstStarter:"+firstExpression+"};");
@@ -99,10 +99,13 @@ test("non-Shorts, missing posts and daily/quote/topic entrants never receive the
  }
  assert.match(route,/postUnavailable=\{Boolean\(postId&&!lookup\?\.post\)\}/);
  assert.match(route,/shortsPost=\{postId\?lookup\?\.post\|\|null:null\}/);
- assert.match(friend,/const dailyTopic=!shortsPost&&friend\.id==="zoe"/);
- assert.match(friend,/const selectedQuote=!shortsPost&&friend\.id==="zoe"/);
+ assert.match(friend,/const \{dailyTopic,selectedQuote/);
+ assert.match(friend,/useFriendContentTopic\(params,friend,!shortsPost,/);
+ const contentTopic=read("web-spa/src/friends/useFriendContentTopic.tsx");
+ assert.match(contentTopic,/const eligible=allowTopic&&friend\.id==="zoe"/);
+ assert.match(contentTopic,/const selectedQuote=eligible\?getDailyQuote\(/);
  assert.match(friend,/const personalChartHash=!shortsPost&&friend\.id==="zoe"/);
- assert.match(friend,/starters=\{\[gameRoundStarter\(/);
+ assert.match(friend,/starters=\{\[gameStarter,shortsStarter,/);
 });
 test("11 voice translations have the same nonblank, interpolation-free, safe post starter key",()=>{
  for(const lang of langs){
@@ -122,7 +125,7 @@ test("starter is opt-in and uses the unchanged verified first-send path",()=>{
  assert.match(panel,/onPick=\{sentence=>void sendMessage\(sentence\)\}/);
  assert.match(panel,/historyReady&&!messages\.length&&!draft\.trim\(\)&&!busy/);
  assert.doesNotMatch(friend,/sendMessage\(shortsStarter\)|setDraft\(shortsStarter\)/);
- assert.match(friend,/starters=\{\[gameRoundStarter\(/);
+ assert.match(friend,/starters=\{\[gameStarter,shortsStarter,/);
  assert.match(starters,/friendStarterTopics\(speaker\)\.map\(key=>/);
  assert.match(friend,/<LiveComposer live=\{live\}/);
 });

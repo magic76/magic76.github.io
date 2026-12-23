@@ -7,8 +7,9 @@ test("Explore exposes one Fortune destination including records, rather than a s
  const sections=read("web-spa/src/pages/ExploreSectionPage.tsx");
  const teacher=read("web-spa/src/teacher/PracticePage.tsx");
  const legacy=read("web-spa/src/teacher/TeacherFortunePage.tsx");
- assert.match(sections,/title:"命理探索 Fortune"/);
- assert.match(sections,/to:"\/fortune",icon:"fortune"/);
+ const home=JSON.parse(read("web-spa/src/i18n/locales/zh-TW/home.json"));
+ assert.equal(home.sectionExplore.fortune.title,"命理探索");
+ assert.match(sections,/\{kind:"fortune",to:"\/fortune",detail:"fortune"\}/);
  assert.doesNotMatch(sections,/to:"\/teacher\/fortune"/);
  assert.doesNotMatch(teacher,/to="\/teacher\/fortune"/);
  assert.match(legacy,/if\(!nativeHost\)return <Navigate to="\/fortune" replace\/>/);

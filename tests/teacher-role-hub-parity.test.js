@@ -23,7 +23,7 @@ test("Crew Teacher home shows the selected people while preserving neutral globa
  assert.match(app,/path="\/learn"/,"teacher picker stays directly reachable");
  assert.ok(!layout.includes('"/teacher/friends","朋友"'));
  assert.doesNotMatch(app,/RolesPage|crew-role-switcher/);
- assert.match(app,/return directory\?<FriendsPage\/>:<ChatSectionPage\/>/);
+ assert.match(app,/return custom\?<CustomFriendsPage\/>:directory\?<FriendsPage\/>:<ChatSectionPage\/>/);
 });
 test("old tutor/friend urls redirect and relationship starts remain separate",()=>{
  const app=read("web-spa/src/App.tsx");
@@ -37,7 +37,9 @@ test("old tutor/friend urls redirect and relationship starts remain separate",()
  assert.match(app,/replace state=\{location.state\}/);
  assert.match(tutor,/teacher-advanced-settings/);
  assert.match(tutor,/teacher-home-start/);
- assert.match(teacher,/setTimeout\(\(\)=>\{void live\.start\(\)\},0\)/);
+ assert.match(teacher,/useVoiceEntryStart\(live,/);
+ assert.match(read("web-spa/src/live/useVoiceEntryStart.ts"),/window\.setTimeout\(begin,0\)/);
+ assert.match(read("web-spa/src/live/useVoiceEntryStart.ts"),/void start\(\)/);
  assert.match(friend,/setTimeout\(\(\)=>\{void live\.start\(\)\},0\)/);
  assert.ok(friend.includes('kind="friend"'));
 });

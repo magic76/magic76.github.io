@@ -35,12 +35,14 @@ test("Shorts likes and translation animate only after a real interaction",()=>{
 
 test("Live presence shows actual listening, speaking, waiting and errors without fake amplitude",()=>{
  const teacher=read("web-spa/src/teacher/LivePage.tsx");
+ const controls=read("web-spa/src/friends/FriendCallControls.tsx");
  const friend=read("web-spa/src/friends/FriendLiveConversation.tsx");
  const motion=read("web-spa/src/motion.css");
  assert.match(read("web-spa/src/teacher/teacherCallStatus.ts"),/const awaitingReply=.*"no-reply"/);
- assert.match(teacher,/data-state=\{presenceState\} role="status"/);
+ assert.match(teacher,/<CallStatus live=\{live\} state=\{presenceState\} label=\{voiceStatus\}\/>/);
+ assert.match(controls,/data-state=\{state\} role="status"/);
  assert.match(friend,/const friendVisualState=/);
- assert.match(friend,/data-state=\{friendVisualState\}/);
+ assert.match(friend,/visualState=\{friendVisualState\}/);
  assert.match(motion,/teacher-presence-shell\[data-state="speaking"\]/);
  assert.match(motion,/friend-live-avatar\[data-state="listening"\]/);
  assert.match(motion,/status\[data-state="error"\]/);

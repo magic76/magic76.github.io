@@ -13,10 +13,10 @@ test("Explore presents friends, the full game catalog and Fortune in that order"
  assert.deepEqual(entries,[["friends","/chat","friend"],["games","/adventure","play"],["fortune","/fortune","fortune"]]);
  assert.match(page,/destinations\.map/);
  assert.match(page,/trackUsageEvent\("explore_entry_click",detail\)/);
- assert.doesNotMatch(page,/\/teacher\/shorts|\/circle|\/story|\/research|\/souls/);
+ assert.doesNotMatch(page,/to=["']\/(?:teacher\/shorts|circle|story|research|souls)/);
  assert.match(page,/<ExploreArtwork kind=\{kind\}\/>/);
  assert.match(css,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
- assert.ok(css.includes('.crew-explore-tile[data-kind="friends"]{grid-column:span 2'));
+ assert.ok(css.includes('.crew-explore-tile[data-kind="mirror"]'));
  assert.match(css,/prefers-reduced-motion:reduce/);
  assert.doesNotMatch(read("web-spa/src/pages/MeSectionPage.tsx"),/className="crew-section-hero"/);
  assert.match(read("web-spa/src/pages/MeSectionPage.tsx"),/<MyAccountGroups items=\{items\}\/>/);

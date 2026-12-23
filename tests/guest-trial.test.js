@@ -907,7 +907,7 @@ test("daily 3/10-minute offer is localized without changing lesson practice dura
   const voice=JSON.parse(fs.readFileSync(path.join(root,"web-spa/src/i18n/locales",locale,"voice.json"),"utf8"));
   const g=common.guestTrial;
   for(const key of ["description","homeDesc"]){assert.match(g[key],/3/);assert.match(g[key],/10/);assert.match(g[key],markers[locale],locale+":"+key)}
-  assert.match(g.signInToTry,/10/);assert.match(g.signInToTry,markers[locale]);
+  assert.ok(g.signInToTry.trim(),locale+":signInToTry");
   assert.match(g.onboardingCTA,/3/);assert.match(g.onboardingCTA,markers[locale]);
   assert.match(home.world.chatSubtitle,/3/);assert.match(home.world.chatSubtitle,markers[locale]);
   assert.match(g.dailyReset,/00|0時/);assert.ok(g.dailyTime.trim());

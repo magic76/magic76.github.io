@@ -20,7 +20,7 @@ test("Validated post question is first suggested text reply; existing composer s
  const starters=read("web-spa/src/live/TextChatStarters.tsx");
  const bubble=read("web-spa/src/pages/HomeLiveBubble.tsx");
  assert.match(friend,/shortsSelectedQuestion\(shortsPost,params\.get\("q"\)/);
- assert.match(friend,/starters=\{\[gameRoundStarter\(/);
+ assert.match(friend,/starters=\{\[gameStarter,shortsStarter,/);
   assert.ok(starters.includes("onClick={()=>onPick((gameStarter||firstStarter)!)}"),"the game-aware first starter uses the same send path");
  assert.match(panel,/onPick=\{sentence=>void sendMessage\(sentence\)\}/);
  assert.match(panel,/if\(messages\.length&&history\.current\)/);
@@ -33,6 +33,6 @@ test("Validated post question is first suggested text reply; existing composer s
  assert.match(read("web-spa/src/pages/MobileHomePage.tsx"),/const ZOE_VOICE="\/friend\/live\?id=zoe&from=home&entry=bubble"/);
  assert.doesNotMatch(friend,/alternateParams|crew-chat-mode-switch/);
  assert.match(friend,/shortsPost\?<div className="friend-shorts-first-action"/);
- assert.match(friend,/if\(!geminiKey\(\)\|\|shortsPost\|\|dailyLookupPending/);
+ assert.match(friend,/if\(!geminiKey\(\)\|\|homePhoto\.enteredWithPhoto\|\|shortsPost\|\|dailyLookupPending/);
   assert.doesNotMatch(friend,/voiceRecapReady/);
 });

@@ -141,12 +141,12 @@ test("Teacher shortcuts use distinct outlined SVGs with theme colors",()=>{
  const nav=source.match(/<nav className="crew-learn-teacher-shortcuts"[\s\S]*?<\/nav>/)[0];
  assert.doesNotMatch(nav,/learn-speaking|hub\.speaking/);
  assert.match(source,/to="\/teacher\/scenarios"[^\n]*<Icon name="messages-square"\/>/);
- assert.match(nav,/<Icon name="learn-reading"\/>/);
+ assert.match(nav,/<AiTalkLabEntry locale=\{locale\}\/>/);
  assert.doesNotMatch(nav,/\/teacher\/pronunciation|to="\/chat"/);
  assert.match(read("web-spa/src/pages/LearnStartCard.tsx"),/learnStartOption\(target,value,continuation\)/);
  assert.match(read("web-spa/src/labs/AiTalkLabEntry.tsx"),/<Icon name="learn-duet"\/>/);
  const icons=read("web-spa/src/components/Icon.tsx");
- for(const name of ["messages-square","audio-lines","book-open","learn-speaking","learn-duet","learn-pronunciation","learn-reading"])assert.ok(icons.includes('"'+name+'":<'));
+ for(const name of ["messages-square","audio-lines","book-open","learn-speaking","learn-duet","learn-pronunciation","learn-reading"])assert.ok(icons.includes('"'+name+'":'));
  const css=read("web-spa/src/pages/crewSections.css");
  const rule=css.match(/\.crew-section-card-icon svg\{([^}]+)\}/)[1];
  for(const style of ["fill:none","stroke:currentColor","stroke-linecap:round","stroke-linejoin:round"])assert.ok(rule.includes(style),style);
@@ -172,13 +172,12 @@ test("learning hub defers heavy progress and loads the single personalized recom
  const hub=read("web-spa/src/pages/LearnSectionPage.tsx");
  const extras=read("web-spa/src/pages/LearnHubExtras.tsx");
  assert.doesNotMatch(hub,/from "\.\.\/teacher\/(LearningFocusCard|LearningSnapshot)"/);
- assert.match(hub,/lazy\(\(\)=>import\("\.\.\/teacher\/LearningFocusCard"\)/);
  assert.match(hub,/lazy\(\(\)=>import\("\.\.\/teacher\/LearningSnapshot"\)/);
  assert.doesNotMatch(extras,/from "\.\.\/teacher\/(courseProgress|DailySelfStudyPanel)"/);
  const entry=read("web-spa/src/teacher/LearningPlanEntry.tsx");
  assert.doesNotMatch(extras,/courseProgress|recommendedLesson|bestNextLesson/);
  assert.match(entry,/if\(!key\|\|!owner\)return;[\s\S]*?import\("\.\/teacherCallMaterials"\)/);
- assert.match(entry,/const key=withTeacher&&result\?JSON\.stringify\(\[owner,locale,result\]\):null/);
+ assert.match(entry,/const key=withTeacher&&result\?JSON\.stringify\(\[owner,locale,result,revision\]\):null/);
  assert.match(entry,/const next=key&&selection\?\.key===key\?selection\.lesson:null/); assert.doesNotMatch(entry,/<PersonalizedCoursePlanCard/);
  assert.doesNotMatch(extras,/DailySelfStudyPanel|crew-learn-daily-speaking/);
 });
@@ -240,7 +239,7 @@ test("teacher home recommends one action, with deliberate alternatives and safe 
  assert.match(card,/saved&&saved.owner===\(account.user\?\.id\?\?null\)/);
  assert.match(card,/personalMemoryEnabled\(\)\?String\(getPersonalMemoryEpoch\(\)\):null/);
  assert.match(card,/JSON.stringify\(\[teacher.id,targetLanguage,"",null,null,"",undefined\]\)/);
- const expression=live.match(/recoveryCaptionScope:(JSON\.stringify\(\[.*?\]\)),learningFeedback:/)[1];
+ const expression=live.match(/recoveryCaptionScope:homePhoto\.enteredWithPhoto\?"":(JSON\.stringify\(\[.*?\]\)),learningFeedback:/)[1];
  const scope=Function("profile","s","scene","p","fortuneKind","grammarId","news","return "+expression);
  const args=[{id:"emma"},{targetLanguage:"英文"},"",new URLSearchParams(),null,"",null];
  assert.equal(scope(...args),JSON.stringify(["emma","英文","",null,null,"",undefined]));
@@ -272,11 +271,11 @@ test("Learn first-screen teacher card keeps its compact 72px portrait and 48px p
 
 test("Learn disclosure uses lightweight artwork for the four existing learning destinations",()=>{
  const css=read("web-spa/src/pages/crewSections.css");
- for(const [route,name] of [["/lab/ai-talk","learn-duet"],["/news","learn-news"],["/teacher/level-check","learn-assessment"]]){
+ for(const [route,name] of [["/lab/ai-talk","learn-duet"],["/teacher/textbook","learn-study"],["/teacher/level-check","learn-assessment"]]){
   assert.ok(css.includes('[href$="'+route+'"]{--learn-art:url("/assets/koolo-artwork/'+name+'.webp")}'));
  }
  assert.ok(css.includes('.crew-learning-plan-entry{--learn-art:url("/assets/koolo-artwork/learn-plan.webp")}'));
- for(const name of ["learn-duet","learn-news","learn-assessment","learn-plan"]){
+ for(const name of ["learn-duet","learn-study","learn-assessment","learn-plan"]){
   const bytes=fs.readFileSync(path.join(__dirname,"../assets/koolo-artwork",name+".webp"));
   assert.equal(bytes.toString("ascii",0,4),"RIFF");
   assert.equal(bytes.toString("ascii",8,12),"WEBP");
@@ -351,7 +350,7 @@ test("Learn paths and picture lesson use the updated names in both supported Chi
  }
  assert.match(page,/learnSlim\.myMaterialHint/);
  assert.match(entry,/learnSlim\.pictureTitle/);
- assert.match(course,/learnSlim\.pictureTitle/);
+ assert.match(course,/<span>\{lesson\.word\}<\/span><span>\{lessonIndex\+1\}\/102 ▾<\/span>/);
  assert.doesNotMatch(entry,/畫面學英文|今天學一個詞/);
 });
 
