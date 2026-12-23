@@ -1,7 +1,7 @@
 import {lazy,Suspense,useCallback,useEffect,useState} from "react";
 import {useNavigate} from "react-router-dom";
 import {useTranslation} from "react-i18next";
-import {getAssessmentMemberId} from "../lib/accountSession";
+import {fetchAccountSession,getAssessmentMemberId,subscribeAssessmentMember} from "../lib/accountSession";
 import {useRouteNamespace} from "../i18n/useRouteNamespace";
 import {HOME_PHOTO_ROUTE,stageHomePhoto} from "./homePhotoHandoff";
 import {deletePhoto,photoFile,readPhotos,type PagePhoto} from "./photoNoteMedia";
@@ -26,7 +26,7 @@ export function LearnCollectionWall({target,native}:{target:string;native:string
   try{const all:PagePhoto[]=[];for(let index=0;index<100;index++){const rows=await readPhotos(current,index);all.push(...(index?rows.slice(1):rows));if(rows.length<READ_PAGE_SIZE)break}if(getAssessmentMemberId()!==current)return;setPhotos(all);setNotes(readNotes(current));setMarks(finishPending(current));setError("")}
   catch{setError("load")}finally{setLoaded(true)}
  },[]);
- useEffect(()=>{void refresh();const handle=()=>void refresh();window.addEventListener("focus",handle);return()=>window.removeEventListener("focus",handle)},[refresh]);
+ useEffect(()=>{let active=true;const sync=()=>{void fetchAccountSession().catch(()=>undefined).finally(()=>{if(active)void refresh()})};sync();const unsubscribe=subscribeAssessmentMember(()=>{if(active)void refresh()});window.addEventListener("focus",sync);return()=>{active=false;unsubscribe();window.removeEventListener("focus",sync)}},[refresh]);
  useEffect(()=>{setPage(value=>Math.min(value,Math.max(0,Math.ceil((photos.length+1)/PAGE_SIZE)-1)))},[photos.length]);
  function study(photo:PagePhoto,note?:VoiceNote){
   if(!owner||getAssessmentMemberId()!==owner)return;
