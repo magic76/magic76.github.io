@@ -210,3 +210,6 @@ body:has(.voice-portal[data-home="true"]) .crew-mobile-dock{--crew-frost-bg:rgba
  .vp-home-orb:has(+ .photo-note-class-entry [data-orb="true"][data-playing="false"])>*{animation:orb-press .22s ease-out}
  @keyframes orb-press{50%{scale:.94}}
 }
+
+/* Keep SSG and search links while removing the scrollable home resource block from view. */
+.vp-home-resources{display:none}

@@ -4,7 +4,7 @@ import {warmAdjacentPrimaryRoutes,type PrimaryTab} from "./primaryRouteWarmup";
 import "./crewSections.css";
 
 // Shared shell: no destination-specific components or lesson catalog imports.
-export function SectionFrame({section,children}:{section:"chat"|"adventure"|"learn"|"explore"|"me";children:ReactNode}){
+export function SectionFrame({section,children}:{section:"chat"|"adventure"|"learn"|"explore"|"notes"|"me";children:ReactNode}){
  useEffect(()=>{
   if(section==="chat")return; // Friend directory is reached through Explore.
   observePrimaryNavigation();

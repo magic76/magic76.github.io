@@ -319,3 +319,21 @@ body.teacher-theme .teacher-call-header{background:#f8f5f0!important;box-shadow:
 .teacher-call-page .friend-floating-portrait,.teacher-call-page [class*="floating-photo"]{width:96px!important;height:auto!important;border:6px solid #fff!important;border-radius:6px!important;box-shadow:0 10px 28px #7a5c8a33!important;transform:rotate(3deg)}
 .teacher-call-page .friend-phone-controls{background:transparent!important;border:0!important;box-shadow:none!important}
 .teacher-call-page .friend-call-dock{background:#ffffffd9!important;border:1px solid #ece4ef!important;box-shadow:0 12px 32px #cbb8d633!important}
+html:has(.teacher-call-page),body:has(.teacher-call-page),body:has(.teacher-call-page) #root{background:#f8f5f0!important;color:#2e2733!important}
+body:has(.teacher-call-page) .app-header,body:has(.teacher-call-page) .app-header .shell.inner{background:#f8f5f0!important;color:#2e2733!important}
+body.teacher-theme.session-page main.teacher-call-page:has(.friend-phone-stage){background:#f8f5f0!important;color:#2e2733!important}
+.teacher-call-page .friend-desktop-workspace{background:transparent!important}
+.teacher-call-page .friend-phone-controls .friend-call-dock,.teacher-call-page .friend-phone-button-row{background:#ffffffd9!important}
+.teacher-call-page .friend-phone-button{background:#fff!important;color:#5c4a66!important;border:1px solid #e8dff0!important}
+.teacher-call-page .friend-phone-button svg{stroke:currentColor}
+.teacher-call-page .friend-call-dock-status{color:#6a5b86!important;position:relative;z-index:3}
+.teacher-call-page .call-composer-switch-row{position:relative;z-index:3}
+.teacher-call-page .teacher-visual-reply .teaching-board-card-head{display:none}
+.teacher-call-page .live-identity .teacher-conversation-summary,.teacher-call-page .live-identity small{display:none!important}
+.teacher-call-header .teacher-header-portrait{display:none!important}
+.teacher-call-page .voice-orb,.teacher-call-page [class*="voice-orb"]{border-radius:24px!important}
+.teacher-call-page .voice-orb canvas,.teacher-call-page [class*="voice-orb"] canvas{border-radius:24px!important}
+.teacher-call-page .friend-call-primary canvas{border-radius:24px!important;clip-path:inset(0 round 24px)}
+.teacher-call-page .friend-call-primary .friend-phone-button{border-radius:24px!important}
+
+.teacher-call-page{--call-dock-bg:#ffffff;--call-dock-bg2:#f6f0f8;--call-dock-shadow:#cbb8d633}

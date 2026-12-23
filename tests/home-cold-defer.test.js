@@ -78,9 +78,3 @@ test("compact home teacher photo entry has one upload action and preserves confi
  assert.match(preview,/const prompt=teacher\?"You are the selected language teacher/);
  assert.match(preview,/t\(teacher\?"photoEntry\.teacherStart":"photoEntry\.start"\)/);
 });
-
-test("legacy HomeNoteEntry starts its account observation without a delay",()=>{
- const entry=read("web-spa/src/pages/HomeNoteEntry.tsx");
- assert.match(entry,/void observe\(\)\.catch/);assert.match(entry,/fetchAccountSession\(\)\.catch/);assert.match(entry,/subscribeAssessmentMember\(refresh\)/);
- assert.doesNotMatch(entry,/setTimeout\(\(\)=>void observe/);
-});

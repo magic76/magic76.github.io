@@ -33,7 +33,9 @@ dialog.capture-flow button{min-width:48px;min-height:44px;cursor:pointer}
 .photo-note-class-prompts button[data-selected="true"]{background:#5b3df0;color:white}
 .photo-note-class-review{position:relative;width:min(92%,380px);margin:auto}
 .photo-note-class-polaroid{box-sizing:border-box;width:100%;margin:auto;border-radius:12px;padding:12px;text-align:center}
-.photo-note-class-text-polaroid{width:min(85%,300px)}
+.photo-note-class-text-polaroid{display:grid;grid-template-rows:auto auto auto;gap:8px;width:min(85%,300px)}
+.photo-note-class-text-polaroid p{min-height:0;margin:0;line-height:1.2}
+.photo-note-class-text-polaroid small{display:block;line-height:1.2}
 .photo-note-class-polaroid img{aspect-ratio:4/3;border-radius:6px}
 .photo-note-class-review-polaroid,.photo-note-class-review-polaroid img{animation:none;filter:none}
 .photo-note-class-review-polaroid:not(:has(img)){padding-top:72px}

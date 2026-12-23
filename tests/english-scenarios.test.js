@@ -92,7 +92,7 @@ test("custom scenario starts from Learn and keeps regular courses and quota gate
  const page=read("teacher/CoursePage.tsx"),entry=read("teacher/CustomScenarioEntry.tsx"),materials=read("teacher/teacherCallMaterials.ts"),gate=read("teacher/TopicCourseGate.tsx"),live=read("teacher/LivePage.tsx");
  const learn=read("pages/LearnSectionPage.tsx");
  assert.doesNotMatch(page,/CustomScenarioEntry/);
- assert.match(learn,/<Suspense fallback=\{loading\}><LearnCollectionWall target=\{shownTarget\} native=\{shownNative\}/);
+ assert.doesNotMatch(learn,/LearnCollectionWall/);assert.match(read("pages/NotesPage.tsx"),/LearnCollectionWall/);
  assert.doesNotMatch(learn,/<CustomScenarioEntry/);
  assert.match(entry,/function start\(value:string\)/);
  assert.match(entry,/state:\{customScenario,\.\.\.journey,startVoice:true\}/);

@@ -28,7 +28,9 @@
     "chat": "Chat",
     "explore": "Explorar",
     "learn": "Aprender",
-    "me": "Mi Koolo"
+    "me": "Mi Koolo",
+    "notes": "Notas",
+    "notesTitle": "Notas de aprendizaje"
   },
   "featureMenu": {
     "trigger": "Todas las funciones",

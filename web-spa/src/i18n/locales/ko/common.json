@@ -28,7 +28,9 @@
     "chat": "채팅",
     "explore": "탐색",
     "learn": "학습",
-    "me": "내 Koolo"
+    "me": "내 Koolo",
+    "notes": "메모",
+    "notesTitle": "학습 메모"
   },
   "featureMenu": {
     "trigger": "전체 기능",

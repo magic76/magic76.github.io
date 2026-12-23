@@ -463,7 +463,7 @@ check("deep interactive routes keep their URLs and noindex SPA shell, including 
 
  // Physical files are served by Pages at their clean, extensionless paths.
  // /teacher/roles?mode=friends must never become /_app-noindex?mode=friends.
- for(const route of ["/me","/magic","/settings","/teacher/live","/teacher/roles","/learn/plan","/me/voice-credits","/fortune/purchases"]){
+ for(const route of ["/me","/notes","/magic","/settings","/teacher/live","/teacher/roles","/learn/plan","/me/voice-credits","/fortune/purchases"]){
   for(const prefix of ["","/en"]){
    const publicPath=prefix+route;
    const file=publicPath.slice(1)+".html";
@@ -1129,7 +1129,14 @@ check("public home SSG renders the photo-first entry, chat and guide links witho
   assert.match(body,/<\/details><footer class="vp-home-footer"/);
   assert.ok(body.includes('class="vp-home-orb"'));
   for(const route of ["teacher/live?intent=continue","guides/ai-english-speaking/"])assert.ok(body.includes('href="/'+prefix+route+'"'),route);
-  assert.ok(body.includes('href="/'+prefix+'explore"'));
+  // Notes replaces Explore only in the shared navigation. Direct Explore URLs
+  // still receive their indexed, fully prerendered content below.
+  for(const cls of ["global-nav","crew-mobile-dock"]){
+   const nav=body.match(new RegExp('<nav\\b[^>]*class="'+cls+'"[^>]*>[\\s\\S]*?</nav>'))?.[0];
+   assert.ok(nav,prefix+" "+cls+" exists in home SSG");
+   const routes=[...nav.matchAll(/<a\b[^>]*href="([^"]+)"/g)].map(match=>match[1]===`/${prefix}`&&prefix?`/${prefix.slice(0,-1)}`:match[1]);
+   assert.deepEqual(routes,[prefix?"/"+prefix.slice(0,-1):"/","/"+prefix+"notes","/"+prefix+"learn","/"+prefix+"me"],prefix+" "+cls+" actual four destinations");
+  }
   assert.doesNotMatch(body,/crew-home-shorts-seed|crew-home-short-card|crew-home-portal|crew-mobile-home|koolo-desktop-home/);
   assert.ok(body.includes('data-surface="dark"'));
   assert.match(body,/<div\b[^>]*class="crew-header-controls"[^>]*data-surface="light"/,prefix+" shared light home header");
@@ -1148,6 +1155,10 @@ check("public home SSG renders the photo-first entry, chat and guide links witho
 check("My account stays a private SPA asset, and its actual React route renders the light shared dock",async()=>{
  const sitemap=read("sitemap.xml");
  for(const prefix of ["","en/"]){
+  const notes=prefix+"notes.html";
+  assert.match(read(notes),/name="robots" content="noindex,follow"/,notes);
+  assert.ok(!fs.existsSync(path.join(DIST,prefix+"notes/index.html")),notes+" personal notes must not become public SSG");
+  assert.ok(!sitemap.includes("<loc>https://koolo.app/"+prefix+"notes/</loc>"),notes+" personal notes must not be indexed");
   const file=prefix+"me.html",html=read(file);
   assert.ok(!fs.existsSync(path.join(DIST,prefix+"me/index.html")),file+" must not become directory SSG");
   assert.match(html,/name="robots" content="noindex,follow"/,file);

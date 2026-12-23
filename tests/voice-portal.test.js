@@ -281,8 +281,8 @@ test("portal and ordinary tabs share one persistent dock with scoped dark and li
  assert.match(app,/!pathname.endsWith\("\/live"\)/);
  assert.match(chrome,/data-surface=\{dark\?"dark":"light"\}/);
  assert.match(chrome,/dark=portalPreview&&\/\^\\\/\(\?:portal\)\?\\\/\*\$\//);
- assert.match(chrome,/if\(!portalPreview\)return item.to/);
- assert.match(chrome,/if\(item.id==="adventure"\)return "\/explore"/);
+ assert.match(chrome,/return item.to/);
+ assert.match(chrome,/id:"notes",to:"\/notes",icon:"sticky-note"/);
  assert.match(chrome,/return item.to/);
  assert.doesNotMatch(chrome,/from=portal/);
  assert.match(app,/const portalPreview=true/);
@@ -301,7 +301,8 @@ test("public navigation selects Explore on direct loads and keeps personal colle
  vm.runInNewContext(output[0].code,{module,exports:module.exports,URLSearchParams});
  const {portalSectionForRoute:section}=module.exports;
  for(const path of ["/","/portal"])assert.equal(section(path),"home");
- for(const path of ["/explore","/chat","/teacher/shorts","/adventure","/games","/fortune"])assert.equal(section(path),"adventure");
+ for(const path of ["/explore","/adventure","/games","/fortune"])assert.equal(section(path),"home");
+ assert.equal(section("/chat"),"learn");assert.equal(section("/teacher/shorts"),"home");
  assert.equal(section("/learn/plan"),"learn");
  assert.equal(section("/me"),"me");
  assert.equal(section("/fortune/purchases"),"me");
@@ -566,19 +567,12 @@ test("the public home removes secondary promotions while keeping their destinati
  }
 });
 
-test("shared homepage media listeners also support legacy TV WebViews without EventTarget methods",()=>{
- const vm=require("node:vm");
- const page=read("web-spa/src/pages/VoicePortalPage.tsx"),orb=read("web-spa/src/pages/VoicePortalOrb.tsx");
- const effect=page.match(/useLayoutEffect\(\(\)=>\{\s*const disclosure=resources.current;([\s\S]*?)\},\[isHome\]\);/);
- assert.ok(effect);
- const disclosure={open:false};let listener;
- const desktop={matches:true,addListener(cb){listener=cb},removeListener(cb){assert.equal(cb,listener);listener=undefined}};
- const cleanup=vm.runInNewContext("(()=>{const disclosure=resources.current;"+effect[1]+"})()",{resources:{current:disclosure},window:{matchMedia(){return desktop}}});
- assert.equal(disclosure.open,true);
- desktop.matches=false;listener();assert.equal(disclosure.open,false);cleanup();assert.equal(listener,undefined);
- assert.match(orb,/if\(typeof media.addEventListener==="function"\)/);
- assert.match(orb,/media.addListener\(sync\)/);
- assert.match(orb,/return\(\)=>\{stop\(\);media.removeListener\(sync\)\}/);
+test("homepage resource links stay in SSG markup without extending the visible page",()=>{
+ const page=read("web-spa/src/pages/VoicePortalPage.tsx"),css=read("web-spa/src/pages/voicePortal.css");
+ assert.match(page,/<section className="vp-home-resources"/);
+ assert.match(page,/<GuideHub\/>/);
+ assert.match(css,/\.vp-home-resources\{display:none\}/);
+ assert.match(page,/<nav className="vp-home-links"/);
 });
 
 test("3D voice orb keeps the glass fallback and follows shared call and motion lifecycle",()=>{

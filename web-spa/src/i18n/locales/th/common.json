@@ -28,7 +28,9 @@
     "chat": "แชต",
     "explore": "สำรวจ",
     "learn": "เรียนรู้",
-    "me": "Koolo ของฉัน"
+    "me": "Koolo ของฉัน",
+    "notes": "โน้ต",
+    "notesTitle": "โน้ตการเรียน"
   },
   "featureMenu": {
     "trigger": "ฟีเจอร์ทั้งหมด",

@@ -8,16 +8,16 @@ test("bottom navigation is genuinely regrouped by intent, not merely a home card
  const chrome=read("web-spa/src/components/AppChrome.tsx");
  const model=read("web-spa/src/pages/crewNavigation.ts");
  const app=read("web-spa/src/App.tsx");
- assert.deepEqual([...chrome.split("const NAV_SECTIONS=[")[1].split("] as const")[0].matchAll(/id:"([^"]+)"/g)].map(m=>m[1]),["home","learn","adventure","me"]);
- assert.ok(model.includes('["home","learn","adventure","me"]'));
+ assert.deepEqual([...chrome.split("const NAV_SECTIONS=[")[1].split("] as const")[0].matchAll(/id:"([^"]+)"/g)].map(m=>m[1]),["home","notes","learn","me"]);
+ assert.ok(model.includes('["home","notes","learn","me"]'));
  assert.match(chrome,/CREW_SECTIONS\.indexOf\(active\)/);
- for(const tab of ["home","adventure","learn","me"]){
+ for(const tab of ["home","notes","learn","me"]){
   assert.match(model,new RegExp('"'+tab+'"'));
   assert.match(chrome,new RegExp('id:"'+tab+'"'));
  }
  assert.doesNotMatch(chrome,/active==="story"/);
  assert.doesNotMatch(chrome,/active==="fortune"/);
- for(const route of ["/adventure","/chat","/explore","/learn","/me"]){
+ for(const route of ["/adventure","/chat","/explore","/notes","/learn","/me"]){
   assert.ok(app.includes('path="'+route+'"'),"Missing section "+route);
  }
 });
@@ -31,8 +31,8 @@ test("legacy product routes and contextual bottom-nav selection remain reachable
  }
  assert.match(app,/portalSectionForRoute\(pathname,search\)/);
  assert.doesNotMatch(model,/\/teacher\/roles/);
- assert.match(model,/\["adventure","learn","me"\]\.includes\(root\)/);
- assert.match(model,/root==="explore"[^\n]*"me":"home"/);
+ assert.match(model,/\["learn","me"\]\.includes\(root\)/);
+ assert.match(model,/root==="explore"\|\|root==="adventure"[^\n]*"me":"home"/);
  assert.doesNotMatch(chrome,/id:"explore"/);
  const {stripTypeScriptTypes}=require("node:module"),vm=require("node:vm");
  const js=stripTypeScriptTypes(model,{mode:"strip"}).replace(/\bexport\s+(?=(?:const|function)\b)/g,"");
@@ -45,7 +45,7 @@ test("legacy product routes and contextual bottom-nav selection remain reachable
  assert.equal(routes.portalSectionForRoute("/explore/translate"),"me");
  assert.equal(routes.sectionForRoute("/teacher/shorts"),"learn");
  assert.equal(routes.sectionForRoute("/teacher/friends"),"learn");
- assert.equal(routes.portalSectionForRoute("/teacher/shorts"),"adventure");
+ assert.equal(routes.portalSectionForRoute("/teacher/shorts"),"home");
  assert.match(model,/\["settings","account","privacy","usage","feedback"\]/);
  assert.match(model,/pathname==="\/purchase-info"/);
 });
@@ -77,7 +77,7 @@ test("new sections link to existing real screens and preserve the main Shorts fe
 test("four global labels exist in both available interface languages",()=>{
  for(const language of ["en","zh-TW"]){
   const json=JSON.parse(read("web-spa/src/i18n/locales/"+language+"/common.json"));
-  for(const tab of ["home","chat","explore","learn","me","label"]){
+  for(const tab of ["home","notes","notesTitle","chat","explore","learn","me","label"]){
    assert.equal(typeof json.nav[tab],"string");
    assert.ok(json.nav[tab].length>0);
   }
@@ -92,7 +92,7 @@ test("shared nav and feature directory use semantic vector icons without changin
  const mobile=read("web-spa/src/components/mobileNavigation.css");
  const desktop=read("web-spa/src/components/desktopNavigation.css");
  const menuCss=read("web-spa/src/components/crewFeatureMenu.css");
- assert.deepEqual([...chrome.split("const NAV_SECTIONS=[")[1].split("] as const")[0].matchAll(/icon:"([^"]+)"/g)].map(m=>m[1]),["nav-home","graduation","gamepad","profile"]);
+ assert.deepEqual([...chrome.split("const NAV_SECTIONS=[")[1].split("] as const")[0].matchAll(/icon:"([^"]+)"/g)].map(m=>m[1]),["nav-home","sticky-note","graduation","profile"]);
  for(const [,name] of (chrome.split("const NAV_SECTIONS=[")[1].split("] as const")[0]+panel).matchAll(/icon:"([a-z-]+)"/g))assert.ok(icons.includes('"'+name+'"'),name+" is registered");
  assert.ok(trigger.includes('<Icon name="grid"/>'));
  assert.ok(panel.includes("<Icon name={group.icon}/>"));
@@ -123,9 +123,9 @@ test("legacy learning records redirect to Learn while personal settings and hist
 });
 
 
-test("all game routes select the unified game tab",()=>{
+test("game routes remain reachable without an Explore tab",()=>{
  const model=read("web-spa/src/pages/crewNavigation.ts");
- assert.match(model,/if\(root==="games"\)return "adventure"/);
+ assert.match(model,/if\(root==="games"\)return "home"/);
 });
 
 test("chat friend portraits and text use separate card regions on desktop and mobile",()=>{

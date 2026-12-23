@@ -87,25 +87,25 @@
 .friend-phone-stage .friend-caption-heading{position:sticky;top:0;z-index:1;background:#253453}
 
 /* #52: Full-bleed telephone surface: only while the connected phone stage exists. */
-html:has(.friend-phone-stage){height:100%;min-height:100%;background:#000;color-scheme:dark}
-html:has(.friend-phone-stage) body{min-height:100dvh;margin:0;background:#000;color:#f5f5f5}
-body:has(.friend-phone-stage) #root{display:flex;flex-direction:column;min-height:100dvh;background:#000}
-body:has(.friend-phone-stage) .app-header{flex:none;width:100%;background:#000;color:#f5f5f5;border:0;box-shadow:none}
-body:has(.friend-phone-stage) .app-header .shell.inner{background:#000}
-body:has(.friend-phone-stage) .app-header .app-title,body:has(.friend-phone-stage) .app-header .app-title strong,body:has(.friend-phone-stage) .app-header .app-title small{color:#f5f5f5}
-body:has(.friend-phone-stage) .app-header .back-btn{background:#1c1c1c;color:#f5f5f5;border-color:#484848;box-shadow:none}
+html:has(.friend-phone-stage){height:100%;min-height:100%;background:#f8f5f0;color-scheme:light}
+html:has(.friend-phone-stage) body{min-height:100dvh;margin:0;background:#f8f5f0;color:#2e2733}
+body:has(.friend-phone-stage) #root{display:flex;flex-direction:column;min-height:100dvh;background:#f8f5f0}
+body:has(.friend-phone-stage) .app-header{flex:none;width:100%;background:#f8f5f0;color:#2e2733;border:0;box-shadow:none}
+body:has(.friend-phone-stage) .app-header .shell.inner{background:#f8f5f0}
+body:has(.friend-phone-stage) .app-header .app-title,body:has(.friend-phone-stage) .app-header .app-title strong,body:has(.friend-phone-stage) .app-header .app-title small{color:#6a5b86}
+body:has(.friend-phone-stage) .app-header .back-btn{background:#fff;color:#5c4a66;border-color:#e8dff0;box-shadow:none}
 body:has(.friend-phone-stage) .app-header .status{background:#141414;background-color:rgba(255,255,255,.08);color:#f5f5f5;border-color:#474747;box-shadow:none}
 body:has(.friend-phone-stage) .app-header .status span{color:#f5f5f5}
 body:has(.friend-phone-stage) .app-header .status .status-dot{background:#44d29a}
 body:has(.friend-phone-stage) .app-header .back-btn:focus-visible{outline:3px solid #d4e6ff;outline-offset:2px}
 /* No session-shell max width, auto margins, fixed 690px card height or bright safe-area gaps. */
-body.teacher-theme.session-page main.friend-live-page:has(.friend-phone-stage){display:flex;flex:1 1 auto;flex-direction:column;box-sizing:border-box;width:100%;min-width:0;min-height:0;max-width:none;margin:0;padding:0;background:#000;color:#f5f5f5}
-.friend-live-page:has(.friend-phone-stage)>.friend-desktop-workspace{box-sizing:border-box;flex:1 1 auto;width:100%;min-width:0;min-height:0;max-width:none;margin:0;padding:0;background:#000}
-.friend-live-page:has(.friend-phone-stage) .friend-phone-stage{box-sizing:border-box;flex:1 1 auto;width:100%;min-width:0;min-height:0;max-width:none;max-height:none;height:auto;margin:0;padding:16px 18px calc(16px + env(safe-area-inset-bottom,0px));background:#000;background-image:none;color:#f5f5f5;border:0;border-radius:0;box-shadow:none;overflow:hidden}
-.friend-live-page:has(.friend-phone-stage) .friend-phone-stage .friend-caption-heading{background:#000;color:#e5e7eb;box-shadow:none;border:0}
-.friend-live-page:has(.friend-phone-stage) .friend-phone-stage .friend-caption-ai{background:#181818;color:#f5f5f5}
-.friend-live-page:has(.friend-phone-stage) .friend-phone-stage .friend-caption-ai small{color:#d9e1ea}
-.friend-live-page:has(.friend-phone-stage) .friend-phone-stage .friend-caption-translation{color:#e5e7eb;border-color:#484848}
+body.teacher-theme.session-page main.friend-live-page:has(.friend-phone-stage){display:flex;flex:1 1 auto;flex-direction:column;box-sizing:border-box;width:100%;min-width:0;min-height:0;max-width:none;margin:0;padding:0;background:#f8f5f0;color:#2e2733}
+.friend-live-page:has(.friend-phone-stage)>.friend-desktop-workspace{box-sizing:border-box;flex:1 1 auto;width:100%;min-width:0;min-height:0;max-width:none;margin:0;padding:0;background:#f8f5f0}
+.friend-live-page:has(.friend-phone-stage) .friend-phone-stage{box-sizing:border-box;flex:1 1 auto;width:100%;min-width:0;min-height:0;max-width:none;max-height:none;height:auto;margin:0;padding:16px 18px calc(16px + env(safe-area-inset-bottom,0px));background:#f8f5f0;background-image:none;color:#2e2733;border:0;border-radius:0;box-shadow:none;overflow:hidden}
+.friend-live-page:has(.friend-phone-stage) .friend-phone-stage .friend-caption-heading{background:#f8f5f0;color:#5c4a66;box-shadow:none;border:0}
+.friend-live-page:has(.friend-phone-stage) .friend-phone-stage .friend-caption-ai{background:#fff;color:#2e2733}
+.friend-live-page:has(.friend-phone-stage) .friend-phone-stage .friend-caption-ai small{color:#6a5b86}
+.friend-live-page:has(.friend-phone-stage) .friend-phone-stage .friend-caption-translation{color:#5c4a66;border-color:#e8dff0}
 .friend-phone-stage .friend-caption-translation-sentence{display:block;white-space:pre-wrap}
 .friend-phone-stage .friend-caption-translation-sentence+.friend-caption-translation-sentence{margin-top:5px}
 .friend-live-page:has(.friend-phone-stage) .friend-phone-stage .friend-caption-user{background:#202020;color:#f5f5f5;border-color:#454545}
@@ -200,15 +200,15 @@ body:has(.friend-phone-stage) .app-header .status span{display:block;min-width:0
 
 
 /* #57: Full-bleed black pre-call; active phone and text stages keep their own rules. */
-html:has(.friend-precall-stage){height:100%;min-height:100%;background:#000;color-scheme:dark}
-html:has(.friend-precall-stage) body{min-height:100dvh;margin:0;background:#000;color:#f5f5f5}
-body:has(.friend-precall-stage) #root{display:flex;flex-direction:column;min-height:100dvh;background:#000}
-body:has(.friend-precall-stage) .app-header{flex:none;width:100%;background:#000;color:#f5f5f5;border:0;box-shadow:none}
+html:has(.friend-precall-stage){height:100%;min-height:100%;background:#f8f5f0;color-scheme:light}
+html:has(.friend-precall-stage) body{min-height:100dvh;margin:0;background:#f8f5f0;color:#2e2733}
+body:has(.friend-precall-stage) #root{display:flex;flex-direction:column;min-height:100dvh;background:#f8f5f0}
+body:has(.friend-precall-stage) .app-header{flex:none;width:100%;background:#f8f5f0;color:#2e2733;border:0;box-shadow:none}
 body:has(.friend-precall-stage) .app-header .shell.inner{display:flex;align-items:center;gap:8px;min-width:0;background:#000}
 body:has(.friend-precall-stage) .app-header .app-brand{flex:1 1 auto;min-width:0;overflow:hidden}
 body:has(.friend-precall-stage) .app-header .app-title{min-width:0;overflow:hidden}
 body:has(.friend-precall-stage) .app-header .app-title strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-body:has(.friend-precall-stage) .app-header .app-title,body:has(.friend-precall-stage) .app-header .app-title strong,body:has(.friend-precall-stage) .app-header .app-title small{color:#f5f5f5}
+body:has(.friend-precall-stage) .app-header .app-title,body:has(.friend-precall-stage) .app-header .app-title strong,body:has(.friend-precall-stage) .app-header .app-title small{color:#6a5b86}
 body:has(.friend-precall-stage) .app-header .back-btn{min-width:44px;min-height:44px;background:#1c1c1c;color:#f5f5f5;border-color:#484848;box-shadow:none}
 body:has(.friend-precall-stage) .app-header .friend-call-header-actions{display:flex;align-items:center;gap:8px;min-width:0}
 body:has(.friend-precall-stage) .app-header .status{flex:0 1 auto;min-width:0;max-width:min(42vw,185px);padding:6px 9px;gap:6px;background:#141414;color:#f5f5f5;border-color:#474747;box-shadow:none}
@@ -217,7 +217,7 @@ body:has(.friend-precall-stage) .app-header .status .status-dot{background:#44d2
 body:has(.friend-precall-stage) .app-header .back-btn:focus-visible{outline:3px solid #d4e6ff;outline-offset:2px}
 body.teacher-theme.session-page main.friend-live-page:has(.friend-precall-stage){display:flex;flex:1 1 auto;flex-direction:column;box-sizing:border-box;width:100%;min-width:0;min-height:0;max-width:none;margin:0;padding:0;background:#000;color:#f5f5f5}
 .friend-live-page:has(.friend-precall-stage)>.friend-desktop-workspace{display:flex;flex:1 1 auto;flex-direction:column;align-items:center;box-sizing:border-box;width:100%;min-width:0;min-height:0;max-width:none;margin:0;padding:0;background:#000}
-.friend-live-page:has(.friend-precall-stage) .friend-precall-stage{box-sizing:border-box;display:flex;flex-direction:column;align-items:stretch;gap:10px;flex:1 1 auto;width:100%;max-width:660px;min-width:0;min-height:0;height:auto;max-height:none;margin:0;padding:16px 18px calc(18px + env(safe-area-inset-bottom,0px));background:#000;background-image:none;color:#f5f5f5;border:0;border-radius:0;box-shadow:none}
+.friend-live-page:has(.friend-precall-stage) .friend-precall-stage{box-sizing:border-box;display:flex;flex-direction:column;align-items:stretch;gap:10px;flex:1 1 auto;width:100%;max-width:660px;min-width:0;min-height:0;height:auto;max-height:none;margin:0;padding:16px 18px calc(18px + env(safe-area-inset-bottom,0px));background:#f8f5f0;background-image:none;color:#2e2733;border:0;border-radius:0;box-shadow:none}
 .friend-precall-stage>.live-identity{display:flex;flex-direction:column;align-items:center;gap:4px;margin:0 auto}
 .friend-precall-stage .friend-live-avatar{width:88px;height:88px;margin:0 auto;border-color:#656565;background:#171717}
 .friend-precall-stage .live-identity h1{margin:0;color:#f5f5f5;font-size:20px}

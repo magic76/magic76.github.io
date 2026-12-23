@@ -28,7 +28,9 @@
     "chat": "聊天",
     "explore": "探索",
     "learn": "學習",
-    "me": "我的"
+    "me": "我的",
+    "notes": "便利貼",
+    "notesTitle": "學習便利貼"
   },
   "featureMenu": {
     "trigger": "全部功能",
