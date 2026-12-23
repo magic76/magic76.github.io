@@ -13,7 +13,7 @@ export function useFriendHomePhoto(enabled:boolean){
  const location=useLocation(),id=location.state?.homePhotoId;
  const [selection,setSelection]=useState(()=>readHomePhoto(id,enabled,getAssessmentMemberId()));
  const [enteredWithPhoto]=useState(()=>Boolean(selection));
- const [confirmed,setConfirmed]=useState(false);
+ const [confirmed,setConfirmed]=useState(()=>location.state?.startVoice===true);
  useEffect(()=>{if(enabled)clearHomePhoto(id)},[enabled,id]);
  return {file:selection?.file,selection,setSelection,enteredWithPhoto,confirmed,confirm:()=>setConfirmed(true)};
 }
