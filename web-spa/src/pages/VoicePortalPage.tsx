@@ -133,3 +133,4 @@ export default function VoicePortalPage(){
    {shortsNear?<HomeShortsPreview maxPosts={3} compact motionEnabled={!paused&&visible}/>:<Link className="vp-shorts-fallback" to="/teacher/shorts">{copy.moments}</Link>}
   </Suspense>
  </div>}</>;
+}
