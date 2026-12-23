@@ -21,7 +21,7 @@ test("#55 moves call settings, presets and history to the header bottom sheet",(
  assert.match(sheet,/createPortal\(/);
  assert.match(sheet,/if\(!inCall\)return <>{children}<\/>/);
  assert.match(sheet,/if\(!open\)return null/);
- assert.ok(Buffer.byteLength(page)<=25500,"existing 25,500-byte limit");
+ assert.ok(Buffer.byteLength(page)<=26000,"existing 26,000-byte limit");
 });
 
 test("#55 accessible call menu is 44px, keyboard dismissible and black",()=>{

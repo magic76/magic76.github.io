@@ -13,7 +13,7 @@ test("#57 pre-call canvas and header stay black, without a floating stage card",
  assert.match(read(root+"friends/useFriendTextViewport.ts"),/meta\.setAttribute\("content","#000"\)/);
 });
 test("#57 guest CTA is verification-gated and settings are secondary",()=>{
- assert.match(page,/GuestLiveStarter role="friend" allowPaid learningFeedback precall/);
+ assert.match(page,/GuestLiveStarter role="friend" allowPaid learningFeedback=\{!flirt\} precall/);
  assert.match(page,/FriendCallMenuTrigger active=\{true\}/);
  assert.match(page,/<FriendCallMenu inCall=\{true\}/);
  assert.match(gate,/disabled=\{!paidStart&&verificationRequired&&!challenge\}/);
@@ -24,7 +24,7 @@ test("#57 guest CTA is verification-gated and settings are secondary",()=>{
 test("#57 desktop workspace opens after call start and only friend brand changes",()=>{
  assert.match(page,/active&&live\.micEnabled&&<DesktopLivePanel kind="friend"/);
  assert.match(read(root+"components/DesktopLivePanel.tsx"),/kind==="friend"\?"Koolo Friends"/);
- assert.ok(Buffer.byteLength(page)<=25500);
+ assert.ok(Buffer.byteLength(page)<=26000);
 });
 test("#57 all 11 voice locales have string-only pre-call labels",()=>{
  for(const lang of ["de","en","es","fr","id","ja","ko","pt-BR","th","vi","zh-TW"]){

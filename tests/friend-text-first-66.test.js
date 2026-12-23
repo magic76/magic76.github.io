@@ -10,9 +10,9 @@ const css=read(root+"live/liveComposer.css");
 
 test("legacy chat=text links cannot select a separate text session",()=>{
  assert.doesNotMatch(page,/textFirst|textEntry|onTextGrant|voiceParams|friend-text-first-stage/);
- assert.match(page,/onGrant=\{async grant=>\{setGuestStarted\(true\);await live\.start\(grant\)\}\}/);
- assert.match(starter,/phase==="ready"&&<>\{!paidStart&&<><div ref=\{host\}/);
- assert.match(starter,/<button ref=\{startButton\}[^>]*disabled=\{!challenge\}/);
+ assert.match(page,/onGrant=\{async grant=>\{setGuestStarted\(true\);resetGuestHints\(\);setGuestAuxiliaryToken\(grant\.auxiliaryToken\);await live\.start\(grant\)\}\}/);
+ assert.match(starter,/phase==="ready"&&<>\{!paidStart&&verificationRequired&&<><div ref=\{host\}/);
+ assert.match(starter,/<button ref=\{startButton\}[^>]*disabled=\{!paidStart&&verificationRequired&&!challenge\}/);
  assert.doesNotMatch(starter,/textEntry|onTextGrant|begin\(true\)/);
 });
 test("keyboard never starts a session or spends a guest grant",()=>{
