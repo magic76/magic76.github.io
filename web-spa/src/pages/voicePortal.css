@@ -121,8 +121,25 @@ body:has(.voice-portal) #root{padding:0;width:100%;max-width:none}
 .vp-home-shorts .crew-home-shorts-all{min-height:44px}
 @media(max-width:700px){.vp-home-shorts .crew-home-shorts-controls{display:none}.vp-home-shorts .crew-home-shorts-heading>div:first-child{flex-basis:160px}}
 .vp-shorts-fallback{display:flex;align-items:center;min-height:44px;font-size:14px;font-weight:700;color:var(--accent)}
+.vp-home-resources{background:#0b1120;color:#e1e7f5;padding:20px 16px calc(var(--nav-h,68px) + 30px + env(safe-area-inset-bottom,0px));overflow-wrap:anywhere}
+.vp-home-resources-inner{max-width:680px;margin:0 auto}
+.vp-home-resources h2{color:#e9edfa;font-size:18px;line-height:1.45;margin:0 0 10px}
+.vp-home-resources p{color:#b7c4dc;font-size:14px;line-height:1.6}
+.vp-home-resources .crew-guide-hub{background:#131d30;border-color:#35425b;color:#e1e7f5}
+.vp-home-resources .crew-guide-hub a,.vp-home-resources .crew-guide-hub .notice{background:#1c2940;color:#e1e7f5;border-color:#35425b}
+.vp-home-resources .crew-guide-hub .meta{color:#b7c4dc}
+.vp-home-footer{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:18px}
+.vp-home-footer a{color:#b9c8eb;font-size:13px;padding:8px 0}
 
-/* Keep scrollable homepage resource links out of the capture-first view. */
+/* One real disclosure and one set of crawlable links at every viewport width.
+ * Desktop opens it on mount and breakpoint changes; without JS, summary remains usable. */
+.vp-resource-disclosure>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:8px 0;cursor:pointer;list-style:none;color:#b9c8eb;font-size:14px;font-weight:600}
+.vp-resource-disclosure>summary::-webkit-details-marker{display:none}
+.vp-resource-disclosure>summary:focus-visible{outline:2px solid #b9c8eb;outline-offset:3px;border-radius:4px}
+.vp-resource-disclosure>summary .vp-chevron{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.vp-resource-disclosure[open]>summary .vp-chevron{transform:rotate(180deg)}
+.vp-resource-disclosure .vp-resource-content{padding-top:10px}
+@media(min-width:768px){.vp-resource-disclosure[open]>summary{display:none}.vp-resource-disclosure .vp-resource-content{padding-top:0}}
 
 /* Calm photo-first home; /portal keeps its original voice journey. */
 html:has(.voice-portal[data-home="true"]),body:has(.voice-portal[data-home="true"]),body:has(.voice-portal[data-home="true"]) #root{background:#f7f4ef;color:#29262d}
@@ -159,6 +176,13 @@ html:has(.voice-portal[data-home="true"]),body:has(.voice-portal[data-home="true
 .voice-portal[data-home="true"] .vp-home-links{gap:12px;margin-top:10px}
 .voice-portal[data-home="true"] .vp-home-links a{padding:10px 22px;background:#ffffffd9;border:1px solid #e8dff0;border-radius:999px;color:#5c4a66;font-size:14.5px;box-shadow:0 4px 14px #cbb8d61f}
 .voice-portal[data-home="true"] .vp-home-links a:hover{background:#fff}
+.vp-home-resources{background:#f8f5f0;color:#4a4152;border-top:1px solid #ece4ef}
+.vp-home-resources h2{color:#3a3142}.vp-home-resources p{color:#7d7184}
+.vp-home-resources .crew-guide-hub{background:#fff;border-color:#e8dff0;color:#4a4152}
+.vp-home-resources .crew-guide-hub a,.vp-home-resources .crew-guide-hub .notice{background:#faf7fc;border-color:#ece4ef;color:#4a4152}
+.vp-home-resources .crew-guide-hub .meta{color:#8a7f8c}
+.vp-home-footer a{color:#7a6a86}
+.vp-resource-disclosure>summary{color:#7a6a86}
 
 /* Home centered composition: distribute first screen, no dead bottom quarter. */
 .voice-portal[data-home="true"] .vp-content{justify-content:center;gap:24px;padding-top:0;padding-bottom:24px}
@@ -186,3 +210,6 @@ body:has(.voice-portal[data-home="true"]) .crew-mobile-dock{--crew-frost-bg:rgba
  .vp-home-orb:has(+ .photo-note-class-entry [data-orb="true"][data-playing="false"])>*{animation:orb-press .22s ease-out}
  @keyframes orb-press{50%{scale:.94}}
 }
+
+/* Keep SSG and search links while removing the scrollable home resource block from view. */
+.vp-home-resources{display:none}
