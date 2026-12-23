@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from "react";
+import React,{useEffect,useRef,useState} from "react";
 import {useNavigate} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {useRouteNamespace} from "../i18n/useRouteNamespace";
@@ -19,6 +19,10 @@ const draftKey="koolo_photo_class_draft_v1";
 const prompts=["what","say","tell","buy","place","price"] as const;
 function toDataUrl(file:File){return new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(reader.error);reader.readAsDataURL(file)})}
 function fromDataUrl(value:string,name:string){const [head,data]=value.split(",");const type=/^data:(.*?);base64$/.exec(head)?.[1]||"image/jpeg";const bytes=Uint8Array.from(atob(data),char=>char.charCodeAt(0));return new File([bytes],name,{type})}
+function HomeShell({homeMode,title,closeLabel,onClose,children}:{homeMode:boolean;title:string;closeLabel:string;onClose:()=>void;children:React.ReactNode}){
+ if(!homeMode)return <QuickDialog title={title} onClose={onClose}>{children}</QuickDialog>;
+ return <div className="photo-note-home-page" role="dialog" aria-modal="true" aria-label={title}><button type="button" className="photo-note-home-close" aria-label={closeLabel} onClick={onClose}>×</button>{children}</div>;
+}
 export function PhotoNoteClass({target,native,hideEntry=false,homeMode=false,openRequest=0,motionEnabled=true,onSaved}:{target:string;native:string;hideEntry?:boolean;homeMode?:boolean;openRequest?:number;motionEnabled?:boolean;onSaved?:()=>void}){
  const {t,i18n}=useTranslation(["photoNoteClass","common"]),navigate=useNavigate();
  const stringsReady=useRouteNamespace("photoNoteClass");
@@ -71,8 +75,8 @@ export function PhotoNoteClass({target,native,hideEntry=false,homeMode=false,ope
  if(!stringsReady)return <p role="status">{t("common:loading")}</p>;
  return <section className={"photo-note-class-entry"+(homeMode?" photo-note-class-home":"")} data-motion={motionEnabled?"on":"off"}>
   {!hideEntry&&!homeMode&&<button type="button" className="photo-note-class-open" onClick={()=>{setFacing("environment");setOpen(true)}}><span className="photo-note-class-camera"><Icon name="image"/></span><span><strong>{t("entry")}</strong><small>{t("hint")}</small></span></button>}
-  {!hideEntry&&saved&&<article className="photo-note-class-saved"><div className="photo-note-class-saved-polaroid">{savedPhoto&&<img src={savedPhoto.preview} alt=""/>}<p>{saved.text||t("photoOnly")}</p><small>{new Date(saved.createdAt).toLocaleDateString(i18n.language)}</small></div><button type="button" className="btn" disabled={saved.photo&&!savedPhoto} onClick={studySaved}>{t("continue")}</button></article>}
-  {open&&<QuickDialog title={t("title")} onClose={close}>
+  {!hideEntry&&saved&&<article className="photo-note-class-saved"><div className="photo-note-class-saved-polaroid">{savedPhoto&&<img src={savedPhoto.preview} alt=""/>}<p>{saved.text||t("photoOnly")}</p><small>{new Date(saved.createdAt).toLocaleDateString(i18n.language)}</small></div><div className="photo-note-class-saved-text"><strong>{saved.text||t("photoOnly")}</strong><small>{new Date(saved.createdAt).toLocaleDateString(i18n.language)}</small></div><button type="button" className="btn" disabled={saved.photo&&!savedPhoto} onClick={studySaved}>{t("continue")}</button></article>}
+  {open&&<HomeShell homeMode={homeMode} title={t("title")} closeLabel={t("common:language.close")} onClose={close}>
    <div className="photo-note-class" data-step={step}>
     {!homeMode&&<div className="photo-note-class-progress" aria-label={t("stepLabel",{current:step,total:2})}><span className={step===1?"active":"done"}/><span className={step===2?"active":""}/><small>{t(step===1?"stepPhoto":"stepReview")}</small>{step===2&&<button type="button" className="photo-note-class-top-back" disabled={busy} onClick={()=>setStep(1)}>{t("backEdit")}</button>}</div>}
     {step===1?<>
@@ -103,6 +107,6 @@ export function PhotoNoteClass({target,native,hideEntry=false,homeMode=false,ope
      <div className="photo-note-class-actions"><button type="button" className="btn photo-note-class-next" disabled={busy} onClick={()=>void save(true)}>{busy?t("common:loading"):t("saveAndStudy")}</button><button type="button" className="btn secondary photo-note-class-next" disabled={busy} onClick={()=>void save(false)}>{t("saveOnly")}</button><p role="status">{error?t(`errors.${error}`):""}</p></div>
     </>}
    </div>
-  </QuickDialog>}
+  </HomeShell>}
  </section>;
 }
