@@ -1,10 +1,9 @@
 import {getAssessmentMemberId} from "../lib/accountSession";
 import {useMemo,useRef} from "react";
-import {coursePlacementContext,isEnglishPlacement} from "./coursePlacement";
+import {coursePlacementContext,isEnglishPlacement} from "./coursePlacementContext";
 import {loadEnglishAssessment} from "./englishAssessmentResult";
 import type {useInlineTeacherBoard} from "./InlineTeacherBoard";
-import {createTeacherLiveMemory,getPersonalMemoryEpoch,personalMemoryEnabled,teacherTopicContext,TEACHER_TOPIC_POLICY} from "./studentMemory";
-import {FRIEND_MEMORY_TOOL,FRIEND_MEMORY_TOOLS} from "../friends/friendMemory";
+import {createTeacherLiveMemory,FRIEND_MEMORY_TOOL,FRIEND_MEMORY_TOOLS,getPersonalMemoryEpoch,personalMemoryEnabled,teacherTopicContext,TEACHER_TOPIC_POLICY} from "./studentMemory";
 
 type Board=Pick<ReturnType<typeof useInlineTeacherBoard>,"tools"|"onToolCall">;
 

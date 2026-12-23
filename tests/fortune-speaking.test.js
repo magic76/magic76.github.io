@@ -5,11 +5,13 @@ const path = require("node:path");
 const read = p => fs.readFileSync(path.join(__dirname, "..", p), "utf8");
 
 test("reading-to-Fortune explicitly transfers a brief local context", () => {
- const module = read("web-spa/src/teacher/fortuneSpeaking.ts");
+ const module = read("web-spa/src/teacher/fortuneSpeaking.ts") + "\n" + read("web-spa/src/teacher/fortunePrompt.ts");
+ const prompt = read("web-spa/src/teacher/fortunePrompt.ts");
  const page = read("web-spa/src/teacher/TeacherFortunePage.tsx");
  assert.match(module, /sessionStorage\.setItem\(STORAGE_KEY/);
  assert.match(module, /30\*60\*1000/);
  assert.doesNotMatch(module, /birthDate|birthTime|latitude|longitude/);
+ assert.doesNotMatch(prompt, /from\s+["']\.\.\/fortune\//);
  assert.match(page, /saveFortuneSpeakingContext\(active,activeFocus\)/);
  assert.match(page, /\/fortune\/live\?from=/);
 });

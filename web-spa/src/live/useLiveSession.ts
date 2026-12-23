@@ -1,7 +1,7 @@
 import type {createReadingProgress,readingSession} from "../teacher/readingCompanion";
 import {fetchAccountSession,getAssessmentMemberId,subscribeAssessmentMember} from "../lib/accountSession";
 import {inputTranscriptionLanguageCodes} from "./inputTranscriptionLanguageCodes";
-import {ASSESSMENT_TOOL_NAME} from "./englishAssessment.mjs";
+import {ASSESSMENT_TOOL_NAME} from "./assessmentMeta.mjs";
 import {appendLearningFeedbackTool,createLearningFeedbackQueue,LEARNING_FEEDBACK_FUNCTION,LEARNING_FEEDBACK_POLICY,type LearningFeedback,type LearningFeedbackByTurn} from "./learningFeedback.mjs";
 import {promptSetupObserver} from "./promptInspection";
 import {correctWithProvider} from "./secondLiveProvider";

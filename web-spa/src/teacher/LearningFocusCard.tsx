@@ -1,4 +1,4 @@
-import {liveCourseHref} from "./liveCourseGuide";
+import {liveCourseHref} from "./liveCourseMeta";
 import {learningMaterialAvailable} from "./learningLanguages";
 import {Arrow} from "../components/Arrow";
 import {useEffect,useState} from "react";

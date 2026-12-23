@@ -5,7 +5,7 @@ const vm=require("node:vm");
 const {stripTypeScriptTypes}=require("node:module");
 const read=p=>fs.readFileSync(require("node:path").join(__dirname,"..","web-spa/src",p),"utf8");
 const api={lessons:[]};
-vm.runInNewContext(stripTypeScriptTypes(read("teacher/liveCourseGuide.ts"),{mode:"strip"}).replace(/^import .*;\s*$/gm,"").replace(/\bexport\s+(?=(?:const|function)\b)/g,"")+"\nObject.assign(api,{liveCourseHref,liveCoursePolicy,COURSE_STAGES})",{api,lessonsForTrack:(trackId)=>api.lessons.filter(item=>item.trackId===trackId)});
+vm.runInNewContext(stripTypeScriptTypes(read("teacher/liveCourseMeta.ts")+"\n"+read("teacher/liveCourseGuide.ts"),{mode:"strip"}).replace(/^(?:import|export\s+\{[^}]*\}\s+from) .*;\s*$/gm,"").replace(/\bexport\s+(?=(?:const|function)\b)/g,"")+"\nObject.assign(api,{liveCourseHref,liveCoursePolicy,COURSE_STAGES})",{api,lessonsForTrack:(trackId)=>api.lessons.filter(item=>item.trackId===trackId)});
 test("guided course policy uses native visual tool only when available",()=>{
  const lesson={titleEn:"Coffee",scene:"Cafe",missions:[{titleEn:"Order coffee"}]};
  assert.match(api.liveCoursePolicy(lesson,true),/Call render_reply proactively/);

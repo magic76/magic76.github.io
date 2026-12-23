@@ -190,6 +190,7 @@ test("useLiveSession only runs its 500ms ticker while a session is active",async
   "../lib/accountSession":{fetchAccountSession:async()=>({user:null}),getAssessmentMemberId:()=>null,subscribeAssessmentMember:()=>()=>{}},
   "../teacher/speakingLevelMemory":{effectiveSpeakingLevel:()=>"beginner"},
   "./englishAssessment.mjs":{ASSESSMENT_TOOL_NAME:"record_english_assessment"},
+  "./assessmentMeta.mjs":{ASSESSMENT_TOOL_NAME:"record_english_assessment"},
   "./inputTranscriptionLanguageCodes":{inputTranscriptionLanguageCodes:()=>undefined},
   "./promptInspection":{promptSetupObserver:()=>undefined},
   "./secondLiveProvider":{correctWithProvider:async()=>[]},

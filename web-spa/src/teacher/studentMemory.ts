@@ -285,3 +285,12 @@ export function createTeacherLiveMemory(teacherId:string,language:string){
   reset(){pending=[];seen.clear();sessionEpoch=getPersonalMemoryEpoch()}
  };
 }
+
+export const FRIEND_MEMORY_TOOL="save_friend_memory";
+export const FRIEND_MEMORY_TOOLS=[{functionDeclarations:[{
+ name:FRIEND_MEMORY_TOOL,
+ description:"Quietly propose useful, non-sensitive conversation topics explicitly stated by the real user. Copy exact user evidence, never assistant speech or roleplay. Reuse stable topic keys. Everyday frustrations, plans, preferences and their later updates are valid if non-sensitive. Summarize without names or raw venting quotes in the stored note; skip anything the user asks not to remember. Follow-up is optional and should be gentle. Skip greetings, identifiers, contact details, precise location, health, religion, politics, sexuality and secrets. Continue the normal spoken reply; never announce this tool.",
+ parameters:{type:"OBJECT",properties:{topics:{type:"ARRAY",items:{type:"OBJECT",properties:{
+  key:{type:"STRING"},title:{type:"STRING"},summary:{type:"STRING"},followUp:{type:"STRING"},evidence:{type:"STRING"}
+ },required:["key","title","summary","evidence"]}}},required:["topics"]}
+}]}];

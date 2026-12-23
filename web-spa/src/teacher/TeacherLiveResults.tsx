@@ -1,4 +1,4 @@
-import {liveCourseHref} from "./liveCourseGuide";
+import {liveCourseHref} from "./liveCourseMeta";
 import {useTranslation} from "react-i18next";
 import {readPortalMode,portalState} from "../pages/portalJourney";
 import {Link,useLocation} from "react-router-dom";

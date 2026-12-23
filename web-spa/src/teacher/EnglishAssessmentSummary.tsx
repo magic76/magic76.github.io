@@ -1,7 +1,7 @@
 import {useTranslation} from "react-i18next";
 import {Link} from "react-router-dom";
 import type {EnglishAssessmentResult} from "./englishAssessmentResult";
-import {ASSESSMENT_AXES} from "../live/englishAssessment.mjs";
+import {ASSESSMENT_AXES} from "../live/assessmentMeta.mjs";
 import {EnglishAssessmentRadar} from "./EnglishAssessmentRadar";
 import {ShareCardActions} from "../components/ShareCardActions";
 import {buildEnglishAssessmentShareCard} from "./englishAssessmentShareCard";

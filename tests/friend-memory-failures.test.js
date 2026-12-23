@@ -32,7 +32,7 @@ function setup(fetcher,key="test-key"){
  const localStorage=storage();
  const learner=extract("web-spa/src/teacher/studentMemory.ts",
   ["normalizeLearningLanguage","personalMemoryEnabled","getPersonalMemoryEpoch","studentMemories",
-   "ingestStudentPersonalUpdates","hasMeaningfulLearnerSpeech","verifiedLearnerEvidence"],
+   "ingestStudentPersonalUpdates","hasMeaningfulLearnerSpeech","verifiedLearnerEvidence","FRIEND_MEMORY_TOOL","FRIEND_MEMORY_TOOLS"],
   {localStorage,fetch:fetcher});
  const friends=extract("web-spa/src/friends/friendMemory.ts",
   ["createFriendLiveMemory","getFriendCaptureSource","setFriendMemoryEnabled","clearFriendTopics","rememberFriendConversation","getFriendTopics","getFriendCaptureStatus","classifyFriendMemoryHttpError","pinFriendTopic","saveFriendTopic","allowFriendTopicAutoUpdate"],
@@ -43,7 +43,9 @@ function setup(fetcher,key="test-key"){
    studentMemories:learner.studentMemories,
    ingestStudentPersonalUpdates:learner.ingestStudentPersonalUpdates,
    hasMeaningfulLearnerSpeech:learner.hasMeaningfulLearnerSpeech,
-   verifiedLearnerEvidence:learner.verifiedLearnerEvidence});
+   verifiedLearnerEvidence:learner.verifiedLearnerEvidence,
+   FRIEND_MEMORY_TOOL:learner.FRIEND_MEMORY_TOOL,
+   FRIEND_MEMORY_TOOLS:learner.FRIEND_MEMORY_TOOLS});
  return {friends,localStorage};
 }
 const valid={topics:[{key:"new-puppy",title:"Adopted a puppy",

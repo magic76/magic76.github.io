@@ -1,5 +1,5 @@
 import {readPortalMode,portalState} from "../pages/portalJourney";
-import {liveCourseCopy,liveCourseHref} from "./liveCourseGuide";
+import {liveCourseCopy,liveCourseHref} from "./liveCourseMeta";
 import {SaveStudyItem} from "./LearningStudyNav";
 import {grammarScroll} from "./grammarExplanation";
 import {TopicCourseMaterial} from "./TopicCourseMaterial";

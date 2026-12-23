@@ -934,7 +934,8 @@ test("daily 3/10-minute offer is localized without changing lesson practice dura
 test("guest conversation memory is a fixed opt-in tool; client declarations cannot expand the locked set",async()=>{
  const {onRequestPost,GUEST_FRIEND_MEMORY_TOOLS}=await backend;
  assert.deepEqual(GUEST_FRIEND_MEMORY_TOOLS.map(group=>group.functionDeclarations.map(d=>d.name)),[["save_friend_memory"]]);
- const memorySource=fs.readFileSync(path.join(root,"web-spa/src/friends/friendMemory.ts"),"utf8");
+ const memorySource=fs.readFileSync(path.join(root,"web-spa/src/teacher/studentMemory.ts"),"utf8");
+ assert.match(fs.readFileSync(path.join(root,"web-spa/src/friends/friendMemory.ts"),"utf8"),/FRIEND_MEMORY_TOOL,FRIEND_MEMORY_TOOLS\}from"\.\.\/teacher\/studentMemory"/);
  const declaration=memorySource.match(/export const FRIEND_MEMORY_TOOLS=(\[\{functionDeclarations:[\s\S]*?\}\]\}\]);/);
  assert.ok(declaration);
  const browserTools=new Function("FRIEND_MEMORY_TOOL","return "+declaration[1])("save_friend_memory");

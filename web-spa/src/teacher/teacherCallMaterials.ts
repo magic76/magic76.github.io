@@ -7,14 +7,15 @@ import {teacherNewsContext} from "../news/newsData";
 import {useTeacherStore} from "../store/teacherStore";
 import type {CourseLesson} from "./courseTypes";
 import {readCustomScenario} from "./customScenario";
-import {pictureEnglishMaterial} from "./pictureEnglishMvp";
 
-type CourseApi=typeof import("./courseCatalog")&typeof import("./courseProgress")&typeof import("./courseLocale");
+type CourseApi=typeof import("./courseCatalog")&typeof import("./courseProgress")&typeof import("./courseLocale")&typeof import("./liveCourseGuide");
 type GrammarApi=typeof import("./grammarExplanation");
+type PictureApi=typeof import("./pictureEnglishMvp");
 type ReadingMaterial={titleEn:string;titleZh:string;opening:string;policy:string;returnHref:string;picture?:boolean};
 type ReadingLookup=(id:string)=>ReadingMaterial|null;
 let japanesePending:Promise<ReadingLookup>|undefined;
 let chinesePending:Promise<ReadingLookup>|undefined;
+let picturePending:Promise<PictureApi>|undefined;
 function readingMaterial(language:"ja"|"zh",lesson:{id:string;title:{en:string;zh:string};explanation:{en:string};examples:string[][];kana?:string}):ReadingMaterial{
  const data={title:lesson.title.en,explanation:lesson.explanation.en,kana:lesson.kana||undefined,examples:lesson.examples};
  return {titleEn:lesson.title.en,titleZh:lesson.title.zh,returnHref:"/teacher/"+(language==="ja"?"japanese":"chinese")+"/"+lesson.id,
@@ -27,11 +28,14 @@ function loadJapaneseReading(){
 function loadChineseReading(){
  return chinesePending??=import("./chineseLessons.mjs").then(({CHINESE_LESSONS})=>(id:string)=>{const lesson=CHINESE_LESSONS.find(item=>item.id===id);return lesson?readingMaterial("zh",lesson):null}).catch(error=>{chinesePending=undefined;throw error});
 }
+function loadPictureEnglish(){
+ return picturePending??=import("./pictureEnglishMvp").catch(error=>{picturePending=undefined;throw error});
+}
 let coursePending:Promise<CourseApi>|undefined;
 let grammarPending:Promise<GrammarApi>|undefined;
 export function loadTeacherCourse(){
- return coursePending??=Promise.all([import("./courseCatalog"),import("./courseProgress"),import("./courseLocale")])
-  .then(([catalog,progress,locale])=>({...catalog,...progress,...locale}))
+ return coursePending??=Promise.all([import("./courseCatalog"),import("./courseProgress"),import("./courseLocale"),import("./liveCourseGuide")])
+  .then(([catalog,progress,locale,guide])=>({...catalog,...progress,...locale,...guide}))
   .catch(error=>{coursePending=undefined;throw error});
 }
 function loadTeacherGrammar(){
@@ -52,7 +56,7 @@ export function useTeacherCallMaterials():TeacherCallMaterials{
   readingAllowed&&target==="中文"&&materialId.startsWith("zh:")?use(loadChineseReading())(materialId.slice(3)):null;
  const grammar=!course&&!news&&!params.has("fortune")&&!params.has("material")&&target==="英文"&&grammarApi?grammarApi.grammarExplanation(grammarId||""):null;
  const pictureId=(state as {pictureEnglishId?:unknown}|null)?.pictureEnglishId;
- const picture=typeof pictureId==="string"?pictureEnglishMaterial(pictureId,i18n.resolvedLanguage||i18n.language):null;
+ const picture=typeof pictureId==="string"?use(loadPictureEnglish()).pictureEnglishMaterial(pictureId,i18n.resolvedLanguage||i18n.language):null;
  const selected=reading||(grammar?{...grammar,policy:grammarApi!.grammarExplanationPolicy(grammar)}:picture);
  const material=selected?{...selected,source:readingSession({kind:"lesson",id:selected.returnHref,title:selected.titleEn}),policy:(picture&&selected===picture?"":READING_GUIDE+"\n")+selected.policy}:null;
  return {course,courseApi,grammarApi,news,customScenario:readCustomScenario(params,state),material};

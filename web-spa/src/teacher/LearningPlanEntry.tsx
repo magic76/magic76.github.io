@@ -5,7 +5,7 @@ import {useTeacherStore} from "../store/teacherStore";
 import {useClientReady} from "../lib/useClientReady";
 import {getAssessmentMemberId} from "../lib/accountSession";
 import {Icon} from "../components/Icon";
-import {isEnglishPlacement,loadCoursePlacement,placementSummary} from "./coursePlacement";
+import {isEnglishPlacement,loadCoursePlacement,placementSummary} from "./coursePlacementContext";
 import {loadEnglishAssessment} from "./englishAssessmentResult";
 import {personalMemoryEnabled} from "./studentMemory";
 import {useAssessmentAccount} from "./useAssessmentAccount";
@@ -41,9 +41,10 @@ export function useLearningPlanRecommendation(ready:boolean,withTeacher:boolean)
  useEffect(()=>{
   if(!key||!owner)return;
   let active=true;
-  void Promise.all([import("./teacherCallMaterials"),import("./personalizedCoursePlan"),import("./personalizedProgress"),import("./liveCourseGuide")])
-   .then(async ([materials,planner,progressApi,guide])=>{
-    const {COURSE_LESSONS,courseDisplayTitle}=await materials.loadTeacherCourse();
+  void Promise.all([import("./teacherCallMaterials"),import("./personalizedCoursePlan"),import("./personalizedProgress")])
+   .then(async ([materials,planner,progressApi])=>{
+    const guide=await materials.loadTeacherCourse();
+    const {COURSE_LESSONS,courseDisplayTitle}=guide;
     if(!active||getAssessmentMemberId()!==owner)return;
     const assessment=loadEnglishAssessment(personalMemoryEnabled());
     if(!assessment||JSON.stringify([owner,locale,assessment,revision])!==key)return;
