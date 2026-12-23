@@ -1,1 +1,0 @@
-var e=null;function t(t,n){e={soul:t,system:n,createdAt:Date.now()}}function n(t){return e&&e.soul.id===t&&Date.now()-e.createdAt<6e4?e:null}function r(t){e?.soul.id===t&&(e=null)}export{n,t as r,r as t};

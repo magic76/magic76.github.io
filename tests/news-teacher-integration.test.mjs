@@ -19,11 +19,11 @@ test("only explicit, valid English news material selects a bounded discussion co
  for(const invalid of [null,{}, {newsPractice:{...lesson,id:undefined}},{newsPractice:{...lesson,level:"C3"}},{newsPractice:{...lesson,text:""}},{newsPractice:{...lesson,id:"a&other=1"}}])assert.equal(teacherNewsContext(p,invalid,"英文"),null);
 });
 test("actual teacher mode expressions preserve all ordinary cases and treat news as review practice without roleplay or quiet feedback",()=>{
- const expressions=["isReview","isRoleplay","mode","quiet"].map(name=>{
+ const expressions=["isReview","guided","isRoleplay","mode","quiet"].map(name=>{
   const line=page.split("\n").find(l=>l.trimStart().startsWith("const "+name+"="));assert.ok(line,name);return line;
  }).join("\n");
- function mode({news=null,intent="",course=null,fortuneKind=null,isGuidedCourse=false,mission=null,conversationMode="natural"}={}){
-  return JSON.parse(vm.runInNewContext(expressions+"\nJSON.stringify({isReview,isRoleplay,mode,quiet})",{p:new URLSearchParams(intent?"intent="+intent:""),news,course,fortuneKind,isGuidedCourse,mission,intent,s:{conversationMode}}));
+ function mode({news=null,intent="",course=null,material=null,fortuneKind=null,isGuidedCourse=false,mission=null,conversationMode="natural"}={}){
+  return JSON.parse(vm.runInNewContext(expressions+"\nJSON.stringify({isReview,isRoleplay,mode,quiet})",{p:new URLSearchParams(intent?"intent="+intent:""),news,course,material,fortuneKind,isGuidedCourse,mission,intent,s:{conversationMode}}));
  }
  assert.deepEqual(mode(),{isReview:false,isRoleplay:false,mode:"natural",quiet:true});
  assert.deepEqual(mode({mission:{}}),{isReview:false,isRoleplay:true,mode:"natural",quiet:false});
@@ -35,12 +35,13 @@ test("actual teacher mode expressions preserve all ordinary cases and treat news
  assert.deepEqual(mode({fortuneKind:"daily"}),{isReview:false,isRoleplay:false,mode:"natural",quiet:false});
  for(const conversationMode of ["natural","scenario","practice"])assert.deepEqual(mode({news:teacherNewsContext(p,state,"英文"),conversationMode}),{isReview:true,isRoleplay:false,mode:"practice",quiet:false});
  assert.match(page,/news\?news\.policy:material/);
- assert.match(page,/:news\s+\?news\.opening/);
+ const opening=read("web-spa/src/teacher/teacherCallOpening.ts");
+ assert.match(opening,/:news\s+\?news\.opening/);
  assert.match(page,/news\?\.returnHref\|\|material\?\.returnHref/);
  assert.match(page,/!news&&!material\)markReviewPracticed/);
  assert.match(page,/news\?\.title\|\|\(material\?material\.titleEn:isReview\?consumeReviewFocus/);
- assert.match(page,/learningFeedback:quiet\|\|personalized/);
- assert.match(page,/teacherAuxiliary learningFeedback=\{quiet\|\|personalized\}/);
+ assert.match(page,/learningFeedback:correctionMode==="silent-card"/);
+ assert.match(page,/teacherAuxiliary learningFeedback=\{correctionMode==="silent-card"\}/);
  assert.ok(Buffer.byteLength(page)<26000);
  const newsPage=read("web-spa/src/news/NewsPage.tsx");
  assert.match(newsPage,/to="\/teacher\/live\?news=1"/);

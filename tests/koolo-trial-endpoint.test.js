@@ -65,5 +65,5 @@ test("www.koolo.app redirects to the canonical site before SPA hydration",()=>{
   };
   assert.equal(selectDestination(canonical({location}),fallback,{location},"/en"),expected);
  }
- assert.match(source,/if\(destination\)\{\s*window\.location\.replace\(destination\);\s*\}\s*else\s*\{\s*void localeResourcesReady\.then\(/,"Redirect must precede the hydration branch");
+ assert.match(source,/if\(destination\)\{\s*window\.location\.replace\(destination\);\s*\}\s*else\s*\{[\s\S]*?void localeResourcesReady\.then\(/,"Redirect must precede the hydration branch");
 });

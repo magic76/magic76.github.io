@@ -2,8 +2,16 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import vm from "node:vm";
-import {transformSync} from "esbuild";
+import {rolldown} from "rolldown";
 const read=path=>readFileSync(path,"utf8");
+async function compileCjs(entry){
+ const bundle=await rolldown({input:entry,external:()=>true});
+ const {output}=await bundle.generate({format:"cjs"});
+ await bundle.close();
+ return output[0].code;
+}
+const hookCjs=await compileCjs("web-spa/src/live/useAuxiliaryLiveSession.ts");
+const suggestedRepliesCjs=await compileCjs("web-spa/src/live/useSuggestedReplies.ts");
 const page=read("web-spa/src/teacher/LivePage.tsx");
 const hook=read("web-spa/src/live/useAuxiliaryLiveSession.ts");
 const captions=read("web-spa/src/friends/FriendCallCaptions.tsx");
@@ -35,7 +43,7 @@ test("auxiliary lifecycle starts only for an active voice call with BYOK or a gu
    stopAuxiliarySession:()=>events.push(["stop"])
   }
  };
- vm.runInNewContext(transformSync(hook,{loader:"ts",format:"cjs",target:"es2022"}).code,{
+ vm.runInNewContext(hookCjs,{
   module,exports:module.exports,require:name=>dependencies[name]
  });
  const render=module.exports.useAuxiliaryLiveSession;
@@ -101,8 +109,7 @@ test("latest hints deduplicate repeated callbacks, ignore stale results and rese
   "./secondLiveProvider":{suggestWithProvider:(turns,_language,_native,signal)=>new Promise(resolve=>requests.push({id:turns.at(-1).id,resolve,signal}))}
  };
  const module={exports:{}};
- const source=read("web-spa/src/live/useSuggestedReplies.ts");
- const js=transformSync(source,{loader:"ts",format:"cjs",target:"es2022"}).code;
+ const js=suggestedRepliesCjs;
  vm.runInNewContext(js,{module,exports:module.exports,require:name=>dependencies[name],localStorage:{getItem:()=>null},AbortController});
  const render=()=>{cursor=0;const hook=module.exports.useSuggestedReplies({language:"英文"});if(first){first=false;for(const effect of effects)effect()}return hook};
  render();let hook=render();

@@ -1065,11 +1065,22 @@ test("automatic teacher transport refresh requests only an unfinished voice repl
 // The public signed-member grant helper uses the real request and quota policy.
 {
 const test=require("node:test"),assert=require("node:assert/strict");
-const vm=require("node:vm"),fs=require("node:fs"),{transformSync}=require("esbuild");
-const source=path=>fs.readFileSync(path,"utf8");
-const helper=transformSync(source("web-spa/src/live/reconnectMemberVoice.ts"),{loader:"ts",format:"cjs",target:"es2022"}).code;
+const vm=require("node:vm"),fs=require("node:fs"),path=require("node:path"),{rolldown}=require("rolldown");
+const source=p=>fs.readFileSync(p,"utf8");
+let helperPromise=null;
+async function getHelper(){
+ if(!helperPromise){
+  helperPromise=rolldown({input:path.join(__dirname,"../web-spa/src/live/reconnectMemberVoice.ts"),external:()=>true}).then(async b=>{
+   const {output}=await b.generate({format:"cjs"});
+   await b.close();
+   return output[0].code;
+  });
+ }
+ return helperPromise;
+}
 const response=(x,status=200)=>Response.json(x,{status});
-function setup({reserved=[0],tokenStatus=200,owner="alice",ticketOwner=owner,admin=false,visible=true,cancelBeforeMint=false,day="2026-12-19"}={}){
+async function setup({reserved=[0],tokenStatus=200,owner="alice",ticketOwner=owner,admin=false,visible=true,cancelBeforeMint=false,day="2026-12-19"}={}){
+ const helper=await getHelper();
  const calls=[],module={exports:{}},navigator={onLine:true},document={visibilityState:visible?"visible":"hidden"};
  let current=true;
  const endpoint="https://worker.invalid/api/guest/token",ticket=btoa(JSON.stringify({sub:ticketOwner}))+".signature";
@@ -1088,7 +1099,7 @@ function setup({reserved=[0],tokenStatus=200,owner="alice",ticketOwner=owner,adm
  return {calls,run:follow=>module.exports.reconnectMemberVoice("alice",{token:"free.old",model:"gemini-4-live",auxiliaryToken:"free.old.aux"},()=>current,performance.now()+9000,follow)};
 }
 test("waits until the old reservation settles before requesting exactly one new free grant",async()=>{
- const a=setup({reserved:[100,100,0]});
+ const a=await setup({reserved:[100,100,0]});
  assert.equal((await a.run()).token,"free.new");
  assert.deepEqual(a.calls.map(x=>x[0]),["/api/auth/session","/api/auth/session","/api/auth/session","/api/auth/guest-ticket","https://worker.invalid/api/guest/token"]);
  const sent=JSON.parse(a.calls.at(-1)[1]);
@@ -1098,20 +1109,20 @@ test("waits until the old reservation settles before requesting exactly one new 
 });
 test("no grant while the first reservation remains, after cancel, or on account change",async()=>{
  for(const options of [{reserved:[100]},{owner:"bob"},{ticketOwner:"bob"},{visible:false},{cancelBeforeMint:true},{admin:true}]){
-  const a=setup(options);assert.equal(await a.run(),null);
+  const a=await setup(options);assert.equal(await a.run(),null);
   assert.ok(a.calls.every(x=>!x[0].includes("worker.invalid")));
  }
 });
 test("a fresh free segment uses no expired grant and never takes the next day's allowance",async()=>{
- const a=setup();
+ const a=await setup();
  assert.equal((await a.run({day:"2026-12-19",role:"friend"})).token,"free.new");
  const sent=JSON.parse(a.calls.at(-1)[1]);assert.equal(sent.role,"friend");assert.equal(sent.resumeFreeGrant,undefined);
- const tomorrow=setup({day:"2026-12-20"});
+ const tomorrow=await setup({day:"2026-12-20"});
  assert.equal(await tomorrow.run({day:"2026-12-19",role:"teacher"}),null);
  assert.deepEqual(tomorrow.calls.map(x=>x[0]),["/api/auth/session"]);
 });
 test("does not retry a failed grant or fall through to a paid grant",async()=>{
- const a=setup({tokenStatus:503});assert.equal(await a.run(),null);
+ const a=await setup({tokenStatus:503});assert.equal(await a.run(),null);
  assert.equal(a.calls.filter(x=>x[0].includes("worker.invalid")).length,1);
  assert.ok(a.calls.every(x=>!x[0].includes("paid")));
 });
