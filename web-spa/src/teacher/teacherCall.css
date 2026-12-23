@@ -324,3 +324,8 @@ body:has(.teacher-call-page) .app-header,body:has(.teacher-call-page) .app-heade
 body.teacher-theme.session-page main.teacher-call-page:has(.friend-phone-stage){background:#f8f5f0!important;color:#2e2733!important}
 .teacher-call-page .friend-desktop-workspace{background:transparent!important}
 .teacher-call-page .friend-phone-controls .friend-call-dock,.teacher-call-page .friend-phone-button-row{background:#ffffffd9!important}
+.teacher-call-page .friend-phone-buttons.is-modern{background:#ffffffd9!important;border:1px solid #ece4ef!important;box-shadow:0 12px 32px #cbb8d633!important}
+.teacher-call-page .friend-phone-button{background:#fff!important;color:#5c4a66!important;border:1px solid #e8dff0!important}
+.teacher-call-page .friend-phone-button svg{stroke:currentColor}
+.teacher-call-page .friend-call-dock-status{color:#6a5b86!important;position:relative;z-index:3}
+.teacher-call-page .call-composer-switch-row{position:relative;z-index:3}
