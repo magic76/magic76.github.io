@@ -10,7 +10,7 @@ import {normalizeCustomScenario,CUSTOM_SCENARIO_PATH} from "../teacher/customSce
 import {HOME_PHOTO_ROUTE,stageHomePhoto} from "./homePhotoHandoff";
 import {deletePhoto,photoFile,readPhotos,saveShot,type PagePhoto} from "./photoNoteMedia";
 import {changeNote,type VoiceNote} from "./voiceNoteStore";
-import {sharedCamera} from "./cameraStream";
+import {sharedCamera,cameraSnapshot} from "./cameraStream";
 import "./photoNoteClass.css";
 
 type Draft={file:File|null;text:string;time:number;token:string};
@@ -57,7 +57,7 @@ export function PhotoNoteClass({target,native,hideEntry=false,homeMode=false,ope
  function updateText(text:string){setDraft(value=>({...value,text,time:!value.file&&!value.text.trim()?Date.now():value.time}));setError("")}
  function choose(file?:File){if(!file)return;setDraft(value=>({...value,file,time:Date.now(),token:crypto.randomUUID()}));setError("");if(homeMode)setStep(2)}
  function dictate(){if(recorder.current){recorder.current.stop();return}if(!recognitionConstructor()){setError("unsupported");return}const prefix=draft.text.trim();const join=(text:string)=>[prefix,text.trim()].filter(Boolean).join(" ");setRecording(true);setError("");try{recorder.current=listenOnce(syncSpeechLocale(native),{partial:text=>updateText(join(text)),done:text=>{recorder.current=null;setRecording(false);updateText(join(text))},error:reason=>{recorder.current=null;setRecording(false);setError(reason==="not-allowed"||reason==="service-not-allowed"?"permission":"failed")}})}catch{setRecording(false);setError("failed")}}
- function close(){recorder.current?.abort();recorder.current=null;setRecording(false);setOpen(false)}
+ function close(){recorder.current?.abort();recorder.current=null;setRecording(false);setOpen(false);if(homeMode)window.dispatchEvent(new Event("koolo-home-camera-close"))}
  async function save(andStudy:boolean){
   if(busy)return;const owner=getAssessmentMemberId();if(!owner){if(await persistSession())navigate("/account");return}if(!draft.file&&!draft.text.trim())return;
   setBusy(true);setError("");let id="";
@@ -82,8 +82,8 @@ export function PhotoNoteClass({target,native,hideEntry=false,homeMode=false,ope
    <div className="photo-note-class" data-step={step}>
     {!homeMode&&<div className="photo-note-class-progress" aria-label={t("stepLabel",{current:step,total:2})}><span className={step===1?"active":"done"}/><span className={step===2?"active":""}/><small>{t(step===1?"stepPhoto":"stepReview")}</small>{step===2&&<button type="button" className="photo-note-class-top-back" disabled={busy} onClick={()=>setStep(1)}>{t("backEdit")}</button>}</div>}
     {step===1?<>{homeMode&&<button type="button" className="photo-note-home-skip" onClick={()=>setStep(2)}>{t("skipPhoto")}</button>}
-     <div className="photo-note-class-camera-stage">
-      {!cameraError&&<video ref={video} className="photo-note-class-live" autoPlay muted playsInline aria-label={t("livePreview")}/>}
+     <div className="photo-note-class-camera-stage" style={homeMode&&cameraSnapshot()?{backgroundImage:`url(${cameraSnapshot()})`,backgroundSize:"cover",backgroundPosition:"center"}:undefined}>
+      {!cameraError&&<video ref={video} className="photo-note-class-live" autoPlay muted playsInline aria-label={t("livePreview")} onPlaying={event=>event.currentTarget.classList.add("is-playing")}/>}
       {cameraError&&<div className="photo-note-class-fallback"><p>{t("cameraFallback")}</p><div><button type="button" className="btn secondary" onClick={()=>camera.current?.click()}>{t("phoneCamera")}</button><button type="button" className="btn secondary" onClick={()=>album.current?.click()}>{t("album")}</button></div></div>}
       {preview&&<div className="photo-note-class-polaroid"><img src={preview} alt={t("photoPreview")}/><p>{draft.text||" "}</p></div>}
       {flash&&<span className="photo-note-class-flash" aria-hidden="true"/>}

@@ -19,7 +19,7 @@ import {internationalLearningCopy} from "../i18n/internationalLearningCopy";
 import {homeDeepLinkDestination} from "./homeDeepLink.mjs";
 import {warmAdjacentPrimaryRoutes} from "./primaryRouteWarmup";
 import {schedulePrimaryRouteWarmup,observePrimaryNavigation,finishPrimaryNavigation} from "../runtime/primaryNavigation";
-import {setSharedCamera,sharedCamera} from "./cameraStream";
+import {setSharedCamera,sharedCamera,setCameraSnapshot} from "./cameraStream";
 import "./voicePortal.css";
 
 const HomeShortsPreview=lazy(()=>import("../teacher/HomeShortsPreview").then(m=>({default:m.HomeShortsPreview})));
@@ -56,17 +56,10 @@ export default function VoicePortalPage(){
  const [picker,setPicker]=useState(false);
  const [captureMounted,setCaptureMounted]=useState(false),[captureRequest,setCaptureRequest]=useState(0);
  const orbVideo=useRef<HTMLVideoElement>(null),orbStream=useRef<MediaStream|null>(null),[orbLive,setOrbLive]=useState(false);
- useEffect(()=>{if(!isHome)return;let alive=true;
-  const stop=()=>{};
-  void (async()=>{try{const status=await navigator.permissions?.query({name:"camera" as PermissionName});if(!alive||status?.state!=="granted")return;
-   const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"},audio:false});
-   if(!alive){stream.getTracks().forEach(track=>track.stop());return}
-   orbStream.current=stream;setSharedCamera(stream);if(orbVideo.current){orbVideo.current.srcObject=stream;await orbVideo.current.play().catch(()=>{})}setOrbLive(true);
-  }catch{/* No prewarm without granted permission. */}})();
-  return()=>{alive=false;stop()};
- },[isHome]);
+ useEffect(()=>{const stop=()=>{orbStream.current?.getTracks().forEach(track=>track.stop());orbStream.current=null;setSharedCamera(null);setCameraSnapshot("");setOrbLive(false);if(orbVideo.current)orbVideo.current.srcObject=null};window.addEventListener("koolo-home-camera-close",stop);return()=>window.removeEventListener("koolo-home-camera-close",stop)},[]);
  const openCapture=async()=>{
   if(!sharedCamera()){try{const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"},audio:false});orbStream.current=stream;setSharedCamera(stream);if(orbVideo.current){orbVideo.current.srcObject=stream;await orbVideo.current.play().catch(()=>{})}setOrbLive(true);await new Promise(resolve=>window.setTimeout(resolve,260))}catch{/* Fallback page offers skip/album. */}}
+  try{const source=orbVideo.current;if(source&&source.readyState>=2){const canvas=document.createElement("canvas");canvas.width=source.videoWidth;canvas.height=source.videoHeight;canvas.getContext("2d")?.drawImage(source,0,0);setCameraSnapshot(canvas.toDataURL("image/jpeg",.8))}}catch{/* Snapshot is only a transition backdrop. */}
   setCaptureMounted(true);setCaptureRequest(value=>value+1);
  };
  const [launching,setLaunching]=useState(false),[paused,setPaused]=useState(false);
