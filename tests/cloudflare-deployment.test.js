@@ -1111,14 +1111,17 @@ check("retired werewolf routes redirect to the games hub without published pages
  assert.doesNotMatch(read("sitemap.xml"),/\/games\/werewolf\//);
 });
 
-check("public home SSG renders chat, life notes and guide links without loading Shorts",async()=>{
+check("public home SSG renders the photo-first entry, chat and guide links without loading Shorts",async()=>{
  const {hasPublicHomeShell}=await import("../scripts/ssg-home-shell.mjs");
  for(const prefix of ["","en/"]){
   const html=read(prefix+"index.html"),body=html.slice(html.indexOf("<body"));
   assert.ok(hasPublicHomeShell(body),prefix+" complete published home shell");
   assert.ok(body.includes('class="voice-portal"'));
-  assert.ok(body.includes('class="vp-launch-rail"'));
-  assert.ok(body.includes('class="home-note-entry"'));
+  assert.ok(body.includes('class="vp-home-orb"'));
+  assert.ok(body.includes('class="vp-home-links"'));
+  assert.ok(body.includes('href="/teacher/live?intent=continue"'));
+  assert.ok(body.includes('href="/learn"'));
+  assert.doesNotMatch(body,/class="vp-launch-rail"|class="home-note-entry"/);
   assert.doesNotMatch(body,/vp-camera-companion|data-choice="course"/);
   assert.doesNotMatch(body,/data-quick-practice=|data-sentence-practice=|今天練過|今日練過/);
   assert.ok(body.includes(prefix?"Start chatting":"直接開聊"));

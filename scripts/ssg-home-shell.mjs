@@ -6,10 +6,10 @@ export function hasPublicHomeShell(html){
  return /<main\b[^>]*\bclass="voice-portal"/.test(html)&&
   /<header\b[^>]*\bclass="vp-header"/.test(html)&&
   /<h1\b[^>]*>[^<]+<\/h1>/.test(html)&&
-  html.includes('class="vp-launch-rail"')&&
-  /<a\b[^>]*\bdata-choice="free"[^>]*>/.test(html)&&
+  /<button\b[^>]*\bclass="vp-home-orb"[^>]*>/.test(html)&&
+  /<nav\b[^>]*\bclass="vp-home-links"[^>]*>[\s\S]*?<a\b[^>]*\bhref="\/teacher\/live\?intent=continue"[^>]*>[\s\S]*?<a\b[^>]*\bhref="\/learn"[^>]*>/.test(html)&&
   !/data-choice="course"|class="vp-camera-companion"/.test(html)&&
-  /<section\b[^>]*\bclass="home-note-entry"[^>]*>[\s\S]*?<button\b[^>]*\baria-haspopup="dialog"/.test(html)&&
+  !/class="vp-launch-rail"|class="home-note-entry"/.test(html)&&
   /<nav\b[^>]*\bclass="global-nav"/.test(html)&&
   /<nav\b[^>]*\bclass="crew-mobile-dock"[^>]*\bdata-surface="dark"/.test(html)&&
   /<section\b[^>]*\bclass="vp-home-resources"/.test(html)&&
