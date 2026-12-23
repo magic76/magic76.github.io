@@ -1,13 +1,11 @@
 import {Arrow} from "../components/Arrow";
 import {CourseTrackIcon} from "./CourseTrackIcon";
-import {useEffect,useMemo,useState} from "react";
+import {lazy,Suspense,useEffect,useMemo,useState} from "react";
 import {useTranslation} from "react-i18next";
 import {Link,Navigate,useLocation,useNavigate,useParams,useSearchParams} from "react-router-dom";
 import {COURSE_TRACKS,COURSE_UNITS,COURSE_LESSONS,courseLesson,lessonsForUnit,unitsForTrack,type CourseLesson,type CourseTrack,type CourseUnit} from "./courseCatalog";
 import {courseDisplayTitle,courseDisplayDescription,courseDisplayMission} from "./courseLocale";
-import {CourseBriefing} from "./CourseBriefing";
 import {readPortalMode,portalState} from "../pages/portalJourney";
-import {FreeGrammarPanel} from "./FreeGrammarPanel";
 import {COURSE_SEO_TITLES} from "./courseSeoTitles";
 import {bestNextLesson,completedLessons,lessonCompleted,lessonProgress,lessonUnlocked,nextUnlockedLesson,textLessonCompleted,totalStars} from "./courseProgress";
 import {useTeacherStore} from "../store/teacherStore";
@@ -16,7 +14,10 @@ import {useManualStudyMarks,ManualStudyStatus} from "./ManualStudyMarks";
 import {localizedNativeName} from "./teacherLocale";
 import {neutralCourseCopy} from "./teacherLanguageUx";
 import "./learningFlow.css";
-import PictureEnglishPage from "./PictureEnglishPage";
+
+const CourseBriefing=lazy(()=>import("./CourseBriefing").then(m=>({default:m.CourseBriefing})));
+const FreeGrammarPanel=lazy(()=>import("./FreeGrammarPanel").then(m=>({default:m.FreeGrammarPanel})));
+const PictureEnglishPage=lazy(()=>import("./PictureEnglishPage"));
 
 const TRACK_KEY="crew_teacher_course_track";
 function storedTrack():string{
@@ -168,6 +169,6 @@ export function CoursePage(){
     </details>;
    })}
   </section>
-  {track.id==="grammar"&&!otherLanguage&&<><section className="crew-course-map crew-grammar-extension"><h2>{zh?"文法參考與練習":ja?"文法の参考・練習":"Grammar reference and practice"}</h2><div className="actions"><Link className="btn secondary small" to="/teacher/irregular-verbs">{zh?"不規則動詞":ja?"不規則動詞":"Irregular verbs"}</Link><Link className="btn secondary small" to="/teacher/english-tools?group=prepositions">{zh?"介系詞":ja?"前置詞":"Prepositions"}</Link><Link className="btn secondary small" to="/teacher/english-tools?group=mistakes">{zh?"常見錯誤":ja?"よくある間違い":"Common mistakes"}</Link></div></section><FreeGrammarPanel locale={locale}/></>}
+  {track.id==="grammar"&&!otherLanguage&&<><section className="crew-course-map crew-grammar-extension"><h2>{zh?"文法參考與練習":ja?"文法の参考・練習":"Grammar reference and practice"}</h2><div className="actions"><Link className="btn secondary small" to="/teacher/irregular-verbs">{zh?"不規則動詞":ja?"不規則動詞":"Irregular verbs"}</Link><Link className="btn secondary small" to="/teacher/english-tools?group=prepositions">{zh?"介系詞":ja?"前置詞":"Prepositions"}</Link><Link className="btn secondary small" to="/teacher/english-tools?group=mistakes">{zh?"常見錯誤":ja?"よくある間違い":"Common mistakes"}</Link></div></section><Suspense fallback={null}><FreeGrammarPanel locale={locale}/></Suspense></>}
  </div>;
 }
