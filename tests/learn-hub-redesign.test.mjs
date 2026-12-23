@@ -24,7 +24,9 @@ test('slim Learn keeps the first screen to one recommendation and two learning p
  assert.match(page,/className="learn-slim-path-grid"/);
  assert.match(page,/to="\/teacher\/textbook\?entry=camera"/);
  assert.match(page,/PictureEnglishEntryCard/);
- assert.match(page,/progressOnly/);
+ assert.doesNotMatch(page,/LearnDailyMilestones|progressOnly/);
+ assert.match(page,/learnSlim\.tutorials/);
+ assert.match(page,/learn-tutorial-track/);
  assert.match(page,/className="learn-slim-secondary"/);
  assert.match(primary,/hasAssessment&&personalized/);
  assert.match(primary,/fallback\.kind==="textbook"/);
