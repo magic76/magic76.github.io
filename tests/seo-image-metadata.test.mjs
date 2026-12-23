@@ -8,11 +8,12 @@ import {fallbackSeoImage,normalizeSeoImage,normalizePublicSeoImages} from "../sc
 const png={type:"image/png",width:1200,height:630};
 const html=(extra="")=>'<html><head><meta name="robots" content="index,follow"><meta property="og:title" content="English &amp; practice">'+extra+'</head><body>content</body></html>';
 test("localized public routes map to relevant existing feature art",()=>{
- assert.match(fallbackSeoImage("/ja/teacher/"),/teacher-koolo-v2\.png$/);
- assert.match(fallbackSeoImage("/vi/learn/"),/teacher-koolo-v2\.png$/);
- assert.match(fallbackSeoImage("/ko/games/taboo/"),/games-koolo-v2\.png$/);
- assert.match(fallbackSeoImage("/es/story/"),/story-koolo-v2\.png$/);
- assert.match(fallbackSeoImage("/pt-BR/"),/koolo-shared-v2\.png$/);
+ assert.match(fallbackSeoImage("/ja/teacher/"),/og-teacher-v3\.png$/);
+ assert.match(fallbackSeoImage("/vi/learn/"),/og-learn-v3\.png$/);
+ assert.match(fallbackSeoImage("/ko/games/taboo/"),/og-games-v3\.png$/);
+ assert.match(fallbackSeoImage("/es/story/"),/og-story-v3\.png$/);
+ assert.match(fallbackSeoImage("/en/chat/"),/og-chat-v3-en\.png$/);
+ assert.match(fallbackSeoImage("/pt-BR/"),/koolo-shared-v3\.png$/);
 });
 test("complete preview metadata preserves an existing topical image and robots policy",()=>{
  const url="https://koolo.app/social/og/course/travel-en.png";
@@ -35,13 +36,13 @@ test("sitemap-only normalization verifies actual PNG and leaves private files un
  try{
   mkdirSync(join(out,"social"),{recursive:true});mkdirSync(join(out,"me"),{recursive:true});
   const image=Buffer.alloc(24);Buffer.from([137,80,78,71,13,10,26,10]).copy(image);image.writeUInt32BE(1200,16);image.writeUInt32BE(630,20);
-  writeFileSync(join(out,"social/koolo-shared-v2.png"),image);
+  writeFileSync(join(out,"social/koolo-shared-v3.png"),image);
   writeFileSync(join(out,"index.html"),html());const privateHtml=html().replace("index,follow","noindex,follow");
   writeFileSync(join(out,"me/index.html"),privateHtml);
   assert.equal(normalizePublicSeoImages(out,"<urlset><url><loc>https://koolo.app/</loc></url></urlset>"),1);
   assert.match(readFileSync(join(out,"index.html"),"utf8"),/max-image-preview:large/);
   assert.equal(readFileSync(join(out,"me/index.html"),"utf8"),privateHtml);
-  rmSync(join(out,"social/koolo-shared-v2.png"));
+  rmSync(join(out,"social/koolo-shared-v3.png"));
   assert.throws(()=>normalizePublicSeoImages(out,"<urlset><url><loc>https://koolo.app/</loc></url></urlset>"),/Missing public SEO image/);
  }finally{rmSync(out,{recursive:true,force:true});}
 });

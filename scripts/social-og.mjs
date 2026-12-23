@@ -102,12 +102,11 @@ function render({kind,tag,sub,locale="zh",date=""}){
  function star(x,y,r,c){line(x-r,y,x+r,y,2,c);line(x,y-r,x,y+r,2,c);disk(x,y,3,c)}
  function txt(s,x,y,scale,c,limit=530){s=String(s).toUpperCase().replace(/[^A-Z0-9 &-]/g," ");const width=s.length*6*scale;if(width>limit)scale=Math.max(3,Math.floor(limit/(s.length*6)));for(const ch of s){const glyph=FONT[ch]||FONT[" "];for(let row=0;row<7;row++)for(let col=0;col<5;col++)if(glyph[row][col]==="1")rect(x+col*scale,y+row*scale,scale,scale,c);x+=scale*6}}
  function bubble(x,y,r){disk(x,y,r,[255,255,255]);disk(x,y,r-6,tint(rgb,acc,.16));disk(x-r*.18,y-r*.12,5,acc);disk(x+r*.15,y-r*.12,5,acc);line(x-r*.18,y+r*.22,x+r*.15,y+r*.22,4,acc)}
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){const q=.75*x/(W-1)+.25*y/(H-1);const c=tint([255,218,235],[211,194,255],q);const i=(y*W+x)*4;p[i]=c[0];p[i+1]=c[1];p[i+2]=c[2];p[i+3]=255}
- // Full-bleed atmosphere, no blurry rectangular margins.
- disk(982,296,243,tint(acc,[255,255,255],.70),.68);
- disk(1170,510,185,tint(acc,[255,255,255],.82),.60);
- disk(675,585,115,tint(acc,[255,255,255],.85),.6);
- for(const s of [[824,90,13],[1095,99,18],[731,434,9],[1060,550,12]])star(...s,tint(acc,[255,255,255],.35));
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4;p[i]=0;p[i+1]=148;p[i+2]=135;p[i+3]=255}
+ // Branded teal field and a subtle darker offset behind the paper card.
+ disk(490,120,355,[17,159,146],.44);disk(1160,560,250,[0,94,86],.42);
+ round(725,81,442,501,3,[0,91,83]);
+ round(710,65,442,501,3,[255,255,255]);
  // Composite the same sticker used by the site, at its native resolution.
  const logo=readSticker();
  for(let y=0;y<logo.height;y++)for(let x=0;x<logo.width;x++){
@@ -118,14 +117,13 @@ function render({kind,tag,sub,locale="zh",date=""}){
   const stickerWhite=color[0]>=248&&color[1]>=240&&color[2]>=232;
   if(opacity)pixel(74+x,38+y,stickerWhite?[255,255,255]:color,opacity);
  }
- round(74,161,Math.min(440,95+(tag||t.tag).length*16),52,25,tint(acc,[255,255,255],.74));
- txt(tag||t.tag,99,174,5,[75,39,110],420);
+ round(68,168,121,15,8,[255,196,0]);
  const headline=tag||t.tag;
- const titleScale=headline.length>12?9:headline.length>8?11:14;
- txt(headline,74,277,titleScale,[58,30,92],590);
- rect(76,399,74,6,acc);
- txt(sub||t.sub,75,439,5,[87,51,121],595);
- txt("KOOLO.APP",76,558,4,[94,61,129],250);
+ const titleScale=Math.max(4,Math.min(11,Math.floor(570/(headline.length*6))));
+ txt(headline,70,239,titleScale,[255,255,255],570);
+ const supporting=(sub||t.sub).toUpperCase();
+ txt(supporting,72,346,Math.max(4,Math.min(6,Math.floor(570/(supporting.length*6)))),[226,249,245],570);
+ txt("KOOLO.APP",70,558,5,[255,255,255],250);
  // Illustration language is shared; subject changes, not random AI art.
  const scene=t.scene;
  if(scene==="people"){
@@ -178,7 +176,10 @@ function render({kind,tag,sub,locale="zh",date=""}){
   round(854,270,168,122,20,tint(acc,[255,255,255],.69));bubble(938,328,33);
   round(857,421,141,10,5,tint(acc,[255,255,255],.45));round(857,449,111,10,5,tint(acc,[255,255,255],.45));
  }
- if(date)txt(date,78,520,4,tint(acc,[61,71,86],.5),430);
+ round(710,475,442,91,3,[255,255,255]);
+ txt(locale==="en"?"TO LEARN":"PHOTO NOTE",742,491,6,[0,125,114],340);
+ txt("SAY IT IN ENGLISH",742,526,5,[30,39,52],350);
+ if(date)txt(date,742,548,3,[103,112,127],320);
  return png(p);
 }
 const crcTable=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0});
@@ -190,8 +191,8 @@ function png(p){const scan=Buffer.alloc((W*4+1)*H);for(let y=0;y<H;y++)scan.set(
 }
 export const OG_ORIGIN="https://koolo.app";
 export function previewUrl(category,slug,locale="zh"){
- if(category==="home")return OG_ORIGIN+"/social/koolo-shared-v2.png";
- if(category==="feature"){if(!["teacher","story","fortune","research","games"].includes(slug))throw Error("Invalid feature OG preview");return OG_ORIGIN+"/social/og/"+slug+"-koolo-v2.png";}
+ if(category==="home")return OG_ORIGIN+"/social/koolo-shared-v3"+(locale==="en"?"-en":"")+".png";
+ if(category==="feature"){if(!["teacher","learn","chat","ai-talk","story","fortune","games","research"].includes(slug))throw Error("Invalid feature OG preview");return OG_ORIGIN+"/social/og/og-"+slug+"-v3"+(locale==="en"?"-en":"")+".png";}
  if(category==="article"){if(!/^\d{4}-\d\d-\d\d\/[a-zA-Z0-9_-]{4,100}$/.test(slug))throw Error("Invalid article image id");return OG_ORIGIN+"/social/og/research/"+slug+".png"}
  if(!/^[a-z0-9-]{1,64}$/.test(slug)||!["course","guide","game"].includes(category))throw Error("Invalid OG preview key");
  return OG_ORIGIN+"/social/og/"+category+"/"+slug+(category==="game"?"":"-"+(locale==="en"?"en":"zh"))+".png";
@@ -211,14 +212,16 @@ export function writeStaticPreviews(out,{courseSlugs,guideSlugs,gameSlugs}){
  // Published feature art is curated with the Koolo sticker brand.
  // The assets folder is copied into /dist before this function runs.
  // Fail closed rather than silently replacing artwork with geometric placeholders.
- for(const slug of ["teacher","story","fortune","research","games"]){
-  const curated=join(out,"social","og",slug+"-koolo-v2.png");
+ for(const slug of ["teacher","learn","chat","ai-talk","story","fortune","games","research"])for(const locale of ["zh","en"]){
+  const curated=join(out,"social","og","og-"+slug+"-v3"+(locale==="en"?"-en":"")+".png");
   if(!existsSync(curated))throw Error("Missing curated Koolo OG image: "+curated);
   const data=readFileSync(curated);
   const magic=[137,80,78,71,13,10,26,10];
   if(data.length<20000 || magic.some((byte,i)=>data[i]!==byte) ||
      data.readUInt32BE(16)!==W || data.readUInt32BE(20)!==H)
    throw Error("Invalid curated Koolo OG image: "+curated);
+ }
+ for(const slug of ["teacher","story","fortune","research","games"]){
   // Preserve the old geometric URL for previously shared links.
   const legacy=join(out,"social","og",slug+".png");
   mkdirSync(dirname(legacy),{recursive:true});

@@ -3,19 +3,17 @@ import {join} from "node:path";
 import {jpegDimensions,v2ShareFor} from "./seo-image-v2.mjs";
 
 const ORIGIN="https://koolo.app";
-const feature=slug=>ORIGIN+"/social/og/"+slug+"-koolo-v2.png";
-const HOME=ORIGIN+"/social/koolo-shared-v2.png";
+const HOME=ORIGIN+"/social/koolo-shared-v3.png";
+const HOME_EN=ORIGIN+"/social/koolo-shared-v3-en.png";
+const STATIC_OG=new Map([["/teacher","teacher"],["/chat","chat"],["/learn","learn"],["/lab/ai-talk","ai-talk"],["/story","story"],["/fortune","fortune"],["/games","games"],["/research","research"]]);
 const escape=value=>String(value).replaceAll("&","&amp;").replaceAll('"',"&quot;").replaceAll("<","&lt;").replaceAll(">","&gt;");
 const decode=value=>value.replaceAll("&quot;",'"').replaceAll("&lt;","<").replaceAll("&gt;",">").replaceAll("&amp;","&");
 
 export function fallbackSeoImage(pathname){
  const path=pathname.replace(/^\/(?:en|ja|vi|ko|es|pt-BR|fr|de|id|th|it|ru|zh-CN|ar|hi|ms|fil|tr)(?=\/|$)/,"");
- if(/^\/(?:teacher|learn)(?:\/|$)/.test(path))return feature("teacher");
- if(/^\/games(?:\/|$)/.test(path))return feature("games");
- if(/^\/story(?:\/|$)/.test(path))return feature("story");
- if(/^\/fortune(?:\/|$)/.test(path))return feature("fortune");
- if(/^\/research(?:\/|$)/.test(path))return feature("research");
- return HOME;
+ const route=[...STATIC_OG].find(([base])=>path===base||path.startsWith(base+"/"))?.[1];
+ if(route)return ORIGIN+"/social/og/og-"+route+"-v3"+(pathname.startsWith("/en/")?"-en":"")+".png";
+ return pathname.startsWith("/en/")?HOME_EN:HOME;
 }
 
 function metaValue(head,key,name){

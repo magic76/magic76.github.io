@@ -13,63 +13,63 @@ const PAGES = [
   {
     "slug": "",
     "nav": "首頁",
-    "title": "Koolo 酷囉｜即時 AI 語音對話、英文口說練習",
-    "description": "與即時 AI 英文老師自由對話、體驗互動白板教學、和 AI 朋友語音聊天。回應依你當下的問題生成，不用下載即可在瀏覽器體驗。",
-    "eyebrow": "LIVE AI · LEARN, CHAT & PLAY",
-    "heading": "不是照著劇本，而是跟著你互動。",
-    "intro": "和 AI 老師、AI 朋友即時語音對話，依你的問題展開教學或聊天。也能一起創作故事、探索命盤與玩遊戲。",
+    "title": "Koolo 酷囉｜拍一張，AI 老師陪你用英文說出來",
+    "description": "拍下身邊的東西、留一句想問的話，AI 老師陪你英文口說練習「這時候怎麼說」。拍照留言開課、學習便利貼收藏、英文小技巧一課一句，免下載，登入後每天有免費語音額度。",
+    "eyebrow": "PHOTO NOTE · SAY IT IN ENGLISH",
+    "heading": "拍下身邊的東西，AI 老師陪你說",
+    "intro": "點餐、問路、看醫生，卡住說不出口的時候，拍下來留一句，AI 老師陪你把這句話說出來，還會準確指出你說得好與要改的地方。",
     "primary": {
-      "text": "開啟 Koolo Web",
-      "href": "/crew-app/#/"
+      "text": "拍照留言，立刻開課",
+      "href": "/teacher/textbook?entry=camera-home"
     },
     "secondary": {
-      "text": "探索語言學習",
-      "href": "/teacher/"
+      "text": "看看學習便利貼",
+      "href": "/learn"
     },
-    "visualLabel": "KOOLO",
-    "visualTitle": "挑一件今天想做的事",
-    "visualDetail": "語言對話 · 故事陪讀 · 命盤探索 · AI 研究",
-    "sectionTitle": "四個入口，各有不同的探索方式",
-    "sectionIntro": "先看看適合自己的功能，再進入 Web App 體驗。",
+    "visualLabel": "KOOLO PHOTO NOTES",
+    "visualTitle": "拍下身邊的東西",
+    "visualDetail": "拍照留言 · 學習便利貼 · 英文小技巧",
+    "sectionTitle": "拍下來，留下來，接著學會說",
+    "sectionIntro": "四個入口，從眼前的場景、自己的教材到每一天的一句英文。",
     "features": [
       {
-        "label": "LANGUAGE",
-        "title": "Koolo Teacher",
-        "body": "AI 老師即時口說教學、互動白板與 AI 朋友自由聊天。",
-        "href": "/teacher/",
-        "link": "認識語言學習"
+        "label": "PHOTO NOTE",
+        "title": "拍照留言開課",
+        "body": "拍下眼前的場景，留一句想問的話，立刻跟老師上課。",
+        "href": "/teacher/textbook?entry=camera-home",
+        "link": "拍照留言，立刻開課"
       },
       {
-        "label": "STORIES",
-        "title": "Koolo Story",
-        "body": "創作故事、閱讀與語音陪伴，也能拿起手邊的實體書。",
-        "href": "/story/",
-        "link": "認識故事陪讀"
+        "label": "STICKY NOTES",
+        "title": "學習便利貼",
+        "body": "你拍過的每一張都貼在牆上，待上課的蓋章提醒，隨時點開再說一次。",
+        "href": "/learn",
+        "link": "回顧學習便利貼"
       },
       {
-        "label": "SELF DISCOVERY",
-        "title": "Koolo Fortune",
-        "body": "透過八字、塔羅生命靈數和印度星盤，整理不同角度的解讀。",
-        "href": "/fortune/",
-        "link": "認識命盤探索"
+        "label": "ENGLISH TIPS",
+        "title": "英文小技巧",
+        "body": "一課一句靈光點，get、bored 和 boring 這種最容易說錯的，一次分清。",
+        "href": "/learn/",
+        "link": "開始學英文小技巧"
       },
       {
-        "label": "RESEARCH",
-        "title": "Koolo Research",
-        "body": "每日精選 AI 論文、技術報告及值得動手實驗的研究方向。",
-        "href": "/research/",
-        "link": "閱讀研究情報"
+        "label": "AI READING COMPANION",
+        "title": "AI 伴讀老師",
+        "body": "拿出你自己的課本或教材，老師坐在旁邊陪你讀、陪你說。",
+        "href": "/learn/",
+        "link": "開始 AI 伴讀"
       }
     ],
     "stepsTitle": "開始使用，比想像中簡單",
     "steps": [
       {
-        "title": "挑選感興趣的功能",
-        "body": "從 Teacher、Story 或 Fortune 選擇自己的入口。"
+        "title": "從眼前的場景開始",
+        "body": "拍下眼前的場景，留一句想問的話，讓老師陪你開口。"
       },
       {
         "title": "開始免費體驗",
-        "body": "直接與 AI 朋友或老師練習即時語音；免費試用資格與額度以網站顯示為準，不必先申請 API Key。"
+        "body": "免下載，登入後每天有免費語音額度。"
       },
       {
         "title": "直接在瀏覽器體驗",
@@ -78,12 +78,12 @@ const PAGES = [
     ],
     "faq": [
       {
-        "q": "使用 Koolo 需要先建立帳號嗎？",
-        "a": "符合免費試用資格時，可以直接體驗即時語音，不必自行申請 API Key；其他用量與設定以網站顯示為準。"
+        "q": "需要付費嗎？",
+        "a": "登入後每天有免費語音額度，不必自行申請 API Key；需要更多用量時可查看會員方案。"
       },
       {
-        "q": "Gemini API Key 是免費的嗎？",
-        "a": "Google AI Studio 可建立 API Key，但可用的免費額度因模型與用量而異，使用付費方案可能產生費用。"
+        "q": "需要建立帳號嗎？",
+        "a": "登入後即可使用每日免費語音額度，拍照留言或使用自己的教材，開始和 AI 老師練習英文。"
       }
     ]
   },
@@ -348,63 +348,63 @@ const EN_PAGES = [
   {
     "slug": "",
     "nav": "Home",
-    "title": "Koolo | Live AI Voice Chat & English Speaking Practice",
-    "description": "Practice English with live AI tutors, explore interactive whiteboard lessons, and talk with AI friends. Responses adapt to what you say, right in your browser.",
-    "eyebrow": "LIVE AI · LEARN, CHAT & PLAY",
-    "heading": "Not a script. A conversation that follows you.",
-    "intro": "Speak with live AI tutors and friends that respond to your questions as you go. Create stories, explore personal charts, and play games together.",
+    "title": "Koolo | Snap It, Say It in English with Your AI Tutor",
+    "description": "Snap what's around you, leave a note, and practice English speaking with your AI tutor for exactly that moment. Photo-note lessons, sticky-note collections, and one-line English tips. No download; free daily voice minutes after sign-in.",
+    "eyebrow": "PHOTO NOTE · SAY IT IN ENGLISH",
+    "heading": "Snap what's around you. Say it in English.",
+    "intro": "When you get stuck ordering food, asking for directions, or talking to a doctor, snap a photo and leave a note. Your AI tutor helps you say what you need and points out what you said well and what to improve.",
     "primary": {
-      "text": "Open Koolo Web",
-      "href": "/crew-app/#/"
+      "text": "Start a photo-note lesson",
+      "href": "/en/teacher/textbook?entry=camera-home"
     },
     "secondary": {
-      "text": "Explore language learning",
-      "href": "/en/teacher/"
+      "text": "See your sticky notes",
+      "href": "/en/learn"
     },
-    "visualLabel": "KOOLO",
-    "visualTitle": "Choose what to explore today",
-    "visualDetail": "Language · Stories · Reflection · AI research",
-    "sectionTitle": "Four ways to explore, one Koolo experience",
-    "sectionIntro": "Find something you enjoy, then jump straight into the interactive Web App.",
+    "visualLabel": "KOOLO PHOTO NOTES",
+    "visualTitle": "Snap what's around you",
+    "visualDetail": "Photo notes · Sticky notes · English tips",
+    "sectionTitle": "Snap it, save it, and learn to say it",
+    "sectionIntro": "Four ways to start with the scene around you, your own materials, or one useful English phrase.",
     "features": [
       {
-        "label": "LANGUAGE",
-        "title": "Koolo Teacher",
-        "body": "Live AI speaking practice, interactive whiteboard lessons, and free-form conversation with AI friends.",
-        "href": "/en/teacher/",
-        "link": "Explore language learning"
+        "label": "PHOTO NOTE",
+        "title": "Photo-note lessons",
+        "body": "Snap the scene in front of you, leave a question, and start a lesson with your tutor right away.",
+        "href": "/en/teacher/textbook?entry=camera-home",
+        "link": "Start a photo-note lesson"
       },
       {
-        "label": "STORIES",
-        "title": "Koolo Story",
-        "body": "Create stories, enjoy narrated reading, or bring a physical book to your reading session.",
-        "href": "/en/story/",
-        "link": "Explore stories"
+        "label": "STICKY NOTES",
+        "title": "Sticky-note collection",
+        "body": "Every photo you take stays on your wall. Lesson reminders make it easy to open a note and say it again.",
+        "href": "/en/learn",
+        "link": "Review your sticky notes"
       },
       {
-        "label": "SELF-DISCOVERY",
-        "title": "Koolo Fortune",
-        "body": "Reflect on BaZi, numerology, and Vedic astrology as different perspectives on personal themes.",
-        "href": "/en/fortune/",
-        "link": "Explore personal charts"
+        "label": "ENGLISH TIPS",
+        "title": "English tips",
+        "body": "One useful insight per lesson. Clear up easy-to-mix-up words like get, bored, and boring.",
+        "href": "/en/learn/",
+        "link": "Learn English tips"
       },
       {
-        "label": "RESEARCH",
-        "title": "Koolo Research",
-        "body": "Selected AI papers, technical reports, and practical engineering research to investigate.",
-        "href": "/en/research/",
-        "link": "Read the research briefing"
+        "label": "AI READING COMPANION",
+        "title": "AI reading companion",
+        "body": "Bring your own textbook or study material. Your tutor sits with you to read and speak together.",
+        "href": "/en/learn/",
+        "link": "Start reading with AI"
       }
     ],
     "stepsTitle": "Getting started is straightforward",
     "steps": [
       {
-        "title": "Choose what interests you",
-        "body": "Start with Teacher, Story, or Fortune, depending on what you want to do."
+        "title": "Start with what is around you",
+        "body": "Snap a scene, leave a question, and let your tutor help you say it out loud."
       },
       {
         "title": "Start with a free trial",
-        "body": "Practice real-time voice conversations with an AI friend or tutor. Check current trial eligibility and allowance; no personal API key is needed for an eligible trial."
+        "body": "No download; free daily voice minutes after sign-in."
       },
       {
         "title": "Explore in your browser",
@@ -413,12 +413,12 @@ const EN_PAGES = [
     ],
     "faq": [
       {
-        "q": "Do I need to sign up for a Koolo account?",
-        "a": "Eligible users can try real-time voice without bringing a personal API key. Check the product for current allowances and sign-in options."
+        "q": "Does Koolo require payment?",
+        "a": "Sign in to get free daily voice minutes; no API key application is needed. Check the membership plans if you need more usage."
       },
       {
-        "q": "Can I get a Gemini API key for free?",
-        "a": "Google AI Studio provides API key creation, but free-tier quotas vary by model and usage. Paid access may incur charges."
+        "q": "Do I need an account?",
+        "a": "Sign in to use your free daily voice minutes, snap a photo note, or study with your own materials and an AI tutor."
       }
     ]
   },
@@ -695,13 +695,13 @@ return jsonScript({"@context":"https://schema.org","@graph":data});
 }
 
 function renderPage(p,locale){
-const en=locale==="en", dict={home:en?"Home":"首頁",open:en?"Open Web App":"開啟 Web App",faq:en?"Frequently asked questions":"常見問題",stepHint:en?"Start with what matters to you and explore at your own pace.":"從想法到實際體驗，依自己的步調開始。",ctaTitle:en?"Ready to begin?":"準備好開始了嗎？",ctaBody:en?"Explore the interactive Koolo Web App whenever you're ready.":"不需要在介紹頁停留，直接進入原本的 Koolo Web 體驗。",skip:en?"Skip to main content":"跳至主要內容",researchHint:en?"Focused on technical research and practical applications.":"聚焦技術研究與應用實作。",usageHint:en?"Use your own Gemini API key. Free quotas and pricing are subject to Google's terms.":"使用自己的 Gemini API Key；免費額度與收費依 Google 規定。"};
+const en=locale==="en", dict={home:en?"Home":"首頁",open:en?"Open Web App":"開啟 Web App",faq:en?"Frequently asked questions":"常見問題",stepHint:en?"Start with what matters to you and explore at your own pace.":"從想法到實際體驗，依自己的步調開始。",ctaTitle:en?"Ready to begin?":"準備好開始了嗎？",ctaBody:en?"Explore the interactive Koolo Web App whenever you're ready.":"不需要在介紹頁停留，直接進入原本的 Koolo Web 體驗。",skip:en?"Skip to main content":"跳至主要內容",researchHint:en?"Focused on technical research and practical applications.":"聚焦技術研究與應用實作。",usageHint:en?"No download; free daily voice minutes after sign-in.":"免下載，登入後每天有免費語音額度。"};
 const isHome=!p.slug;const nav=(en?EN_PAGES:PAGES).map(item=>`<a href="${pageUrl(item.slug,locale)}"${item.slug===p.slug?' aria-current="page"':""}>${escapeHTML(item.nav)}</a>`).join("");
 const features=p.features.map(f=>`<article class="feature"><span class="feature-label">${escapeHTML(f.label)}</span><h3>${escapeHTML(f.title)}</h3><p>${escapeHTML(f.body)}</p>${f.href?`<a class="text-link" href="${escapeHTML(f.href)}">${escapeHTML(f.link)} <span aria-hidden="true">↗</span></a>`:""}</article>`).join("");
 const steps=p.steps.map((s,i)=>`<li><span class="step-num">${String(i+1).padStart(2,"0")}</span><div><h3>${escapeHTML(s.title)}</h3><p>${escapeHTML(s.body)}</p></div></li>`).join("");
 const faq=p.faq.map(f=>`<details><summary>${escapeHTML(f.q)}</summary><p>${escapeHTML(f.a)}</p></details>`).join("");
 const related=(en?EN_PAGES:PAGES).filter(item=>item.slug!==p.slug).map(item=>`<a href="${pageUrl(item.slug,locale)}">${escapeHTML(item.nav)} <span aria-hidden="true">↗</span></a>`).join("");
-const url=pageUrl(p.slug,locale),zhURL=pageUrl(p.slug,"zh"),enURL=pageUrl(p.slug,"en"), ogImage=p.slug?previewUrl("feature",p.slug):previewUrl("home");
+const url=pageUrl(p.slug,locale),zhURL=pageUrl(p.slug,"zh"),enURL=pageUrl(p.slug,"en"), ogImage=p.slug?previewUrl("feature",p.slug,en?"en":"zh"):previewUrl("home","",en?"en":"zh"), imageAlt=p.slug?p.title:en?"Snap what's around you, say it in English with your AI tutor":"拍下身邊的東西，AI 老師陪你說";
 return `<!doctype html>
 <html lang="${en?"en":"zh-Hant"}">
 <head>
@@ -727,9 +727,10 @@ return `<!doctype html>
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="${escapeHTML(p.slug?p.title:"Koolo AI friends")}">
+  <meta property="og:image:alt" content="${escapeHTML(imageAlt)}">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="${ogImage}">
+  <meta name="twitter:image:alt" content="${escapeHTML(imageAlt)}">
   <style id="koolo-static-scrollbar-style">${SCROLLBAR_POLICY_CSS}</style>
   <link rel="stylesheet" href="/seo.css">
   <script type="application/ld+json">${jsonld(p,locale)}</script>
