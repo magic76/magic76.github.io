@@ -14,8 +14,6 @@ import {getTeacherProfile} from "../teacher/teacherProfiles";
 import {TARGET_LANGUAGES} from "../teacher/targetLanguages";
 import {TeacherAvatar} from "../teacher/TeacherAvatar";
 import {VoicePortalOrb} from "./VoicePortalOrb";
-import {GuideHub} from "../guides/GuideHub";
-import {internationalLearningCopy} from "../i18n/internationalLearningCopy";
 import {homeDeepLinkDestination} from "./homeDeepLink.mjs";
 import {warmAdjacentPrimaryRoutes} from "./primaryRouteWarmup";
 import {schedulePrimaryRouteWarmup,observePrimaryNavigation,finishPrimaryNavigation} from "../runtime/primaryNavigation";
@@ -58,7 +56,6 @@ export default function VoicePortalPage(){
  const [launching,setLaunching]=useState(false),[paused,setPaused]=useState(false);
  const [visible,setVisible]=useState(true);
  const timer=useRef<number|null>(null),busy=useRef(false);
- const resources=useRef<HTMLDetailsElement>(null);
  const shortsSlot=useRef<HTMLDivElement>(null);
  const [shortsNear,setShortsNear]=useState(false);
  useEffect(()=>{
@@ -71,19 +68,6 @@ export default function VoicePortalPage(){
   observer.observe(node);
   return()=>observer.disconnect();
  },[showShorts,shortsNear]);
- useLayoutEffect(()=>{
-  const disclosure=resources.current;
-  if(!disclosure)return;
-  const desktop=window.matchMedia("(min-width:768px)");
-  const sync=()=>{disclosure.open=desktop.matches};
-  sync();
-  if(typeof desktop.addEventListener==="function"){
-   desktop.addEventListener("change",sync);
-   return()=>desktop.removeEventListener("change",sync);
-  }
-  desktop.addListener(sync);
-  return()=>desktop.removeListener(sync);
- },[isHome]);
  useLayoutEffect(()=>{setMode(isHome?"free":readPortalMode(location.state)||"course")},[isHome,location.state]);
  useEffect(()=>{
   setPaused(motionRestricted());
@@ -101,7 +85,6 @@ export default function VoicePortalPage(){
   return schedulePrimaryRouteWarmup(()=>warmAdjacentPrimaryRoutes("/"),"/");
  },[isHome,location.search,navigate]);
  useEffect(()=>{if(isHome)document.title=common("seo.home")},[isHome,common]);
- const market=internationalLearningCopy(locale);
  const launch=(event:MouseEvent<HTMLAnchorElement>,choice:PortalMode)=>{
   if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
   event.preventDefault();
@@ -149,10 +132,4 @@ export default function VoicePortalPage(){
   <Suspense fallback={<Link className="vp-shorts-fallback" to="/teacher/shorts">{copy.moments}</Link>}>
    {shortsNear?<HomeShortsPreview maxPosts={3} compact motionEnabled={!paused&&visible}/>:<Link className="vp-shorts-fallback" to="/teacher/shorts">{copy.moments}</Link>}
   </Suspense>
- </div>}{isHome&&<section className="vp-home-resources" aria-label={copy.moreOptions}>
-  <div className="vp-home-resources-inner"><details className="vp-resource-disclosure" ref={resources}>
-   <summary><span>{copy.resources}</span><Chevron/></summary>
-   <div className="vp-resource-content"><h2>{market?.homeHeading??copy.teacher}</h2><p>{market?.homeBody??copy.subtitle}</p><GuideHub/></div>
-  </details><footer className="vp-home-footer"><Link to="/features">{copy.moreOptions}</Link><Link to="/feedback?from=%2F">{common("contact.feedback")}</Link><a href="mailto:cs@koolo.app">{common("contact.label")}</a></footer></div>
- </section>}</>;
-}
+ </div>}}<>;
