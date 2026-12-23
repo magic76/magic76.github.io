@@ -19,6 +19,11 @@ test("Learn photo-note entry keeps capture, note, prompts and review in one resu
  assert.match(page,/navigate\(CUSTOM_SCENARIO_PATH/);
  assert.match(page,/readPhotos\(owner,0\)/);
  assert.match(page,/listenOnce\(syncSpeechLocale\(native\)/);
+ assert.equal((page.match(/<Icon name=/g)||[]).length,3,"every new icon is covered by this test");
+ for(const slot of ["photo-note-class-camera","photo-note-class-capture","photo-note-class-dictate"]){
+  assert.ok(css.includes("."+slot+" svg"),slot+" has an SVG rule");
+  assert.match(css,new RegExp("\\."+slot+" svg\\{[^}]*fill:none;stroke:currentColor;stroke-width:1\\.8;stroke-linecap:round;stroke-linejoin:round"),slot+" has an outlined icon style");
+ }
  assert.match(css,/min-height:44px/);
  assert.match(css,/prefers-reduced-motion:reduce/);
  assert.doesNotMatch(page,/fetch\s*\(|geminiKey|trackUsageEvent/);
