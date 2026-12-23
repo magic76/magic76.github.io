@@ -42,6 +42,8 @@ test("Learn photo-note entry keeps capture, note, prompts and review in one resu
  assert.match(page,/album.current\?\.click\(\)\}>{t\("album"\)/);
  assert.match(css,/photo-image-develop/);
  assert.match(css,/photo-note-class-review-polaroid/);
+ assert.match(css,/\\.photo-note-class-text-polaroid\\{display:grid;grid-template-rows:auto auto auto;gap:8px/);
+ assert.match(css,/\\.photo-note-class-text-polaroid p\\{min-height:0;margin:0/);
  assert.match(css,/photo-note-class-saved-polaroid/);
  assert.match(css,/prefers-reduced-motion:reduce/);
  assert.match(css,/min-height:44px/);
