@@ -6,6 +6,7 @@ const read=path=>fs.readFileSync(path,"utf8");
 
 test("Learn collection wall pages owner photos and defers studied state until a substantial session",()=>{
  const wall=read("web-spa/src/pages/LearnCollectionWall.tsx");
+ assert.match(wall,/fetchAccountSession\\(\\)/);assert.match(wall,/subscribeAssessmentMember\\(/);assert.match(wall,/if\\(active\\)void refresh\\(\\)/);
  assert.match(wall,/readPhotos\(current,index\)/);assert.match(wall,/PAGE_SIZE=5/);assert.match(read("web-spa/src/pages/learnCollectionWall.css"),/scroll-snap-align/);
  assert.match(wall,/readNotes\(current\)/);assert.match(wall,/notes\.find\(item=>item\.id===photo\.id\)/);
  assert.match(wall,/koolo_learn_photo_studied_v1:/);assert.match(wall,/encodeURIComponent\(owner\)/);assert.match(wall,/MIN_STUDY_MS=30_000/);assert.match(wall,/startedAt:Date\.now\(\)/);assert.match(wall,/Date\.now\(\)-pending\.startedAt>=MIN_STUDY_MS/);assert.match(wall,/localStorage\.removeItem\(key\)/);
