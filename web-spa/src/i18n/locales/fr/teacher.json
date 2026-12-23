@@ -723,7 +723,8 @@
     "airport": "Aéroport",
     "market": "Épicerie",
     "vocabularyDesc": "Révisez les mots, expressions et usages",
-    "guidesDesc": "Ouvrir les guides pratiques d’anglais"
+    "guidesDesc": "Ouvrir les guides pratiques d’anglais",
+    "openChat": "Discuter"
   },
   "learnDailyMilestones": {
     "title": "Étapes du jour",
@@ -767,6 +768,9 @@
     "levelPlanReason": "Votre dernière autoévaluation d’anglais recommande le niveau {{band}}.",
     "myMaterialHint": "Apporte ton manuel, l’IA t’accompagne dans la lecture.",
     "pictureTitle": "Astuces d’anglais",
-    "tutorials": "Tutoriels"
+    "tutorials": "Tutoriels",
+    "sayGroup": "Parler",
+    "studyGroup": "Apprendre",
+    "practiceGroup": "Pratiquer"
   }
 }

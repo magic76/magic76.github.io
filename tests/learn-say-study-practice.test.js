@@ -1,0 +1,44 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const read=path=>fs.readFileSync(path,'utf8');
+
+test('Learn renders one say, study and practice group with distinct direct entries',()=>{
+ const page=read('web-spa/src/pages/LearnSectionPage.tsx');
+ assert.match(page,/learnSlim\.sayGroup/);assert.match(page,/learnSlim\.studyGroup/);assert.match(page,/learnSlim\.practiceGroup/);
+ assert.match(page,/PhotoNoteClass target=\{shownTarget\} native=\{shownNative\}/);
+ assert.match(page,/to="\/teacher\/textbook\?entry=camera"/);
+ assert.match(page,/PictureEnglishEntryCard compactRow/);
+ assert.match(page,/to="\/teacher\/pronunciation"/);assert.match(page,/to="\/teacher\/scenarios"/);assert.match(page,/to="\/teacher\/vocabulary"/);
+ assert.match(page,/shownTarget==="英文"&&<button className="learn-practice-card" type="button" onClick=\{\(\)=>setGuidesOpen\(true\)\}/);
+ assert.doesNotMatch(page,/learn-tutorial-track|learn-tutorial-card|learnSlim\.tutorials|LearnDailyMilestones/);
+ const specific=page.slice(page.indexOf('<details className="learn-slim-secondary"'),page.indexOf('{panel&&'));
+ for(const route of ['/teacher/pronunciation','/teacher/scenarios','/teacher/vocabulary'])assert.doesNotMatch(specific,new RegExp(route.replaceAll('/','\\/')));
+ assert.match(specific,/learnSlim\.courseMap/);assert.match(specific,/learnSlim\.progress/);assert.match(specific,/my\.memory/);assert.match(specific,/lesson:voiceNotes\.photo/);assert.match(specific,/lesson:voiceNotes\.title/);
+});
+
+test('Learn teacher row preserves the selected href/state, resume choices and profile picker',()=>{
+ const card=read('web-spa/src/teacher/CurrentTeacherCard.tsx');
+ assert.match(card,/teacherHomeChoices\(learnHubHint!==undefined\?null:next,startPath,resume\)/);
+ assert.match(card,/className="crew-learn-teacher-start" to=\{selected\.href\} state=\{avatarBridgeState\}/);
+ assert.match(card,/learnAvatarBridge:teacher\.id/);
+ assert.match(card,/hubActions\(selected\.href,avatarBridgeState\)/);
+ assert.match(card,/TeacherProfilePicker onClose=\{closePicker\}/);
+ assert.match(card,/learnHub\.openChat/);
+});
+
+test('Learn icons are outlined and compact actions remain touch-sized with reduced motion support',()=>{
+ const css=read('web-spa/src/pages/learnHub.css');
+ assert.match(css,/\.photo-note-class-camera svg\{[^}]*fill:none;stroke:currentColor;stroke-width:1\.8;stroke-linecap:round;stroke-linejoin:round/);
+ assert.match(css,/\.learn-study-icon svg,\.crew-section-learn \.learn-practice-icon svg\{[^}]*fill:none;stroke:currentColor;stroke-width:1\.8;stroke-linecap:round;stroke-linejoin:round/);
+ assert.match(css,/photo-note-class-open\{[^}]*background:linear-gradient/);
+ assert.match(css,/crew-learn-hub-compact>\.crew-learn-teacher-start\{[^}]*min-height:44px/);
+ assert.match(css,/learn-study-card[^}]*min-height:68px/);
+ assert.match(css,/prefers-reduced-motion:reduce\)\{\.crew-section-learn \.picture-english-entry-progress>span\{transition:none\}/);
+ assert.doesNotMatch(css,/learn-tutorial-track/);
+});
+
+test('Learn group labels and chat action are translated as string leaves in all UI locales',()=>{
+ const locales=JSON.parse(read('config/ui-locales.json')).locales;
+ for(const {code} of locales){const teacher=JSON.parse(read(`web-spa/src/i18n/locales/${code}/teacher.json`));for(const key of ['sayGroup','studyGroup','practiceGroup'])assert.ok(typeof teacher.learnSlim[key]==='string'&&teacher.learnSlim[key].trim(),`${code}:${key}`);assert.ok(typeof teacher.learnHub.openChat==='string'&&teacher.learnHub.openChat.trim(),`${code}:openChat`)}
+});

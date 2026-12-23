@@ -723,7 +723,8 @@
     "airport": "空港",
     "market": "食料品店",
     "vocabularyDesc": "単語・フレーズ・使い方を復習",
-    "guidesDesc": "英語学習ガイドを開く"
+    "guidesDesc": "英語学習ガイドを開く",
+    "openChat": "話す"
   },
   "learnDailyMilestones": {
     "title": "今日のマイルストーン",
@@ -767,6 +768,9 @@
     "levelPlanReason": "前回の英語セルフチェックでは{{band}}レベルがおすすめです。",
     "myMaterialHint": "教科書を持ってきてください。AIが一緒に読みます。",
     "pictureTitle": "英語のコツ",
-    "tutorials": "チュートリアル"
+    "tutorials": "チュートリアル",
+    "sayGroup": "話す",
+    "studyGroup": "学ぶ",
+    "practiceGroup": "練習する"
   }
 }

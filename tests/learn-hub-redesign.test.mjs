@@ -15,18 +15,16 @@ test('learn modes use language-specific destinations and real continuations',()=
  assert.equal(unfinishedPracticeBriefing({id:'travel_u1_l1',trackId:'travel'},'Cafe',{exchanges:0,practiced:false}),null);
 });
 
-test('slim Learn keeps the first screen to one recommendation and two learning paths',async()=>{
+test('slim Learn groups one teacher entry, study cards and practice shortcuts',async()=>{
  const fs=await import('node:fs');
  const page=fs.readFileSync(new URL('../web-spa/src/pages/LearnSectionPage.tsx',import.meta.url),'utf8');
  const primary=fs.readFileSync(new URL('../web-spa/src/pages/LearnSlimPrimaryAction.tsx',import.meta.url),'utf8');
  const app=fs.readFileSync(new URL('../web-spa/src/App.tsx',import.meta.url),'utf8');
  const menu=fs.readFileSync(new URL('../web-spa/src/components/CrewFeatureMenuPanel.tsx',import.meta.url),'utf8');
- assert.match(page,/className="learn-slim-path-grid"/);
+ assert.match(page,/learnSlim\.sayGroup/);assert.match(page,/learnSlim\.studyGroup/);assert.match(page,/learnSlim\.practiceGroup/);
  assert.match(page,/to="\/teacher\/textbook\?entry=camera"/);
- assert.match(page,/PictureEnglishEntryCard/);
- assert.doesNotMatch(page,/LearnDailyMilestones|progressOnly/);
- assert.match(page,/learnSlim\.tutorials/);
- assert.match(page,/learn-tutorial-track/);
+ assert.match(page,/PictureEnglishEntryCard compactRow/);
+ assert.doesNotMatch(page,/LearnDailyMilestones|progressOnly|learn-tutorial-track|learnSlim\.tutorials/);
  assert.match(page,/className="learn-slim-secondary"/);
  assert.match(primary,/hasAssessment&&personalized/);
  assert.match(primary,/fallback\.kind==="textbook"/);

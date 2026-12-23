@@ -723,7 +723,8 @@
     "airport": "Bandara",
     "market": "Toko kelontong",
     "vocabularyDesc": "Pelajari kembali kata, frasa, dan penggunaannya",
-    "guidesDesc": "Buka panduan belajar bahasa Inggris"
+    "guidesDesc": "Buka panduan belajar bahasa Inggris",
+    "openChat": "Mulai chat"
   },
   "learnDailyMilestones": {
     "title": "Pencapaian harian",
@@ -767,6 +768,9 @@
     "levelPlanReason": "Hasil pemeriksaan bahasa Inggris terakhir menyarankan tingkat {{band}}.",
     "myMaterialHint": "Bawa buku pelajaranmu, AI akan menemanimu membaca.",
     "pictureTitle": "Tips bahasa Inggris",
-    "tutorials": "Tutorial"
+    "tutorials": "Tutorial",
+    "sayGroup": "Berbicara",
+    "studyGroup": "Belajar",
+    "practiceGroup": "Berlatih"
   }
 }
