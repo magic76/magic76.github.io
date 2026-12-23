@@ -204,3 +204,5 @@ body:has(.voice-portal[data-home="true"]) .crew-mobile-dock{--crew-frost-bg:rgba
 .voice-portal[data-home="true"] .vp-home-orb-live{position:absolute;inset:9px;width:calc(100% - 18px);height:calc(100% - 18px);object-fit:cover;border-radius:50%;opacity:0;transition:opacity .6s ease;pointer-events:none}
 .voice-portal[data-home="true"] .vp-home-orb-live[data-live="true"]{opacity:.92}
 .voice-portal[data-home="true"] .vp-home-orb-camera,.voice-portal[data-home="true"] .vp-home-orb-label{position:relative;z-index:2;text-shadow:0 1px 10px #ffffffcc}
+.voice-portal[data-home="true"] .vp-home-orb-live{transition:opacity .35s ease}
+.voice-portal[data-home="true"] .vp-home-orb:has(.vp-home-orb-live[data-live="true"]) .vp-home-orb-camera,.voice-portal[data-home="true"] .vp-home-orb:has(.vp-home-orb-live[data-live="true"]) .vp-home-orb-label{opacity:0;transition:opacity .25s ease}

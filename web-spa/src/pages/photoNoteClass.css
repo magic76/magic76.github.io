@@ -150,3 +150,13 @@ body:has(.photo-note-home-page) .crew-mobile-dock{display:none!important}
 
 .photo-note-home-page{animation-duration:.85s}
 .photo-note-class-home .photo-note-class-camera-stage{animation-duration:.85s}
+
+/* Orb morphs into viewfinder: radius + scale, chrome fades in late. */
+.photo-note-home-page{animation:home-page-expand .85s cubic-bezier(.22,.9,.26,1) both}
+@keyframes home-page-expand{from{transform:scale(.58);opacity:.55;border-radius:50%}45%{opacity:1}to{transform:none;opacity:1;border-radius:0}}
+.photo-note-class-home .photo-note-class-camera-stage{animation:home-stage-grow .85s cubic-bezier(.22,.9,.26,1) both}
+@keyframes home-stage-grow{from{transform:scale(.66);border-radius:50%}55%{border-radius:36px}to{transform:none;border-radius:28px}}
+.photo-note-class-home .photo-note-class-camera-stage::before,.photo-note-class-home .photo-note-class-camera-stage::after{animation:home-chrome-in .4s ease .45s both}
+.photo-note-class-home .photo-note-class-camera-controls,.photo-note-home-close,.photo-note-home-skip{animation:home-chrome-in .35s ease .5s both}
+@keyframes home-chrome-in{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.photo-note-class-home .photo-note-class-camera-stage::before,.photo-note-class-home .photo-note-class-camera-stage::after,.photo-note-class-home .photo-note-class-camera-controls,.photo-note-home-close,.photo-note-home-skip{animation:none}}
