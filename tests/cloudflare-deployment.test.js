@@ -1116,7 +1116,8 @@ check("public home SSG renders the photo-first entry, chat and guide links witho
   assert.doesNotMatch(body,/class="vp-launch-rail"|class="home-note-entry"/);
   assert.doesNotMatch(body,/vp-camera-companion|data-choice="course"/);
   assert.doesNotMatch(body,/data-quick-practice=|data-sentence-practice=|今天練過|今日練過/);
-  assert.ok(body.includes(prefix?"Start chatting":"直接開聊"));
+  const homeCopy=JSON.parse(fs.readFileSync(path.join(ROOT,"web-spa/src/i18n/locales",prefix?"en":"zh-TW","homePhoto.json"),"utf8")).homeOrb;
+  assert.ok(body.includes(homeCopy.chat));
   assert.doesNotMatch(body,/class="vp-launch-dots"/);
   assert.ok(body.includes('class="vp-home-resources"'));
   const disclosure=body.match(/<details\b[^>]*class="vp-resource-disclosure"[^>]*>[\s\S]*?<\/details>/)?.[0];
