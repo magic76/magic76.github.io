@@ -56,5 +56,6 @@
   "wallMarkPending": "Mark as to study",
   "wallMarkStudied": "Mark as studied",
   "wallPages": "Collection pages",
-  "wallPage": "Page {{current}} of {{total}}"
+  "wallPage": "Page {{current}} of {{total}}",
+  "skipPhoto": "Skip"
 }

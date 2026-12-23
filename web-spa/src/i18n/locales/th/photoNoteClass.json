@@ -56,5 +56,6 @@
   "wallMarkPending": "ทำเครื่องหมายว่ารอเรียน",
   "wallMarkStudied": "ทำเครื่องหมายว่าเรียนแล้ว",
   "wallPages": "หน้าคอลเลกชัน",
-  "wallPage": "หน้า {{current}} จาก {{total}}"
+  "wallPage": "หน้า {{current}} จาก {{total}}",
+  "skipPhoto": "ข้าม"
 }

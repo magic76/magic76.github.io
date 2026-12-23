@@ -79,7 +79,7 @@ export function PhotoNoteClass({target,native,hideEntry=false,homeMode=false,ope
   {open&&<HomeShell homeMode={homeMode} title={t("title")} closeLabel={t("common:language.close")} onClose={close}>
    <div className="photo-note-class" data-step={step}>
     {!homeMode&&<div className="photo-note-class-progress" aria-label={t("stepLabel",{current:step,total:2})}><span className={step===1?"active":"done"}/><span className={step===2?"active":""}/><small>{t(step===1?"stepPhoto":"stepReview")}</small>{step===2&&<button type="button" className="photo-note-class-top-back" disabled={busy} onClick={()=>setStep(1)}>{t("backEdit")}</button>}</div>}
-    {step===1?<>
+    {step===1?<>{homeMode&&<button type="button" className="photo-note-home-skip" onClick={()=>setStep(2)}>{t("skipPhoto")}</button>}
      <div className="photo-note-class-camera-stage">
       {!cameraError&&<video ref={video} className="photo-note-class-live" autoPlay muted playsInline aria-label={t("livePreview")}/>}
       {cameraError&&<div className="photo-note-class-fallback"><p>{t("cameraFallback")}</p><div><button type="button" className="btn secondary" onClick={()=>camera.current?.click()}>{t("phoneCamera")}</button><button type="button" className="btn secondary" onClick={()=>album.current?.click()}>{t("album")}</button></div></div>}

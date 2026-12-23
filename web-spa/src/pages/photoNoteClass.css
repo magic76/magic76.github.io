@@ -137,3 +137,5 @@ body:has(.photo-note-home-page) .crew-mobile-dock{display:none!important}
 
 .photo-note-class-home .photo-note-class-camera-controls{bottom:-124px}
 .photo-note-class-home .photo-note-class[data-step="1"]{padding-bottom:128px}
+
+.photo-note-home-skip{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));left:16px;z-index:5;min-height:44px;padding:8px 18px;border-radius:999px;border:1px solid #e8dff0;background:#ffffffd9;color:#5c4a66;font:inherit;font-weight:750;cursor:pointer}
