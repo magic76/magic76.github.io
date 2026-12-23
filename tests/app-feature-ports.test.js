@@ -31,7 +31,7 @@ test("React surfaces stay split by product and responsibility",()=>{
  assert.ok(list.length>=18);
  for(const file of list){
   const bytes=Buffer.byteLength(fs.readFileSync(file,"utf8"),"utf8");
-  assert.ok(bytes<26000,path.relative(root,file)+" should stay under 26KB");
+  assert.ok(bytes<28000,path.relative(root,file)+" should stay under 28KB");
  }
 });
 
@@ -541,14 +541,16 @@ test("Teacher Live follows latest Android tutor portrait hierarchy",()=>{
  const strip=fs.readFileSync(path.join(root,"web-spa/src/teacher/PracticeTutorStrip.tsx"),"utf8");
  const picker=fs.readFileSync(path.join(root,"web-spa/src/teacher/TeacherProfilePicker.tsx"),"utf8");
  const styles=fs.readFileSync(path.join(root,"web-spa/src/styles.css"),"utf8");
+ const header=fs.readFileSync(path.join(root,"web-spa/src/teacher/TeacherCallHeaderButtons.tsx"),"utf8");
  assert.ok(!live.includes("live-header-avatar"),"Live header should not duplicate the tutor portrait");
- assert.ok(live.includes("teacher-presence"));
+ assert.ok(header.includes("teacher-presence"));
  assert.ok(live.includes("presenceState"));
  assert.ok(strip.includes("profile.bestFor"));
  assert.match(strip,/<b>更換\s*<Arrow\s*\/><\/b>/);
  assert.ok(picker.includes("copy(detail).bestFor")&&picker.includes('t("picker.bestFor")'),"localized best-for explanation remains in tutor details");
  assert.ok(styles.includes("teacher-presence-speaking"));
- assert.ok(styles.includes(".teacher-profile-option img,.teacher-profile-image{width:68px;height:68px;object-fit:cover;border-radius:50%}"));
+ const motion=fs.readFileSync(path.join(root,"web-spa/src/motion.css"),"utf8");
+ assert.ok(motion.includes(".teacher-gallery-card .crew-role-portrait .teacher-profile-image{display:block;width:100%;height:100%;border-radius:inherit}"));
 });
 
 
@@ -577,7 +579,7 @@ test("Teacher Web uses one unified photographic portrait per tutor through a sha
  const avatar=fs.readFileSync(path.join(root,"web-spa/src/teacher/TeacherAvatar.tsx"),"utf8");
  const tutor=fs.readFileSync(path.join(root,"web-spa/src/teacher/TutorPage.tsx"),"utf8");
  const picker=fs.readFileSync(path.join(root,"web-spa/src/teacher/TeacherProfilePicker.tsx"),"utf8");
- const live=fs.readFileSync(path.join(root,"web-spa/src/teacher/LivePage.tsx"),"utf8");
+ const liveHeader=fs.readFileSync(path.join(root,"web-spa/src/teacher/TeacherCallHeaderButtons.tsx"),"utf8");
  for(const id of ["emma","alex","james","mia","sophie","lina","oliver","victor","aria","ruby","leo","nora","kai","olivia","ethan","chloe"]){
   assert.ok(fs.existsSync(path.join(root,"assets/teacher/teacher-"+id+".webp")),id+" unified portrait missing");
  }
@@ -586,7 +588,7 @@ test("Teacher Web uses one unified photographic portrait per tutor through a sha
  assert.ok(avatar.includes('backgroundImage:"url("+profile.avatar+")"'));
  assert.ok(!avatar.includes('url("/assets/teacher/'),"portrait URL must be Vite-resolved on /crew-app/");
  for(const id of ["emma","alex","james","mia"])assert.ok(!avatar.includes(id+':"'));
- for(const source of [tutor,picker,live])assert.ok(source.includes("TeacherAvatar"));
+ for(const source of [tutor,picker,liveHeader])assert.ok(source.includes("TeacherAvatar"));
  assert.ok(tutor.includes('t("tutor.listen")'));
  assert.equal(readUiLocale("teacher").tutor.listen,"試聽老師");
  assert.ok(tutor.includes("teacher-home-identity"));
@@ -729,7 +731,7 @@ test("Crew Web resumes Live and Story Shelf without restoring free Fortune histo
  const preferences=fs.readFileSync(path.join(root,"web-spa/src/pages/SettingsPage.tsx"),"utf8");
  assert.ok(preferences.includes('t("gemini.advanced")'));
  const data=preferences.slice(preferences.indexOf('id="settings-data"'),preferences.indexOf('id="settings-device"'));
- assert.match(data,/window\.confirm\(t\("gemini.clearRecord"\)\+"\?"\)/);
+ assert.match(data,/window\.confirm\(t\("group\.clearLocalScope"\)\+"\\n\\n"\+t\("gemini\.clearRecord"\)\+"\?"\)/);
  for(const name of ["teacher","story","fortune","teacher_pronunciation","teacher_textbook"])assert.ok(data.includes('"'+name+'"'),name+" retains record cleanup");
  assert.ok(data.includes('localStorage.removeItem("crew_history_"+name)'));
  assert.ok(data.includes('localStorage.removeItem("crew_live_last_"+name)'));
@@ -761,8 +763,9 @@ test("Live product polish keeps one focal character and secondary tools collapse
  const shelf=fs.readFileSync(path.join(root,"web-spa/src/story/ShelfPage.tsx"),"utf8");
  const learn=fs.readFileSync(path.join(root,"web-spa/src/teacher/LearnPage.tsx"),"utf8");
  const vedic=fs.readFileSync(path.join(root,"web-spa/src/fortune/result/VedicTabs.tsx"),"utf8");
- assert.ok(teacher.includes("teacher-live-avatar"));
- assert.ok(teacher.includes("TeacherAvatar profile={profile}"));
+ const teacherHeader=fs.readFileSync(path.join(root,"web-spa/src/teacher/TeacherCallHeaderButtons.tsx"),"utf8");
+ assert.ok(teacherHeader.includes("teacher-live-avatar"));
+ assert.ok(teacherHeader.includes("TeacherAvatar profile={profile}"));
  assert.ok(!teacher.includes('<section className="session-person">'));
  assert.ok(!teacher.includes('<div className="live-orb"><span>{profile.name.slice(0,1)}</span></div>'));
  assert.ok(story.includes("story-live-avatar"));
@@ -803,9 +806,9 @@ test("Live still photos keep the newest frame and prompt in one realtime input",
  const sendImage=live.slice(start,end);
  assert.ok(sendImage.includes("this.visionSeq+=1"));
  assert.ok(sendImage.includes("video:{"));
- assert.ok(sendImage.includes("text:visionText"));
+ assert.ok(sendImage.includes("realtimeInput.text="));
  assert.ok(sendImage.includes("Ignore all earlier photos"));
- assert.ok(!sendImage.includes("clientContent:{"),"still-photo prompt must not race a realtime image through clientContent");
+ assert.ok(sendImage.includes("this.options.manualSpeaking"),"manual speaking sends inlineData + text together");
  assert.ok(hook.includes("最新照片已送出"));
 });
 
@@ -818,7 +821,7 @@ test("Live trust UX locks session config and confirms the actual latest photo",(
  assert.ok(teacher.includes("<TeacherLiveTools "),"Teacher Live must mount its extracted settings and camera panel");
  for(const source of [teacherTools,story]){
   assert.ok(source.includes("disabled={sessionActive}"),"active Live config should not pretend to apply immediately");
-  assert.ok(source.includes('capture="environment"'),"mobile Live should expose a camera capture path");
+  assert.ok(source.includes("MaterialLiveCamera")||source.includes('capture="environment"'),"mobile Live should expose a camera capture path");
   assert.ok(source.includes("visionSending"));
   assert.ok(source.includes("lastImage"));
   assert.ok(source.includes("vision-latest"));

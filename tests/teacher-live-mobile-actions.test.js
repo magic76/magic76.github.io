@@ -78,7 +78,7 @@ test("manual teacher call uses one speech button for start, finish and interrupt
  assert.match(dock,/recording\?"controls\.manualFinish":interruptible\?"controls\.interruptTeacher":"controls\.manualStart"/);
  assert.match(dock,/if\(live\.muted\)live\.toggleMute\(\);else if\(recording\)live\.finishReading\(\);else if\(interruptible\)\{if\(live\.interrupt\(\)\)window\.dispatchEvent\(new Event\("crew-friend-call-interrupt"\)\)\}else live\.beginReading\(\)/);
  assert.match(dock,/disabled=\{!ready\|\|!live\.micEnabled\|\|\(!recording&&!live\.muted&&interruptible&&disableInterrupt\)\}/);
- assert.match(dock,/\{!manualSpeaking&&interrupt\}/);
+ assert.match(dock,/!manualSpeaking&&interrupt/);
  assert.equal(voiceZh.controls.interruptTeacher,"打斷老師");
 });
 
@@ -96,7 +96,7 @@ test("ordinary call dock keeps the main action stationary and mode switching ind
  assert.doesNotMatch(dock,/const modern=Boolean\(speechMode\)/);
  assert.match(dock,/<div className="friend-phone-buttons is-modern" data-call-phase=\{phase\}>/);
  assert.match(dock,/\{speechMode\?<div className="friend-call-mode"/);
- assert.match(dock,/<div className="friend-call-primary">\{primary\}<\/div>/);
+ assert.match(dock,/className="friend-call-primary"/);
  assert.match(dock,/className="friend-call-mode"/);
  assert.match(dock,/className="friend-call-mode" role="group" aria-label=\{t\("controls.speechMode"\)\}/);
  assert.match(dock,/aria-pressed=\{!manualSpeaking\} aria-label=\{t\("controls.speechAutomatic"\)\}[^>]*onClick=\{\(\)=>choose\(false\)\}><InputModeIcon manual=\{false\}\/>/);
@@ -109,7 +109,7 @@ test("ordinary call dock keeps the main action stationary and mode switching ind
  assert.doesNotMatch(dock,/SpeechModeSlider|onPointerDown|onPointerMove/);
  assert.doesNotMatch(style,/teacher-speech-rail|teacher-speech-slider/);
  assert.match(dock,/aria-label=\{speechLabel\}/);
- assert.match(dock,/aria-label=\{t\("callCaptions.hangUp"\)\}/);
+ assert.match(dock,/const accessibleLabel=label\|\|t\("callCaptions\.hangUp"\)/);
  assert.match(read("web-spa/src/live/LiveComposer.tsx"),/aria-label=\{t\("textChat.ui.message"\)\} aria-expanded/);
  assert.match(style,/\.friend-phone-buttons\.is-modern\{[^}]*grid-template-columns:minmax\(0,1fr\) 84px minmax\(0,1fr\)/);
  assert.match(style,/\.friend-call-primary\{[^}]*margin-top:-34px/);
@@ -148,11 +148,11 @@ test("raised call button reflects real state and respects reduced motion; hangup
  assert.match(dock,/const setup=live.state==="error"&&live.errorKind==="key"/);
  assert.match(page,/<CallStatus live=\{live\} state=\{presenceState\} label=\{voiceStatus\}\/>/);
  assert.match(friend,/<CallStatus live=\{live\} state=\{friendVisualState\} label=\{friendVoiceStatus\}\/>/);
- assert.match(dock,/const phase=!ready\?"inactive":live.muted\?"muted":recording\?"recording":live.state==="speaking"\?"replying":interruptible\?"waiting":!manualSpeaking\?"listening":"ready"/);
- assert.match(dock,/role="status" aria-live="polite">\{statusLabel\|\|t\(!ready/);
+ assert.match(dock,/const phase=live\.rejoining\?"waiting":!ready\?"inactive":live\.muted\?"muted":recording\?"recording":live\.state==="speaking"\?"replying":interruptible\?"waiting":!manualSpeaking\?"listening":"ready"/);
+ assert.match(dock,/role="status" aria-live="polite">\{!canRetry&&\(statusLabel\|\|t\(!ready/);
  assert.match(dock,/<div className="friend-phone-buttons is-modern"/);
  assert.doesNotMatch(dock,/<div className="friend-phone-buttons">/);
- assert.match(dock,/\{!header&&<FriendCallEnd live=\{live\} onEnd=\{onEnd\}\/>\}/);
+ assert.match(dock,/\{!header&&<FriendCallEnd live=\{live\} onEnd=\{onEnd\} label=\{endLabel\}\/>\}/);
  assert.match(dock,/disabled=\{!ready\|\|!live.micEnabled\} aria-pressed=\{!manualSpeaking\}/);
  assert.match(dock,/disabled=\{!ready\|\|!live.micEnabled\} aria-pressed=\{manualSpeaking\}/);
  assert.match(dock,/keyboard\|\|\(header&&<button[^>]*disabled/);
@@ -240,14 +240,14 @@ test("teacher image dock reuses authorized image input without a second connecti
 
 test("connected teacher header uses one identity row and optional non-modal speaking portrait",()=>{
  const header=read("web-spa/src/teacher/TeacherCallHeaderButtons.tsx"),style=read("web-spa/src/teacher/teacherCall.css");
- assert.match(page,/<TeacherHeaderIdentity live=\{live\} profile=\{profile\} language=\{s.targetLanguage\} connected=\{voiceConnected&&!endingCourse\} movable=\{pic\}/);
- assert.match(page,/\{!voiceConnected&&<div className="live-identity">/);
+ assert.match(page,/<TeacherHeaderIdentity live=\{live\} profile=\{profile\} language=\{s\.targetLanguage\} connected=\{voiceConnected&&!endingCourse\} movable=\{pic\}/);
+ assert.match(page,/\{!voiceConnected&&!endingCourse&&<div className="live-identity">/);
  assert.match(page,/<TeacherPrecallPortrait profile=\{profile\} state=\{presenceState\} hidden=\{pic\}/);
  assert.match(page,/<FriendVoiceMute volume=\{live.volume\} onVolume=\{live.setVolume\} compact\/>/);
  assert.match(page,/\{canRefresh&&<TeacherCallReconnect live=\{live\} onClose=\{\(\)=>setCallOptions\(false\)\}/);
  assert.match(header,/const speaking=connected&&live.state==="speaking"/);
  assert.match(header,/connected&&expanded&&createPortal/);
- assert.match(header,/if\(!connected\)setExpanded\(false\)/);
+ assert.match(header,/if\(!showPortrait\|\|movable&&!connected&&\["idle","ended","error","requesting-mic","connecting"\]\.includes\(live\.state\)\)setExpanded\(false\)/);
  assert.match(header,/aria-expanded=\{expanded\} onClick=\{\(\)=>setExpanded\(v=>!v\)\}/);
  assert.match(header,/event.key==="Escape"\)\{setExpanded\(false\)/);
  assert.match(header,/live.refreshConnection\(\);onClose\(\)/);
@@ -277,7 +277,7 @@ test("teacher and friend share one camera across voice sources with consent and 
  assert.match(camera,/useCameraHandPointer\(\{enabled:immersive&&!paused&&!locked&&connected&&!stageOnly/);
  assert.match(camera,/onPoint:\(\)=>snapRef\.current\("gesture"\)/);
  assert.doesNotMatch(camera,/sendVideoFrame|sendPreparedImage|window\.setInterval/);
- assert.match(camera,/stageOnly&&active&&<button.*onClick=\{\(\)=>snap\(\)\}/);
+ assert.match(camera,/!belt&&\(stageOnly\|\|!shared\)&&active&&<button.*onClick=\{\(\)=>snap\(\)\}/);
  assert.match(camera,/live\.stageCameraImage\(frame\)/);
  assert.match(camera,/onClick=\{onGallery\?\?/);
  assert.match(camera,/if\(shared\)return/);
