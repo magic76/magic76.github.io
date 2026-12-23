@@ -1,0 +1,23 @@
+{
+  "title": "O que você quer dizer em {language}?",
+  "label": "Digite uma situação para praticar",
+  "placeholder": "Fazer um pedido, pedir folga ao chefe, pedir informações…",
+  "start": "Iniciar chamada",
+  "choices": "Começar uma conversa de prática",
+  "tags": {
+    "coffee": "Pedir café",
+    "boss": "Pedir folga ao chefe",
+    "directions": "Pedir informações",
+    "doctor": "Ir ao médico",
+    "reservation": "Fazer reserva",
+    "bargain": "Pechinchar"
+  },
+  "intents": {
+    "coffee": "Quero pedir um latte gelado com pouco gelo em uma cafeteria",
+    "boss": "Quero pedir um dia de folga ao meu chefe em {language}",
+    "directions": "Quero pedir informações e confirmar como chegar a um lugar em {language}",
+    "doctor": "Quero explicar meus sintomas a um médico em {language}",
+    "reservation": "Quero ligar para um restaurante e reservar uma mesa em {language}",
+    "bargain": "Quero comprar algo em uma loja e tentar negociar o preço em {language}"
+  }
+}

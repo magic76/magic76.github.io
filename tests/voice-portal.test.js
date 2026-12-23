@@ -19,7 +19,7 @@ test("portal reuses real voice and bounded custom-scenario entry rather than ope
  assert.doesNotMatch(page,/\/friend\/live\?id=zoe|Talk with Zoe/);
  const custom=read("web-spa/src/teacher/CustomScenarioEntry.tsx");
  assert.match(custom,/normalizeCustomScenario\(script\)/);
- assert.match(custom,/state:\{customScenario:valid,\.\.\.journey,startVoice:true\}/);
+ assert.match(custom,/state:\{customScenario,\.\.\.journey,startVoice:true\}/);
  assert.match(custom,/maxLength=\{CUSTOM_SCENARIO_MAX\}/);
  assert.match(page,/state:\{\.\.\.portalState\(choice\),startVoice:true\}/);
  assert.match(page,/if\(busy.current\)return/);

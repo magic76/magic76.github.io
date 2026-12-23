@@ -87,21 +87,19 @@ test("custom scenario input stays in route state, is bounded, and cannot overrid
  assert.match(mission.rolePrompt,/Play the counterpart/);
  assert.match(mission.rolePrompt,/natural conclusion/);
 });
-test("custom scenario extends existing roleplay and keeps regular courses and quota gates",()=>{
+test("custom scenario starts from Learn and keeps regular courses and quota gates",()=>{
  const page=read("teacher/CoursePage.tsx"),entry=read("teacher/CustomScenarioEntry.tsx"),materials=read("teacher/teacherCallMaterials.ts"),gate=read("teacher/TopicCourseGate.tsx"),live=read("teacher/LivePage.tsx");
- assert.match(page,/<CustomScenarioEntry\/>/);
+ const learn=read("pages/LearnSectionPage.tsx");
+ assert.doesNotMatch(page,/CustomScenarioEntry/);
+ assert.match(learn,/<Suspense fallback=\{loading\}><CustomScenarioEntry targetName=\{shownTargetName\}\/><\/Suspense>/);
+ assert.match(entry,/function start\(value:string\)/);
+ assert.match(entry,/state:\{customScenario,\.\.\.journey,startVoice:true\}/);
+ assert.match(entry,/normalizeCustomScenario\(script\)/);
+ assert.match(entry,/scenarioEntry\.intents\.\$\{scenario\}/);
  assert.match(page,/lessonUnlocked\(briefing.id\)/);
- const submit=entry.match(/onSubmit=\{(event=>\{event.preventDefault\(\);if\(valid\)navigate\(CUSTOM_SCENARIO_PATH,\{state:\{customScenario:valid,\.\.\.journey,startVoice:true\}\}\)\})\}/);
- assert.ok(submit,"only a valid explicit submission may launch the custom scenario");
- const makeSubmit=new Function("valid","journey","navigate","CUSTOM_SCENARIO_PATH","return "+submit[1]);
- for(const valid of [null,"Hotel check-in"])for(const journey of [undefined,{portalMode:"scenario"}]){
-  let prevented=0;const calls=[];
-  makeSubmit(valid,journey,(...args)=>calls.push(args),"/teacher/live?custom=1")({preventDefault(){prevented++}});
-  assert.equal(prevented,1);
-  assert.deepEqual(calls,valid?[["/teacher/live?custom=1",{state:{customScenario:valid,...journey,startVoice:true}}]]:[]);
- }
  assert.match(entry,/disabled=\{!valid\}/);
- assert.doesNotMatch(entry,/localStorage|sessionStorage|useLiveSession|fetch\s*\(|getUserMedia|geminiKey/);
+ assert.match(entry,/type="text"/);
+ assert.doesNotMatch(entry,/<textarea|localStorage|sessionStorage|useLiveSession|fetch\s*\(|getUserMedia|geminiKey/);
  assert.match(materials,/customScenario:readCustomScenario\(params,state\)/);
  assert.match(gate,/params.has\("custom"\)&&!readCustomScenario\(params,state\)\)return <Navigate to="\/teacher\/course" replace\/>/);
  assert.match(live,/legacyMission=customScenario\?customScenarioMission\(/);
@@ -116,6 +114,11 @@ test("custom scenario extends existing roleplay and keeps regular courses and qu
  for(const {code} of locales){
   const copy=JSON.parse(read("i18n/locales/"+code+"/teacher.json")).customScenario;
   for(const key of ["title","description","label","placeholder","privacy","start","goal"])assert.ok(copy[key]?.trim(),code+"/"+key);
+  const entryCopy=JSON.parse(read("i18n/locales/"+code+"/scenarioEntry.json"));
+  assert.ok(entryCopy.title&&entryCopy.label&&entryCopy.placeholder&&entryCopy.start&&entryCopy.choices,code+"/scenarioEntry");
+  assert.equal(Object.keys(entryCopy.tags).length,6,code+"/scenario tags");
+  assert.equal(Object.keys(entryCopy.intents).length,6,code+"/scenario intents");
+  assert.ok([...Object.values(entryCopy.tags),...Object.values(entryCopy.intents)].every(value=>typeof value==="string"&&value.trim()),code+"/scenario strings");
  }
 });
 

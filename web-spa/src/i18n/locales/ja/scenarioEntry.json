@@ -1,0 +1,23 @@
+{
+  "title": "{language}で何を話したいですか？",
+  "label": "練習したい場面を入力",
+  "placeholder": "注文、上司への休暇相談、道を尋ねる…",
+  "start": "通話を始める",
+  "choices": "すぐに会話を始める",
+  "tags": {
+    "coffee": "コーヒーを注文",
+    "boss": "上司に休暇を相談",
+    "directions": "道を尋ねる",
+    "doctor": "診察を受ける",
+    "reservation": "予約する",
+    "bargain": "値段を交渉"
+  },
+  "intents": {
+    "coffee": "カフェで氷少なめのアイスラテを注文したい",
+    "boss": "{language}で上司に一日休みをお願いしたい",
+    "directions": "{language}で道を尋ね、目的地への行き方を確認したい",
+    "doctor": "{language}で医師に体調不良の症状を説明したい",
+    "reservation": "{language}でレストランに電話して席を予約したい",
+    "bargain": "{language}で買い物をして値段の交渉をしてみたい"
+  }
+}
