@@ -36,7 +36,7 @@ export function LearnCollectionWall({target,native}:{target:string;native:string
  async function remove(photo:PagePhoto){
   if(!owner||getAssessmentMemberId()!==owner||!window.confirm(t("voiceNotes.confirm",{ns:"lesson"})))return;
   const note=notes.find(item=>item.id===photo.id);let removed=false;
-  try{if(note){changeNote(owner,note,true);removed=true}await deletePhoto(owner,photo.id);const next={...marks};delete next[photo.id];localStorage.setItem(marksKey(owner),JSON.stringify(next));setMarks(next);void refresh()}
+  try{if(note){changeNote(owner,note,true);removed=true}await deletePhoto(owner,photo.id);const next={...marks};delete next[photo.id];localStorage.setItem(marksKey(owner),JSON.stringify(next));try{const pending=JSON.parse(localStorage.getItem(pendingKey(owner))||"null") as Pending|null;if(pending?.id===photo.id)localStorage.removeItem(pendingKey(owner))}catch{/* The photo and studied mark are already removed. */}setMarks(next);void refresh()}
   catch{if(removed&&note&&getAssessmentMemberId()===owner){try{changeNote(owner,note)}catch{/* Keep the storage error visible. */}}setError("load")}
  }
  function pageChanged(event:React.TouchEvent<HTMLDivElement>){const width=event.currentTarget.clientWidth;if(width)setPage(Math.max(0,Math.min(Math.round(event.currentTarget.scrollLeft/width),Math.max(0,Math.ceil((photos.length+1)/PAGE_SIZE)-1))))}
