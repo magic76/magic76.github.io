@@ -18,7 +18,7 @@ test("Learn collection wall pages owner photos and defers studied state until a 
 test("Learn wall keeps capture and teacher area lazy and preserves outlined icons",()=>{
  const page=read("web-spa/src/pages/LearnSectionPage.tsx"),wall=read("web-spa/src/pages/learnCollectionWall.css");
  assert.match(page,/const LearnCollectionWall=lazy\(/);assert.match(page,/const VoiceNotes=lazy\(/);
- assert.match(wall,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);assert.match(wall,/prefers-reduced-motion:reduce/);assert.match(wall,/learn-collection-skeleton/);assert.match(wall,/learn-collection-image-frame:after/);
+ assert.match(wall,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);assert.match(wall,/prefers-reduced-motion:reduce/);assert.match(wall,/learn-collection-skeleton/);assert.match(wall,/learn-collection-image-frame:after/);assert.match(wall,/3px 8px 13px #483d2d20/);assert.match(wall,/2px 5px 10px #483d2d12/);
  assert.match(wall,/min-height:44px/);assert.doesNotMatch(wall,/Icon name=/);
  assert.match(read("web-spa/src/pages/LearnCollectionWall.tsx"),/const PhotoNoteClass=lazy\(/);
  const capture=read("web-spa/src/pages/PhotoNoteClass.tsx");assert.match(capture,/openRequest=0/);assert.match(capture,/hideEntry=false/);assert.match(capture,/onSaved\?\.\(\)/);
