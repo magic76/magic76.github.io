@@ -566,19 +566,11 @@ test("the public home removes secondary promotions while keeping their destinati
  }
 });
 
-test("shared homepage media listeners also support legacy TV WebViews without EventTarget methods",()=>{
- const vm=require("node:vm");
- const page=read("web-spa/src/pages/VoicePortalPage.tsx"),orb=read("web-spa/src/pages/VoicePortalOrb.tsx");
- const effect=page.match(/useLayoutEffect\(\(\)=>\{\s*const disclosure=resources.current;([\s\S]*?)\},\[isHome\]\);/);
- assert.ok(effect);
- const disclosure={open:false};let listener;
- const desktop={matches:true,addListener(cb){listener=cb},removeListener(cb){assert.equal(cb,listener);listener=undefined}};
- const cleanup=vm.runInNewContext("(()=>{const disclosure=resources.current;"+effect[1]+"})()",{resources:{current:disclosure},window:{matchMedia(){return desktop}}});
- assert.equal(disclosure.open,true);
- desktop.matches=false;listener();assert.equal(disclosure.open,false);cleanup();assert.equal(listener,undefined);
- assert.match(orb,/if\(typeof media.addEventListener==="function"\)/);
- assert.match(orb,/media.addListener\(sync\)/);
- assert.match(orb,/return\(\)=>\{stop\(\);media.removeListener\(sync\)\}/);
+test("homepage does not render scrollable resource or footer links",()=>{
+ const page=read("web-spa/src/pages/VoicePortalPage.tsx"),css=read("web-spa/src/pages/voicePortal.css");
+ assert.doesNotMatch(page,/vp-home-resources|vp-resource-disclosure|vp-home-footer|GuideHub/);
+ assert.doesNotMatch(css,/vp-home-resources|vp-resource-disclosure|vp-home-footer/);
+ assert.match(page,/<nav className="vp-home-links"/);
 });
 
 test("3D voice orb keeps the glass fallback and follows shared call and motion lifecycle",()=>{
