@@ -40,5 +40,14 @@
   "phoneCamera": "用手機相機拍",
   "shutter": "拍照",
   "switchCamera": "切換前後鏡頭",
-  "pending": "待上課"
+  "pending": "待上課",
+  "wallSubtitle": "你的拍立得",
+  "wallAdd": "再拍一張",
+  "wallEmpty": "拍下眼前的東西，留一句話。",
+  "wallLogin": "登入後即可收藏並複習照片。",
+  "wallPending": "待上課",
+  "wallAgain": "再說一次",
+  "wallAll": "看全部",
+  "wallLoadError": "照片載入失敗。",
+  "wallLabel": "拍立得收藏牆"
 }
