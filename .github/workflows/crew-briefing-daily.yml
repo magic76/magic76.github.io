@@ -40,14 +40,19 @@ jobs:
           news_status=0
           skill_status=0
           node scripts/generate-language-news.mjs || news_status=$?
-          node --experimental-strip-types scripts/generate-daily-skills.mjs || skill_status=$?
+          if [[ "$news_status" == 75 ]]; then
+            echo "::warning::Gemini rate limit; skip skills using the same credential and model"
+            skill_status=75
+          else
+            node --experimental-strip-types scripts/generate-daily-skills.mjs || skill_status=$?
+          fi
           if [[ "$news_status" != 0 || "$skill_status" != 0 ]]; then
             echo "::error::Daily content generation failed (news=$news_status skills=$skill_status)"
             exit 1
           fi
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          CREW_BRIEFING_MODEL: gemini-2.5-flash
+          CREW_BRIEFING_MODEL: gemini-3.5-flash-lite
       - name: Validate both content generators
         id: validate
         if: ${{ !cancelled() && (steps.generate.outcome == 'success' || steps.generate.outcome == 'failure') }}

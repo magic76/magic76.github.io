@@ -110,7 +110,7 @@ DB migration 在 `migrations/books/`。不要把 Books 邀請碼用作 Cloudflar
 | 名稱／組別 | 位置 | 目的與現況 |
 | --- | --- | --- |
 | `CREW_BRIEFING_GEMINI_KEY` | **GitHub Actions Secret** | 舊研究 Briefing 生成器專用（已停止每日更新）；News 不使用此 Secret |
-| `GEMINI_API_KEY` | **GitHub Actions Secret／本機** | 每日 News 教材生成（`CREW_BRIEFING_MODEL` 預設 Gemini 2.5 Flash）及手動生成 Shorts 文案／圖片；`SHORTS_TEXT_MODEL`、`SHORTS_IMAGE_MODEL`、`SHORTS_IMAGE_PROVIDER` 為相關可選變數。**不要當作 Worker 的免費試用 Key** |
+| `GEMINI_API_KEY` | **GitHub Actions Secret／本機** | 每日 News 教材生成（`CREW_BRIEFING_MODEL` 預設 Gemini 3.5 Flash-Lite）及手動生成 Shorts 文案／圖片；`SHORTS_TEXT_MODEL`、`SHORTS_IMAGE_MODEL`、`SHORTS_IMAGE_PROVIDER` 為相關可選變數。**不要當作 Worker 的免費試用 Key** |
 | `GITHUB_TOKEN`／`github.token` | **GitHub Actions 內建 Token** | Actions 在授權範圍內提交產物／處理 GitHub 資源，非手動建立的 Cloudflare Token |
 | `CREW_SHORTS_R2_ACCOUNT_ID`、`CREW_SHORTS_R2_BUCKET`、`CREW_SHORTS_MEDIA_ORIGIN` | **未啟用的 R2 發布腳本環境參數** | 未來 `scripts/publish-shorts-r2.mjs` 將媒體轉入 R2 時才需要，依序是 Account ID、Bucket、公開網域 |
 | `AWS_ACCESS_KEY_ID`、`AWS_SECRET_ACCESS_KEY` | **R2 S3 API 存取憑證** | 只供上述選配的 R2 S3 相容發布；後者是高敏 Secret，不能混用 Cloudflare Global API Key；最小權限、限制 Bucket |

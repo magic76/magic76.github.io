@@ -47,3 +47,13 @@ test("generated public archive is validated and uses the existing workflow publi
  assert.match(workflow,/git add web-spa\/public\/language-news/);
  assert.match(workflow,/news_status.*skill_status/);
 });
+
+test("daily skill 429 makes one request and retains previous archive",async t=>{
+ const dir=await workspace(t),path=join(dir,"daily-skills.json");
+ await runSkills({dir,key:"test",now,request:mock(article)});
+ const before=await readFile(path,"utf8");
+ let attempts=0;
+ await assert.rejects(runSkills({dir,key:"test",now:now+86400000,request:async()=>{attempts++;return {ok:false,status:429}}}),/HTTP 429/);
+ assert.equal(attempts,1);
+ assert.equal(await readFile(path,"utf8"),before);
+});
