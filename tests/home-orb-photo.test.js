@@ -34,9 +34,9 @@ test("camera and polaroid code load after the home orb is activated",()=>{
  assert.match(photo,/stageHomePhoto\(draft\.file/);assert.match(photo,/navigate\(HOME_PHOTO_ROUTE/);
  assert.match(photo,/localStorage\.setItem\(pendingKey,JSON\.stringify\(record\)\)/);
  assert.match(css,/photo-note-class-review-polaroid/);assert.match(css,/photo-note-class-stamp/);
- assert.match(css,/home-orb-open/);assert.match(css,/home-orb-close/);assert.match(css,/data-motion="off"/);
+ assert.doesNotMatch(css,/home-orb-open|home-orb-close|home-page-expand|home-stage-grow/);assert.match(css,/data-motion="off"/);
  assert.match(css,/photo-note-class-camera-controls \.photo-note-class-shutter\{width:72px;height:72px/);
- assert.match(css,/\.photo-note-class-camera svg\{[^}]*fill:none;stroke:currentColor;stroke-width:1\.8;stroke-linecap:round;stroke-linejoin:round/);
+ assert.match(css,/\.photo-note-class-dictate svg\{[^}]*fill:none;stroke:currentColor;stroke-width:1\.8;stroke-linecap:round;stroke-linejoin:round/);
 });
 
 test("home photo copy is localized as strings in every UI locale",()=>{
@@ -44,4 +44,23 @@ test("home photo copy is localized as strings in every UI locale",()=>{
   const homePhoto=JSON.parse(read(`web-spa/src/i18n/locales/${locale}/homePhoto.json`));
   for(const key of ["title","subtitle","openCamera","chat","learn"]){const value=homePhoto.homeOrb?.[key];assert.equal(typeof value,"string",`${locale}/${key}`);assert.ok(value.trim(),`${locale}/${key}`)}
  }
+});
+
+test("one measured video frame grows without moving, duplicating or stretching the player",()=>{
+ const page=read("web-spa/src/pages/VoicePortalPage.tsx"),flow=read("web-spa/src/pages/PhotoNoteClass.tsx"),css=read("web-spa/src/pages/photoNoteClass.css");
+ assert.doesNotMatch(page,/getUserMedia|<video|cameraStream/);
+ assert.match(page,/ref=\{orb\}/);
+ assert.match(page,/HomePhotoNote .*orb=\{orb\}/);
+ assert.equal(flow.match(/<video\b/g)?.length,1);
+ assert.doesNotMatch(flow,/homeMode|moveOrbVideoTo|sharedCamera/);
+ assert.match(flow,/first=orb.*getBoundingClientRect/);
+ assert.match(flow,/last=stage.getBoundingClientRect/);
+ assert.match(flow,/borderRadius:"50%"/);
+ assert.match(flow,/borderRadius:"28px"/);
+ assert.match(flow,/stage.animate.*duration:850/);
+ assert.match(flow,/prefers-reduced-motion: reduce/);
+ assert.match(flow,/if\(!capturing\)return/);
+ assert.match(flow,/if\(!alive\).*track.stop/);
+ assert.match(css,/photo-note-class-live\{[^}]*object-fit:cover/);
+ assert.match(flow,/<\/div>\s*\{!cameraError&&<div className="photo-note-class-camera-controls"/);
 });

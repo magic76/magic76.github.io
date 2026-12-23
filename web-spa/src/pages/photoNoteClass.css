@@ -1,165 +1,64 @@
-.photo-note-class-entry{display:grid;gap:10px;margin:12px 0 18px;min-width:0}
-.photo-note-class-open{display:flex;align-items:center;gap:14px;width:100%;min-height:88px;padding:16px;text-align:left;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:18px;cursor:pointer}
-.photo-note-class-open>span:last-child{display:grid;gap:4px;min-width:0}.photo-note-class-open strong{font-size:18px}.photo-note-class-open small{font-size:13px;color:var(--muted)}
-.photo-note-class-camera{display:grid;place-items:center;flex:none;width:52px;height:52px;border-radius:16px;background:var(--accent-soft);color:var(--accent)}.photo-note-class-camera svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.photo-note-class-saved{display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
-.photo-note-class-saved-image{position:relative;width:64px;height:56px}.photo-note-class-saved-image img{width:100%;height:100%;object-fit:cover;border-radius:9px}.photo-note-class-saved-image span{position:absolute;left:3px;bottom:3px;padding:2px 4px;border-radius:5px;background:#0009;color:white;font-size:12px}.photo-note-class-saved p{min-width:0;margin:0;overflow-wrap:anywhere}.photo-note-class-saved>.btn{min-height:44px}
-.photo-note-class-progress{display:flex;align-items:center;gap:8px;margin-bottom:14px}.photo-note-class-progress>span{width:10px;height:10px;border-radius:50%;background:var(--line)}.photo-note-class-progress>span.active{background:var(--accent);transform:scale(1.2)}.photo-note-class-progress>span.done{background:var(--accent)}.photo-note-class-progress small{margin-left:4px;font-size:13px}
-.photo-note-class-photo{display:flex;align-items:center;justify-content:center;gap:10px;min-height:148px;padding:12px;border:1px dashed var(--line);border-radius:16px}.photo-note-class-photo>img{width:min(52%,230px);max-height:180px;object-fit:contain;border-radius:10px}.photo-note-class-capture{display:grid;place-items:center;gap:8px;min-width:132px;min-height:120px;padding:14px;border:0;border-radius:16px;background:var(--accent-soft);color:var(--text);font:inherit;cursor:pointer}.photo-note-class-capture svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.photo-note-class-label{display:grid;gap:6px;margin-top:14px;font-weight:600}.photo-note-class-label textarea{width:100%;box-sizing:border-box;resize:vertical;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;font-size:16px}.photo-note-class-dictate{margin-top:8px}.photo-note-class-dictate svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.photo-note-class-prompts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.photo-note-class-prompts button{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--text);font:inherit;font-size:13px;cursor:pointer}.photo-note-class-error{min-height:18px;margin:6px 0;color:var(--danger,#a33);font-size:13px}.photo-note-class-next{min-height:48px;width:100%;justify-content:center}.photo-note-class-review{display:flex;gap:12px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:14px}.photo-note-class-review>img{width:92px;height:92px;object-fit:cover;border-radius:10px}.photo-note-class-review>div{min-width:0}.photo-note-class-review p{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 8px}.photo-note-class-actions{display:grid;gap:10px;margin-top:16px}.photo-note-class-actions>p{margin:0;min-height:18px}
-.crew-quick-dialog:has(.photo-note-class){border-radius:20px}
-@media(max-width:600px){.crew-quick-dialog:has(.photo-note-class){inset:auto 0 0;margin:0;width:100%;max-width:none;max-height:calc(100dvh - 8px);border-radius:20px 20px 0 0}.photo-note-class-saved{grid-template-columns:56px minmax(0,1fr)}.photo-note-class-saved-image{width:56px;height:52px}.photo-note-class-saved>.btn{grid-column:1/-1;width:100%}.photo-note-class-photo{min-height:120px}}
-@media(prefers-reduced-motion:reduce){.photo-note-class-progress>span.active{transform:none}}
-
-.photo-note-class-top-back{margin-left:auto;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font:inherit;font-size:13px}
-.photo-note-class-camera-stage{position:relative;display:grid;place-items:center;overflow:hidden;height:clamp(230px,42vh,390px);border-radius:20px;background:#18202b;color:white}
-.photo-note-class-live{position:absolute;width:100%;height:100%;object-fit:cover}
-.photo-note-class-camera-controls{position:absolute;z-index:2;bottom:12px;left:50%;display:flex;align-items:center;gap:18px;transform:translateX(-50%)}
-.photo-note-class-camera-controls button{display:grid;place-items:center;flex:none;min-width:44px;min-height:44px;border:0;border-radius:50%;color:white;background:#15191db8;font-size:24px;cursor:pointer}
-.photo-note-class-camera-controls .photo-note-class-shutter{width:68px;height:68px;border:4px solid white;background:var(--accent,#e35783);box-shadow:0 0 0 3px #ffffff66}
+.photo-note-class-entry{display:contents}
+body:has(.capture-flow[open]){overflow:hidden}
+dialog.capture-flow{position:fixed;inset:0;margin:0;border:0;box-sizing:border-box;width:100%;max-width:none;height:100dvh;max-height:none;padding:calc(72px + env(safe-area-inset-top,0px)) 18px calc(28px + env(safe-area-inset-bottom,0px));overflow:auto;overscroll-behavior:contain;background:#f8f5f0;color:#3f3942;text-align:left;color-scheme:light}
+.capture-flow::backdrop{background:transparent}
+dialog.capture-flow button{min-width:48px;min-height:44px;cursor:pointer}
+.capture-flow small{font-size:12px}
+.capture-flow button:disabled{cursor:default}
+.photo-note-class{width:min(100%,480px);margin:auto}
+.photo-note-class-camera-stage{position:relative;display:grid;place-items:center;overflow:hidden;width:100%;height:clamp(240px, min(62dvh,100dvh - 220px),620px);border-radius:28px;background:#f3eaf6;box-shadow:0 24px 54px #b98fcb40}
+.photo-note-class-live{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.photo-note-class-camera-controls{display:grid;grid-template-columns:1fr auto 1fr;place-items:center;width:min(100%,340px);margin:30px auto 0}
+.photo-note-class-camera-controls button{display:grid;place-items:center;border:0;border-radius:50%}
+.capture-flow .photo-note-class-camera-controls .photo-note-class-shutter{width:72px;height:72px;background:radial-gradient(circle,#fff 0 58%,transparent 59%),conic-gradient(from 210deg,#f6a8d0,#c99ae8 35%,#8f7bf0 60%,#f6a8d0);box-shadow:0 16px 36px #b98fcb55}
 .photo-note-class-fallback{position:relative;z-index:1;display:grid;justify-items:center;gap:8px;padding:20px;text-align:center}.photo-note-class-fallback p{max-width:30ch;margin:0;font-size:14px}.photo-note-class-fallback>div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.photo-note-class-fallback button{min-height:48px;font-size:14px}
 .photo-note-class-polaroid{position:relative;z-index:1;width:min(54%,230px);padding:10px 10px 0;background:#fff;color:#29252a;box-shadow:0 8px 24px #0004;transform:rotate(-2deg);animation:photo-polaroid-develop 1.2s ease-out both}
 .photo-note-class-polaroid img{display:block;width:100%;aspect-ratio:1 / 1;object-fit:cover;background:#eee;filter:blur(6px) brightness(1.2);animation:photo-image-develop 1.2s ease-out both}
 .photo-note-class-polaroid p{min-height:34px;margin:6px 0 8px;overflow-wrap:anywhere;white-space:pre-wrap;text-align:center;font:16px/1.2 cursive}
 .photo-note-class-flash{position:absolute;z-index:4;inset:0;background:white;pointer-events:none;animation:photo-flash .14s ease-out}
-.photo-note-class-retake{position:absolute;z-index:3;top:10px;right:10px;min-height:44px;font-size:13px}
-.photo-note-class-review{position:relative;justify-content:center;min-height:180px;border:0;background:transparent}.photo-note-class-review-polaroid{width:min(72%,280px);padding:10px 10px 4px;animation:photo-stamp-in .38s ease-out both}.photo-note-class-review-polaroid img{width:100%;height:auto;aspect-ratio:4/3}.photo-note-class-review-polaroid p{min-height:34px}.photo-note-class-review-polaroid small{display:block;margin:0 0 8px;text-align:center;color:#625d60;font:12px/1.2 system-ui}
-.photo-note-class-stamp{position:absolute;top:14px;right:12px;padding:8px 10px;border:3px solid #c94447;border-radius:8px;color:#c94447;font-weight:800;font-size:14px;transform:rotate(10deg);animation:photo-stamp-in .38s .12s ease-out both}
-.photo-note-class-saved{grid-template-columns:minmax(0,1fr) auto}.photo-note-class-saved-polaroid{width:108px;padding:6px 6px 2px;background:#fff;color:#29252a;box-shadow:0 2px 8px #0002;transform:rotate(-2deg)}.photo-note-class-saved-polaroid img{display:block;width:100%;height:72px;object-fit:cover}.photo-note-class-saved-polaroid p{min-height:18px;margin:4px 0;text-align:center;font:12px/1.1 cursive}.photo-note-class-saved-polaroid small{display:block;margin-bottom:3px;text-align:center;font-size:10px;color:#625d60}.photo-note-class-saved>.btn{grid-column:2;grid-row:1;min-height:48px}
 @keyframes photo-polaroid-develop{from{opacity:0;transform:translateY(-18px) rotate(4deg)}to{opacity:1;transform:translateY(0) rotate(-2deg)}}
 @keyframes photo-image-develop{from{filter:blur(8px) brightness(1.28)}to{filter:blur(0) brightness(1)}}
 @keyframes photo-flash{from{opacity:.9}to{opacity:0}}
 @keyframes photo-stamp-in{from{opacity:0;transform:scale(1.6) rotate(18deg)}to{opacity:1;transform:scale(1) rotate(10deg)}}
-@media(max-width:600px){.photo-note-class-camera-stage{height:clamp(220px,34vh,310px)}.photo-note-class-polaroid{width:min(56%,190px)}.photo-note-class-stamp{right:8px}.photo-note-class-saved-polaroid{width:98px}.photo-note-class-saved>.btn{grid-column:2;grid-row:1;width:auto}}
-@media(prefers-reduced-motion:reduce){.photo-note-class-polaroid,.photo-note-class-polaroid img,.photo-note-class-flash,.photo-note-class-stamp{animation:none;filter:none}.photo-note-class-flash{display:none}}
-
-.photo-note-class-home{width:min(100%,380px);margin:0;padding:0}
-.photo-note-class-home .photo-note-class-saved{grid-template-columns:minmax(0,1fr) auto;justify-self:center;width:min(100%,340px);padding:8px 10px;border-color:#ece3ec;background:#fffdfb;box-shadow:0 8px 24px #654b6b12;animation:home-photo-return .48s cubic-bezier(.2,.8,.2,1) both}
-.photo-note-class-home .photo-note-class-saved-polaroid{width:96px}
-.photo-note-class-home .photo-note-class-saved>.btn{min-height:48px}
-.crew-quick-dialog:has(.photo-note-class-home){width:min(560px,calc(100% - 20px));max-height:calc(100dvh - 20px);border:1px solid #ffffffb8;border-radius:28px;background:#faf7f2;box-shadow:0 22px 80px #31233638;animation:home-orb-open .42s cubic-bezier(.18,.75,.2,1) both}
-.crew-quick-dialog:has(.photo-note-class-home)[data-closing]{animation:home-orb-close .2s ease-in both}
-.crew-quick-dialog:has(.photo-note-class-home[data-motion="off"]),.crew-quick-dialog:has(.photo-note-class-home[data-motion="off"])[data-closing]{animation:none}
-.crew-quick-dialog:has(.photo-note-class-home) .crew-quick-dialog-header{background:#faf7f2;border-color:#eee8ef}
-.crew-quick-dialog:has(.photo-note-class-home) .crew-quick-dialog-body{padding:14px;background:#faf7f2}
-.photo-note-class-home .photo-note-class-camera-stage{height:clamp(250px,44vh,430px);border-radius:22px;background:#292530}
-.photo-note-class-home .photo-note-class-camera-controls{bottom:12px;gap:20px}
-.photo-note-class-home .photo-note-class-camera-controls button{width:48px;height:48px}
-.photo-note-class-home .photo-note-class-camera-controls .photo-note-class-shutter{width:72px;height:72px}
-.photo-note-class-home .photo-note-class-label{color:#3f3942}
-.photo-note-class-home .photo-note-class-label textarea{border-color:#e7dfe8;background:white}
-.photo-note-class-home .photo-note-class-prompts button{border-color:#e6dce8;background:#fff;color:#514757}
-.photo-note-class-home[data-motion="off"] .photo-note-class-polaroid,.photo-note-class-home[data-motion="off"] .photo-note-class-polaroid img,.photo-note-class-home[data-motion="off"] .photo-note-class-stamp,.photo-note-class-home[data-motion="off"] .photo-note-class-saved{animation:none;filter:none}
-.photo-note-class-home[data-motion="off"] .photo-note-class-flash{display:none}
-@keyframes home-orb-open{from{opacity:.5;transform:scale(.28);border-radius:50%}to{opacity:1;transform:none;border-radius:28px}}
-@keyframes home-orb-close{from{opacity:1;transform:none;border-radius:28px}to{opacity:0;transform:scale(.25);border-radius:50%}}
-@keyframes home-photo-return{from{opacity:.6;transform:translateY(-20px) scale(.58)}to{opacity:1;transform:translateY(0) scale(1)}}
-@media(max-width:600px){.crew-quick-dialog:has(.photo-note-class-home){inset:auto 0 0;margin:0;width:100%;max-width:none;max-height:calc(100dvh - 8px);border-radius:24px 24px 0 0}.crew-quick-dialog:has(.photo-note-class-home) .crew-quick-dialog-header{padding:8px 12px}.crew-quick-dialog:has(.photo-note-class-home) .crew-quick-dialog-body{padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px))}.photo-note-class-home .photo-note-class-camera-stage{height:clamp(220px,34vh,330px)}}
-@media(prefers-reduced-motion:reduce){.crew-quick-dialog:has(.photo-note-class-home){animation:none}.crew-quick-dialog:has(.photo-note-class-home)[data-closing]{animation:none}.photo-note-class-home .photo-note-class-saved{animation:none}}
-
-/* Home sample-feel takeover: orb expands into a full-screen cream viewfinder, no sheet chrome. */
-.crew-quick-dialog:has(.photo-note-class-home){inset:0;margin:0;width:100%;max-width:none;height:100dvh;max-height:none;border:0;border-radius:0;background:radial-gradient(ellipse 90% 55% at 50% 24%,#f9e8f2 0%,transparent 60%),#f8f5f0;box-shadow:none;animation:home-orb-open .45s cubic-bezier(.18,.75,.2,1) both}
-.crew-quick-dialog:has(.photo-note-class-home)::backdrop{background:#f8f5f0}
-.crew-quick-dialog:has(.photo-note-class-home) .crew-quick-dialog-header{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:14px;z-index:5;padding:0;background:transparent;border:0}
-.crew-quick-dialog:has(.photo-note-class-home) .crew-quick-dialog-header h2{display:none}
-.crew-quick-dialog:has(.photo-note-class-home) .crew-quick-dialog-close{width:44px;height:44px;border-radius:50%;background:#ffffffd9;border:1px solid #e8dff0;color:#5c4a66;font-size:20px;box-shadow:0 4px 14px #cbb8d633}
-.crew-quick-dialog:has(.photo-note-class-home) .crew-quick-dialog-body{height:100%;overflow-y:auto;padding:calc(18px + env(safe-area-inset-top,0px)) 18px calc(22px + env(safe-area-inset-bottom,0px));background:transparent}
-.photo-note-class-home .photo-note-class{max-width:480px;margin:0 auto}
-.photo-note-class-home .photo-note-class-progress{justify-content:center;margin:6px 0 16px}
-.photo-note-class-home .photo-note-class-progress small{color:#8a7f8c}
-.photo-note-class-home .photo-note-class-camera-stage{height:clamp(320px,52dvh,520px);border-radius:28px;box-shadow:0 24px 54px #b98fcb40}
-.photo-note-class-home .photo-note-class-label{margin-top:18px;color:#3f3942;font-size:15px}
-.photo-note-class-home .photo-note-class-label textarea{border-radius:18px;padding:14px 16px;border-color:#e7dfe8;box-shadow:0 4px 16px #cbb8d61a}
-.photo-note-class-home .photo-note-class-prompts{justify-content:center}
-.photo-note-class-home .photo-note-class-prompts button{background:#ffffffd9;box-shadow:0 3px 10px #cbb8d61f}
-.photo-note-class-home .photo-note-class-next{min-height:54px;border-radius:999px;background:#7a2d52;color:#fff;font-size:16px;font-weight:750;box-shadow:0 12px 28px #7a2d5240}
-.photo-note-class-home .photo-note-class-actions .btn.secondary{background:#fff;color:#5c4a66;border:1px solid #e8dff0;box-shadow:none}
-.photo-note-class-home .photo-note-class-dictate{border-radius:999px;background:#fff;border:1px solid #e8dff0;color:#5c4a66}
-@media(max-width:600px){.crew-quick-dialog:has(.photo-note-class-home){inset:0;border-radius:0}.photo-note-class-home .photo-note-class-camera-stage{height:clamp(300px,48dvh,460px)}}
-
-/* Camera sample feel: progressive orb expansion, viewfinder corners, gradient shutter. */
-.crew-quick-dialog:has(.photo-note-class-home){transform-origin:50% 44%;animation:home-camera-expand .55s cubic-bezier(.18,.75,.2,1) both}
-@keyframes home-camera-expand{0%{opacity:.4;transform:scale(.32);border-radius:50%}55%{opacity:1}100%{opacity:1;transform:none;border-radius:0}}
-.photo-note-class-home .photo-note-class-camera-stage{overflow:visible}
-.photo-note-class-home .photo-note-class-live,.photo-note-class-home .photo-note-class-fallback{border-radius:28px;overflow:hidden}
-.photo-note-class-home .photo-note-class-camera-stage::before{content:"";position:absolute;inset:14px;z-index:2;pointer-events:none;background:
+.capture-flow .photo-note-class-camera-stage::before{content:"";position:absolute;inset:14px;z-index:2;pointer-events:none;background:
  linear-gradient(#fff,#fff) left top/34px 4px,linear-gradient(#fff,#fff) left top/4px 34px,
  linear-gradient(#fff,#fff) right top/34px 4px,linear-gradient(#fff,#fff) right top/4px 34px,
  linear-gradient(#fff,#fff) left bottom/34px 4px,linear-gradient(#fff,#fff) left bottom/4px 34px,
  linear-gradient(#fff,#fff) right bottom/34px 4px,linear-gradient(#fff,#fff) right bottom/4px 34px;background-repeat:no-repeat;opacity:.92}
-.photo-note-class-home .photo-note-class-camera-stage::after{content:"";position:absolute;left:50%;top:50%;z-index:2;width:118px;height:118px;border:2.5px solid #ffffffd9;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 0 10px #ffffff14}
-.photo-note-class-home .photo-note-class-camera-controls{bottom:-88px;gap:34px}
-.photo-note-class-home .photo-note-class-camera-controls button{width:62px;height:62px;background:#fff;color:#5b3df0;box-shadow:0 10px 26px #cbb8d640}
-.photo-note-class-home .photo-note-class-camera-controls .photo-note-class-shutter{width:88px;height:88px;border:0;background:radial-gradient(circle,#fff 0 58%,transparent 59%),conic-gradient(from 210deg,#f6a8d0,#c99ae8 35%,#8f7bf0 60%,#f6a8d0);box-shadow:0 16px 36px #b98fcb55}
-.photo-note-class-home .photo-note-class-label{margin-top:104px}
-@media(prefers-reduced-motion:reduce){.crew-quick-dialog:has(.photo-note-class-home){animation:none}}
-
-/* Home full-page flow: camera only first, text after capture; pending horizontal card. */
-.photo-note-class-home .photo-note-class[data-step="1"] .photo-note-class-camera-stage{height:clamp(420px,62dvh,620px)}
-.photo-note-class-home .photo-note-class-text-polaroid{width:min(88%,360px);margin:8px auto 4px;padding:12px 12px 6px;border-radius:18px;transform:rotate(-1deg)}
-.photo-note-class-home .photo-note-class-text-polaroid img{aspect-ratio:4/3;border-radius:12px;filter:none;animation:none}
-.photo-note-class-home .photo-note-class-text-polaroid small{display:block;text-align:right;color:#8a7f8c;font-size:12px;padding:0 4px 6px}
-.photo-note-class-home .photo-note-class[data-step="2"] .photo-note-class-label{margin-top:16px}
-.photo-note-class-home .photo-note-class-prompts button[data-selected="true"]{background:#5b3df0;color:#fff;border-color:#5b3df0;font-weight:750}
-.photo-note-class-home .photo-note-class-saved{display:flex;align-items:center;gap:14px;width:min(100%,440px);padding:14px 16px;border-radius:24px;background:#fff7fa;border-color:#f3dce8;box-shadow:0 12px 30px #e8b8d033}
-.photo-note-class-home .photo-note-class-saved-polaroid{flex:none;width:76px;transform:rotate(-2deg)}
-.photo-note-class-home .photo-note-class-saved-polaroid img{height:60px}
-.photo-note-class-home .photo-note-class-saved>.btn{margin-left:auto;border-radius:10px;border:2.5px solid #d6455a;background:transparent;color:#d6455a;font-weight:850;transform:rotate(-4deg);padding:8px 14px}
-
-/* True full-page replacement on home: no dialog/drawer, orb expands into camera frame. */
-.photo-note-home-page{position:fixed;inset:0;z-index:90;overflow-y:auto;background:radial-gradient(ellipse 100% 50% at 50% 0%,#f9e8f2,transparent 60%),#f8f5f0;padding:calc(64px + env(safe-area-inset-top,0px)) 18px calc(28px + env(safe-area-inset-bottom,0px));animation:home-page-expand .5s cubic-bezier(.18,.75,.2,1) both;clip-path:circle(18% at 50% 44%)}
-@keyframes home-page-expand{from{clip-path:circle(18% at 50% 44%);opacity:.6}to{clip-path:circle(120% at 50% 44%);opacity:1}}
-.photo-note-home-page .photo-note-class{max-width:480px;margin:0 auto}
-.photo-note-home-close{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:16px;width:44px;height:44px;border-radius:50%;border:1px solid #e8dff0;background:#ffffffd9;color:#5c4a66;font-size:20px;cursor:pointer;z-index:5}
-.photo-note-class-home .photo-note-class-camera-controls{gap:36px;bottom:-92px}
-.photo-note-class-home .photo-note-class-actions{gap:14px;margin-top:22px}
-.photo-note-class-home .photo-note-class-prompts{gap:10px;margin-top:16px}
-.photo-note-class-home .photo-note-class-next{margin-top:14px}
-.photo-note-class-saved-text{display:none}
-.photo-note-class-home .photo-note-class-saved{padding:10px 14px;min-height:0}
-.photo-note-class-home .photo-note-class-saved-polaroid{width:64px;padding:4px 4px 2px}
-.photo-note-class-home .photo-note-class-saved-polaroid img{height:48px}
-.photo-note-class-home .photo-note-class-saved-polaroid p,.photo-note-class-home .photo-note-class-saved-polaroid small{display:none}
-.photo-note-class-home .photo-note-class-saved-text{display:grid;gap:2px;min-width:0}
-.photo-note-class-home .photo-note-class-saved-text strong{font-size:15px;color:#2e2733;overflow-wrap:anywhere}
-.photo-note-class-home .photo-note-class-saved-text small{font-size:12px;color:#8a7f8c}
-@media(prefers-reduced-motion:reduce){.photo-note-home-page{animation:none;clip-path:none}}
-
-/* Polish: hide dock on full page, stamp on photo, smooth expand. */
-body:has(.photo-note-home-page) .crew-mobile-dock{display:none!important}
-.photo-note-home-page{animation:home-page-expand .38s cubic-bezier(.2,.8,.25,1) both;clip-path:none;will-change:transform,opacity}
-@keyframes home-page-expand{from{transform:scale(.86);opacity:0;border-radius:48px}to{transform:none;opacity:1;border-radius:0}}
-.photo-note-class-review{position:relative}
-.photo-note-class-home .photo-note-class-stamp{position:absolute;z-index:3;top:18px;right:6px;transform:rotate(8deg);background:#ffffffcc;animation:home-stamp-down .45s cubic-bezier(.2,1.4,.4,1) .25s both}
-@keyframes home-stamp-down{from{transform:rotate(8deg) scale(2.2);opacity:0}60%{opacity:1}to{transform:rotate(8deg) scale(1);opacity:1}}
-.photo-note-class-camera-controls button{display:grid;place-items:center}
-@media(prefers-reduced-motion:reduce){.photo-note-class-home .photo-note-class-stamp{animation:none}}
-
-.photo-note-class-home .photo-note-class-camera-controls{bottom:-124px}
-.photo-note-class-home .photo-note-class[data-step="1"]{padding-bottom:128px}
-
+.capture-flow .photo-note-class-camera-controls button{width:62px;height:62px;background:#fff;color:#5b3df0;box-shadow:0 10px 26px #cbb8d640}
+.photo-note-class-label{display:grid;gap:6px;margin-top:14px;font-weight:600}.photo-note-class-label textarea{width:100%;box-sizing:border-box;resize:vertical;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;font-size:16px}.photo-note-class-dictate{margin-top:8px}.photo-note-class-dictate svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.photo-note-class-prompts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.photo-note-class-prompts button{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--text);font:inherit;font-size:13px;cursor:pointer}.photo-note-class-error{min-height:18px;margin:6px 0;color:var(--danger,#a33);font-size:13px}.photo-note-class-next{min-height:48px;width:100%;justify-content:center}
+.photo-note-class-label textarea{color:#312943;background:white;border-radius:18px}
+.photo-note-class-prompts{justify-content:center}
+.photo-note-class-prompts button{color:#514757;background:white}
+.photo-note-class-prompts button[data-selected="true"]{background:#5b3df0;color:white}
+.photo-note-class-review{position:relative;width:min(92%,380px);margin:auto}
+.photo-note-class-polaroid{box-sizing:border-box;width:100%;margin:auto;border-radius:12px;padding:12px;text-align:center}
+.photo-note-class-text-polaroid{width:min(85%,300px)}
+.photo-note-class-polaroid img{aspect-ratio:4/3;border-radius:6px}
+.photo-note-class-review-polaroid,.photo-note-class-review-polaroid img{animation:none;filter:none}
+.photo-note-class-review-polaroid:not(:has(img)){padding-top:72px}
+.photo-note-class-stamp{position:absolute;z-index:3;top:18px;right:6px;padding:8px 12px;border:3px solid #c94447;color:#c94447;border-radius:8px;font-weight:800;transform:rotate(8deg);background:#ffffffcc;animation:photo-stamp-in .45s ease .25s both}
+.photo-note-class-actions{display:grid;gap:12px;margin-top:28px}
+.photo-note-class-next{margin-top:10px;border-radius:999px}
+.capture-flow .btn.secondary{background:white;color:#5c4a66;border:1px solid #e8dff0}
+.photo-note-class-saved{box-sizing:border-box;display:flex;align-items:center;gap:14px;width:min(100%,440px);padding:10px 14px;border-radius:24px;background:#fff7fa;border:1px solid #f3dce8;box-shadow:0 12px 30px #e8b8d033;text-align:left}
+.photo-note-class-saved-polaroid{flex:none;width:64px;transform:rotate(-2deg);background:white;padding:4px;box-shadow:0 4px 10px #41294121}
+.photo-note-class-saved-polaroid img{display:block;width:100%;height:48px;object-fit:cover}
+.photo-note-class-saved-polaroid p,.photo-note-class-saved-polaroid small{display:none}
+.photo-note-class-saved-text{display:grid;gap:2px;min-width:0;color:#2e2733;overflow-wrap:anywhere;font-size:15px}
+.photo-note-class-saved-text small{font-size:12px;color:#756577}
+.photo-note-class-saved>.btn{flex:none;margin-left:auto;min-height:48px;border-radius:10px;border:2.5px solid #d6455a;background:transparent;color:#d6455a;font-weight:850;transform:rotate(-4deg);padding:8px 14px}
+.photo-note-home-close{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:16px;width:48px;height:48px;border-radius:50%;border:1px solid #e8dff0;background:#ffffffd9;color:#5c4a66;font-size:20px;cursor:pointer;z-index:5}
 .photo-note-home-skip{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));left:16px;z-index:5;min-height:44px;padding:8px 18px;border-radius:999px;border:1px solid #e8dff0;background:#ffffffd9;color:#5c4a66;font:inherit;font-weight:750;cursor:pointer}
-.photo-note-class-home .photo-note-class-camera-stage{background-color:#f3eaf6}
-.photo-note-class-home .photo-note-class-live{opacity:0;transition:opacity .25s ease}
-.photo-note-class-home .photo-note-class-live.is-playing{opacity:1}
-.photo-note-home-page{transform-origin:50% 46%;animation:home-page-expand .52s cubic-bezier(.16,.84,.24,1) both}
-@keyframes home-page-expand{from{transform:scale(.52);opacity:.35;border-radius:50%}55%{opacity:1}to{transform:none;opacity:1;border-radius:0}}
-.photo-note-class-home .photo-note-class-camera-stage{animation:home-stage-grow .52s cubic-bezier(.16,.84,.24,1) both;transform-origin:50% 46%}
-@keyframes home-stage-grow{from{transform:scale(.72);border-radius:50%}to{transform:none;border-radius:28px}}
-@media(prefers-reduced-motion:reduce){.photo-note-class-home .photo-note-class-camera-stage{animation:none}}
-
-.photo-note-home-page{animation-duration:.85s}
-.photo-note-class-home .photo-note-class-camera-stage{animation-duration:.85s}
-
-/* Orb morphs into viewfinder: radius + scale, chrome fades in late. */
-.photo-note-home-page{animation:home-page-expand .85s cubic-bezier(.22,.9,.26,1) both}
-@keyframes home-page-expand{from{transform:scale(.58);opacity:.55;border-radius:50%}45%{opacity:1}to{transform:none;opacity:1;border-radius:0}}
-.photo-note-class-home .photo-note-class-camera-stage{animation:home-stage-grow .85s cubic-bezier(.22,.9,.26,1) both}
-@keyframes home-stage-grow{from{transform:scale(.66);border-radius:50%}55%{border-radius:36px}to{transform:none;border-radius:28px}}
-.photo-note-class-home .photo-note-class-camera-stage::before,.photo-note-class-home .photo-note-class-camera-stage::after{animation:home-chrome-in .4s ease .45s both}
-.photo-note-class-home .photo-note-class-camera-controls,.photo-note-home-close,.photo-note-home-skip{animation:home-chrome-in .35s ease .5s both}
-@keyframes home-chrome-in{from{opacity:0}to{opacity:1}}
-@media(prefers-reduced-motion:reduce){.photo-note-class-home .photo-note-class-camera-stage::before,.photo-note-class-home .photo-note-class-camera-stage::after,.photo-note-class-home .photo-note-class-camera-controls,.photo-note-home-close,.photo-note-home-skip{animation:none}}
-.photo-note-class-home .photo-note-class-camera-stage{overflow:hidden}
-.photo-note-class-home .photo-note-class-live{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}
-.photo-note-home-page{background:radial-gradient(ellipse 100% 50% at 50% 0%,#f9e8f2,transparent 60%),#f8f5f0}
+dialog.capture-flow[data-orb="true"]{animation:capture-background .15s ease both;overflow:hidden}
+.capture-flow[data-orb="true"] .photo-note-class-camera-controls,
+.capture-flow[data-orb="true"] .photo-note-class-camera-stage::before{animation:capture-controls .25s ease .72s both;animation-play-state:paused}
+.capture-flow[data-orb="true"][data-playing="true"] .photo-note-class-camera-controls,
+.capture-flow[data-orb="true"][data-playing="true"] .photo-note-class-camera-stage::before{animation-play-state:running}
+.capture-flow[data-orb="true"] .photo-note-class-camera-stage{animation:capture-appear .14s ease both}
+@keyframes capture-appear{from{opacity:0}to{opacity:1}}
+@keyframes capture-background{from{background:transparent}to{background:#f8f5f0}}
+.capture-flow[data-orb="true"] :is(.photo-note-home-close,.photo-note-home-skip){animation:capture-controls .22s ease .6s both}
+@keyframes capture-controls{from{opacity:0;visibility:hidden}to{opacity:1;visibility:visible}}
+.capture-flow[data-motion="off"] *{animation:none;filter:none}
+@media(prefers-reduced-motion:reduce){.capture-flow *,.capture-flow *::before{animation:none!important;filter:none}}
