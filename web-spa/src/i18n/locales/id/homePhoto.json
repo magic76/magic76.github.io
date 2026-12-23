@@ -28,5 +28,13 @@
     "resume": "Lanjutkan dari catatan ini",
     "practice": "Berlatih bersama tutor",
     "capture": "Catat momen ini"
+  },
+  "homeOrb": {
+    "title": "Foto apa yang kamu lihat dan tinggalkan catatan.",
+    "subtitle": "Guru akan melihat fotomu dan mengajakmu berbicara.",
+    "openCamera": "Buka kamera",
+    "chat": "Langsung mengobrol",
+    "learn": "Buka halaman belajar",
+    "tapPhoto": "Ketuk untuk memotret"
   }
 }

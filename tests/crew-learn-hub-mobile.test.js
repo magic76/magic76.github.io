@@ -8,7 +8,7 @@ test("Learn tab has exactly one primary recommendation and compact progress",()=
  const source=read("web-spa/src/pages/LearnSectionPage.tsx");
  assert.match(source,/<LearnSlimPrimaryAction target=\{shownTarget\}/);
  assert.match(read("web-spa/src/teacher/LearningFocusCard.tsx"),/<TodayLearningCard compact\/>/);
- assert.match(source,/className="learn-slim-path-grid"/);assert.match(source,/className="learn-slim-secondary"/);
+ assert.match(source,/className="learn-study-list"/);assert.match(source,/className="learn-slim-secondary"/);assert.match(source,/learnSlim\.sayGroup/);assert.match(source,/learnSlim\.studyGroup/);assert.match(source,/learnSlim\.practiceGroup/);
  assert.match(read("web-spa/src/pages/ChatSectionPage.tsx"),/className="crew-section-discover"/);
  assert.doesNotMatch(source,/section==="learn"&&<Link className="crew-section-card" to="\/teacher\/board"/);
 });
@@ -300,41 +300,27 @@ test("Learn artwork and secondary cards remain readable in the two-column phone 
 });
 
 
-test("Teacher primary action uses one microphone and a compact text stack without a trailing arrow",()=>{
- const teacher=read("web-spa/src/teacher/CurrentTeacherCard.tsx"),css=read("web-spa/src/pages/crewSections.css");
- const actions=[...teacher.matchAll(/<Link className="crew-learn-teacher-start" to=\{selected.href\} state=\{avatarBridgeState\}>([\s\S]*?)<\/Link>/g)].map(match=>match[1]);
- assert.equal(actions.length,2);
- for(const action of actions){assert.match(action,/<Icon name="mic"\/>/);assert.doesNotMatch(action,/<Arrow\b/)}
- assert.match(actions[0],/t\("learnHub.start",\{name:teacher.name\}\)/);
- assert.match(actions[1],/crew-learn-teacher-start-copy/);
- assert.match(css,/\.crew-learn-teacher-start-copy\{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere/);
- assert.match(css,/\.crew-learn-teacher-card\[data-mission\] \.crew-learn-teacher-start\{[^}]*flex-wrap:nowrap/);
+test("Teacher row keeps direct conversation, continuation and profile actions",()=>{
+ const teacher=read("web-spa/src/teacher/CurrentTeacherCard.tsx"),css=read("web-spa/src/pages/learnHub.css");
+ assert.match(teacher,/className="crew-learn-teacher-start" to=\{selected\.href\} state=\{avatarBridgeState\}/);
+ assert.match(teacher,/hubActions\(selected\.href,avatarBridgeState\)/);assert.match(teacher,/learnHub\.openChat/);
+ assert.match(teacher,/className="crew-learn-teacher-pick"[^>]+onClick=\{\(\)=>setPicker\(true\)\}/);
+ assert.match(css,/crew-learn-hub-links/);assert.match(css,/min-height:44px/);
  assert.match(teacher,/className="crew-learn-mission-shortcut"[\s\S]*?<Arrow\/>/);
 });
 
-
-test("Learn secondary disclosure keeps non-tutorial destinations and moves tutorials above it",()=>{
- const page=read("web-spa/src/pages/LearnSectionPage.tsx");
- const css=read("web-spa/src/pages/learnHub.css");
+test("Learn secondary disclosure keeps only destinations that are not in Study or Practice",()=>{
+ const page=read("web-spa/src/pages/LearnSectionPage.tsx"),css=read("web-spa/src/pages/learnHub.css");
  assert.match(page,/<details className="learn-slim-secondary"><summary>[\s\S]*?learn-slim-chevron/);
  assert.match(page,/learnSlim\.specific/);
- assert.match(page,/<Link className="learn-tutorial-card" to="\/teacher\/vocabulary">[\s\S]*?learnSlim\.vocabulary/);
- assert.match(page,/learn-tutorial-track[\s\S]*to="\/teacher\/vocabulary"[\s\S]*<details className="learn-slim-secondary"/);
- assert.doesNotMatch(page.slice(page.indexOf('<details className="learn-slim-secondary"'),page.indexOf('{panel&&')),/to="\/teacher\/pronunciation"|to="\/teacher\/scenarios"|to="\/teacher\/vocabulary"/);
- assert.doesNotMatch(page,/setPanel\("library"\)/);
- assert.match(css,/min-height:56px/);
+ for(const route of ["/teacher/course","/teacher/memory"])assert.ok(page.includes(route));
+ assert.match(page,/learnHub\.pictures/);assert.match(page,/learnSlim\.progress/);assert.match(page,/lesson:voiceNotes\.photo/);assert.match(page,/lesson:voiceNotes\.title/);
+ const secondary=page.slice(page.indexOf('<details className="learn-slim-secondary"'),page.indexOf('{panel&&'));
+ assert.doesNotMatch(secondary,/to="\/teacher\/pronunciation"|to="\/teacher\/scenarios"|to="\/teacher\/vocabulary"/);
+ assert.doesNotMatch(page,/learn-tutorial-track|learn-tutorial-card|learnSlim\.tutorials/);
  assert.match(css,/scroll-margin-bottom:calc\(96px \+ env\(safe-area-inset-bottom\)\)/);
  assert.match(css,/padding:8px 0 calc\(100px \+ env\(safe-area-inset-bottom\)\)/);
- assert.match(css,/\.learn-slim-secondary\[open\]>summary \.learn-slim-chevron/);
- assert.match(page,/<Arrow direction="down" size=\{16\} className="learn-slim-chevron"\/>/);
- assert.match(css,/\.crew-arrow\.learn-slim-chevron\{[^}]*width:28px;height:28px[^}]*background:var\(--accent-soft\)/);
- assert.match(css,/\.learn-slim-chevron svg\{stroke-width:1\.8\}/);
- assert.match(css,/\.learn-slim-secondary\[open\]>summary \.learn-slim-chevron\{transform:rotate\(180deg\)\}/);
- assert.match(page,/className="learn-tutorial-card" type="button" onClick=\{\(\)=>setGuidesOpen\(true\)\}/);
- assert.match(page,/<QuickDialog title=\{teacher\("learnSlim.guides"\)\} onClose=\{\(\)=>setGuidesOpen\(false\)\}><GuideHub hideGeminiKey\/><\/QuickDialog>/);
- assert.doesNotMatch(page,/<details className="learn-slim-guides"/);
- assert.match(css,/\.learn-tutorial-icon svg\{[^}]*fill:none;stroke:currentColor;stroke-width:1\.8;stroke-linecap:round;stroke-linejoin:round/);
- assert.match(css,/prefers-reduced-motion:reduce\)\{\.crew-arrow\.learn-slim-chevron\{transition:none\}/);
+ assert.match(css,/prefers-reduced-motion:reduce/);
 });
 
 test("Learn paths and picture lesson use the updated names in both supported Chinese locales and English",()=>{
@@ -354,19 +340,17 @@ test("Learn paths and picture lesson use the updated names in both supported Chi
  assert.doesNotMatch(entry,/畫面學英文|今天學一個詞/);
 });
 
-test("Learn entry paths are full-width horizontal cards with reading and lesson artwork",()=>{
+test("Learn Study entries are compact rows and preserve picture lesson progress",()=>{
  const page=read("web-spa/src/pages/LearnSectionPage.tsx"),entry=read("web-spa/src/teacher/PictureEnglishEntryCard.tsx"),css=read("web-spa/src/pages/learnHub.css");
- assert.ok(page.includes('className="learn-slim-path-card learn-slim-path-card-reading"'));assert.ok(page.includes('/assets/koolo-artwork/learn-reading.webp'));assert.ok(page.includes('learnSlim.myMaterialHint'));
- assert.ok(entry.includes('className="learn-slim-path-card picture-english-entry"'));assert.ok(entry.includes('src={"/images/picture-english/"+lesson.id+".webp"}'));assert.ok(entry.includes('role="progressbar"'));assert.ok(entry.includes("{done}"));assert.doesNotMatch(entry,/continueText|picture-english-entry-continue/);
- assert.ok(css.includes(".learn-slim-path-grid{display:grid;grid-template-columns:minmax(0,1fr)"));assert.ok(css.includes("grid-template-columns:84px minmax(0,1fr) 20px"));assert.ok(css.includes("grid-template-columns:76px minmax(0,1fr) 18px"));assert.ok(css.includes("min-height:100px"));assert.ok(css.includes("object-fit:cover"));
+ assert.match(page,/className="learn-study-card" to="\/teacher\/textbook\?entry=camera"/);assert.match(page,/PictureEnglishEntryCard compactRow/);
+ assert.match(entry,/className=\{"learn-slim-path-card picture-english-entry"\+\(compactRow\?/);assert.match(entry,/src=\{"\/images\/picture-english\/"\+lesson\.id\+"\.webp"\}/);assert.match(entry,/role="progressbar"/);assert.match(entry,/\{done\}/);
+ assert.match(css,/learn-study-list>\.picture-english-entry/);assert.match(css,/grid-template-columns:36px minmax\(0,1fr\) 16px/);
 });
 
-test("Learn tutorial icons have explicit outline styling and key destinations stay direct",()=>{
- const page=read("web-spa/src/pages/LearnSectionPage.tsx"),css=read("web-spa/src/pages/learnHub.css"),entry=read("web-spa/src/teacher/PictureEnglishEntryCard.tsx");
- assert.match(page,/to="\/teacher\/pronunciation"/);assert.match(page,/to="\/teacher\/scenarios"/);assert.match(page,/to="\/teacher\/vocabulary"/);
- assert.match(page,/shownTarget==="英文"&&<Suspense fallback=\{loading\}><PictureEnglishEntryCard compactTutorial\/>/);
- assert.match(entry,/<Icon name="sparkles"\/>/);
- assert.match(css,/\.learn-tutorial-icon svg\{[^}]*fill:none;stroke:currentColor;stroke-width:1\.8;stroke-linecap:round;stroke-linejoin:round/);
- assert.match(css,/\.learn-tutorial-track\{display:flex;[^}]*overflow-x:auto/);
- assert.match(css,/min-height:138px/);
+test("Study and Practice icons have outlined styles and direct destinations",()=>{
+ const page=read("web-spa/src/pages/LearnSectionPage.tsx"),css=read("web-spa/src/pages/learnHub.css");
+ for(const route of ["/teacher/pronunciation","/teacher/scenarios","/teacher/vocabulary"])assert.ok(page.includes('to="'+route+'"'));
+ assert.match(page,/learnSlim\.practiceGroup/);assert.match(page,/learnSlim\.studyGroup/);
+ assert.match(css,/learn-study-icon svg,\.crew-section-learn \.learn-practice-icon svg\{[^}]*fill:none;stroke:currentColor;stroke-width:1\.8;stroke-linecap:round;stroke-linejoin:round/);
+ assert.doesNotMatch(page,/learn-tutorial-track|learn-tutorial-card/);assert.doesNotMatch(css,/learn-tutorial-track/);
 });

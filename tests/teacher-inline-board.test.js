@@ -566,7 +566,7 @@ test("standard teacher Live page does not start a post-turn composer or navigate
 });
 
 
-test("display-only teacher replies and spoken transcripts remain readable on the dark call stage",()=>{
+test("display-only teacher replies and spoken transcripts remain readable on the light call stage",()=>{
  const css=read("inlineTeacherBoard.css"),call=read("teacherCall.css");
  const rule=(source,selector)=>{
   const block=source.split(selector).at(-1);
@@ -586,7 +586,7 @@ test("display-only teacher replies and spoken transcripts remain readable on the
  const card=rule(css,scope+".teacher-visual-reply:has(.teacher-native-reply),");
  assert.match(css,/\.teacher-call-page \.friend-phone-stage \.teacher-visual-reply:has\(\.teacher-passive-material\)\s*\{/);
  const surface=color(card,"background");
- assert.ok(luminance(surface)<0.12);
+ assert.ok(luminance(surface)>0.5);
  assert.ok(contrast(color(card,"color"),surface)>=4.5);
  const native=rule(css,scope+".teacher-native-reply{");
  assert.match(native,/padding:9px 11px/);

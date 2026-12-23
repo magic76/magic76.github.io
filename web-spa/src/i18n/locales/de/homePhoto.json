@@ -28,5 +28,13 @@
     "resume": "Mit dieser Notiz weiterüben",
     "practice": "Mit Tutor üben",
     "capture": "Diesen Moment festhalten"
+  },
+  "homeOrb": {
+    "title": "Fotografiere, was du siehst, und hinterlasse eine Notiz.",
+    "subtitle": "Deine Lehrkraft schaut sich das Foto an und spricht mit dir darüber.",
+    "openCamera": "Kamera öffnen",
+    "chat": "Direkt chatten",
+    "learn": "Zum Lernen",
+    "tapPhoto": "Tippen zum Fotografieren"
   }
 }

@@ -723,7 +723,8 @@
     "airport": "공항",
     "market": "식료품점",
     "vocabularyDesc": "단어, 표현, 용법을 복습하세요",
-    "guidesDesc": "실용적인 영어 학습 가이드 열기"
+    "guidesDesc": "실용적인 영어 학습 가이드 열기",
+    "openChat": "대화하기"
   },
   "learnDailyMilestones": {
     "title": "오늘의 이정표",
@@ -767,6 +768,9 @@
     "levelPlanReason": "최근 영어 자가 평가에서 {{band}} 수준을 추천합니다.",
     "myMaterialHint": "교재를 가져오면 AI가 함께 읽어 드려요.",
     "pictureTitle": "영어 팁",
-    "tutorials": "튜토리얼"
+    "tutorials": "튜토리얼",
+    "sayGroup": "말하기",
+    "studyGroup": "배우기",
+    "practiceGroup": "연습하기"
   }
 }

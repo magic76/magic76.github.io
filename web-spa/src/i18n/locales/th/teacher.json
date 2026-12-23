@@ -723,7 +723,8 @@
     "airport": "สนามบิน",
     "market": "ร้านขายของชำ",
     "vocabularyDesc": "ทบทวนคำศัพท์ วลี และวิธีใช้",
-    "guidesDesc": "เปิดคู่มือภาษาอังกฤษที่ใช้ได้จริง"
+    "guidesDesc": "เปิดคู่มือภาษาอังกฤษที่ใช้ได้จริง",
+    "openChat": "เริ่มคุย"
   },
   "learnDailyMilestones": {
     "title": "หมุดหมายประจำวัน",
@@ -767,6 +768,9 @@
     "levelPlanReason": "ผลประเมินภาษาอังกฤษล่าสุดแนะนำระดับ {{band}}",
     "myMaterialHint": "นำหนังสือเรียนมา แล้ว AI จะอ่านไปพร้อมกับคุณ",
     "pictureTitle": "เคล็ดลับภาษาอังกฤษ",
-    "tutorials": "บทแนะนำ"
+    "tutorials": "บทแนะนำ",
+    "sayGroup": "พูด",
+    "studyGroup": "เรียน",
+    "practiceGroup": "ฝึกฝน"
   }
 }

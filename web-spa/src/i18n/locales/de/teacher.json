@@ -723,7 +723,8 @@
     "airport": "Flughafen",
     "market": "Lebensmittelgeschäft",
     "vocabularyDesc": "Wiederhole Wörter, Wendungen und ihre Verwendung",
-    "guidesDesc": "Praktische Englischleitfäden öffnen"
+    "guidesDesc": "Praktische Englischleitfäden öffnen",
+    "openChat": "Chatten"
   },
   "learnDailyMilestones": {
     "title": "Tagesetappen",
@@ -767,6 +768,9 @@
     "levelPlanReason": "Dein letzter Englisch-Selbsttest empfiehlt Niveau {{band}}.",
     "myMaterialHint": "Bring dein Lehrbuch mit, die KI begleitet dich beim Lesen.",
     "pictureTitle": "Englisch-Tipps",
-    "tutorials": "Anleitungen"
+    "tutorials": "Anleitungen",
+    "sayGroup": "Sprechen",
+    "studyGroup": "Lernen",
+    "practiceGroup": "Üben"
   }
 }

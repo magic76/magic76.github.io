@@ -28,5 +28,13 @@
     "resume": "Continue com esta nota",
     "practice": "Praticar com um tutor",
     "capture": "Anote este momento"
+  },
+  "homeOrb": {
+    "title": "Fotografe o que está à sua frente e deixe uma nota.",
+    "subtitle": "Seu professor vai olhar a foto e conversar com você.",
+    "openCamera": "Abrir câmera",
+    "chat": "Conversar agora",
+    "learn": "Ir para aprender",
+    "tapPhoto": "Toque para fotografar"
   }
 }

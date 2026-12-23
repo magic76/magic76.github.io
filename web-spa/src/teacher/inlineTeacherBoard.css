@@ -78,28 +78,28 @@
 .teacher-reply-transcript>small{display:block;margin:0 0 4px;color:inherit;font-weight:500}
 .teacher-call-page .friend-chat-bubbles .friend-bubble-ai .teacher-reply-transcript p{font-size:12px;font-weight:400;line-height:1.55;white-space:pre-wrap}
 
-/* The phone stage is always dark, regardless of the app's selected theme.
+/* The teacher phone stage is light cream (LY-approved sample).
    Only display-only live material uses these colors; interactive boards keep their own palette. */
 .teacher-call-page .friend-phone-stage .teacher-visual-reply:has(.teacher-native-reply),
 .teacher-call-page .friend-phone-stage .teacher-visual-reply:has(.teacher-passive-material){
- background:#30373b;color:#edf4f2;border-color:#50535d
+ background:#ffffff;color:#2e2733;border-color:#ece4ef
 }
-.teacher-call-page .friend-phone-stage .teacher-native-reply{padding:9px 11px;color:#edf4f2}
-.teacher-call-page .friend-phone-stage .teacher-passive-material{color:#edf4f2}
-.teacher-call-page .friend-phone-stage .teacher-passive-material header small{color:#cbd5e1}
+.teacher-call-page .friend-phone-stage .teacher-native-reply{padding:9px 11px;color:#2e2733}
+.teacher-call-page .friend-phone-stage .teacher-passive-material{color:#2e2733}
+.teacher-call-page .friend-phone-stage .teacher-passive-material header small{color:#8a7f8c}
 .teacher-call-page .friend-phone-stage .teacher-live-caption blockquote,
 .teacher-call-page .friend-phone-stage .teacher-semantic-formula{
- background:#25312e;color:#edf4f2;border-inline-start-color:#8cc8ad
+ background:#f3eaf6;color:#2e2733;border-inline-start-color:#c99ae8
 }
-.teacher-call-page .friend-phone-stage .teacher-semantic-table-wrap td{border-color:#50535d}
+.teacher-call-page .friend-phone-stage .teacher-semantic-table-wrap td{border-color:#ece4ef}
 .teacher-call-page .friend-phone-stage .teacher-semantic-table-wrap tr:nth-child(odd),
 .teacher-call-page .friend-phone-stage .teacher-semantic-dialogue div,
 .teacher-call-page .friend-phone-stage .teacher-passive-row,
-.teacher-call-page .friend-phone-stage .teacher-passive-question{background:#25312e;color:#edf4f2}
+.teacher-call-page .friend-phone-stage .teacher-passive-question{background:#f3eaf6;color:#2e2733}
 .teacher-call-page .friend-phone-stage .teacher-passive-row.is-highlighted,
-.teacher-call-page .friend-phone-stage .teacher-passive-point.is-highlighted{background:#34473e;outline-color:#8cc8ad;color:#edf4f2}
+.teacher-call-page .friend-phone-stage .teacher-passive-point.is-highlighted{background:#e9dcf5;outline-color:#c99ae8;color:#2e2733}
 .teacher-call-page .friend-phone-stage .teacher-live-spoken,
-.teacher-call-page .friend-phone-stage .teacher-reply-transcript{color:#cbd5e1;border-top-color:#50535d}
+.teacher-call-page .friend-phone-stage .teacher-reply-transcript{color:#5c4a66;border-top-color:#ece4ef}
 
 /* Native teaching blocks: flexible sizing and labelled roles, not color alone. */
 .teacher-semantic-pairs{margin:0;display:grid;gap:7px;font-size:12px;min-width:0}

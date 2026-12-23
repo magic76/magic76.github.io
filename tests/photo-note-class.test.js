@@ -5,7 +5,8 @@ const read=path=>fs.readFileSync(path,"utf8");
 
 test("Learn photo-note entry keeps capture, note, prompts and review in one resumable two-step sheet",()=>{
  const learn=read("web-spa/src/pages/LearnSectionPage.tsx"),page=read("web-spa/src/pages/PhotoNoteClass.tsx"),css=read("web-spa/src/pages/photoNoteClass.css");
- assert.match(learn,/<PhotoNoteClass target=\{shownTarget\} native=\{shownNative\}/);
+ assert.match(learn,/LearnCollectionWall target=\{shownTarget\} native=\{shownNative\}/);
+ assert.match(read("web-spa/src/pages/LearnCollectionWall.tsx"),/const PhotoNoteClass=lazy\(/);
  assert.doesNotMatch(learn,/<CustomScenarioEntry/);
  assert.match(page,/capture="environment"/);
  assert.match(page,/accept="image\/\*" onChange/);
@@ -19,13 +20,26 @@ test("Learn photo-note entry keeps capture, note, prompts and review in one resu
  assert.match(page,/navigate\(CUSTOM_SCENARIO_PATH/);
  assert.match(page,/readPhotos\(owner,0\)/);
  assert.match(page,/listenOnce\(syncSpeechLocale\(native\)/);
- assert.equal((page.match(/<Icon name=/g)||[]).length,3,"every new icon is covered by this test");
- for(const slot of ["photo-note-class-camera","photo-note-class-capture","photo-note-class-dictate"]){
+ assert.equal((page.match(/<Icon name=/g)||[]).length,2,"every Icon usage is covered by this test");
+ for(const slot of ["photo-note-class-camera","photo-note-class-dictate"]){
   assert.ok(css.includes("."+slot+" svg"),slot+" has an SVG rule");
   assert.match(css,new RegExp("\\."+slot+" svg\\{[^}]*fill:none;stroke:currentColor;stroke-width:1\\.8;stroke-linecap:round;stroke-linejoin:round"),slot+" has an outlined icon style");
  }
- assert.match(css,/min-height:44px/);
+ assert.match(page,/getUserMedia\(\{video:\{facingMode:\{ideal:facing\}/);
+ assert.match(page,/enumerateDevices\(\)/);
+ assert.match(page,/captureFrame\(\)/);
+ assert.match(page,/canvas\.toBlob/);
+ assert.match(page,/navigator\.vibrate\?\.\(12\)/);
+ assert.match(page,/photo-note-class-shutter/);
+ assert.match(page,/photo-note-class-stamp/);
+ assert.match(page,/setCameraError\(true\)/);
+ assert.match(page,/camera.current\?\.click\(\)\}>{t\("phoneCamera"\)/);
+ assert.match(page,/album.current\?\.click\(\)\}>{t\("album"\)/);
+ assert.match(css,/photo-image-develop/);
+ assert.match(css,/photo-note-class-review-polaroid/);
+ assert.match(css,/photo-note-class-saved-polaroid/);
  assert.match(css,/prefers-reduced-motion:reduce/);
+ assert.match(css,/min-height:44px/);
  assert.doesNotMatch(page,/fetch\s*\(|geminiKey|trackUsageEvent/);
 });
 
@@ -33,7 +47,7 @@ test("photo-note prompts and labels are complete localized strings in every conf
  const locales=JSON.parse(read("config/ui-locales.json")).locales;
  for(const {code} of locales){
   const copy=JSON.parse(read(`web-spa/src/i18n/locales/${code}/photoNoteClass.json`));
-  for(const key of ["entry","hint","title","stepLabel","takePhoto","album","noteLabel","placeholder","saveAndStudy","saveOnly","continue"])assert.ok(typeof copy[key]==="string"&&copy[key].trim(),code+"/"+key);
+  for(const key of ["entry","hint","title","stepLabel","takePhoto","album","noteLabel","placeholder","saveAndStudy","saveOnly","continue","livePreview","cameraFallback","phoneCamera","shutter","switchCamera","pending"])assert.ok(typeof copy[key]==="string"&&copy[key].trim(),code+"/"+key);
   assert.deepEqual(Object.keys(copy.prompts),["what","say","tell","buy","place","price"]);
   assert.ok(Object.values(copy.prompts).every(value=>typeof value==="string"&&value.trim()),code+"/prompts");
  }

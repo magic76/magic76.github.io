@@ -28,5 +28,13 @@
     "resume": "Pick up where you left off",
     "practice": "Practice with a tutor",
     "capture": "Capture this moment"
+  },
+  "homeOrb": {
+    "title": "Take a photo of what you see. Leave a note.",
+    "subtitle": "Your teacher will look at the photo and talk with you.",
+    "openCamera": "Open camera",
+    "chat": "Chat now",
+    "learn": "Go to learning",
+    "tapPhoto": "Tap to take a photo"
   }
 }

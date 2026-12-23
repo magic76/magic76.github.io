@@ -28,5 +28,13 @@
     "resume": "接著練這則筆記",
     "practice": "跟老師練",
     "capture": "記下這一刻"
+  },
+  "homeOrb": {
+    "title": "拍下你眼前的東西，留一句話",
+    "subtitle": "老師看著你的照片陪你說",
+    "openCamera": "打開相機拍一張",
+    "chat": "直接開聊",
+    "learn": "去學習頁",
+    "tapPhoto": "點我拍照"
   }
 }

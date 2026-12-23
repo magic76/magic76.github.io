@@ -101,3 +101,18 @@
 
 /* Inner Mirror shares the destination image treatment. */
 .crew-explore-tile[data-kind="mirror"]{--art:#f4e7da;--art-2:#e4e5f8;--art-ink:#6b5b87}
+
+/* Explore light redesign (LY-approved sample): one hero tile, quiet cards, cream. */
+.crew-section-explore .crew-section-heading .kicker{display:none}
+.crew-section-explore .crew-section-heading h1{font-size:28px;font-weight:850;color:#2e2733}
+.crew-section-explore .crew-section-heading p{color:#8a7f8c}
+.crew-explore-tile{border-color:#ece4ef;border-radius:24px;background:#ffffffd9;box-shadow:0 8px 22px #cbb8d61f}
+.crew-explore-tile:first-child{grid-column:1/-1;background:linear-gradient(145deg,#f3a8cf,#9d8fe8);border:0;color:#fff;box-shadow:0 20px 44px #b98fcb45}
+.crew-explore-tile:first-child .crew-explore-art{background:transparent;color:#fff;aspect-ratio:auto;padding:26px 24px 4px;justify-content:flex-start}
+.crew-explore-tile:first-child .crew-explore-text{padding:4px 24px 24px}
+.crew-explore-tile:first-child .crew-explore-text strong{font-size:23px}
+.crew-explore-tile:first-child .crew-explore-text small{color:#ffffffea;font-size:14px}
+.crew-explore-text strong{color:#2e2733}
+.crew-explore-tile:first-child .crew-explore-text strong{color:#fff}
+.crew-explore-text small{color:#8a7f8c}
+@media(max-width:850px){.crew-explore-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
