@@ -134,3 +134,6 @@ body:has(.photo-note-home-page) .crew-mobile-dock{display:none!important}
 @keyframes home-stamp-down{from{transform:rotate(8deg) scale(2.2);opacity:0}60%{opacity:1}to{transform:rotate(8deg) scale(1);opacity:1}}
 .photo-note-class-camera-controls button{display:grid;place-items:center}
 @media(prefers-reduced-motion:reduce){.photo-note-class-home .photo-note-class-stamp{animation:none}}
+
+.photo-note-class-home .photo-note-class-camera-controls{bottom:-124px}
+.photo-note-class-home .photo-note-class[data-step="1"]{padding-bottom:128px}
