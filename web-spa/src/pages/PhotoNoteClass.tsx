@@ -10,6 +10,7 @@ import {normalizeCustomScenario,CUSTOM_SCENARIO_PATH} from "../teacher/customSce
 import {HOME_PHOTO_ROUTE,stageHomePhoto} from "./homePhotoHandoff";
 import {deletePhoto,photoFile,readPhotos,saveShot,type PagePhoto} from "./photoNoteMedia";
 import {changeNote,type VoiceNote} from "./voiceNoteStore";
+import {requestPhotoCamera} from "./photoCamera";
 import "./photoNoteClass.css";
 
 type Draft={file:File|null;text:string;time:number;token:string};
@@ -19,7 +20,7 @@ const draftKey="koolo_photo_class_draft_v1";
 const prompts=["what","say","buy","place"] as const;
 function toDataUrl(file:File){return new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(reader.error);reader.readAsDataURL(file)})}
 function fromDataUrl(value:string,name:string){const [head,data]=value.split(",");const type=/^data:(.*?);base64$/.exec(head)?.[1]||"image/jpeg";const bytes=Uint8Array.from(atob(data),char=>char.charCodeAt(0));return new File([bytes],name,{type})}
-export function PhotoNoteClass({target,native,hideEntry=false,orb,openRequest=0,motionEnabled=true,onSaved}:{target:string;native:string;hideEntry?:boolean;orb?:RefObject<HTMLButtonElement|null>;openRequest?:number;motionEnabled?:boolean;onSaved?:()=>void}){
+export function PhotoNoteClass({target,native,hideEntry=false,orb,takeCamera,openRequest=0,motionEnabled=true,onSaved}:{target:string;native:string;hideEntry?:boolean;orb?:RefObject<HTMLButtonElement|null>;takeCamera?:()=>Promise<MediaStream|null>|undefined;openRequest?:number;motionEnabled?:boolean;onSaved?:()=>void}){
  const {t,i18n}=useTranslation(["photoNoteClass","common"]),navigate=useNavigate();
  const stringsReady=useRouteNamespace("photoNoteClass");
  const {account}=useAssessmentAccount(),memberId=account?.user?.id||null;
@@ -54,7 +55,7 @@ export function PhotoNoteClass({target,native,hideEntry=false,orb,openRequest=0,
   const last=stage.getBoundingClientRect();
   const start={left:first.left-last.left+"px",top:first.top-last.top+"px",width:first.width+"px",height:first.height+"px",borderRadius:"50%"};
   const end={left:"0px",top:"0px",width:last.width+"px",height:last.height+"px",borderRadius:"28px"};
-  const morph=stage.animate([start,end],{duration:850,delay:340,fill:"backwards",easing:"cubic-bezier(.22,.8,.26,1)"});
+  const morph=stage.animate([start,end],{duration:850,delay:0,fill:"backwards",easing:"cubic-bezier(.34,.12,.22,1)"});
   if(!playing)morph.pause();
   morph.onfinish=()=>setStep(1);
   return()=>{morph.onfinish=null;morph.cancel()};
@@ -76,8 +77,9 @@ export function PhotoNoteClass({target,native,hideEntry=false,orb,openRequest=0,
   setPlaying(false);setCanSwitch(false);
   setCameraError(false);
   void(async()=>{try{
-   if(!navigator.mediaDevices?.getUserMedia)throw Error("unsupported");
-   const next=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1280},height:{ideal:960}},audio:false});
+   const pressed=facing==="environment"?takeCamera?.():undefined;
+   const next=await (pressed??requestPhotoCamera(facing));
+   if(!next)throw Error("Camera unavailable");
    if(!alive){next.getTracks().forEach(track=>track.stop());return}
    stream.current=next;
    if(!player)throw Error("Preview unavailable");
@@ -94,7 +96,7 @@ export function PhotoNoteClass({target,native,hideEntry=false,orb,openRequest=0,
    if(frameId!==undefined)player?.cancelVideoFrameCallback(frameId);
    stop();
   };
- },[capturing,facing]);
+ },[capturing,facing,takeCamera]);
  function captureFrame(){const source=video.current;if(!source||source.readyState<2)throw Error("Camera not ready");const scale=Math.min(1,1280/source.videoWidth);const canvas=document.createElement("canvas");canvas.width=Math.round(source.videoWidth*scale);canvas.height=Math.round(source.videoHeight*scale);const context=canvas.getContext("2d");if(!context)throw Error("Canvas unavailable");context.drawImage(source,0,0,canvas.width,canvas.height);canvas.toBlob(blob=>{if(video.current!==source)return;if(!blob){setCameraError(true);return}choose(new File([blob],"photo-note.jpg",{type:"image/jpeg"}))},"image/jpeg",.84);setFlash(true);window.setTimeout(()=>setFlash(false),140);navigator.vibrate?.(12)}
  useEffect(()=>{if(restored.current)return;restored.current=true;try{const raw=sessionStorage.getItem(draftKey);if(!raw)return;const value=JSON.parse(raw) as {photo?:string;text?:string;time?:number;token?:string;step?:number};void(async()=>{let file:File|null=null;if(value.photo)file=fromDataUrl(value.photo,"photo-note.jpg");if(liveRef.current){setDraft({file,text:value.text||"",time:value.time||Date.now(),token:value.token||crypto.randomUUID()});setStep(value.step===3?3:2)}})();}catch{sessionStorage.removeItem(draftKey)}},[]);
  const liveRef=useRef(true);useEffect(()=>{liveRef.current=true;return()=>{liveRef.current=false;recorder.current?.abort()}},[]);

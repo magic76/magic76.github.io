@@ -19,6 +19,7 @@ import {internationalLearningCopy} from "../i18n/internationalLearningCopy";
 import {homeDeepLinkDestination} from "./homeDeepLink.mjs";
 import {warmAdjacentPrimaryRoutes} from "./primaryRouteWarmup";
 import {schedulePrimaryRouteWarmup,observePrimaryNavigation,finishPrimaryNavigation} from "../runtime/primaryNavigation";
+import {usePhotoPress} from "./usePhotoPress";
 import "./voicePortal.css";
 
 const HomeShortsPreview=lazy(()=>import("../teacher/HomeShortsPreview").then(m=>({default:m.HomeShortsPreview})));
@@ -54,6 +55,7 @@ export default function VoicePortalPage(){
  const preparing=english&&(!ready||pending);
  const [picker,setPicker]=useState(false);
  const [captureMounted,setCaptureMounted]=useState(false),[captureRequest,setCaptureRequest]=useState(0);
+ const press=usePhotoPress(isHome,()=>{setCaptureMounted(true);setCaptureRequest(value=>value+1)});
  const orb=useRef<HTMLButtonElement>(null);
  const [launching,setLaunching]=useState(false),[paused,setPaused]=useState(false);
  const [visible,setVisible]=useState(true);
@@ -123,8 +125,8 @@ export default function VoicePortalPage(){
    <div className="vp-content">
    <div className="vp-intro"><h1>{isHome?homePhoto("homeOrb.title"):copy.title}</h1>{isHome?<p>{homePhoto("homeOrb.subtitle")}</p>:<div className="vp-mode-descriptions">{MODES.map(item=><p key={item.id} data-active={mode===item.id} aria-hidden={mode!==item.id}>{copy.modes[item.id].description}</p>)}</div>}</div>
    {isHome?<div className="vp-home-orb-stage">
-    <button type="button" className="vp-home-orb" aria-label={homePhoto("homeOrb.openCamera")} ref={orb} onClick={()=>{setCaptureMounted(true);setCaptureRequest(value=>value+1)}}><span className="vp-home-orb-glow"/><span className="vp-home-orb-ring"/><svg className="vp-home-orb-camera" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8h3l2-2.5h6L17 8h3a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 20 19H4a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 4 8Z"/><circle cx="12" cy="13" r="3.6"/></svg><span className="vp-home-orb-label">{homePhoto("homeOrb.tapPhoto")}</span></button>
-    {captureMounted&&<Suspense fallback={null}><HomePhotoNote target={target} native={native} orb={orb} openRequest={captureRequest} motionEnabled={!paused&&visible}/></Suspense>}
+    <button type="button" className="vp-home-orb" aria-label={homePhoto("homeOrb.openCamera")} ref={orb} {...press.events}><span className="vp-home-orb-glow"/><span className="vp-home-orb-ring"/><svg className="vp-home-orb-camera" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8h3l2-2.5h6L17 8h3a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 20 19H4a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 4 8Z"/><circle cx="12" cy="13" r="3.6"/></svg><span className="vp-home-orb-label">{homePhoto("homeOrb.tapPhoto")}</span></button>
+    {captureMounted&&<Suspense fallback={null}><HomePhotoNote target={target} native={native} orb={orb} takeCamera={press.takeCamera} openRequest={captureRequest} motionEnabled={!paused&&visible}/></Suspense>}
    </div>:<div className="vp-orb-stage"><VoicePortalOrb motion={!paused&&visible&&!launching}/></div>}
    {!isHome&&<div className="vp-teacher-anchor" inert={launching}>
     <button type="button" className="vp-teacher-switch" aria-label={t("tutor.change")+" · "+profile.name+" · "+t("learn.targetLabel")+" "+targetCode} aria-haspopup="dialog" aria-expanded={picker} disabled={launching} onClick={()=>setPicker(true)}><TeacherAvatar profile={profile} className="vp-teacher-avatar" decorative/><strong>{profile.name} · {copy.teacher.split(" · ")[0]} {targetCode}</strong><Chevron/></button>

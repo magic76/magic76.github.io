@@ -59,19 +59,19 @@ dialog.capture-flow[data-orb="true"]{background:transparent;overflow:hidden}
 .capture-cancel{position:absolute;inset:0;width:100%;height:100%;background:transparent;border:0;border-radius:inherit}
 .capture-flow[data-orb="true"] :is(.photo-note-home-close,.photo-note-home-skip,.photo-note-class-camera-controls),
 .capture-flow[data-orb="true"] .photo-note-class-camera-stage::before{visibility:hidden}
-/* First frame starts the clock. Cover the original ring before the box moves. */
-dialog.capture-flow[data-orb="true"][data-playing="true"]{animation:capture-background .22s ease .12s both}
-.capture-flow[data-orb="true"][data-playing="true"] .photo-note-class-live{animation:capture-appear .2s ease .1s both}
+/* First frame starts the clock. Move the frame and fade in live pixels together. */
+dialog.capture-flow[data-orb="true"][data-playing="true"]{animation:capture-background .24s ease both}
+.capture-flow[data-orb="true"][data-playing="true"] .photo-note-class-live{animation:capture-appear .2s ease both}
 .capture-flow[data-orb="true"][data-playing="true"] .photo-note-class-camera-stage::after{
  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;padding:17px;
  background:conic-gradient(from 210deg,#f6a8d0,#c99ae8 32%,#8f7bf0 55%,#b18fe8 78%,#f6a8d0);
  mask:linear-gradient(white 0 0) content-box,linear-gradient(white 0 0);mask-composite:exclude;
- animation:capture-ring 1.16s ease both
+ animation:capture-ring .85s ease both
 }
 .capture-flow[data-orb="true"][data-playing="true"] :is(.photo-note-home-close,.photo-note-home-skip,.photo-note-class-camera-controls),
-.capture-flow[data-orb="true"][data-playing="true"] .photo-note-class-camera-stage::before{animation:capture-controls .22s ease .94s both}
+.capture-flow[data-orb="true"][data-playing="true"] .photo-note-class-camera-stage::before{animation:capture-controls .22s ease .62s both}
 @keyframes capture-appear{from{opacity:0}to{opacity:1}}
-@keyframes capture-ring{0%,30%{padding:17px;opacity:1}75%{padding:4px;opacity:1}100%{padding:0;opacity:0}}
+@keyframes capture-ring{0%,12%{padding:17px;opacity:1}75%{padding:4px;opacity:1}100%{padding:0;opacity:0}}
 @keyframes capture-background{from{background:transparent}to{background:#f8f5f0}}
 @keyframes capture-controls{from{opacity:0;visibility:hidden}to{opacity:1;visibility:visible}}
 .capture-flow[data-motion="off"] *{animation:none;filter:none}
