@@ -57,8 +57,9 @@ export default function VoicePortalPage(){
  const [captureMounted,setCaptureMounted]=useState(false),[captureRequest,setCaptureRequest]=useState(0);
  const orbVideo=useRef<HTMLVideoElement>(null),orbStream=useRef<MediaStream|null>(null),[orbLive,setOrbLive]=useState(false);
  useEffect(()=>{const stop=()=>{orbStream.current?.getTracks().forEach(track=>track.stop());orbStream.current=null;setSharedCamera(null);returnOrbVideo();setOrbLive(false);if(orbVideo.current)orbVideo.current.srcObject=null};window.addEventListener("koolo-home-camera-close",stop);return()=>window.removeEventListener("koolo-home-camera-close",stop)},[]);
+ useEffect(()=>{if(!isHome)return;const idle=window.requestIdleCallback?window.requestIdleCallback(()=>{void import("./PhotoNoteClass")},{timeout:2500}):window.setTimeout(()=>{void import("./PhotoNoteClass")},1200);return()=>{if(window.cancelIdleCallback)window.cancelIdleCallback(idle as number);else window.clearTimeout(idle as number)}},[isHome]);
  const openCapture=async()=>{
-  if(!sharedCamera()){try{const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"},audio:false});orbStream.current=stream;setSharedCamera(stream);if(orbVideo.current){orbVideo.current.srcObject=stream;await orbVideo.current.play().catch(()=>{})}setOrbLive(true);await new Promise(resolve=>window.setTimeout(resolve,260))}catch{/* Fallback page offers skip/album. */}}
+  if(!sharedCamera()){try{const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"},audio:false});orbStream.current=stream;setSharedCamera(stream);if(orbVideo.current){orbVideo.current.srcObject=stream;await orbVideo.current.play().catch(()=>{})}setOrbLive(true);await new Promise(resolve=>window.setTimeout(resolve,140))}catch{/* Fallback page offers skip/album. */}}
   setCaptureMounted(true);setCaptureRequest(value=>value+1);
  };
  const [launching,setLaunching]=useState(false),[paused,setPaused]=useState(false);
