@@ -336,3 +336,5 @@ body.teacher-theme.session-page main.teacher-call-page:has(.friend-phone-stage){
 .teacher-call-page .voice-orb canvas,.teacher-call-page [class*="voice-orb"] canvas{border-radius:24px!important}
 .teacher-call-page .friend-call-primary canvas{border-radius:24px!important;clip-path:inset(0 round 24px)}
 .teacher-call-page .friend-call-primary .friend-phone-button{border-radius:24px!important}
+body:has(.teacher-call-page) .friend-phone-controls .friend-phone-buttons.is-modern::before{background:#ffffffd9!important;filter:drop-shadow(0 10px 22px #cbb8d633)!important}
+body:has(.teacher-call-page) .live-identity .conversation-summary{display:none!important}
