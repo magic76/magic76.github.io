@@ -40,5 +40,14 @@
   "phoneCamera": "Use phone camera",
   "shutter": "Take photo",
   "switchCamera": "Switch front or rear camera",
-  "pending": "To study"
+  "pending": "To study",
+  "wallSubtitle": "Your polaroids",
+  "wallAdd": "Take another photo",
+  "wallEmpty": "Take a photo of what’s in front of you and leave a note.",
+  "wallLogin": "Sign in to save and revisit your photos.",
+  "wallPending": "To study",
+  "wallAgain": "Say it again",
+  "wallAll": "View all",
+  "wallLoadError": "Photos could not be loaded.",
+  "wallLabel": "Polaroid collection wall"
 }
