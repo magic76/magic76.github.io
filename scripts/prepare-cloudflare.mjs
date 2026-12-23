@@ -85,7 +85,6 @@ const ssgRouteEntries={
  "/chat":["src/pages/ChatSectionPage.tsx"],
  "/adventure":["src/pages/AdventurePage.tsx"],
  "/learn":["src/pages/LearnSectionPage.tsx"],
- "/notes":["src/pages/NotesPage.tsx"],
  "/explore":["src/pages/ExploreSectionPage.tsx"],
  "/features":["src/pages/FeaturesLandingPage.tsx"],
  "/me":["src/pages/MeSectionPage.tsx"],
@@ -249,7 +248,7 @@ const seoV2Ready=v2BundleReady(out);
 const privatePaths=[
  "/teacher/scenarios",...scenarioSlugs.map(slug=>"/teacher/scenarios/"+slug),
  "/teacher/mixed-quiz","/news",
- "/portal","/adventure","/learn/plan","/me/voice-credits","/fortune/purchases","/fortune/premium","/usage/voices","/usage/prompts",
+ "/portal","/adventure","/notes","/learn/plan","/me/voice-credits","/fortune/purchases","/fortune/premium","/usage/voices","/usage/prompts",
  "/teacher/sync/live","/souls","/explore/translate","/teacher/chinese","/teacher/japanese","/teacher/course/picture-english","/try",
  "/mate","/town","/magic","/lab/ai-talk","/me","/orb",
  "/settings","/account","/privacy","/usage","/usage/feedback","/feedback","/purchase-info","/me/orders","/research/board",
