@@ -721,7 +721,9 @@
     "livingRoom": "Wohnzimmer",
     "cafe": "Café",
     "airport": "Flughafen",
-    "market": "Lebensmittelgeschäft"
+    "market": "Lebensmittelgeschäft",
+    "vocabularyDesc": "Wiederhole Wörter, Wendungen und ihre Verwendung",
+    "guidesDesc": "Praktische Englischleitfäden öffnen"
   },
   "learnDailyMilestones": {
     "title": "Tagesetappen",
@@ -764,6 +766,7 @@
     "levelPlanLabel": "Mit Niveau {{band}} weiterlernen",
     "levelPlanReason": "Dein letzter Englisch-Selbsttest empfiehlt Niveau {{band}}.",
     "myMaterialHint": "Bring dein Lehrbuch mit, die KI begleitet dich beim Lesen.",
-    "pictureTitle": "Englisch-Tipps"
+    "pictureTitle": "Englisch-Tipps",
+    "tutorials": "Anleitungen"
   }
 }
