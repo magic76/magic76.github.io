@@ -20,7 +20,7 @@ test("home is photo-first and keeps direct chat and learning links",()=>{
  assert.match(css,/min-height:44px/);assert.match(css,/home-orb-breathe/);assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{\.voice-portal\[data-home="true"\] \.vp-home-orb\{animation:none\}\}/);
 });
 
-test("camera and polaroid UI mounts only after the home orb is activated",()=>{
+test("camera capture and review dialog mount only after the home orb is activated",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),photo=read("web-spa/src/pages/PhotoNoteClass.tsx"),css=read("web-spa/src/pages/photoNoteClass.css");
  assert.match(page,/const HomePhotoNote=lazy\(\(\)=>import\("\.\/PhotoNoteClass"\)/);
  assert.match(page,/captureMounted&&<Suspense fallback=\{null\}><HomePhotoNote/);
@@ -110,4 +110,19 @@ test("idle warms code only, a primary pointer press starts a cancellable camera 
  assert.equal(await confirmed.result,stream);
  assert.equal(calls,2);
  assert.equal(stops,1);
+});
+
+test("saved preview has its own lazy entry and does not depend on the camera opening or cancelling",()=>{
+ const page=read("web-spa/src/pages/VoicePortalPage.tsx"),capture=read("web-spa/src/pages/PhotoNoteClass.tsx"),preview=read("web-spa/src/pages/HomeSavedNote.tsx"),pointer=read("web-spa/src/pages/photoNotePending.ts");
+ assert.match(page,/const HomeSavedNote=lazy\(\(\)=>import\("\.\/HomeSavedNote"\)/);
+ assert.match(page,/if\(!isHome\|\|!ready\)return;\s*const refresh=\(\)=>setSavedNote\(readPendingPhotoNote\(\)\)/);
+ assert.match(page,/refresh\(\);window.addEventListener\("storage",storage\)/);
+ assert.match(page,/ready&&savedNote&&<Suspense fallback=\{null\}><HomeSavedNote record=\{savedNote\}/);
+ assert.match(page,/captureMounted&&<Suspense fallback=\{null\}><HomePhotoNote[^>]*onSaved=\{\(\)=>setSavedNote\(readPendingPhotoNote\(\)\)\}/);
+ assert.match(capture,/if\(!andStudy\)localStorage.setItem\(pendingKey,JSON.stringify\(record\)\);[\s\S]*onSaved\?\.\(\)/);
+ assert.doesNotMatch(capture.slice(capture.indexOf(" function close()"),capture.indexOf(" async function save(")),/pendingKey|onSaved/);
+ assert.doesNotMatch(preview,/requestPhotoCamera|<video|PhotoNoteClass|takeCamera/);
+ assert.match(pointer,/koolo_photo_class_pending_v1/);
+ assert.match(preview,/readPhoto\(owner,id\)/);
+ assert.match(read("web-spa/src/pages/photoNoteMedia.ts"),/get\("media",id\)/);
 });

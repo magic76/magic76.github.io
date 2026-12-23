@@ -89,6 +89,6 @@ export function LearnCollectionWall({target,native}:{target:string;native:string
   {pageCount>1&&<nav className="learn-collection-dots" aria-label={t("wallPages")}>{Array.from({length:pageCount},(_,index)=><button type="button" key={index} aria-label={t("wallPage",{current:index+1,total:pageCount})} aria-current={index===page?"page":undefined} onClick={()=>{document.querySelectorAll<HTMLElement>(".learn-collection-pages")[0]?.scrollTo({left:index*(document.querySelector(".learn-collection-pages")?.clientWidth||0),behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});setPage(index)}}/>)}</nav>}
   </>}
   {currentLoaded&&error&&<p className="learn-collection-error" role="status">{t("wallLoadError")}</p>}
-  {owner&&openRequest>0&&<Suspense fallback={<p role="status">{t("common:loading")}</p>}><PhotoNoteClass target={target} native={native} hideEntry openRequest={openRequest} onSaved={()=>void refresh()}/></Suspense>}
+  {owner&&openRequest>0&&<Suspense fallback={<p role="status">{t("common:loading")}</p>}><PhotoNoteClass target={target} native={native} openRequest={openRequest} onSaved={()=>void refresh()}/></Suspense>}
  </div>;
 }

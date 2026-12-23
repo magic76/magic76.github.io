@@ -25,6 +25,11 @@ export async function saveShot({owner,file,time,token}:Shot){
  await db.put("media",{id,preview:image.preview});
  return id;
 }
+export async function readPhoto(owner:string,id:string):Promise<PagePhoto|null>{
+ if(!id.startsWith(scope(owner)))return null;
+ const row=await (await media()).get("media",id) as PagePhoto|undefined;
+ return getAssessmentMemberId()===owner&&row?.id===id?row:null;
+}
 export async function readPhotos(owner:string,page:number){
  const db:IDBDatabase=await (await media()).open();
  const prefix=scope(owner);

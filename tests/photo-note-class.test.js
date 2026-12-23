@@ -24,7 +24,7 @@ test("Learn photo-note entry keeps capture, note, prompts and review in one resu
  assert.match(page,/changeNote\(owner/);
  assert.match(page,/stageHomePhoto\(draft\.file/);
  assert.match(page,/navigate\(CUSTOM_SCENARIO_PATH/);
- assert.match(page,/readPhotos\(owner,0\)/);
+ assert.match(read("web-spa/src/pages/HomeSavedNote.tsx"),/readPhoto\(owner,id\)/);
  assert.match(page,/listenOnce\(syncSpeechLocale\(native\)/);
  assert.equal((page.match(/<Icon name=/g)||[]).length,1,"every Icon usage is covered by this test");
  for(const slot of ["photo-note-class-dictate"]){
@@ -46,7 +46,7 @@ test("Learn photo-note entry keeps capture, note, prompts and review in one resu
  assert.match(css,/photo-note-class-review-polaroid/);
  assert.match(css,/\.photo-note-class-text-polaroid\{display:grid;grid-template-rows:auto auto auto;gap:8px/);
  assert.match(css,/\.photo-note-class-text-polaroid p\{min-height:0;margin:0/);
- assert.match(css,/photo-note-class-saved-polaroid/);
+ assert.match(read("web-spa/src/pages/homeSavedNote.css"),/photo-note-class-saved-polaroid/);
  assert.match(css,/prefers-reduced-motion:reduce/);
  assert.match(css,/min-height:44px/);
  assert.doesNotMatch(page,/fetch\s*\(|geminiKey|trackUsageEvent/);
@@ -66,15 +66,16 @@ test("current home capture waits for confirmed identity before save and hides an
  const home=read("web-spa/src/pages/VoicePortalPage.tsx"),capture=read("web-spa/src/pages/PhotoNoteClass.tsx");
  assert.match(home,/const HomePhotoNote=lazy\(\(\)=>import\("\.\/PhotoNoteClass"\)/);
  assert.match(home,/captureMounted&&<Suspense fallback=\{null\}><HomePhotoNote/);
- assert.match(capture,/\{account\}=useAssessmentAccount\(\),memberId=account\?\.user\?\.id\|\|null/);
+ const preview=read("web-spa/src/pages/HomeSavedNote.tsx");
+ assert.match(preview,/\{account\}=useAssessmentAccount\(\),memberId=account\?\.user\?\.id\|\|null/);
  assert.match(capture,/if\(!getAssessmentMemberId\(\)\)await fetchAccountSession\(\)\.catch/);
  assert.match(capture,/const owner=getAssessmentMemberId\(\);\s*if\(!liveRef\.current\)return;\s*if\(!owner\)\{try\{if\(await persistSession\(\)&&liveRef\.current\)navigate\("\/account"\)/);
- assert.match(capture,/setSaved\(null\);setSavedPhoto\(null\);\s*if\(!owner\|\|getAssessmentMemberId\(\)!==owner\)return/);
- assert.match(capture,/if\(!row\|\|row\.owner!==owner\)return/);
- assert.match(capture,/if\(active&&getAssessmentMemberId\(\)===owner\)setSavedPhoto/);
- assert.match(capture,/\},\[memberId\]\)/);
- assert.match(capture,/const ownSaved=saved\?\.owner===memberId\?saved:null,ownPhoto=ownSaved&&savedPhoto\?\.id===ownSaved\.id\?savedPhoto:null/);
- assert.match(capture,/<article className="photo-note-class-saved"/);
- assert.match(capture,/!hideEntry&&ownSaved&&<article/);
- assert.match(capture,/if\(!saved\|\|getAssessmentMemberId\(\)!==saved\.owner\)return/);
+ assert.match(preview,/const ownSaved=memberId&&saved\?\.owner===memberId&&getAssessmentMemberId\(\)===memberId\?saved:null/);
+ assert.match(preview,/loaded\?\.owner===memberId&&loaded.photo.id===ownSaved.id/);
+ assert.match(preview,/if\(active&&photo&&getAssessmentMemberId\(\)===owner\)setLoaded/);
+ assert.match(preview,/return\(\)=>\{active=false\}/);
+ assert.match(preview,/if\(!stringsReady\|\|!ownSaved\)return null/);
+ assert.match(preview,/<article className="photo-note-class-saved"/);
+ assert.doesNotMatch(capture,/<article className="photo-note-class-saved"/);
+ assert.match(preview,/if\(!ownSaved\|\|getAssessmentMemberId\(\)!==ownSaved.owner\)return/);
 });
