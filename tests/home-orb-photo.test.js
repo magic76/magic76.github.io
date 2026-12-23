@@ -28,7 +28,7 @@ test("camera and polaroid code load after the home orb is activated",()=>{
  assert.match(page,/motionEnabled=\{!paused&&visible\}/);
  assert.match(photo,/openRequest=0,motionEnabled=true/);assert.match(photo,/if\(openRequest>lastOpenRequest\.current\)/);
  assert.match(photo,/getUserMedia\(\{video:\{facingMode:\{ideal:facing\}/);
- assert.match(photo,/const stop=\(\)=>\{stream\.current\?\.getTracks\(\)\.forEach\(track=>track\.stop\(\)\)/);
+ assert.match(photo,/const stop=\(\)=>\{if\(stream\.current&&stream\.current!==shared\)\{stream\.current\.getTracks\(\)\.forEach\(track=>track\.stop\(\)\)/);
  assert.match(photo,/cameraError&&<div className="photo-note-class-fallback"/);assert.match(photo,/capture="environment"/);
  assert.match(photo,/saveShot\(\{owner,file:draft\.file,time:draft\.time,token:draft\.token\}\)/);
  assert.match(photo,/stageHomePhoto\(draft\.file/);assert.match(photo,/navigate\(HOME_PHOTO_ROUTE/);

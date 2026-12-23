@@ -62,7 +62,8 @@ test("Self reflection requires a chart, uses only the explicitly marked self pro
  assert.match(page,/onSubmit=\{start\}/);assert.doesNotMatch(page,/live\.start\(|getUserMedia/);
  assert.doesNotMatch(explore,/to="\/explore\?mirror=1&topic=daily"/);
  assert.doesNotMatch(read("web-spa/src/pages/VoicePortalPage.tsx"),/to="\/explore\?mirror=1&topic=daily"/);
- assert.match(read("web-spa/src/pages/VoicePortalPage.tsx"),/<HomeNoteEntry\/>/);
+ assert.match(read("web-spa/src/pages/VoicePortalPage.tsx"),/const HomePhotoNote=lazy\(\(\)=>import\("\.\/PhotoNoteClass"\)/);
+ assert.match(read("web-spa/src/pages/VoicePortalPage.tsx"),/captureMounted&&<Suspense fallback=\{null\}><HomePhotoNote/);
 });
 
 test("Inner Mirror text mode reuses the same Live session and preserves existing voice settings",()=>{

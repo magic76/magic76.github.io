@@ -63,7 +63,8 @@ test("compact home teacher photo entry has one upload action and preserves confi
  const portal=read("web-spa/src/pages/VoicePortalPage.tsx");
  assert.doesNotMatch(portal,/HomePhotoEntry|stageHomePhoto/);
  assert.doesNotMatch(portal,/vp-camera-companion/);
- assert.equal((portal.match(/<HomeNoteEntry\/>/g)||[]).length,1);
+ assert.equal((portal.match(/<HomePhotoNote\b/g)||[]).length,1);
+ assert.match(portal,/const HomePhotoNote=lazy\(\(\)=>import\("\.\/PhotoNoteClass"\)/);
  assert.match(read("web-spa/src/pages/homeNoteEntry.css"),/\.home-note-row\{[^}]*min-height:54px/);
  const teacher=read("web-spa/src/teacher/LivePage.tsx");
  assert.match(teacher,/useFriendHomePhoto\(p\.get\("from"\)==="home-photo"&&p\.get\("intent"\)==="continue"/);
@@ -72,7 +73,7 @@ test("compact home teacher photo entry has one upload action and preserves confi
  assert.match(teacher,/!photoPrecall&&<ResumeGate live=\{live\}/);
  assert.match(teacher,/openingPrompt:homePhoto\.file\?"":opening,languageDirective/);
  assert.match(teacher,/recoveryCaptionScope:homePhoto\.enteredWithPhoto\?"":JSON\.stringify/);
- assert.match(teacher,/useVoiceEntryStart\(live,!confirmStart&&!homePhoto\.enteredWithPhoto&&!room&&!sp\.available\)/);
+ assert.match(teacher,/useVoiceEntryStart\(live,!confirmStart&&!room&&!sp\.available\)/);
  assert.match(teacher,/GuestLiveStarter role="teacher" allowPaid/);
  assert.match(teacher,/keyboard=\{homePhoto\.file\?composerDock\.button:inputDock\(/);
  assert.match(preview,/const prompt=teacher\?"You are the selected language teacher/);
