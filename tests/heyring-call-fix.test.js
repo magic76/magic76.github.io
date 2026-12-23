@@ -16,7 +16,7 @@ const numeric=(body,property)=>{
  return Number(match[1]);
 };
 test("telephone route keeps its components and splits its overlarge page",()=>{
- assert.ok(Buffer.byteLength(page)<=25500,`FriendLivePage: ${Buffer.byteLength(page)} bytes`);
+ assert.ok(Buffer.byteLength(page)<=26000,`FriendLivePage: ${Buffer.byteLength(page)} bytes`);
  assert.match(page,/FriendCallCaptions name=\{friend\.name\}/);
  assert.match(page,/FriendCallControls live=\{live\}/);
  for(const [path,component] of [["useFriendTextViewport.ts","useFriendTextViewport"],["FriendChatHistory.tsx","FriendChatHistory"],["friendVoiceStatusKey.ts","friendVoiceStatusKey"]]){

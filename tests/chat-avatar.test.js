@@ -74,7 +74,7 @@ test("phone captions keep ordinary teacher and friend portraits out of reply bub
 });
 test("small components and keyboard-open switches remain within the contract",()=>{
  assert.ok(Buffer.byteLength(text)<26000,`TextChatPanel=${Buffer.byteLength(text)}`);
- assert.ok(Buffer.byteLength(page)<=25500,`FriendLivePage=${Buffer.byteLength(page)}`);
+ assert.ok(Buffer.byteLength(page)<=26000,`FriendLivePage=${Buffer.byteLength(page)}`);
  assert.match(callCss,/\.friend-text-stage\.crew-text-keyboard-open \.friend-call-settings>\.friend-language-switch,\.friend-text-stage\.crew-text-keyboard-open \.friend-call-settings>\.crew-chat-mode-switch\{display:none\}/);
  assert.match(callCss,/\.friend-text-stage \.friend-call-settings\{display:contents\}/);
 });

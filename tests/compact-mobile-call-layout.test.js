@@ -15,10 +15,10 @@ test("mobile voice layout keeps the same shared composer and excludes pre-call, 
  assert.match(compact,/@media\(max-width:640px\)/);
  assert.match(scope,/\.friend-phone-stage:not\(\.friend-shorts-voice-compact,\.friend-text-first-stage\)/);
  assert.match(scope,/:has\(>\.friend-unified-composer\):has\(\.friend-phone-controls\)/);
- for(const page of ["teacher/LivePage.tsx","friends/FriendLiveConversation.tsx"]){
+ for(const [page,avatarSource] of [["teacher/LivePage.tsx","teacher/TeacherCallHeaderButtons.tsx"],["friends/FriendLiveConversation.tsx","friends/FriendLiveConversation.tsx"]]){
   const source=read("web-spa/src/"+page);
   assert.match(source,/<LiveComposer live=\{live\}/);
-  assert.match(source,/friend-voice-avatar-anchor/);
+  assert.match(read("web-spa/src/"+avatarSource),/friend-voice-avatar-anchor/);
  }
 });
 test("compact identity preserves keyboard hiding and places a complete avatar beside settings",()=>{
@@ -38,7 +38,7 @@ test("captions retain their scroll pane; dock controls and composer remain touch
  assert.match(rule(" .friend-phone-button.is-end svg"),/background:#792b38;color:#fff/);
  assert.match(rule(" .friend-unified-input-row textarea"),/min-height:44px/);
  assert.match(rule(" .friend-unified-input-row button"),/min-height:44px;min-width:44px/);
- assert.match(rule(""),/safe-area-inset-bottom/);
+ assert.match(rule(":not(:has(>.call-camera-companion))"),/safe-area-inset-bottom/);
  assert.match(rule(">.friend-unified-composer"),/padding:0/);
 });
 

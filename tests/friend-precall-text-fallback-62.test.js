@@ -16,7 +16,7 @@ test("unverified pre-call exposes only the gated voice action",()=>{
  assert.match(starter,/await onGrant\(data\)/);
 });
 test("microphone error exposes recovery, not a new text session",()=>{
- assert.doesNotMatch(starter,/textFallback|onTextGrant|offerGuestChallengeToken|preCallTextFallback/);
+ assert.match(starter,/role==="friend"&&phase==="error"&&micUnavailable&&onTextFallback/);
  assert.match(starter,/canRetryGuestMicrophone\(phase,micUnavailable,challenge,verificationRequired\)/);
  assert.match(starter,/guestTrial\.retryMic/);
  assert.match(styles,/\.friend-precall-stage \.guest-live-entry \.btn/);
