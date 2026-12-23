@@ -10,7 +10,7 @@ import {normalizeCustomScenario,CUSTOM_SCENARIO_PATH} from "../teacher/customSce
 import {HOME_PHOTO_ROUTE,stageHomePhoto} from "./homePhotoHandoff";
 import {deletePhoto,photoFile,readPhotos,saveShot,type PagePhoto} from "./photoNoteMedia";
 import {changeNote,type VoiceNote} from "./voiceNoteStore";
-import {sharedCamera,moveOrbVideoTo} from "./cameraStream";
+import {sharedCamera,moveOrbVideoTo,orbVideoElement} from "./cameraStream";
 import "./photoNoteClass.css";
 
 type Draft={file:File|null;text:string;time:number;token:string};
@@ -83,7 +83,7 @@ export function PhotoNoteClass({target,native,hideEntry=false,homeMode=false,ope
     {!homeMode&&<div className="photo-note-class-progress" aria-label={t("stepLabel",{current:step,total:2})}><span className={step===1?"active":"done"}/><span className={step===2?"active":""}/><small>{t(step===1?"stepPhoto":"stepReview")}</small>{step===2&&<button type="button" className="photo-note-class-top-back" disabled={busy} onClick={()=>setStep(1)}>{t("backEdit")}</button>}</div>}
     {step===1?<>{homeMode&&<button type="button" className="photo-note-home-skip" onClick={()=>setStep(2)}>{t("skipPhoto")}</button>}
      <div className="photo-note-class-camera-stage" ref={node=>{if(node&&homeMode){const moved=moveOrbVideoTo(node);if(moved){moved.className="photo-note-class-live is-playing";video.current=moved}}}}>
-      {!cameraError&&!homeMode&&<video ref={video} className="photo-note-class-live" autoPlay muted playsInline aria-label={t("livePreview")} onPlaying={event=>event.currentTarget.classList.add("is-playing")}/>}
+      {!cameraError&&(!homeMode||!orbVideoElement())&&<video ref={video} className="photo-note-class-live" autoPlay muted playsInline aria-label={t("livePreview")} onPlaying={event=>event.currentTarget.classList.add("is-playing")}/>}
       {cameraError&&<div className="photo-note-class-fallback"><p>{t("cameraFallback")}</p><div><button type="button" className="btn secondary" onClick={()=>camera.current?.click()}>{t("phoneCamera")}</button><button type="button" className="btn secondary" onClick={()=>album.current?.click()}>{t("album")}</button></div></div>}
       {preview&&<div className="photo-note-class-polaroid"><img src={preview} alt={t("photoPreview")}/><p>{draft.text||" "}</p></div>}
       {flash&&<span className="photo-note-class-flash" aria-hidden="true"/>}
