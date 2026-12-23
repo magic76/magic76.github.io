@@ -180,3 +180,5 @@ body .friend-phone-buttons.is-modern .friend-call-side button:disabled{display:n
 .friend-call-mode .friend-call-end{width:56px;height:56px;border-radius:50%;background:#c22e4a!important;color:#fff}
 .friend-call-mode button:not(.friend-call-end){display:none}
 .friend-phone-buttons.is-modern .friend-call-side{gap:14px}
+.call-four-btn{width:56px;height:56px;border-radius:50%;background:#fff;border:1px solid #ece4ef;color:#7a2e5a;display:grid;place-items:center;font-weight:800;cursor:pointer}
+.friend-phone-buttons.is-modern .friend-call-side .friend-phone-keyboard{display:none}
