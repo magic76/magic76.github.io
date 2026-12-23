@@ -10,6 +10,7 @@ import {normalizeCustomScenario,CUSTOM_SCENARIO_PATH} from "../teacher/customSce
 import {HOME_PHOTO_ROUTE,stageHomePhoto} from "./homePhotoHandoff";
 import {deletePhoto,photoFile,readPhotos,saveShot,type PagePhoto} from "./photoNoteMedia";
 import {changeNote,type VoiceNote} from "./voiceNoteStore";
+import {sharedCamera} from "./cameraStream";
 import "./photoNoteClass.css";
 
 type Draft={file:File|null;text:string;time:number;token:string};
@@ -36,17 +37,18 @@ export function PhotoNoteClass({target,native,hideEntry=false,homeMode=false,ope
  useEffect(()=>{
   if(!open||step!==1)return;
   let alive=true;
-  const stop=()=>{stream.current?.getTracks().forEach(track=>track.stop());stream.current=null;if(video.current)video.current.srcObject=null};
-  stop();setCameraError(false);
+  const shared=homeMode&&facing==="environment"?sharedCamera():null;
+  const stop=()=>{if(stream.current&&stream.current!==shared)stream.current.getTracks().forEach(track=>track.stop());stream.current=null;if(video.current)video.current.srcObject=null};
+  setCameraError(false);
   void(async()=>{try{
    if(!navigator.mediaDevices?.getUserMedia)throw Error("unsupported");
-   const next=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1280},height:{ideal:960}},audio:false});
-   if(!alive){next.getTracks().forEach(track=>track.stop());return}
+   const next=shared||await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1280},height:{ideal:960}},audio:false});
+   if(!alive){if(next!==shared)next.getTracks().forEach(track=>track.stop());return}
    stream.current=next;if(video.current){video.current.srcObject=next;await video.current.play()}
    const devices=await navigator.mediaDevices.enumerateDevices();if(alive)setCanSwitch(devices.filter(device=>device.kind==="videoinput").length>1);
   }catch{if(alive){stop();setCameraError(true)}}})();
   return()=>{alive=false;stop()};
- },[open,step,facing]);
+ },[open,step,facing,homeMode]);
  function captureFrame(){const source=video.current;if(!source||source.readyState<2)throw Error("Camera not ready");const scale=Math.min(1,1280/source.videoWidth);const canvas=document.createElement("canvas");canvas.width=Math.round(source.videoWidth*scale);canvas.height=Math.round(source.videoHeight*scale);const context=canvas.getContext("2d");if(!context)throw Error("Canvas unavailable");context.drawImage(source,0,0,canvas.width,canvas.height);canvas.toBlob(blob=>{if(blob)choose(new File([blob],"photo-note.jpg",{type:"image/jpeg"}))},"image/jpeg",.84);setFlash(true);window.setTimeout(()=>setFlash(false),140);navigator.vibrate?.(12)}
  useEffect(()=>{if(restored.current)return;restored.current=true;try{const raw=sessionStorage.getItem(draftKey);if(!raw)return;const value=JSON.parse(raw) as {photo?:string;text?:string;time?:number;token?:string;step?:number};void(async()=>{let file:File|null=null;if(value.photo)file=fromDataUrl(value.photo,"photo-note.jpg");if(liveRef.current){setDraft({file,text:value.text||"",time:value.time||Date.now(),token:value.token||crypto.randomUUID()});setStep(value.step===3?3:value.step===2?2:1);setOpen(true)}})();}catch{sessionStorage.removeItem(draftKey)}},[]);
  const liveRef=useRef(true);useEffect(()=>{liveRef.current=true;return()=>{liveRef.current=false;recorder.current?.abort()}},[]);
