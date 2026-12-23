@@ -40,5 +40,14 @@
   "phoneCamera": "Utiliser l’appareil photo",
   "shutter": "Prendre une photo",
   "switchCamera": "Changer de caméra",
-  "pending": "À étudier"
+  "pending": "À étudier",
+  "wallSubtitle": "Tes polaroids",
+  "wallAdd": "Prendre une autre photo",
+  "wallEmpty": "Photographie ce qui est devant toi et laisse une phrase.",
+  "wallLogin": "Connecte-toi pour enregistrer et revoir tes photos.",
+  "wallPending": "À étudier",
+  "wallAgain": "Le redire",
+  "wallAll": "Tout voir",
+  "wallLoadError": "Impossible de charger les photos.",
+  "wallLabel": "Polaroid collection wall"
 }
