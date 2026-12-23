@@ -10,6 +10,7 @@ import {normalizeCustomScenario,CUSTOM_SCENARIO_PATH} from "../teacher/customSce
 import {HOME_PHOTO_ROUTE,stageHomePhoto} from "./homePhotoHandoff";
 import {deletePhoto,photoFile,readPhotos,saveShot,type PagePhoto} from "./photoNoteMedia";
 import {changeNote,type VoiceNote} from "./voiceNoteStore";
+import {sharedCamera} from "./cameraStream";
 import "./photoNoteClass.css";
 
 type Draft={file:File|null;text:string;time:number;token:string};
@@ -36,12 +37,13 @@ export function PhotoNoteClass({target,native,hideEntry=false,homeMode=false,ope
  useEffect(()=>{
   if(!open||step!==1)return;
   let alive=true;
-  const stop=()=>{stream.current?.getTracks().forEach(track=>track.stop());stream.current=null;if(video.current)video.current.srcObject=null};
-  stop();setCameraError(false);
+  const shared=homeMode&&facing==="environment"?sharedCamera():null;
+  const stop=()=>{if(stream.current&&stream.current!==shared)stream.current.getTracks().forEach(track=>track.stop());stream.current=null;if(video.current)video.current.srcObject=null};
+  setCameraError(false);
   void(async()=>{try{
    if(!navigator.mediaDevices?.getUserMedia)throw Error("unsupported");
-   const next=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1280},height:{ideal:960}},audio:false});
-   if(!alive){next.getTracks().forEach(track=>track.stop());return}
+   const next=shared||await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1280},height:{ideal:960}},audio:false});
+   if(!alive){if(next!==shared)next.getTracks().forEach(track=>track.stop());return}
    stream.current=next;if(video.current){video.current.srcObject=next;await video.current.play()}
    const devices=await navigator.mediaDevices.enumerateDevices();if(alive)setCanSwitch(devices.filter(device=>device.kind==="videoinput").length>1);
   }catch{if(alive){stop();setCameraError(true)}}})();
