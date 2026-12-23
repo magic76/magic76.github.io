@@ -56,5 +56,6 @@
   "wallMarkPending": "Als offen markieren",
   "wallMarkStudied": "Als gelernt markieren",
   "wallPages": "Sammlungsseiten",
-  "wallPage": "Seite {{current}} von {{total}}"
+  "wallPage": "Seite {{current}} von {{total}}",
+  "skipPhoto": "Überspringen"
 }

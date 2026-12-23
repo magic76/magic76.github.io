@@ -56,5 +56,6 @@
   "wallMarkPending": "标记为待学习",
   "wallMarkStudied": "标记为已学习",
   "wallPages": "收藏墙分页",
-  "wallPage": "第 {{current}} 页，共 {{total}} 页"
+  "wallPage": "第 {{current}} 页，共 {{total}} 页",
+  "skipPhoto": "跳过"
 }

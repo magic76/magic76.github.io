@@ -56,5 +56,6 @@
   "wallMarkPending": "Đánh dấu cần học",
   "wallMarkStudied": "Đánh dấu đã học",
   "wallPages": "Trang bộ sưu tập",
-  "wallPage": "Trang {{current}} trên {{total}}"
+  "wallPage": "Trang {{current}} trên {{total}}",
+  "skipPhoto": "Bỏ qua"
 }

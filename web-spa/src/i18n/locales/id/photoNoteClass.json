@@ -56,5 +56,6 @@
   "wallMarkPending": "Tandai untuk dipelajari",
   "wallMarkStudied": "Tandai sudah dipelajari",
   "wallPages": "Halaman koleksi",
-  "wallPage": "Halaman {{current}} dari {{total}}"
+  "wallPage": "Halaman {{current}} dari {{total}}",
+  "skipPhoto": "Lewati"
 }

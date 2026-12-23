@@ -56,5 +56,6 @@
   "wallMarkPending": "Marcar pendiente",
   "wallMarkStudied": "Marcar estudiada",
   "wallPages": "Páginas de la colección",
-  "wallPage": "Página {{current}} de {{total}}"
+  "wallPage": "Página {{current}} de {{total}}",
+  "skipPhoto": "Omitir"
 }
