@@ -34,5 +34,11 @@
     "buy": "Comment demander pour acheter ceci ?",
     "place": "Présente-moi cet endroit",
     "price": "Comment demander le prix ?"
-  }
+  },
+  "livePreview": "Aperçu caméra en direct",
+  "cameraFallback": "La caméra est indisponible ou son accès a été refusé. Vous pouvez utiliser l’appareil photo du téléphone ou choisir une image.",
+  "phoneCamera": "Utiliser l’appareil photo",
+  "shutter": "Prendre une photo",
+  "switchCamera": "Changer de caméra",
+  "pending": "À étudier"
 }

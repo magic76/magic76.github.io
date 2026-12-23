@@ -34,5 +34,11 @@
     "buy": "Bagaimana cara meminta untuk membeli ini?",
     "place": "Ceritakan tentang tempat ini",
     "price": "Bagaimana cara menanyakan harganya?"
-  }
+  },
+  "livePreview": "Pratinjau kamera langsung",
+  "cameraFallback": "Kamera tidak tersedia atau izinnya ditolak. Anda tetap bisa memakai kamera ponsel atau memilih foto.",
+  "phoneCamera": "Gunakan kamera ponsel",
+  "shutter": "Ambil foto",
+  "switchCamera": "Ganti kamera depan atau belakang",
+  "pending": "Menunggu belajar"
 }

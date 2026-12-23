@@ -34,5 +34,11 @@
     "buy": "我想買這個，怎麼開口？",
     "place": "幫我介紹一下這裡",
     "price": "我想問價格，怎麼問？"
-  }
+  },
+  "livePreview": "即時相機預覽",
+  "cameraFallback": "相機無法開啟或權限未允許。你仍可使用手機相機或從相簿選照片。",
+  "phoneCamera": "用手機相機拍",
+  "shutter": "拍照",
+  "switchCamera": "切換前後鏡頭",
+  "pending": "待上課"
 }
