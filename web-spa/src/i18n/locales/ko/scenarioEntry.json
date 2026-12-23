@@ -1,5 +1,5 @@
 {
-  "title": "{language}(으)로 무엇을 말하고 싶나요?",
+  "title": "{{language}}(으)로 무엇을 말하고 싶나요?",
   "label": "연습할 상황을 입력하세요",
   "placeholder": "음식 주문, 상사에게 휴가 요청, 길 묻기…",
   "start": "통화 시작",
@@ -14,10 +14,10 @@
   },
   "intents": {
     "coffee": "카페에서 얼음을 적게 넣은 아이스 라테를 주문하고 싶어요",
-    "boss": "{language}(으)로 상사에게 하루 휴가를 요청하고 싶어요",
-    "directions": "{language}(으)로 길을 물어보고 목적지까지 가는 방법을 확인하고 싶어요",
-    "doctor": "{language}(으)로 의사에게 불편한 증상을 설명하고 싶어요",
-    "reservation": "{language}(으)로 식당에 전화해 자리를 예약하고 싶어요",
-    "bargain": "{language}(으)로 가게에서 물건을 사고 가격을 흥정해 보고 싶어요"
+    "boss": "{{language}}(으)로 상사에게 하루 휴가를 요청하고 싶어요",
+    "directions": "{{language}}(으)로 길을 물어보고 목적지까지 가는 방법을 확인하고 싶어요",
+    "doctor": "{{language}}(으)로 의사에게 불편한 증상을 설명하고 싶어요",
+    "reservation": "{{language}}(으)로 식당에 전화해 자리를 예약하고 싶어요",
+    "bargain": "{{language}}(으)로 가게에서 물건을 사고 가격을 흥정해 보고 싶어요"
   }
 }

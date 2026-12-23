@@ -1,5 +1,5 @@
 {
-  "title": "Was möchtest du auf {language} sagen?",
+  "title": "Was möchtest du auf {{language}} sagen?",
   "label": "Gib eine Situation zum Üben ein",
   "placeholder": "Essen bestellen, den Chef um einen freien Tag bitten, nach dem Weg fragen…",
   "start": "Gespräch starten",
@@ -14,10 +14,10 @@
   },
   "intents": {
     "coffee": "Ich möchte in einem Café einen Iced Latte mit wenig Eis bestellen",
-    "boss": "Ich möchte meinen Chef auf {language} um einen freien Tag bitten",
-    "directions": "Ich möchte auf {language} nach dem Weg fragen und mich vergewissern, wie ich ans Ziel komme",
-    "doctor": "Ich möchte einem Arzt auf {language} meine Beschwerden schildern",
-    "reservation": "Ich möchte auf {language} in einem Restaurant anrufen und einen Tisch reservieren",
-    "bargain": "Ich möchte in einem Geschäft etwas kaufen und versuchen, den Preis zu verhandeln auf {language}"
+    "boss": "Ich möchte meinen Chef auf {{language}} um einen freien Tag bitten",
+    "directions": "Ich möchte auf {{language}} nach dem Weg fragen und mich vergewissern, wie ich ans Ziel komme",
+    "doctor": "Ich möchte einem Arzt auf {{language}} meine Beschwerden schildern",
+    "reservation": "Ich möchte auf {{language}} in einem Restaurant anrufen und einen Tisch reservieren",
+    "bargain": "Ich möchte in einem Geschäft etwas kaufen und versuchen, den Preis zu verhandeln auf {{language}}"
   }
 }
