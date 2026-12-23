@@ -7,9 +7,9 @@ const ROOT=path.resolve(__dirname,"..");
 const read=(file)=>fs.readFileSync(path.join(ROOT,file),"utf8");
 const decode=(text)=>text.replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;/g,"'");
 const routes=[
- {locale:"zh-TW",prefix:"",page:"",key:"home",intent:"Koolo 酷囉｜即時 AI 語音對話"},
+ {locale:"zh-TW",prefix:"",page:"",key:"home",intent:"Koolo 酷囉｜拍一張"},
  {locale:"zh-TW",prefix:"",page:"teacher/",key:"teacher",intent:"AI 英文老師｜即時語音口說練習"},
- {locale:"en",prefix:"en/",page:"",key:"home",intent:"Koolo | Live AI Voice Chat"},
+ {locale:"en",prefix:"en/",page:"",key:"home",intent:"Koolo | Snap It, Say It in English"},
  {locale:"en",prefix:"en/",page:"teacher/",key:"teacher",intent:"Live AI English Tutor"}
 ];
 
