@@ -55,8 +55,8 @@
 .friend-phone-controls .friend-phone-buttons.is-modern .friend-call-primary>.friend-phone-button:active:not(:disabled){transform:scale(.95)}
 .friend-phone-controls .friend-phone-buttons.is-modern .friend-call-primary>.friend-phone-button[data-primary-action="true"] svg{width:64px;height:64px;padding:17px;background:transparent;color:#fff}
 .friend-phone-controls .friend-phone-buttons.is-modern .friend-call-primary>.friend-phone-button:disabled{background:transparent;box-shadow:none;opacity:.65}
-.friend-call-mode{position:relative;display:flex;justify-self:center;align-items:center;gap:2px;border-radius:999px;background:#15161e;border:1px solid #ffffff12;padding:2px;box-shadow:inset 0 1px 3px #0006;max-width:100%;min-width:0;isolation:isolate}
-.friend-call-mode::before{content:"";position:absolute;top:2px;left:2px;width:44px;height:44px;border-radius:50%;background:linear-gradient(180deg,#5b5082,#49406b);box-shadow:inset 0 1px 0 #ffffff28,0 2px 6px #0005;transition:transform .24s cubic-bezier(.32,.72,0,1);pointer-events:none;z-index:0}
+.friend-call-mode{position:relative;display:flex;justify-self:center;align-items:center;gap:2px;border-radius:999px;background:#fff;border:1px solid #e8dff0;padding:2px;box-shadow:inset 0 1px 3px #0006;max-width:100%;min-width:0;isolation:isolate}
+.friend-call-mode::before{content:"";position:absolute;top:2px;left:2px;width:44px;height:44px;border-radius:50%;background:#f3eaf6;box-shadow:inset 0 1px 0 #ffffff28,0 2px 6px #0005;transition:transform .24s cubic-bezier(.32,.72,0,1);pointer-events:none;z-index:0}
 .friend-call-mode:has(button:last-child[aria-pressed="true"])::before{transform:translateX(46px)}
 .friend-call-mode:has(button:disabled)::before{opacity:.42}
 .friend-call-mode button{position:relative;z-index:1;appearance:none;border:0;background:transparent;color:#8f93a8;border-radius:50%;min-width:44px;min-height:44px;width:44px;height:44px;display:grid;place-items:center;padding:0;cursor:pointer;transition:color .2s ease}
@@ -137,3 +137,26 @@
 
 .friend-phone-stage:has(.friend-phone-controls:not([data-composer-mode=text]) .camera-belt-thumbnail)>.friend-unified-composer:has(.teacher-photo-draft[data-voice-only]):not(:has(.friend-unified-notice,.friend-unified-starters,.friend-unified-input-row:not([hidden]))){display:none}
 .friend-phone-stage:has(.friend-phone-controls:not([data-composer-mode=text]) .camera-belt-thumbnail)>.friend-unified-composer>.teacher-photo-draft[data-voice-only]{display:none}
+.call-composer-switch-row{justify-content:center}
+.friend-call-dock-status{text-align:center;color:#6a5b86}
+.friend-phone-buttons.is-modern .friend-call-side .friend-phone-button:disabled{opacity:.35}
+.friend-phone-buttons.is-modern::before{background:#fff;border:1px solid #ece4ef}
+.call-composer-switch{position:static}
+@media(max-width:640px){
+body .friend-phone-controls[data-composer-mode="voice"] .call-composer-switch{left:18px!important;bottom:14px!important;position:absolute;left:18px;bottom:14px;background:#fff;color:#5c4a66;border:1px solid #e8dff0;z-index:4}
+body .friend-phone-buttons.is-modern .friend-call-side .friend-phone-button:disabled{visibility:hidden!important}
+}
+@media(max-width:640px){body .teacher-call-page .friend-phone-controls[data-composer-mode="voice"] .call-composer-switch{transform:translate(-268px,112px)}}
+body .friend-phone-buttons.is-modern .friend-call-side button:disabled{color:#b9a8c4!important;opacity:.55}
+.friend-phone-controls .friend-phone-buttons.is-modern .friend-call-primary>.friend-phone-button{background:transparent;border-radius:24px;color:#7a2e5a!important}
+.friend-call-primary canvas{position:absolute;inset:0;z-index:0}
+.friend-phone-controls .friend-phone-buttons.is-modern .friend-call-primary>.friend-phone-button{position:relative;z-index:1}
+
+.friend-phone-controls .friend-phone-buttons.is-modern .friend-call-primary>.friend-phone-button svg{color:#7a2e5a!important}
+.friend-call-primary::before{display:none!important}
+.friend-call-primary canvas{display:none!important}
+.friend-phone-controls .friend-phone-buttons.is-modern .friend-call-primary>.friend-phone-button{background:linear-gradient(135deg,#f0a6c8,#8b7cf0)!important;border-radius:50%!important;width:64px;height:64px}
+.friend-phone-controls .friend-phone-buttons.is-modern .friend-call-primary>.friend-phone-button svg{color:#fff!important}
+body .friend-phone-buttons.is-modern .friend-call-side button:disabled{display:none!important}
+.friend-phone-buttons.is-modern .friend-call-side .friend-phone-keyboard{display:none!important}
+.friend-phone-buttons.is-modern .friend-call-side .friend-phone-button{background:#fff!important;color:#7a2e5a!important;border:1px solid #ece4ef!important}
