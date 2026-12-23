@@ -40,5 +40,14 @@
   "phoneCamera": "スマートフォンのカメラを使う",
   "shutter": "撮影",
   "switchCamera": "前後カメラを切り替え",
-  "pending": "レッスン待ち"
+  "pending": "レッスン待ち",
+  "wallSubtitle": "あなたのポラロイド",
+  "wallAdd": "もう一枚撮る",
+  "wallEmpty": "目の前のものを撮って、一言メモを残しましょう。",
+  "wallLogin": "写真を保存して学ぶにはログインしてください。",
+  "wallPending": "これから学ぶ",
+  "wallAgain": "もう一度話す",
+  "wallAll": "すべて見る",
+  "wallLoadError": "写真を読み込めませんでした。",
+  "wallLabel": "Polaroid collection wall"
 }

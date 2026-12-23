@@ -26,7 +26,7 @@ const VoiceNotes=lazy(()=>import("./VoiceNotes"));
 const LearnHubDialog=lazy(()=>import("./LearnHubDialog"));
 
 const LearningSnapshot=lazy(()=>import("../teacher/LearningSnapshot").then(m=>({default:m.LearningSnapshot})));
-const PhotoNoteClass=lazy(()=>import("./PhotoNoteClass").then(m=>({default:m.PhotoNoteClass})));
+const LearnCollectionWall=lazy(()=>import("./LearnCollectionWall").then(m=>({default:m.LearnCollectionWall})));
 type Panel="scenario"|"study"|"focus"|"library";
 export function LearnSectionPage({teacherEntry=false}:{teacherEntry?:boolean}={}){
  const camera=useRef<HTMLInputElement>(null),captureOwner=useRef<string|null>(null);
@@ -86,7 +86,7 @@ export function LearnSectionPage({teacherEntry=false}:{teacherEntry?:boolean}={}
     setShot({owner,file,time:Date.now(),token:crypto.randomUUID()});setNotesOpen(true);
    }}/>
 </div><RolePreferenceSummary role="teacher"/></header>
-  <section className="learn-say-group" aria-labelledby="learn-say-title"><h2 id="learn-say-title">{teacher("learnSlim.sayGroup")}</h2><Suspense fallback={loading}><PhotoNoteClass target={shownTarget} native={shownNative}/></Suspense>
+  <section className="learn-say-group" aria-labelledby="learn-say-title"><h2 id="learn-say-title">{teacher("learnSlim.sayGroup")}</h2><Suspense fallback={loading}><LearnCollectionWall target={shownTarget} native={shownNative} onViewAll={()=>setNotesOpen(true)}/></Suspense>
   <LearningPlanEntry withTeacher learnHubHint={shownHint} afterTeacher={content} hubActions={(href,state,continuation,personalized,hasAssessment,pending)=><div className="learn-slim-session"><LearnSlimPrimaryAction target={shownTarget} personalized={personalized} hasAssessment={hasAssessment} pending={pending}/></div>}/>
   </section>
   {teacherEntry&&<ProductDiscoverability product="teacher"/>}

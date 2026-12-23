@@ -6,7 +6,7 @@ const read=path=>fs.readFileSync(path,'utf8');
 test('Learn renders one say, study and practice group with distinct direct entries',()=>{
  const page=read('web-spa/src/pages/LearnSectionPage.tsx');
  assert.match(page,/learnSlim\.sayGroup/);assert.match(page,/learnSlim\.studyGroup/);assert.match(page,/learnSlim\.practiceGroup/);
- assert.match(page,/PhotoNoteClass target=\{shownTarget\} native=\{shownNative\}/);
+ assert.match(page,/LearnCollectionWall target=\{shownTarget\} native=\{shownNative\}/);
  assert.match(page,/to="\/teacher\/textbook\?entry=camera"/);
  assert.match(page,/PictureEnglishEntryCard compactRow/);
  assert.match(page,/to="\/teacher\/pronunciation"/);assert.match(page,/to="\/teacher\/scenarios"/);assert.match(page,/to="\/teacher\/vocabulary"/);

@@ -40,5 +40,14 @@
   "phoneCamera": "Gunakan kamera ponsel",
   "shutter": "Ambil foto",
   "switchCamera": "Ganti kamera depan atau belakang",
-  "pending": "Menunggu belajar"
+  "pending": "Menunggu belajar",
+  "wallSubtitle": "Polaroid-mu",
+  "wallAdd": "Ambil foto lagi",
+  "wallEmpty": "Foto benda di depanmu dan tinggalkan satu kalimat.",
+  "wallLogin": "Masuk untuk menyimpan dan mempelajari fotomu.",
+  "wallPending": "Belum dipelajari",
+  "wallAgain": "Ucapkan lagi",
+  "wallAll": "Lihat semua",
+  "wallLoadError": "Foto tidak dapat dimuat.",
+  "wallLabel": "Polaroid collection wall"
 }
