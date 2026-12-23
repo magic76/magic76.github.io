@@ -721,7 +721,9 @@
     "livingRoom": "Sala de estar",
     "cafe": "Cafeteria",
     "airport": "Aeroporto",
-    "market": "Mercado"
+    "market": "Mercado",
+    "vocabularyDesc": "Revise palavras, expressões e usos",
+    "guidesDesc": "Abra guias práticos de inglês"
   },
   "learnDailyMilestones": {
     "title": "Metas do dia",
@@ -764,6 +766,7 @@
     "levelPlanLabel": "Continuar no nível {{band}}",
     "levelPlanReason": "Sua última autoavaliação de inglês recomenda o nível {{band}}.",
     "myMaterialHint": "Traga seu livro; um tutor de IA vai acompanhar sua leitura.",
-    "pictureTitle": "Dicas de inglês"
+    "pictureTitle": "Dicas de inglês",
+    "tutorials": "Tutoriais"
   }
 }
