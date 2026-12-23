@@ -40,5 +40,14 @@
   "phoneCamera": "Handykamera verwenden",
   "shutter": "Foto aufnehmen",
   "switchCamera": "Kamera wechseln",
-  "pending": "Noch zu lernen"
+  "pending": "Noch zu lernen",
+  "wallSubtitle": "Deine Polaroids",
+  "wallAdd": "Noch ein Foto",
+  "wallEmpty": "Fotografiere, was vor dir liegt, und hinterlasse einen Satz.",
+  "wallLogin": "Melde dich an, um deine Fotos zu sammeln.",
+  "wallPending": "Noch offen",
+  "wallAgain": "Noch einmal sagen",
+  "wallAll": "Alle ansehen",
+  "wallLoadError": "Fotos konnten nicht geladen werden.",
+  "wallLabel": "Polaroid collection wall"
 }
