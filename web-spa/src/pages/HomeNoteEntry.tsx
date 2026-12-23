@@ -34,8 +34,8 @@ export function HomeNoteEntry(){
    const unsubscribe=detach;
    detach=()=>{unsubscribe();window.removeEventListener("crew-home-preview-visibility-changed",refresh);window.removeEventListener("storage",refresh)};
   }
-  const timer=window.setTimeout(()=>void observe().catch(()=>{}),650);
-  return()=>{active=false;window.clearTimeout(timer);detach()};
+  void observe().catch(()=>{});
+  return()=>{active=false;detach()};
  },[]);
  async function practice(item:Preview){
   const [{getAssessmentMemberId},{stageHomeNote}]=await Promise.all([import("../lib/accountSession"),import("./homeNotePractice")]);
