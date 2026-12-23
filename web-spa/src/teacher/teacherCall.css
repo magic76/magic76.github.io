@@ -329,3 +329,6 @@ body.teacher-theme.session-page main.teacher-call-page:has(.friend-phone-stage){
 .teacher-call-page .friend-phone-button svg{stroke:currentColor}
 .teacher-call-page .friend-call-dock-status{color:#6a5b86!important;position:relative;z-index:3}
 .teacher-call-page .call-composer-switch-row{position:relative;z-index:3}
+.teacher-call-page .teacher-visual-reply .teaching-board-card-head{display:none}
+.teacher-call-page .live-identity .teacher-conversation-summary,.teacher-call-page .live-identity small{display:none!important}
+.teacher-call-header .teacher-header-portrait{display:none!important}
