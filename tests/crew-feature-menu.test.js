@@ -9,11 +9,11 @@ const menuFile="web-spa/src/components/CrewFeatureMenu.tsx";
 const menu=read(menuFile)+"\n"+read("web-spa/src/components/CrewFeatureMenuPanel.tsx");
 const css=read("web-spa/src/components/crewFeatureMenu.css");
 
-test("all 20 visible feature destinations are direct, existing Crew routes",()=>{
+test("all 19 visible feature destinations are direct, existing Crew routes",()=>{
  const targets=[...menu.matchAll(/\{id:"([a-zA-Z0-9]+)",to:"([^"]+)"/g)];
- assert.equal(targets.length,20,"the directory should expose 24 verified destinations after retiring two menu entries");
- assert.equal(new Set(targets.map(item=>item[1])).size,20,"unique feature keys");
- assert.equal(new Set(targets.map(item=>item[2])).size,20,"unique deep links");
+ assert.equal(targets.length,19,"Explore is removed while retained destinations remain available");
+ assert.equal(new Set(targets.map(item=>item[1])).size,19,"unique feature keys");
+ assert.equal(new Set(targets.map(item=>item[2])).size,19,"unique deep links");
  for(const [,id,to] of targets)assert.ok(to.startsWith("/")&&!to.startsWith("//"),id+" must be an internal route");
  const app=read("web-spa/src/App.tsx");
  for(const route of ["/games","/souls","/mate","/story","/fortune","/timeline","/town","/magic","/research","/me","/settings","/feedback"]){
@@ -44,7 +44,7 @@ test("all 20 visible feature destinations are direct, existing Crew routes",()=>
  assert.ok(!targets.some(([, ,to])=>to==="/fortune/history"||to==="/fortune/premium"),"The directory must not offer a free reading library");
  assert.ok(menu.includes('/settings#memory-settings'),"friend memory settings remain accessible");
  assert.ok(!targets.some(([,id])=>["circle","story","timeline","mate","town","magic","discover","souls"].includes(id)),"paused discovery entries must stay hidden");
- assert.deepEqual([...menu.matchAll(/\{id:"([a-z]+)",icon:"[^"]+",items:\[/g)].map(m=>m[1]),["chat","learn","games","explore","me"],"directory has five ordered categories");
+ assert.deepEqual([...menu.matchAll(/\{id:"([a-z]+)",icon:"[^"]+",items:\[/g)].map(m=>m[1]),["chat","learn","games","me"],"directory has four ordered categories");
 });
 
 test("drawer is discoverable across the site while preserving the four-tab navigation",()=>{
@@ -53,7 +53,7 @@ test("drawer is discoverable across the site while preserving the four-tab navig
  assert.ok(read(menuFile).includes("component.loadCrewFeatureMenuLocale()"),"feature names must be lazy-loaded");
  assert.ok(read("web-spa/src/components/crewFeatureMenuLocale.ts").includes("import.meta.glob"),"locale catalogs stay out of the main loader");
  assert.ok(read(menuFile).includes('import("./CrewFeatureMenuPanel")'),"full overlay must be lazy-loaded");
- for(const id of ["home","adventure","learn","me"])assert.ok(chrome.includes('id:"'+id+'"'),id+" tab remains");
+ for(const id of ["home","notes","learn","me"])assert.ok(chrome.includes('id:"'+id+'"'),id+" tab remains");
  assert.match(menu,/aria-haspopup="dialog"/);
  assert.match(menu,/aria-expanded=\{open\}/);
  assert.match(menu,/aria-modal="true"/);
@@ -79,9 +79,9 @@ test("all 12 supported interface locales provide complete menu labels and descri
   for(const key of ["trigger","shortTrigger"])assert.ok(common.featureMenu?.[key]?.trim(),locale+": button "+key);
   assert.ok(dict,locale+": missing feature menu");
   for(const key of ["title","subtitle","close"])assert.ok(dict[key]?.trim(),locale+":"+key);
-  for(const key of ["chat","learn","games","explore","me"])assert.ok(dict.groups[key]?.trim(),locale+" group:"+key);
+  for(const key of ["chat","learn","games","me"])assert.ok(dict.groups[key]?.trim(),locale+" group:"+key);
   assert.ok(dict.featureCount?.trim(),locale+": missing feature count label");
-  assert.deepEqual(Object.keys(dict.items).filter(id=>!["story","timeline","town","mate","magic","souls"].includes(id)).sort(),featureIds.slice().sort(),locale+": visible feature parity; retain hidden translations");
+  assert.deepEqual(Object.keys(dict.items).filter(id=>!["story","timeline","town","mate","magic","souls","fortune"].includes(id)).sort(),featureIds.slice().sort(),locale+": visible feature parity; retain hidden translations");
   for(const id of ["numberBomb","memoryGame","taboo"])assert.equal(dict.items[id],undefined,locale+": retired menu entry "+id);
   assert.ok(dict.items.fortuneHistory?.title?.trim()&&dict.items.fortuneHistory?.desc?.trim(),locale+": paid books entry");
   if(locale==="zh-TW")assert.deepEqual(dict.items.fortuneHistory,{title:"我的命書",desc:"查看已購買的命書與製作進度"});

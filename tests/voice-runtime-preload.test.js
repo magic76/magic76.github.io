@@ -47,14 +47,14 @@ test("learning page warmup prepares the teacher route only on fast networks, wit
   assert.ok(!calls.includes("ns:voice"));
  }
  assert.ok(loaded.includes("./VoicePortalPage"));
- assert.ok(loaded.includes("./ExploreSectionPage"));
+ assert.ok(loaded.includes("./NotesPage"));
  assert.ok(!loaded.includes("./HomePage"));
  const threshold=await execute("/learn",{...fast,downlink:5});
  assert.ok(threshold.includes("../teacher/LivePage"));
  assert.ok(threshold.includes("ns:voice"));
  const home=await execute("/",fast);
  assert.ok(home.includes("./LearnSectionPage"));
- assert.ok(home.includes("./ExploreSectionPage"));
+ assert.ok(home.includes("./NotesPage"));
  assert.ok(!home.includes("../teacher/LivePage"));
  assert.ok(!home.includes("ns:voice"));
  assert.doesNotMatch(warm.replace(/\/\/[^\n]*/g,""),/preloadLiveResources|ensureLive\(|getUserMedia|WebSocket|new .*Session/);

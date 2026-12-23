@@ -771,6 +771,8 @@
     "tutorials": "チュートリアル",
     "sayGroup": "話す",
     "studyGroup": "学ぶ",
-    "practiceGroup": "練習する"
+    "practiceGroup": "練習する",
+    "aiFriend": "AI フレンド",
+    "chatFriend": "話す"
   }
 }

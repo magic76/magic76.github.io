@@ -281,8 +281,8 @@ test("portal and ordinary tabs share one persistent dock with scoped dark and li
  assert.match(app,/!pathname.endsWith\("\/live"\)/);
  assert.match(chrome,/data-surface=\{dark\?"dark":"light"\}/);
  assert.match(chrome,/dark=portalPreview&&\/\^\\\/\(\?:portal\)\?\\\/\*\$\//);
- assert.match(chrome,/if\(!portalPreview\)return item.to/);
- assert.match(chrome,/if\(item.id==="adventure"\)return "\/explore"/);
+ assert.match(chrome,/return item.to/);
+ assert.match(chrome,/id:"notes",to:"\/notes",icon:"sticky-note"/);
  assert.match(chrome,/return item.to/);
  assert.doesNotMatch(chrome,/from=portal/);
  assert.match(app,/const portalPreview=true/);
@@ -301,7 +301,8 @@ test("public navigation selects Explore on direct loads and keeps personal colle
  vm.runInNewContext(output[0].code,{module,exports:module.exports,URLSearchParams});
  const {portalSectionForRoute:section}=module.exports;
  for(const path of ["/","/portal"])assert.equal(section(path),"home");
- for(const path of ["/explore","/chat","/teacher/shorts","/adventure","/games","/fortune"])assert.equal(section(path),"adventure");
+ for(const path of ["/explore","/adventure","/games","/fortune"])assert.equal(section(path),"home");
+ assert.equal(section("/chat"),"learn");assert.equal(section("/teacher/shorts"),"home");
  assert.equal(section("/learn/plan"),"learn");
  assert.equal(section("/me"),"me");
  assert.equal(section("/fortune/purchases"),"me");

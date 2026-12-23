@@ -28,7 +28,9 @@
     "chat": "チャット",
     "explore": "探索",
     "learn": "学ぶ",
-    "me": "マイページ"
+    "me": "マイページ",
+    "notes": "ノート",
+    "notesTitle": "学習ノート"
   },
   "featureMenu": {
     "trigger": "すべての機能",

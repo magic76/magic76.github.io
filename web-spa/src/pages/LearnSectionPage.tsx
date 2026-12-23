@@ -26,7 +26,6 @@ const VoiceNotes=lazy(()=>import("./VoiceNotes"));
 const LearnHubDialog=lazy(()=>import("./LearnHubDialog"));
 
 const LearningSnapshot=lazy(()=>import("../teacher/LearningSnapshot").then(m=>({default:m.LearningSnapshot})));
-const LearnCollectionWall=lazy(()=>import("./LearnCollectionWall").then(m=>({default:m.LearnCollectionWall})));
 type Panel="scenario"|"study"|"focus"|"library";
 export function LearnSectionPage({teacherEntry=false}:{teacherEntry?:boolean}={}){
  const camera=useRef<HTMLInputElement>(null),captureOwner=useRef<string|null>(null);
@@ -86,7 +85,7 @@ export function LearnSectionPage({teacherEntry=false}:{teacherEntry?:boolean}={}
     setShot({owner,file,time:Date.now(),token:crypto.randomUUID()});setNotesOpen(true);
    }}/>
 </div><RolePreferenceSummary role="teacher"/></header>
-  <section className="learn-say-group" aria-labelledby="learn-say-title"><h2 id="learn-say-title">{teacher("learnSlim.sayGroup")}</h2><Suspense fallback={loading}><LearnCollectionWall target={shownTarget} native={shownNative} onViewAll={()=>setNotesOpen(true)}/></Suspense>
+  <section className="learn-say-group" aria-labelledby="learn-say-title"><h2 id="learn-say-title">{teacher("learnSlim.sayGroup")}</h2><Link className="crew-learn-hub-teacher crew-learn-hub-compact crew-learn-friend" to="/friend/live?id=zoe"><img className="crew-learn-teacher-portrait" src="/assets/friends/crew_friend_zoe.webp" width="40" height="40" alt=""/><span className="crew-learn-teacher-copy"><strong>Zoe</strong><small>{teacher("learnSlim.aiFriend")}</small></span><span className="crew-learn-teacher-start">{teacher("learnSlim.chatFriend")}</span></Link>
   <LearningPlanEntry withTeacher learnHubHint={shownHint} afterTeacher={content} hubActions={(href,state,continuation,personalized,hasAssessment,pending)=><div className="learn-slim-session"><LearnSlimPrimaryAction target={shownTarget} personalized={personalized} hasAssessment={hasAssessment} pending={pending}/></div>}/>
   </section>
   {teacherEntry&&<ProductDiscoverability product="teacher"/>}

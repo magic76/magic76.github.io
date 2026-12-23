@@ -1,6 +1,6 @@
 /** Intent-based global navigation. Existing product deep links remain unchanged. */
-export type CrewSection = "home" | "adventure" | "learn" | "me";
-export const CREW_SECTIONS:readonly CrewSection[]=["home","learn","adventure","me"];
+export type CrewSection = "home" | "notes" | "learn" | "me";
+export const CREW_SECTIONS:readonly CrewSection[]=["home","notes","learn","me"];
 
 // Categorize local games separately from AI voice games. Keep old filter URLs as aliases.
 export const aiRequiredGameIds:ReadonlySet<string>=new Set(["nonsense","crazy-court"]);
@@ -14,10 +14,11 @@ export function gameRequiresAI(id:string){return aiRequiredGameIds.has(id)}
 export function sectionForRoute(pathname:string,search=""):CrewSection{
  const root=pathname.split("/")[1];
  if(!root)return "home";
- if(root==="explore")return pathname.startsWith("/explore/translate")?"me":"home";
- if(["adventure","learn","me"].includes(root))return root as CrewSection;
+ if(root==="explore"||root==="adventure")return pathname.startsWith("/explore/translate")?"me":"home";
+ if(root==="notes")return "notes";
+ if(["learn","me"].includes(root))return root as CrewSection;
  if(root==="chat"||root==="friend")return "learn";
- if(root==="games")return "adventure";
+ if(root==="games")return "home";
  if(root==="teacher"){
   if(pathname.startsWith("/teacher/fortune"))return "home";
   // Personal storage stays in Mine; reports, phrasebook and practice are learning tools.
@@ -38,6 +39,7 @@ export function adventureLabel(locale:string){return adventureLabels[locale]??ad
 export function portalSectionForRoute(pathname:string,search=""):CrewSection{
  const active=sectionForRoute(pathname,search);
  if(active==="me")return active;
- if(/^\/(?:explore|adventure|games|chat|friend|fortune)(?:\/|$)/.test(pathname)||/^\/teacher\/(?:shorts|friends)(?:\/|$)/.test(pathname))return "adventure";
+ if(/^\/(?:explore|adventure|games|fortune)(?:\/|$)/.test(pathname)||/^\/teacher\/(?:shorts|friends)(?:\/|$)/.test(pathname))return "home";
+ if(/^\/(?:chat|friend)(?:\/|$)/.test(pathname))return "learn";
  return active;
 }

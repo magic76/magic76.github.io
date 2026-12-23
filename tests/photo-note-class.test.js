@@ -5,7 +5,8 @@ const read=path=>fs.readFileSync(path,"utf8");
 
 test("Learn photo-note entry keeps capture, note, prompts and review in one resumable three-step flow",()=>{
  const learn=read("web-spa/src/pages/LearnSectionPage.tsx"),page=read("web-spa/src/pages/PhotoNoteClass.tsx"),css=read("web-spa/src/pages/photoNoteClass.css");
- assert.match(learn,/LearnCollectionWall target=\{shownTarget\} native=\{shownNative\}/);
+ assert.doesNotMatch(learn,/LearnCollectionWall/);
+ assert.match(read("web-spa/src/pages/NotesPage.tsx"),/LearnCollectionWall target=\{ready\?target:"英文"\} native=\{ready\?native:"zh-TW"\}/);
  assert.match(read("web-spa/src/pages/LearnCollectionWall.tsx"),/const PhotoNoteClass=lazy\(/);
  assert.doesNotMatch(learn,/<CustomScenarioEntry/);
  assert.match(page,/capture="environment"/);

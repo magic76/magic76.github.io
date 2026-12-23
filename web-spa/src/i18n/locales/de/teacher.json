@@ -771,6 +771,8 @@
     "tutorials": "Anleitungen",
     "sayGroup": "Sprechen",
     "studyGroup": "Lernen",
-    "practiceGroup": "Üben"
+    "practiceGroup": "Üben",
+    "aiFriend": "KI-Freund",
+    "chatFriend": "Chat starten"
   }
 }

@@ -771,6 +771,8 @@
     "tutorials": "Tutoriels",
     "sayGroup": "Parler",
     "studyGroup": "Apprendre",
-    "practiceGroup": "Pratiquer"
+    "practiceGroup": "Pratiquer",
+    "aiFriend": "Ami IA",
+    "chatFriend": "Discuter"
   }
 }

@@ -1,4 +1,4 @@
-export type IconName = "home"|"teacher"|"story"|"fortune"|"play"|"settings"|"chat"|"book"|"cards"|"scene"|"mic"|"sparkles"|"plus"|"history"|"image"|"eye"|"eye-off"|"nav-home"|"graduation"|"compass"|"chat-heart"|"profile"|"grid"|"gamepad"|"brain"|"volume"|"chart"|"mail"|"bulb"|"number"|"disc"|"bomb"|"messages-square"|"audio-lines"|"book-open"|"learn-speaking"|"learn-duet"|"learn-pronunciation"|"learn-reading";
+export type IconName = "home"|"teacher"|"story"|"fortune"|"play"|"settings"|"chat"|"book"|"cards"|"scene"|"mic"|"sparkles"|"plus"|"history"|"image"|"eye"|"eye-off"|"nav-home"|"graduation"|"compass"|"sticky-note"|"chat-heart"|"profile"|"grid"|"gamepad"|"brain"|"volume"|"chart"|"mail"|"bulb"|"number"|"disc"|"bomb"|"messages-square"|"audio-lines"|"book-open"|"learn-speaking"|"learn-duet"|"learn-pronunciation"|"learn-reading";
 
 type Shape=string|[number,number,number]|[number,number,number,number,number];
 // Store geometry once, and create only the requested SVG children.
@@ -10,6 +10,7 @@ const paths:Record<IconName,Shape[]>={
  "nav-home":["m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z","M9 21v-8h6v8"],
  "graduation":["m2 10 10-5 10 5-10 5zM6 12v5c3 3 9 3 12 0v-5M22 10v7"],
  "compass":[[12,12,9],"m16 8-2.5 5.5L8 16l2.5-5.5L16 8Z"],
+ "sticky-note":["M5 3h14a2 2 0 0 1 2 2v10l-6 6H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z","M15 21v-4a2 2 0 0 1 2-2h4","M7 8h10M7 12h6"],
  "chat-heart":["M21 11a8 8 0 0 1-8 8H9l-6 2 2-6a8 8 0 1 1 16-4Z","M8 10c0-3 4-3 4-1 0-2 4-2 4 1 0 2-4 4-4 4s-4-2-4-4Z"],
  "profile":[[12,12,9],[12,9,3],"M6 18c1-3 3-4 6-4s5 1 6 4"],
  "grid":[[3,3,7,7,1.5],[14,3,7,7,1.5],[3,14,7,7,1.5],[14,14,7,7,1.5]],
@@ -44,5 +45,5 @@ const paths:Record<IconName,Shape[]>={
  "eye-off":["M3 3l18 18M10.6 6.1A11.8 11.8 0 0 1 12 6c6.5 0 10 6 10 6a16 16 0 0 1-3 3.5M7.3 7.3C4 9 2 12 2 12s3.5 6 10 6a11 11 0 0 0 4.7-1M10.6 10.6a2 2 0 0 0 2.8 2.8"],
 };
 export function Icon({name}:{name:IconName}){
- return <svg viewBox="0 0 24 24" aria-hidden="true">{paths[name]?.map((shape,i)=>typeof shape==="string"?<path key={i} d={shape}/>:shape.length===3?<circle key={i} cx={shape[0]} cy={shape[1]} r={shape[2]}/>:<rect key={i} x={shape[0]} y={shape[1]} width={shape[2]} height={shape[3]} rx={shape[4]}/>)}</svg>
+ return <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{paths[name]?.map((shape,i)=>typeof shape==="string"?<path key={i} d={shape}/>:shape.length===3?<circle key={i} cx={shape[0]} cy={shape[1]} r={shape[2]}/>:<rect key={i} x={shape[0]} y={shape[1]} width={shape[2]} height={shape[3]} rx={shape[4]}/>)}</svg>
 }
