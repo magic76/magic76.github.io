@@ -56,3 +56,23 @@
 @keyframes home-photo-return{from{opacity:.6;transform:translateY(-20px) scale(.58)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:600px){.crew-quick-dialog:has(.photo-note-class-home){inset:auto 0 0;margin:0;width:100%;max-width:none;max-height:calc(100dvh - 8px);border-radius:24px 24px 0 0}.crew-quick-dialog:has(.photo-note-class-home) .crew-quick-dialog-header{padding:8px 12px}.crew-quick-dialog:has(.photo-note-class-home) .crew-quick-dialog-body{padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px))}.photo-note-class-home .photo-note-class-camera-stage{height:clamp(220px,34vh,330px)}}
 @media(prefers-reduced-motion:reduce){.crew-quick-dialog:has(.photo-note-class-home){animation:none}.crew-quick-dialog:has(.photo-note-class-home)[data-closing]{animation:none}.photo-note-class-home .photo-note-class-saved{animation:none}}
+
+/* Home sample-feel takeover: orb expands into a full-screen cream viewfinder, no sheet chrome. */
+.crew-quick-dialog:has(.photo-note-class-home){inset:0;margin:0;width:100%;max-width:none;height:100dvh;max-height:none;border:0;border-radius:0;background:radial-gradient(ellipse 90% 55% at 50% 24%,#f9e8f2 0%,transparent 60%),#f8f5f0;box-shadow:none;animation:home-orb-open .45s cubic-bezier(.18,.75,.2,1) both}
+.crew-quick-dialog:has(.photo-note-class-home)::backdrop{background:#f8f5f0}
+.crew-quick-dialog:has(.photo-note-class-home) .crew-quick-dialog-header{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:14px;z-index:5;padding:0;background:transparent;border:0}
+.crew-quick-dialog:has(.photo-note-class-home) .crew-quick-dialog-header h2{display:none}
+.crew-quick-dialog:has(.photo-note-class-home) .crew-quick-dialog-close{width:44px;height:44px;border-radius:50%;background:#ffffffd9;border:1px solid #e8dff0;color:#5c4a66;font-size:20px;box-shadow:0 4px 14px #cbb8d633}
+.crew-quick-dialog:has(.photo-note-class-home) .crew-quick-dialog-body{height:100%;overflow-y:auto;padding:calc(18px + env(safe-area-inset-top,0px)) 18px calc(22px + env(safe-area-inset-bottom,0px));background:transparent}
+.photo-note-class-home .photo-note-class{max-width:480px;margin:0 auto}
+.photo-note-class-home .photo-note-class-progress{justify-content:center;margin:6px 0 16px}
+.photo-note-class-home .photo-note-class-progress small{color:#8a7f8c}
+.photo-note-class-home .photo-note-class-camera-stage{height:clamp(320px,52dvh,520px);border-radius:28px;box-shadow:0 24px 54px #b98fcb40}
+.photo-note-class-home .photo-note-class-label{margin-top:18px;color:#3f3942;font-size:15px}
+.photo-note-class-home .photo-note-class-label textarea{border-radius:18px;padding:14px 16px;border-color:#e7dfe8;box-shadow:0 4px 16px #cbb8d61a}
+.photo-note-class-home .photo-note-class-prompts{justify-content:center}
+.photo-note-class-home .photo-note-class-prompts button{background:#ffffffd9;box-shadow:0 3px 10px #cbb8d61f}
+.photo-note-class-home .photo-note-class-next{min-height:54px;border-radius:999px;background:#7a2d52;color:#fff;font-size:16px;font-weight:750;box-shadow:0 12px 28px #7a2d5240}
+.photo-note-class-home .photo-note-class-actions .btn.secondary{background:#fff;color:#5c4a66;border:1px solid #e8dff0;box-shadow:none}
+.photo-note-class-home .photo-note-class-dictate{border-radius:999px;background:#fff;border:1px solid #e8dff0;color:#5c4a66}
+@media(max-width:600px){.crew-quick-dialog:has(.photo-note-class-home){inset:0;border-radius:0}.photo-note-class-home .photo-note-class-camera-stage{height:clamp(300px,48dvh,460px)}}
