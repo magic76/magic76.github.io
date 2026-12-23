@@ -49,5 +49,12 @@
   "wallAgain": "再說一次",
   "wallAll": "看全部",
   "wallLoadError": "照片載入失敗。",
-  "wallLabel": "拍立得收藏牆"
+  "wallLabel": "拍立得收藏牆",
+  "wallEdit": "編輯",
+  "wallDone": "完成",
+  "wallDelete": "刪除照片",
+  "wallMarkPending": "標記為待上課",
+  "wallMarkStudied": "標記為已上課",
+  "wallPages": "收藏牆分頁",
+  "wallPage": "第 {{current}} 頁，共 {{total}} 頁"
 }

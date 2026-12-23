@@ -49,5 +49,12 @@
   "wallAgain": "Ucapkan lagi",
   "wallAll": "Lihat semua",
   "wallLoadError": "Foto tidak dapat dimuat.",
-  "wallLabel": "Polaroid collection wall"
+  "wallLabel": "Polaroid collection wall",
+  "wallEdit": "Edit",
+  "wallDone": "Selesai",
+  "wallDelete": "Hapus foto",
+  "wallMarkPending": "Tandai untuk dipelajari",
+  "wallMarkStudied": "Tandai sudah dipelajari",
+  "wallPages": "Halaman koleksi",
+  "wallPage": "Halaman {{current}} dari {{total}}"
 }

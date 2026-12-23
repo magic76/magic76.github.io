@@ -49,5 +49,12 @@
   "wallAgain": "พูดอีกครั้ง",
   "wallAll": "ดูทั้งหมด",
   "wallLoadError": "โหลดรูปภาพไม่สำเร็จ",
-  "wallLabel": "Polaroid collection wall"
+  "wallLabel": "Polaroid collection wall",
+  "wallEdit": "แก้ไข",
+  "wallDone": "เสร็จสิ้น",
+  "wallDelete": "ลบรูปภาพ",
+  "wallMarkPending": "ทำเครื่องหมายว่ารอเรียน",
+  "wallMarkStudied": "ทำเครื่องหมายว่าเรียนแล้ว",
+  "wallPages": "หน้าคอลเลกชัน",
+  "wallPage": "หน้า {{current}} จาก {{total}}"
 }

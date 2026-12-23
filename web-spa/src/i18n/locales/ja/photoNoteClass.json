@@ -49,5 +49,12 @@
   "wallAgain": "もう一度話す",
   "wallAll": "すべて見る",
   "wallLoadError": "写真を読み込めませんでした。",
-  "wallLabel": "Polaroid collection wall"
+  "wallLabel": "Polaroid collection wall",
+  "wallEdit": "編集",
+  "wallDone": "完了",
+  "wallDelete": "写真を削除",
+  "wallMarkPending": "未学習にする",
+  "wallMarkStudied": "学習済みにする",
+  "wallPages": "コレクションのページ",
+  "wallPage": "{{total}}ページ中{{current}}ページ"
 }

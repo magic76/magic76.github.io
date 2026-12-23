@@ -49,5 +49,12 @@
   "wallAgain": "Nói lại",
   "wallAll": "Xem tất cả",
   "wallLoadError": "Không thể tải ảnh.",
-  "wallLabel": "Polaroid collection wall"
+  "wallLabel": "Polaroid collection wall",
+  "wallEdit": "Chỉnh sửa",
+  "wallDone": "Xong",
+  "wallDelete": "Xóa ảnh",
+  "wallMarkPending": "Đánh dấu cần học",
+  "wallMarkStudied": "Đánh dấu đã học",
+  "wallPages": "Trang bộ sưu tập",
+  "wallPage": "Trang {{current}} trên {{total}}"
 }

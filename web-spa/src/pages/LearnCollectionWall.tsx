@@ -9,46 +9,57 @@ import {changeNote,readNotes,type VoiceNote} from "./voiceNoteStore";
 import "./learnCollectionWall.css";
 
 const marksKey=(owner:string)=>"koolo_learn_photo_studied_v1:"+encodeURIComponent(owner);
+const pendingKey=(owner:string)=>"koolo_learn_photo_pending_session_v1:"+encodeURIComponent(owner);
 const PhotoNoteClass=lazy(()=>import("./PhotoNoteClass").then(module=>({default:module.PhotoNoteClass})));
 type Marks=Record<string,number>;
-export function LearnCollectionWall({target,native,onViewAll}:{target:string;native:string;onViewAll:()=>void}){
+type Pending={id:string;startedAt:number};
+const PAGE_SIZE=5, MIN_STUDY_MS=30_000;
+function readMarks(owner:string):Marks{try{const value=JSON.parse(localStorage.getItem(marksKey(owner))||"{}");return value&&typeof value==="object"&&!Array.isArray(value)?value:{}}catch{return {}}}
+function finishPending(owner:string):Marks{
+ const current=readMarks(owner);try{const key=pendingKey(owner),raw=localStorage.getItem(key);if(!raw)return current;const pending=JSON.parse(raw) as Pending;localStorage.removeItem(key);if(pending&&typeof pending.id==="string"&&Number.isFinite(pending.startedAt)&&Date.now()-pending.startedAt>=MIN_STUDY_MS){const next={...current,[pending.id]:Date.now()};localStorage.setItem(marksKey(owner),JSON.stringify(next));return next}}catch{/* Keep malformed progress isolated and recoverable. */}return current;
+}
+export function LearnCollectionWall({target,native}:{target:string;native:string;onViewAll:()=>void}){
  const {t,i18n}=useTranslation(["photoNoteClass","teacher","lesson"]),ready=useRouteNamespace("photoNoteClass"),navigate=useNavigate();
- const [owner,setOwner]=useState<string|null>(null),[photos,setPhotos]=useState<PagePhoto[]>([]),[notes,setNotes]=useState<VoiceNote[]>([]),[marks,setMarks]=useState<Marks>({}),[more,setMore]=useState(false),[openRequest,setOpenRequest]=useState(0),[error,setError]=useState("");
+ const [owner,setOwner]=useState<string|null>(null),[photos,setPhotos]=useState<PagePhoto[]>([]),[notes,setNotes]=useState<VoiceNote[]>([]),[marks,setMarks]=useState<Marks>({}),[loaded,setLoaded]=useState(false),[openRequest,setOpenRequest]=useState(0),[error,setError]=useState(""),[editing,setEditing]=useState(false),[page,setPage]=useState(0);
  const refresh=useCallback(async()=>{
-  const current=getAssessmentMemberId();setOwner(current);if(!current){setPhotos([]);setNotes([]);setMarks({});setMore(false);return}
-  try{const [recent,next]=await Promise.all([readPhotos(current,0),readPhotos(current,1)]);if(getAssessmentMemberId()!==current)return;setPhotos(recent.slice(0,5));setMore(next.length>1);setNotes(readNotes(current));let saved:Marks={};try{const value=JSON.parse(localStorage.getItem(marksKey(current))||"{}");if(value&&typeof value==="object"&&!Array.isArray(value))saved=value}catch{/* Corrupt local marks never affect saved notes. */}setMarks(saved);setError("")}
-  catch{setError("load")}
+  const current=getAssessmentMemberId();setOwner(current);setLoaded(false);if(!current){setPhotos([]);setNotes([]);setMarks({});setLoaded(true);return}
+  try{const all:PagePhoto[]=[];for(let index=0;index<100;index++){const rows=await readPhotos(current,index);all.push(...(index?rows.slice(1):rows));if(rows.length<PAGE_SIZE)break}if(getAssessmentMemberId()!==current)return;setPhotos(all);setNotes(readNotes(current));setMarks(finishPending(current));setError("")}
+  catch{setError("load")}finally{setLoaded(true)}
  },[]);
  useEffect(()=>{void refresh();const handle=()=>void refresh();window.addEventListener("focus",handle);return()=>window.removeEventListener("focus",handle)},[refresh]);
+ useEffect(()=>{setPage(value=>Math.min(value,Math.max(0,Math.ceil((photos.length+1)/PAGE_SIZE)-1)))},[photos.length]);
  function study(photo:PagePhoto,note?:VoiceNote){
   if(!owner||getAssessmentMemberId()!==owner)return;
-  try{const file=photoFile(owner,photo);const homePhotoId=stageHomePhoto(file,note?{owner,text:note.text}:undefined);const next={...marks,[photo.id]:Date.now()};localStorage.setItem(marksKey(owner),JSON.stringify(next));setMarks(next);navigate(HOME_PHOTO_ROUTE,{state:{homePhotoId,portalMode:"free"}})}catch{setError("load")}
+  if(editing){const next={...marks};if(next[photo.id])delete next[photo.id];else next[photo.id]=Date.now();try{localStorage.setItem(marksKey(owner),JSON.stringify(next));setMarks(next)}catch{setError("load")}return}
+  try{const file=photoFile(owner,photo);const homePhotoId=stageHomePhoto(file,note?{owner,text:note.text}:undefined);localStorage.setItem(pendingKey(owner),JSON.stringify({id:photo.id,startedAt:Date.now()} satisfies Pending));navigate(HOME_PHOTO_ROUTE,{state:{homePhotoId,portalMode:"free"}})}catch{setError("load")}
  }
  async function remove(photo:PagePhoto){
   if(!owner||getAssessmentMemberId()!==owner||!window.confirm(t("voiceNotes.confirm",{ns:"lesson"})))return;
-  const note=notes.find(item=>item.id===photo.id);
-  let removed=false;
+  const note=notes.find(item=>item.id===photo.id);let removed=false;
   try{if(note){changeNote(owner,note,true);removed=true}await deletePhoto(owner,photo.id);const next={...marks};delete next[photo.id];localStorage.setItem(marksKey(owner),JSON.stringify(next));setMarks(next);void refresh()}
   catch{if(removed&&note&&getAssessmentMemberId()===owner){try{changeNote(owner,note)}catch{/* Keep the storage error visible. */}}setError("load")}
  }
+ function pageChanged(event:React.TouchEvent<HTMLDivElement>){const width=event.currentTarget.clientWidth;if(width)setPage(Math.max(0,Math.min(Math.round(event.currentTarget.scrollLeft/width),Math.max(0,Math.ceil((photos.length+1)/PAGE_SIZE)-1))))}
  if(!ready)return <p role="status">{t("common:loading")}</p>;
- const askLogin=()=>navigate("/account");
- return <div className="learn-collection-wall" aria-label={t("learnSlim.wallLabel")}>
-  <header className="learn-collection-heading"><small>{t("wallSubtitle")}</small></header>
-  <div className="learn-collection-grid">
-   <button className="learn-collection-add" type="button" onClick={()=>owner?setOpenRequest(value=>value+1):askLogin()}><span aria-hidden="true">＋</span><strong>{t("wallAdd")}</strong></button>
-   {!owner&&<p className="learn-collection-empty">{t("wallLogin")}</p>}
-   {owner&&photos.length===0&&<p className="learn-collection-empty">{t("wallEmpty")}</p>}
-   {owner&&photos.map((photo,index)=>{const note=notes.find(item=>item.id===photo.id),studiedAt=marks[photo.id];return <article className="learn-collection-polaroid" key={photo.id} style={{"--wall-tilt":`${[-2,1.5,-1,2,-1.5][index%5]}deg`} as React.CSSProperties}>
-    <span className="learn-collection-pin" aria-hidden="true"/>
-    <img src={photo.preview} loading="lazy" decoding="async" alt={t("voiceNotes.photo",{ns:"lesson"})}/>
-    <p>{note?.text||" "}</p><time dateTime={new Date(note?.createdAt||Number(photo.id.split(":")[2])||Date.now()).toISOString()}>{new Date(note?.createdAt||Number(photo.id.split(":")[2])||Date.now()).toLocaleDateString(i18n.language)}</time>
-    <span className={studiedAt?"learn-collection-again":"learn-collection-pending"}>{t(studiedAt?"wallAgain":"wallPending")}</span>
-    <button type="button" className="learn-collection-study" onClick={()=>study(photo,note)}>{t(studiedAt?"wallAgain":"lesson:voiceNotes.study")}</button>
-    <button type="button" className="learn-collection-delete" onClick={()=>void remove(photo)} aria-label={t("teacher:phrasebook.delete")}>{t("teacher:phrasebook.delete")}</button>
-   </article>})}
+ const pageCount=Math.max(1,Math.ceil((photos.length+1)/PAGE_SIZE));
+ return <div className="learn-collection-wall" aria-label={t("wallLabel")}>
+  <header className="learn-collection-heading"><small>{t("wallSubtitle")}</small>{owner&&<button type="button" className="learn-collection-edit" onClick={()=>setEditing(value=>!value)}>{t(editing?"wallDone":"wallEdit")}</button>}</header>
+  {!loaded?<div className="learn-collection-pages" aria-busy="true"><div className="learn-collection-grid"><div className="learn-collection-add-skeleton"/><div className="learn-collection-skeleton"/><div className="learn-collection-skeleton"/><div className="learn-collection-skeleton"/></div></div>:<>
+  <div className="learn-collection-pages" onScroll={pageChanged}>
+   {Array.from({length:pageCount},(_,pageIndex)=><div className="learn-collection-grid" key={pageIndex} aria-label={t("wallPage",{current:pageIndex+1,total:pageCount})}>
+    {pageIndex===0&&<button className="learn-collection-add" type="button" onClick={()=>owner?setOpenRequest(value=>value+1):navigate("/account")}><span aria-hidden="true">＋</span><strong>{t("wallAdd")}</strong></button>}
+    {photos.slice(Math.max(0,pageIndex*PAGE_SIZE-1),Math.max(0,pageIndex*PAGE_SIZE-1)+PAGE_SIZE-(pageIndex===0?1:0)).map((photo,index)=>{const note=notes.find(item=>item.id===photo.id),studiedAt=marks[photo.id];return <article className={"learn-collection-polaroid"+(editing?" is-editing":"")} key={photo.id} style={{"--wall-tilt":`${[-2,1.5,-1,2,-1.5][index%5]}deg`} as React.CSSProperties}>
+     <span className="learn-collection-pin" aria-hidden="true"/>{editing&&<button type="button" className="learn-collection-delete" onClick={()=>void remove(photo)} aria-label={t("wallDelete")}>×</button>}
+     <button type="button" className="learn-collection-card-action" aria-label={t(editing?(studiedAt?"wallMarkPending":"wallMarkStudied"):(studiedAt?"wallAgain":"lesson:voiceNotes.study"))} onClick={()=>study(photo,note)}>
+      <span className="learn-collection-image-frame">{photo.preview?<img src={photo.preview} loading="lazy" decoding="async" onLoad={event=>event.currentTarget.classList.add("is-loaded")} alt={t("voiceNotes.photo",{ns:"lesson"})}/>:null}</span><p>{note?.text||" "}</p><time dateTime={new Date(note?.createdAt||Number(photo.id.split(":")[2])||Date.now()).toISOString()}>{new Date(note?.createdAt||Number(photo.id.split(":")[2])||Date.now()).toLocaleDateString(i18n.language)}</time>
+      <span className={studiedAt?"learn-collection-again":"learn-collection-pending"}>{t(studiedAt?"wallAgain":"wallPending")}</span>{!editing&&<span className="learn-collection-study">{t(studiedAt?"wallAgain":"lesson:voiceNotes.study")}</span>}
+     </button>
+    </article>})}
+    {owner&&photos.length===0&&pageIndex===0&&<p className="learn-collection-empty">{t("wallEmpty")}</p>}{!owner&&pageIndex===0&&<p className="learn-collection-empty">{t("wallLogin")}</p>}
+   </div>)}
   </div>
-  {more&&<button className="learn-collection-more" type="button" onClick={onViewAll}>{t("wallAll")}</button>}
+  {pageCount>1&&<nav className="learn-collection-dots" aria-label={t("wallPages")}>{Array.from({length:pageCount},(_,index)=><button type="button" key={index} aria-label={t("wallPage",{current:index+1,total:pageCount})} aria-current={index===page?"page":undefined} onClick={()=>{document.querySelectorAll<HTMLElement>(".learn-collection-pages")[0]?.scrollTo({left:index*(document.querySelector(".learn-collection-pages")?.clientWidth||0),behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});setPage(index)}}/>)}</nav>}
+  </>}
   {error&&<p className="learn-collection-error" role="status">{t("wallLoadError")}</p>}
   {owner&&openRequest>0&&<Suspense fallback={<p role="status">{t("common:loading")}</p>}><PhotoNoteClass target={target} native={native} hideEntry openRequest={openRequest} onSaved={()=>void refresh()}/></Suspense>}
  </div>;
