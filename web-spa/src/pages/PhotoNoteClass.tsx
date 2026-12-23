@@ -19,13 +19,14 @@ const draftKey="koolo_photo_class_draft_v1";
 const prompts=["what","say","tell","buy","place","price"] as const;
 function toDataUrl(file:File){return new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(reader.error);reader.readAsDataURL(file)})}
 function fromDataUrl(value:string,name:string){const [head,data]=value.split(",");const type=/^data:(.*?);base64$/.exec(head)?.[1]||"image/jpeg";const bytes=Uint8Array.from(atob(data),char=>char.charCodeAt(0));return new File([bytes],name,{type})}
-export function PhotoNoteClass({target,native}:{target:string;native:string}){
+export function PhotoNoteClass({target,native,hideEntry=false,openRequest=0,onSaved}:{target:string;native:string;hideEntry?:boolean;openRequest?:number;onSaved?:()=>void}){
  const {t,i18n}=useTranslation(["photoNoteClass","common"]),navigate=useNavigate();
  const stringsReady=useRouteNamespace("photoNoteClass");
  const [open,setOpen]=useState(false),[step,setStep]=useState<1|2>(1),[draft,setDraft]=useState<Draft>({file:null,text:"",time:Date.now(),token:crypto.randomUUID()});
  const [preview,setPreview]=useState(""),[saved,setSaved]=useState<Saved|null>(null),[savedPhoto,setSavedPhoto]=useState<PagePhoto|null>(null),[error,setError]=useState(""),[recording,setRecording]=useState(false),[busy,setBusy]=useState(false);
  const camera=useRef<HTMLInputElement>(null),album=useRef<HTMLInputElement>(null),video=useRef<HTMLVideoElement>(null),stream=useRef<MediaStream|null>(null),recorder=useRef<ReturnType<typeof listenOnce>|null>(null),restored=useRef(false);
  const [cameraError,setCameraError]=useState(false),[canSwitch,setCanSwitch]=useState(false),[facing,setFacing]=useState<"environment"|"user">("environment"),[flash,setFlash]=useState(false);
+ useEffect(()=>{if(openRequest){setFacing("environment");setOpen(true)}},[openRequest]);
  useEffect(()=>{if(!draft.file){setPreview("");return}const url=URL.createObjectURL(draft.file);setPreview(url);return()=>URL.revokeObjectURL(url)},[draft.file]);
  useEffect(()=>{
   if(!open||step!==1)return;
@@ -58,8 +59,9 @@ export function PhotoNoteClass({target,native}:{target:string;native:string}){
    if(draft.file){id=await saveShot({owner,file:draft.file,time:draft.time,token:draft.token});if(getAssessmentMemberId()!==owner)throw Error("Account changed");if(draft.text.trim())changeNote(owner,{id,text:draft.text.trim(),createdAt,spoken:syncSpeechLocale(native),target:syncSpeechLocale(target)})}
    else {const note:VoiceNote={id:crypto.randomUUID(),text:draft.text.trim(),createdAt,spoken:syncSpeechLocale(native),target:syncSpeechLocale(target)};changeNote(owner,note);id=note.id}
    const record:Saved={owner,id,text:draft.text.trim(),createdAt,photo:Boolean(draft.file)};
+   if(andStudy&&draft.file){const key="koolo_learn_photo_studied_v1:"+encodeURIComponent(owner);let marks:Record<string,number>={};try{const current=JSON.parse(localStorage.getItem(key)||"{}");if(current&&typeof current==="object"&&!Array.isArray(current))marks=current}catch{/* Start with an empty owner-scoped map if local marks are invalid. */}localStorage.setItem(key,JSON.stringify({...marks,[id]:Date.now()}))}
    if(!andStudy){localStorage.setItem(pendingKey,JSON.stringify(record));setSaved(record);setSavedPhoto(null);if(draft.file)void readPhotos(owner,0).then(rows=>setSavedPhoto(rows.find(photo=>photo.id===id)||null)).catch(()=>{})}
-   sessionStorage.removeItem(draftKey);setDraft({file:null,text:"",time:Date.now(),token:crypto.randomUUID()});setStep(1);setOpen(false);
+   sessionStorage.removeItem(draftKey);setDraft({file:null,text:"",time:Date.now(),token:crypto.randomUUID()});setStep(1);setOpen(false);onSaved?.();
    if(andStudy){if(draft.file){const homePhotoId=stageHomePhoto(draft.file,draft.text.trim()?{owner,text:draft.text.trim()}:undefined);navigate(HOME_PHOTO_ROUTE,{state:{homePhotoId,portalMode:"free"}})}else navigate(CUSTOM_SCENARIO_PATH,{state:{customScenario:normalizeCustomScenario(draft.text)}})}
   }catch{if(draft.file&&id)await deletePhoto(owner,id).catch(()=>{});setError("storage")}finally{setBusy(false)}
  }
@@ -67,8 +69,8 @@ export function PhotoNoteClass({target,native}:{target:string;native:string}){
  const canContinue=Boolean(draft.file||draft.text.trim()),suggestions=prompts.map(key=>t(`prompts.${key}`));
  if(!stringsReady)return <p role="status">{t("common:loading")}</p>;
  return <section className="photo-note-class-entry">
-  <button type="button" className="photo-note-class-open" onClick={()=>{setFacing("environment");setOpen(true)}}><span className="photo-note-class-camera"><Icon name="image"/></span><span><strong>{t("entry")}</strong><small>{t("hint")}</small></span></button>
-  {saved&&<article className="photo-note-class-saved"><div className="photo-note-class-saved-polaroid">{savedPhoto&&<img src={savedPhoto.preview} alt=""/>}<p>{saved.text||t("photoOnly")}</p><small>{new Date(saved.createdAt).toLocaleDateString(i18n.language)}</small></div><button type="button" className="btn" disabled={saved.photo&&!savedPhoto} onClick={studySaved}>{t("continue")}</button></article>}
+  {!hideEntry&&<button type="button" className="photo-note-class-open" onClick={()=>{setFacing("environment");setOpen(true)}}><span className="photo-note-class-camera"><Icon name="image"/></span><span><strong>{t("entry")}</strong><small>{t("hint")}</small></span></button>}
+  {!hideEntry&&saved&&<article className="photo-note-class-saved"><div className="photo-note-class-saved-polaroid">{savedPhoto&&<img src={savedPhoto.preview} alt=""/>}<p>{saved.text||t("photoOnly")}</p><small>{new Date(saved.createdAt).toLocaleDateString(i18n.language)}</small></div><button type="button" className="btn" disabled={saved.photo&&!savedPhoto} onClick={studySaved}>{t("continue")}</button></article>}
   {open&&<QuickDialog title={t("title")} onClose={close}>
    <div className="photo-note-class" data-step={step}>
     <div className="photo-note-class-progress" aria-label={t("stepLabel",{current:step,total:2})}><span className={step===1?"active":"done"}/><span className={step===2?"active":""}/><small>{t(step===1?"stepPhoto":"stepReview")}</small>{step===2&&<button type="button" className="photo-note-class-top-back" disabled={busy} onClick={()=>setStep(1)}>{t("backEdit")}</button>}</div>
