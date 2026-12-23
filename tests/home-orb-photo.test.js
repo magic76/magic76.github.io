@@ -20,14 +20,15 @@ test("home is photo-first and keeps direct chat and learning links",()=>{
  assert.match(css,/min-height:44px/);assert.match(css,/home-orb-breathe/);assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{\.voice-portal\[data-home="true"\] \.vp-home-orb\{animation:none\}\}/);
 });
 
-test("camera and polaroid code load after the home orb is activated",()=>{
+test("camera and polaroid UI mounts only after the home orb is activated",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),photo=read("web-spa/src/pages/PhotoNoteClass.tsx"),css=read("web-spa/src/pages/photoNoteClass.css");
  assert.match(page,/const HomePhotoNote=lazy\(\(\)=>import\("\.\/PhotoNoteClass"\)/);
  assert.match(page,/captureMounted&&<Suspense fallback=\{null\}><HomePhotoNote/);
  assert.match(page,/setCaptureMounted\(true\);setCaptureRequest\(value=>value\+1\)/);
  assert.match(page,/motionEnabled=\{!paused&&visible\}/);
  assert.match(photo,/openRequest=0,motionEnabled=true/);assert.match(photo,/if\(openRequest>lastOpenRequest\.current\)/);
- assert.match(photo,/getUserMedia\(\{video:\{facingMode:\{ideal:facing\}/);
+ assert.match(photo,/pressed\?\?requestPhotoCamera\(facing\)/);
+ assert.match(read("web-spa/src/pages/photoCamera.ts"),/getUserMedia\(\{video:\{facingMode:\{ideal:facing\}/);
  assert.match(photo,/const stop=\(\)=>\{stream\.current\?\.getTracks\(\)\.forEach\(track=>track\.stop\(\)\)/);
  assert.match(photo,/cameraError&&<div className="photo-note-class-fallback"/);assert.match(photo,/capture="environment"/);
  assert.match(photo,/saveShot\(\{owner,file:draft\.file,time:draft\.time,token:draft\.token\}\)/);
@@ -82,5 +83,31 @@ test("home keeps the orb through camera startup and reveals chrome only late in 
  const chrome=css.match(/\[data-playing="true"\] :is\(\.photo-note-home-close,\.photo-note-home-skip,\.photo-note-class-camera-controls\),\s*[^{}]+\{animation:capture-controls ([.\d]+)s ease ([.\d]+)s/);
  assert.ok(timing&&chrome);
  const duration=Number(timing[1]),delay=Number(timing[2]),start=Number(chrome[2])*1000;
+ assert.equal(delay,0,"first frame should immediately start expansion");
  assert.ok(start>=delay+duration*.7 && start+Number(chrome[1])*1000<=delay+duration);
+});
+
+test("idle warms code only, a primary pointer press starts a cancellable camera request",async()=>{
+ const hook=read("web-spa/src/pages/usePhotoPress.ts");
+ assert.match(hook,/schedulePrimaryRouteWarmup\(preload,"home-photo"\)/);
+ assert.match(hook,/const preload=\(\)=>Promise.all\(\[import\("\.\/PhotoNoteClass"\),loadUiNamespace\("photoNoteClass"\)\]\)/);
+ assert.match(hook,/function onPointerDown[\s\S]*!event.isPrimary\|\|event.button!==0[\s\S]*startPhotoPress\(event.pointerId\)/);
+ assert.match(hook,/onPointerMove:checkBounds,onPointerUp,onPointerCancel,onClick/);
+ const {stripTypeScriptTypes}=require("node:module");
+ const src=stripTypeScriptTypes(read("web-spa/src/pages/photoCamera.ts")).replaceAll("export function","function").replace("export async function","async function");
+ let resolve,calls=0,stops=0;
+ const stream={getTracks:()=>[{stop:()=>stops++}]};
+ const getUserMedia=()=>{calls++;return new Promise(done=>{resolve=done})};
+ const start=require("node:vm").runInNewContext(src+"\nstartPhotoPress",{navigator:{mediaDevices:{getUserMedia}}});
+ assert.equal(calls,0);
+ const cancelled=start(1);
+ assert.equal(calls,1);
+ cancelled.cancel();resolve(stream);
+ await cancelled.result;
+ assert.equal(stops,1,"late permission after cancellation must release the track");
+ const confirmed=start(2);
+ resolve(stream);
+ assert.equal(await confirmed.result,stream);
+ assert.equal(calls,2);
+ assert.equal(stops,1);
 });

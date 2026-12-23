@@ -207,8 +207,13 @@ body:has(.voice-portal[data-home="true"]) .crew-mobile-dock{--crew-frost-bg:rgba
 .voice-portal[data-home="true"] .vp-home-orb:has(+ .photo-note-class-entry .capture-flow[open][data-playing="true"])>*{opacity:0;transition:opacity .1s}
 
 @media(prefers-reduced-motion:no-preference){
- .vp-home-orb:has(+ .photo-note-class-entry [data-orb="true"][data-playing="false"])>*{animation:orb-press .22s ease-out}
- @keyframes orb-press{50%{scale:.94}}
+ .vp-home-orb{transition:scale .1s ease-out}
+ .vp-home-orb[data-press="down"]{scale:.96}
+ .vp-home-orb[data-press="released"],
+ .vp-home-orb:has(+ .photo-note-class-entry [data-orb="true"][data-playing="false"]){
+  scale:1.12;transition:scale 1.6s cubic-bezier(.14,.65,.42,1)
+ }
+ .vp-home-orb:has(+ .photo-note-class-entry [data-orb="true"][data-playing="true"]){opacity:0}
 }
 
 /* Keep SSG and search links while removing the scrollable home resource block from view. */

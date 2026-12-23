@@ -31,7 +31,8 @@ test("Learn photo-note entry keeps capture, note, prompts and review in one resu
   assert.ok(css.includes("."+slot+" svg"),slot+" has an SVG rule");
   assert.match(css,new RegExp("\\."+slot+" svg\\{[^}]*fill:none;stroke:currentColor;stroke-width:1\\.8;stroke-linecap:round;stroke-linejoin:round"),slot+" has an outlined icon style");
  }
- assert.match(page,/getUserMedia\(\{video:\{facingMode:\{ideal:facing\}/);
+ assert.match(page,/pressed\?\?requestPhotoCamera\(facing\)/);
+ assert.match(read("web-spa/src/pages/photoCamera.ts"),/getUserMedia\(\{video:\{facingMode:\{ideal:facing\}/);
  assert.match(page,/enumerateDevices\(\)/);
  assert.match(page,/captureFrame\(\)/);
  assert.match(page,/canvas\.toBlob/);
