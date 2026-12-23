@@ -336,6 +336,8 @@ test("photo-first home SSG contract rejects incomplete renderings and is shared 
  assert.equal(hasPublicHomeShell(fixture),true);
  const englishFixture=fixture.replace('href="/teacher/live?intent=continue"','href="/en/teacher/live?intent=continue"').replace('href="/learn"','href="/en/learn"');
  assert.equal(hasPublicHomeShell(englishFixture),true,"English localized links keep the public photo-first shell");
+ const japaneseFixture=fixture.replace('href="/teacher/live?intent=continue"','href="/ja/teacher/live?intent=continue"').replace('href="/learn"','href="/ja/learn"');
+ assert.equal(hasPublicHomeShell(japaneseFixture),true,"other published locales keep the public photo-first shell");
  for(const incomplete of [undefined,"",'<header class="app-header"></header><h1>Old home</h1>',
   ...["voice-portal","vp-header","vp-home-orb","vp-home-links","vp-home-resources","crew-guide-hub","global-nav","crew-mobile-dock",'href="/teacher/live?intent=continue"','href="/learn"','data-surface="dark"','href="/guides/ai-english-speaking/"',"拍下你眼前的東西，留一句話"].map(marker=>fixture.replace(marker,"missing"))]){
   // Removing heading text must actually leave an empty heading rather than substitute a word.
