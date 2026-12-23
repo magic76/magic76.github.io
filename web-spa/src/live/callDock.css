@@ -178,3 +178,5 @@ body .friend-phone-buttons.is-modern .friend-call-side button:disabled{display:n
 .friend-phone-buttons.is-modern .friend-call-primary{justify-self:stretch;width:100%}
 .friend-phone-controls .friend-phone-buttons.is-modern .friend-call-primary>.friend-phone-button{max-width:none}
 .friend-call-mode .friend-call-end{width:56px;height:56px;border-radius:50%;background:#c22e4a!important;color:#fff}
+.friend-call-mode button:not(.friend-call-end){display:none}
+.friend-phone-buttons.is-modern .friend-call-side{gap:14px}
