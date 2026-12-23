@@ -1206,8 +1206,14 @@ check("Learn SSG exposes the teacher, practice choices and accessible no-JS libr
   assert.equal((milestone.match(/class="is-done"/g)||[]).length,0,file+" SSG has no completed milestones");
   assert.match(milestone,/Today 0|今天已練 0|0 min practiced today/,file+" zero minutes in static HTML");
   assert.match(html,/<a\b[^>]*class="crew-learn-teacher-start"[^>]*href=/,file+" primary recommendation is available in static HTML");
-  assert.equal((html.match(/class="learn-slim-path-card"/g)||[]).length,1,file+" own-material path");
-  assert.match(html,/class="learn-hub-library picture-english-entry"/,file+" Picture English path");
+  const cards=(html.match(/<a\b[^>]*>/g)||[]).filter(tag=>tag.match(/\bclass="([^"]*)"/)?.[1].split(/\s+/).includes("learn-slim-path-card"));
+  assert.equal(cards.length,2,file+" exactly two static learning paths");
+  const ownMaterial=cards.filter(tag=>tag.match(/\bclass="([^"]*)"/)?.[1].split(/\s+/).includes("learn-slim-path-card-reading"));
+  const picture=cards.filter(tag=>tag.match(/\bclass="([^"]*)"/)?.[1].split(/\s+/).includes("picture-english-entry"));
+  assert.equal(ownMaterial.length,1,file+" one own-material path");
+  assert.match(ownMaterial[0],/href="[^"]*\/teacher\/textbook\?entry=camera"/,file+" own-material opens camera entry");
+  assert.equal(picture.length,1,file+" one Picture English path");
+  assert.match(picture[0],/href="[^"]*\/teacher\/course\/picture-english\?lesson=[^"]+"/,file+" Picture English lesson link");
   assert.match(html,/href="[^"]*\/teacher\/pronunciation"/);
   assert.doesNotMatch(html,/class="crew-learn-mission-shortcut"|crew-live-course-recommendation/);
   const fallback=html.match(/<noscript>([\s\S]*?)<\/noscript>/)?.[1];

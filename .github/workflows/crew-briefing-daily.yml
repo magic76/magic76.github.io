@@ -1,6 +1,6 @@
 name: Koolo News daily
 on:
-  # Validate the new/updated scheduled workflow as soon as it lands on master.
+  # Validate generator changes on master without a second billable Gemini run.
   push:
     branches: [master]
     paths:
@@ -36,24 +36,30 @@ jobs:
       # Pure Node editorial validation. The content commit triggers Crew SPA build.
       - name: Generate news and one English skill independently
         id: generate
+        if: github.event_name != 'push'
         run: |
           news_status=0
           skill_status=0
           node scripts/generate-language-news.mjs || news_status=$?
-          node --experimental-strip-types scripts/generate-daily-skills.mjs || skill_status=$?
+          if [[ "$news_status" == 75 ]]; then
+            echo "::warning::Gemini rate limit; skip skills using the same credential and model"
+            skill_status=75
+          else
+            node --experimental-strip-types scripts/generate-daily-skills.mjs || skill_status=$?
+          fi
           if [[ "$news_status" != 0 || "$skill_status" != 0 ]]; then
             echo "::error::Daily content generation failed (news=$news_status skills=$skill_status)"
             exit 1
           fi
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          CREW_BRIEFING_MODEL: gemini-2.5-flash
+          CREW_BRIEFING_MODEL: gemini-3.5-flash-lite
       - name: Validate both content generators
         id: validate
-        if: ${{ !cancelled() && (steps.generate.outcome == 'success' || steps.generate.outcome == 'failure') }}
+        if: ${{ !cancelled() && (steps.generate.outcome == 'success' || steps.generate.outcome == 'failure' || steps.generate.outcome == 'skipped') }}
         run: node --experimental-strip-types --test tests/language-news.test.mjs tests/daily-language-skills.test.mjs tests/generate-daily-skills.test.mjs
       - name: Commit validated content
-        if: ${{ !cancelled() && steps.validate.outcome == 'success' }}
+        if: ${{ !cancelled() && github.event_name != 'push' && steps.validate.outcome == 'success' }}
         env:
           KOOLO_PUBLISH_STAGE: ${{ vars.KOOLO_PUBLISH_STAGE }}
         run: |

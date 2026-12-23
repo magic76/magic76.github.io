@@ -47,3 +47,22 @@ test("generated public archive is validated and uses the existing workflow publi
  assert.match(workflow,/git add web-spa\/public\/language-news/);
  assert.match(workflow,/news_status.*skill_status/);
 });
+
+test("daily skill 429 makes one request and retains previous archive",async t=>{
+ const dir=await workspace(t),path=join(dir,"daily-skills.json");
+ await runSkills({dir,key:"test",now,request:mock(article)});
+ const before=await readFile(path,"utf8");
+ let attempts=0;
+ await assert.rejects(runSkills({dir,key:"test",now:now+86400000,request:async()=>{attempts++;return {ok:false,status:429}}}),/HTTP 429/);
+ assert.equal(attempts,1);
+ assert.equal(await readFile(path,"utf8"),before);
+});
+
+test("master push validates offline without extra Gemini generation or publication",async()=>{
+ const workflow=await readFile(new URL("../.github/workflows/crew-briefing-daily.yml",import.meta.url),"utf8");
+ assert.match(workflow,/id: generate\s+if: github.event_name != 'push'/);
+ assert.match(workflow,/id: validate\s+if: .*steps.generate.outcome == 'skipped'/);
+ assert.match(workflow,/name: Commit validated content\s+if: .*github.event_name != 'push'.*steps.validate.outcome == 'success'/);
+ assert.match(workflow,/schedule:\s+- cron: "53 22 \* \* \*"/);
+ assert.match(workflow,/workflow_dispatch:/);
+});
