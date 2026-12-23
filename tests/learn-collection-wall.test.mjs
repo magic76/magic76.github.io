@@ -4,6 +4,28 @@ import fs from "node:fs";
 
 const read=path=>fs.readFileSync(path,"utf8");
 
+test("notes route restores the verified account before reading its collection and rejects stale reads",()=>{
+ const route=read("web-spa/src/pages/NotesPage.tsx"),wall=read("web-spa/src/pages/LearnCollectionWall.tsx");
+ const account=read("web-spa/src/teacher/useAssessmentAccount.ts");
+ assert.match(route,/<LearnCollectionWall/);
+ assert.match(account,/useSyncExternalStore\(subscribeAssessmentMember,getAssessmentMemberId,\(\)=>null\)/);
+ assert.match(account,/void fetchAccountSession\(\)/);
+ assert.match(wall,/\{account,loading\}=useAssessmentAccount\(\),owner=account\?\.user\?\.id\|\|null/);
+ assert.match(wall,/const current=owner;\s*if\(getAssessmentMemberId\(\)!==current\)return/);
+ assert.match(wall,/const valid=\(\)=>revision===refreshRevision\.current&&getAssessmentMemberId\(\)===current/);
+ assert.match(wall,/if\(!current\)\{setPhotos\(\[\]\);setNotes\(\[\]\);setMarks\(\{\}\)/);
+ assert.match(wall,/const rows=await readPhotos\(current,index\);if\(!valid\(\)\)return/);
+ assert.match(wall,/if\(!valid\(\)\)return;\s*const nextNotes=readNotes\(current\),nextMarks=finishPending\(current\)/);
+ assert.match(wall,/if\(!loading\)void refresh\(\)/);
+ assert.match(wall,/const cancelRefresh=useCallback\(\(\)=>\{refreshRevision\.current\+\+\},\[\]\)/);
+ assert.match(wall,/return cancelRefresh/);
+ assert.match(wall,/fetchAccountSession\(\{fresh:true\}\)/);
+ assert.match(wall,/window\.addEventListener\("focus",sync\)/);
+ assert.match(wall,/window\.removeEventListener\("focus",sync\)/);
+ assert.match(wall,/const currentLoaded=!loading&&loaded&&loadedOwner===owner/);
+ assert.match(wall,/\{!currentLoaded\?<div[^>]*aria-busy="true"/);
+});
+
 test("Learn collection wall pages owner photos and defers studied state until a substantial session",()=>{
  const wall=read("web-spa/src/pages/LearnCollectionWall.tsx");
  assert.match(wall,/readPhotos\(current,index\)/);assert.match(wall,/PAGE_SIZE=5/);assert.match(read("web-spa/src/pages/learnCollectionWall.css"),/scroll-snap-align/);

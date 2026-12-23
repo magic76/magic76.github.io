@@ -1,7 +1,8 @@
-import {lazy,Suspense,useCallback,useEffect,useState} from "react";
+import {lazy,Suspense,useCallback,useEffect,useRef,useState} from "react";
 import {useNavigate} from "react-router-dom";
 import {useTranslation} from "react-i18next";
-import {getAssessmentMemberId} from "../lib/accountSession";
+import {fetchAccountSession,getAssessmentMemberId} from "../lib/accountSession";
+import {useAssessmentAccount} from "../teacher/useAssessmentAccount";
 import {useRouteNamespace} from "../i18n/useRouteNamespace";
 import {HOME_PHOTO_ROUTE,stageHomePhoto} from "./homePhotoHandoff";
 import {deletePhoto,photoFile,readPhotos,type PagePhoto} from "./photoNoteMedia";
@@ -20,13 +21,39 @@ function finishPending(owner:string):Marks{
 }
 export function LearnCollectionWall({target,native}:{target:string;native:string}){
  const {t,i18n}=useTranslation(["photoNoteClass","teacher","lesson"]),ready=useRouteNamespace("photoNoteClass"),navigate=useNavigate();
- const [owner,setOwner]=useState<string|null>(null),[photos,setPhotos]=useState<PagePhoto[]>([]),[notes,setNotes]=useState<VoiceNote[]>([]),[marks,setMarks]=useState<Marks>({}),[loaded,setLoaded]=useState(false),[openRequest,setOpenRequest]=useState(0),[error,setError]=useState(""),[editing,setEditing]=useState(false),[page,setPage]=useState(0);
+ const {account,loading}=useAssessmentAccount(),owner=account?.user?.id||null;
+ const [loadedOwner,setLoadedOwner]=useState<string|null>(null),[photos,setPhotos]=useState<PagePhoto[]>([]),[notes,setNotes]=useState<VoiceNote[]>([]),[marks,setMarks]=useState<Marks>({}),[loaded,setLoaded]=useState(false),[openRequest,setOpenRequest]=useState(0),[error,setError]=useState(""),[editing,setEditing]=useState(false),[page,setPage]=useState(0);
+ const refreshRevision=useRef(0);
+ const cancelRefresh=useCallback(()=>{refreshRevision.current++},[]);
  const refresh=useCallback(async()=>{
-  const current=getAssessmentMemberId();setOwner(current);setLoaded(false);if(!current){setPhotos([]);setNotes([]);setMarks({});setLoaded(true);return}
-  try{const all:PagePhoto[]=[];for(let index=0;index<100;index++){const rows=await readPhotos(current,index);all.push(...(index?rows.slice(1):rows));if(rows.length<READ_PAGE_SIZE)break}if(getAssessmentMemberId()!==current)return;setPhotos(all);setNotes(readNotes(current));setMarks(finishPending(current));setError("")}
-  catch{setError("load")}finally{setLoaded(true)}
- },[]);
- useEffect(()=>{void refresh();const handle=()=>void refresh();window.addEventListener("focus",handle);return()=>window.removeEventListener("focus",handle)},[refresh]);
+  const current=owner;
+  if(getAssessmentMemberId()!==current)return;
+  const revision=++refreshRevision.current;
+  const valid=()=>revision===refreshRevision.current&&getAssessmentMemberId()===current;
+  setLoaded(false);
+  if(!current){setPhotos([]);setNotes([]);setMarks({});setError("");setLoadedOwner(null);setLoaded(true);return}
+  try{
+   const all:PagePhoto[]=[];
+   for(let index=0;index<100;index++){
+    const rows=await readPhotos(current,index);if(!valid())return;
+    all.push(...(index?rows.slice(1):rows));if(rows.length<READ_PAGE_SIZE)break;
+   }
+   if(!valid())return;
+   const nextNotes=readNotes(current),nextMarks=finishPending(current);
+   setPhotos(all);setNotes(nextNotes);setMarks(nextMarks);setError("");
+  }catch{if(valid()){setPhotos([]);setNotes([]);setMarks({});setError("load")}}
+  finally{if(valid()){setLoadedOwner(current);setLoaded(true)}}
+ },[owner]);
+ useEffect(()=>{
+  if(!loading)void refresh();
+  return cancelRefresh;
+ },[loading,refresh,cancelRefresh]);
+ useEffect(()=>{
+  let active=true;
+  const sync=()=>{void fetchAccountSession({fresh:true}).catch(()=>{}).finally(()=>{if(active)void refresh()})};
+  window.addEventListener("focus",sync);return()=>{active=false;window.removeEventListener("focus",sync)};
+ },[refresh]);
+ useEffect(()=>{setEditing(false);setOpenRequest(0);setPage(0)},[owner]);
  useEffect(()=>{setPage(value=>Math.min(value,Math.max(0,Math.ceil((photos.length+1)/PAGE_SIZE)-1)))},[photos.length]);
  function study(photo:PagePhoto,note?:VoiceNote){
   if(!owner||getAssessmentMemberId()!==owner)return;
@@ -36,15 +63,16 @@ export function LearnCollectionWall({target,native}:{target:string;native:string
  async function remove(photo:PagePhoto){
   if(!owner||getAssessmentMemberId()!==owner||!window.confirm(t("voiceNotes.confirm",{ns:"lesson"})))return;
   const note=notes.find(item=>item.id===photo.id);let removed=false;
-  try{if(note){changeNote(owner,note,true);removed=true}await deletePhoto(owner,photo.id);const next={...marks};delete next[photo.id];localStorage.setItem(marksKey(owner),JSON.stringify(next));try{const pending=JSON.parse(localStorage.getItem(pendingKey(owner))||"null") as Pending|null;if(pending?.id===photo.id)localStorage.removeItem(pendingKey(owner))}catch{/* The photo and studied mark are already removed. */}setMarks(next);void refresh()}
-  catch{if(removed&&note&&getAssessmentMemberId()===owner){try{changeNote(owner,note)}catch{/* Keep the storage error visible. */}}setError("load")}
+  try{if(note){changeNote(owner,note,true);removed=true}await deletePhoto(owner,photo.id);const next={...marks};delete next[photo.id];localStorage.setItem(marksKey(owner),JSON.stringify(next));try{const pending=JSON.parse(localStorage.getItem(pendingKey(owner))||"null") as Pending|null;if(pending?.id===photo.id)localStorage.removeItem(pendingKey(owner))}catch{/* The photo and studied mark are already removed. */}if(getAssessmentMemberId()===owner){setMarks(next);void refresh()}}
+  catch{if(removed&&note&&getAssessmentMemberId()===owner){try{changeNote(owner,note)}catch{/* Keep the storage error visible. */}}if(getAssessmentMemberId()===owner)setError("load")}
  }
  function pageChanged(event:React.TouchEvent<HTMLDivElement>){const width=event.currentTarget.clientWidth;if(width)setPage(Math.max(0,Math.min(Math.round(event.currentTarget.scrollLeft/width),Math.max(0,Math.ceil((photos.length+1)/PAGE_SIZE)-1))))}
  if(!ready)return <p role="status">{t("common:loading")}</p>;
+ const currentLoaded=!loading&&loaded&&loadedOwner===owner;
  const pageCount=Math.max(1,Math.ceil((photos.length+1)/PAGE_SIZE));
  return <div className="learn-collection-wall" aria-label={t("wallLabel")}>
-  <header className="learn-collection-heading"><small>{t("wallSubtitle")}</small>{owner&&<button type="button" className="learn-collection-edit" onClick={()=>setEditing(value=>!value)}>{t(editing?"wallDone":"wallEdit")}</button>}</header>
-  {!loaded?<div className="learn-collection-pages" aria-busy="true"><div className="learn-collection-grid"><div className="learn-collection-add-skeleton"/><div className="learn-collection-skeleton"/><div className="learn-collection-skeleton"/><div className="learn-collection-skeleton"/></div></div>:<>
+  <header className="learn-collection-heading"><small>{t("wallSubtitle")}</small>{owner&&currentLoaded&&<button type="button" className="learn-collection-edit" onClick={()=>setEditing(value=>!value)}>{t(editing?"wallDone":"wallEdit")}</button>}</header>
+  {!currentLoaded?<div className="learn-collection-pages" aria-busy="true"><div className="learn-collection-grid"><div className="learn-collection-add-skeleton"/><div className="learn-collection-skeleton"/><div className="learn-collection-skeleton"/><div className="learn-collection-skeleton"/></div></div>:<>
   <div className="learn-collection-pages" onScroll={pageChanged}>
    {Array.from({length:pageCount},(_,pageIndex)=><div className="learn-collection-grid" key={pageIndex} aria-label={t("wallPage",{current:pageIndex+1,total:pageCount})}>
     {pageIndex===0&&<button className="learn-collection-add" type="button" onClick={()=>owner?setOpenRequest(value=>value+1):navigate("/account")}><span aria-hidden="true">＋</span><strong>{t("wallAdd")}</strong></button>}
@@ -60,7 +88,7 @@ export function LearnCollectionWall({target,native}:{target:string;native:string
   </div>
   {pageCount>1&&<nav className="learn-collection-dots" aria-label={t("wallPages")}>{Array.from({length:pageCount},(_,index)=><button type="button" key={index} aria-label={t("wallPage",{current:index+1,total:pageCount})} aria-current={index===page?"page":undefined} onClick={()=>{document.querySelectorAll<HTMLElement>(".learn-collection-pages")[0]?.scrollTo({left:index*(document.querySelector(".learn-collection-pages")?.clientWidth||0),behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});setPage(index)}}/>)}</nav>}
   </>}
-  {error&&<p className="learn-collection-error" role="status">{t("wallLoadError")}</p>}
+  {currentLoaded&&error&&<p className="learn-collection-error" role="status">{t("wallLoadError")}</p>}
   {owner&&openRequest>0&&<Suspense fallback={<p role="status">{t("common:loading")}</p>}><PhotoNoteClass target={target} native={native} hideEntry openRequest={openRequest} onSaved={()=>void refresh()}/></Suspense>}
  </div>;
 }

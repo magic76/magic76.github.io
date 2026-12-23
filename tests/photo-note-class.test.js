@@ -60,3 +60,20 @@ test("photo-note prompts and labels are complete localized strings in every conf
   assert.ok(Object.values(copy.prompts).every(value=>typeof value==="string"&&value.trim()),code+"/prompts");
  }
 });
+
+test("current home capture waits for confirmed identity before save and hides another member's saved preview",()=>{
+ const home=read("web-spa/src/pages/VoicePortalPage.tsx"),capture=read("web-spa/src/pages/PhotoNoteClass.tsx");
+ assert.match(home,/const HomePhotoNote=lazy\(\(\)=>import\("\.\/PhotoNoteClass"\)/);
+ assert.match(home,/captureMounted&&<Suspense fallback=\{null\}><HomePhotoNote/);
+ assert.match(capture,/\{account\}=useAssessmentAccount\(\),memberId=account\?\.user\?\.id\|\|null/);
+ assert.match(capture,/if\(!getAssessmentMemberId\(\)\)await fetchAccountSession\(\)\.catch/);
+ assert.match(capture,/const owner=getAssessmentMemberId\(\);\s*if\(!liveRef\.current\)return;\s*if\(!owner\)\{try\{if\(await persistSession\(\)&&liveRef\.current\)navigate\("\/account"\)/);
+ assert.match(capture,/setSaved\(null\);setSavedPhoto\(null\);\s*if\(!owner\|\|getAssessmentMemberId\(\)!==owner\)return/);
+ assert.match(capture,/if\(!row\|\|row\.owner!==owner\)return/);
+ assert.match(capture,/if\(active&&getAssessmentMemberId\(\)===owner\)setSavedPhoto/);
+ assert.match(capture,/\},\[memberId\]\)/);
+ assert.match(capture,/const ownSaved=saved\?\.owner===memberId\?saved:null,ownPhoto=ownSaved&&savedPhoto\?\.id===ownSaved\.id\?savedPhoto:null/);
+ assert.match(capture,/<article className="photo-note-class-saved"/);
+ assert.match(capture,/!hideEntry&&ownSaved&&<article/);
+ assert.match(capture,/if\(!saved\|\|getAssessmentMemberId\(\)!==saved\.owner\)return/);
+});
