@@ -1,0 +1,38 @@
+{
+  "entry": "Tire uma foto e deixe um recado",
+  "hint": "Seu professor vai olhar a foto e ajudar você a conversar",
+  "title": "Foto e recado",
+  "stepLabel": "Etapa {{current}} de {{total}}",
+  "stepPhoto": "Foto e recado",
+  "stepReview": "Revisar recado",
+  "takePhoto": "Tirar uma foto",
+  "album": "Escolher da galeria",
+  "photoPreview": "Prévia da foto",
+  "retake": "Tirar outra foto",
+  "noteLabel": "Deixe um recado",
+  "placeholder": "O que você quer perguntar ou dizer?",
+  "speak": "Gravar recado de voz",
+  "stop": "Parar gravação",
+  "promptsLabel": "Escolha uma sugestão",
+  "next": "Avançar",
+  "photoOnly": "Somente foto",
+  "saveAndStudy": "Salvar e começar a aula",
+  "saveOnly": "Salvar apenas",
+  "backEdit": "Voltar para editar",
+  "continue": "Começar aula",
+  "errors": {
+    "permission": "Permita o acesso ao microfone ou digite seu recado.",
+    "failed": "O reconhecimento parou. Tente novamente ou edite o recado.",
+    "unsupported": "Este navegador não oferece reconhecimento de voz. Você pode digitar.",
+    "storage": "Não foi possível salvar. Verifique o espaço do dispositivo.",
+    "session": "Não foi possível manter o rascunho. Entre na conta e tente novamente."
+  },
+  "prompts": {
+    "what": "O que é isto?",
+    "say": "Como digo isso nesta situação?",
+    "tell": "Quero dizer para a pessoa…",
+    "buy": "Como pergunto para comprar isto?",
+    "place": "Me fale sobre este lugar",
+    "price": "Como pergunto o preço?"
+  }
+}

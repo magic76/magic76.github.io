@@ -1,0 +1,38 @@
+{
+  "entry": "Prenez une photo et laissez un mot",
+  "hint": "Votre professeur vous aide à parler à partir de la photo",
+  "title": "Photo et mot",
+  "stepLabel": "Étape {{current}} sur {{total}}",
+  "stepPhoto": "Photo et mot",
+  "stepReview": "Vérifier le mot",
+  "takePhoto": "Prendre une photo",
+  "album": "Choisir dans la galerie",
+  "photoPreview": "Aperçu de la photo",
+  "retake": "Reprendre la photo",
+  "noteLabel": "Laissez un mot",
+  "placeholder": "Que voulez-vous demander ou dire ?",
+  "speak": "Dicter un mot",
+  "stop": "Arrêter l’enregistrement",
+  "promptsLabel": "Choisir une question",
+  "next": "Suivant",
+  "photoOnly": "Photo uniquement",
+  "saveAndStudy": "Enregistrer et commencer le cours",
+  "saveOnly": "Enregistrer uniquement",
+  "backEdit": "Retour pour modifier",
+  "continue": "Commencer le cours",
+  "errors": {
+    "permission": "Autorisez le micro ou saisissez votre mot.",
+    "failed": "La reconnaissance vocale s’est arrêtée. Réessayez ou modifiez le mot.",
+    "unsupported": "Ce navigateur ne prend pas en charge la reconnaissance vocale. Vous pouvez écrire.",
+    "storage": "Enregistrement impossible. Vérifiez l’espace disponible.",
+    "session": "Brouillon non conservé. Connectez-vous et réessayez."
+  },
+  "prompts": {
+    "what": "Qu’est-ce que c’est ?",
+    "say": "Comment dire cela ici ?",
+    "tell": "Je voudrais lui dire…",
+    "buy": "Comment demander pour acheter ceci ?",
+    "place": "Présente-moi cet endroit",
+    "price": "Comment demander le prix ?"
+  }
+}

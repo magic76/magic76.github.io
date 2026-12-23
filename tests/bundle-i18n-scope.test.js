@@ -41,6 +41,7 @@ test("eager Traditional Chinese base catalogs do not also enter the dynamic impo
  // Home photo copy must remain route-scoped, including the Traditional Chinese catalog.
  assert.doesNotMatch(source,/^import .* from "\.\/locales\/.*\/homePhoto\.json"/m);
  assert.match(source,/namespace==="homePhoto"\?\(\)=>import\("\.\/homePhotoCatalog"\)/);
+ assert.match(source,/namespace==="photoNoteClass"\?\(\)=>import\("\.\/homePhotoCatalog"\)/);
  assert.doesNotMatch(source,/^import .* from "\.\/locales\/.*\/lesson\.json"/m);
  assert.match(source,/const routeNamespaceImports=import\.meta\.glob\("\.\/locales\/\*\/\{[^}]*lesson[^}]*\}\.json",\{import:"default"\}\)/);
  const photoCatalog=read("web-spa/src/i18n/homePhotoCatalog.ts");

@@ -1,0 +1,38 @@
+{
+  "entry": "Ambil foto, tinggalkan pesan",
+  "hint": "Guru akan melihat foto dan membantu Anda berbicara",
+  "title": "Foto dan pesan",
+  "stepLabel": "Langkah {{current}} dari {{total}}",
+  "stepPhoto": "Foto dan pesan",
+  "stepReview": "Tinjau catatan",
+  "takePhoto": "Ambil foto",
+  "album": "Pilih dari galeri",
+  "photoPreview": "Pratinjau foto",
+  "retake": "Ambil ulang",
+  "noteLabel": "Tinggalkan pesan",
+  "placeholder": "Apa yang ingin Anda tanyakan atau katakan?",
+  "speak": "Rekam pesan suara",
+  "stop": "Hentikan rekaman",
+  "promptsLabel": "Pilih pertanyaan",
+  "next": "Berikutnya",
+  "photoOnly": "Foto saja",
+  "saveAndStudy": "Simpan dan mulai belajar",
+  "saveOnly": "Simpan saja",
+  "backEdit": "Kembali untuk mengedit",
+  "continue": "Mulai belajar",
+  "errors": {
+    "permission": "Izinkan akses mikrofon atau ketik pesan Anda.",
+    "failed": "Pengenalan suara terhenti. Coba lagi atau edit pesan.",
+    "unsupported": "Browser ini tidak mendukung pengenalan suara. Anda dapat mengetik.",
+    "storage": "Gagal menyimpan. Periksa ruang penyimpanan perangkat.",
+    "session": "Draf tidak dapat disimpan sementara. Masuk lalu coba lagi."
+  },
+  "prompts": {
+    "what": "Apa ini?",
+    "say": "Bagaimana mengatakannya dalam situasi ini?",
+    "tell": "Saya ingin mengatakan kepada mereka…",
+    "buy": "Bagaimana cara meminta untuk membeli ini?",
+    "place": "Ceritakan tentang tempat ini",
+    "price": "Bagaimana cara menanyakan harganya?"
+  }
+}
