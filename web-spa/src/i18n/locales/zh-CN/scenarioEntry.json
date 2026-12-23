@@ -1,5 +1,5 @@
 {
-  "title": "你现在想用{language}说什么？",
+  "title": "你现在想用{{language}}说什么？",
   "label": "输入你想完成的情境",
   "placeholder": "点餐、跟老板请假、问路…",
   "start": "开始通话",
@@ -14,10 +14,10 @@
   },
   "intents": {
     "coffee": "我想在咖啡店点一杯少冰拿铁",
-    "boss": "我想用{language}向老板请一天假",
-    "directions": "我想用{language}问路并确认怎么到目的地",
-    "doctor": "我想用{language}向医生描述不舒服的症状",
-    "reservation": "我想用{language}打电话预订餐厅座位",
-    "bargain": "我想用{language}在店里买东西并试着议价"
+    "boss": "我想用{{language}}向老板请一天假",
+    "directions": "我想用{{language}}问路并确认怎么到目的地",
+    "doctor": "我想用{{language}}向医生描述不舒服的症状",
+    "reservation": "我想用{{language}}打电话预订餐厅座位",
+    "bargain": "我想用{{language}}在店里买东西并试着议价"
   }
 }

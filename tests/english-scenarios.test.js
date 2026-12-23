@@ -2,6 +2,7 @@ const test=require("node:test");
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const vm=require("node:vm");
+const i18next=require("i18next");
 const {stripTypeScriptTypes}=require("node:module");
 const read=name=>fs.readFileSync("web-spa/src/"+name,"utf8");
 function load(name,exports){
@@ -119,6 +120,28 @@ test("custom scenario starts from Learn and keeps regular courses and quota gate
   assert.equal(Object.keys(entryCopy.tags).length,6,code+"/scenario tags");
   assert.equal(Object.keys(entryCopy.intents).length,6,code+"/scenario intents");
   assert.ok([...Object.values(entryCopy.tags),...Object.values(entryCopy.intents)].every(value=>typeof value==="string"&&value.trim()),code+"/scenario strings");
+ }
+});
+
+test("scenario entry target-language interpolation resolves in every supported locale",async()=>{
+ const locales=JSON.parse(fs.readFileSync("config/ui-locales.json","utf8")).locales;
+ const entry=read("teacher/CustomScenarioEntry.tsx");
+ assert.match(entry,/scenarioEntry\.title",\{language:targetName\}/);
+ assert.match(entry,/scenarioEntry\.intents\.\$\{scenario\}`,\{language:targetName\}\)/);
+ for(const {code} of locales){
+  const copy=JSON.parse(read("i18n/locales/"+code+"/scenarioEntry.json"));
+  const displayName="Target name · "+code;
+  const translator=i18next.createInstance();
+  await translator.init({lng:code,fallbackLng:false,ns:["teacher"],defaultNS:"teacher",resources:{[code]:{teacher:{scenarioEntry:copy}}}});
+  const title=translator.t("scenarioEntry.title",{language:displayName});
+  assert.ok(title.includes(displayName),code+" title must interpolate target language");
+  assert.doesNotMatch(title,/\{\{?language\}?\}/,code+" title left an interpolation token");
+  for(const [scenario,template] of Object.entries(copy.intents)){
+   const intent=translator.t("scenarioEntry.intents."+scenario,{language:displayName});
+   assert.ok(intent.trim(),code+"/"+scenario+" must produce a complete intent");
+   assert.doesNotMatch(intent,/\{\{?language\}?\}/,code+"/"+scenario+" left an interpolation token");
+   if(template.includes("{{language}}"))assert.ok(intent.includes(displayName),code+"/"+scenario+" must use target language display name");
+  }
  }
 });
 
