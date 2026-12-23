@@ -40,5 +40,14 @@
   "phoneCamera": "ใช้กล้องโทรศัพท์",
   "shutter": "ถ่ายภาพ",
   "switchCamera": "สลับกล้องหน้าและหลัง",
-  "pending": "รอเรียน"
+  "pending": "รอเรียน",
+  "wallSubtitle": "โพลารอยด์ของคุณ",
+  "wallAdd": "ถ่ายอีกภาพ",
+  "wallEmpty": "ถ่ายสิ่งที่อยู่ตรงหน้าแล้วเขียนข้อความสั้น ๆ",
+  "wallLogin": "เข้าสู่ระบบเพื่อบันทึกและทบทวนรูปภาพ",
+  "wallPending": "รอเรียน",
+  "wallAgain": "พูดอีกครั้ง",
+  "wallAll": "ดูทั้งหมด",
+  "wallLoadError": "โหลดรูปภาพไม่สำเร็จ",
+  "wallLabel": "Polaroid collection wall"
 }
