@@ -314,12 +314,14 @@ test("Teacher primary action uses one microphone and a compact text stack withou
 });
 
 
-test("Learn secondary disclosure is visible, reachable, and links vocabulary directly",()=>{
+test("Learn secondary disclosure keeps non-tutorial destinations and moves tutorials above it",()=>{
  const page=read("web-spa/src/pages/LearnSectionPage.tsx");
  const css=read("web-spa/src/pages/learnHub.css");
  assert.match(page,/<details className="learn-slim-secondary"><summary>[\s\S]*?learn-slim-chevron/);
  assert.match(page,/learnSlim\.specific/);
- assert.match(page,/<Link to="\/teacher\/vocabulary">[\s\S]*?learnSlim\.vocabulary/);
+ assert.match(page,/<Link className="learn-tutorial-card" to="\/teacher\/vocabulary">[\s\S]*?learnSlim\.vocabulary/);
+ assert.match(page,/learn-tutorial-track[\s\S]*to="\/teacher\/vocabulary"[\s\S]*<details className="learn-slim-secondary"/);
+ assert.doesNotMatch(page.slice(page.indexOf('<details className="learn-slim-secondary"'),page.indexOf('{panel&&')),/to="\/teacher\/pronunciation"|to="\/teacher\/scenarios"|to="\/teacher\/vocabulary"/);
  assert.doesNotMatch(page,/setPanel\("library"\)/);
  assert.match(css,/min-height:56px/);
  assert.match(css,/scroll-margin-bottom:calc\(96px \+ env\(safe-area-inset-bottom\)\)/);
@@ -328,9 +330,11 @@ test("Learn secondary disclosure is visible, reachable, and links vocabulary dir
  assert.match(page,/<Arrow direction="down" size=\{16\} className="learn-slim-chevron"\/>/);
  assert.match(css,/\.crew-arrow\.learn-slim-chevron\{[^}]*width:28px;height:28px[^}]*background:var\(--accent-soft\)/);
  assert.match(css,/\.learn-slim-chevron svg\{stroke-width:1\.8\}/);
- assert.match(css,/\.learn-slim-secondary\[open\]>summary \.learn-slim-chevron,\.learn-slim-guides\[open\]>summary \.learn-slim-chevron\{transform:rotate\(180deg\)\}/);
- assert.match(page,/<details className="learn-slim-guides"><summary><span>\{teacher\("learnSlim.guides"\)\}<\/span><Arrow direction="down" size=\{16\} className="learn-slim-chevron"\/><\/summary><GuideHub hideGeminiKey\/>/);
- assert.match(css,/\.learn-slim-guides \.crew-guide-hub\{margin:0;padding:0;border:0\}/);
+ assert.match(css,/\.learn-slim-secondary\[open\]>summary \.learn-slim-chevron\{transform:rotate\(180deg\)\}/);
+ assert.match(page,/className="learn-tutorial-card" type="button" onClick=\{\(\)=>setGuidesOpen\(true\)\}/);
+ assert.match(page,/<QuickDialog title=\{teacher\("learnSlim.guides"\)\} onClose=\{\(\)=>setGuidesOpen\(false\)\}><GuideHub hideGeminiKey\/><\/QuickDialog>/);
+ assert.doesNotMatch(page,/<details className="learn-slim-guides"/);
+ assert.match(css,/\.learn-tutorial-icon svg\{[^}]*fill:none;stroke:currentColor;stroke-width:1\.8;stroke-linecap:round;stroke-linejoin:round/);
  assert.match(css,/prefers-reduced-motion:reduce\)\{\.crew-arrow\.learn-slim-chevron\{transition:none\}/);
 });
 
@@ -356,4 +360,14 @@ test("Learn entry paths are full-width horizontal cards with reading and lesson 
  assert.ok(page.includes('className="learn-slim-path-card learn-slim-path-card-reading"'));assert.ok(page.includes('/assets/koolo-artwork/learn-reading.webp'));assert.ok(page.includes('learnSlim.myMaterialHint'));
  assert.ok(entry.includes('className="learn-slim-path-card picture-english-entry"'));assert.ok(entry.includes('src={"/images/picture-english/"+lesson.id+".webp"}'));assert.ok(entry.includes('role="progressbar"'));assert.ok(entry.includes("{done}"));assert.doesNotMatch(entry,/continueText|picture-english-entry-continue/);
  assert.ok(css.includes(".learn-slim-path-grid{display:grid;grid-template-columns:minmax(0,1fr)"));assert.ok(css.includes("grid-template-columns:84px minmax(0,1fr) 20px"));assert.ok(css.includes("grid-template-columns:76px minmax(0,1fr) 18px"));assert.ok(css.includes("min-height:100px"));assert.ok(css.includes("object-fit:cover"));
+});
+
+test("Learn tutorial icons have explicit outline styling and key destinations stay direct",()=>{
+ const page=read("web-spa/src/pages/LearnSectionPage.tsx"),css=read("web-spa/src/pages/learnHub.css"),entry=read("web-spa/src/teacher/PictureEnglishEntryCard.tsx");
+ assert.match(page,/to="\/teacher\/pronunciation"/);assert.match(page,/to="\/teacher\/scenarios"/);assert.match(page,/to="\/teacher\/vocabulary"/);
+ assert.match(page,/shownTarget==="英文"&&<Suspense fallback=\{loading\}><PictureEnglishEntryCard compactTutorial\/>/);
+ assert.match(entry,/<Icon name="sparkles"\/>/);
+ assert.match(css,/\.learn-tutorial-icon svg\{[^}]*fill:none;stroke:currentColor;stroke-width:1\.8;stroke-linecap:round;stroke-linejoin:round/);
+ assert.match(css,/\.learn-tutorial-track\{display:flex;[^}]*overflow-x:auto/);
+ assert.match(css,/min-height:138px/);
 });

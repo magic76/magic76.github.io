@@ -721,7 +721,9 @@
     "livingRoom": "Phòng khách",
     "cafe": "Quán cà phê",
     "airport": "Sân bay",
-    "market": "Cửa hàng tạp hóa"
+    "market": "Cửa hàng tạp hóa",
+    "vocabularyDesc": "Ôn từ vựng, cụm từ và cách dùng",
+    "guidesDesc": "Mở hướng dẫn học tiếng Anh thực tế"
   },
   "learnDailyMilestones": {
     "title": "Cột mốc hôm nay",
@@ -764,6 +766,7 @@
     "levelPlanLabel": "Tiếp tục ở trình độ {{band}}",
     "levelPlanReason": "Bài tự đánh giá tiếng Anh gần nhất gợi ý trình độ {{band}}.",
     "myMaterialHint": "Mang sách đến, AI sẽ đọc cùng bạn.",
-    "pictureTitle": "Mẹo tiếng Anh"
+    "pictureTitle": "Mẹo tiếng Anh",
+    "tutorials": "Hướng dẫn"
   }
 }

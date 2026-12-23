@@ -721,7 +721,9 @@
     "livingRoom": "客厅",
     "cafe": "咖啡厅",
     "airport": "机场",
-    "market": "杂货店"
+    "market": "杂货店",
+    "vocabularyDesc": "复习单词、短语和常见用法",
+    "guidesDesc": "打开实用英语学习指南"
   },
   "learnDailyMilestones": {
     "title": "每日里程碑",
@@ -764,6 +766,7 @@
     "levelPlanLabel": "继续学习 {{band}} 级",
     "levelPlanReason": "你最近的英语自测建议从 {{band}} 级开始。",
     "myMaterialHint": "拿你的课本来，AI老师陪你读",
-    "pictureTitle": "英文小技巧"
+    "pictureTitle": "英文小技巧",
+    "tutorials": "教程"
   }
 }

@@ -721,7 +721,9 @@
     "livingRoom": "Living room",
     "cafe": "Café",
     "airport": "Airport",
-    "market": "Grocery store"
+    "market": "Grocery store",
+    "vocabularyDesc": "Review words, phrases, and usage",
+    "guidesDesc": "Open practical English learning guides"
   },
   "learnDailyMilestones": {
     "title": "Daily milestones",
@@ -764,6 +766,7 @@
     "levelPlanLabel": "Continue at {{band}} level",
     "levelPlanReason": "Your latest English self-check suggests level {{band}}.",
     "myMaterialHint": "Bring your textbook; an AI tutor will read with you.",
-    "pictureTitle": "English Tips"
+    "pictureTitle": "English Tips",
+    "tutorials": "Tutorials"
   }
 }
