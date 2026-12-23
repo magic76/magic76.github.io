@@ -15,7 +15,7 @@ function loadTeacherStore(localStorageDescriptor){
  let state;
  const ctx={
   i18n:{language:"zh-TW",on(){}},
-  getTeacherProfile:id=>({id,recommendedVoice:"Kore"}),
+  resolveTeacherVoice:id=>({id,recommendedVoice:"Kore"}),
   nativeFromUiLocale:locale=>locale==="en"?"en":"zh-TW",
   detectNativeLanguage:()=>"zh-TW",
   normalizePinyinAidMode:v=>v,

@@ -12,7 +12,7 @@ function storage(entries=[]){
 }
 function store(localStorage){
  let state;
- const ctx={localStorage,i18n:{language:"en",on(){}},getTeacherProfile:id=>({id,recommendedVoice:"Kore"}),nativeFromUiLocale:()=> "en",detectNativeLanguage:()=>"en",normalizePinyinAidMode:v=>v,
+ const ctx={localStorage,i18n:{language:"en",on(){}},resolveTeacherVoice:id=>({id,recommendedVoice:"Kore"}),nativeFromUiLocale:()=> "en",detectNativeLanguage:()=>"en",normalizePinyinAidMode:v=>v,
  persist:(factory,options)=>(set,get)=>options.merge({},factory(set,get)),
  create:()=>factory=>{const set=patch=>{state={...state,...patch}},get=()=>state;state=factory(set,get);return {getState:get,setState:set}}};
  vm.runInNewContext(accent+"\n"+source("web-spa/src/store/teacherStore.ts")+"\nthis.store=useTeacherStore;",ctx);

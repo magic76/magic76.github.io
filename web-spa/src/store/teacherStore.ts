@@ -1,5 +1,5 @@
 import{create}from"zustand";import{persist}from"zustand/middleware";
-import{getTeacherProfile,type TeacherProfileId}from"../teacher/teacherProfiles";import{nativeFromUiLocale,detectNativeLanguage,type NativeLanguage}from"../teacher/teacherLocale";import i18n from"../i18n";
+import{type TeacherProfileId}from"../teacher/teacherProfiles";import{resolveTeacherVoice}from"../teacher/teacherVoices";import{nativeFromUiLocale,detectNativeLanguage,type NativeLanguage}from"../teacher/teacherLocale";import i18n from"../i18n";
 import{normalizePinyinAidMode,type PinyinAidMode}from"../teacher/pinyinAid";
 import{readRegionalPreference,writeRegionalPreference,normalizedAccent,type RegionalRole,type RegionalPreference}from"../teacher/teacherAccent";
 export type LiveModel="gemini-4-live"|"gemini-3.8-live"|"gemini-3.1-flash-live-preview";
@@ -52,7 +52,7 @@ export const useTeacherStore=create<S>()(persist((set,get)=>({
  setLearnerSpeakingLevel:v=>{const level=normalizeLearnerSpeakingLevel(v);write("learnerSpeakingLevel",level);set({learnerSpeakingLevel:level})},
  nativeLanguage:nativePreference(),
  setNativeLanguage:v=>{write("native_lang",v);set({nativeLanguage:v})},
- targetLanguage:read("lang","英文"),conversationMode:read("chatMode","natural") as ConversationMode,guidance:read("guidance","normal") as Guidance,teachingMode:read("teachingMode","bilingual") as TeachingMode,pronunciationAidMode:normalizePinyinAidMode(read("pinyinAidMode","auto")),voice:read("voice",getTeacherProfile(initialProfile).recommendedVoice),liveModel:validateLiveModel(read("liveModelV2",DEFAULT_LIVE_MODEL)),speakingPace:read("speakingPace","normal") as SpeakingPace,teacherProfile:initialProfile,
+ targetLanguage:read("lang","英文"),conversationMode:read("chatMode","natural") as ConversationMode,guidance:read("guidance","normal") as Guidance,teachingMode:read("teachingMode","bilingual") as TeachingMode,pronunciationAidMode:normalizePinyinAidMode(read("pinyinAidMode","auto")),voice:read("voice",resolveTeacherVoice(initialProfile).recommendedVoice),liveModel:validateLiveModel(read("liveModelV2",DEFAULT_LIVE_MODEL)),speakingPace:read("speakingPace","normal") as SpeakingPace,teacherProfile:initialProfile,
  setTargetLanguage:v=>{write("lang",v);const s=get();if(s.targetLanguage===v)return;saveRegional(s,"teacher");saveRegional(s,"friend");const next=activeRegional(v,false);writeRegionalPreference(safeStorage,v,"teacher",{region:next.languageStyle,strength:next.accentStrength,custom:next.customAccent});writeRegionalPreference(safeStorage,v,"friend",{region:next.friendLanguageStyle,strength:next.friendAccentStrength,custom:next.friendCustomAccent});set({targetLanguage:v,...next})},
  setConversationMode:v=>{write("chatMode",v);set({conversationMode:v})},
  setGuidance:v=>{write("guidance",v);set({guidance:v})},
@@ -64,7 +64,7 @@ export const useTeacherStore=create<S>()(persist((set,get)=>({
  setSpeakingPace:v=>{if(safeStorage.getItem("crew_teacher_friendSpeakingPace")===null)write("friendSpeakingPace",friendPacePreference());write("speakingPace",v);set({speakingPace:v})},
  setAccentStrength:v=>{saveRegional(get(),"teacher",{strength:v});set({accentStrength:v})},
  setCustomAccent:v=>{const custom=v.slice(0,180);saveRegional(get(),"teacher",{custom});set({customAccent:custom})},
- setTeacherProfile:v=>{const profile=getTeacherProfile(v);write("profile",profile.id);write("voice",profile.recommendedVoice);set({teacherProfile:profile.id,voice:profile.recommendedVoice})}
+ setTeacherProfile:v=>{const profile=resolveTeacherVoice(v);write("profile",profile.id);write("voice",profile.recommendedVoice);set({teacherProfile:profile.id,voice:profile.recommendedVoice})}
 }),{
  name:"crew_teacher_spa_state",
  // Explicit friend preference wins over legacy Zustand snapshots on hydration.
