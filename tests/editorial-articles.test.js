@@ -41,6 +41,7 @@ test("build writes bilingual indexable pages and omits unreviewed candidates",as
   for(const lang of ["","en/"]){
    const hub=fs.readFileSync(path.join(dir,lang,"articles/index.html"),"utf8");
    assert.match(hub,/<h1>/);
+  assert.ok(hub.includes(ORIGIN+"/social/koolo-shared-v3"+(lang==="en/"?"-en":"")+".png"));
    assert.ok(hub.includes('href="'+ORIGIN+"/"+lang+"articles/"+'"'));
    assert.ok(hub.includes('data-editorial-ssg-path="/'+lang+'articles/"'));
    for(const item of items){
@@ -55,6 +56,9 @@ test("build writes bilingual indexable pages and omits unreviewed candidates",as
     assert.ok(body.includes('data-editorial-ssg-path="/'+rel+'"'),rel);
     assert.match(body,/<h1>[^<]+<\/h1>/);
     assert.ok(body.includes('data-editorial-cta="'+item.slug+'"'),rel);
+    const og=ORIGIN+"/social/og/og-"+item.image+"-v3"+(lang==="en/"?"-en":"")+".png";
+    assert.ok(body.includes('<meta property="og:image" content="'+og+'">'),rel+" v3 cover");
+    assert.ok(body.includes('<meta property="og:image:alt" content="'+item[lang==="en/"?"en":"zh"].title+'">'),rel+" image alt");
     const json=JSON.parse(body.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]);
     assert.ok(json["@graph"].some(x=>x["@type"]==="Article"&&x.mainEntityOfPage===loc));
     assert.ok(json["@graph"].some(x=>x["@type"]==="BreadcrumbList"));

@@ -19,6 +19,7 @@ test("six distinct bilingual SEO intent guides are crawlable and functional",asy
    assert.ok(html.includes('<link rel="canonical" href="'+url+'">'),rel);
    assert.ok(html.includes('hreflang="zh-Hant"')&&html.includes('hreflang="en"'),rel);
    assert.ok(html.includes('property="og:image"'),rel);
+  assert.ok(html.includes("/social/og/guide/"+slug+"-"+(en?"en":"zh")+".png"),rel+" generated guide cover path");
    assert.ok(html.includes('<h1>')&&html.includes('type="application/ld+json"'),rel);
    assert.equal((html.match(/data-seo-cta="/g)||[]).length,2,rel);
    assert.ok(html.indexOf('data-seo-cta="top"')<html.indexOf('<img class="hero"'),rel);

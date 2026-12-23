@@ -26,6 +26,25 @@ test("exact public localized paths take precedence and other routes remain noind
  assert.deepEqual(internationalRedirectRules(preview,[]),["/ja/* /ja/ 200","/es/* /es/ 200"]);
  assert.deepEqual(internationalRedirectRules(preview,[ja]),["/ja/teacher /ja/teacher/ 301","/ja/teacher/ /ja/teacher/ 200","/ja/* /_app-noindex 200","/es/* /es/ 200"]);
 });
+test("retired explore hub stays available as noindex HTML and is omitted from sitemap",()=>{
+ const entries=PUBLIC_HUB_PAGES.filter(entry=>entry.path==="/explore").map(entry=>({...entry,lastmod:"2026-12-24"}));
+ assert.equal(entries.length,2);
+ assert.ok(entries.every(entry=>entry.indexable===false));
+ const out=mkdtempSync(join(tmpdir(),"koolo-explore-noindex-"));
+ try{
+  const rendered=new Map(entries.map(entry=>[entry.locale+":/explore",'<div class="app-header"><h1>Explore</h1></div>']));
+  const makeHtml=(entry,body,links)=>'<html lang="'+htmlLanguage(entry.locale)+'"><head><meta name="robots" content="'+(entry.indexable===false?"noindex,follow":"index,follow")+'">'+localizedSeoHead(entry,links)+'</head><body>'+body+'</body></html>';
+  const sitemap='<urlset></urlset>';
+  const result=publishInternationalPages({out,pages:entries,rendered,makeHtml,sitemap});
+  assert.equal(result,sitemap);
+  for(const entry of entries){
+   const html=readFileSync(join(out,(entry.locale==="en"?"en/":"")+"explore/index.html"),"utf8");
+   assert.match(html,/name="robots" content="noindex,follow"/);
+   assert.ok(html.includes('<link rel="canonical" href="'+canonicalUrl(entry.locale,"/explore")+'">'));
+  }
+  assert.doesNotMatch(result,/\/explore\//);
+ }finally{rmSync(out,{recursive:true,force:true});}
+});
 test("publication writes real localized HTML, reciprocal alternatives and sitemap without changing unrelated entries",()=>{
  const out=mkdtempSync(join(tmpdir(),"koolo-intl-"));
  try{

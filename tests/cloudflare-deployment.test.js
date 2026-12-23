@@ -585,7 +585,7 @@ check("private direct-entry headers mirror zh rules and legacy redirects preserv
 check("existing runtime scripts, shared services and daily research feed are available from the domain root",()=>{
  for(const file of ["crew.js","crew-live.js","crew-live-ui.js","features/shared/db.js",
   "features/story/shelf/store.js","features/fortune/shared/profile.js","briefings/index.json",
-  "sitemap.xml","robots.txt","seo.css","social/og/teacher-koolo-v2.png","features/teacher/shorts/posts.json"]){
+  "sitemap.xml","robots.txt","seo.css","social/og/og-teacher-v3.png","features/teacher/shorts/posts.json"]){
   assert.ok(fs.existsSync(path.join(DIST,file)),"missing required asset: "+file);
  }
  const index=JSON.parse(read("briefings/index.json"));
@@ -885,7 +885,7 @@ check("all published SSG OG images are present, 1200x630 PNG, and route-specific
  for(const [date,day] of days)for(const item of day.items)push("research/"+date+"/"+item.id+"/");
  const {readInternationalPages,publicPath}=await import("../scripts/seo-publication.mjs");
  for(const entry of readInternationalPages(ROOT))if(entry.path==="/"||entry.path==="/teacher")push(publicPath(entry.locale,entry.path).slice(1));
- const {v2BundleReady,v2ShareFor,jpegDimensions}=await import("../scripts/seo-image-v2.mjs");
+ const {v2BundleReady,v2ShareFor}=await import("../scripts/seo-image-v2.mjs");
  const v2=v2BundleReady(DIST);
  for(const page of paths){
   const html=read(page);
@@ -898,21 +898,22 @@ check("all published SSG OG images are present, 1200x630 PNG, and route-specific
   assert.ok(!imagePath.includes("..")&&imagePath.startsWith("social/"),"unsafe OG path "+page);
   const data=fs.readFileSync(path.join(DIST,imagePath));
   const selected=v2?v2ShareFor("/"+page.replace(/index\.html$/,"")):null;
-  if(selected){
+   if(selected){
    assert.equal(og,selected.url,"wrong V2 image "+page);
-   assert.deepEqual(jpegDimensions(data),{width:1200,height:630});
-   assert.equal(meta('property="og:image:type"'),"image/jpeg");
+   assert.deepEqual([...data.subarray(0,8)],[137,80,78,71,13,10,26,10],"bad curated PNG "+page);
+   assert.equal(data.readUInt32BE(16),1200);assert.equal(data.readUInt32BE(20),630);
+   assert.equal(meta('property="og:image:type"'),"image/png");
   }else{
    assert.deepEqual([...data.subarray(0,8)],[137,80,78,71,13,10,26,10],"bad PNG "+page);
    assert.equal(data.readUInt32BE(16),1200,"wrong width "+page);
    assert.equal(data.readUInt32BE(20),630,"wrong height "+page);
-   if(page==="index.html"||page==="en/index.html")assert.equal(og,origin+"/social/koolo-shared-v2.png");
+   if(page==="index.html"||page==="en/index.html")assert.equal(og,origin+"/social/koolo-shared-v3"+(page.startsWith("en/")?"-en":"")+".png");
   }
   assert.ok(meta('property="og:image:alt"'),"missing accessible OG alt "+page);
  }
  for(const slug of ["teacher","story","fortune","research","games"]){
-  const url=origin+"/social/og/"+slug+"-koolo-v2.png";
   for(const lang of ["","en/"]){
+   const url=origin+"/social/og/og-"+slug+"-v3"+(lang==="en/"?"-en":"")+".png";
    const selected=v2?v2ShareFor("/"+lang+slug):null;
    assert.ok(read(lang+slug+"/index.html").includes('<meta property="og:image" content="'+(selected?.url||url)+'">'));
   }
@@ -933,10 +934,11 @@ check("public product hubs have actual localized SSG, canonical metadata and no 
  for(const lang of ["","en/"])for(const route of ["chat","learn","explore"]){
   const relative=lang+route,pathname="/"+relative,url="https://koolo.app"+pathname+"/";
   const html=read(relative+"/index.html");
-  inspectPublicPage(html,url);
+  if(route==="explore")assert.match(html,/name="robots" content="noindex,follow"/);
+  else inspectPublicPage(html,url);
   assert.ok(html.includes('data-crew-ssg-path="'+pathname+'"'),pathname);
   assert.ok(html.includes("crew-section-"+route),pathname);
-  assert.ok(sitemap.includes("<loc>"+url+"</loc>"),pathname);
+  assert.equal(sitemap.includes("<loc>"+url+"</loc>"),route!=="explore",pathname+" sitemap indexability");
   assert.equal(alternateLinks(html).get("x-default"),"https://koolo.app/"+route+"/");
   assert.ok(!fs.existsSync(path.join(DIST,relative+".html")),"obsolete private shell "+pathname);
   const title=html.match(/<title>([^<]+)<\/title>/)?.[1];
@@ -1148,7 +1150,7 @@ check("public home SSG renders the photo-first entry, chat and guide links witho
   assert.match(html,/<nav\b[^>]*class="crew-mobile-dock"[^>]*data-surface="light"/,file);
   assert.match(html,/<div\b[^>]*class="crew-header-controls"[^>]*data-surface="light"/,file+" shared light header");
   assert.ok(html.includes('class="crew-section-hub crew-section-'+section+'"'),file+" actual prerendered content");
-  assert.ok(html.includes('name="robots" content="index,follow"'),file);
+  assert.ok(html.includes('name="robots" content="'+(section==="explore"?"noindex,follow":"index,follow")+'"'),file);
  }
 });
 

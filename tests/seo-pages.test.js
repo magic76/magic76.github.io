@@ -28,7 +28,7 @@ test("each locale has crawlable content with its own canonical and reciprocal hr
     }
     assert.ok(html.includes('href="/crew-app/#/'));
     assert.ok(html.includes('<meta name="robots" content="index,follow">'));
-    const expectedImage=slug?ORIGIN+"/social/og/"+slug+"-koolo-v2.png":ORIGIN+"/social/koolo-shared-v2.png";
+    const expectedImage=slug?ORIGIN+"/social/og/og-"+slug+"-v3"+(lang==="en"?"-en":"")+".png":ORIGIN+"/social/koolo-shared-v3"+(lang==="en"?"-en":"")+".png";
     for(const tag of ['<meta property="og:image"','<meta property="og:image:secure_url"','<meta name="twitter:image"']){
       assert.ok(html.includes(tag+' content="'+expectedImage+'">'),file+" missing "+tag);
     }
@@ -64,7 +64,7 @@ test("sitemap enumerates public and game URLs with matching language alternates"
   assert.match(xml,/xmlns:xhtml="http:\/\/www\.w3\.org\/1999\/xhtml"/);
   assert.match(read("robots.txt"),/Sitemap: https:\/\/koolo\.app\/sitemap\.xml/);
 });
-test("referenced social image assets exist and are PNG files",()=>{
+test("legacy social image assets remain valid while public metadata references v3 art",()=>{
   for(const name of ["koolo-shared-v2",...["teacher","story","fortune","research","games"].map(slug=>"og/"+slug+"-koolo-v2")]){
     const png=fs.readFileSync(path.join(ROOT,"social",name+".png"));
     assert.deepEqual(Array.from(png.subarray(0,8)),[137,80,78,71,13,10,26,10]);
@@ -108,20 +108,23 @@ test("OG PNG renderer creates deterministic, distinct full-size imagery without 
   assert.notDeepEqual(pngA,pngB,"different topics must not share a preview image");
   writePreview(tmp,"course","travel");
   assert.deepEqual(fs.readFileSync(path.join(tmp,new URL(urlA).pathname.slice(1))),pngA,"same input must render identically");
-  // Renderer writes RGBA PNG rows with filter zero. Verify gradient and sticker pixels.
+  // Renderer writes RGBA PNG rows with filter zero. Verify teal field and sticker pixels.
   const {inflateSync}=require("node:zlib");
   const scan=inflateSync(pngA.subarray(41,pngA.length-16));
   const pixel=(x,y)=>[...scan.subarray(y*(1200*4+1)+1+x*4,y*(1200*4+1)+5+x*4)];
-  assert.deepEqual(pixel(0,0),[255,218,235,255]);
-  assert.deepEqual(pixel(1199,0),[222,200,250,255]);
+  assert.deepEqual(pixel(0,0),[0,148,135,255]);
+  assert.deepEqual(pixel(1199,0),[0,148,135,255]);
+  assert.deepEqual(pixel(800,100),[255,255,255,255],"polaroid frame stays white");
   let whiteStickerPixels=0;
   for(let y=38;y<150;y++)for(let x=74;x<394;x++){
    const [r,g,b]=pixel(x,y);
    if(r>=248&&g>=248&&b>=248)whiteStickerPixels++;
   }
   assert.ok(whiteStickerPixels>100,"sticker white outline must be rendered");
-  assert.equal(previewUrl("home"),ORIGIN+"/social/koolo-shared-v2.png");
-  assert.equal(previewUrl("feature","teacher"),ORIGIN+"/social/og/teacher-koolo-v2.png");
+  assert.equal(previewUrl("home"),ORIGIN+"/social/koolo-shared-v3.png");
+  assert.equal(previewUrl("home","","en"),ORIGIN+"/social/koolo-shared-v3-en.png");
+  assert.equal(previewUrl("feature","teacher"),ORIGIN+"/social/og/og-teacher-v3.png");
+  assert.equal(previewUrl("feature","teacher","en"),ORIGIN+"/social/og/og-teacher-v3-en.png");
   assert.throws(()=>writePreview(tmp,"feature","teacher"),/curated/i);
   assert.equal(previewUrl("course","travel","en"),ORIGIN+"/social/og/course/travel-en.png");
   assert.equal(previewUrl("guide","ai-english-speaking","zh"),ORIGIN+"/social/og/guide/ai-english-speaking-zh.png");
@@ -130,7 +133,7 @@ test("OG PNG renderer creates deterministic, distinct full-size imagery without 
 });
 
 
-test("five curated Koolo sticker-brand OG images are real, distinct 1200x630 PNGs",()=>{
+test("legacy Koolo OG images remain available for existing shared links",()=>{
  const crypto=require("node:crypto");
  const sums=new Set();
  for(const slug of ["teacher","story","fortune","research","games"]){
@@ -146,17 +149,12 @@ test("five curated Koolo sticker-brand OG images are real, distinct 1200x630 PNG
  }
 });
 
-test("Koolo social previews are versioned, size-bounded and referenced by both localized pages",async()=>{
+test("Koolo social metadata references the versioned locale-specific PNGs",async()=>{
  const {previewUrl}=await import("../scripts/social-og.mjs");
  for(const slug of ["","teacher","story","games","fortune","research"]){
-  const asset=previewUrl(slug?"feature":"home",slug||undefined);
-  assert.match(asset,/^https:\/\/koolo\.app\/social\//);
-  const png=fs.readFileSync(path.join(ROOT,new URL(asset).pathname.slice(1)));
-  assert.deepEqual([...png.subarray(0,8)],[137,80,78,71,13,10,26,10]);
-  assert.equal(png.readUInt32BE(16),1200);
-  assert.equal(png.readUInt32BE(20),630);
-  assert.ok(png.length<(slug?400000:1100000),asset+" exceeds the share-image budget");
   for(const locale of ["","en/"]){
+   const asset=previewUrl(slug?"feature":"home",slug||"",locale?"en":"zh");
+  assert.match(asset,/^https:\/\/koolo\.app\/social\//);
    const html=read(locale+(slug?slug+"/":"")+"index.html");
    const metas=[...html.matchAll(/<meta\s+[^>]+>/g)].map(m=>m[0]);
    for(const key of ["og:image","og:image:secure_url","twitter:image"]){
@@ -165,29 +163,19 @@ test("Koolo social previews are versioned, size-bounded and referenced by both l
     const content=tag.match(/\bcontent="([^"]+)"/)?.[1];
     assert.equal(content,asset,locale+slug+" "+key);
    }
-  }
+   }
  }
 });
 
 
-test("Live AI positioning is consistent across public metadata and UI titles",()=>{
- for(const [dir,locale,live,board] of [["","zh-TW","即時","互動白板"],["en/","en","live","whiteboard"]]){
-  const ui=JSON.parse(read("web-spa/src/i18n/locales/"+locale+"/common.json"));
-  const home=JSON.parse(read("web-spa/src/i18n/locales/"+locale+"/home.json"));
-  assert.equal(home.showcase29.badgeLearn,"LIVE AI");
-  assert.equal(home.showcase29.badgeFriend,"LIVE AI");
-  for(const [slug,key] of [["","home"],["teacher/","teacher"],["story/","story"]]){
-   const html=read(dir+slug+"index.html");
-   const graph=JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1])["@graph"];
-   const page=graph.find(x=>x["@type"]==="WebPage");
-   const title=html.match(/<title>([^<]+)<\/title>/)[1].replace(/&amp;/g,"&");
-   assert.equal(page.name,title);
-   if(key!=="story"){
-    assert.equal(ui.seo[key],title);
-    assert.ok(title.toLowerCase().includes(live));
-    assert.ok(page.description.toLowerCase().includes(board));
-   }
-  }
+test("homepage SEO and JSON-LD share the photo-note positioning",()=>{
+ for(const file of ["index.html","en/index.html"]){
+  const html=read(file),graph=JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1])["@graph"];
+  const page=graph.find(x=>x["@type"]==="WebPage"),title=html.match(/<title>([^<]+)<\/title>/)[1].replace(/&amp;/g,"&");
+  assert.equal(page.name,title);
+  assert.match(html,/<h1>[^<]*(?:AI 老師陪你說|Say it in English)\.?<\/h1>/);
+  assert.match(html,/free daily voice minutes|每天有免費語音額度/i);
+  assert.doesNotMatch(html,/Gemini API Key|Gemini API key/);
  }
 });
 

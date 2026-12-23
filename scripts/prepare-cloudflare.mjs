@@ -271,22 +271,24 @@ if(!privateShell.includes('name="robots" content="noindex,follow"'))throw Error(
 writeFileSync(join(out,"_app-noindex.html"),privateShell);
 // Bots used by LINE and WhatsApp do not execute React. Emit OG tags in the
 // actual /fortune/reading HTML response, without embedding private chart data.
-const readingShareMeta=[
+const readingShareMeta=(en=false)=>[
  '<meta property="og:type" content="website">',
  '<meta property="og:site_name" content="Koolo Fortune">',
  '<meta property="og:locale" content="zh_TW">',
  '<meta property="og:title" content="我算出了自己的命格身份！換你看看，你是哪一型？">',
  '<meta property="og:description" content="Koolo Fortune｜八字、塔羅生命靈數與印度星盤，看看你的命格身份是哪一型。">',
  '<meta property="og:url" content="https://koolo.app/fortune/reading">',
- '<meta property="og:image" content="https://koolo.app/social/og/fortune-koolo-v2.png">',
- '<meta property="og:image:secure_url" content="https://koolo.app/social/og/fortune-koolo-v2.png">',
+ '<meta property="og:image" content="https://koolo.app/social/og/og-fortune-v3'+(en?'-en':'')+'.png">',
+ '<meta property="og:image:secure_url" content="https://koolo.app/social/og/og-fortune-v3'+(en?'-en':'')+'.png">',
  '<meta property="og:image:type" content="image/png">',
  '<meta property="og:image:width" content="1200">',
  '<meta property="og:image:height" content="630">',
+ '<meta property="og:image:alt" content="'+(en?'Koolo Fortune | Snap what is around you and say it with your AI tutor':'Koolo Fortune｜拍下身邊的東西，AI 老師陪你說')+'">',
  '<meta name="twitter:card" content="summary_large_image">',
  '<meta name="twitter:title" content="我算出了自己的命格身份！換你看看，你是哪一型？">',
  '<meta name="twitter:description" content="Koolo Fortune｜看看你的命格身份是哪一型。">',
- '<meta name="twitter:image" content="https://koolo.app/social/og/fortune-koolo-v2.png">'
+ '<meta name="twitter:image" content="https://koolo.app/social/og/og-fortune-v3'+(en?'-en':'')+'.png">',
+ '<meta name="twitter:image:alt" content="'+(en?'Koolo Fortune | Snap what is around you and say it with your AI tutor':'Koolo Fortune｜拍下身邊的東西，AI 老師陪你說')+'">'
 ].join(newline);
 for(const prefix of ["","/en"]){
  for(const route of privatePaths){
@@ -294,7 +296,7 @@ for(const prefix of ["","/en"]){
   const target=join(out,relative);
   if(existsSync(target))throw Error("Private route conflicts with published file: "+relative);
   mkdirSync(dirname(target),{recursive:true});
-  const shell=route==="/fortune/reading"?privateShell.replace("</head>",readingShareMeta+newline+"</head>"):seoV2Ready?privateShareHead(privateShell,prefix+route):privateShell;
+  const shell=route==="/fortune/reading"?privateShell.replace("</head>",readingShareMeta(prefix==="/en")+newline+"</head>"):seoV2Ready?privateShareHead(privateShell,prefix+route):privateShell;
   writeFileSync(target,shell);
  }
 }
@@ -589,7 +591,7 @@ const makeLocalizedHtml=(entry,body,htmlLinks)=>{
  const theme=path.startsWith("/teacher")||path==="/learn"?"teacher-theme":path==="/story"?"story-theme":path==="/fortune"?"fortune-theme":"";
  const head=viteHtml.slice(0,viteHtml.indexOf("</head>"))
   .replace(/<html lang="[^"]*">/,'<html lang="'+htmlLanguage(entry.locale)+'">')
-  .replace(/<meta name="robots" content="noindex,follow"\s*\/?\s*>/,'<meta name="robots" content="index,follow">')
+  .replace(/<meta name="robots" content="noindex,follow"\s*\/?\s*>/,'<meta name="robots" content="'+(entry.indexable===false?'noindex,follow':'index,follow')+'">')
   .replace(/<title>[^<]*<\/title>/,"<title>"+escapeHtml(entry.title)+"</title>");
  return head+routeCssLinks(path)+newline+localizedSeoHead(entry,htmlLinks)+newline+dynamicGuard+'</head><body'+(theme?' class="'+theme+'"':"")+'><div id="root" data-crew-ssg-path="'+ssgPath+'">'+page+'</div>'+bootMarkup+'</body></html>';
 };

@@ -7,10 +7,10 @@ const root=resolve(dirname(fileURLToPath(import.meta.url)),"..");
 // Map public URLs to their content sources; generated HTML must never be used
 // because that would make every deployment appear to be a content update.
 const SOURCE_PATHS={
- "":"web-spa/src/pages/VoicePortalPage.tsx",
+ "":"scripts/generate-seo.mjs",
  teacher:"web-spa/src/teacher/PracticePage.tsx",
  chat:"web-spa/src/pages/ChatSectionPage.tsx",
- learn:"web-spa/src/pages/LearnSectionPage.tsx",
+ learn:"web-spa/src/pages/publicHubSeo.json",
  explore:"web-spa/src/pages/ExploreSectionPage.tsx",
  features:"web-spa/src/pages/FeaturesLandingPage.tsx",
  story:"web-spa/src/story/ShelfPage.tsx",

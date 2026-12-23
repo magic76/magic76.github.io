@@ -14,26 +14,28 @@
   {
     "path": "/learn",
     "locale": "zh-TW",
-    "title": "免費英文自學｜文法、單字、聽力與發音 | Koolo",
-    "description": "依程度學習英文文法、寫作、單字、聽力與發音，利用自學教材和測驗練習，並可選擇 AI 老師延伸口說教學。"
+    "title": "免費英文小技巧｜一課一句、跟 AI 老師開口說 | Koolo",
+    "description": "英文小技巧一課一句靈光點，專挑最容易說錯的用法；說、學、練三組入口，拍照留言開課、AI 伴讀與情境口說，學完立刻跟 AI 老師說出來。"
   },
   {
     "path": "/learn",
     "locale": "en",
-    "title": "Free English Self-Study | Grammar, Vocabulary & Pronunciation | Koolo",
-    "description": "Study English grammar, writing, vocabulary, listening and pronunciation with learning materials and quizzes. Extend your practice with an AI voice tutor."
+    "title": "Free English Tips | One Line a Lesson, Say It with Your AI Tutor | Koolo",
+    "description": "One-line English tips for the phrases people get wrong most, plus photo-note lessons, AI reading companion, and speaking practice you can say out loud right away."
   },
   {
     "path": "/explore",
     "locale": "zh-TW",
     "title": "探索 AI 互動體驗｜命理、遊戲與研究情報 | Koolo",
-    "description": "探索 Koolo 的互動遊戲、命理工具、角色體驗及 AI 研究情報，從你感興趣的主題開始體驗。"
+    "description": "探索 Koolo 的互動遊戲、命理工具、角色體驗及 AI 研究情報，從你感興趣的主題開始體驗。",
+    "indexable": false
   },
   {
     "path": "/explore",
     "locale": "en",
     "title": "Explore AI Experiences | Games, Fortune & Research | Koolo",
-    "description": "Discover Koolo interactive games, fortune tools, character experiences and AI research briefings. Choose a topic that interests you."
+    "description": "Discover Koolo interactive games, fortune tools, character experiences and AI research briefings. Choose a topic that interests you.",
+    "indexable": false
   },
   {
     "path": "/features",
