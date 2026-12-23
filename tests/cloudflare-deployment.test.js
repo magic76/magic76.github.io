@@ -739,7 +739,7 @@ check("production SEO metadata, sitemap and preview noindex are consistent",asyn
    assert.match(html,/<meta property="og:image" content="https:\/\/koolo\.app\/social\/[^"]+">/);
   }
  }
- for(const entry of readInternationalPages(ROOT))expected.push(canonicalUrl(entry.locale,entry.path));
+ for(const entry of readInternationalPages(ROOT))if(entry.indexable!==false)expected.push(canonicalUrl(entry.locale,entry.path));
  assert.equal(urls.length,expected.length,"sitemap should enumerate all public and playable game routes");
  assert.deepEqual([...urls].sort(),expected.sort(),"sitemap URLs do not match SSG routes");
  // Read actual host-scoped rules from the deployed artifact, not comments.
@@ -969,7 +969,8 @@ check("Fortune challenge URL is readable by link preview crawlers without runnin
    assert.match(head,new RegExp('(?:property|name)="'+name+'"'),relative+" missing "+name);
   }
   assert.ok(head.includes("我算出了自己的命格身份！換你看看，你是哪一型？"),relative);
-  assert.ok(head.includes("https://koolo.app/social/og/fortune-koolo-v2.png"),relative);
+  const image=relative.startsWith("en/")?"https://koolo.app/social/og/og-fortune-v3-en.png":"https://koolo.app/social/og/og-fortune-v3.png";
+  assert.ok(head.includes(image),relative);
   assert.ok(head.includes('content="summary_large_image"'),relative);
   assert.ok(!head.includes("birthDate")&&!head.includes("dayMaster"),"Never expose a personal chart in public OG");
   assert.ok(head.includes('name="robots" content="noindex,follow"'),"Private reading must not become indexable");
