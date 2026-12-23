@@ -57,3 +57,12 @@ test("daily skill 429 makes one request and retains previous archive",async t=>{
  assert.equal(attempts,1);
  assert.equal(await readFile(path,"utf8"),before);
 });
+
+test("master push validates offline without extra Gemini generation or publication",async()=>{
+ const workflow=await readFile(new URL("../.github/workflows/crew-briefing-daily.yml",import.meta.url),"utf8");
+ assert.match(workflow,/id: generate\s+if: github.event_name != 'push'/);
+ assert.match(workflow,/id: validate\s+if: .*steps.generate.outcome == 'skipped'/);
+ assert.match(workflow,/name: Commit validated content\s+if: .*github.event_name != 'push'.*steps.validate.outcome == 'success'/);
+ assert.match(workflow,/schedule:\s+- cron: "53 22 \* \* \*"/);
+ assert.match(workflow,/workflow_dispatch:/);
+});

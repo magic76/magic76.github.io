@@ -1,6 +1,6 @@
 name: Koolo News daily
 on:
-  # Validate the new/updated scheduled workflow as soon as it lands on master.
+  # Validate generator changes on master without a second billable Gemini run.
   push:
     branches: [master]
     paths:
@@ -36,6 +36,7 @@ jobs:
       # Pure Node editorial validation. The content commit triggers Crew SPA build.
       - name: Generate news and one English skill independently
         id: generate
+        if: github.event_name != 'push'
         run: |
           news_status=0
           skill_status=0
@@ -55,10 +56,10 @@ jobs:
           CREW_BRIEFING_MODEL: gemini-3.5-flash-lite
       - name: Validate both content generators
         id: validate
-        if: ${{ !cancelled() && (steps.generate.outcome == 'success' || steps.generate.outcome == 'failure') }}
+        if: ${{ !cancelled() && (steps.generate.outcome == 'success' || steps.generate.outcome == 'failure' || steps.generate.outcome == 'skipped') }}
         run: node --experimental-strip-types --test tests/language-news.test.mjs tests/daily-language-skills.test.mjs tests/generate-daily-skills.test.mjs
       - name: Commit validated content
-        if: ${{ !cancelled() && steps.validate.outcome == 'success' }}
+        if: ${{ !cancelled() && github.event_name != 'push' && steps.validate.outcome == 'success' }}
         env:
           KOOLO_PUBLISH_STAGE: ${{ vars.KOOLO_PUBLISH_STAGE }}
         run: |
