@@ -78,6 +78,7 @@ const AdventurePage=lazy(()=>import("./pages/AdventurePage"));
 const ChatSectionPage=lazy(()=>import("./pages/ChatSectionPage"));
 const CustomFriendsPage=lazy(()=>withNamespace("voice",import("./souls/CustomFriendsPage")));
 const LearnSectionPage=lazy(()=>withNamespace("lesson",import("./pages/LearnSectionPage")));
+const NotesPage=lazy(()=>withNamespace("photoNoteClass",import("./pages/NotesPage")).then(m=>({default:m.NotesPage})));
 const LearningPlanPage=lazy(()=>import("./pages/LearningPlanPage"));
 const ExploreSectionPage=lazy(()=>import("./pages/ExploreSectionPage"));
 const FeaturesLandingPage=lazy(()=>import("./pages/FeaturesLandingPage"));
@@ -92,6 +93,7 @@ const routeWarmers:Record<string,()=>Promise<unknown>>={
  "/":preloadInitialHome,
  "/portal":VoicePortalPage.preload,
  "/learn":LearnSectionPage.preload,
+ "/notes":NotesPage.preload,
  "/chat":ChatSectionPage.preload,
  "/adventure":AdventurePage.preload,
  "/explore":ExploreSectionPage.preload,
@@ -163,6 +165,7 @@ export function App(){const {t}=useTranslation("common");useEffect(()=>{trackApp
 <Route path="/magic" element={<Navigate to="/explore" replace/>}/>
  <Route path="/souls" element={<Navigate to="/" replace/>}/>
 <Route path="/learn" element={<AppChrome product="teacher"><LearnSectionPage/></AppChrome>}/>
+<Route path="/notes" element={<AppChrome product="home"><NotesPage/></AppChrome>}/>
 <Route path="/learn/plan" element={<AppChrome product="teacher"><LearningPlanPage/></AppChrome>}/>
 <Route path="/me" element={<AppChrome product="settings"><MeSectionPage/></AppChrome>}/>
 <Route path="/news" element={<AppChrome product="teacher"><NewsPage/></AppChrome>}/>

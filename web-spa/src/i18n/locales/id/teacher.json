@@ -771,6 +771,8 @@
     "tutorials": "Tutorial",
     "sayGroup": "Berbicara",
     "studyGroup": "Belajar",
-    "practiceGroup": "Berlatih"
+    "practiceGroup": "Berlatih",
+    "aiFriend": "Teman AI",
+    "chatFriend": "Mulai chat"
   }
 }

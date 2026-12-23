@@ -771,6 +771,8 @@
     "tutorials": "튜토리얼",
     "sayGroup": "말하기",
     "studyGroup": "배우기",
-    "practiceGroup": "연습하기"
+    "practiceGroup": "연습하기",
+    "aiFriend": "AI 친구",
+    "chatFriend": "대화하기"
   }
 }

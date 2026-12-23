@@ -32,9 +32,6 @@ export const FEATURE_MENU_GROUPS:readonly MenuGroup[]=[
   {id:"connect4",to:"/games/connect4",icon:"play",detail:"play"},
   {id:"reversi",to:"/games/reversi",icon:"disc",detail:"play"}
  ]},
- {id:"explore",icon:"sparkles",items:[
-  {id:"fortune",to:"/fortune",icon:"fortune",detail:"fortune"}
- ]},
  {id:"me",icon:"profile",items:[
   {id:"records",to:"/me",icon:"profile",detail:"me"},
   {id:"reports",to:"/teacher/reports",icon:"chart",detail:"me"},

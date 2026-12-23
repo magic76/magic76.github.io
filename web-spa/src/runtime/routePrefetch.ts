@@ -2,7 +2,7 @@
 type Task=()=>Promise<unknown>;
 type NetworkInfo={saveData?:boolean;effectiveType?:string;downlink?:number};
 type PrefetchWindow=Window&{navigator:Navigator&{connection?:NetworkInfo}};
-const hubs=["/learn","/explore","/me","/"] as const;
+const hubs=["/learn","/notes","/me","/"] as const;
 const next:Record<string,readonly string[]>={
  // Warm the most likely next destination only. Pronunciation, experimental
  // AI talk, legacy chat and translation are loaded by their normal route on demand.

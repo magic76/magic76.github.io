@@ -85,6 +85,7 @@ const ssgRouteEntries={
  "/chat":["src/pages/ChatSectionPage.tsx"],
  "/adventure":["src/pages/AdventurePage.tsx"],
  "/learn":["src/pages/LearnSectionPage.tsx"],
+ "/notes":["src/pages/NotesPage.tsx"],
  "/explore":["src/pages/ExploreSectionPage.tsx"],
  "/features":["src/pages/FeaturesLandingPage.tsx"],
  "/me":["src/pages/MeSectionPage.tsx"],

@@ -28,7 +28,9 @@
     "chat": "Obrolan",
     "explore": "Jelajahi",
     "learn": "Belajar",
-    "me": "Koolo Saya"
+    "me": "Koolo Saya",
+    "notes": "Catatan",
+    "notesTitle": "Catatan belajar"
   },
   "featureMenu": {
     "trigger": "Semua fitur",

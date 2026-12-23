@@ -18,7 +18,7 @@ function readMarks(owner:string):Marks{try{const value=JSON.parse(localStorage.g
 function finishPending(owner:string):Marks{
  const current=readMarks(owner);try{const key=pendingKey(owner),raw=localStorage.getItem(key);if(!raw)return current;const pending=JSON.parse(raw) as Pending;localStorage.removeItem(key);if(pending&&typeof pending.id==="string"&&Number.isFinite(pending.startedAt)&&Date.now()-pending.startedAt>=MIN_STUDY_MS){const next={...current,[pending.id]:Date.now()};localStorage.setItem(marksKey(owner),JSON.stringify(next));return next}}catch{/* Keep malformed progress isolated and recoverable. */}return current;
 }
-export function LearnCollectionWall({target,native}:{target:string;native:string;onViewAll:()=>void}){
+export function LearnCollectionWall({target,native}:{target:string;native:string}){
  const {t,i18n}=useTranslation(["photoNoteClass","teacher","lesson"]),ready=useRouteNamespace("photoNoteClass"),navigate=useNavigate();
  const [owner,setOwner]=useState<string|null>(null),[photos,setPhotos]=useState<PagePhoto[]>([]),[notes,setNotes]=useState<VoiceNote[]>([]),[marks,setMarks]=useState<Marks>({}),[loaded,setLoaded]=useState(false),[openRequest,setOpenRequest]=useState(0),[error,setError]=useState(""),[editing,setEditing]=useState(false),[page,setPage]=useState(0);
  const refresh=useCallback(async()=>{
