@@ -8,24 +8,23 @@ import {Icon} from "../components/Icon";
 import {listenOnce,recognitionConstructor,syncSpeechLocale} from "../teacher/syncTeachingSpeech";
 import {normalizeCustomScenario,CUSTOM_SCENARIO_PATH} from "../teacher/customScenario";
 import {HOME_PHOTO_ROUTE,stageHomePhoto} from "./homePhotoHandoff";
-import {deletePhoto,photoFile,readPhotos,saveShot,type PagePhoto} from "./photoNoteMedia";
+import {deletePhoto,saveShot} from "./photoNoteMedia";
 import {changeNote,type VoiceNote} from "./voiceNoteStore";
 import {requestPhotoCamera} from "./photoCamera";
+import {pendingKey,type Saved} from "./photoNotePending";
 import "./photoNoteClass.css";
 
 type Draft={file:File|null;text:string;time:number;token:string};
-type Saved={owner:string;id:string;text:string;createdAt:number;photo:boolean};
-const pendingKey="koolo_photo_class_pending_v1";
 const draftKey="koolo_photo_class_draft_v1";
 const prompts=["what","say","buy","place"] as const;
 function toDataUrl(file:File){return new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(reader.error);reader.readAsDataURL(file)})}
 function fromDataUrl(value:string,name:string){const [head,data]=value.split(",");const type=/^data:(.*?);base64$/.exec(head)?.[1]||"image/jpeg";const bytes=Uint8Array.from(atob(data),char=>char.charCodeAt(0));return new File([bytes],name,{type})}
-export function PhotoNoteClass({target,native,hideEntry=false,orb,takeCamera,openRequest=0,motionEnabled=true,onSaved}:{target:string;native:string;hideEntry?:boolean;orb?:RefObject<HTMLButtonElement|null>;takeCamera?:()=>Promise<MediaStream|null>|undefined;openRequest?:number;motionEnabled?:boolean;onSaved?:()=>void}){
+export function PhotoNoteClass({target,native,orb,takeCamera,openRequest=0,motionEnabled=true,onSaved}:{target:string;native:string;orb?:RefObject<HTMLButtonElement|null>;takeCamera?:()=>Promise<MediaStream|null>|undefined;openRequest?:number;motionEnabled?:boolean;onSaved?:()=>void}){
  const {t,i18n}=useTranslation(["photoNoteClass","common"]),navigate=useNavigate();
  const stringsReady=useRouteNamespace("photoNoteClass");
- const {account}=useAssessmentAccount(),memberId=account?.user?.id||null;
+ useAssessmentAccount();
  const [step,setStep]=useState<"idle"|"orb"|1|2|3>("idle"),[draft,setDraft]=useState<Draft>({file:null,text:"",time:Date.now(),token:crypto.randomUUID()});
- const [preview,setPreview]=useState(""),[saved,setSaved]=useState<Saved|null>(null),[savedPhoto,setSavedPhoto]=useState<PagePhoto|null>(null),[error,setError]=useState(""),[recording,setRecording]=useState(false),[busy,setBusy]=useState(false);
+ const [preview,setPreview]=useState(""),[error,setError]=useState(""),[recording,setRecording]=useState(false),[busy,setBusy]=useState(false);
  const camera=useRef<HTMLInputElement>(null),album=useRef<HTMLInputElement>(null),video=useRef<HTMLVideoElement>(null),stream=useRef<MediaStream|null>(null),recorder=useRef<ReturnType<typeof listenOnce>|null>(null),restored=useRef(false);
  const [cameraError,setCameraError]=useState(false),[canSwitch,setCanSwitch]=useState(false),[facing,setFacing]=useState<"environment"|"user">("environment"),[flash,setFlash]=useState(false);
  const lastOpenRequest=useRef(0);
@@ -104,18 +103,6 @@ export function PhotoNoteClass({target,native,hideEntry=false,orb,takeCamera,ope
   const refresh=()=>{void fetchAccountSession({fresh:true}).catch(()=>{})};
   window.addEventListener("focus",refresh);return()=>window.removeEventListener("focus",refresh);
  },[]);
- useEffect(()=>{
-  let active=true;const owner=memberId;
-  setSaved(null);setSavedPhoto(null);
-  if(!owner||getAssessmentMemberId()!==owner)return;
-  try{
-   const row=JSON.parse(localStorage.getItem(pendingKey)||"null") as Saved|null;
-   if(!row||row.owner!==owner)return;
-   setSaved(row);
-   if(row.photo)void readPhotos(owner,0).then(rows=>{if(active&&getAssessmentMemberId()===owner)setSavedPhoto(rows.find(photo=>photo.id===row.id)||null)}).catch(()=>{});
-  }catch{/* Ignore invalid local pointer; records remain in Voice Notes. */}
-  return()=>{active=false};
- },[memberId]);
  async function persistSession(){try{sessionStorage.setItem(draftKey,JSON.stringify({photo:draft.file?await toDataUrl(draft.file):"",text:draft.text,time:draft.time,token:draft.token,step}));return true}catch{setError("session");return false}}
  function updateText(text:string){setDraft(value=>({...value,text,time:!value.file&&!value.text.trim()?Date.now():value.time}));setError("")}
  function choose(file?:File){if(!file)return;setDraft(value=>({...value,file,time:Date.now(),token:crypto.randomUUID()}));setError("");setStep(2)}
@@ -142,17 +129,15 @@ export function PhotoNoteClass({target,native,hideEntry=false,orb,takeCamera,ope
    else {const note:VoiceNote={id:crypto.randomUUID(),text:draft.text.trim(),createdAt,spoken:syncSpeechLocale(native),target:syncSpeechLocale(target)};changeNote(owner,note);id=note.id}
    const record:Saved={owner,id,text:draft.text.trim(),createdAt,photo:Boolean(draft.file)};
    if(andStudy&&draft.file){const key="koolo_learn_photo_studied_v1:"+encodeURIComponent(owner);let marks:Record<string,number>={};try{const current=JSON.parse(localStorage.getItem(key)||"{}");if(current&&typeof current==="object"&&!Array.isArray(current))marks=current}catch{/* Start with an empty owner-scoped map if local marks are invalid. */}localStorage.setItem(key,JSON.stringify({...marks,[id]:Date.now()}))}
-   if(!andStudy){localStorage.setItem(pendingKey,JSON.stringify(record));setSaved(record);setSavedPhoto(null);if(draft.file)void readPhotos(owner,0).then(rows=>{if(liveRef.current&&getAssessmentMemberId()===owner)setSavedPhoto(rows.find(photo=>photo.id===id)||null)}).catch(()=>{})}
+   if(!andStudy)localStorage.setItem(pendingKey,JSON.stringify(record));
    sessionStorage.removeItem(draftKey);setDraft({file:null,text:"",time:Date.now(),token:crypto.randomUUID()});setStep("idle");onSaved?.();
    if(andStudy){if(draft.file){const homePhotoId=stageHomePhoto(draft.file,draft.text.trim()?{owner,text:draft.text.trim()}:undefined);navigate(HOME_PHOTO_ROUTE,{state:{homePhotoId,portalMode:"free",startVoice:true}})}else navigate(CUSTOM_SCENARIO_PATH,{state:{customScenario:normalizeCustomScenario(draft.text),startVoice:true}})}
   }catch{if(draft.file&&id)await deletePhoto(owner,id).catch(()=>{});setError("storage")}finally{setBusy(false)}
  }
- function studySaved(){if(!saved||getAssessmentMemberId()!==saved.owner)return;if(saved.photo&&savedPhoto?.id!==saved.id)return;if(saved.photo&&savedPhoto){try{const file=photoFile(saved.owner,savedPhoto);const homePhotoId=stageHomePhoto(file,saved.text?{owner:saved.owner,text:saved.text}:undefined);navigate(HOME_PHOTO_ROUTE,{state:{homePhotoId,portalMode:"free",startVoice:true}})}catch{setError("storage")}}else navigate(CUSTOM_SCENARIO_PATH,{state:{customScenario:normalizeCustomScenario(saved.text),startVoice:true}})}
- const ownSaved=saved?.owner===memberId?saved:null,ownPhoto=ownSaved&&savedPhoto?.id===ownSaved.id?savedPhoto:null;
  const canContinue=Boolean(draft.file||draft.text.trim()),suggestions=prompts.map(key=>t(`prompts.${key}`));
  if(!stringsReady)return null;
  return <section className="photo-note-class-entry">
-  {!hideEntry&&ownSaved&&<article className="photo-note-class-saved"><div className="photo-note-class-saved-polaroid">{ownPhoto&&<img src={ownPhoto.preview} alt=""/>}<p>{ownSaved.text||t("photoOnly")}</p><small>{new Date(ownSaved.createdAt).toLocaleDateString(i18n.language)}</small></div><div className="photo-note-class-saved-text"><strong>{ownSaved.text||t("photoOnly")}</strong><small>{new Date(ownSaved.createdAt).toLocaleDateString(i18n.language)}</small></div><button type="button" className="btn" disabled={ownSaved.photo&&!ownPhoto} onClick={studySaved}>{t("continue")}</button></article>}
+
   {open&&<dialog ref={dialog} className="capture-flow" data-motion={motionEnabled?"on":"off"} data-playing={playing} data-orb={step==="orb"} aria-label={t("title")} onCancel={event=>{event.preventDefault();close()}}>
    <button type="button" className="photo-note-home-close" disabled={busy} aria-label={t("common:language.close")} onClick={close}>×</button>
    <div className="photo-note-class" data-step={step==="orb"?1:step}>

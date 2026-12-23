@@ -43,13 +43,6 @@ dialog.capture-flow button{min-width:48px;min-height:44px;cursor:pointer}
 .photo-note-class-actions{display:grid;gap:12px;margin-top:28px}
 .photo-note-class-next{margin-top:10px;border-radius:999px}
 .capture-flow .btn.secondary{background:white;color:#5c4a66;border:1px solid #e8dff0}
-.photo-note-class-saved{box-sizing:border-box;display:flex;align-items:center;gap:14px;width:min(100%,440px);padding:10px 14px;border-radius:24px;background:#fff7fa;border:1px solid #f3dce8;box-shadow:0 12px 30px #e8b8d033;text-align:left}
-.photo-note-class-saved-polaroid{flex:none;width:64px;transform:rotate(-2deg);background:white;padding:4px;box-shadow:0 4px 10px #41294121}
-.photo-note-class-saved-polaroid img{display:block;width:100%;height:48px;object-fit:cover}
-.photo-note-class-saved-polaroid p,.photo-note-class-saved-polaroid small{display:none}
-.photo-note-class-saved-text{display:grid;gap:2px;min-width:0;color:#2e2733;overflow-wrap:anywhere;font-size:15px}
-.photo-note-class-saved-text small{font-size:12px;color:#756577}
-.photo-note-class-saved>.btn{flex:none;margin-left:auto;min-height:48px;border-radius:10px;border:2.5px solid #d6455a;background:transparent;color:#d6455a;font-weight:850;transform:rotate(-4deg);padding:8px 14px}
 .photo-note-home-close{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:16px;width:48px;height:48px;border-radius:50%;border:1px solid #e8dff0;background:#ffffffd9;color:#5c4a66;font-size:20px;cursor:pointer;z-index:5}
 .photo-note-home-skip{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));left:16px;z-index:5;min-height:44px;padding:8px 18px;border-radius:999px;border:1px solid #e8dff0;background:#ffffffd9;color:#5c4a66;font:inherit;font-weight:750;cursor:pointer}
 /* Keep the real home orb visible while the camera is starting. */
