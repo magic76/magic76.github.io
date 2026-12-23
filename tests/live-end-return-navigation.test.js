@@ -29,7 +29,7 @@ test("teacher End uses local practice data without requesting a report or assess
  assert.match(live,/if\(!course\)finishPostCall\(preserve\)/);
  assert.match(live,/setEndingCourse\(true\)/);
  assert.match(live,/if\(leavingCall\)return <main/);
- assert.match(live,/!voiceConnected&&!endingCourse&&<div className="live-identity">/);
+ assert.match(live,/!endingCourse&&<div className="live-identity">/);
  assert.doesNotMatch(live,/evaluateCourseSession|saved\.completion|Promise\.race\(\[/);
 });
 

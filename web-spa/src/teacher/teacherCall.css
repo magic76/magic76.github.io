@@ -305,3 +305,11 @@ body.teacher-theme.session-page:has(.teacher-call-page){background:#f8f5f0}
 .teacher-call-header small,.teacher-call-header span{color:#6a5b86}
 .teacher-call-page .friend-phone-controls,.teacher-call-page .live-composer,.teacher-call-page [class*="composer-dock"]{background:#ffffffd9!important;border:1px solid #ece4ef!important;box-shadow:0 12px 32px #cbb8d633!important;color:#5c4a66!important}
 .teacher-call-page .friend-phone-controls button{background:#fff!important;color:#5c4a66!important;border-color:#e8dff0!important}
+
+.teacher-call-page .live-identity{order:1;display:flex;flex-direction:column;align-items:center;gap:8px;margin:4px 0 0}
+.teacher-call-page .teacher-presence-shell,.teacher-call-page .teacher-live-avatar{width:min(56vw,208px)!important;height:min(56vw,208px)!important}
+.teacher-call-page .teacher-live-avatar{border-radius:32px;overflow:hidden;box-shadow:0 18px 44px #cbb8d655}
+.teacher-call-page .teacher-live-avatar img{width:100%;height:100%;object-fit:cover}
+.teacher-call-page .live-identity h1{font-size:19px;color:#2e2733;margin:0}
+.teacher-call-page .friend-phone-captions{order:3}
+@media(max-height:700px){.teacher-call-page .teacher-presence-shell,.teacher-call-page .teacher-live-avatar{width:min(42vw,150px)!important;height:min(42vw,150px)!important}}
