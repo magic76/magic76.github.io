@@ -1,7 +1,7 @@
 import type {CourseLesson} from "./courseTypes";
 import {use} from "react";
 import {loadTeacherCourse} from "./teacherCallMaterials";
-import {liveCourseCopy} from "./liveCourseGuide";
+import {liveCourseCopy} from "./liveCourseMeta";
 
 export function LiveCourseProgress({lesson,locale,canSend,send}:{lesson:CourseLesson;locale:string;canSend:boolean;send:(text:string)=>boolean}){
  const {courseDisplayMission}=use(loadTeacherCourse());

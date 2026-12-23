@@ -68,7 +68,7 @@ test("B5 ingress date is resolved to one UTC day; retrograde changes are not ski
 });
 
 test("B2 handoff keeps legacy expiry and no raw birth coordinates in speaking module",()=>{
- const src=fs.readFileSync(path.join(root,"web-spa/src/teacher/fortuneSpeaking.ts"),"utf8");
+ const src=fs.readFileSync(path.join(root,"web-spa/src/teacher/fortuneSpeaking.ts"),"utf8")+"\n"+fs.readFileSync(path.join(root,"web-spa/src/teacher/fortunePrompt.ts"),"utf8");
  assert.match(src,/30\*60\*1000/);
  assert.match(src,/sessionStorage\.setItem\(STORAGE_KEY/);
  assert.doesNotMatch(src,/birthDate|birthTime|latitude|longitude/);

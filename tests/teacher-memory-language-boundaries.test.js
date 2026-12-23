@@ -8,6 +8,7 @@ const storage=()=>{const data=new Map();return {getItem:k=>data.has(k)?data.get(
 function evaluate(file,names,ctx={}){
  const source=stripTypeScriptTypes(read(file),{mode:"strip"})
   .replace(/^import.*(?:\n|$)/gm,"")
+  .replace(/^export\s+\{[^}]*\}(?:\s+from\s+["'][^"']+["'])?;?(?:\n|$)/gm,"")
   .replace(/\bexport\s+(?=(?:function|const|async\s+function))/g,"");
  const exports={};
  vm.runInNewContext(source+"\nObject.assign(exports,{"+names.join(",")+"});",

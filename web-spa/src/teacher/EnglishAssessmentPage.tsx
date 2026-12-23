@@ -11,7 +11,7 @@ import {useTeacherStore} from "../store/teacherStore";
 import {getTeacherProfile} from "./teacherProfiles";
 import {TeacherAvatar} from "./TeacherAvatar";
 import {normalizeLiveVoice,voiceIdentityPrompt} from "../live/voiceIdentity";
-import {loadCoursePlacement,placementSummary} from "./coursePlacement";
+import {loadCoursePlacement,placementSummary} from "./coursePlacementContext";
 import {getPersonalMemoryEpoch,personalMemoryEnabled} from "./studentMemory";
 import {saveEnglishAssessment,type EnglishAssessmentResult} from "./englishAssessmentResult";
 import {EnglishAssessmentSummary} from "./EnglishAssessmentSummary";

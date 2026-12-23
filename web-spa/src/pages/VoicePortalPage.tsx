@@ -5,7 +5,7 @@ import {HeaderControls} from "../components/HeaderControls";
 import {Icon,type IconName} from "../components/Icon";
 import {useLearningPlanRecommendation} from "../teacher/LearningPlanEntry";
 import {useClientReady} from "../lib/useClientReady";
-import {isEnglishPlacement} from "../teacher/coursePlacement";
+import {isEnglishPlacement} from "../teacher/coursePlacementContext";
 import {readPortalMode,portalState,type PortalMode} from "./portalJourney";
 import {trackUsageEvent} from "../analytics/usage";
 import {portalCopy} from "./voicePortalCopy";

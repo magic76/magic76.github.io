@@ -4,14 +4,16 @@ const {stripTypeScriptTypes}=require("node:module");
 function subject(storage=new Map()){
  let memberId="A";
  const localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k),key:i=>[...storage.keys()][i]??null,get length(){return storage.size}};
- const src=name=>stripTypeScriptTypes(fs.readFileSync("web-spa/src/teacher/"+name+".ts","utf8"),{mode:"strip"}).replace(/^import .*;\s*$/gm,"").replace(/\bexport\s+(?=(?:function|const))/g,"");
+ const src=name=>stripTypeScriptTypes(fs.readFileSync("web-spa/src/teacher/"+name+".ts","utf8"),{mode:"strip"}).replace(/^(?:import|export\s+\{[^}]*\}\s+from) .*;\s*$/gm,"").replace(/\bexport\s+(?=(?:function|const))/g,"");
  const ctx={localStorage,getAssessmentMemberId:()=>memberId,setMember:id=>{memberId=id},storage};
- vm.runInNewContext(src("coursePlacementBank")+"\n"+src("speakingLevelMemory")+"\n"+src("coursePlacement")+"\nObject.assign(globalThis,{COURSE_PLACEMENT_BANK,PLACEMENT_SKILLS,nextPlacementItem,placementOptions,validPlacementAnswers,placementSummary,storeCoursePlacement,loadCoursePlacement,coursePlacementContext,clearSpeakingLevel,clearAllSpeakingLevels});",ctx);
+ vm.runInNewContext(src("coursePlacementBank")+"\n"+src("speakingLevelMemory")+"\n"+src("coursePlacementContext")+"\n"+src("coursePlacement").replace(/^const isEnglishPlacement=.*$/m,"").replace(/^const answered=.*$/m,"")+"\nObject.assign(globalThis,{COURSE_PLACEMENT_BANK,COURSE_PLACEMENT_TOPICS,PLACEMENT_SKILLS,nextPlacementItem,placementOptions,validPlacementAnswers,placementSummary,storeCoursePlacement,loadCoursePlacement,coursePlacementContext,clearSpeakingLevel,clearAllSpeakingLevels});",ctx);
  return ctx;
 }
 function run(p,answer){const history=[];while(history.length<12){const q=p.nextPlacementItem(history,0);assert.ok(q);history.push({id:q.id,answer});}return history;}
 test("120 fixed unique items cover every skill and level with four distinct choices",()=>{
  const p=subject(),bank=p.COURSE_PLACEMENT_BANK;assert.equal(bank.length,120);assert.equal(new Set(bank.map(x=>x.id)).size,120);
+ assert.equal(Object.keys(p.COURSE_PLACEMENT_TOPICS).length,bank.length);
+ for(const q of bank){assert.equal(p.COURSE_PLACEMENT_TOPICS[q.id],q.topic,q.id);assert.ok(q.id.startsWith(q.level+"-"+q.skill+"-"),q.id);}
  for(const skill of p.PLACEMENT_SKILLS)for(const level of ["A1","A2","B1","B2"])assert.ok(bank.filter(q=>q.skill===skill&&q.level===level).length>=7);
  for(const q of bank){assert.equal(new Set(q.answers).size,4);assert.equal(p.placementOptions(q).find(x=>x.index===0).label,q.answers[0]);}
 });

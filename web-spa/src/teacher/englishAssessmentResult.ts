@@ -1,4 +1,4 @@
-import {ASSESSMENT_FOCUS} from "../live/englishAssessment.mjs";
+import {ASSESSMENT_FOCUS} from "../live/assessmentMeta.mjs";
 import {coursePlacementStorageKey,validLevel,type SpeakingLevel} from "./speakingLevelMemory";
 export type EnglishAssessmentResult={level:SpeakingLevel;grammar:SpeakingLevel;vocabulary:SpeakingLevel;interaction:SpeakingLevel;pronunciation?:SpeakingLevel;fluency?:SpeakingLevel;focus:string[];evidenceTurns:number};
 const key=()=>{const placement=coursePlacementStorageKey("英文");return placement?placement+"_assessment":null};

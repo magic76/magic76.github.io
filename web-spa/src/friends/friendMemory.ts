@@ -3,7 +3,7 @@ import {voiceIdentityPrompt} from "../live/voiceIdentity";
 import {friendLifeBookPrompt} from "../characters/lifeBook";
 import {recordFriendActivity} from "../live/sessionTranscript";
 import{geminiKey,ensureCore,type LiveTurn}from"../lib/runtime";
-import{normalizeLearningLanguage,personalMemoryEnabled,studentMemories,getPersonalMemoryEpoch,ingestStudentPersonalUpdates,hasMeaningfulLearnerSpeech,verifiedLearnerEvidence}from"../teacher/studentMemory";
+import{normalizeLearningLanguage,personalMemoryEnabled,studentMemories,getPersonalMemoryEpoch,ingestStudentPersonalUpdates,hasMeaningfulLearnerSpeech,verifiedLearnerEvidence,FRIEND_MEMORY_TOOL,FRIEND_MEMORY_TOOLS}from"../teacher/studentMemory";
 import{CREW_FRIENDS,getCrewFriend,type FriendProfile}from"./friendProfiles";
 import{friendLanguageRule}from"./friendLanguage";
 import {freeChatRhythmPrompt} from "../live/conversationFlow";
@@ -286,14 +286,7 @@ function applyVerifiedFriendTopics(id:string,language:string,speech:string,candi
    if(added||updated)saveTopics(id,language,notes);
  return {added,updated};
 }
-export const FRIEND_MEMORY_TOOL="save_friend_memory";
-export const FRIEND_MEMORY_TOOLS=[{functionDeclarations:[{
- name:FRIEND_MEMORY_TOOL,
- description:"Quietly propose useful, non-sensitive conversation topics explicitly stated by the real user. Copy exact user evidence, never assistant speech or roleplay. Reuse stable topic keys. Everyday frustrations, plans, preferences and their later updates are valid if non-sensitive. Summarize without names or raw venting quotes in the stored note; skip anything the user asks not to remember. Follow-up is optional and should be gentle. Skip greetings, identifiers, contact details, precise location, health, religion, politics, sexuality and secrets. Continue the normal spoken reply; never announce this tool.",
- parameters:{type:"OBJECT",properties:{topics:{type:"ARRAY",items:{type:"OBJECT",properties:{
-  key:{type:"STRING"},title:{type:"STRING"},summary:{type:"STRING"},followUp:{type:"STRING"},evidence:{type:"STRING"}
- },required:["key","title","summary","evidence"]}}},required:["topics"]}
-}]}];
+export {FRIEND_MEMORY_TOOL,FRIEND_MEMORY_TOOLS};
 /** Tool calls may precede the final transcript. Keep proposals in RAM until a verified completed exchange. */
 export function createFriendLiveMemory(id:string,language:string){
  let sessionEpoch=epoch();

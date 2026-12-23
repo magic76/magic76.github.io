@@ -3,7 +3,7 @@ import "../../../features/fortune/styles.css";
 import {FriendVoiceMute} from "../friends/FriendVoiceMute";
 import {Arrow} from "../components/Arrow";
 import {readCurrentFortuneReading} from "./premiumStore";
-import{useEffect,useMemo,useRef,useState}from"react";import{formatFortuneLocalDate,selectedFortuneLiveReading,fortuneLiveEvidence}from"./aiReading";import{Link,useSearchParams}from"react-router-dom";import{readFortuneSpeakingContext,dailyFortuneTopic}from"../teacher/fortuneSpeaking";import{TARGET_LANGUAGES}from"../teacher/targetLanguages";import{LiveComposer,useCallComposerDock}from"../live/LiveComposer";import{LiveControls}from"../live/LiveControls";import{useLiveSession}from"../live/useLiveSession";import{useFriendTextViewport}from"../friends/useFriendTextViewport";
+import{useEffect,useMemo,useRef,useState}from"react";import{formatFortuneLocalDate,selectedFortuneLiveReading,fortuneLiveEvidence}from"./aiReading";import{Link,useSearchParams}from"react-router-dom";import{readFortuneSpeakingContext,dailyFortuneTopic}from"../teacher/fortunePrompt";import{TARGET_LANGUAGES}from"../teacher/targetLanguages";import{LiveComposer,useCallComposerDock}from"../live/LiveComposer";import{LiveControls}from"../live/LiveControls";import{useLiveSession}from"../live/useLiveSession";import{useFriendTextViewport}from"../friends/useFriendTextViewport";
 const read=(k:string,f:string)=>localStorage.getItem("crew_fortune_"+k)||f;
 const FORTUNE_VOICE="Sadaltager";
 export function FortuneLivePage(){

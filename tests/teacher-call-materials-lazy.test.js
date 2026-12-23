@@ -28,3 +28,17 @@ test("reading links select only authored language-scoped material without loadin
  assert.match(loader,/JSON\.stringify\(data\)/);assert.match(loader,/Do not impose stages, count exchanges, infer mastery/);
  assert.match(page,/material\?material\.titleEn/);assert.match(page,/!news&&!material\)markReviewPracticed/);
 });
+
+test("ordinary teacher live entry avoids static imports of picture English, course guide, fortune report, friend memory, and placement bank",()=>{
+ const page=read("LivePage.tsx"),loader=read("teacherCallMaterials.ts"),memory=read("useTeacherMemory.ts"),opening=read("teacherCallOpening.ts");
+ assert.doesNotMatch(loader,/from\s*["']\.\/pictureEnglishMvp["']/);
+ assert.match(loader,/import\("\.\/pictureEnglishMvp"\)/);
+ assert.match(loader,/import\("\.\/liveCourseGuide"\)/);
+ for(const source of [page,opening,read("LiveCourseProgress.tsx"),read("TeacherLiveResults.tsx")])
+  assert.doesNotMatch(source,/from\s*["']\.\/liveCourseGuide["']/);
+ for(const source of [page,opening])
+  assert.doesNotMatch(source,/from\s*["']\.\/fortuneSpeaking["']/);
+ assert.doesNotMatch(memory,/from\s*["']\.\.\/friends\/friendMemory["']/);
+ assert.doesNotMatch(memory,/from\s*["']\.\/coursePlacement["']/);
+ assert.doesNotMatch(readFileSync("web-spa/src/live/useLiveSession.ts","utf8"),/from\s*["']\.\/englishAssessment\.mjs["']/);
+});

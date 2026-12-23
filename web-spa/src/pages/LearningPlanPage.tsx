@@ -3,7 +3,7 @@ import {Link,useSearchParams,Navigate} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {useClientReady} from "../lib/useClientReady";
 import {useTeacherStore} from "../store/teacherStore";
-import {isEnglishPlacement} from "../teacher/coursePlacement";
+import {isEnglishPlacement} from "../teacher/coursePlacementContext";
 import {CoursePlacementCard} from "../teacher/CoursePlacementCard";
 import "./crewSections.css";
 import "./learningPlan.css";
