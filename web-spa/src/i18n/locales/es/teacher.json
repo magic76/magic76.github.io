@@ -723,7 +723,8 @@
     "airport": "Aeropuerto",
     "market": "Tienda de comestibles",
     "vocabularyDesc": "Repasa palabras, frases y usos",
-    "guidesDesc": "Abre guías prácticas de inglés"
+    "guidesDesc": "Abre guías prácticas de inglés",
+    "openChat": "Chatear"
   },
   "learnDailyMilestones": {
     "title": "Metas del día",
@@ -767,6 +768,9 @@
     "levelPlanReason": "Tu última autoevaluación de inglés recomienda el nivel {{band}}.",
     "myMaterialHint": "Trae tu libro y la IA te acompañará mientras lees.",
     "pictureTitle": "Consejos de inglés",
-    "tutorials": "Tutoriales"
+    "tutorials": "Tutoriales",
+    "sayGroup": "Hablar",
+    "studyGroup": "Aprender",
+    "practiceGroup": "Practicar"
   }
 }

@@ -723,7 +723,8 @@
     "airport": "Airport",
     "market": "Grocery store",
     "vocabularyDesc": "Review words, phrases, and usage",
-    "guidesDesc": "Open practical English learning guides"
+    "guidesDesc": "Open practical English learning guides",
+    "openChat": "Chat"
   },
   "learnDailyMilestones": {
     "title": "Daily milestones",
@@ -767,6 +768,9 @@
     "levelPlanReason": "Your latest English self-check suggests level {{band}}.",
     "myMaterialHint": "Bring your textbook; an AI tutor will read with you.",
     "pictureTitle": "English Tips",
-    "tutorials": "Tutorials"
+    "tutorials": "Tutorials",
+    "sayGroup": "Say",
+    "studyGroup": "Study",
+    "practiceGroup": "Practice"
   }
 }

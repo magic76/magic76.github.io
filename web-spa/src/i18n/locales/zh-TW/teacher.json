@@ -723,7 +723,8 @@
     "airport": "機場",
     "market": "雜貨店",
     "vocabularyDesc": "複習單字、片語與常見用法",
-    "guidesDesc": "開啟實用英文學習指南"
+    "guidesDesc": "開啟實用英文學習指南",
+    "openChat": "開聊"
   },
   "learnDailyMilestones": {
     "title": "每日里程碑",
@@ -767,6 +768,9 @@
     "levelPlanReason": "依你最近的英文自我檢測，建議從 {{band}} 程度開始。",
     "myMaterialHint": "拿你的課本來，AI 老師陪你讀",
     "pictureTitle": "英文小技巧",
-    "tutorials": "教程"
+    "tutorials": "教程",
+    "sayGroup": "說",
+    "studyGroup": "學",
+    "practiceGroup": "練"
   }
 }

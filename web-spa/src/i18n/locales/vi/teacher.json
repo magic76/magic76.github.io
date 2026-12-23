@@ -723,7 +723,8 @@
     "airport": "Sân bay",
     "market": "Cửa hàng tạp hóa",
     "vocabularyDesc": "Ôn từ vựng, cụm từ và cách dùng",
-    "guidesDesc": "Mở hướng dẫn học tiếng Anh thực tế"
+    "guidesDesc": "Mở hướng dẫn học tiếng Anh thực tế",
+    "openChat": "Trò chuyện"
   },
   "learnDailyMilestones": {
     "title": "Cột mốc hôm nay",
@@ -767,6 +768,9 @@
     "levelPlanReason": "Bài tự đánh giá tiếng Anh gần nhất gợi ý trình độ {{band}}.",
     "myMaterialHint": "Mang sách đến, AI sẽ đọc cùng bạn.",
     "pictureTitle": "Mẹo tiếng Anh",
-    "tutorials": "Hướng dẫn"
+    "tutorials": "Hướng dẫn",
+    "sayGroup": "Nói",
+    "studyGroup": "Học",
+    "practiceGroup": "Luyện tập"
   }
 }
