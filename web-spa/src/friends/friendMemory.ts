@@ -286,7 +286,6 @@ function applyVerifiedFriendTopics(id:string,language:string,speech:string,candi
    if(added||updated)saveTopics(id,language,notes);
  return {added,updated};
 }
-export {FRIEND_MEMORY_TOOL,FRIEND_MEMORY_TOOLS};
 /** Tool calls may precede the final transcript. Keep proposals in RAM until a verified completed exchange. */
 export function createFriendLiveMemory(id:string,language:string){
  let sessionEpoch=epoch();
