@@ -10,3 +10,11 @@
 @keyframes learn-wall-shimmer{to{background-position-x:-220%}}@keyframes learn-wall-wobble{from{transform:rotate(calc(var(--wall-tilt,0deg) - 1deg))}to{transform:rotate(calc(var(--wall-tilt,0deg) + 1deg))}}
 @media(max-width:420px){.learn-collection-wall{padding:8px;gap:7px}.learn-collection-grid{gap:8px 6px;padding:5px 1px}.learn-collection-add,.learn-collection-add-skeleton,.learn-collection-skeleton{height:134px;min-height:134px;padding:6px}.learn-collection-polaroid{padding:5px 5px 6px}.learn-collection-polaroid p{min-height:27px;font-size:12px}}
 @media(prefers-reduced-motion:reduce){.learn-collection-polaroid,.learn-collection-image-frame img{transition:none}.learn-collection-polaroid.is-editing,.learn-collection-skeleton,.learn-collection-image-frame:after{animation:none}.learn-collection-image-frame:after{background:#d9d5cd}}
+.learn-collection-wall{background:#fdfaf6!important;border:1px solid #f0e6ea}
+.learn-collection-study{display:none!important}
+.learn-collection-again{display:none!important}
+.learn-collection-pending{position:absolute;top:14px;right:10px;z-index:2;background:#ffffffd9}
+.learn-collection-polaroid{position:relative}
+.learn-collection-edit{background:none!important;border:0!important;box-shadow:none!important;color:#7a2d52;font-weight:750}
+.learn-collection-card-action p{font-size:13px}
+.learn-collection-card-action time{font-size:10px;color:#b3a3ba}
