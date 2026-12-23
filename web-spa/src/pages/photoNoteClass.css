@@ -76,3 +76,20 @@
 .photo-note-class-home .photo-note-class-actions .btn.secondary{background:#fff;color:#5c4a66;border:1px solid #e8dff0;box-shadow:none}
 .photo-note-class-home .photo-note-class-dictate{border-radius:999px;background:#fff;border:1px solid #e8dff0;color:#5c4a66}
 @media(max-width:600px){.crew-quick-dialog:has(.photo-note-class-home){inset:0;border-radius:0}.photo-note-class-home .photo-note-class-camera-stage{height:clamp(300px,48dvh,460px)}}
+
+/* Camera sample feel: progressive orb expansion, viewfinder corners, gradient shutter. */
+.crew-quick-dialog:has(.photo-note-class-home){transform-origin:50% 44%;animation:home-camera-expand .55s cubic-bezier(.18,.75,.2,1) both}
+@keyframes home-camera-expand{0%{opacity:.4;transform:scale(.32);border-radius:50%}55%{opacity:1}100%{opacity:1;transform:none;border-radius:0}}
+.photo-note-class-home .photo-note-class-camera-stage{overflow:visible}
+.photo-note-class-home .photo-note-class-live,.photo-note-class-home .photo-note-class-fallback{border-radius:28px;overflow:hidden}
+.photo-note-class-home .photo-note-class-camera-stage::before{content:"";position:absolute;inset:14px;z-index:2;pointer-events:none;background:
+ linear-gradient(#fff,#fff) left top/34px 4px,linear-gradient(#fff,#fff) left top/4px 34px,
+ linear-gradient(#fff,#fff) right top/34px 4px,linear-gradient(#fff,#fff) right top/4px 34px,
+ linear-gradient(#fff,#fff) left bottom/34px 4px,linear-gradient(#fff,#fff) left bottom/4px 34px,
+ linear-gradient(#fff,#fff) right bottom/34px 4px,linear-gradient(#fff,#fff) right bottom/4px 34px;background-repeat:no-repeat;opacity:.92}
+.photo-note-class-home .photo-note-class-camera-stage::after{content:"";position:absolute;left:50%;top:50%;z-index:2;width:118px;height:118px;border:2.5px solid #ffffffd9;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 0 10px #ffffff14}
+.photo-note-class-home .photo-note-class-camera-controls{bottom:-88px;gap:34px}
+.photo-note-class-home .photo-note-class-camera-controls button{width:62px;height:62px;background:#fff;color:#5b3df0;box-shadow:0 10px 26px #cbb8d640}
+.photo-note-class-home .photo-note-class-camera-controls .photo-note-class-shutter{width:88px;height:88px;border:0;background:radial-gradient(circle,#fff 0 58%,transparent 59%),conic-gradient(from 210deg,#f6a8d0,#c99ae8 35%,#8f7bf0 60%,#f6a8d0);box-shadow:0 16px 36px #b98fcb55}
+.photo-note-class-home .photo-note-class-label{margin-top:104px}
+@media(prefers-reduced-motion:reduce){.crew-quick-dialog:has(.photo-note-class-home){animation:none}}
