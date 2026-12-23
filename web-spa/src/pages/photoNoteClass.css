@@ -147,3 +147,6 @@ body:has(.photo-note-home-page) .crew-mobile-dock{display:none!important}
 .photo-note-class-home .photo-note-class-camera-stage{animation:home-stage-grow .52s cubic-bezier(.16,.84,.24,1) both;transform-origin:50% 46%}
 @keyframes home-stage-grow{from{transform:scale(.72);border-radius:50%}to{transform:none;border-radius:28px}}
 @media(prefers-reduced-motion:reduce){.photo-note-class-home .photo-note-class-camera-stage{animation:none}}
+
+.photo-note-home-page{animation-duration:.85s}
+.photo-note-class-home .photo-note-class-camera-stage{animation-duration:.85s}
