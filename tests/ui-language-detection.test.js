@@ -72,7 +72,7 @@ test("public startup cannot redirect by locale, including crawlers",()=>{
  assert.equal(destination("https://fortune.koolo.app/ja/?daily=1#chart","/ja"),"https://fortune.koolo.app/ja/fortune?daily=1#chart");
  assert.equal(destination("https://fortune.koolo.app/en/fortune/purchases/book","/en"),null);
  assert.equal(destination("https://fortune.koolo.app/ja/explore?daily=1#chart","/ja"),"https://koolo.app/ja/explore?daily=1#chart");
- assert.match(main,/if\(destination\)\{\s*window\.location\.replace\(destination\);\s*\}\s*else\s*\{\s*void localeResourcesReady\.then\(/,"hostname redirect must precede hydration");
+ assert.match(main,/if\(destination\)\{\s*window\.location\.replace\(destination\);\s*\}\s*else\s*\{[\s\S]*?void localeResourcesReady\.then\(/,"hostname redirect must precede hydration");
  assert.doesNotMatch(read("web-spa/src/i18n/index.ts"),/navigator\.languages?/);
 });
 

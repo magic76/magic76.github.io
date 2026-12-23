@@ -61,12 +61,15 @@ test("end control allows navigation on conversation pages without changing inlin
  assert.match(session,/return \{turns:\(item\?\.turns\|\|\[\]\)/);
 });
 
-test("call exit replaces the current entry and retains the allowlisted portal and grammar state",()=>{
- const {transformSync}=require("esbuild"),vm=require("node:vm");
- const journey=source("web-spa/src/pages/portalJourney.ts").replace(/^import .*;$/gm,"");
+test("call exit replaces the current entry and retains the allowlisted portal and grammar state",async()=>{
+ const {rolldown}=require("rolldown"),vm=require("node:vm");
+ const bundle=await rolldown({input:path.join(__dirname,"../web-spa/src/pages/portalJourney.ts"),external:()=>true});
+ const {output}=await bundle.generate({format:"cjs"});
+ await bundle.close();
  const module={exports:{}},history=["/","/teacher/live"];let mode={portalMode:"free"};
  const navigate=(to,options)=>{if(options?.replace)history[history.length-1]=to;else history.push(to);return options};
- vm.runInNewContext(transformSync(journey,{loader:"ts",format:"cjs"}).code,{module,exports:module.exports,useCallback:fn=>fn,useLocation:()=>({state:mode}),useNavigate:()=>navigate});
+ const deps={"react":{useCallback:fn=>fn},"react-router-dom":{useLocation:()=>({state:mode}),useNavigate:()=>navigate}};
+ vm.runInNewContext(output[0].code,{module,exports:module.exports,require:id=>{if(id in deps)return deps[id];throw new Error("unexpected dep: "+id);}});
  const exit=()=>module.exports.usePortalNavigate();
  assert.equal(exit()("/learn").replace,true);
  assert.deepEqual(history,["/","/"]);

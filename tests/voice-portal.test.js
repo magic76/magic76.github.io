@@ -136,10 +136,13 @@ test("portal return is allowlisted and carried through existing course routes wi
  assert.match(results,/to="\/" state=\{journey\}/);
 });
 
-test("organic glass contours use closed tangent-continuous cubic curves and leave the center open",()=>{
- const vm=require("node:vm"),{transformSync}=require("esbuild");
- const source=read("web-spa/src/pages/portalMesh.ts"),module={exports:{}};
- vm.runInNewContext(transformSync(source,{loader:"ts",format:"cjs",target:"es2022"}).code,{module,exports:module.exports});
+test("organic glass contours use closed tangent-continuous cubic curves and leave the center open",async()=>{
+ const vm=require("node:vm"),path=require("node:path"),{rolldown}=require("rolldown");
+ const bundle=await rolldown({input:path.join(__dirname,"../web-spa/src/pages/portalMesh.ts"),external:()=>true});
+ const {output}=await bundle.generate({format:"cjs"});
+ await bundle.close();
+ const module={exports:{}};
+ vm.runInNewContext(output[0].code,{module,exports:module.exports});
  const frame=module.exports.portalCurveFrame;
  const first=frame(0),later=frame(4);
  assert.equal(first.length,3);
@@ -295,9 +298,12 @@ test("portal and ordinary tabs share one persistent dock with scoped dark and li
  assert.match(desktop,/body:has\(\.crew-mobile-dock\[data-preview="true"\]\):not\(\.session-page\)/);
 });
 
-test("public navigation selects Explore on direct loads and keeps personal collections separate",()=>{
- const vm=require("node:vm"),{transformSync}=require("esbuild"),module={exports:{}};
- vm.runInNewContext(transformSync(read("web-spa/src/pages/crewNavigation.ts"),{loader:"ts",format:"cjs",target:"es2022"}).code,{module,exports:module.exports,URLSearchParams});
+test("public navigation selects Explore on direct loads and keeps personal collections separate",async()=>{
+ const vm=require("node:vm"),path=require("node:path"),{rolldown}=require("rolldown"),module={exports:{}};
+ const bundle=await rolldown({input:path.join(__dirname,"../web-spa/src/pages/crewNavigation.ts"),external:()=>true});
+ const {output}=await bundle.generate({format:"cjs"});
+ await bundle.close();
+ vm.runInNewContext(output[0].code,{module,exports:module.exports,URLSearchParams});
  const {portalSectionForRoute:section}=module.exports;
  for(const path of ["/","/portal"])assert.equal(section(path),"home");
  for(const path of ["/explore","/chat","/teacher/shorts","/adventure","/games","/fortune"])assert.equal(section(path),"adventure");

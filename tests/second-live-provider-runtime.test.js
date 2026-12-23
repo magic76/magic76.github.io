@@ -1,9 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
 import vm from "node:vm";
-import {transformSync} from "esbuild";
+import {rolldown} from "rolldown";
 import {parseAuxiliaryCorrections} from "../web-spa/src/live/learningFeedback.mjs";
+
+const secondLiveProviderBundle=await rolldown({input:"web-spa/src/live/secondLiveProvider.ts",external:()=>true});
+const {output:[{code:secondLiveProviderCjs}]}=await secondLiveProviderBundle.generate({format:"cjs"});
+await secondLiveProviderBundle.close();
 
 // Execute the real TS provider module with only its network/clock dependencies replaced.
 function harness({mode="live-ws",startError=false,send,clock=false,key="test-key"}={}){
@@ -36,8 +39,7 @@ function harness({mode="live-ws",startError=false,send,clock=false,key="test-key
   "./replyHintText":{generateReplyHints:fallback.generateReplyHints}
  };
  const module={exports:{}};
- const source=readFileSync("web-spa/src/live/secondLiveProvider.ts","utf8");
- const js=transformSync(source,{loader:"ts",format:"cjs",target:"es2022"}).code;
+ const js=secondLiveProviderCjs;
  const context={module,exports:module.exports,require:name=>{
   if(!(name in dependencies))throw new Error("unexpected dependency: "+name);
   return dependencies[name];

@@ -2,13 +2,16 @@ const {test}=require("node:test");
 const assert=require("node:assert/strict");
 const vm=require("node:vm");
 const path=require("node:path");
-const {build}=require("esbuild");
+const {rolldown}=require("rolldown");
 
-const compiled=build({
- entryPoints:[path.join(__dirname,"../web-spa/src/tv/legacy53.ts")],
- bundle:true,format:"iife",platform:"browser",target:"chrome53",
- write:false,minify:true,legalComments:"inline"
-}).then(result=>result.outputFiles[0].text);
+const compiled=rolldown({
+ input:path.join(__dirname,"../web-spa/src/tv/legacy53.ts"),
+ transform:{target:"chrome53"}
+}).then(async bundle=>{
+ const {output}=await bundle.generate({format:"iife",minify:true});
+ await bundle.close();
+ return output[0].code;
+});
 
 function fixture(code,{embedded=true,modules=false,paired=true}={}){
  const parent={},events={},nodes={},sent=[],sessions=[];

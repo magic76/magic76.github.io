@@ -1098,10 +1098,10 @@ test("teacher call sign-in opens a modal without replacing the call or starting 
 });
 
 test("metered cutoff finish keeps the takeaway and offers credits rather than retry; true interruption still retries",async()=>{
- const {transformSync}=require("esbuild"),React=require("react"),{renderToStaticMarkup}=require("react-dom/server");
+ const {transformSync}=require("rolldown/experimental"),React=require("react"),{renderToStaticMarkup}=require("react-dom/server");
  const component=fs.readFileSync(path.join(root,"web-spa/src/live/GuestTrialExperience.tsx"),"utf8")
   .replace(/^import[^\n]*\n/gm,"").replace(/^export /gm,"");
- const {code}=transformSync(component,{loader:"tsx",jsx:"transform"});
+ const {code}=transformSync("GuestTrialExperience.tsx",component,{lang:"tsx",jsx:{runtime:"classic"}});
  const Finish=new Function("React","useState","useTranslation","useLocation","shareLabels","Link",code+"\nreturn GuestTrialFinish;")(
   React,React.useState,()=>({t:key=>key,i18n:{language:"zh-TW"}}),()=>({pathname:"/teacher/live",search:""}),()=>({}),({to,children})=>React.createElement("a",{href:to},children)
  );
