@@ -160,3 +160,20 @@ body .friend-phone-buttons.is-modern .friend-call-side button:disabled{color:#b9
 body .friend-phone-buttons.is-modern .friend-call-side button:disabled{display:none!important}
 .friend-phone-buttons.is-modern .friend-call-side .friend-phone-keyboard{display:none!important}
 .friend-phone-buttons.is-modern .friend-call-side .friend-phone-button{background:#fff!important;color:#7a2e5a!important;border:1px solid #ece4ef!important}
+/* Sample layout: big primary talk button, four equal bottom buttons */
+.friend-phone-buttons.is-modern{flex-wrap:wrap;justify-content:center;gap:14px}
+.friend-phone-buttons.is-modern .friend-call-primary{order:-1;flex:1 1 100%;width:auto;height:auto;margin:0 8px 6px}
+.friend-phone-controls .friend-phone-buttons.is-modern .friend-call-primary>.friend-phone-button{width:100%!important;height:64px!important;border-radius:999px!important;background:#7a1f3d!important;color:#fff!important;font-size:18px;font-weight:800}
+.friend-phone-controls .friend-phone-buttons.is-modern .friend-call-primary>.friend-phone-button svg{width:28px;height:28px;padding:0;color:#fff!important}
+.friend-phone-buttons.is-modern .friend-call-side .friend-phone-button,.friend-call-mode button{width:56px;height:56px;min-width:56px;min-height:56px}
+.friend-call-mode{border:0;background:transparent;box-shadow:none;padding:0;gap:14px}
+.friend-call-mode::before{display:none}
+.friend-call-mode button{background:#fff;border:1px solid #ece4ef;color:#7a2e5a}
+.friend-call-mode button[aria-pressed="true"]{background:#f3eaf6;color:#7a2e5a}
+.friend-phone-controls .friend-phone-buttons.is-modern{grid-template-columns:1fr 1fr 1fr;grid-template-rows:auto auto;margin-top:8px}
+.friend-phone-buttons.is-modern .friend-call-primary{grid-column:1/-1;grid-row:1}
+.friend-phone-buttons.is-modern .friend-call-side{grid-row:2}
+.friend-call-mode{grid-row:2}
+.friend-phone-buttons.is-modern::before{background:#fff!important;border:1px solid #ece4ef}
+.friend-phone-buttons.is-modern .friend-call-primary{justify-self:stretch;width:100%}
+.friend-phone-controls .friend-phone-buttons.is-modern .friend-call-primary>.friend-phone-button{max-width:none}
