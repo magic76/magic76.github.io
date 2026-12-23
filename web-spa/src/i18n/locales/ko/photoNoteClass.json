@@ -40,5 +40,14 @@
   "phoneCamera": "휴대폰 카메라 사용",
   "shutter": "사진 촬영",
   "switchCamera": "전면·후면 카메라 전환",
-  "pending": "수업 대기"
+  "pending": "수업 대기",
+  "wallSubtitle": "나의 폴라로이드",
+  "wallAdd": "한 장 더 찍기",
+  "wallEmpty": "눈앞의 것을 찍고 한마디를 남겨 보세요.",
+  "wallLogin": "사진을 저장하고 다시 배우려면 로그인하세요.",
+  "wallPending": "학습 대기",
+  "wallAgain": "다시 말하기",
+  "wallAll": "모두 보기",
+  "wallLoadError": "사진을 불러오지 못했습니다.",
+  "wallLabel": "Polaroid collection wall"
 }
