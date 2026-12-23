@@ -105,3 +105,22 @@
 .photo-note-class-home .photo-note-class-saved-polaroid{flex:none;width:76px;transform:rotate(-2deg)}
 .photo-note-class-home .photo-note-class-saved-polaroid img{height:60px}
 .photo-note-class-home .photo-note-class-saved>.btn{margin-left:auto;border-radius:10px;border:2.5px solid #d6455a;background:transparent;color:#d6455a;font-weight:850;transform:rotate(-4deg);padding:8px 14px}
+
+/* True full-page replacement on home: no dialog/drawer, orb expands into camera frame. */
+.photo-note-home-page{position:fixed;inset:0;z-index:90;overflow-y:auto;background:radial-gradient(ellipse 100% 50% at 50% 0%,#f9e8f2,transparent 60%),#f8f5f0;padding:calc(64px + env(safe-area-inset-top,0px)) 18px calc(28px + env(safe-area-inset-bottom,0px));animation:home-page-expand .5s cubic-bezier(.18,.75,.2,1) both;clip-path:circle(18% at 50% 44%)}
+@keyframes home-page-expand{from{clip-path:circle(18% at 50% 44%);opacity:.6}to{clip-path:circle(120% at 50% 44%);opacity:1}}
+.photo-note-home-page .photo-note-class{max-width:480px;margin:0 auto}
+.photo-note-home-close{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:16px;width:44px;height:44px;border-radius:50%;border:1px solid #e8dff0;background:#ffffffd9;color:#5c4a66;font-size:20px;cursor:pointer;z-index:5}
+.photo-note-class-home .photo-note-class-camera-controls{gap:36px;bottom:-92px}
+.photo-note-class-home .photo-note-class-actions{gap:14px;margin-top:22px}
+.photo-note-class-home .photo-note-class-prompts{gap:10px;margin-top:16px}
+.photo-note-class-home .photo-note-class-next{margin-top:14px}
+.photo-note-class-saved-text{display:none}
+.photo-note-class-home .photo-note-class-saved{padding:10px 14px;min-height:0}
+.photo-note-class-home .photo-note-class-saved-polaroid{width:64px;padding:4px 4px 2px}
+.photo-note-class-home .photo-note-class-saved-polaroid img{height:48px}
+.photo-note-class-home .photo-note-class-saved-polaroid p,.photo-note-class-home .photo-note-class-saved-polaroid small{display:none}
+.photo-note-class-home .photo-note-class-saved-text{display:grid;gap:2px;min-width:0}
+.photo-note-class-home .photo-note-class-saved-text strong{font-size:15px;color:#2e2733;overflow-wrap:anywhere}
+.photo-note-class-home .photo-note-class-saved-text small{font-size:12px;color:#8a7f8c}
+@media(prefers-reduced-motion:reduce){.photo-note-home-page{animation:none;clip-path:none}}
