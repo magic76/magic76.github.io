@@ -183,3 +183,8 @@ html:has(.voice-portal[data-home="true"]),body:has(.voice-portal[data-home="true
 .vp-home-resources .crew-guide-hub .meta{color:#8a7f8c}
 .vp-home-footer a{color:#7a6a86}
 .vp-resource-disclosure>summary{color:#7a6a86}
+
+/* Home centered composition: distribute first screen, no dead bottom quarter. */
+.voice-portal[data-home="true"] .vp-content{justify-content:center;gap:24px;padding-top:0;padding-bottom:24px}
+.voice-portal[data-home="true"] .vp-home-orb{width:clamp(240px,64vw,292px)}
+.voice-portal[data-home="true"] .vp-home-links{margin-top:14px}
