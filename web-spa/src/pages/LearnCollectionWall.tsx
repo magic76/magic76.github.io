@@ -13,7 +13,7 @@ const pendingKey=(owner:string)=>"koolo_learn_photo_pending_session_v1:"+encodeU
 const PhotoNoteClass=lazy(()=>import("./PhotoNoteClass").then(module=>({default:module.PhotoNoteClass})));
 type Marks=Record<string,number>;
 type Pending={id:string;startedAt:number};
-const PAGE_SIZE=5, MIN_STUDY_MS=30_000;
+const PAGE_SIZE=6, READ_PAGE_SIZE=5, MIN_STUDY_MS=30_000;
 function readMarks(owner:string):Marks{try{const value=JSON.parse(localStorage.getItem(marksKey(owner))||"{}");return value&&typeof value==="object"&&!Array.isArray(value)?value:{}}catch{return {}}}
 function finishPending(owner:string):Marks{
  const current=readMarks(owner);try{const key=pendingKey(owner),raw=localStorage.getItem(key);if(!raw)return current;const pending=JSON.parse(raw) as Pending;localStorage.removeItem(key);if(pending&&typeof pending.id==="string"&&Number.isFinite(pending.startedAt)&&Date.now()-pending.startedAt>=MIN_STUDY_MS){const next={...current,[pending.id]:Date.now()};localStorage.setItem(marksKey(owner),JSON.stringify(next));return next}}catch{/* Keep malformed progress isolated and recoverable. */}return current;
@@ -23,7 +23,7 @@ export function LearnCollectionWall({target,native}:{target:string;native:string
  const [owner,setOwner]=useState<string|null>(null),[photos,setPhotos]=useState<PagePhoto[]>([]),[notes,setNotes]=useState<VoiceNote[]>([]),[marks,setMarks]=useState<Marks>({}),[loaded,setLoaded]=useState(false),[openRequest,setOpenRequest]=useState(0),[error,setError]=useState(""),[editing,setEditing]=useState(false),[page,setPage]=useState(0);
  const refresh=useCallback(async()=>{
   const current=getAssessmentMemberId();setOwner(current);setLoaded(false);if(!current){setPhotos([]);setNotes([]);setMarks({});setLoaded(true);return}
-  try{const all:PagePhoto[]=[];for(let index=0;index<100;index++){const rows=await readPhotos(current,index);all.push(...(index?rows.slice(1):rows));if(rows.length<PAGE_SIZE)break}if(getAssessmentMemberId()!==current)return;setPhotos(all);setNotes(readNotes(current));setMarks(finishPending(current));setError("")}
+  try{const all:PagePhoto[]=[];for(let index=0;index<100;index++){const rows=await readPhotos(current,index);all.push(...(index?rows.slice(1):rows));if(rows.length<READ_PAGE_SIZE)break}if(getAssessmentMemberId()!==current)return;setPhotos(all);setNotes(readNotes(current));setMarks(finishPending(current));setError("")}
   catch{setError("load")}finally{setLoaded(true)}
  },[]);
  useEffect(()=>{void refresh();const handle=()=>void refresh();window.addEventListener("focus",handle);return()=>window.removeEventListener("focus",handle)},[refresh]);
