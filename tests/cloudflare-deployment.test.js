@@ -711,7 +711,7 @@ check("production SEO metadata, sitemap and preview noindex are consistent",asyn
  }
  const {readInternationalPages,canonicalUrl,PUBLIC_HUB_PAGES}=await import("../scripts/seo-publication.mjs");
  for(const entry of PUBLIC_HUB_PAGES){
-  expected.push(canonicalUrl(entry.locale,entry.path));
+  if(entry.indexable!==false)expected.push(canonicalUrl(entry.locale,entry.path));
   if(entry.path==="/features"){
    const prefix=entry.locale==="en"?"en/":"",html=read(prefix+"features/index.html");
    assert.ok(html.includes('class="koolo-ad-header"')&&html.includes('class="koolo-ad-end"'),"standalone marketing shell");
