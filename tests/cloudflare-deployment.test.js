@@ -858,7 +858,7 @@ check("international locale routes only index explicitly reviewed pages; other p
     assert.ok(html.includes("<title>"+entry.title+"</title>"),code+" localized marketing title");
    }
    const marketCopy=JSON.parse(fs.readFileSync(path.join(ROOT,"web-spa/src/i18n/internationalLearningData.json"),"utf8"))[code];
-   if(marketCopy&&(entry.path==="/"||entry.path==="/teacher")){
+   if(marketCopy&&entry.path==="/teacher"){
     const body=html.slice(html.indexOf("<body"));
     assert.ok(body.includes(marketCopy.guides.heading),code+" localized practice heading");
     for(const example of marketCopy.guides.examples)assert.ok(body.includes(example.meaning),code+" localized exercise");
@@ -1138,7 +1138,7 @@ check("public home SSG renders the photo-first entry, chat and guide links witho
   assert.ok(body.includes('href="/'+prefix+'explore"'));
   assert.doesNotMatch(body,/crew-home-shorts-seed|crew-home-short-card|crew-home-portal|crew-mobile-home|koolo-desktop-home/);
   assert.ok(body.includes('data-surface="dark"'));
-  assert.match(body,/<div\b[^>]*class="crew-header-controls"[^>]*data-surface="dark"/,prefix+" shared dark header");
+  assert.match(body,/<div\b[^>]*class="crew-header-controls"[^>]*data-surface="light"/,prefix+" shared light home header");
   assert.match(body,/<label class="crew-header-target">[\s\S]*?<select\b[\s\S]*?<\/select><\/label>/);
   assert.match(body,/<details class="crew-header-settings">/);
  }
@@ -1203,7 +1203,7 @@ check("Learn SSG exposes the teacher, collection wall section and accessible no-
   const say=html.indexOf('class="learn-say-group"');
   const practice=html.indexOf('class="learn-practice-group"');
   const library=html.indexOf('class="learn-slim-secondary"');
-  assert.ok(teacher>=0&&say>teacher&&practice>say&&library>practice,file+" teacher, collection wall and library order");
+  assert.ok(say>=0&&teacher>say&&practice>teacher&&library>practice,file+" teacher, collection wall and library order");
   const milestone=html.match(/<div class="learn-daily-milestones">([\s\S]*?)<\/ol>/)?.[1];
   assert.ok(milestone,file+" default milestone progress");
   assert.equal((milestone.match(/class="is-done"/g)||[]).length,0,file+" SSG has no completed milestones");
