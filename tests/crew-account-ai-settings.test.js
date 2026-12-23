@@ -126,3 +126,17 @@ test("public Settings has three categories, keeps legacy links, and explains loc
   for(const key of ["dataManagement","clearLocalScope","byokTestScope"])assert.ok(group[key],code+" "+key);
  }
 });
+
+
+test("My remains an account-only hub with one support group and gated admin tools",()=>{
+ const me=read("web-spa/src/pages/MeSectionPage.tsx"),my=read("web-spa/src/pages/MyAccountGroups.tsx");
+ assert.match(me,/<MyAccountGroups\/>/);
+ for(const hidden of ["/fortune/purchases","/story/me","/explore/translate"])assert.ok(!(me+my).includes(hidden),"removed My shortcut "+hidden);
+ assert.doesNotMatch(my,/label\("content"\)|items\.filter/);
+ const ordinary=my.slice(my.indexOf('return <>',my.indexOf('export function MyAccountGroups')),my.indexOf('{PAID_ACCOUNT_FEATURES_PUBLIC&&'));
+ assert.deepEqual([...ordinary.matchAll(/<AccountRow to="([^"]+)"/g)].map(m=>m[1]),["/account","/me/voice-credits","/account#settings-gemini","/settings","/purchase-info"]);
+ assert.match(ordinary,/<div className="koolo-account-list koolo-account-identity">[\s\S]*?<AccountRow to="\/account"[\s\S]*?<AccountRow to="\/me\/voice-credits"[\s\S]*?<\/div>/);
+ assert.equal((ordinary.match(/<section className="koolo-account-group">/g)||[]).length,1);
+ assert.match(my,/const PAID_ACCOUNT_FEATURES_PUBLIC=false/);
+ assert.match(my,/<KooloAdminEntry>\{!PAID_ACCOUNT_FEATURES_PUBLIC&&<AccountRow to="\/me\/orders"/);
+});

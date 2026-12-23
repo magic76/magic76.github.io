@@ -58,10 +58,15 @@ test("new sections link to existing real screens and preserve the main Shorts fe
  assert.match(learn,/lazy\(\(\)=>import\("\.\/LearnHubDialog"\)\)/);
  assert.match(dialog,/<LearnHubExtras tools=/);
  for(const url of ["/teacher/shorts","/chat","/friend/live?id=",
-                   "/fortune","/games","/story","/teacher/textbook",
-                   "/fortune/purchases","/story/me","/settings"]){
+                   "/fortune","/games","/teacher/textbook"]){
   assert.ok((hub+dialog).includes(url),"Missing existing route "+url);
  }
+ const account=read("web-spa/src/pages/MyAccountGroups.tsx");
+ assert.match(account,/to="\/settings"/);
+ assert.match(read("web-spa/src/fortune/FortuneLayout.tsx"),/to="\/fortune\/purchases"/);
+ assert.match(read("web-spa/src/story/StoryLayout.tsx"),/"\/story\/me"/);
+ assert.match(app,/<Route path="\/story" element=\{<StoryLayout\/>\}/);
+ assert.match(app,/<Route path="\/explore\/translate" element=\{<LiveTranslationPage\/>\}\/>/);
  assert.match(extras,/to="\/teacher\/phrasebook\?view=review&due=1"/);
  assert.match(chrome,/\{id:"learn",to:"\/learn",icon:"graduation"\}/);
  assert.match(app,/<Route path="\/learn" element=\{<AppChrome product="teacher"><LearnSectionPage\/>/);

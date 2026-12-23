@@ -6,7 +6,7 @@ test("Mine admin entry is gated by a server-authorized capability",()=>{
  const page=read("web-spa/src/pages/MeSectionPage.tsx");
  const entry=read("web-spa/src/pages/KooloAdminEntry.tsx");
  const endpoint=read("functions/api/usage/admin.ts");
- assert.match(page,/<MyAccountGroups items=\{items\}\/>/);
+ assert.match(page,/<MyAccountGroups\/>/);
  assert.match(read("web-spa/src/pages/MyAccountGroups.tsx"),/<KooloAdminEntry>/);
  const shared=read("web-spa/src/lib/adminDisplayAccess.ts");
  assert.match(entry,/fetchAdminDisplayAccess\(\)/);
@@ -36,7 +36,7 @@ test("prepaid balance is publicly read-only while unreleased order entries remai
  assert.ok(entry.indexOf("if(!authorized)return null")<entry.lastIndexOf("{children}"));
  assert.match(mine,/to="\/purchase-info"/);
  assert.doesNotMatch(mine,/to="\/fortune\/premium"/);
- assert.match(read("web-spa/src/pages/MeSectionPage.tsx"),/to:"\/fortune\/purchases"/);
+ assert.match(read("web-spa/src/fortune/FortuneLayout.tsx"),/to="\/fortune\/purchases"/);
  assert.match(read("web-spa/src/fortune/HistoryPage.tsx"),/<Navigate to="\/fortune\/purchases" replace\/>/);
 });
 

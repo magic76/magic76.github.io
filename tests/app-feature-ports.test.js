@@ -721,7 +721,8 @@ test("Crew Web resumes Live and Story Shelf without restoring free Fortune histo
  assert.ok(home.includes("sort((a,b)=>b.timestamp-a.timestamp)"));
  assert.ok(home.indexOf('t("continue")')<home.indexOf('t("android")'));
  assert.ok(chrome.includes('id:"me",to:"/me",icon:"profile"'),"My Crew must be visible in primary navigation");
- assert.ok(fs.readFileSync(path.join(root,"web-spa/src/pages/MeSectionPage.tsx"),"utf8").includes('to:"/settings"'),"Settings must remain reachable via My Crew");
+ assert.match(fs.readFileSync(path.join(root,"web-spa/src/pages/MeSectionPage.tsx"),"utf8"),/<MyAccountGroups\/>/);
+ assert.match(fs.readFileSync(path.join(root,"web-spa/src/pages/MyAccountGroups.tsx"),"utf8"),/to="\/settings"/,"Settings must remain reachable via My Crew");
  assert.ok(player.includes("story-page-progress"));
  assert.ok(player.includes("<summary>更多</summary>"));
  assert.ok(!player.includes("story-page-slider"));

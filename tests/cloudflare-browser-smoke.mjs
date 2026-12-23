@@ -1132,7 +1132,8 @@ async function run(){
   assert.equal(await home.locator(".daily-quote").count(),0,"Home no longer mounts daily fortune");
   await home.locator('.global-nav a[href="/me"]').click();
   await home.waitForURL(url=>url.pathname.replace(/\/$/,"")==="/me");
-  await home.locator('a[href="/explore/translate"]').waitFor({state:"visible",timeout:15000});
+  await home.locator('.crew-section-me a[href="/settings"]').waitFor({state:"visible",timeout:15000});
+  for(const hidden of ["/fortune/purchases","/story/me","/explore/translate"])assert.equal(await home.locator('.crew-section-me a[href="'+hidden+'"], .crew-section-me a[href="'+hidden+'/"]').count(),0,"My must not expose "+hidden);
   await home.goto(origin+"/explore/",{waitUntil:"domcontentloaded"});
   await home.locator('.crew-explore-grid a[href="/fortune"]').waitFor({state:"visible",timeout:15000});
   assert.equal(await home.locator(".crew-explore-grid .crew-explore-tile").count(),1);

@@ -46,7 +46,7 @@ test("Learn removes duplicate secondary shortcuts while preserving canonical des
  const source=read("web-spa/src/pages/LearnHubExtras.tsx"),hub=read("web-spa/src/pages/LearnSectionPage.tsx");
  const me=read("web-spa/src/pages/MeSectionPage.tsx"),snapshot=read("web-spa/src/teacher/LearningSnapshot.tsx");
  assert.doesNotMatch(source,/crew-learn-secondary-links|speakingPath|crew-learn-three-minute/);
- assert.match(me,/to:"\/settings"/);assert.doesNotMatch(me,/\/teacher\/reports/);
+ assert.match(me,/<MyAccountGroups\/>/); assert.match(read("web-spa/src/pages/MyAccountGroups.tsx"),/to="\/settings"/);assert.doesNotMatch(me,/\/teacher\/reports/);
  assert.match(source,/to="\/teacher\/reports"/);
  assert.match(snapshot,/to="\/teacher\/reports"/);
  assert.doesNotMatch(source,/<nav className="crew-learn-teacher-shortcuts"[\s\S]*?to="\/teacher\/live"[\s\S]*?<\/nav>/);

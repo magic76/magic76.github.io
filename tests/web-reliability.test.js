@@ -69,7 +69,8 @@ test("global navigation exposes exactly four intent tabs and keeps Settings reac
  assert.match(read("pages/crewNavigation.ts"),/\["settings","account","privacy","usage","feedback"\]\.includes\(root\)\)return "me"/);
  for(const route of ['to:"/"','to:"/notes"','to:"/learn"','to:"/me"'])assert.ok(chrome.includes(route),"missing "+route);
  assert.ok(chrome.includes("active===item.id"));
- assert.ok(hub.includes('to:"/settings"'),"Settings must remain reachable from My Crew");
+ assert.match(hub,/<MyAccountGroups\/>/);
+ assert.match(read("pages/MyAccountGroups.tsx"),/to="\/settings"/,"Settings must remain reachable from My Crew");
  assert.ok(styles.includes("grid-template-columns:repeat(4,minmax(0,1fr))"));
  assert.ok(motion.includes("width:25%"),"sliding indicator should match four tabs");
 });

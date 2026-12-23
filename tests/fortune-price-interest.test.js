@@ -62,7 +62,8 @@ test("free reading remains chart-scoped while the only library is paid books",()
  assert.ok(page.includes('reading={reading}'));
  assert.ok(page.includes('<Navigate to="/fortune/reading?mode=bazi" replace/>'));
  assert.ok(history.includes('<Navigate to="/fortune/purchases" replace/>'));
- assert.ok(mine.includes('to:"/fortune/purchases"'));
+ assert.doesNotMatch(mine+read("web-spa/src/pages/MyAccountGroups.tsx"),/\/fortune\/purchases/);
+ assert.match(read("web-spa/src/fortune/FortuneLayout.tsx"),/to="\/fortune\/purchases"/);
  assert.doesNotMatch(store+page,/localStorage|sessionStorage|fetch\(|CrewAI\.call|paymentIntent|geminiKey\(/);
  const reading=read("web-spa/src/fortune/ReadingPage.tsx");
  assert.doesNotMatch(reading,/CrewFortuneProfile\.addHistory|\baddHistory\("fortune"|crew_fortune_live_context/);
