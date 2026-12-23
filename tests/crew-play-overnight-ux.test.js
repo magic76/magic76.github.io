@@ -37,7 +37,7 @@ test("Board games block duplicate fast-tap moves, and report startup clearly",()
  const board=game("CrewBoardGames.tsx");
  assert.match(board,/playerMoveLockRef=useRef\(false\)/);
  assert.match(board,/connectDropIdRef\.current!==null\|\|playerMoveLockRef\.current/);
- assert.match(board,/speechPending\|\|playerMoveLockRef\.current/);
+ assert.match(board,/reversi\.turn!=="black"\|\|reversi\.winner\|\|playerMoveLockRef\.current/);
  assert.match(board,/playerMoveLockRef\.current=true/);
  assert.match(board,/tabIndex=\{y===0\?0:-1\}/);
  assert.match(board,/Setting up board/);

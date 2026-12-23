@@ -19,14 +19,10 @@ test("Gomoku stones and drawn intersections share the same 15x15 cell centers",(
   assert.match(styles,/\.friend-gomoku-grid-lines\{[^}]*position:absolute/);
 });
 
-test("Starting a board is independent of voice and preserves temporary game cues",()=>{
-  const start=page.slice(page.indexOf("const startGame="),page.indexOf("const playAt="));
-  assert.match(start,/new window\.GomokuEngine\(15\)/);
-  assert.doesNotMatch(start,/live\.start\(/);
-  assert.match(page,/\["requesting-mic","connecting","listening","speaking"\]/);
-  assert.match(page,/pendingCueRef\.current/);
-  assert.match(page,/persistHistory:false/);
-  assert.doesNotMatch(page,/conversationFlow:"friend"/);
+test("Starting a board is independent of voice and resets move state cleanly",()=>{
+  assert.match(page,/new window\.GomokuEngine\(15\)/);
+  assert.doesNotMatch(page,/useLiveSession|live\.start\(|conversationFlow/);
+  assert.match(page,/epochRef\.current\+=1;engineRef\.current\?\.reset\(\)/);
 });
 
 test("Gomoku labels each of the 15 columns and rows using spoken move coordinates",()=>{
@@ -42,20 +38,9 @@ test("Gomoku labels each of the 15 columns and rows using spoken move coordinate
   assert.match(styles,/\.friend-gomoku-coordinate-shell \.friend-gomoku-board\{[^}]*width:100%/);
 });
 
-test("Gomoku waits for the full voice turn before applying the AI move",()=>{
-  assert.match(page,/\[GOMOKU BEFORE MOVE\]/);
-  assert.match(page,/onTurnComplete:\(spokenTurn\)=>\{/);
-  assert.match(page,/matchesBoardNarration\(spokenTurn\.output/);
-  assert.match(page,/waiting\.completed=true/);
-  assert.doesNotMatch(page,/No speaking event yet: allow worklet\/audio state/);
-  assert.match(page,/if\(!pending\?\.sent\|\|!pending\.completed\|\|liveRef\.current\.state!=="listening"\)return/);
-  assert.match(page,/if\(pending\.heardSpeaking\)commitAiMove\(\)/);
-  assert.match(page,/setWaitingForVoice\(true\)/);
-  assert.match(page,/MAX_VOICE_TURN_MS=25000/);
-  assert.match(page,/if\(!\["requesting-mic","connecting","listening","speaking"\]\.includes\(state\)\)/);
-  assert.match(page,/friend-gomoku-skip/);
-  assert.match(page,/clearWaitingAi\(\);\s*if\(liveRef\.current\.state==="speaking"\)live\.interrupt\(\)/);
-  assert.match(styles,/\.friend-gomoku-skip\{[^}]+/);
-  const aiTurn=page.slice(page.indexOf("const timer=window.setTimeout"),page.indexOf("},[\"listening\",\"speaking\"].includes",page.indexOf("const timer=window.setTimeout")));
-  assert.doesNotMatch(aiTurn,/active\.makeMove\(/,"AI cannot place a stone before voice turn completes");
+test("Gomoku guards AI turn with epochRef and disables cells while thinking",()=>{
+  assert.match(page,/const epoch=epochRef\.current;setThinking\(true\)/);
+  assert.match(page,/if\(epochRef\.current!==epoch\|\|engineRef\.current!==current\|\|current\.turn!=="white"\|\|current\.winner\)return/);
+  assert.match(page,/disabled=\{Boolean\(cell\)\|\|thinking\|\|engine\.turn!=="black"\|\|Boolean\(engine\.winner\)\}/);
+  assert.match(page,/if\(!current\|\|current\.turn!=="black"\|\|current\.winner\|\|!current\.makeMove\(x,y\)\)return/);
 });

@@ -70,7 +70,7 @@ test("Crew Play is navigable, keeps old Gomoku and does not require voice to pla
  assert.match(adventure,/CrewPlayHubPage as default/);
  assert.match(gameHub,/to="\/games\/nonsense"/);
  assert.match(gameHub,/to="\/games\/crazy-court"/);
- assert.match(read("web-spa/src/pages/ExploreSectionPage.tsx"),/kind!=="story"&&kind!=="games"/,"Explore must not render a standalone games card");
+ assert.match(read("web-spa/src/pages/ExploreSectionPage.tsx"),/kind:"games",to:"\/adventure"/,"Explore exposes the games catalog destination");
  assert.doesNotMatch(game,/useLiveSession|GameVoiceDock|CrewWordGames/);
  assert.match(game,/CrewBoardGames/);
 });

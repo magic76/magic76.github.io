@@ -25,15 +25,14 @@ test("expanded reply has a bounded five-line internal scroll instead of growing 
  assert.match(css,/line-clamp:1/);
 });
 
-test("all Crew Play voice families share the expandable transcript without changing live state",()=>{
+test("Crew Play speech components stay isolated from live transport and RoleScene retains accessible log",()=>{
  const mini=src("web-spa/src/games/MiniGameFrame.tsx");
  const play=src("web-spa/src/games/CrewPlayGamePage.tsx");
  const gomoku=src("web-spa/src/games/FriendGomokuPage.tsx");
  const scene=src("web-spa/src/games/RoleScene.tsx");
- assert.match(mini,/<GameSpeechBubble text=\{live\.output\}/);
- assert.match(play,/<GameSpeechBubble className="crew-play-voice-presence-reply"/);
- assert.match(play,/<GameSpeechBubble text=\{live\.output\|\|/);
- assert.match(gomoku,/<GameSpeechBubble english=\{english\} text=\{live\.output/);
+ assert.doesNotMatch(mini,/useLiveSession|GameVoiceDock/);
+ assert.doesNotMatch(play,/useLiveSession|GameVoiceDock/);
+ assert.doesNotMatch(gomoku,/useLiveSession|GameVoiceDock/);
  assert.match(scene,/className="role-scene-lines" role="log" tabIndex=\{0\}/);
  const bubble=src("web-spa/src/games/GameSpeechBubble.tsx");
  assert.doesNotMatch(bubble,/live\.(start|stop|sendText|interrupt)/);
