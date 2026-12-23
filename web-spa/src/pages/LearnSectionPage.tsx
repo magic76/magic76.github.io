@@ -14,7 +14,6 @@ import {useTeacherStore} from "../store/teacherStore";
 import {localizedNativeName} from "../teacher/teacherLocale";
 import {friendSpokenLanguage} from "../friends/friendLanguage";
 import {SectionFrame} from "./SectionFrame";
-import {LearnDailyMilestones} from "./LearnDailyMilestones";
 import {Icon} from "../components/Icon";
 import {Arrow} from "../components/Arrow";
 import {LearnSlimPrimaryAction} from "./LearnSlimPrimaryAction";
@@ -38,7 +37,7 @@ export function LearnSectionPage({teacherEntry=false}:{teacherEntry?:boolean}={}
   else setNotesOpen(true);
  }
  const [notesOpen,setNotesOpen]=useState(false);
- const [progressOpen,setProgressOpen]=useState(false),[panel,setPanel]=useState<Panel|null>(null);
+ const [progressOpen,setProgressOpen]=useState(false),[guidesOpen,setGuidesOpen]=useState(false),[panel,setPanel]=useState<Panel|null>(null);
  const panelTrigger=useRef<HTMLButtonElement|null>(null);
  const {t,i18n}=useTranslation("home"),{t:teacher}=useTranslation("teacher");
  const clientReady=useClientReady(),targetLanguage=useTeacherStore(s=>s.targetLanguage),nativeLanguage=useTeacherStore(s=>s.nativeLanguage),teachingMode=useTeacherStore(s=>s.teachingMode);
@@ -51,26 +50,31 @@ export function LearnSectionPage({teacherEntry=false}:{teacherEntry?:boolean}={}
  const shownHint=t("teacher:languageHint."+(clientReady&&teachingMode==="immersion"?"immersion":"switchHelp"),{native:shownNativeName,target:shownTargetName});
  const loading=<p role="status">{t("common:loading")}</p>;
  function content(banner:ReactNode,continuation:LearnContinuation|null){
-  return <><section className="learn-slim-paths" aria-labelledby="learn-slim-paths-title"><h2 id="learn-slim-paths-title">{teacher("learnSlim.paths")}</h2><div className="learn-slim-path-grid">
+  return <><section className="learn-tutorials" aria-labelledby="learn-tutorials-title"><h2 id="learn-tutorials-title">{teacher("learnSlim.tutorials")}</h2><div className="learn-tutorial-track">
+   {shownTarget==="英文"&&<Suspense fallback={loading}><PictureEnglishEntryCard compactTutorial/></Suspense>}
+   <Link className="learn-tutorial-card" to="/teacher/pronunciation"><span className="learn-tutorial-icon"><Icon name="mic"/></span><strong>{teacher("learnHub.pronunciation")}</strong><small>{teacher("learnHub.pronunciationDesc")}</small></Link>
+   <Link className="learn-tutorial-card" to="/teacher/scenarios"><span className="learn-tutorial-icon"><Icon name="scene"/></span><strong>{teacher("hub.scenarios")}</strong><small>{teacher("learnHub.scenarioDesc")}</small></Link>
+   <Link className="learn-tutorial-card" to="/teacher/vocabulary"><span className="learn-tutorial-icon"><Icon name="cards"/></span><strong>{teacher("learnSlim.vocabulary")}</strong><small>{teacher("learnHub.vocabularyDesc")}</small></Link>
+   <button className="learn-tutorial-card" type="button" onClick={()=>setGuidesOpen(true)}><span className="learn-tutorial-icon"><Icon name="book-open"/></span><strong>{teacher("learnSlim.guides")}</strong><small>{teacher("learnHub.guidesDesc")}</small></button>
+  </div></section>
+  <section className="learn-slim-paths" aria-labelledby="learn-slim-paths-title"><h2 id="learn-slim-paths-title">{teacher("learnSlim.paths")}</h2><div className="learn-slim-path-grid">
    <Link className="learn-slim-path-card learn-slim-path-card-reading" to="/teacher/textbook?entry=camera"><img className="learn-slim-path-art" src="/assets/koolo-artwork/learn-reading.webp" alt="" loading="eager"/><span className="learn-slim-path-card-copy"><strong>{teacher("learnSlim.myMaterial")}</strong><small>{teacher("learnSlim.myMaterialHint")}</small></span><span className="learn-slim-path-card-arrow" aria-hidden="true">›</span></Link>
    {shownTarget==="英文"?<Suspense fallback={loading}><PictureEnglishEntryCard/></Suspense>:<Link className="learn-slim-path-card" to={shownTarget==="日文"?"/teacher/japanese":shownTarget==="中文"?"/teacher/chinese":"/teacher/textbook"}><span className="learn-hub-icon"><Icon name="scene"/></span><span><strong>{teacher("learnSlim.noMaterial")}</strong><small>{teacher("learnStart.studyHint")}</small></span></Link>}
   </div></section>
   <details className="learn-slim-secondary"><summary><strong>{teacher("learnSlim.specific")}</strong><Arrow direction="down" size={16} className="learn-slim-chevron"/></summary><div className="learn-slim-secondary-content">
    <nav className="learn-slim-secondary-links" aria-label={teacher("learnSlim.specific")}>
-    <Link to="/teacher/pronunciation"><Icon name="mic"/><span>{teacher("learnHub.pronunciation")}</span><span aria-hidden="true">›</span></Link>
-    <section><strong><Icon name="scene"/>{teacher("learnSlim.courseMap")}</strong><Link to="/teacher/course">{teacher("learn.course")}</Link><Link to="/teacher/scenarios">{teacher("hub.scenarios")}</Link></section>
+    <Link to="/teacher/course"><Icon name="scene"/><span>{teacher("learnSlim.courseMap")}</span><span aria-hidden="true">›</span></Link>
     <button type="button" onClick={event=>{panelTrigger.current=event.currentTarget;setPanel("scenario")}}><Icon name="messages-square"/><span>{teacher("learnHub.pictures")}</span><span aria-hidden="true">›</span></button>
     {shownTarget==="英文"&&<button type="button" onClick={event=>{panelTrigger.current=event.currentTarget;setPanel("focus")}}><Icon name="sparkles"/><span>{teacher("learnHub.focus")}</span><span aria-hidden="true">›</span></button>}
-    <Link to="/teacher/vocabulary"><Icon name="cards"/><span>{teacher("learnSlim.vocabulary")}</span><span aria-hidden="true">›</span></Link>
     <button type="button" onClick={()=>setProgressOpen(true)}><Icon name="chart"/><span>{teacher("learnSlim.progress")}</span><span aria-hidden="true">›</span></button>
     <Link to="/teacher/memory"><Icon name="brain"/><span>{teacher("my.memory")}</span><span aria-hidden="true">›</span></Link>
     <button type="button" onClick={capture}><Icon name="image"/><span>{teacher("lesson:voiceNotes.photo")}</span><span aria-hidden="true">›</span></button>
     <button type="button" onClick={()=>setNotesOpen(true)}><Icon name="mic"/><span>{teacher("lesson:voiceNotes.title")}</span><span aria-hidden="true">›</span></button>
    </nav>
    {banner&&<div className="learn-slim-assessment"><h3>{teacher("learnSlim.assessment")}</h3>{banner}</div>}
-   <details className="learn-slim-guides"><summary><span>{teacher("learnSlim.guides")}</span><Arrow direction="down" size={16} className="learn-slim-chevron"/></summary><GuideHub hideGeminiKey/></details>
   </div></details>
-  {panel&&<Suspense fallback={loading}><LearnHubDialog panel={panel} onClose={()=>setPanel(null)} target={shownTarget} locale={uiLanguage} continuation={continuation} returnFocus={panelTrigger.current}/></Suspense>}</>;
+  {panel&&<Suspense fallback={loading}><LearnHubDialog panel={panel} onClose={()=>setPanel(null)} target={shownTarget} locale={uiLanguage} continuation={continuation} returnFocus={panelTrigger.current}/></Suspense>}
+  {guidesOpen&&<QuickDialog title={teacher("learnSlim.guides")} onClose={()=>setGuidesOpen(false)}><GuideHub hideGeminiKey/></QuickDialog>}</>;
  }
  return <SectionFrame section="learn"><header className={teacherEntry?"hero crew-section-heading crew-learn-heading":"crew-section-heading crew-learn-heading"}><div className="crew-learn-heading-row"><h1>{teacherEntry&&market?market.teacherHeading:teacher("learn.title")}</h1>
    <input hidden ref={camera} type="file" accept="image/*" capture="environment" onChange={event=>{
@@ -81,7 +85,7 @@ export function LearnSectionPage({teacherEntry=false}:{teacherEntry?:boolean}={}
    }}/>
 </div><RolePreferenceSummary role="teacher"/></header>
   <Suspense fallback={loading}><PhotoNoteClass target={shownTarget} native={shownNative}/></Suspense>
-  <LearningPlanEntry withTeacher learnHubHint={shownHint} afterTeacher={content} hubActions={(href,state,continuation,personalized,hasAssessment,pending)=><div className="learn-slim-session"><LearnDailyMilestones target={shownTarget} continuation={continuation} personalized={personalized} conversationHref={href} conversationState={state} dialogOpen={panel!==null} openFocus={button=>{panelTrigger.current=button;setPanel("focus")}} progressOnly/><LearnSlimPrimaryAction target={shownTarget} personalized={personalized} hasAssessment={hasAssessment} pending={pending}/></div>}/>
+  <LearningPlanEntry withTeacher learnHubHint={shownHint} afterTeacher={content} hubActions={(href,state,continuation,personalized,hasAssessment,pending)=><div className="learn-slim-session"><LearnSlimPrimaryAction target={shownTarget} personalized={personalized} hasAssessment={hasAssessment} pending={pending}/></div>}/>
   {teacherEntry&&<ProductDiscoverability product="teacher"/>}
   <noscript><nav aria-label={teacher("learnHub.library")}><Link to="/teacher/live">{teacher("learnDailyMilestones.start")}</Link><Link to="/learn/plan">{teacher("englishAssessment.reportTitle")}</Link>{shownTarget==="英文"&&<><Link to="/teacher/course/grammar">{teacher("hub.englishGrammar")}</Link><Link to="/teacher/course/writing">{teacher("hub.englishWriting")}</Link></>}<Link to="/teacher/textbook">{teacher("learn.textbook")}</Link><Link to="/teacher/reading-library">{teacher("learn.library")}</Link><Link to="/teacher/confusing-words/">{teacher("learnSlim.vocabulary")}</Link></nav></noscript>
   {notesOpen&&<QuickDialog title={teacher("lesson:voiceNotes.title")} onClose={()=>{setNotesOpen(false);setShot(null)}}><Suspense fallback={loading}><VoiceNotes shot={shot} changeShot={setShot} native={shownNative} target={shownTarget} nativeName={shownNativeName} targetName={shownTargetName}/></Suspense></QuickDialog>}
