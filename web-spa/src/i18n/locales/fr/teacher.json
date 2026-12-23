@@ -721,7 +721,9 @@
     "livingRoom": "Salon",
     "cafe": "Café",
     "airport": "Aéroport",
-    "market": "Épicerie"
+    "market": "Épicerie",
+    "vocabularyDesc": "Révisez les mots, expressions et usages",
+    "guidesDesc": "Ouvrir les guides pratiques d’anglais"
   },
   "learnDailyMilestones": {
     "title": "Étapes du jour",
@@ -764,6 +766,7 @@
     "levelPlanLabel": "Continuer au niveau {{band}}",
     "levelPlanReason": "Votre dernière autoévaluation d’anglais recommande le niveau {{band}}.",
     "myMaterialHint": "Apporte ton manuel, l’IA t’accompagne dans la lecture.",
-    "pictureTitle": "Astuces d’anglais"
+    "pictureTitle": "Astuces d’anglais",
+    "tutorials": "Tutoriels"
   }
 }
