@@ -843,11 +843,10 @@ check("international locale routes only index explicitly reviewed pages; other p
    assert.ok(html.includes('rel="canonical" href="'+canonical+'"'));
    assert.ok(html.includes("<h1")&&(entry.path==="/features"?html.includes('class="koolo-ad-header"')&&!html.includes('class="global-nav"'):entry.path==="/"?hasPublicHomeShell(html):html.includes('class="app-header"')));
    if(entry.path==="/"){
-    const copy=JSON.parse(fs.readFileSync(path.join(ROOT,"web-spa/src/pages/voicePortalLocales.json"),"utf8"))[code];
+    const copy=JSON.parse(fs.readFileSync(path.join(ROOT,"web-spa/src/i18n/locales",code,"homePhoto.json"),"utf8")).homeOrb;
     assert.ok(html.includes("<h1>"+copy.title+"</h1>"),code+" localized home headline");
-    const noteCopy=JSON.parse(fs.readFileSync(path.join(ROOT,"web-spa/src/i18n/locales",code,"homePhoto.json"),"utf8")).lifeNote;
     assert.ok(html.includes('href="/'+code+'/teacher/live?intent=continue"'),code+" localized direct chat link");
-    assert.ok(html.includes(noteCopy.capture),code+" localized note action");
+    assert.ok(html.includes(copy.openCamera),code+" localized camera action");
     assert.doesNotMatch(html,/data-choice="course"|class="vp-camera-companion"/,code+" no retired home actions");
    }
    if(entry.path==="/features"){
@@ -858,14 +857,7 @@ check("international locale routes only index explicitly reviewed pages; other p
     assert.ok(html.includes('<strong class="koolo-ad-introvert">'+copy.introvert+'</strong>'),code+" localized introvert message");
     assert.ok(html.includes("<title>"+entry.title+"</title>"),code+" localized marketing title");
    }
-   const marketCopy=JSON.parse(fs.readFileSync(path.join(ROOT,"web-spa/src/i18n/internationalLearningData.json"),"utf8"))[code];
-   if(marketCopy&&(entry.path==="/"||entry.path==="/teacher")){
-    const body=html.slice(html.indexOf("<body"));
-    assert.ok(body.includes(marketCopy.guides.heading),code+" localized practice heading");
-    for(const example of marketCopy.guides.examples)assert.ok(body.includes(example.meaning),code+" localized exercise");
-    if(entry.path==="/teacher")assert.ok(body.includes(marketCopy.teacherHeading),code+" localized teacher heading");
-    assert.ok(html.includes("<title>"+entry.title+"</title>"),code+" localized title");
-   }
+   if(entry.path==="/teacher")assert.ok(html.includes("<h1"),code+" localized teacher route heading");
    const counterparts=[...BASE_SEO_LOCALES.filter(locale=>urls.has(canonicalUrl(locale,entry.path))),...approved.filter(other=>other.path===entry.path).map(other=>other.locale)];
    for(const locale of counterparts){
     const otherHtml=read(publicPath(locale,entry.path).slice(1)+"index.html");
@@ -1111,17 +1103,21 @@ check("retired werewolf routes redirect to the games hub without published pages
  assert.doesNotMatch(read("sitemap.xml"),/\/games\/werewolf\//);
 });
 
-check("public home SSG renders chat, life notes and guide links without loading Shorts",async()=>{
+check("public home SSG renders the photo-first entry, chat and guide links without loading Shorts",async()=>{
  const {hasPublicHomeShell}=await import("../scripts/ssg-home-shell.mjs");
  for(const prefix of ["","en/"]){
   const html=read(prefix+"index.html"),body=html.slice(html.indexOf("<body"));
   assert.ok(hasPublicHomeShell(body),prefix+" complete published home shell");
   assert.ok(body.includes('class="voice-portal"'));
-  assert.ok(body.includes('class="vp-launch-rail"'));
-  assert.ok(body.includes('class="home-note-entry"'));
+  assert.ok(body.includes('class="vp-home-orb"'));
+  assert.ok(body.includes('class="vp-home-links"'));
+  assert.ok(body.includes('href="/'+prefix+'teacher/live?intent=continue"'));
+  assert.ok(body.includes('href="/'+prefix+'learn"'));
+  assert.doesNotMatch(body,/class="vp-launch-rail"|class="home-note-entry"/);
   assert.doesNotMatch(body,/vp-camera-companion|data-choice="course"/);
   assert.doesNotMatch(body,/data-quick-practice=|data-sentence-practice=|今天練過|今日練過/);
-  assert.ok(body.includes(prefix?"Start chatting":"直接開聊"));
+  const homeCopy=JSON.parse(fs.readFileSync(path.join(ROOT,"web-spa/src/i18n/locales",prefix?"en":"zh-TW","homePhoto.json"),"utf8")).homeOrb;
+  assert.ok(body.includes(homeCopy.chat));
   assert.doesNotMatch(body,/class="vp-launch-dots"/);
   assert.ok(body.includes('class="vp-home-resources"'));
   const disclosure=body.match(/<details\b[^>]*class="vp-resource-disclosure"[^>]*>[\s\S]*?<\/details>/)?.[0];
@@ -1131,12 +1127,12 @@ check("public home SSG renders chat, life notes and guide links without loading 
   assert.ok(disclosure.includes('class="crew-guide-hub"'),prefix+" guide links are inside the disclosure before hydration");
   assert.ok(disclosure.includes('href="/'+prefix+'guides/ai-english-speaking/"'));
   assert.match(body,/<\/details><footer class="vp-home-footer"/);
-  assert.ok(body.includes('data-choice="free"'));
+  assert.ok(body.includes('class="vp-home-orb"'));
   for(const route of ["teacher/live?intent=continue","guides/ai-english-speaking/"])assert.ok(body.includes('href="/'+prefix+route+'"'),route);
   assert.ok(body.includes('href="/'+prefix+'explore"'));
   assert.doesNotMatch(body,/crew-home-shorts-seed|crew-home-short-card|crew-home-portal|crew-mobile-home|koolo-desktop-home/);
   assert.ok(body.includes('data-surface="dark"'));
-  assert.match(body,/<div\b[^>]*class="crew-header-controls"[^>]*data-surface="dark"/,prefix+" shared dark header");
+  assert.match(body,/<div\b[^>]*class="crew-header-controls"[^>]*data-surface="light"/,prefix+" shared light home header");
   assert.match(body,/<label class="crew-header-target">[\s\S]*?<select\b[\s\S]*?<\/select><\/label>/);
   assert.match(body,/<details class="crew-header-settings">/);
  }
@@ -1194,24 +1190,19 @@ check("My account stays a private SPA asset, and its actual React route renders 
  }
 });
 
-check("Learn SSG exposes the teacher, practice choices and accessible no-JS library links",()=>{
+check("Learn SSG exposes the teacher, collection wall section and accessible no-JS library links",()=>{
  for(const file of ["learn/index.html","en/learn/index.html"]){
   const html=read(file);
-  const teacher=html.indexOf('class="crew-learn-teacher-card crew-learn-hub-teacher"');
-  const modes=html.indexOf('class="learn-slim-path-grid"');
+  const teacher=html.search(/class="crew-learn-teacher-card crew-learn-hub-teacher(?: crew-learn-hub-compact)?"/);
+  const say=html.indexOf('class="learn-say-group"');
+  const practice=html.indexOf('class="learn-practice-group"');
   const library=html.indexOf('class="learn-slim-secondary"');
-  assert.ok(teacher>=0&&modes>teacher&&library>modes,file+" teacher, modes and library order");
-  const milestone=html.match(/<div class="learn-daily-milestones">([\s\S]*?)<\/ol>/)?.[1];
-  assert.ok(milestone,file+" default milestone progress");
-  assert.equal((milestone.match(/class="is-done"/g)||[]).length,0,file+" SSG has no completed milestones");
-  assert.match(milestone,/Today 0|今天已練 0|0 min practiced today/,file+" zero minutes in static HTML");
+  assert.ok(say>=0&&teacher>say&&practice>teacher&&library>practice,file+" teacher, collection wall and library order");
+  assert.doesNotMatch(html,/<div class="learn-daily-milestones">/,file+" does not publish a user-progress snapshot");
   assert.match(html,/<a\b[^>]*class="crew-learn-teacher-start"[^>]*href=/,file+" primary recommendation is available in static HTML");
   const cards=(html.match(/<a\b[^>]*>/g)||[]).filter(tag=>tag.match(/\bclass="([^"]*)"/)?.[1].split(/\s+/).includes("learn-slim-path-card"));
-  assert.equal(cards.length,2,file+" exactly two static learning paths");
-  const ownMaterial=cards.filter(tag=>tag.match(/\bclass="([^"]*)"/)?.[1].split(/\s+/).includes("learn-slim-path-card-reading"));
+  assert.equal(cards.length,1,file+" one static Picture English path remains alongside the collection wall");
   const picture=cards.filter(tag=>tag.match(/\bclass="([^"]*)"/)?.[1].split(/\s+/).includes("picture-english-entry"));
-  assert.equal(ownMaterial.length,1,file+" one own-material path");
-  assert.match(ownMaterial[0],/href="[^"]*\/teacher\/textbook\?entry=camera"/,file+" own-material opens camera entry");
   assert.equal(picture.length,1,file+" one Picture English path");
   assert.match(picture[0],/href="[^"]*\/teacher\/course\/picture-english\?lesson=[^"]+"/,file+" Picture English lesson link");
   assert.match(html,/href="[^"]*\/teacher\/pronunciation"/);

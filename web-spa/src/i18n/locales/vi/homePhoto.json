@@ -28,5 +28,12 @@
     "resume": "Luyện tiếp với ghi chú này",
     "practice": "Luyện với gia sư",
     "capture": "Ghi lại khoảnh khắc này"
+  },
+  "homeOrb": {
+    "title": "Chụp điều trước mắt và để lại một lời nhắn.",
+    "subtitle": "Thầy cô sẽ xem ảnh và trò chuyện cùng bạn.",
+    "openCamera": "Mở máy ảnh",
+    "chat": "Trò chuyện ngay",
+    "learn": "Đến trang học"
   }
 }

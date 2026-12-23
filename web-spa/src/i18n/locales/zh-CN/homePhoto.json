@@ -28,5 +28,12 @@
     "resume": "接着练这则笔记",
     "practice": "跟老师练",
     "capture": "记下这一刻"
+  },
+  "homeOrb": {
+    "title": "拍下眼前的事物，留一句话",
+    "subtitle": "老师看着你的照片陪你聊",
+    "openCamera": "打开相机拍一张",
+    "chat": "直接聊天",
+    "learn": "去学习页"
   }
 }
