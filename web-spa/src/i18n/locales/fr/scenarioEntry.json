@@ -1,0 +1,23 @@
+{
+  "title": "Que voulez-vous dire en {language} ?",
+  "label": "Décrivez une situation à pratiquer",
+  "placeholder": "Commander, demander un jour de congé à son responsable, demander son chemin…",
+  "start": "Démarrer l’appel",
+  "choices": "Commencer une conversation",
+  "tags": {
+    "coffee": "Commander un café",
+    "boss": "Demander un congé",
+    "directions": "Demander son chemin",
+    "doctor": "Voir un médecin",
+    "reservation": "Réserver une table",
+    "bargain": "Marchander"
+  },
+  "intents": {
+    "coffee": "Je voudrais commander un latte glacé avec peu de glaçons dans un café",
+    "boss": "Je voudrais demander un jour de congé à mon responsable en {language}",
+    "directions": "Je voudrais demander mon chemin et vérifier comment rejoindre un lieu en {language}",
+    "doctor": "Je voudrais décrire mes symptômes à un médecin en {language}",
+    "reservation": "Je voudrais appeler un restaurant pour réserver une table en {language}",
+    "bargain": "Je voudrais acheter quelque chose dans un magasin et essayer de négocier le prix en {language}"
+  }
+}

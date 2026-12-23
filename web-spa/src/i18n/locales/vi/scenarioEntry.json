@@ -1,0 +1,23 @@
+{
+  "title": "Bạn muốn nói gì bằng {language}?",
+  "label": "Nhập tình huống bạn muốn luyện tập",
+  "placeholder": "Gọi món, xin nghỉ với quản lý, hỏi đường…",
+  "start": "Bắt đầu cuộc gọi",
+  "choices": "Bắt đầu hội thoại luyện tập",
+  "tags": {
+    "coffee": "Gọi cà phê",
+    "boss": "Xin nghỉ với quản lý",
+    "directions": "Hỏi đường",
+    "doctor": "Đi khám bệnh",
+    "reservation": "Đặt chỗ",
+    "bargain": "Mặc cả khi mua sắm"
+  },
+  "intents": {
+    "coffee": "Tôi muốn gọi một ly latte đá ít đá ở quán cà phê",
+    "boss": "Tôi muốn xin quản lý nghỉ một ngày bằng {language}",
+    "directions": "Tôi muốn hỏi đường và xác nhận cách đến nơi bằng {language}",
+    "doctor": "Tôi muốn mô tả triệu chứng cho bác sĩ bằng {language}",
+    "reservation": "Tôi muốn gọi điện đặt bàn ở nhà hàng bằng {language}",
+    "bargain": "Tôi muốn mua một món đồ và thử thương lượng giá bằng {language}"
+  }
+}

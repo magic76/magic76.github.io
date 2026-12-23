@@ -1,0 +1,23 @@
+{
+  "title": "Apa yang ingin kamu ucapkan dalam {language}?",
+  "label": "Tulis situasi yang ingin dilatih",
+  "placeholder": "Memesan makanan, meminta izin cuti kepada atasan, bertanya arah…",
+  "start": "Mulai panggilan",
+  "choices": "Mulai percakapan latihan",
+  "tags": {
+    "coffee": "Memesan kopi",
+    "boss": "Meminta cuti kepada atasan",
+    "directions": "Bertanya arah",
+    "doctor": "Pergi ke dokter",
+    "reservation": "Membuat reservasi",
+    "bargain": "Menawar saat belanja"
+  },
+  "intents": {
+    "coffee": "Saya ingin memesan iced latte dengan sedikit es di kedai kopi",
+    "boss": "Saya ingin meminta izin cuti sehari kepada atasan dalam {language}",
+    "directions": "Saya ingin bertanya arah dan memastikan cara menuju suatu tempat dalam {language}",
+    "doctor": "Saya ingin menjelaskan gejala yang saya rasakan kepada dokter dalam {language}",
+    "reservation": "Saya ingin menelepon restoran dan memesan tempat dalam {language}",
+    "bargain": "Saya ingin membeli sesuatu di toko dan mencoba menawar harganya dalam {language}"
+  }
+}

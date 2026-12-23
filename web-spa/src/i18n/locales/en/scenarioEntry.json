@@ -1,0 +1,23 @@
+{
+  "title": "What would you like to say in {language}?",
+  "label": "Describe a situation to practise",
+  "placeholder": "Ordering food, asking your manager for a day off, asking for directions…",
+  "start": "Start call",
+  "choices": "Start a scenario call",
+  "tags": {
+    "coffee": "Order coffee",
+    "boss": "Ask my manager for leave",
+    "directions": "Ask for directions",
+    "doctor": "See a doctor",
+    "reservation": "Make a reservation",
+    "bargain": "Bargain while shopping"
+  },
+  "intents": {
+    "coffee": "I want to order an iced latte with less ice at a coffee shop",
+    "boss": "I want to ask my manager for a day off in {language}",
+    "directions": "I want to ask for directions and confirm how to get somewhere in {language}",
+    "doctor": "I want to describe my symptoms to a doctor in {language}",
+    "reservation": "I want to call a restaurant and reserve a table in {language}",
+    "bargain": "I want to shop for something and try to negotiate the price in {language}"
+  }
+}

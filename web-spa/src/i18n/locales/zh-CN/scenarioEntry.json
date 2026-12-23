@@ -1,0 +1,23 @@
+{
+  "title": "你现在想用{language}说什么？",
+  "label": "输入你想完成的情境",
+  "placeholder": "点餐、跟老板请假、问路…",
+  "start": "开始通话",
+  "choices": "快速开始情境通话",
+  "tags": {
+    "coffee": "点咖啡",
+    "boss": "跟老板请假",
+    "directions": "问路",
+    "doctor": "看医生",
+    "reservation": "订位",
+    "bargain": "买东西砍价"
+  },
+  "intents": {
+    "coffee": "我想在咖啡店点一杯少冰拿铁",
+    "boss": "我想用{language}向老板请一天假",
+    "directions": "我想用{language}问路并确认怎么到目的地",
+    "doctor": "我想用{language}向医生描述不舒服的症状",
+    "reservation": "我想用{language}打电话预订餐厅座位",
+    "bargain": "我想用{language}在店里买东西并试着议价"
+  }
+}

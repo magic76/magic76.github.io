@@ -1,0 +1,23 @@
+{
+  "title": "Was möchtest du auf {language} sagen?",
+  "label": "Gib eine Situation zum Üben ein",
+  "placeholder": "Essen bestellen, den Chef um einen freien Tag bitten, nach dem Weg fragen…",
+  "start": "Gespräch starten",
+  "choices": "Schnell ein Gespräch starten",
+  "tags": {
+    "coffee": "Kaffee bestellen",
+    "boss": "Chef um Urlaub bitten",
+    "directions": "Nach dem Weg fragen",
+    "doctor": "Zum Arzt gehen",
+    "reservation": "Tisch reservieren",
+    "bargain": "Beim Einkauf handeln"
+  },
+  "intents": {
+    "coffee": "Ich möchte in einem Café einen Iced Latte mit wenig Eis bestellen",
+    "boss": "Ich möchte meinen Chef auf {language} um einen freien Tag bitten",
+    "directions": "Ich möchte auf {language} nach dem Weg fragen und mich vergewissern, wie ich ans Ziel komme",
+    "doctor": "Ich möchte einem Arzt auf {language} meine Beschwerden schildern",
+    "reservation": "Ich möchte auf {language} in einem Restaurant anrufen und einen Tisch reservieren",
+    "bargain": "Ich möchte in einem Geschäft etwas kaufen und versuchen, den Preis zu verhandeln auf {language}"
+  }
+}
