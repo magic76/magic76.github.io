@@ -40,5 +40,14 @@
   "phoneCamera": "Usar câmera do celular",
   "shutter": "Tirar foto",
   "switchCamera": "Alternar câmera frontal ou traseira",
-  "pending": "Aguardando aula"
+  "pending": "Aguardando aula",
+  "wallSubtitle": "Seus polaroides",
+  "wallAdd": "Tirar outra foto",
+  "wallEmpty": "Fotografe o que está à sua frente e deixe uma frase.",
+  "wallLogin": "Entre para salvar e rever suas fotos.",
+  "wallPending": "Para estudar",
+  "wallAgain": "Dizer novamente",
+  "wallAll": "Ver todas",
+  "wallLoadError": "Não foi possível carregar as fotos.",
+  "wallLabel": "Polaroid collection wall"
 }
