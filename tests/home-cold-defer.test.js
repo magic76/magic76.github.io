@@ -70,9 +70,9 @@ test("compact home teacher photo entry has one upload action and preserves confi
  assert.match(teacher,/const photoPrecall=Boolean\(homePhoto\.file&&!homePhoto\.confirmed\)/);
  assert.match(teacher,/homePhoto\.file&&<FriendHomePhoto photo=\{homePhoto\} live=\{live\} language=\{s\.targetLanguage\} teacher\/>/);
  assert.match(teacher,/!photoPrecall&&<ResumeGate live=\{live\}/);
- assert.match(teacher,/openingPrompt:homePhoto\.file\?"":languageDirective\+"\\n"\+opening/);
+ assert.match(teacher,/openingPrompt:homePhoto\.file\?"":opening,languageDirective/);
  assert.match(teacher,/recoveryCaptionScope:homePhoto\.enteredWithPhoto\?"":JSON\.stringify/);
- assert.match(teacher,/useVoiceEntryStart\(live,!homePhoto\.enteredWithPhoto&&!room&&!sp\.available\)/);
+ assert.match(teacher,/useVoiceEntryStart\(live,!confirmStart&&!homePhoto\.enteredWithPhoto&&!room&&!sp\.available\)/);
  assert.match(teacher,/GuestLiveStarter role="teacher" allowPaid/);
  assert.match(teacher,/keyboard=\{homePhoto\.file\?composerDock\.button:inputDock\(/);
  assert.match(preview,/const prompt=teacher\?"You are the selected language teacher/);

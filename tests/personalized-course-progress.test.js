@@ -44,7 +44,7 @@ test("personal plan uses the existing Live callback for metered and BYOK practic
  const hook=read("usePersonalizedPractice.ts");
  assert.ok(page.includes("onObservedExchange:planPractice.observe"));
  assert.match(hook,/current.seen.size\+1>=3/);
- assert.match(page,/onSessionStart:planPractice.begin/);
+ assert.match(page,/onSessionStart:\(\)=>\{take\.start\(\);planPractice\.begin\(\)\}/);
  assert.doesNotMatch(hook,/COURSE_STAGE_FUNCTION|stageReached/);
  assert.match(memory,/removeItem\(placement\+"_plan"\)/);
 });
@@ -102,8 +102,9 @@ test("plan review uses transcript-bound feedback on the same authorized Live cal
  assert.match(live,/const correction=feedbackQueue.current.complete\(turn.input,memoryConfig.language\)/);
  assert.match(live,/exchangeFeedback=\{turn:observed,type:correction.type\}/);
  assert.match(live,/const feedback=exchangeFeedback;exchangeFeedback=null/);
- assert.match(page,/learningFeedback:quiet\|\|personalized/);
- assert.match(page,/learningFeedback=\{quiet\|\|personalized\}/);
+ assert.match(page,/correctionMode=isRoleplay\|\|fortuneKind\?"off":guided\|\|mode==="natural"\?"silent-card":"spoken-coaching"/);
+ assert.match(page,/learningFeedback:correctionMode==="silent-card"/);
+ assert.match(page,/learningFeedback=\{correctionMode==="silent-card"\}/);
  assert.match(card,/const review=selectDuePersonalizedReview\(progress,COURSE_LESSONS\)/);
  assert.match(card,/selectPersonalizedLesson\(assessment,answers\?placementSummary\(answers\):\[\],COURSE_LESSONS,progress,review\)/);assert.match(read("personalizedCoursePlan.ts"),/const first=review\|\|batch\.plan\.find/);
 });

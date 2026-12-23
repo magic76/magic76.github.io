@@ -6,12 +6,12 @@ const locales=["zh-TW","en","ja","es","pt-BR","id","ko","fr","de","vi","th"];
 test("friend guest requires microphone verification before Live and has no pure text branch",()=>{
  const guest=read("web-spa/src/live/GuestLiveStarter.tsx");
  const friend=read("web-spa/src/friends/FriendLiveConversation.tsx");
- assert.match(friend,/onGrant=\{async grant=>\{setGuestStarted\(true\);await live\.start\(grant\)\}\}/);
+ assert.match(friend,/onGrant=\{async grant=>\{setGuestStarted\(true\);resetGuestHints\(\);setGuestAuxiliaryToken\(grant\.auxiliaryToken\);await live\.start\(grant\)\}\}/);
  assert.doesNotMatch(friend,/onTextGrant|textFallback|textFirst/);
  assert.doesNotMatch(guest,/textOnly|onTextGrant|textFallback|begin\(true\)/);
  assert.ok(guest.indexOf('navigator.mediaDevices.getUserMedia({audio:true})')<guest.indexOf('fetch(GUEST_TOKEN_ENDPOINT'));
  assert.match(guest,/await onGrant\(data\)/);
- assert.match(guest,/disabled=\{!challenge\}/);
+ assert.match(guest,/disabled=\{!paidStart&&verificationRequired&&!challenge\}/);
 });
 test("teacher lesson and fortune use voice recovery without alternate text routes",()=>{
  const teacher=read("web-spa/src/teacher/LivePage.tsx");
@@ -48,7 +48,8 @@ test("all 11 locales have short, distinct guest-card text and text-chat labels",
   assert.match(trial.chatByText,/\{\{name\}\}/);
   assert.match(trial.practiceByText,/\{\{name\}\}/);
   assert.notEqual(trial.practiceByText,trial.chatByText);
-  assert.match(trial.homeDesc,/5/);
+  assert.match(trial.homeDesc,/3/);
+  assert.match(trial.homeDesc,/10/);
   assert.match(trial.setupKey,/Gemini/i,"keep existing AccountPage setupKey copy");
  }
 });

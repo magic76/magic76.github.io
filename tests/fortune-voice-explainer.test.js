@@ -46,7 +46,7 @@ test("Entering Fortune Live starts Friend narration without another click",()=>{
  assert.match(voice,/openingPrompt:opening/);
  assert.match(session,/await session\.start\(\)/);
  assert.match(session,/const sessionContext=configRef\.current\.resolveSessionContext\?\.\(\)\|\|configRef\.current/);
- assert.match(session,/openingPrompt:continuation\?"":sessionContext\.openingPrompt/);
+ assert.match(session,/openingPrompt:continuation\?\.answer\?resumeReply\(continuation\.answer\):continuation\?"":resumeRun\?\.restore\?checkpointOpening\(resumeRun\.prefix,memoryConfig\.languageDirective\):sessionContext\.openingPrompt/);
  // If permission is denied or the connection fails, the UI still allows retry.
  assert.match(controls,/live\.errorKind==="mic"/);
  assert.match(controls,/onClick=\{\(\)=>void live\.start\(\)\}/);

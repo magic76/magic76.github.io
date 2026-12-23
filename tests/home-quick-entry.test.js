@@ -89,7 +89,7 @@ test("homepage has one chat action and suggestions are optional inside voice cal
  }
  const conversation=read("web-spa/src/friends/FriendLiveConversation.tsx");
  const composer=read("web-spa/src/live/LiveComposer.tsx");
- assert.match(conversation,/showHomeStarters=fromHome&&voiceConnected&&live\.turns\.length===0/);
+ assert.match(conversation,/useHomeFriendStarters\(fromHome&&voiceConnected&&live\.turns\.length===0/);
  assert.match(conversation,/\.\.\.homeStarters\]\.filter/);
  assert.match(composer,/quick\.map\(value=>.*onClick=\{\(\)=>void send\(value\)\}/);
 });

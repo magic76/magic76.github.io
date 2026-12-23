@@ -103,9 +103,10 @@ test("unified friend keeps language policy in the shared Live session, not a sec
  const hook=read("web-spa/src/live/useLiveSession.ts");
  assert.match(friend,/friendLanguageReminder,friendLanguageTransition/);
  assert.doesNotMatch(friend,/friendBeginnerTextStart|<TextChatPanel /);
- assert.match(friend,/openingPrompt:languageDirective/);
+ assert.match(friend,/languageDirective,/);
  assert.match(friend,/system:scopedSystem/);
- assert.match(friend,/starters=\{\[gameRoundStarter\(/);
+ assert.match(friend,/const gameStarter=gameRoundStarter\(/);
+ assert.match(friend,/starters=\{\[gameStarter,/);
  assert.match(composer,/live\.sendText\(text,true\)/);
  assert.match(composer,/if\(!text\|\|busy\|\|!connected\|\|!live\.micEnabled\)return/);
  assert.match(hook,/trackTextTurns:configRef\.current\.sessionKind==="friend"/);

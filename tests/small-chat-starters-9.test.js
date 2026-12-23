@@ -9,7 +9,7 @@ test("Shorts compact entry is opt-in and keeps the verified first-sentence send 
  const panel=read("web-spa/src/live/TextChatPanel.tsx");
  const starters=read("web-spa/src/live/TextChatStarters.tsx");
  assert.match(page,/shortsPost\?<section className="friend-live-post"/);
- assert.match(page,/starters=\{\[gameRoundStarter\(/);
+ assert.match(page,/starters=\{\[gameStarter,shortsStarter,/);
  assert.match(panel,/historyReady&&!messages\.length&&!draft\.trim\(\)/);
  assert.match(starters,/onClick=\{\(\)=>onPick\(\(gameStarter\|\|firstStarter\)!\)\}/);
  assert.match(panel,/className="crew-text-chat-form"/);

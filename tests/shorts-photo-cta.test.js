@@ -77,9 +77,9 @@ test("photo CTA, fixed-in-view return, accessible controls, no microphone autopl
  assert.match(live,/shortsSelectedQuestion/);
  const sourceOrder=[live.indexOf('className="friend-shorts-first-action"'),live.indexOf('<LanguageModePicker role="friend"')];
  assert.ok(sourceOrder[0]>=0&&sourceOrder[0]<sourceOrder[1],"Shorts voice entry precedes optional chat mode");
- assert.match(live,/!shortsPost&&!homeFirstAction\?voiceStart:null/);
+ assert.match(live,/!shortsPost&&!homeFirstAction&&\(!homePhoto\.file\|\|homePhoto\.confirmed\)\?voiceStart:null/);
  assert.match(live,/shortsPost\?<div className="friend-shorts-first-action"/);
- assert.match(live,/if\(!geminiKey\(\)\|\|shortsPost\|\|dailyLookupPending/);
+ assert.match(live,/if\(!geminiKey\(\)\|\|homePhoto\.enteredWithPhoto\|\|shortsPost\|\|dailyLookupPending/);
   assert.doesNotMatch(live,/voiceRecapReady/);
  assert.match(chrome,/chrome\.shortsSection/);
 });

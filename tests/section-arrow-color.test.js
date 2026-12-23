@@ -43,7 +43,7 @@ test("Explore destination cards remain accessible full-card links without decora
  assert.doesNotMatch(cards,/to="\/souls"/);
  assert.doesNotMatch(cards,/to="\/explore\/translate"/);
  assert.match(css,/\.crew-explore-tile:focus-visible\{outline:3px/);
- assert.match(css,/\.crew-explore-text\{padding:12px;gap:5px\}/);
+ assert.match(css,/\.crew-explore-text\{display:grid;align-content:start;gap:5px;padding:14px\}/);
  assert.doesNotMatch(css,/\.crew-explore-text\{[^}]*min-height:(?!0\b)/);
 });
 
@@ -77,7 +77,7 @@ test("settings chevrons, disabled arrows and accessible parent controls remain d
  assert.match(source,/size=20/);
  assert.match(source,/aria-hidden="true"/);
  assert.match(source,/focusable="false"/);
- assert.equal((settings.match(/<Arrow direction="chevron-right"\/>/g)||[]).length,6);
+ assert.equal((settings.match(/<Arrow direction="chevron-right"\/>/g)||[]).length,3);
  assert.match(css,/\.crew-arrow\.is-disabled,[^}]*opacity:\.5/);
  assert.match(css,/a:focus-visible \.crew-arrow,button:focus-visible \.crew-arrow/);
  assert.match(shorts,/aria-label=\{en\?"Previous Shorts"/);

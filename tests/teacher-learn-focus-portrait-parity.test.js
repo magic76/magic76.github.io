@@ -5,11 +5,12 @@ test("Selected Teacher card keeps the approved avatar while the learning focus a
  const card=read("web-spa/src/teacher/CurrentTeacherCard.tsx");
  const focus=read("web-spa/src/teacher/LearningFocusCard.tsx");
  const hub=read("web-spa/src/pages/LearnSectionPage.tsx");
+ const planEntry=read("web-spa/src/teacher/LearningPlanEntry.tsx");
  const avatar=read("web-spa/src/teacher/TeacherAvatar.tsx");
  assert.match(card,/import \{TeacherAvatar\} from "\.\/TeacherAvatar";/);
  assert.match(card,/<TeacherAvatar profile=\{teacher\} decorative\/>/);
- assert.match(hub,/<CurrentTeacherCard\/>/);
- assert.match(hub,/<LearningFocusCard\/>/);
+ assert.match(hub,/<LearningPlanEntry withTeacher/);
+ assert.match(planEntry,/<CurrentTeacherCard\b/);
  assert.doesNotMatch(focus,/<TeacherAvatar|<img src=\{teacher\.avatar\}/);
  // All 16 teachers use one unified photographic portrait via profile.avatar;
  // the legacy HQ sprite and its per-teacher frame positions are retired.
@@ -19,7 +20,7 @@ test("Selected Teacher card keeps the approved avatar while the learning focus a
 
 test("Selected Teacher portrait keeps the approved square high-resolution crop",()=>{
  const css=read("web-spa/src/pages/crewSections.css");
- const portraits=[...css.matchAll(/\.crew-learn-teacher-portrait\{([^}]+)\}/g)];
+ const portraits=[...css.matchAll(/\.crew-learn-teacher-portrait\{([^}]+)\}/g)].filter(([,rule])=>/(?:^|;)width:\d+px/.test(rule));
  assert.ok(portraits.length>0);
  for(const [,rule] of portraits){
   const width=rule.match(/(?:^|;)width:(\d+)px/);

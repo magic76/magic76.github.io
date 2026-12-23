@@ -42,13 +42,13 @@ test("B: homepage referrals frontload the existing manual guest gate, focus only
  const live=read("web-spa/src/friends/FriendLiveConversation.tsx");
  const starter=read("web-spa/src/live/GuestLiveStarter.tsx");
  assert.match(live,/params.get\("from"\)==="home"&&HOME_FRIEND_IDS.includes\(params.get\("id"\)\|\|""\)&&!shortsPost&&!geminiKey\(\)/);
- const identity=live.indexOf('className={"friend-live-avatar "'),first=live.indexOf('homeFirstAction?<div className="friend-shorts-first-action"'),switcher=live.indexOf('<LanguageModePicker role="friend"');
+ const identity=live.indexOf('<FriendCallAvatar '),first=live.indexOf('homeFirstAction?<div className="friend-shorts-first-action"'),switcher=live.indexOf('<LanguageModePicker role="friend"');
  assert.ok(identity>=0&&identity<first&&first<switcher);
- assert.match(live,/!shortsPost&&!homeFirstAction\?voiceStart:null/);
+ assert.match(live,/!shortsPost&&!homeFirstAction&&\(!homePhoto\.file\|\|homePhoto\.confirmed\)\?voiceStart:null/);
  assert.match(live,/\{homeFirstAction\?<div className="friend-shorts-first-action"[^\n]*\{voiceStart\}<\/div>:null\}/);
  assert.match(live,/focusStartOnVerified=\{homeFirstAction\}/);
- assert.match(starter,/phase==="ready"&&challenge\)startButton.current\?\.focus\(\{preventScroll:true\}\)/);
- assert.match(starter,/<button ref=\{startButton\} type="button" className="btn" disabled=\{!challenge\} onClick=\{\(\)=>void begin\(\)\}\>/);
+ assert.match(starter,/phase==="ready"&&\(!verificationRequired\|\|challenge\)\)startButton\.current\?\.focus\(\{preventScroll:true\}\)/);
+ assert.match(starter,/<button ref=\{startButton\} type="button" className="btn" disabled=\{!paidStart&&verificationRequired&&!challenge\} onClick=\{\(\)=>void begin\(\)\}\>/);
  assert.match(starter,/async function begin\(\)/);
  assert.match(starter,/getUserMedia\(\{audio:true\}\)/);
 });

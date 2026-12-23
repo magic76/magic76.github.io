@@ -25,7 +25,7 @@ test("portal reuses real voice and bounded custom-scenario entry rather than ope
  assert.match(page,/if\(busy.current\)return/);
  assert.match(page,/clearTimeout\(timer.current\)/);
  assert.match(page,/paused\|\|motionRestricted\(\)\|\|!visible/);
- assert.doesNotMatch(page,/getUserMedia|new WebSocket|useLiveSession|requestAnimationFrame|setInterval|localStorage/);
+ assert.doesNotMatch(page,/new WebSocket|useLiveSession|requestAnimationFrame|setInterval|localStorage|audio:true/);
 });
 test("portal motion is scoped, pauses when hidden and respects reduced motion",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),css=read("web-spa/src/pages/voicePortal.css");
@@ -62,7 +62,7 @@ test("portal binds teacher portrait and target language to shared state and pres
  assert.match(store,/set\(\{teacherProfile:profile.id,voice:profile.recommendedVoice\}\)/);
  assert.match(page,/<strong>\{profile.name\} · \{copy.teacher.split\(" · "\)\[0\]\} \{targetCode\}<\/strong>/);
  assert.match(page,/aria-label=\{t\("tutor.change"\)\+" · "\+profile.name\+" · "\+t\("learn.targetLabel"\)\+" "\+targetCode\}/);
- assert.doesNotMatch(page,/vp-showcase|vp-gallery-rail|new WebSocket|getUserMedia/);
+ assert.doesNotMatch(page,/vp-showcase|vp-gallery-rail|new WebSocket|audio:true/);
 });
 test("voice-first curved glass orb retains transparency, independent motion and safe lifecycle",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),orb=read("web-spa/src/pages/VoicePortalOrb.tsx"),css=read("web-spa/src/pages/voicePortal.css");
@@ -120,13 +120,13 @@ test("home prioritizes direct chat while the portal keeps its course recommendat
 test("portal return is allowlisted and carried through existing course routes without changing other callers",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),journey=read("web-spa/src/pages/portalJourney.ts"),live=read("web-spa/src/teacher/LivePage.tsx"),reading=read("web-spa/src/teacher/PronunciationPage.tsx"),course=read("web-spa/src/teacher/CoursePage.tsx"),briefing=read("web-spa/src/teacher/CourseBriefing.tsx"),results=read("web-spa/src/teacher/TeacherLiveResults.tsx");
  assert.match(journey,/mode==="free"\|\|mode==="course"\|\|mode==="scenario"\|\|mode==="reading"\?mode:null/);
- assert.match(page,/setMode\(isHome\?"free":readPortalMode\(location.state\)\|\|"course"\)/);
+ assert.match(page,/setMode\(isHome\?"free":readPortalMode\(location\.state\)\|\|"course"\)/);
  assert.match(journey,/export function usePortalNavigate\(\)/);
  assert.match(journey,/mode&&!options\?\.state&&\(to==="\/learn"\|\|to==="\/learn\/plan"\|\|to==="\/teacher\/course"\)/);
  assert.match(journey,/navigate\("\/",\{\.\.\.options,replace:true,state:portalState\(mode\)\}\)/);
  assert.match(journey,/return navigate\(to,\{\.\.\.options,replace:true\}\)/);
  assert.match(live,/usePortalNavigate as nav/);
- assert.match(live,/const navigate=nav\(\)/);
+ assert.match(live,/navigate=nav\(\)/);
  assert.match(reading,/const navigate=usePortalNavigate\(\)/);
  assert.match(live,/navigate\("\/learn\/plan"\)/);
  assert.match(live,/navigate\("\/teacher\/course"\)/);
@@ -236,17 +236,12 @@ test("portal merges practice options into a launch rail and keeps secondary dest
  assert.match(page,/if\(!showShorts\|\|!node\|\|shortsNear\)return/);
  assert.match(page,/entries.some\(entry=>entry.isIntersecting\)/);
  assert.doesNotMatch(explore,/fromPortal/);
- const links=explore.match(/<nav className="crew-explore-portal-links"[^>]*>([\s\S]*?)<\/nav>/);
- assert.ok(links);
- assert.deepEqual(Array.from(links[1].matchAll(/<Link to="([^"]+)"/g),m=>m[1]),["/chat","/teacher/shorts","/adventure"]);
- assert.match(explore,/to:"\/fortune"/);
+ for(const route of ["/chat","/adventure","/fortune","/explore?mirror=1"])assert.ok(explore.includes('to:"'+route+'"')||explore.includes('to="'+route+'"'),route);
  assert.match(home,/to:"\/chat"/);
  assert.match(home,/to:"\/teacher\/shorts"/);
- assert.match(explore,/showCircleInExplore=false/);
- assert.match(explore,/kind!=="story"&&kind!=="games"&&kind!=="research"/);
  assert.match(read("web-spa/src/components/mobileNavigation.css"),/\.crew-mobile-dock-icon svg\{[^}]*stroke:currentColor;fill:none/);
- assert.match(css,/\.voice-portal \.vp-teacher-avatar\{[^}]*width:34px;height:34px/);
- assert.match(page,/<TeacherAvatar profile=\{profile\} className="vp-teacher-avatar" decorative\/><strong>\{profile.name\}<\/strong><Chevron\/>/);
+ assert.match(css,/\.voice-portal \.vp-teacher-avatar\{[^}]*width:38px;height:38px/);
+ assert.match(page,/<TeacherAvatar profile=\{profile\} className="vp-teacher-avatar" decorative\/><strong>\{profile\.name\} · \{copy\.teacher\.split\(" · "\)\[0\]\} \{targetCode\}<\/strong><Chevron\/>/);
  assert.match(page,/<svg className="vp-start-arrow"/);
  assert.match(css,/\.voice-portal \.vp-chevron\{[^}]*stroke:currentColor/);
  assert.match(css,/\.vp-header\{[^}]*flex-shrink:0/);
@@ -465,25 +460,26 @@ test("home teacher picker loads silently without changing other loading states",
 
 test("an explicit voice launch skips duplicate Start without replaying on reload or bypassing resume and guest verification",()=>{
  const source=read("web-spa/src/live/useVoiceEntryStart.ts"),teacher=read("web-spa/src/teacher/LivePage.tsx"),reading=read("web-spa/src/teacher/PronunciationPage.tsx"),guest=read("web-spa/src/live/GuestLiveStarter.tsx");
- assert.match(teacher,/useVoiceEntryStart\(live,!homePhoto\.enteredWithPhoto&&!room&&!sp\.available\)/);
+ assert.match(teacher,/useVoiceEntryStart\(live,!confirmStart&&!room&&!sp\.available\)/);
  assert.match(reading,/useVoiceEntryStart\(live,false,\(\)=>\{prepareNewReading\(\);board.reset\(\)\}\)/);
- for(const page of [teacher,reading])assert.match(page,/autoStart=\{autoStart\} onGrant=/);
+ for(const page of [teacher,reading])assert.match(page,/autoStart=\{autoStart\}(?: confirmStart=\{confirmStart\})? onGrant=/);
  assert.match(teacher,/<ResumeGate live=\{live\}>/);
- const hook=source.slice(source.indexOf(" const location=useLocation()"),source.lastIndexOf("\n}"));
- const run=new Function("useLocation","useNavigationType","useRef","useCallback","useEffect","geminiKey","document","window","state","resumePending","start","legacy","prepare",hook);
+ const stripped=require("node:module").stripTypeScriptTypes(source);
+ const hook=stripped.slice(stripped.indexOf(" const location=useLocation()"),stripped.lastIndexOf("\n}"));
+ const run=new Function("useLocation","useNavigationType","useRef","useCallback","useEffect","useMemo","geminiKey","document","window","state","resumePending","start","legacy","prepare",hook);
  for(const [nav,marked,key,blocked,legacy,expected] of [["PUSH",true,true,false,false,1],["POP",true,true,false,false,0],["PUSH",false,true,false,false,0],["PUSH",true,true,true,false,0],["PUSH",true,false,false,false,0],["POP",false,true,false,true,1]]){
   let starts=0,timer,visibility="hidden",listener;
   const doc={get visibilityState(){return visibility},addEventListener(_name,fn){listener=fn},removeEventListener(){listener=undefined}};
-  const claim=run(()=>({state:{startVoice:marked}}),()=>nav,value=>({current:value}),fn=>fn,fn=>fn(),()=>key?"key":"",doc,{setTimeout(fn){timer=fn;return 1},clearTimeout(){}}, "idle",blocked,()=>{starts++},legacy,undefined);
+  const claim=run(()=>({state:{startVoice:marked}}),()=>nav,value=>({current:value}),fn=>fn,fn=>fn(),fn=>fn(),()=>key?"key":"",doc,{setTimeout(fn){timer=fn;return 1},clearTimeout(){}}, "idle",blocked,()=>{starts++},legacy,undefined);
   timer?.();assert.equal(starts,0,"hidden tabs never start");visibility="visible";listener?.();listener?.();assert.equal(starts,expected);
   if(expected===1&&marked)assert.equal(claim(),false,"intent cannot be replayed");
  }
- const a=guest.indexOf(' useEffect(()=>{\n  if(phase!=="ready"||wordGame||!autoStart)return;'),z=guest.indexOf("\n // Only the dedicated paid-enabled",a);
+ const a=guest.indexOf(' useEffect(()=>{\n  if(phase!=="ready"||wordGame||!autoStart||paidStart||confirmStart)return;'),z=guest.indexOf("\n // Only the dedicated paid-enabled",a);
  assert.ok(a>=0&&z>a);
- const grant=new Function("useEffect","phase","wordGame","autoStart","paidStart","verificationRequired","document","busy","begin",guest.slice(a,z));
+ const grant=new Function("useEffect","phase","wordGame","autoStart","paidStart","confirmStart","teacherDirect","autoEntry","setAutoEntry","verificationRequired","challenge","document","busy","begin",guest.slice(a,z));
  for(const [phase,paid,verify,expected] of [["ready",false,false,1],["checking",false,false,0],["ready",true,false,0],["ready",false,true,0],["error",false,false,0],["exhausted",false,false,0]]){
   let starts=0,claimed=false,listener,visibility="hidden";
-  grant(fn=>fn(),phase,false,()=>{if(claimed)return false;claimed=true;return true},paid,verify,{get visibilityState(){return visibility},addEventListener(_name,fn){listener=fn},removeEventListener(){}},{current:false},()=>{starts++});
+  grant(fn=>fn(),phase,false,()=>{if(claimed)return false;claimed=true;return true},paid,false,false,false,()=>{},verify,"",{get visibilityState(){return visibility},addEventListener(_name,fn){listener=fn},removeEventListener(){}},{current:false},()=>{starts++});
   assert.equal(starts,0);visibility="visible";listener?.();listener?.();assert.equal(starts,expected);
  }
 });

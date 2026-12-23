@@ -26,7 +26,7 @@ test("Friend directory is people-first; legacy teacher links reach canonical Lea
  assert.doesNotMatch(app,/RolesPage|crew-role-switcher/);
  assert.match(app,/return <Navigate to=\{target\} replace state=\{location.state\}/);
  assert.match(hub,/to="\/chat" state=\{\{openFriendDirectory:true\}\}/);
- assert.match(app,/return directory\?<FriendsPage\/>:<ChatSectionPage\/>/);
+ assert.match(app,/return custom\?<CustomFriendsPage\/>:directory\?<FriendsPage\/>:<ChatSectionPage\/>/);
  assert.match(card,/<TeacherProfilePicker onClose=\{closePicker\}/);
  assert.match(card,/\?mission=/);
 });

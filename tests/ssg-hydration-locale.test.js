@@ -10,7 +10,7 @@ test("first browser render resolves the same locale and catalog scope as SSG",()
  assert.match(ssg,/await loadUiLocale\(locale,usesSharedBaseCatalogs\(path\)\);\s*await i18n\.changeLanguage\(locale\)/);
  assert.match(client,/return usesSharedBaseCatalogs\(path\)/);
  assert.match(client,/localeResourcesReady=loadUiLocale\(activeLocale,initialHomeRoute\(\)\)\.then\(async\(\)=>\{\s*await i18n.changeLanguage\(activeLocale\)/);
- assert.match(entry,/localeResourcesReady\.then\(\(\)=>\{[\s\S]*?hydrateRoot\(root,app\)/);
+ assert.match(entry,/localeResourcesReady\.then\(async\(\)=>\{[\s\S]*?hydrateRoot\(root,app\)/);
  assert.match(client,/homeOnly\?homeNamespaces:namespaceNames/);
  assert.doesNotMatch(client,/^import .* from "\.\/locales\/(?:en|ja)\//m);
  const locales=JSON.parse(read("config/ui-locales.json")).locales;

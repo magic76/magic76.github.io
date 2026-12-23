@@ -56,11 +56,11 @@ test("assessment reuses the caption-only bubble renderer instead of appending st
  const bubbles=readFileSync("web-spa/src/friends/FriendCallBubbleList.tsx","utf8");
  const last=bubbles.slice(bubbles.indexOf(" const lastInput="),bubbles.indexOf(" const completed="));
  const current=bubbles.slice(bubbles.indexOf(" const currentOutput="),bubbles.indexOf(" const latestAiKey="));
- const visible=new Function("turns","input","output",last+"\nconst completed=turns;\n"+current+"\nreturn {showCurrentInput,showCurrentOutput}");
+ const visible=new Function("turns","input","output","learnerDraft",last+"\nconst completed=turns;\n"+current+"\nreturn {showCurrentInput,showCurrentOutput}");
  const completed=[{input:"I work from home.",output:"How do you stay productive?"}];
- assert.deepEqual(visible(completed,"I work from home.","How do you stay productive?"),{showCurrentInput:false,showCurrentOutput:false});
- assert.deepEqual(visible(completed,"I plan my day.","How do you stay productive?"),{showCurrentInput:true,showCurrentOutput:false});
- assert.deepEqual(visible(completed,"I work from home.","What did you do yesterday?"),{showCurrentInput:false,showCurrentOutput:true});
+ assert.deepEqual(visible(completed,"I work from home.","How do you stay productive?",undefined),{showCurrentInput:false,showCurrentOutput:false});
+ assert.deepEqual(visible(completed,"I plan my day.","How do you stay productive?",undefined),{showCurrentInput:true,showCurrentOutput:false});
+ assert.deepEqual(visible(completed,"I work from home.","What did you do yesterday?",undefined),{showCurrentInput:false,showCurrentOutput:true});
 });
 test("assessment quota notice uses a single full-width scrollable column, with captions between identity and controls",()=>{
  const page=readFileSync("web-spa/src/teacher/EnglishAssessmentPage.tsx","utf8");
@@ -414,7 +414,7 @@ test("learning plan prioritizes the guided lesson and opens existing assessment 
  const dialogCss=readFileSync(root+"components/quickDialog.css","utf8");
  assert.ok(plan>=0&&plan<report);
  assert.match(placement,/!hasPlan&&<div className="crew-learning-plan-setup">/);
- assert.match(placement,/<PlanHeading level=\{assessment\?\.level\} onOpen=\{\(\)=>setReportOpen\(true\)\} disabled=\{active\}\/>/);
+ assert.match(placement,/<PlanHeading member level=\{assessment\?\.level\} onOpen=\{\(\)=>setReportOpen\(true\)\} disabled=\{active\}\/>/);
  assert.match(placement,/aria-haspopup="dialog"/);
  assert.match(placement,/level\?\?t\("notAssessed"\)/);
  assert.match(placement,/const \[reportOpen,setReportOpen\]=useState\(false\)/);

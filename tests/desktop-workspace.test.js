@@ -60,7 +60,7 @@ test("desktop and call headers use Koolo branding",()=>{
  assert.doesNotMatch(panel,/\bCrew (?:Teacher|Friends|Story)\b/);
  const teacher=read("web-spa/src/teacher/LivePage.tsx"),header=read("web-spa/src/teacher/TeacherCallHeaderButtons.tsx");
  assert.match(teacher,/<TeacherHeaderIdentity live=\{live\} profile=\{profile\} language=\{s.targetLanguage\}/);
- assert.match(header,/<small>\{connected\?language\+" · "\+formatCallClock\(Math.floor\(live.durationMs\/1000\)\):"Koolo Teacher · "\+language\}<\/small>/);
+ assert.match(header,/<small>\{connected\?language\+" · "\+formatCallClock\(Math.floor\(live.callClockMs\/1000\)\):"Koolo Teacher · "\+language\}<\/small>/);
  assert.match(read("web-spa/src/story/LivePage.tsx"),/<small>Koolo Story<\/small>/);
 });
 

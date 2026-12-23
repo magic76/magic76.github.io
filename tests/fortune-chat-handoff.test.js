@@ -41,7 +41,7 @@ test("failed card lookup still uses the correct cached reading or gives explicit
 test("explicit fortune route provides the follow-up as a voice opening, not an auto-sent text message",()=>{
  const page=read("web-spa/src/friends/FriendLiveConversation.tsx"),panel=read("web-spa/src/live/TextChatPanel.tsx");
  assert.match(page,/const dailyHandoff=Boolean\(dailyEntry&&params\.get\("from"\)==="fortune"\)/);
- assert.match(page,/conversationHint:fortuneContinue\|\|gameRoundStarter/);
+ assert.match(page,/conversationHint:flirt\|\|fortuneContinue\|\|gameStarter/);
  assert.doesNotMatch(page,/autoStarter=|textFirst/);
  assert.match(page,/dailyHandoff=Boolean\(dailyEntry/);
  assert.match(page,/<LiveComposer live=\{live\}/);

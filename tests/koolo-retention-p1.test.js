@@ -70,5 +70,5 @@ test("homepage keeps voice-first links and passes no raw topic to route or analy
  assert.match(hook,/note\.id!==friendId\|\|note\.language!==language/);
  const live=read("web-spa/src/friends/FriendLiveConversation.tsx");
  assert.match(live,/if\(bubbleEntry\)advanceHomeFriendJourney\(sessionId,"reply"\)/);
- assert.match(live,/lifeOpening:openingRecall.returning&&openingRecall.verifiedTopic\?"":lifeOpening/);
+ assert.match(live,/lifeOpening:dailyTopic\|\|selectedScene\|\|openingRecall\.returning&&openingRecall\.verifiedTopic\?"":lifeOpening/);
 });

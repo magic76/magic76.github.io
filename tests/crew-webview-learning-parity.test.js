@@ -31,7 +31,7 @@ test("main Learn tab prioritizes teacher speaking and retains native-equivalent 
  assert.match(hub,/\{progressOpen&&<QuickDialog[\s\S]*?crew-learn-progress-content/);
  assert.match(teacher,/const startPath="\/teacher\/live"\+/);
  assert.match(teacher,/<Link className="crew-learn-teacher-start" to=\{selected.href\} state=\{avatarBridgeState\}>/);
- assert.match(teacher,/teacherHomeChoices\(next,startPath,resume\)/);
+ assert.match(teacher,/teacherHomeChoices\(learnHubHint!==undefined\?null:next,startPath,resume\)/);
  assert.match(hub,/learn-slim-secondary-links/);
  assert.match(hub,/<RolePreferenceSummary/);
  assert.match(read("web-spa/src/components/RolePreferencesDialog.tsx"),/onChange=\{event=>s\.setTargetLanguage\(event\.target\.value\)\}/);

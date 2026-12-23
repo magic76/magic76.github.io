@@ -639,9 +639,10 @@ test("dual AI interface has localized setup, roles, topics, call controls and tr
  assert.match(read("web-spa/src/App.tsx"),/withNamespace\("lesson",import\("\.\/labs\/AiTalkLab"\)\)/);
 });
 
- test("Direct game routes load the discussion and voice catalogs before rendering",()=>{
+ test("Direct game routes mount RoleScene game pages with the GameRouteReady boundary",()=>{
  const app=readFileSync(new URL("../web-spa/src/App.tsx",import.meta.url),"utf8");
- for(const page of ["CrazyCourtPage","NonsenseLiveNewsPage"]){
-  assert.ok(app.includes('withNamespace(["voice","lesson"],import("./games/'+page+'"))'),page);
+ for(const [page,route] of [["CrazyCourtPage","/games/crazy-court"],["NonsenseLiveNewsPage","/games/nonsense"]]){
+  assert.ok(app.includes(`const ${page}=lazy(()=>import("./games/${page}").then(m=>({default:m.${page}})));`),page);
+  assert.ok(app.includes(`<Route path="${route}" element={<AppChrome product="home"><GameRouteReady/><${page}/></AppChrome>}/>`),route);
  }
 });

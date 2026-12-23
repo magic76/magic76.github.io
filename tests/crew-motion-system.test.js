@@ -17,10 +17,12 @@ test("motion tokens and reduced-motion safety apply to Crew surfaces",()=>{
 });
 test("tutor visuals reflect actual session and preview states",()=>{
  const live=read("web-spa/src/teacher/LivePage.tsx");
+ const portrait=read("web-spa/src/teacher/TeacherCallHeaderButtons.tsx");
  const picker=read("web-spa/src/teacher/TeacherProfilePicker.tsx");
  const helper=read("web-spa/src/lib/motion.ts");
- assert.match(live,/data-state=\{presenceState\}/);
- assert.match(live,/teacher-presence-orbit/);
+ assert.match(live,/<TeacherPrecallPortrait profile=\{profile\} state=\{presenceState\}/);
+ assert.match(portrait,/data-state=\{state\}/);
+ assert.match(portrait,/teacher-presence-orbit/);
  assert.match(picker,/data-preview=\{preview\?\.state\|\|"idle"\}/);
  assert.match(picker,/transitionUI\(\(\)=>setDetail/);
  assert.match(helper,/prefers-reduced-motion/);

@@ -5,6 +5,7 @@ test("Teacher selection, detail, live session and Cyber Orb use one photographic
  const avatar=read("web-spa/src/teacher/TeacherAvatar.tsx");
  const picker=read("web-spa/src/teacher/TeacherProfilePicker.tsx");
  const live=read("web-spa/src/teacher/LivePage.tsx");
+ const livePortrait=read("web-spa/src/teacher/TeacherCallHeaderButtons.tsx");
  const orb=read("web-spa/src/pages/CyberOrbPanel.tsx");
  const css=read("web-spa/src/pages/cyberOrb.css");
 
@@ -14,7 +15,8 @@ test("Teacher selection, detail, live session and Cyber Orb use one photographic
  assert.match(avatar,/backgroundImage:"url\("\+profile\.avatar\+"\)"/);
  assert.match(picker,/<TeacherAvatar profile=\{profile\} className="teacher-profile-image"\/>/);
  assert.match(picker,/<TeacherAvatar profile=\{detail\}\/>/);
- assert.match(live,/<TeacherAvatar profile=\{profile\}\/>/);
+ assert.match(live,/<TeacherPrecallPortrait profile=\{profile\} state=\{presenceState\}/);
+ assert.match(livePortrait,/<TeacherAvatar profile=\{profile\}\/>/);
 
  // Native Orb should keep the same photo as the Web teacher selection and live page.
  assert.match(orb,/import \{TeacherAvatar\} from "\.\.\/teacher\/TeacherAvatar";/);

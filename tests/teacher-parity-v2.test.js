@@ -13,7 +13,7 @@ function load(modulePath,localStorage){
   .replace(/^import.*(?:\n|$)/gm,"")
   .replace(/\bexport\s+(?=(?:function|const|let|class))/g,"");
  const names=modulePath.includes("adaptivePlacement")?["placementState","recordPlacement"]:["personalMemoryEnabled","saveStudentMemory","studentMemories","buildTutorMemoryContext","buildRoleplayMemoryContext","ingestStudentReport","setPersonalMemoryEnabled","deleteStudentMemory"];
- const exports={},ctx={exports,localStorage,Date,Math,JSON,learningStorageKey:(base,language="en")=>language==="en"?base:base+"_"+language,clearAllSpeakingLevels:()=>{},clearSpeakingLevel:()=>{},clearAllBoardReviews:()=>{},clearBoardReviewsForLanguage:()=>{}};
+ const exports={},ctx={exports,localStorage,Date,Math,JSON,learningStorageKey:(base,language="en")=>language==="en"?base:base+"_"+language,clearAllSpeakingLevels:()=>{},clearSpeakingLevel:()=>{},clearAllBoardReviews:()=>{},clearBoardReviewsForLanguage:()=>{},clearVoiceTakeaway:()=>{}};
  vm.runInNewContext(js+"\nObject.assign(exports,{"+names.join(",")+"});",ctx,{filename:modulePath});return exports;
 }
 test("verified next-band vocabulary requires two correct probes and ignores failed stretch guesses",()=>{
@@ -69,7 +69,7 @@ test("Web roleplay and camera parity remain enforced",()=>{
  assert.ok(live.includes("saveVoicePracticeProgress")&&!live.includes("evaluateCourseSession"));
  assert.ok(!live.includes("scoreCourseSession"));
  assert.ok(service.includes("mission_results"));
- assert.ok(cam.includes("visibilitychange")&&cam.includes("FRAME_INTERVAL_MS=3500"));
+ assert.ok(cam.includes("visibilitychange")&&cam.includes("SNAP_COOLDOWN_MS=1500"));
  assert.ok(socket.includes("sendVideoFrame"));
  assert.doesNotThrow(()=>new Function(socket));
  assert.doesNotThrow(()=>new Function(service));

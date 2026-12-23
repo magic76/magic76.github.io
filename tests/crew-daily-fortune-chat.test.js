@@ -48,7 +48,7 @@ test("daily default never persists; manual tab changes still use existing store 
  const initial=friend.match(/useState<FriendChatLanguageMode>\(\(\)=>\{[^}]*\}\)/)?.[0]||"";
  assert.doesNotMatch(initial,/setFriendChatMode|setItem|localStorage/);
  assert.match(friend,/const friendNativeLanguage=dailyEntry\?detectNativeLanguage\(locale\.language\):nativeLanguage/);
- assert.match(friend,/buildFriendSystem\(friend,language,friendNativeLanguage,friendChatMode\)/);
+ assert.match(friend,/buildFriendSystem\(friend,language,friendNativeLanguage,friendChatMode,!flirt\)/);
  assert.match(friend,/friendLanguageReminder\(language,friendNativeLanguage,friendChatMode\)/);
  assert.match(friend,/friendLanguageTransition\(language,friendNativeLanguage,chosen\)/);
  const manual=friend.slice(friend.indexOf("const changeFriendChatMode="),friend.indexOf("const voiceStart="));
@@ -56,7 +56,7 @@ test("daily default never persists; manual tab changes still use existing store 
  assert.match(manual,/setActiveFriendChatMode\(chosen\)/);
 });
 test("only the daily entry substitutes translated fortune starters",()=>{
- assert.match(friend,/starters=\{\[gameRoundStarter\(/);
+ assert.match(friend,/starters=\{\[gameStarter,shortsStarter,/);
  assert.match(friend,/dailyFortuneStarter=dailyFortune\?t\("dailyFortuneStarter"\):undefined/);
  assert.match(friend,/shortsStarter,fortuneContinue,dailyFortuneStarter,dailyQuoteStarter,dailyTopicStarter/);
  assert.match(friend,/<LiveComposer live=\{live\}/);

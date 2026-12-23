@@ -27,9 +27,9 @@ test("UI locale does not select spoken language or mutate memories",()=>{
  assert.match(model,/lifeBookLocale/);
  assert.match(model,/return normal===/);
  assert.doesNotMatch(model,/setFriendChatMode|setTargetLanguage|setTeacherProfile/);
- assert.match(friend,/openingPrompt:languageDirective/);
- assert.match(friend,/conversationHint:fortuneContinue\|\|gameRoundStarter\(/);
- assert.match(teacher,/openingPrompt:homePhoto\.file\?"":languageDirective\+"\\n"\+opening,languageDirective/);
+ assert.match(friend,/languageDirective,/);
+ assert.match(friend,/conversationHint:flirt\|\|fortuneContinue\|\|gameStarter/);
+ assert.match(teacher,/openingPrompt:homePhoto\.file\?"":opening,languageDirective/);
  assert.match(book,/English authoring language/);
  assert.match(read("web-spa/src/friends/FriendsPage.tsx"),/characterLifeView\("friend",selected\.id,locale\.language\)/);
  assert.match(read("web-spa/src/teacher/TeacherProfilePicker.tsx"),/characterLifeView\("teacher",detail\.id,locale\.language\)/);
