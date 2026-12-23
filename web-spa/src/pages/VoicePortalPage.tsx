@@ -122,7 +122,7 @@ export default function VoicePortalPage(){
    <div className="vp-content">
    <div className="vp-intro"><h1>{isHome?homePhoto("homeOrb.title"):copy.title}</h1>{isHome?<p>{homePhoto("homeOrb.subtitle")}</p>:<div className="vp-mode-descriptions">{MODES.map(item=><p key={item.id} data-active={mode===item.id} aria-hidden={mode!==item.id}>{copy.modes[item.id].description}</p>)}</div>}</div>
    {isHome?<div className="vp-home-orb-stage">
-    <button type="button" className="vp-home-orb" aria-label={homePhoto("homeOrb.openCamera")} onClick={()=>{setCaptureMounted(true);setCaptureRequest(value=>value+1)}}><span className="vp-home-orb-glow"/><Icon name="image"/></button>
+    <button type="button" className="vp-home-orb" aria-label={homePhoto("homeOrb.openCamera")} onClick={()=>{setCaptureMounted(true);setCaptureRequest(value=>value+1)}}><span className="vp-home-orb-glow"/><span className="vp-home-orb-ring"/><svg className="vp-home-orb-camera" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8h3l2-2.5h6L17 8h3a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 20 19H4a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 4 8Z"/><circle cx="12" cy="13" r="3.6"/></svg></button>
     {captureMounted&&<Suspense fallback={null}><HomePhotoNote target={target} native={native} homeMode openRequest={captureRequest} motionEnabled={!paused&&visible}/></Suspense>}
    </div>:<div className="vp-orb-stage"><VoicePortalOrb motion={!paused&&visible&&!launching}/></div>}
    {!isHome&&<div className="vp-teacher-anchor" inert={launching}>
