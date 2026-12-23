@@ -49,5 +49,12 @@
   "wallAgain": "Dizer novamente",
   "wallAll": "Ver todas",
   "wallLoadError": "Não foi possível carregar as fotos.",
-  "wallLabel": "Polaroid collection wall"
+  "wallLabel": "Polaroid collection wall",
+  "wallEdit": "Editar",
+  "wallDone": "Concluir",
+  "wallDelete": "Excluir foto",
+  "wallMarkPending": "Marcar para estudar",
+  "wallMarkStudied": "Marcar como estudado",
+  "wallPages": "Páginas da coleção",
+  "wallPage": "Página {{current}} de {{total}}"
 }

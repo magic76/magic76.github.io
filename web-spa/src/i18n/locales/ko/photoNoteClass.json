@@ -49,5 +49,12 @@
   "wallAgain": "다시 말하기",
   "wallAll": "모두 보기",
   "wallLoadError": "사진을 불러오지 못했습니다.",
-  "wallLabel": "Polaroid collection wall"
+  "wallLabel": "Polaroid collection wall",
+  "wallEdit": "편집",
+  "wallDone": "완료",
+  "wallDelete": "사진 삭제",
+  "wallMarkPending": "학습 예정으로 표시",
+  "wallMarkStudied": "학습 완료로 표시",
+  "wallPages": "컬렉션 페이지",
+  "wallPage": "{{total}}페이지 중 {{current}}페이지"
 }
