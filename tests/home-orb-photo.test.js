@@ -64,3 +64,23 @@ test("one measured video frame grows without moving, duplicating or stretching t
  assert.match(css,/photo-note-class-live\{[^}]*object-fit:cover/);
  assert.match(flow,/<\/div>\s*\{!cameraError&&<div className="photo-note-class-camera-controls"/);
 });
+
+test("home keeps the orb through camera startup and reveals chrome only late in the morph",()=>{
+ const flow=read("web-spa/src/pages/PhotoNoteClass.tsx");
+ const css=read("web-spa/src/pages/photoNoteClass.css");
+ const home=read("web-spa/src/pages/voicePortal.css");
+ assert.match(flow,/await player\.play\(\)[\s\S]*player\.requestVideoFrameCallback\(ready\)/);
+ assert.match(flow,/if\(!playing\)morph\.pause\(\)/);
+ assert.doesNotMatch(flow,/setTimeout\(expand|onPlaying=/);
+ assert.match(flow,/step==="orb"&&!playing&&<button[^>]*onClick=\{close\}/);
+ assert.match(flow,/cancelVideoFrameCallback\(frameId\)/);
+ assert.match(home,/\.capture-flow\[open\]\[data-playing="true"\]\)>\*\{opacity:0/);
+ assert.match(css,/dialog\.capture-flow\[data-orb="true"\]\{background:transparent/);
+ assert.match(css,/\[data-playing="false"\] \.photo-note-class-live\{opacity:0/);
+ assert.match(css,/\[data-playing="true"\] \.photo-note-class-camera-stage::after\{[^}]*conic-gradient/);
+ const timing=flow.match(/stage\.animate.*duration:(\d+),delay:(\d+)/);
+ const chrome=css.match(/\[data-playing="true"\] :is\(\.photo-note-home-close,\.photo-note-home-skip,\.photo-note-class-camera-controls\),\s*[^{}]+\{animation:capture-controls ([.\d]+)s ease ([.\d]+)s/);
+ assert.ok(timing&&chrome);
+ const duration=Number(timing[1]),delay=Number(timing[2]),start=Number(chrome[2])*1000;
+ assert.ok(start>=delay+duration*.7 && start+Number(chrome[1])*1000<=delay+duration);
+});

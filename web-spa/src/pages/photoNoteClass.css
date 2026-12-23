@@ -50,15 +50,27 @@ dialog.capture-flow button{min-width:48px;min-height:44px;cursor:pointer}
 .photo-note-class-saved>.btn{flex:none;margin-left:auto;min-height:48px;border-radius:10px;border:2.5px solid #d6455a;background:transparent;color:#d6455a;font-weight:850;transform:rotate(-4deg);padding:8px 14px}
 .photo-note-home-close{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:16px;width:48px;height:48px;border-radius:50%;border:1px solid #e8dff0;background:#ffffffd9;color:#5c4a66;font-size:20px;cursor:pointer;z-index:5}
 .photo-note-home-skip{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));left:16px;z-index:5;min-height:44px;padding:8px 18px;border-radius:999px;border:1px solid #e8dff0;background:#ffffffd9;color:#5c4a66;font:inherit;font-weight:750;cursor:pointer}
-dialog.capture-flow[data-orb="true"]{animation:capture-background .15s ease both;overflow:hidden}
-.capture-flow[data-orb="true"] .photo-note-class-camera-controls,
-.capture-flow[data-orb="true"] .photo-note-class-camera-stage::before{animation:capture-controls .25s ease .72s both;animation-play-state:paused}
-.capture-flow[data-orb="true"][data-playing="true"] .photo-note-class-camera-controls,
-.capture-flow[data-orb="true"][data-playing="true"] .photo-note-class-camera-stage::before{animation-play-state:running}
-.capture-flow[data-orb="true"] .photo-note-class-camera-stage{animation:capture-appear .14s ease both}
+/* Keep the real home orb visible while the camera is starting. */
+dialog.capture-flow[data-orb="true"]{background:transparent;overflow:hidden}
+.capture-flow[data-orb="true"] .photo-note-class-camera-stage{background:transparent;box-shadow:none}
+.capture-flow[data-orb="true"][data-playing="false"] .photo-note-class-live{opacity:0}
+.capture-cancel{position:absolute;inset:0;width:100%;height:100%;background:transparent;border:0;border-radius:inherit}
+.capture-flow[data-orb="true"] :is(.photo-note-home-close,.photo-note-home-skip,.photo-note-class-camera-controls),
+.capture-flow[data-orb="true"] .photo-note-class-camera-stage::before{visibility:hidden}
+/* First frame starts the clock. Cover the original ring before the box moves. */
+dialog.capture-flow[data-orb="true"][data-playing="true"]{animation:capture-background .22s ease .12s both}
+.capture-flow[data-orb="true"][data-playing="true"] .photo-note-class-live{animation:capture-appear .2s ease .1s both}
+.capture-flow[data-orb="true"][data-playing="true"] .photo-note-class-camera-stage::after{
+ content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;padding:17px;
+ background:conic-gradient(from 210deg,#f6a8d0,#c99ae8 32%,#8f7bf0 55%,#b18fe8 78%,#f6a8d0);
+ mask:linear-gradient(white 0 0) content-box,linear-gradient(white 0 0);mask-composite:exclude;
+ animation:capture-ring 1.16s ease both
+}
+.capture-flow[data-orb="true"][data-playing="true"] :is(.photo-note-home-close,.photo-note-home-skip,.photo-note-class-camera-controls),
+.capture-flow[data-orb="true"][data-playing="true"] .photo-note-class-camera-stage::before{animation:capture-controls .22s ease .94s both}
 @keyframes capture-appear{from{opacity:0}to{opacity:1}}
+@keyframes capture-ring{0%,30%{padding:17px;opacity:1}75%{padding:4px;opacity:1}100%{padding:0;opacity:0}}
 @keyframes capture-background{from{background:transparent}to{background:#f8f5f0}}
-.capture-flow[data-orb="true"] :is(.photo-note-home-close,.photo-note-home-skip){animation:capture-controls .22s ease .6s both}
 @keyframes capture-controls{from{opacity:0;visibility:hidden}to{opacity:1;visibility:visible}}
 .capture-flow[data-motion="off"] *{animation:none;filter:none}
 @media(prefers-reduced-motion:reduce){.capture-flow *,.capture-flow *::before{animation:none!important;filter:none}}

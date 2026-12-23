@@ -33,7 +33,7 @@ export function PhotoNoteClass({target,native,hideEntry=false,orb,openRequest=0,
  useEffect(()=>{
   if(openRequest>lastOpenRequest.current){
    lastOpenRequest.current=openRequest;
-   setPlaying(false);setFacing("environment");
+   setCameraError(false);setPlaying(false);setFacing("environment");
    setStep(orb?.current&&motionEnabled&&!matchMedia("(prefers-reduced-motion: reduce)").matches?"orb":1);
   }
  },[openRequest,orb,motionEnabled]);
@@ -52,32 +52,46 @@ export function PhotoNoteClass({target,native,hideEntry=false,orb,openRequest=0,
   const last=stage.getBoundingClientRect();
   const start={left:first.left-last.left+"px",top:first.top-last.top+"px",width:first.width+"px",height:first.height+"px",borderRadius:"50%"};
   const end={left:"0px",top:"0px",width:last.width+"px",height:last.height+"px",borderRadius:"28px"};
-  const morph=stage.animate([start,end],{duration:850,delay:180,fill:"backwards",easing:"cubic-bezier(.22,.8,.26,1)"});
-  morph.pause();
-  const player=video.current;
-  const expand=()=>{clearTimeout(timeout);player?.removeEventListener("playing",expand);morph.play()};
-  const timeout=window.setTimeout(expand,1800);
-  player?.addEventListener("playing",expand,{once:true});
+  const morph=stage.animate([start,end],{duration:850,delay:340,fill:"backwards",easing:"cubic-bezier(.22,.8,.26,1)"});
+  if(!playing)morph.pause();
   morph.onfinish=()=>setStep(1);
-  return()=>{clearTimeout(timeout);player?.removeEventListener("playing",expand);morph.onfinish=null;morph.cancel()};
- },[step,open,orb]);
+  return()=>{morph.onfinish=null;morph.cancel()};
+ },[step,open,orb,playing]);
  useEffect(()=>{if(!draft.file){setPreview("");return}const url=URL.createObjectURL(draft.file);setPreview(url);return()=>URL.revokeObjectURL(url)},[draft.file]);
  useEffect(()=>{
   if(!capturing)return;
   let alive=true;
   const player=video.current;
   const stop=()=>{stream.current?.getTracks().forEach(track=>track.stop());stream.current=null;if(player)player.srcObject=null};
+  // A stalled permission or decoder must never expand an empty viewfinder.
+  let frameId:number|undefined;
+  const fail=()=>{
+   if(!alive)return;
+   alive=false;stop();setCameraError(true);setStep(1);
+  };
+  const timeout=window.setTimeout(fail,10000);
+  const ready=()=>{if(alive){clearTimeout(timeout);setPlaying(true)}};
   setPlaying(false);setCanSwitch(false);
   setCameraError(false);
   void(async()=>{try{
    if(!navigator.mediaDevices?.getUserMedia)throw Error("unsupported");
    const next=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1280},height:{ideal:960}},audio:false});
    if(!alive){next.getTracks().forEach(track=>track.stop());return}
-   stream.current=next;if(player){player.srcObject=next;await player.play()}
+   stream.current=next;
+   if(!player)throw Error("Preview unavailable");
+   player.srcObject=next;
+   await player.play();
+   if(!alive)return;
+   if(typeof player.requestVideoFrameCallback==="function")frameId=player.requestVideoFrameCallback(ready);
+   else ready();
    if(!alive||!navigator.mediaDevices.enumerateDevices)return;
    const devices=await navigator.mediaDevices.enumerateDevices().catch(()=>[]);if(alive)setCanSwitch(devices.filter(device=>device.kind==="videoinput").length>1);
-  }catch{if(alive){stop();setCameraError(true);setStep(1)}}})();
-  return()=>{alive=false;stop()};
+  }catch{fail()}})();
+  return()=>{
+   alive=false;clearTimeout(timeout);
+   if(frameId!==undefined)player?.cancelVideoFrameCallback(frameId);
+   stop();
+  };
  },[capturing,facing]);
  function captureFrame(){const source=video.current;if(!source||source.readyState<2)throw Error("Camera not ready");const scale=Math.min(1,1280/source.videoWidth);const canvas=document.createElement("canvas");canvas.width=Math.round(source.videoWidth*scale);canvas.height=Math.round(source.videoHeight*scale);const context=canvas.getContext("2d");if(!context)throw Error("Canvas unavailable");context.drawImage(source,0,0,canvas.width,canvas.height);canvas.toBlob(blob=>{if(video.current!==source)return;if(!blob){setCameraError(true);return}choose(new File([blob],"photo-note.jpg",{type:"image/jpeg"}))},"image/jpeg",.84);setFlash(true);window.setTimeout(()=>setFlash(false),140);navigator.vibrate?.(12)}
  useEffect(()=>{if(restored.current)return;restored.current=true;try{const raw=sessionStorage.getItem(draftKey);if(!raw)return;const value=JSON.parse(raw) as {photo?:string;text?:string;time?:number;token?:string;step?:number};void(async()=>{let file:File|null=null;if(value.photo)file=fromDataUrl(value.photo,"photo-note.jpg");if(liveRef.current){setDraft({file,text:value.text||"",time:value.time||Date.now(),token:value.token||crypto.randomUUID()});setStep(value.step===3?3:2)}})();}catch{sessionStorage.removeItem(draftKey)}},[]);
@@ -117,7 +131,8 @@ export function PhotoNoteClass({target,native,hideEntry=false,orb,openRequest=0,
    <div className="photo-note-class" data-step={step==="orb"?1:step}>
     {capturing?<><button type="button" className="photo-note-home-skip" onClick={()=>setStep(2)}>{t("skipPhoto")}</button>
      <div className="photo-note-class-camera-stage" ref={frame}>
-      <video ref={video} className="photo-note-class-live" autoPlay muted playsInline aria-label={t("livePreview")} onPlaying={()=>setPlaying(true)}/>
+      <video ref={video} className="photo-note-class-live" autoPlay muted playsInline aria-label={t("livePreview")}/>
+      {step==="orb"&&!playing&&<button type="button" className="capture-cancel" aria-label={t("common:language.close")} onClick={close}/>}
       {cameraError&&<div className="photo-note-class-fallback"><p>{t("cameraFallback")}</p><div><button type="button" className="btn secondary" onClick={()=>camera.current?.click()}>{t("phoneCamera")}</button><button type="button" className="btn secondary" onClick={()=>album.current?.click()}>{t("album")}</button></div></div>}
       {flash&&<span className="photo-note-class-flash" aria-hidden="true"/>}
      </div>
