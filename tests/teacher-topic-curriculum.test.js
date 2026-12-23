@@ -121,3 +121,11 @@ test("free course recommendations label the track and number unverified goals",(
  assert.match(page,/\{index\+1\}\. \{courseDisplayMission\(next,index,locale\)\}/);
  assert.doesNotMatch(page,/✓ \{courseDisplayMission\(next/);
 });
+
+test("course overview lazy-loads PictureEnglishPage, CourseBriefing and FreeGrammarPanel",()=>{
+ const page=read("teacher/CoursePage.tsx");
+ assert.doesNotMatch(page,/import\s+[^;]*from\s+["']\.\/(?:PictureEnglishPage|CourseBriefing|FreeGrammarPanel)["']/);
+ assert.match(page,/lazy\(\(\)=>import\("\.\/PictureEnglishPage"\)\)/);
+ assert.match(page,/lazy\(\(\)=>import\("\.\/CourseBriefing"\)/);
+ assert.match(page,/lazy\(\(\)=>import\("\.\/FreeGrammarPanel"\)/);
+});
