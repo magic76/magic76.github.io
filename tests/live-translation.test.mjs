@@ -20,7 +20,7 @@ test("Explore lazy-loads a standalone interpreter with Friend timbre only",()=>{
  assert.match(app,/path="\/explore\/translate"/);
  assert.match(app,/import\("\.\/translation\/LiveTranslationPage"\)/);
  assert.doesNotMatch(explore,/to="\/explore\/translate"/);
-  assert.match(read("web-spa/src/pages/MeSectionPage.tsx"),/to:"\/explore\/translate"/);
+  assert.doesNotMatch(read("web-spa/src/pages/MeSectionPage.tsx")+read("web-spa/src/pages/MyAccountGroups.tsx"),/\/explore\/translate/);
  assert.match(page,/CREW_FRIENDS\.map/);
  assert.match(page,/interpreterVoiceRoleId:listening\?undefined:friend\.id/);
  assert.match(page,/openingPrompt:""/);

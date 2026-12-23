@@ -99,7 +99,7 @@ test("future checkout remains disabled; source routes and migration do not grant
  assert.match(schema,/CHECK\(status<>'ready' OR content_json IS NOT NULL\)/);
  assert.ok(app.includes('path="purchases"'));
  assert.ok(app.includes('path="purchases/:reportId"'));
- assert.ok(me.includes('to:"/fortune/purchases"'));
+ assert.doesNotMatch(me+groups,/\/fortune\/purchases/);
  assert.ok(layout.includes('to="/fortune/purchases"'));
  assert.doesNotMatch(me+layout,/book-checkout|product-checkout|paymentIntent|\/fortune\/history/);
  assert.match(groups,/const PAID_ACCOUNT_FEATURES_PUBLIC=false/);

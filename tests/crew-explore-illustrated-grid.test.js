@@ -19,7 +19,7 @@ test("Explore presents friends, the full game catalog and Fortune in that order"
  assert.ok(css.includes('.crew-explore-tile[data-kind="mirror"]'));
  assert.match(css,/prefers-reduced-motion:reduce/);
  assert.doesNotMatch(read("web-spa/src/pages/MeSectionPage.tsx"),/className="crew-section-hero"/);
- assert.match(read("web-spa/src/pages/MeSectionPage.tsx"),/<MyAccountGroups items=\{items\}\/>/);
+ assert.match(read("web-spa/src/pages/MeSectionPage.tsx"),/<MyAccountGroups\/>/);
  assert.match(read("web-spa/src/pages/ChatSectionPage.tsx"),/className="crew-section-discover"/);
 });
 test("Explore copy is localized and includes all three destinations",()=>{
