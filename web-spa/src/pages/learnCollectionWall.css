@@ -18,3 +18,6 @@
 .learn-collection-edit{background:none!important;border:0!important;box-shadow:none!important;color:#7a2d52;font-weight:750}
 .learn-collection-card-action p{font-size:13px}
 .learn-collection-card-action time{font-size:10px;color:#b3a3ba}
+
+/* Keep the edit control at the lower edge of each polaroid. */
+.learn-collection-delete{top:auto;bottom:-10px}
