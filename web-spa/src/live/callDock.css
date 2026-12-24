@@ -189,3 +189,9 @@ body .friend-phone-buttons.is-modern .friend-call-side button:disabled{display:n
 .friend-phone-buttons.is-modern .friend-call-side,.friend-call-mode{display:flex;justify-content:space-evenly;width:100%}
 .call-four-btn,.friend-phone-buttons.is-modern .friend-call-side .friend-phone-button,.friend-call-mode button,.friend-call-mode .friend-call-end{width:52px!important;height:52px!important;min-width:52px!important;flex:0 0 52px}
 .friend-call-mode button:not(.friend-call-end){min-width:52px!important}
+.friend-phone-buttons.is-modern{background:transparent!important;border:0!important;box-shadow:none!important}
+.friend-phone-buttons.is-modern::before{display:none!important}
+.call-four-btn,.friend-call-mode button,.friend-call-mode .friend-call-end{box-shadow:0 6px 18px #7a2e5a22}
+.friend-phone-controls .friend-phone-buttons.is-modern .friend-call-primary>.friend-phone-button{width:84px!important;height:84px!important;border-radius:50%!important;margin:0 auto}
+.friend-phone-buttons.is-modern .friend-call-primary{width:auto}
+.friend-phone-buttons.is-modern .friend-call-primary{align-self:center}
