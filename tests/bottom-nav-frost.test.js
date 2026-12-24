@@ -60,8 +60,9 @@ test("non-blur browsers use a more opaque fallback and focused tabs stay visible
  assert.match(css,/\.crew-mobile-dock-item:focus-visible\{outline:3px solid/);
  assert.match(rule(".crew-mobile-dock-item"),/min-height:54px/);
  assert.match(css,/\.crew-mobile-dock-icon\s*\{[^}]*transition:background-color \.15s ease,transform \.21s cubic-bezier\(\.2,1\.5,\.4,1\)/);
- assert.match(css,/\.crew-mobile-dock-item:active\{transform:scale\(\.97\);transition:transform \.16s cubic-bezier\(\.34,1\.56,\.64,1\)\}/);
- assert.match(css,/\.crew-mobile-dock-item\.active \.crew-mobile-dock-icon\{[^}]*animation:crew-dock-icon-pop \.38s cubic-bezier\(\.3,1\.6,\.5,1\) both\}/);
+ assert.match(css,/\.crew-mobile-dock-item\{[^}]*transition:color \.22s ease,transform \.16s cubic-bezier\(\.34,1\.56,\.64,1\)/);
+ assert.match(css,/\.crew-mobile-dock-item:active\{transform:scale\(\.97\)\}/);
+ assert.match(css,/\.crew-mobile-dock-icon\.is-popping\{animation:crew-dock-icon-pop \.38s cubic-bezier\(\.3,1\.6,\.5,1\) both\}/);
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{\.crew-mobile-dock-icon\{transition:none;animation:none!important\}/);
  assert.match(css,/\.crew-mobile-dock-item:active,\.crew-mobile-dock-item:active \.crew-mobile-dock-icon\{transform:none\}/);
 });

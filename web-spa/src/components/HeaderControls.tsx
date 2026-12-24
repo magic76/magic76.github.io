@@ -1,3 +1,4 @@
+import {lazy,Suspense} from "react";
 import {useTranslation} from "react-i18next";
 import {Link} from "react-router-dom";
 import {LanguageSwitcher} from "../i18n/LanguageSwitcher";
@@ -6,8 +7,9 @@ import {useClientReady} from "../lib/useClientReady";
 import {TARGET_LANGUAGES} from "../teacher/targetLanguages";
 import {CrewFeatureMenu} from "./CrewFeatureMenu";
 import {Icon} from "./Icon";
-import {PageShareButton} from "./PageShareButton";
 import "./headerControls.css";
+
+const PageShareButton=lazy(()=>import("./PageShareButton").then(module=>({default:module.PageShareButton})));
 
 function languageName(code:string,fallback:string,locale:string){
  try{return new Intl.DisplayNames([locale],{type:"language"}).of(code)||fallback}catch{return fallback}
@@ -27,7 +29,7 @@ export function HeaderControls({dark=false,disabled=false,motion}:{dark?:boolean
    <svg className="crew-header-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m7 10 5 5 5-5"/></svg>
    <select aria-label={t("learn.targetLabel")} title={t("learn.targetLabel")} value={selected.value} disabled={disabled} onChange={event=>setTarget(event.currentTarget.value)}>{TARGET_LANGUAGES.map(lang=><option key={lang.code} value={lang.value}>{languageName(lang.code,lang.spoken,locale)}</option>)}</select>
   </label>
-  <PageShareButton key={locale} disabled={disabled}/>
+  <Suspense fallback={null}><PageShareButton key={locale} disabled={disabled}/></Suspense>
   <details className="crew-header-settings">
    <summary aria-label={common("nav.settings")}><Icon name="settings"/></summary>
    <div className="crew-header-settings-panel">

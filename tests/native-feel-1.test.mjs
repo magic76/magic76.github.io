@@ -12,9 +12,13 @@ test("native feel press, dock motion, and optional haptics follow the approved c
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)[\s\S]*?transform:none!important/);
  assert.match(css,/-webkit-tap-highlight-color:transparent/);
  assert.match(dock,/\.38s cubic-bezier\(\.3,1\.35,\.45,1\)/);
- assert.match(dock,/crew-dock-icon-pop/);assert.match(dock,/scale\(1\.22\)/);
+ assert.match(dock,/crew-dock-icon-pop/);assert.match(dock,/scale\(1\.22\)/);assert.doesNotMatch(dock,/\.crew-mobile-dock-item\.active \.crew-mobile-dock-icon\{[^}]*animation:/);
  assert.match(chrome,/if\(active!==item\.id\)haptics\.tap\(\)/);
+ assert.match(chrome,/icon\.classList\.add\("is-popping"\)/);
+ assert.match(css,/box-shadow var\(--crew-motion-normal\) ease,border-color var\(--crew-motion-fast\) ease/);
+ assert.match(css,/transform \.16s cubic-bezier\(\.34,1\.56,\.64,1\),box-shadow var\(--crew-motion-normal\) ease/);
  assert.match(haptics,/navigator\.vibrate\(duration\)/);assert.match(haptics,/tap:\(\)=>vibrate\(5\),success:\(\)=>vibrate\(12\)/);
+ const header=read("web-spa/src/components/HeaderControls.tsx");assert.match(header,/const PageShareButton=lazy\(\(\)=>import\("\.\/PageShareButton"\)/);assert.match(header,/<Suspense fallback=\{null\}><PageShareButton/);
  assert.match(photo,/haptics\.success\(\);setDraft/);
 });
 
