@@ -58,6 +58,10 @@ export default function VoicePortalPage(){
  const [picker,setPicker]=useState(false);
  const [captureMounted,setCaptureMounted]=useState(false),[captureRequest,setCaptureRequest]=useState(0);
  const [savedNote,setSavedNote]=useState<string|null>(null);
+ const zh=/^zh(?:-|$)/i.test(locale);
+ const homeIdeas=zh
+  ?["拍課本一頁問老師","拍菜單或招牌學點餐","拍眼前小物練口說"]
+  :["Snap a textbook page to ask","Snap a menu or sign to practice","Snap anything around you to chat"];
  useEffect(()=>{
   if(!isHome||!ready)return;
   const refresh=()=>setSavedNote(readPendingPhotoNote());
@@ -65,7 +69,7 @@ export default function VoicePortalPage(){
   refresh();window.addEventListener("storage",storage);
   return()=>window.removeEventListener("storage",storage);
  },[isHome,ready]);
- const press=usePhotoPress(isHome,()=>{setCaptureMounted(true);setCaptureRequest(value=>value+1)});
+ const press=usePhotoPress(isHome,()=>{try{navigator.vibrate?.(10)}catch{/* optional haptic */}setCaptureMounted(true);setCaptureRequest(value=>value+1)});
  const orb=useRef<HTMLButtonElement>(null);
  const [launching,setLaunching]=useState(false),[paused,setPaused]=useState(false);
  const [visible,setVisible]=useState(true);
@@ -133,9 +137,10 @@ export default function VoicePortalPage(){
    <HeaderControls dark={!isHome} disabled={launching} motion={{paused,onToggle:()=>setPaused(value=>!value),enableLabel:copy.motionOn,disableLabel:copy.motionOff}}/>
   </header>
    <div className="vp-content">
-   <div className="vp-intro"><h1>{isHome?homePhoto("homeOrb.title"):copy.title}</h1>{isHome?<p>{homePhoto("homeOrb.subtitle")}</p>:<div className="vp-mode-descriptions">{MODES.map(item=><p key={item.id} data-active={mode===item.id} aria-hidden={mode!==item.id}>{copy.modes[item.id].description}</p>)}</div>}</div>
+   <div className="vp-intro"><h1>{isHome?homePhoto("homeOrb.title"):copy.title}</h1>{isHome?<div className="vp-home-ideas"><p>{homePhoto("homeOrb.subtitle")}</p>{homeIdeas.map((line,i)=><span key={i} aria-hidden="true">{line}</span>)}</div>:<div className="vp-mode-descriptions">{MODES.map(item=><p key={item.id} data-active={mode===item.id} aria-hidden={mode!==item.id}>{copy.modes[item.id].description}</p>)}</div>}</div>
    {isHome?<div className="vp-home-orb-stage">
     <button type="button" className="vp-home-orb" aria-label={homePhoto("homeOrb.openCamera")} ref={orb} {...press.events}><span className="vp-home-orb-glow"/><span className="vp-home-orb-ring"/><svg className="vp-home-orb-camera" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8h3l2-2.5h6L17 8h3a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 20 19H4a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 4 8Z"/><circle cx="12" cy="13" r="3.6"/></svg><span className="vp-home-orb-label">{homePhoto("homeOrb.tapPhoto")}</span></button>
+    <label className="vp-home-gallery-link"><Icon name="image"/><span>{zh?"從相簿選圖":"Choose photo"}</span><input type="file" accept="image/*" hidden onChange={event=>{const file=event.currentTarget.files?.[0];event.currentTarget.value="";if(!file)return;void import("./homePhotoHandoff").then(({HOME_PHOTO_ROUTE,stageHomePhoto})=>{const homePhotoId=stageHomePhoto(file);navigate(HOME_PHOTO_ROUTE,{state:{homePhotoId,portalMode:"free",startVoice:true}})})}}/></label>
     {ready&&savedNote&&<Suspense fallback={null}><HomeSavedNote record={savedNote}/></Suspense>}
     {captureMounted&&<Suspense fallback={null}><HomePhotoNote target={target} native={native} orb={orb} takeCamera={press.takeCamera} openRequest={captureRequest} motionEnabled={!paused&&visible} onSaved={()=>setSavedNote(readPendingPhotoNote())}/></Suspense>}
    </div>:<div className="vp-orb-stage"><VoicePortalOrb motion={!paused&&visible&&!launching}/></div>}
@@ -149,8 +154,9 @@ export default function VoicePortalPage(){
     </Link>)}
    </div>}
    {isHome&&<nav className="vp-home-links" aria-label={copy.other}>
-    <Link to={TEACHER} state={{...portalState("free"),startVoice:true}} onClick={()=>trackUsageEvent("home_entry_click","learn")}>{homePhoto("homeOrb.chat")}</Link>
-    <Link to="/learn" onClick={()=>trackUsageEvent("home_entry_click","learn")}>{homePhoto("homeOrb.learn")}</Link>
+    <Link to={TEACHER} state={{...portalState("free"),startVoice:true}} onClick={()=>trackUsageEvent("home_entry_click","learn")}><TeacherAvatar profile={profile} className="vp-home-link-avatar" decorative/><span>{homePhoto("homeOrb.chat")}</span></Link>
+    <Link to="/chat" onClick={()=>trackUsageEvent("home_entry_click","friend")}><img className="vp-home-link-avatar" src="/assets/friends/crew_friend_zoe.webp" width="24" height="24" alt="" aria-hidden="true"/><span>{zh?"找 AI 朋友聊":"AI Friends"}</span></Link>
+    <Link to="/learn" onClick={()=>trackUsageEvent("home_entry_click","learn")} className="vp-home-link-subtle">{homePhoto("homeOrb.learn")}</Link>
    </nav>}
    {!isHome&&<div className="vp-launch-dots" aria-hidden="true">{MODES.map(item=><i key={item.id} data-active={mode===item.id}/>)}</div>}
    {!isHome&&<p className="vp-next-lesson">{mode==="course"&&english&&next?<>{t(next.review?"course.review":"course.nextLesson")} · {next.title}</>:null}</p>}
