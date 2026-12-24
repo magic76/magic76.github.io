@@ -95,6 +95,11 @@ export default function FeaturesLandingPage(){
       <div className="koolo-ad-speech"><small>{x.dialogue}</small><span lang="en">Zoe: Hey! How was your day?</span><span lang="en">You: Pretty good, thanks!</span></div>
       <div className="koolo-ad-hero-caption">{x.heroLabel}</div>
      </div>
+     <div className="koolo-ad-pillars">
+      <Link className="koolo-ad-pillar" to={cta("/teacher/live")} aria-describedby="koolo-ad-trial-note"><span className="koolo-ad-pillar-tag"><Icon name="mic"/>{x.learn}</span><strong>{x.learnTitle}</strong><span className="koolo-ad-pillar-cta">{x.learnCta} <span aria-hidden="true">→</span></span></Link>
+      <Link className="koolo-ad-pillar" to={cta("/teacher/textbook")}><span className="koolo-ad-pillar-tag"><Icon name="image"/>{x.multi}</span><strong>{x.multiTitle}</strong><span className="koolo-ad-pillar-cta">{x.multiCta} <span aria-hidden="true">→</span></span></Link>
+      <Link className="koolo-ad-pillar" to={cta("/chat")}><span className="koolo-ad-pillar-tag"><Icon name="chat-heart"/>{x.friend}</span><strong>{x.friendTitle}</strong><span className="koolo-ad-pillar-cta">{x.friendCta} <span aria-hidden="true">→</span></span></Link>
+     </div>
     </div>
    </section>
    <section className="koolo-ad-band koolo-ad-learning" id="feature-list">
