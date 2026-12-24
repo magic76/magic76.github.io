@@ -8,21 +8,22 @@ export const CAMERA_HAND_CONNECTIONS:readonly (readonly [number,number])[]=[
  [13,17],[0,17],[17,18],[18,19],[19,20]
 ];
 
-/** Map a normalized camera point onto an object-fit:contain preview with centered digital zoom. */
-export function mapCameraHandPoint(x:number,y:number,sourceWidth:number,sourceHeight:number,viewWidth:number,viewHeight:number,zoom=1):CameraPointerPoint|null{
+/** Map a normalized camera point onto an object-fit contain/cover preview with centered digital zoom. */
+export function mapCameraHandPoint(x:number,y:number,sourceWidth:number,sourceHeight:number,viewWidth:number,viewHeight:number,zoom=1,fit:"contain"|"cover"="contain"):CameraPointerPoint|null{
  if(!sourceWidth||!sourceHeight||!viewWidth||!viewHeight||x<0||x>1||y<0||y>1)return null;
  const sourceRatio=sourceWidth/sourceHeight,viewRatio=viewWidth/viewHeight;
- const displayWidth=sourceRatio>viewRatio?viewWidth:viewHeight*sourceRatio;
- const displayHeight=sourceRatio>viewRatio?viewWidth/sourceRatio:viewHeight;
+ const fitByWidth=fit==="cover"?sourceRatio<viewRatio:sourceRatio>viewRatio;
+ const displayWidth=fitByWidth?viewWidth:viewHeight*sourceRatio;
+ const displayHeight=fitByWidth?viewWidth/sourceRatio:viewHeight;
  const scale=Math.max(1,zoom),visibleX=(x-.5)*scale+.5,visibleY=(y-.5)*scale+.5;
  if(visibleX<0||visibleX>1||visibleY<0||visibleY>1)return null;
  return{x:(viewWidth-displayWidth)/2+visibleX*displayWidth,y:(viewHeight-displayHeight)/2+visibleY*displayHeight};
 }
 
 /** Map all 21 hand landmarks onto the frame overlay coordinate space for skeleton visualization. */
-export function mapCameraHandLandmarks(landmarks:Array<{x:number;y:number}>,sourceWidth:number,sourceHeight:number,viewWidth:number,viewHeight:number,zoom=1,offsetX=0,offsetY=0):(CameraPointerPoint|null)[]{
+export function mapCameraHandLandmarks(landmarks:Array<{x:number;y:number}>,sourceWidth:number,sourceHeight:number,viewWidth:number,viewHeight:number,zoom=1,offsetX=0,offsetY=0,fit:"contain"|"cover"="contain"):(CameraPointerPoint|null)[]{
  return landmarks.map(landmark=>{
-  const mapped=mapCameraHandPoint(landmark.x,landmark.y,sourceWidth,sourceHeight,viewWidth,viewHeight,zoom);
+  const mapped=mapCameraHandPoint(landmark.x,landmark.y,sourceWidth,sourceHeight,viewWidth,viewHeight,zoom,fit);
   return mapped?{x:mapped.x+offsetX,y:mapped.y+offsetY}:null;
  });
 }

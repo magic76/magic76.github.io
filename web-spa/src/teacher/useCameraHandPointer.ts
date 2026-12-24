@@ -41,7 +41,8 @@ export function useCameraHandPointer({enabled,videoRef,frameRef,zoomRef,onAction
       // Account for CSS transform: scale(zoom) centered on the video element so zoomed coordinates stay aligned.
       const offsetX=videoRect.left+videoRect.width/2-frameRect.left-video.clientWidth/2;
       const offsetY=videoRect.top+videoRect.height/2-frameRect.top-video.clientHeight/2;
-      const mappedSkeleton=mapCameraHandLandmarks(landmarks,video.videoWidth,video.videoHeight,video.clientWidth,video.clientHeight,zoomRef.current,offsetX,offsetY);
+      const fit=getComputedStyle(video).objectFit==="cover"?"cover":"contain";
+      const mappedSkeleton=mapCameraHandLandmarks(landmarks,video.videoWidth,video.videoHeight,video.clientWidth,video.clientHeight,zoomRef.current,offsetX,offsetY,fit);
       const tip=mappedSkeleton[8]??null;
       const aspect=video.videoWidth/video.videoHeight;
       const gesture=classifyCameraHandGesture(landmarks,aspect);

@@ -217,8 +217,8 @@ body.teacher-theme.session-page .friend-live-page .live-stage.friend-phone-stage
 .friend-live-page .live-stage.friend-phone-stage:has(>.call-camera-companion)>.call-camera-companion[data-call="true"] .material-live-camera.is-gesture-mode .material-camera-frame.is-active video{object-fit:cover}
 .friend-live-page .live-stage.friend-phone-stage:has(>.call-camera-companion)>.call-camera-companion[data-call="true"] .material-live-camera.is-gesture-mode .material-camera-actions{inset:10px 10px auto auto}
 .friend-live-page .live-stage.friend-phone-stage:has(>.call-camera-companion)>.call-camera-companion[data-call="true"] .material-live-camera.is-gesture-mode .material-camera-zoom{inset:58px 10px auto auto}
-.friend-live-page .live-stage.friend-phone-stage:has(>.call-camera-companion)>.call-camera-companion[data-call="true"] .camera-hand-target-look{top:10px}
-.friend-live-page .live-stage.friend-phone-stage:has(>.call-camera-companion)>.call-camera-companion[data-call="true"] .camera-hand-target-help,
+.friend-live-page .live-stage.friend-phone-stage:has(>.call-camera-companion)>.call-camera-companion[data-call="true"] .camera-hand-target-look,
+.friend-live-page .live-stage.friend-phone-stage:has(>.call-camera-companion)>.call-camera-companion[data-call="true"] .camera-hand-target-help{top:10px}
 .friend-live-page .live-stage.friend-phone-stage:has(>.call-camera-companion)>.call-camera-companion[data-call="true"] .camera-hand-target-speak{top:58px}
 .friend-live-page .live-stage.friend-phone-stage:has(>.call-camera-companion)>.call-camera-companion[data-call="true"] .camera-immersive-toast{top:10px}
 .friend-live-page .live-stage.friend-phone-stage:has(>.call-camera-companion)>.friend-phone-captions.friend-chat-bubbles{flex:1 1 auto;min-height:0;max-height:none;padding:6px 8px;border-radius:0;background:transparent}
