@@ -13,7 +13,7 @@ export type PrimaryTab=keyof typeof neighbors;
 export function primaryRouteWarmupTargets(path:PrimaryTab):readonly string[]{return neighbors[path]}
 const loadRoute:Record<string,()=>Promise<unknown>>={
  "/":()=>import("./VoicePortalPage"),
- "/notes":()=>Promise.all([import("./NotesPage"),loadUiNamespace("photoNoteClass")]),
+ "/notes":()=>Promise.all([import("./NotesPage"),import("./LearnCollectionWall"),loadUiNamespace("photoNoteClass")]),
  "/explore":()=>import("./ExploreSectionPage"),
  "/adventure":()=>import("./AdventurePage"),
  "/learn":()=>Promise.all([import("./LearnSectionPage"),loadUiNamespace("lesson")]),

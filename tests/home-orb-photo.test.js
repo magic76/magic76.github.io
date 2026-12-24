@@ -58,7 +58,7 @@ test("one measured video frame grows without moving, duplicating or stretching t
  assert.match(flow,/last=stage.getBoundingClientRect/);
  assert.match(flow,/borderRadius:"50%"/);
  assert.match(flow,/borderRadius:"28px"/);
- assert.match(flow,/stage.animate.*duration:850/);
+ assert.match(flow,/stage.animate.*duration:320/);
  assert.match(flow,/prefers-reduced-motion: reduce/);
  assert.match(flow,/if\(!capturing\)return/);
  assert.match(flow,/if\(!alive\).*track.stop/);
@@ -66,24 +66,28 @@ test("one measured video frame grows without moving, duplicating or stretching t
  assert.match(flow,/<\/div>\s*\{!cameraError&&<div className="photo-note-class-camera-controls"/);
 });
 
-test("home keeps the orb through camera startup and reveals chrome only late in the morph",()=>{
+test("home expands the orb immediately, fades in decoded video and reveals controls late in the morph",()=>{
  const flow=read("web-spa/src/pages/PhotoNoteClass.tsx");
  const css=read("web-spa/src/pages/photoNoteClass.css");
  const home=read("web-spa/src/pages/voicePortal.css");
  assert.match(flow,/await player\.play\(\)[\s\S]*player\.requestVideoFrameCallback\(ready\)/);
- assert.match(flow,/if\(!playing\)morph\.pause\(\)/);
+ assert.doesNotMatch(flow,/morph\.pause|\[step,open,orb,playing\]/);
+ assert.match(flow,/morph\.onfinish=\(\)=>setStep\(1\)/);
+ assert.match(flow,/disabled=\{!playing\}/);
  assert.doesNotMatch(flow,/setTimeout\(expand|onPlaying=/);
- assert.match(flow,/step==="orb"&&!playing&&<button[^>]*onClick=\{close\}/);
+ assert.match(flow,/!playing&&!cameraError&&<span className="capture-wait" role="status"/);
+ assert.match(flow,/className="photo-note-home-close"[^>]*onClick=\{close\}/);
+ assert.match(flow,/className="photo-note-home-skip" onClick=\{\(\)=>setStep\(2\)\}/);
  assert.match(flow,/cancelVideoFrameCallback\(frameId\)/);
  assert.match(home,/\.capture-flow\[open\]\[data-playing="true"\]\)>\*\{opacity:0/);
  assert.match(css,/dialog\.capture-flow\[data-orb="true"\]\{background:transparent/);
  assert.match(css,/\[data-playing="false"\] \.photo-note-class-live\{opacity:0/);
- assert.match(css,/\[data-playing="true"\] \.photo-note-class-camera-stage::after\{[^}]*conic-gradient/);
+ assert.match(css,/\[data-orb="true"\] \.photo-note-class-camera-stage::after\{[^}]*conic-gradient/);
  const timing=flow.match(/stage\.animate.*duration:(\d+),delay:(\d+)/);
- const chrome=css.match(/\[data-playing="true"\] :is\(\.photo-note-home-close,\.photo-note-home-skip,\.photo-note-class-camera-controls\),\s*[^{}]+\{animation:capture-controls ([.\d]+)s ease ([.\d]+)s/);
+ const chrome=css.match(/\[data-orb="true"\] :is\(\.photo-note-home-close,\.photo-note-home-skip,\.photo-note-class-camera-controls\),\s*[^{}]+\{animation:capture-controls ([.\d]+)s ease ([.\d]+)s/);
  assert.ok(timing&&chrome);
  const duration=Number(timing[1]),delay=Number(timing[2]),start=Number(chrome[2])*1000;
- assert.equal(delay,0,"first frame should immediately start expansion");
+ assert.equal(delay,0,"expansion starts independently of the first frame");
  assert.ok(start>=delay+duration*.7 && start+Number(chrome[1])*1000<=delay+duration);
 });
 
@@ -127,4 +131,33 @@ test("saved preview has its own lazy entry and does not depend on the camera ope
  assert.match(pointer,/koolo_photo_class_pending_v1/);
  assert.match(preview,/readPhoto\(owner,id\)/);
  assert.match(read("web-spa/src/pages/photoNoteMedia.ts"),/get\("media",id\)/);
+});
+
+test("successful save-only feedback targets the visible Notes tab without blocking reduced motion or causing rollback",()=>{
+ const flow=read("web-spa/src/pages/PhotoNoteClass.tsx"),css=read("web-spa/src/pages/photoNoteClass.css");
+ assert.match(flow,/localStorage\.setItem\(pendingKey,[\s\S]*if\(!andStudy&&motionEnabled\)await flyToNotes\(dialog.current\)\.catch\(\(\)=>\{\}\)/);
+ assert.match(flow,/async function flyToNotes[\s\S]*prefers-reduced-motion: reduce[\s\S]*crew-mobile-dock a[\s\S]*global-nav a[\s\S]*box.width&&box.height/);
+ assert.match(css,/photo-polaroid-develop \.28s/);
+ assert.match(css,/prefers-reduced-motion:reduce[\s\S]*animation:none!important/);
+});
+
+test("save animation follows the visible dock, skips missing destinations and respects reduced motion",async()=>{
+ const source=read("web-spa/src/pages/PhotoNoteClass.tsx");
+ const helper=require("node:module").stripTypeScriptTypes(source.slice(source.indexOf("async function flyToNotes"),source.indexOf("export function PhotoNoteClass")));
+ let reduced=false,visible=true;
+ const frames=[];
+ const node={querySelector:()=>({
+  getBoundingClientRect:()=>({left:45,top:70,width:300,height:300}),
+  animate:keyframes=>{frames.push(keyframes);return {finished:Promise.resolve()}}
+ }),classList:{add:()=>{}}};
+ const fly=require("node:vm").runInNewContext(helper+"\nflyToNotes",{
+  matchMedia:()=>({matches:reduced}),
+  document:{querySelectorAll:()=>[{getBoundingClientRect:()=>({width:0,height:0})},
+   {getBoundingClientRect:()=>({left:120,top:750,width:visible?60:0,height:60})}]}
+ });
+ await fly(node);
+ assert.match(frames[0][1].transform,/translate\(-45px,560px\)/);
+ reduced=true;await fly(node);
+ reduced=false;visible=false;await fly(node);
+ assert.equal(frames.length,1);
 });
