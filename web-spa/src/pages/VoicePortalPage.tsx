@@ -154,8 +154,8 @@ export default function VoicePortalPage(){
     </Link>)}
    </div>}
    {isHome&&<nav className="vp-home-links" aria-label={copy.other}>
-    <Link to={TEACHER} state={{...portalState("free"),startVoice:true}} onClick={()=>trackUsageEvent("home_entry_click","learn")}><TeacherAvatar profile={profile} className="vp-home-link-avatar" decorative/><span>{homePhoto("homeOrb.chat")}</span></Link>
-    <Link to="/chat" onClick={()=>trackUsageEvent("home_entry_click","friend")}><img className="vp-home-link-avatar" src="/assets/friends/crew_friend_zoe.webp" width="24" height="24" alt="" aria-hidden="true"/><span>{zh?"找 AI 朋友聊":"AI Friends"}</span></Link>
+    <Link to={TEACHER} state={{...portalState("free"),startVoice:true}} onClick={()=>trackUsageEvent("home_entry_click","learn")}><TeacherAvatar profile={profile} className="vp-home-link-avatar" decorative/><span>{zh?"Koolo 老師":"Koolo Teacher"}</span></Link>
+    <Link to="/chat" onClick={()=>trackUsageEvent("home_entry_click","friend")}><img className="vp-home-link-avatar" src="/assets/friends/crew_friend_zoe.webp" width="24" height="24" alt="" aria-hidden="true"/><span>{zh?"Koolo 朋友":"Koolo Friends"}</span></Link>
     <Link to="/learn" onClick={()=>trackUsageEvent("home_entry_click","learn")} className="vp-home-link-subtle">{homePhoto("homeOrb.learn")}</Link>
    </nav>}
    {!isHome&&<div className="vp-launch-dots" aria-hidden="true">{MODES.map(item=><i key={item.id} data-active={mode===item.id}/>)}</div>}
