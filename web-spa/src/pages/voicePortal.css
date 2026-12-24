@@ -241,5 +241,4 @@ body:has(.voice-portal[data-home="true"]) .crew-mobile-dock{--crew-frost-bg:rgba
 .voice-portal[data-home="true"] .vp-home-links{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px}
 .voice-portal[data-home="true"] .vp-home-links a{display:inline-flex;align-items:center;gap:8px;padding:8px 16px 8px 10px}
 .voice-portal[data-home="true"] .vp-home-link-avatar{width:26px;height:26px;border-radius:50%;object-fit:cover;flex:none;border:1px solid #e8dff0}
-.voice-portal[data-home="true"] .vp-home-links a.vp-home-link-subtle{flex-basis:100%;justify-content:center;background:transparent;border:0;box-shadow:none;padding:4px 12px;min-height:36px;font-size:13px;color:#7a6a86}
 @media(prefers-reduced-motion:reduce){.voice-portal[data-home="true"] .vp-home-orb-stage::before,.voice-portal[data-home="true"] .vp-home-idea{animation:none}}
