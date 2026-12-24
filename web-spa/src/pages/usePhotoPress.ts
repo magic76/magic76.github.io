@@ -27,7 +27,7 @@ export function usePhotoPress(home:boolean,open:()=>void){
    press.button.style.removeProperty("--vp-press-y");
    setOrbSpinRate(press.button,1);
    if(returnTimer.current!==null)window.clearTimeout(returnTimer.current);
-   if(springBack&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches&&press.button.closest('.voice-portal[data-motion="on"]')){
+   if(springBack&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches&&press.button.closest(".voice-portal[data-motion=\"on\"]")){
     press.button.dataset.press="cancelled";
     returnTimer.current=window.setTimeout(()=>{if(press.button.dataset.press==="cancelled")delete press.button.dataset.press;returnTimer.current=null},460);
    }else delete press.button.dataset.press;
@@ -49,6 +49,7 @@ export function usePhotoPress(home:boolean,open:()=>void){
    stopWarmup?.();
    const button=pending.current?.button;cancel();
    if(burstTimer.current!==null){window.clearTimeout(burstTimer.current);burstTimer.current=null}
+   if(returnTimer.current!==null){window.clearTimeout(returnTimer.current);returnTimer.current=null}
    if(button)delete button.dataset.pressBurst;
    document.removeEventListener("visibilitychange",hide);
    window.removeEventListener("pagehide",cancel);
