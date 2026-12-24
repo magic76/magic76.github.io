@@ -52,6 +52,8 @@
   "wallLabel": "Polaroid collection wall",
   "wallEdit": "Chỉnh sửa",
   "wallDone": "Xong",
+  "wallDeleted": "Đã xóa",
+  "wallUndo": "Hoàn tác",
   "wallDelete": "Xóa ảnh",
   "wallMarkPending": "Đánh dấu cần học",
   "wallMarkStudied": "Đánh dấu đã học",

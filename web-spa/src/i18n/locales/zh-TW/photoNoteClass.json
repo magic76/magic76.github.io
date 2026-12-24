@@ -52,6 +52,8 @@
   "wallLabel": "拍立得收藏牆",
   "wallEdit": "編輯",
   "wallDone": "完成",
+  "wallDeleted": "已刪除",
+  "wallUndo": "復原",
   "wallDelete": "刪除照片",
   "wallMarkPending": "標記為待上課",
   "wallMarkStudied": "標記為已上課",

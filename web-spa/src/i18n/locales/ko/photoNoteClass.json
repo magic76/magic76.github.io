@@ -52,6 +52,8 @@
   "wallLabel": "Polaroid collection wall",
   "wallEdit": "편집",
   "wallDone": "완료",
+  "wallDeleted": "삭제됨",
+  "wallUndo": "실행 취소",
   "wallDelete": "사진 삭제",
   "wallMarkPending": "학습 예정으로 표시",
   "wallMarkStudied": "학습 완료로 표시",

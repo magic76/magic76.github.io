@@ -5,7 +5,9 @@ import {fetchAccountSession,getAssessmentMemberId} from "../lib/accountSession";
 import {useAssessmentAccount} from "../teacher/useAssessmentAccount";
 import {useRouteNamespace} from "../i18n/useRouteNamespace";
 import {HOME_PHOTO_ROUTE,stageHomePhoto} from "./homePhotoHandoff";
-import {deletePhoto,photoFile,readPhotos,type PagePhoto} from "./photoNoteMedia";
+import {haptics} from "../lib/haptics";
+import {motion,PhotoPreview} from "./WallPhotoPreview";
+import {preparePhotoRemoval,photoFile,readPhotos,type PagePhoto} from "./photoNoteMedia";
 import {changeNote,readNotes,type VoiceNote} from "./voiceNoteStore";
 import "./learnCollectionWall.css";
 
@@ -19,72 +21,53 @@ function readMarks(owner:string):Marks{try{const value=JSON.parse(localStorage.g
 function finishPending(owner:string):Marks{
  const current=readMarks(owner);try{const key=pendingKey(owner),raw=localStorage.getItem(key);if(!raw)return current;const pending=JSON.parse(raw) as Pending;localStorage.removeItem(key);if(pending&&typeof pending.id==="string"&&Number.isFinite(pending.startedAt)&&Date.now()-pending.startedAt>=MIN_STUDY_MS){const next={...current,[pending.id]:Date.now()};localStorage.setItem(marksKey(owner),JSON.stringify(next));return next}}catch{/* Keep malformed progress isolated and recoverable. */}return current;
 }
-const motion=()=>!matchMedia("(prefers-reduced-motion: reduce)").matches;
-function PhotoPreview({photo,text,source,studied,onStudy,onClose}:{photo:PagePhoto;text?:string;source:HTMLElement;studied:boolean;onStudy:()=>void;onClose:()=>void}){
- const {t}=useTranslation(["photoNoteClass","common","lesson"]);
- const dialog=useRef<HTMLDialogElement>(null),drag=useRef<{id:number;y:number}|null>(null),closing=useRef(false);
- const origin=useCallback((node:HTMLDialogElement)=>{
-  const card=source.getBoundingClientRect();
-  return {transform:`translate(${card.left+card.width/2-node.offsetLeft-node.offsetWidth/2}px,${card.top+card.height/2-node.offsetTop-node.offsetHeight/2}px) scale(${card.width/node.offsetWidth})`,opacity:.35};
- },[source]);
- useLayoutEffect(()=>{
-  const node=dialog.current!;
-  node.showModal();
-  const enter=motion()&&node.animate?.([origin(node),{transform:"none",opacity:1}],{duration:230,easing:"cubic-bezier(.2,.8,.2,1)"});
-  return ()=>{if(enter)enter.cancel();node.close()};
- },[origin]);
- function close(){
-  const node=dialog.current;
-  if(!node||closing.current)return;
-  closing.current=true;
-  if(!motion()||!node.animate||!source.isConnected){onClose();return}
-  const exit=node.animate([origin(node)],{duration:180,easing:"ease-in",fill:"forwards"});
-  exit.onfinish=exit.oncancel=onClose;
- }
- function release(event:React.PointerEvent<HTMLImageElement>){
-  const node=dialog.current,start=drag.current;
-  if(!node||!start||start.id!==event.pointerId)return;
-  drag.current=null;
-  if(event.type==="pointerup"&&event.clientY-start.y>Math.min(90,node.offsetHeight*.23)){close();return}
-  if(node.style.transform&&motion())node.animate?.([{transform:node.style.transform},{transform:"none"}],{duration:160,easing:"ease-out"});
-  node.style.transform="";
- }
- return <dialog ref={dialog} className="learn-photo-preview" aria-label={t("photoPreview")}
-  onCancel={event=>{event.preventDefault();close()}} onClick={event=>{if(event.target===event.currentTarget)close()}}>
-  <div>
-   <button type="button" className="learn-preview-close" aria-label={t("common:language.close")} onClick={close}>×</button>
-   <img src={photo.preview} alt={t("photoPreview")} draggable={false}
-    onPointerDown={event=>{
-     if(!event.isPrimary||event.button!==0||closing.current)return;
-     event.currentTarget.setPointerCapture(event.pointerId);
-     drag.current={id:event.pointerId,y:event.clientY};
-    }}
-    onPointerMove={event=>{
-     if(drag.current?.id===event.pointerId&&dialog.current&&motion())dialog.current.style.transform=`translateY(${Math.max(0,event.clientY-drag.current.y)}px)`;
-    }}
-    onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}/>
-   {text&&<p>{text}</p>}
-   <button className="btn" type="button" onClick={onStudy}>{t(studied?"wallAgain":"lesson:voiceNotes.study")}</button>
-  </div>
- </dialog>;
-}
+type Deletion={photo:PagePhoto;timer:number;commit:()=>void;hidden:boolean;busy:boolean};
 export function LearnCollectionWall({target,native}:{target:string;native:string}){
  const {t,i18n}=useTranslation(["photoNoteClass","teacher","lesson"]),ready=useRouteNamespace("photoNoteClass"),navigate=useNavigate();
  const {account,loading}=useAssessmentAccount(),owner=account?.user?.id||null;
- const [loadedOwner,setLoadedOwner]=useState<string|null>(null),[photos,setPhotos]=useState<PagePhoto[]>([]),[notes,setNotes]=useState<VoiceNote[]>([]),[marks,setMarks]=useState<Marks>({}),[loaded,setLoaded]=useState(false),[openRequest,setOpenRequest]=useState(0),[error,setError]=useState(""),[editing,setEditing]=useState(false),[page,setPage]=useState(0);
- const [preview,setPreview]=useState<{id:string;source:HTMLElement}|null>(null);
+ const [loadedOwner,setLoadedOwner]=useState<string|null>(null),[stored,setPhotos]=useState<PagePhoto[]>([]),[notes,setNotes]=useState<VoiceNote[]>([]),[marks,setMarks]=useState<Marks>({}),[loaded,setLoaded]=useState(false),[openRequest,setOpenRequest]=useState(0),[error,setError]=useState(""),[editing,setEditing]=useState(false),[page,setPage]=useState(0);
+ const [preview,setPreview]=useState<string|null>(null);
+ const queue=useRef(new Map<string,Deletion>()),restoring=useRef("");
+ const [deletions,setDeletions]=useState<Deletion[]>([]);
+ const photos=deletions.length?stored.filter(photo=>!queue.current.get(photo.id)?.hidden):stored;
+ const hold=useRef<{timer:number;x:number;y:number;id:number}|null>(null),suppress=useRef(false);
+ function cancelHold(){
+  if(hold.current)clearTimeout(hold.current.timer);
+  hold.current=null;
+ }
+ function press(event:React.PointerEvent<HTMLButtonElement>){
+  cancelHold();
+  if(!event.isPrimary||event.button!==0)return;
+  suppress.current=false;
+  if(editing)return;
+  event.currentTarget.setPointerCapture(event.pointerId);
+  hold.current={id:event.pointerId,x:event.clientX,y:event.clientY,timer:window.setTimeout(()=>{
+   hold.current=null;suppress.current=true;setEditing(true);haptics.tap();
+  },450)};
+ }
+ useLayoutEffect(()=>{
+  const entries=queue.current;
+  const flush=()=>{for(const entry of entries.values())entry.commit()};
+  window.addEventListener("pagehide",flush);
+  return ()=>{cancelHold();flush();entries.clear();window.removeEventListener("pagehide",flush)};
+ },[owner]);
+
  const pages=useRef<HTMLDivElement>(null),positions=useRef(new Map<string,DOMRect>());
  const cards=useCallback(()=>pages.current?.children[page]?.querySelectorAll<HTMLElement>("[data-wall-id]")??[],[page]);
  useLayoutEffect(()=>{
-  if(!positions.current.size)return;
+  if(!positions.current.size&&!restoring.current)return;
   for(const card of cards()){
+   if(card.dataset.wallId===restoring.current&&motion()){
+    card.animate?.([{scale:".6",opacity:0},{scale:"1",opacity:1}],{duration:320,easing:"cubic-bezier(.34,1.56,.64,1)"});
+    continue;
+   }
    const from=positions.current.get(card.dataset.wallId!);
    if(!from)continue;
    const to=card.getBoundingClientRect();
    const x=from.left-to.left,y=from.top-to.top;
    if(Math.abs(x)>3||Math.abs(y)>3)card.animate?.([{translate:`${x}px ${y}px`},{translate:"0 0"}],{duration:220,easing:"ease-out"});
   }
-  positions.current.clear();
+  restoring.current="";positions.current.clear();
  },[photos,cards]);
  const refreshRevision=useRef(0);
  const cancelRefresh=useCallback(()=>{refreshRevision.current++},[]);
@@ -115,31 +98,70 @@ export function LearnCollectionWall({target,native}:{target:string;native:string
   const sync=()=>{void fetchAccountSession({fresh:true}).catch(()=>{}).finally(()=>{if(active)void refresh()})};
   window.addEventListener("focus",sync);return()=>{active=false;window.removeEventListener("focus",sync)};
  },[refresh]);
- useEffect(()=>{setPreview(null);setEditing(false);setOpenRequest(0);setPage(0)},[owner]);
+ useEffect(()=>{setDeletions([]);setPreview(null);setEditing(false);setOpenRequest(0);setPage(0)},[owner]);
  useEffect(()=>{setPage(value=>Math.min(value,Math.max(0,Math.ceil((photos.length+1)/PAGE_SIZE)-1)))},[photos.length]);
  function study(photo:PagePhoto,note?:VoiceNote){
   if(!owner||getAssessmentMemberId()!==owner)return;
   if(editing){const next={...marks};if(next[photo.id])delete next[photo.id];else next[photo.id]=Date.now();try{localStorage.setItem(marksKey(owner),JSON.stringify(next));setMarks(next)}catch{setError("load")}return}
   try{const file=photoFile(owner,photo);const homePhotoId=stageHomePhoto(file,note?{owner,text:note.text}:undefined);localStorage.setItem(pendingKey(owner),JSON.stringify({id:photo.id,startedAt:Date.now()} satisfies Pending));navigate(HOME_PHOTO_ROUTE,{state:{homePhotoId,portalMode:"free",startVoice:true}})}catch{setError("load")}
  }
- async function remove(photo:PagePhoto,card:HTMLElement|null){
-  if(!owner||getAssessmentMemberId()!==owner||!window.confirm(t("voiceNotes.confirm",{ns:"lesson"})))return;
-  const note=notes.find(item=>item.id===photo.id);let removed=false;
-  try{if(note){changeNote(owner,note,true);removed=true}await deletePhoto(owner,photo.id);const next={...marks};delete next[photo.id];localStorage.setItem(marksKey(owner),JSON.stringify(next));try{const pending=JSON.parse(localStorage.getItem(pendingKey(owner))||"null") as Pending|null;if(pending?.id===photo.id)localStorage.removeItem(pendingKey(owner))}catch{/* The photo and studied mark are already removed. */}if(getAssessmentMemberId()===owner){
-    if(motion()&&card?.animate){
-     const exit=card.animate([{scale:"1",opacity:1},{scale:".65",opacity:0}],{duration:130,easing:"ease-in",fill:"forwards"});
-     await exit.finished.catch(()=>{});
-     if(getAssessmentMemberId()!==owner)return;
+ function remember(){
+  if(motion())for(const card of cards())positions.current.set(card.dataset.wallId!,card.getBoundingClientRect());
+ }
+ function publish(){setDeletions([...queue.current.values()])}
+ function undo(entry:Deletion){
+  if(entry.busy||queue.current.get(entry.photo.id)!==entry||getAssessmentMemberId()!==owner)return;
+  clearTimeout(entry.timer);
+  remember();restoring.current=entry.photo.id;
+  queue.current.delete(entry.photo.id);publish();
+ }
+ function remove(photo:PagePhoto,card:HTMLElement|null){
+  if(!owner||getAssessmentMemberId()!==owner||queue.current.has(photo.id))return;
+  const deletePhoto=preparePhotoRemoval(owner,photo.id);
+  const entry:Deletion={photo,timer:window.setTimeout(commit,5000),commit,hidden:false,busy:false};
+  queue.current.set(photo.id,entry);
+  haptics.success();
+  function hide(){
+   if(queue.current.get(photo.id)!==entry||entry.busy)return;
+   remember();entry.hidden=true;publish();
+  }
+  if(motion()&&card?.animate){
+   const exit=card.animate([{scale:"1",opacity:1},{translate:"0 -24px",scale:".55",opacity:0}],{duration:160,easing:"ease-in",fill:"forwards"});
+   exit.finished.then(hide,hide);
+  }else hide();
+
+  async function commit(){
+   if(entry.busy||queue.current.get(photo.id)!==entry||!owner)return;
+   entry.busy=true;clearTimeout(entry.timer);publish();
+   const active=()=>getAssessmentMemberId()===owner&&queue.current.get(photo.id)===entry;
+   let removed=false,note:VoiceNote|undefined;
+   try{
+    note=readNotes(owner).find(item=>item.id===photo.id);
+    if(note){changeNote(owner,note,true);removed=true}
+    await deletePhoto();
+    const next=readMarks(owner);delete next[photo.id];
+    localStorage.setItem(marksKey(owner),JSON.stringify(next));
+    try{
+     const pending=JSON.parse(localStorage.getItem(pendingKey(owner))||"null") as Pending|null;
+     if(pending?.id===photo.id)localStorage.removeItem(pendingKey(owner));
+    }catch{/* The photo and studied mark are already removed. */}
+    if(active()){
+     cancelRefresh();setMarks(next);
+     setPhotos(items=>items.filter(item=>item.id!==photo.id));setNotes(items=>items.filter(item=>item.id!==photo.id));
     }
-    if(motion())for(const card of cards())positions.current.set(card.dataset.wallId!,card.getBoundingClientRect());
-    setMarks(next);setPhotos(items=>items.filter(item=>item.id!==photo.id));setNotes(items=>items.filter(item=>item.id!==photo.id));
-   }}
-  catch{if(removed&&note&&getAssessmentMemberId()===owner){try{changeNote(owner,note)}catch{/* Keep the storage error visible. */}}if(getAssessmentMemberId()===owner)setError("load")}
+   }catch{
+    if(removed&&note){try{changeNote(owner,note)}catch{/* Keep the storage error visible. */}}
+    if(active())setError("load");
+   }finally{
+    if(queue.current.get(photo.id)===entry){queue.current.delete(photo.id);publish()}
+   }
+  }
  }
  function pageChanged(event:React.TouchEvent<HTMLDivElement>){const width=event.currentTarget.clientWidth;if(width)setPage(Math.max(0,Math.min(Math.round(event.currentTarget.scrollLeft/width),Math.max(0,Math.ceil((photos.length+1)/PAGE_SIZE)-1))))}
  if(!ready)return <p role="status">{t("common:loading")}</p>;
  const currentLoaded=!loading&&loaded&&loadedOwner===owner;
- const selected=preview&&currentLoaded&&photos.find(item=>item.id===preview.id);
+ const selected=preview&&currentLoaded&&photos.find(item=>item.id===preview);
+ const selectedIndex=selected?photos.indexOf(selected):-1;
  const selectedNote=selected?notes.find(item=>item.id===selected.id):undefined;
  const pageCount=Math.max(1,Math.ceil((photos.length+1)/PAGE_SIZE));
  return <div className="learn-collection-wall" aria-label={t("wallLabel")}>
@@ -150,8 +172,14 @@ export function LearnCollectionWall({target,native}:{target:string;native:string
     {pageIndex===0&&<button className="learn-collection-add" type="button" onClick={()=>owner?setOpenRequest(value=>value+1):navigate("/account")}><span aria-hidden="true">＋</span><strong>{t("wallAdd")}</strong></button>}
     {photos.slice(Math.max(0,pageIndex*PAGE_SIZE-1),Math.max(0,pageIndex*PAGE_SIZE-1)+PAGE_SIZE-(pageIndex===0?1:0)).map((photo,index)=>{const note=notes.find(item=>item.id===photo.id),studiedAt=marks[photo.id];return <article data-wall-id={photo.id} className={"learn-collection-polaroid"+(editing?" is-editing":"")} key={photo.id} style={{"--wall-tilt":`${[-2,1.5,-1,2,-1.5][index%5]}deg`} as React.CSSProperties}>
      <span className="learn-collection-pin" aria-hidden="true"/>{editing&&<button type="button" className="learn-collection-delete" onClick={event=>void remove(photo,event.currentTarget.parentElement)} aria-label={t("wallDelete")}>×</button>}
-     <button type="button" className="learn-collection-card-action" aria-label={t(editing?(studiedAt?"wallMarkPending":"wallMarkStudied"):"photoPreview")} aria-haspopup={editing?undefined:"dialog"} onClick={event=>editing?study(photo,note):setPreview({id:photo.id,source:event.currentTarget})}>
-      <span className="learn-collection-image-frame">{photo.preview?<img src={photo.preview} loading="lazy" decoding="async" onLoad={event=>event.currentTarget.classList.add("is-loaded")} alt={t("voiceNotes.photo",{ns:"lesson"})}/>:null}</span><p>{note?.text||" "}</p><time dateTime={new Date(note?.createdAt||Number(photo.id.split(":")[2])||Date.now()).toISOString()}>{new Date(note?.createdAt||Number(photo.id.split(":")[2])||Date.now()).toLocaleDateString(i18n.language)}</time>
+     <button type="button" className="learn-collection-card-action" aria-label={t(editing?(studiedAt?"wallMarkPending":"wallMarkStudied"):"photoPreview")} aria-haspopup={editing?undefined:"dialog"} onPointerDown={press} onPointerUp={cancelHold} onPointerCancel={cancelHold} onLostPointerCapture={cancelHold}
+      onPointerMove={event=>{
+       const start=hold.current;
+       if(start?.id===event.pointerId&&Math.hypot(event.clientX-start.x,event.clientY-start.y)>10){cancelHold();suppress.current=true}
+      }}
+      onContextMenu={event=>event.preventDefault()}
+      onClick={event=>{if(suppress.current&&event.detail){suppress.current=false;return}editing?study(photo,note):setPreview(photo.id)}}>
+      <span className="learn-collection-image-frame">{photo.preview?<img draggable={false} src={photo.preview} loading="lazy" decoding="async" onLoad={event=>event.currentTarget.classList.add("is-loaded")} alt={t("voiceNotes.photo",{ns:"lesson"})}/>:null}</span><p>{note?.text||" "}</p><time dateTime={new Date(note?.createdAt||Number(photo.id.split(":")[2])||Date.now()).toISOString()}>{new Date(note?.createdAt||Number(photo.id.split(":")[2])||Date.now()).toLocaleDateString(i18n.language)}</time>
       <span className={studiedAt?"learn-collection-again":"learn-collection-pending"}>{t(studiedAt?"wallAgain":"wallPending")}</span>
      </button>
     </article>})}
@@ -160,8 +188,21 @@ export function LearnCollectionWall({target,native}:{target:string;native:string
   </div>
   {pageCount>1&&<nav className="learn-collection-dots" aria-label={t("wallPages")}>{Array.from({length:pageCount},(_,index)=><button type="button" key={index} aria-label={t("wallPage",{current:index+1,total:pageCount})} aria-current={index===page?"page":undefined} onClick={()=>{document.querySelectorAll<HTMLElement>(".learn-collection-pages")[0]?.scrollTo({left:index*(document.querySelector(".learn-collection-pages")?.clientWidth||0),behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});setPage(index)}}/>)}</nav>}
   </>}
-  {selected&&preview&&<PhotoPreview photo={selected} source={preview.source} text={selectedNote?.text} studied={!!marks[selected.id]}
+  {selected&&preview&&<PhotoPreview photo={selected} previous={photos[selectedIndex-1]} next={photos[selectedIndex+1]} select={setPreview}
+   source={()=>{
+    const box=pages.current?.getBoundingClientRect();
+    const source=Array.from(cards()).find(card=>card.dataset.wallId===selected.id);
+    if(!box||!source)return;
+    const rect=source.getBoundingClientRect();
+    if(rect.left>=box.left-8&&rect.right<=box.right+8&&rect.bottom>0&&rect.top<innerHeight)return source;
+   }} text={selectedNote?.text} studied={!!marks[selected.id]}
    onStudy={()=>{setPreview(null);study(selected,selectedNote)}} onClose={()=>setPreview(null)}/>}
+  {currentLoaded&&deletions.length>0&&<div className="learn-wall-toasts" aria-live="polite">
+   {deletions.map(entry=>entry.hidden&&!entry.busy&&<div key={entry.photo.id}>
+    <img src={entry.photo.preview} alt=""/>{t("wallDeleted")}
+    <button type="button" onClick={()=>undo(entry)}>{t("wallUndo")}</button>
+   </div>)}
+  </div>}
   {currentLoaded&&error&&<p className="learn-collection-error" role="status">{t("wallLoadError")}</p>}
   {owner&&openRequest>0&&<Suspense fallback={<p role="status">{t("common:loading")}</p>}><PhotoNoteClass target={target} native={native} openRequest={openRequest} onSaved={()=>void refresh()}/></Suspense>}
  </div>;
