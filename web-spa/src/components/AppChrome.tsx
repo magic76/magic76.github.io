@@ -5,6 +5,7 @@ import {HeaderControls} from "./HeaderControls";
 import { Link,NavLink,Outlet,useLocation } from "react-router-dom";
 import { Icon } from "./Icon";
 import {useHomeAmbientMotion} from "../lib/useHomeAmbientMotion";
+import {haptics} from "../lib/haptics";
 import {CrewFeatureMenu} from "./CrewFeatureMenu";
 import {isFortuneDomain} from "../lib/fortuneDomain";
 import {OptionalWidgetBoundary} from "./OptionalWidgetBoundary";
@@ -92,7 +93,7 @@ export function MobileBottomNav({active,hiddenOnMobile=false,portalPreview=false
   <div className="crew-mobile-dock-inner" style={{"--nav-index":Math.max(0,CREW_SECTIONS.indexOf(active))} as React.CSSProperties}>
    {NAV_SECTIONS.map(item=><Link key={item.id} to={navDestination(item,portalPreview)}
     className={"crew-mobile-dock-item "+(active===item.id?"active":"")}
-    aria-current={active===item.id?"page":undefined}>
+    aria-current={active===item.id?"page":undefined} onClick={()=>{if(active!==item.id)haptics.tap()}}>
     <span className="crew-mobile-dock-icon"><Icon name={navIcon(item)}/></span>
     <span className="crew-mobile-dock-label">{t("nav."+item.id)}</span>
    </Link>)}

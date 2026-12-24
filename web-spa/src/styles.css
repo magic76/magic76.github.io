@@ -690,3 +690,14 @@ button:focus-visible,.btn:focus-visible,a:focus-visible{outline:2px solid var(--
  .fortune-theme .app-header .app-title small{display:none}
  .fortune-share-actions{justify-content:flex-start}
 }
+
+/* Shared native-like press feedback for primary actions and tappable cards. */
+*,*::before,*::after{-webkit-tap-highlight-color:transparent}
+:is(.btn,.teacher-home-start):not(:disabled){transition:transform .16s cubic-bezier(.34,1.56,.64,1)}
+:is(.feature-card,.story-action-tile,.fortune-home-mode,.continue-learning-card,.teacher-current-row,.teacher-gallery-card,.quiz-choice,.fortune-selectable,.learn-study-card,.learn-practice-card,.crew-learn-teacher-start,.learn-hub-row){transition:transform .16s cubic-bezier(.34,1.56,.64,1)}
+:is(.btn,.teacher-home-start):active:not(:disabled){transform:scale(.94)}
+:is(.feature-card,.story-action-tile,.fortune-home-mode,.continue-learning-card,.teacher-current-row,.teacher-gallery-card,.quiz-choice,.fortune-selectable,.learn-study-card,.learn-practice-card,.crew-learn-teacher-start,.learn-hub-row):active{transform:scale(.97)}
+@media(prefers-reduced-motion:reduce){
+ :is(.btn,.teacher-home-start,.feature-card,.story-action-tile,.fortune-home-mode,.continue-learning-card,.teacher-current-row,.teacher-gallery-card,.quiz-choice,.fortune-selectable,.learn-study-card,.learn-practice-card,.crew-learn-teacher-start,.learn-hub-row){transition:none!important}
+ :is(.btn,.teacher-home-start,.feature-card,.story-action-tile,.fortune-home-mode,.continue-learning-card,.teacher-current-row,.teacher-gallery-card,.quiz-choice,.fortune-selectable,.learn-study-card,.learn-practice-card,.crew-learn-teacher-start,.learn-hub-row):active{transform:none!important}
+}

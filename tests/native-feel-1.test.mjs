@@ -1,0 +1,25 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+const read=file=>fs.readFileSync(path.join(import.meta.dirname,"..",file),"utf8");
+
+test("native feel press, dock motion, and optional haptics follow the approved contract",()=>{
+ const css=read("web-spa/src/styles.css"),dock=read("web-spa/src/components/mobileNavigation.css");
+ const chrome=read("web-spa/src/components/AppChrome.tsx"),photo=read("web-spa/src/pages/PhotoNoteClass.tsx"),haptics=read("web-spa/src/lib/haptics.ts");
+ assert.match(css,/\* Shared native-like press feedback/);
+ assert.match(css,/scale\(\.94\)/);assert.match(css,/scale\(\.97\)/);
+ assert.match(css,/@media\(prefers-reduced-motion:reduce\)[\s\S]*?transform:none!important/);
+ assert.match(css,/-webkit-tap-highlight-color:transparent/);
+ assert.match(dock,/\.38s cubic-bezier\(\.3,1\.35,\.45,1\)/);
+ assert.match(dock,/crew-dock-icon-pop/);assert.match(dock,/scale\(1\.22\)/);
+ assert.match(chrome,/if\(active!==item\.id\)haptics\.tap\(\)/);
+ assert.match(haptics,/navigator\.vibrate\(duration\)/);assert.match(haptics,/tap:\(\)=>vibrate\(5\),success:\(\)=>vibrate\(12\)/);
+ assert.match(photo,/haptics\.success\(\);setDraft/);
+});
+
+test("learn page stays structurally unchanged because it has no say/study/practice switch control",()=>{
+ const learn=read("web-spa/src/pages/LearnSectionPage.tsx");
+ assert.match(learn,/className="learn-say-group"/);assert.match(learn,/className="learn-study-group"/);assert.match(learn,/className="learn-practice-group"/);
+ assert.doesNotMatch(learn,/aria-selected|role="tablist"/);
+});
