@@ -35,7 +35,7 @@ export function AppChrome({product,children,headerAction}:{product:Product;child
   ?[t("chrome.shortsSection"),t("chrome.shortsTitle")]:null;
  // Apply the theme class before first paint so themed chrome (e.g. the role switcher) does not shift layout.
  const fortuneHome=product==="fortune"&&/^\/fortune\/*$/.test(location.pathname);
- const hideContactFooter=/^\/teacher\/course\/picture-english\/?$/.test(location.pathname);
+ const hideContactFooter=/^\/(?:teacher\/course\/picture-english|.*)$/.test(location.pathname);
  const theme=product==="teacher"||product==="story"||product==="fortune"?product+"-theme":"";
  useLayoutEffect(()=>{
   document.body.className=theme+(fortuneHome?" fortune-home-theme":"");

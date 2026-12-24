@@ -134,7 +134,8 @@ test("My remains an account-only hub with one support group and gated admin tool
  for(const hidden of ["/fortune/purchases","/story/me","/explore/translate"])assert.ok(!(me+my).includes(hidden),"removed My shortcut "+hidden);
  assert.doesNotMatch(my,/label\("content"\)|items\.filter/);
  const ordinary=my.slice(my.indexOf('return <>',my.indexOf('export function MyAccountGroups')),my.indexOf('{PAID_ACCOUNT_FEATURES_PUBLIC&&'));
- assert.deepEqual([...ordinary.matchAll(/<AccountRow to="([^"]+)"/g)].map(m=>m[1]),["/account","/me/voice-credits","/account#settings-gemini","/settings","/purchase-info"]);
+ assert.deepEqual([...ordinary.matchAll(/<AccountRow to="([^"]+)"/g)].map(m=>m[1]),["/account","/me/voice-credits","/account#settings-gemini","/settings","/purchase-info","/feedback?from=%2Fme"]);
+ assert.match(ordinary,/href="mailto:cs@koolo\.app"/);
  assert.match(ordinary,/<div className="koolo-account-list koolo-account-identity">[\s\S]*?<AccountRow to="\/account"[\s\S]*?<AccountRow to="\/me\/voice-credits"[\s\S]*?<\/div>/);
  assert.equal((ordinary.match(/<section className="koolo-account-group">/g)||[]).length,1);
  assert.match(my,/const PAID_ACCOUNT_FEATURES_PUBLIC=false/);
