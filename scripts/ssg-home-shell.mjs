@@ -7,7 +7,7 @@ export function hasPublicHomeShell(html){
   /<header\b[^>]*\bclass="vp-header"/.test(html)&&
   /<h1\b[^>]*>[^<]+<\/h1>/.test(html)&&
   /<button\b[^>]*\bclass="vp-home-orb"[^>]*>/.test(html)&&
-  /<nav\b[^>]*\bclass="vp-home-links"[^>]*>[\s\S]*?<a\b[^>]*\bhref="(?:\/(?:en|es|fr|de|ja|ko|pt-BR|id|th|vi|zh-CN))?\/teacher\/live\?intent=continue"[^>]*>[\s\S]*?<a\b[^>]*\bhref="(?:\/(?:en|es|fr|de|ja|ko|pt-BR|id|th|vi|zh-CN))?\/learn"[^>]*>/.test(html)&&
+  /<nav\b[^>]*\bclass="vp-home-links"[^>]*>[\s\S]*?<a\b[^>]*\bhref="(?:\/(?:en|es|fr|de|ja|ko|pt-BR|id|th|vi|zh-CN))?\/teacher\/live\?intent=continue"[^>]*>[\s\S]*?<a\b[^>]*\bhref="(?:\/(?:en|es|fr|de|ja|ko|pt-BR|id|th|vi|zh-CN))?\/chat"[^>]*>/.test(html)&&
   !/data-choice="course"|class="vp-camera-companion"/.test(html)&&
   !/class="vp-launch-rail"|class="home-note-entry"/.test(html)&&
   /<nav\b[^>]*\bclass="global-nav"/.test(html)&&
