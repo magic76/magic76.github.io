@@ -16,17 +16,17 @@ body:has(.koolo-ad){padding:0!important;background:#fbfaf6}
 .koolo-ad-header-cta{font-size:14px;min-height:44px;padding:10px 18px;background:var(--ink);color:#fff!important}
 .koolo-ad-header-cta:hover{background:#285a50}
 .koolo-ad-hero{background:#153a35;color:#fff;overflow:hidden}
-.koolo-ad-hero-inner{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:center;gap:clamp(24px,5vw,80px);padding-block:clamp(60px,8vw,118px)}
+.koolo-ad-hero-inner{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);align-items:center;gap:clamp(22px,3.6vw,44px) clamp(24px,5vw,72px);padding-block:clamp(32px,4.5vw,56px) clamp(36px,5vw,60px)}
 .koolo-ad-kicker{font-size:13px!important;letter-spacing:.12em;font-weight:800;text-transform:uppercase}
 .koolo-ad-hero .koolo-ad-kicker,.koolo-ad-end .koolo-ad-kicker{color:#b9ef83}
-.koolo-ad-hero h1{font-size:clamp(52px,7.5vw,100px);line-height:1.06;font-weight:850;letter-spacing:-.06em;margin:24px 0}
+.koolo-ad-hero h1{font-size:clamp(42px,5.8vw,78px);line-height:1.06;font-weight:850;letter-spacing:-.055em;margin:16px 0}
 .koolo-ad-hero h1 span{display:block;color:#b9ef83}
 .koolo-ad-hero-copy,.koolo-ad-section-copy,.koolo-ad-header nav{min-width:0}
 .koolo-ad h1,.koolo-ad h2,.koolo-ad p,.koolo-ad-button,.koolo-ad-textlink{overflow-wrap:anywhere}
 .koolo-ad:lang(th) h1,.koolo-ad:lang(th) h2{letter-spacing:normal;line-height:1.25}
-.koolo-ad-intro{font-size:clamp(18px,2vw,23px);max-width:31em;color:#dbe9e2!important}
-.koolo-ad-introvert{display:block;color:var(--accent);font-weight:800;margin-bottom:10px}
-.koolo-ad-actions{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-top:32px}
+.koolo-ad-intro{font-size:clamp(16px,1.7vw,20px);max-width:32em;color:#dbe9e2!important}
+.koolo-ad-introvert{display:block;color:var(--accent);font-weight:800;margin-bottom:8px}
+.koolo-ad-actions{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-top:24px}
 .koolo-ad-textlink{font-weight:750;display:inline-flex;align-items:center;gap:8px;min-height:44px}
 .koolo-ad-textlink:hover{text-decoration:underline}
 .koolo-ad-note{font-size:14px!important;line-height:1.6;color:#f0f7f0!important;margin-top:18px!important;display:grid;grid-template-columns:minmax(0,1fr)}
@@ -46,6 +46,13 @@ body:has(.koolo-ad){padding:0!important;background:#fbfaf6}
 .koolo-ad-speech small{font-size:12px;font-weight:650;color:#50665b}
 .koolo-ad-speech span{overflow-wrap:anywhere}
 .koolo-ad-hero-caption{position:static;text-align:center;color:#f0f7f0;font-size:16px;font-weight:750}
+.koolo-ad-pillars{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.koolo-ad-pillar{display:grid;align-content:space-between;gap:10px;padding:16px 18px;border-radius:20px;background:rgba(255,255,255,.08);border:1px solid rgba(185,239,131,.26);color:#fff;transition:transform .15s ease,background .15s ease,border-color .15s ease;min-width:0}
+.koolo-ad-pillar:hover{background:rgba(255,255,255,.14);border-color:#b9ef83;transform:translateY(-2px)}
+.koolo-ad-pillar-tag{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#b9ef83}
+.koolo-ad-pillar-tag svg{width:16px;height:16px;flex:none}
+.koolo-ad-pillar strong{font-size:clamp(16px,1.5vw,19px);line-height:1.35;font-weight:800;color:#fff;overflow-wrap:anywhere}
+.koolo-ad-pillar-cta{font-size:13px;font-weight:750;color:#dbe9e2}
 .koolo-ad-band{padding-block:clamp(68px,9vw,132px)}
 .koolo-ad-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:clamp(32px,7vw,100px)}
 .koolo-ad-reverse .koolo-ad-section-copy{grid-column:2;grid-row:1}
@@ -93,11 +100,14 @@ body:has(.koolo-ad){padding:0!important;background:#fbfaf6}
 @media(max-width:760px){
  .koolo-ad-wrap,.koolo-ad-header,.koolo-ad-footer{width:calc(100% - 40px)}
  .koolo-ad-header{min-height:64px}.koolo-ad-brand img{width:100px}.koolo-ad-header nav{gap:6px}.koolo-ad-header-cta{font-size:12px;padding:10px 12px;white-space:normal;min-width:0}
- .koolo-ad-hero-inner,.koolo-ad-split{grid-template-columns:1fr;gap:28px}
- .koolo-ad-hero-inner{padding-block:48px 34px}
- .koolo-ad-hero h1{font-size:clamp(46px,12vw,68px);margin:18px 0}
- .koolo-ad-actions{margin-top:24px;gap:12px}
- .koolo-ad-hero-visual{max-width:420px;width:100%;margin:auto;padding:10px 0 0;gap:12px}
+ .koolo-ad-hero-inner,.koolo-ad-split{grid-template-columns:1fr;gap:22px}
+ .koolo-ad-hero-inner{padding-block:28px 34px}
+ .koolo-ad-hero-copy{order:1}
+ .koolo-ad-pillars{order:2;grid-template-columns:1fr;gap:10px}
+ .koolo-ad-pillar{padding:13px 15px;gap:6px;border-radius:16px}
+ .koolo-ad-hero-visual{order:3;max-width:420px;width:100%;margin:auto;padding:8px 0 0;gap:12px}
+ .koolo-ad-hero h1{font-size:clamp(36px,9.5vw,54px);margin:14px 0}
+ .koolo-ad-actions{margin-top:20px;gap:12px}
  .koolo-ad-portrait{width:min(100%,245px)}
  .koolo-ad-speech{width:min(100%,285px);font-size:14px;padding:12px}
  .koolo-ad-hero-caption{font-size:15px}
