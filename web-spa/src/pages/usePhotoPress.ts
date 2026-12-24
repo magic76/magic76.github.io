@@ -5,6 +5,15 @@ import {startPhotoPress} from "./photoCamera";
 
 const preload=()=>Promise.all([import("./PhotoNoteClass"),loadUiNamespace("photoNoteClass")]);
 type Press=ReturnType<typeof startPhotoPress> & {button:HTMLButtonElement;timer:number;confirmed:boolean};
+function setOrbSpinRate(button:HTMLButtonElement,rate:number){
+ if(typeof button.getAnimations!=="function")return;
+ for(const anim of button.getAnimations({subtree:true})){
+  if((anim as CSSAnimation).animationName==="home-orb-spin"){
+   if(typeof anim.updatePlaybackRate==="function")anim.updatePlaybackRate(rate);
+   else anim.playbackRate=rate;
+  }
+ }
+}
 
 export function usePhotoPress(home:boolean,open:()=>void){
  const pending=useRef<Press|null>(null);
@@ -15,6 +24,7 @@ export function usePhotoPress(home:boolean,open:()=>void){
    pending.current=null;
    clearTimeout(press.timer);
    delete press.button.dataset.press;
+   setOrbSpinRate(press.button,1);
   }
   return press;
  },[]);
@@ -43,6 +53,7 @@ export function usePhotoPress(home:boolean,open:()=>void){
   const button=event.currentTarget;
   button.setPointerCapture(event.pointerId);
   button.dataset.press="down";
+  setOrbSpinRate(button,4);
   pending.current={...startPhotoPress(event.pointerId),button,confirmed:false,timer:window.setTimeout(cancel,10000)};
   void preload().catch(()=>{});
  }

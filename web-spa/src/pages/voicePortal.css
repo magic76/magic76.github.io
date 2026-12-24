@@ -224,8 +224,6 @@ body:has(.voice-portal[data-home="true"]) .crew-mobile-dock{--crew-frost-bg:rgba
 .voice-portal[data-home="true"] .vp-home-orb-stage{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;gap:14px}
 .voice-portal[data-home="true"] .vp-home-orb-stage::before{content:"";position:absolute;top:50%;left:50%;width:min(88vw,380px);height:min(88vw,380px);transform:translate(-50%,-56%);border-radius:50%;background:radial-gradient(circle,rgba(240,166,200,.24) 0%,rgba(169,140,240,.14) 44%,transparent 72%);pointer-events:none;z-index:-1;animation:home-aura-breathe 6s ease-in-out infinite}
 @keyframes home-aura-breathe{0%,100%{transform:translate(-50%,-56%) scale(.96);opacity:.8}50%{transform:translate(-50%,-56%) scale(1.06);opacity:1}}
-.voice-portal[data-home="true"] .vp-home-orb[data-press="down"]::before,
-.voice-portal[data-home="true"] .vp-home-orb:active::before{animation-duration:1.8s}
 .voice-portal[data-home="true"] .vp-home-ideas{display:grid;place-items:center;min-height:24px}
 .voice-portal[data-home="true"] .vp-home-ideas>*{grid-area:1/1;margin:0;opacity:0}
 .voice-portal[data-home="true"][data-motion="on"] .vp-home-ideas>p{animation:home-idea-cycle 14s ease-in-out infinite}
