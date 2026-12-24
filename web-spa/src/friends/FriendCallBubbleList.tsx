@@ -1,3 +1,4 @@
+import {WordRevealText} from "../live/WordRevealText";
 import type {PronunciationFinding} from "../teacher/pronunciationFeedback";
 import {LearningFeedbackCard} from "../live/LearningFeedbackCard";
 import type {LearningFeedbackByTurn} from "../live/learningFeedback.mjs";
@@ -37,6 +38,12 @@ export function FriendCallBubbleList({inlineLearning=false,photo,recognizingPend
  const showCurrentOutput=!!currentOutput&&currentOutput!==lastCompletedOutput;
  const showCurrentInput=!!currentInput&&(learnerDraft!==undefined||currentInput!==lastInput);
  const latestAiKey=showCurrentOutput?"stream":completed.filter(turn=>turn.output?.trim()).at(-1)?.index;
+ const renderStreamText=()=>{
+  if(visualReply?.renderCaption)return visualReply.renderCaption(currentOutput,source,"stream");
+  const markdown=formatCaptionMarkdown(currentOutput,source);
+  if(markdown&&formattedSpeaker)return markdown;
+  return <p lang={source}>{markdown?currentOutput:<WordRevealText text={currentOutput} language={source}/>}</p>;
+ };
  const activeSpeakerKey=speaking?(showCurrentOutput||hasVisual("stream")?"stream":latestAiKey):undefined;
  const renderSpeaker=(active=false)=>speakerAvatar?<div className="friend-caption-speaker"><span className="friend-caption-avatar teacher-call-caption-avatar" data-speaking={active||undefined}>{speakerAvatar}</span><small>{name}</small></div>:<small>{name}</small>;
  const latestHintKey=latestAiKey===undefined?null:latestAiKey==="stream"?turns.length:latestAiKey;
@@ -189,7 +196,7 @@ export function FriendCallBubbleList({inlineLearning=false,photo,recognizingPend
   {showCurrentOutput||hasVisual("stream")?(()=>{const hasTr=showCurrentOutput&&translationRowsFor(true).length>0;return <section className={"friend-bubble friend-bubble-ai"+(hasVisual("stream")?" has-visual-reply":"")} data-reply-key={visualReply?"stream":undefined} data-reply-template={visualReply?.kind?.("stream")} data-has-translation={hasTr||undefined} onClick={e=>onBubbleClick(e,turns.length,hasTr)} aria-label={name}>
    {renderSpeaker(activeSpeakerKey==="stream")}
    {visualReply?.passive&&visualReply.render("stream")}
-   {showCurrentOutput&&<>{visualReply?.renderCaption?visualReply.renderCaption(currentOutput,source,"stream"):formattedSpeaker&&formatCaptionMarkdown(currentOutput,source)||<p lang={source}>{currentOutput}</p>}{replyExtra}</>}
+   {showCurrentOutput&&<>{renderStreamText()}{replyExtra}</>}
    {inlineLearning&&!visualReply?.passive&&visualReply?.render("stream")}
    <div className={inlineLearning?"teacher-inline-assists":"friend-bubble-assist-group"}>
     {showCurrentOutput&&renderTranslation(currentOutput,true)}
