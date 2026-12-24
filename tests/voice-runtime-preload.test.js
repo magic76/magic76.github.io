@@ -55,6 +55,8 @@ test("learning page warmup prepares the teacher route only on fast networks, wit
  const home=await execute("/",fast);
  assert.ok(home.includes("./LearnSectionPage"));
  assert.ok(home.includes("./NotesPage"));
+ assert.ok(home.includes("./LearnCollectionWall"));
+ assert.ok(!home.includes("./PhotoNoteClass"));
  assert.ok(!home.includes("../teacher/LivePage"));
  assert.ok(!home.includes("ns:voice"));
  assert.doesNotMatch(warm.replace(/\/\/[^\n]*/g,""),/preloadLiveResources|ensureLive\(|getUserMedia|WebSocket|new .*Session/);

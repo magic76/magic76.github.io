@@ -55,3 +55,17 @@ test("collection wall copy is translated as non-empty string leaves in every con
   }
  }
 });
+
+test("wall preview keeps study explicit, handles drag cancellation and animates only successful deletions",()=>{
+ const wall=read("web-spa/src/pages/LearnCollectionWall.tsx");
+ assert.match(wall,/editing\?study\(photo,note\):setPreview/);
+ assert.match(wall,/selected=preview&&currentLoaded&&photos\.find/);
+ assert.match(wall,/node\.showModal\(\)/);
+ assert.match(wall,/source\.getBoundingClientRect\(\)/);
+ assert.match(wall,/onPointerCancel=\{release\} onLostPointerCapture=\{release\}/);
+ assert.match(wall,/event\.type==="pointerup"&&event\.clientY-start\.y>/);
+ assert.match(wall,/if\(!motion\(\)\|\|!node\.animate\|\|!source\.isConnected\)/);
+ assert.match(wall,/study\(selected,selectedNote\)/);
+ assert.match(wall,/await deletePhoto\(owner,photo\.id\)[\s\S]*if\(motion\(\)&&card\?\.animate\)[\s\S]*setPhotos\(items=>items\.filter/);
+ assert.match(wall,/positions\.current\.clear\(\)/);
+});

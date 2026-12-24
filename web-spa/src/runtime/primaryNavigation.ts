@@ -1,5 +1,5 @@
 /** Primary-tab warmup and local-only User Timing diagnostics. No new network APIs. */
-const primaryRoutes=new Set(["/","/adventure","/explore","/learn","/me"]);
+const primaryRoutes=new Set(["/","/notes","/adventure","/explore","/learn","/me"]);
 const normalize=(path:string)=>path.replace(/\/+$/,"")||"/";
 export function isPrimaryRoute(path:string){return primaryRoutes.has(normalize(path))}
 type ConnectionHint={saveData?:boolean;effectiveType?:string;downlink?:number};
@@ -72,6 +72,10 @@ export function finishPrimaryNavigation(path:string,end=performance.now()){
  if(committedPath!==entry.to){pending=undefined;return}
  measure("commit",entry,end);
  pending=undefined;
+ // Only soften a committed tab change. First loads, the dock and header stay still.
+ if(window.matchMedia?.("(prefers-reduced-motion: no-preference)").matches){
+  document.getElementById("crew-main-content")?.animate?.([{opacity:.82},{opacity:1}],{duration:145,easing:"ease-out"});
+ }
  // Two frames approximate the first painted destination; not a guaranteed paint timestamp.
  if(typeof window.requestAnimationFrame==="function"){
   window.requestAnimationFrame(()=>window.requestAnimationFrame(()=>{

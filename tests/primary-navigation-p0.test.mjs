@@ -85,3 +85,19 @@ test("primary warmup rechecks link conditions before the idle callback",async t=
  b.runIdle();await new Promise(resolve=>setImmediate(resolve));
  assert.equal(calls,0);cleanup();
 });
+
+test("notes tab softly enters on a matching click only and respects reduced motion",async t=>{
+ browser(t);
+ const m=await fresh(),animations=[];
+ let motion=true;
+ window.matchMedia=query=>({matches:motion&&query==="(prefers-reduced-motion: no-preference)"});
+ document.getElementById=id=>{assert.equal(id,"crew-main-content");return {animate:frames=>animations.push(frames)}};
+ m.finishPrimaryNavigation("/notes");
+ assert.equal(animations.length,0);
+ m.beginPrimaryNavigation("/","/notes");m.finishPrimaryNavigation("/notes");
+ assert.equal(animations.length,1);
+ assert.equal(animations[0].at(-1).opacity,1);
+ motion=false;
+ m.beginPrimaryNavigation("/notes","/learn");m.finishPrimaryNavigation("/learn");
+ assert.equal(animations.length,1);
+});

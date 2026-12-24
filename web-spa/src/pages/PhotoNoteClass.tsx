@@ -19,6 +19,20 @@ const draftKey="koolo_photo_class_draft_v1";
 const prompts=["what","say","buy","place"] as const;
 function toDataUrl(file:File){return new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(reader.error);reader.readAsDataURL(file)})}
 function fromDataUrl(value:string,name:string){const [head,data]=value.split(",");const type=/^data:(.*?);base64$/.exec(head)?.[1]||"image/jpeg";const bytes=Uint8Array.from(atob(data),char=>char.charCodeAt(0));return new File([bytes],name,{type})}
+// Optional feedback must never turn a successful write into a storage rollback.
+async function flyToNotes(node:HTMLDialogElement|null){
+ if(!node||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+ const card=node.querySelector<HTMLElement>(".photo-note-class-review");
+ if(!card?.animate)return;
+ const dest=Array.from(document.querySelectorAll('.crew-mobile-dock a[href$="/notes"],.global-nav a[href$="/notes"]'))
+  .map(link=>link.getBoundingClientRect()).find(box=>box.width&&box.height);
+ if(!dest)return;
+ const from=card.getBoundingClientRect();
+ const dx=dest.left+dest.width/2-from.left-from.width/2,dy=dest.top+dest.height/2-from.top-from.height/2;
+ node.classList.add("capture-saved");
+ await card.animate([{transform:"none"},{transform:`translate(${dx}px,${dy}px) scale(.08) rotate(-8deg)`,opacity:0}],
+  {duration:260,easing:"cubic-bezier(.4,0,.2,1)",fill:"forwards"}).finished;
+}
 export function PhotoNoteClass({target,native,orb,takeCamera,openRequest=0,motionEnabled=true,onSaved}:{target:string;native:string;orb?:RefObject<HTMLButtonElement|null>;takeCamera?:()=>Promise<MediaStream|null>|undefined;openRequest?:number;motionEnabled?:boolean;onSaved?:()=>void}){
  const {t,i18n}=useTranslation(["photoNoteClass","common"]),navigate=useNavigate();
  const stringsReady=useRouteNamespace("photoNoteClass");
@@ -51,21 +65,21 @@ export function PhotoNoteClass({target,native,orb,takeCamera,openRequest=0,motio
  useLayoutEffect(()=>{
   const stage=frame.current,first=orb?.current?.getBoundingClientRect();
   if(step!=="orb"||!open||!stage||!first)return;
+  if(!stage.animate){setStep(1);return}
   const last=stage.getBoundingClientRect();
   const start={left:first.left-last.left+"px",top:first.top-last.top+"px",width:first.width+"px",height:first.height+"px",borderRadius:"50%"};
   const end={left:"0px",top:"0px",width:last.width+"px",height:last.height+"px",borderRadius:"28px"};
-  const morph=stage.animate([start,end],{duration:850,delay:0,fill:"backwards",easing:"cubic-bezier(.34,.12,.22,1)"});
-  if(!playing)morph.pause();
+  const morph=stage.animate([start,end],{duration:320,delay:0,fill:"backwards",easing:"cubic-bezier(.34,.12,.22,1)"});
   morph.onfinish=()=>setStep(1);
   return()=>{morph.onfinish=null;morph.cancel()};
- },[step,open,orb,playing]);
- useEffect(()=>{if(!draft.file){setPreview("");return}const url=URL.createObjectURL(draft.file);setPreview(url);return()=>URL.revokeObjectURL(url)},[draft.file]);
+ },[step,open,orb]);
+ useLayoutEffect(()=>{if(!draft.file){setPreview("");return}const url=URL.createObjectURL(draft.file);setPreview(url);return()=>URL.revokeObjectURL(url)},[draft.file]);
  useEffect(()=>{
   if(!capturing)return;
   let alive=true;
   const player=video.current;
   const stop=()=>{stream.current?.getTracks().forEach(track=>track.stop());stream.current=null;if(player)player.srcObject=null};
-  // A stalled permission or decoder must never expand an empty viewfinder.
+  // Keep the shutter disabled until a decoded frame is ready.
   let frameId:number|undefined;
   const fail=()=>{
    if(!alive)return;
@@ -130,7 +144,10 @@ export function PhotoNoteClass({target,native,orb,takeCamera,openRequest=0,motio
    const record:Saved={owner,id,text:draft.text.trim(),createdAt,photo:Boolean(draft.file)};
    if(andStudy&&draft.file){const key="koolo_learn_photo_studied_v1:"+encodeURIComponent(owner);let marks:Record<string,number>={};try{const current=JSON.parse(localStorage.getItem(key)||"{}");if(current&&typeof current==="object"&&!Array.isArray(current))marks=current}catch{/* Start with an empty owner-scoped map if local marks are invalid. */}localStorage.setItem(key,JSON.stringify({...marks,[id]:Date.now()}))}
    if(!andStudy)localStorage.setItem(pendingKey,JSON.stringify(record));
-   sessionStorage.removeItem(draftKey);setDraft({file:null,text:"",time:Date.now(),token:crypto.randomUUID()});setStep("idle");onSaved?.();
+   sessionStorage.removeItem(draftKey);
+   if(!andStudy&&motionEnabled)await flyToNotes(dialog.current).catch(()=>{});
+   if(!liveRef.current)return;
+   setDraft({file:null,text:"",time:Date.now(),token:crypto.randomUUID()});setStep("idle");onSaved?.();
    if(andStudy){if(draft.file){const homePhotoId=stageHomePhoto(draft.file,draft.text.trim()?{owner,text:draft.text.trim()}:undefined);navigate(HOME_PHOTO_ROUTE,{state:{homePhotoId,portalMode:"free",startVoice:true}})}else navigate(CUSTOM_SCENARIO_PATH,{state:{customScenario:normalizeCustomScenario(draft.text),startVoice:true}})}
   }catch{if(draft.file&&id)await deletePhoto(owner,id).catch(()=>{});setError("storage")}finally{setBusy(false)}
  }
@@ -144,11 +161,11 @@ export function PhotoNoteClass({target,native,orb,takeCamera,openRequest=0,motio
     {capturing?<><button type="button" className="photo-note-home-skip" onClick={()=>setStep(2)}>{t("skipPhoto")}</button>
      <div className="photo-note-class-camera-stage" ref={frame}>
       <video ref={video} className="photo-note-class-live" autoPlay muted playsInline aria-label={t("livePreview")}/>
-      {step==="orb"&&!playing&&<button type="button" className="capture-cancel" aria-label={t("common:language.close")} onClick={close}/>}
+      {!playing&&!cameraError&&<span className="capture-wait" role="status">{t("common:loading")}</span>}
       {cameraError&&<div className="photo-note-class-fallback"><p>{t("cameraFallback")}</p><div><button type="button" className="btn secondary" onClick={()=>camera.current?.click()}>{t("phoneCamera")}</button><button type="button" className="btn secondary" onClick={()=>album.current?.click()}>{t("album")}</button></div></div>}
       {flash&&<span className="photo-note-class-flash" aria-hidden="true"/>}
      </div>
-      {!cameraError&&<div className="photo-note-class-camera-controls"><button type="button" className="photo-note-class-album" aria-label={t("album")} onClick={()=>album.current?.click()}><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m5 17 4.5-4.5 3 3L16 12l3 3"/></svg></button><button type="button" className="photo-note-class-shutter" disabled={!playing} aria-label={t("shutter")} onClick={()=>{try{captureFrame()}catch{setCameraError(true)}}}/>{canSwitch&&<button type="button" className="photo-note-class-switch" aria-label={t("switchCamera")} onClick={()=>setFacing(value=>value==="environment"?"user":"environment")}><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14-3l2 2"/><path d="M20 4v4h-4"/><path d="M20 15a8 8 0 0 1-14 3l-2-2"/><path d="M4 20v-4h4"/></svg></button>}</div>}
+      {!cameraError&&<div className="photo-note-class-camera-controls"><button type="button" className="photo-note-class-album" aria-label={t("album")} onClick={()=>album.current?.click()}><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m5 17 4.5-4.5 3 3L16 12l3 3"/></svg></button><button type="button" className="photo-note-class-shutter" disabled={!playing} aria-label={t("shutter")} onClick={()=>{try{captureFrame()}catch{setCameraError(true)}}}/>{canSwitch&&<button type="button" className="photo-note-class-switch" aria-label={t("switchCamera")} onClick={()=>{setPlaying(false);setFacing(value=>value==="environment"?"user":"environment")}}><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14-3l2 2"/><path d="M20 4v4h-4"/><path d="M20 15a8 8 0 0 1-14 3l-2-2"/><path d="M4 20v-4h4"/></svg></button>}</div>}
       <input hidden ref={camera} type="file" accept="image/*" capture="environment" onChange={event=>{choose(event.currentTarget.files?.[0]);event.currentTarget.value=""}}/><input hidden ref={album} type="file" accept="image/*" onChange={event=>{choose(event.currentTarget.files?.[0]);event.currentTarget.value=""}}/>
     </>:step===2?<>
      {preview&&<div className="photo-note-class-polaroid photo-note-class-text-polaroid"><img src={preview} alt={t("photoPreview")}/><p>{draft.text||" "}</p><small>{new Date(draft.time).toLocaleDateString(i18n.language)}</small></div>}
@@ -157,7 +174,7 @@ export function PhotoNoteClass({target,native,orb,takeCamera,openRequest=0,motio
      <div className="photo-note-class-prompts" aria-label={t("promptsLabel")}>{suggestions.map((prompt,index)=><button type="button" key={prompts[index]} data-selected={draft.text===prompt} onClick={()=>updateText(prompt)}>{prompt}</button>)}</div>
      <p role="status" className="photo-note-class-error">{error?t(`errors.${error}`):""}</p>
      <button type="button" className="btn photo-note-class-next" disabled={!canContinue||recording} onClick={()=>setStep(3)}>{t("next")}</button>
-     <button type="button" className="btn secondary photo-note-class-next" disabled={recording} onClick={()=>{setDraft(value=>({...value,file:null}));setStep(1)}}>{t("retake")}</button>
+     <button type="button" className="btn secondary photo-note-class-next" disabled={recording} onClick={()=>{setDraft(value=>({...value,file:null}));setPlaying(false);setStep(1)}}>{t("retake")}</button>
     </>:<>
      <button type="button" className="photo-note-home-skip" disabled={busy} onClick={()=>setStep(2)}>{t("backEdit")}</button>
      <article className="photo-note-class-review"><div className="photo-note-class-polaroid photo-note-class-review-polaroid">{preview&&<img src={preview} alt={t("photoPreview")}/>}<p>{draft.text||t("photoOnly")}</p><small>{new Date(draft.time).toLocaleDateString(i18n.language)}</small></div><span className="photo-note-class-stamp">{t("pending")}</span></article>
