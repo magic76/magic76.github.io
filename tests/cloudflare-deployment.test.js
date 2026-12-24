@@ -727,11 +727,11 @@ check("production SEO metadata, sitemap and preview noindex are consistent",asyn
     assert.match(image,/\bwidth="384"/);assert.match(image,/\bheight="384"/);
     assert.match(image,/\bloading="lazy"/);
    }
-   assert.ok(html.includes('<strong class="koolo-ad-introvert">'+(entry.locale==="en"?"Designed with introverts in mind":"專為 I 人打造的 AI 語音學習體驗")+'</strong>'),"marketing introvert message rendered in base locale");
+   assert.ok(html.includes('<strong class="koolo-ad-introvert">'+(entry.locale==="en"?"Immersive AI voice practice built for introverts":"專為 I 人打造的沉浸式 AI 語音體驗")+'</strong>'),"marketing introvert message rendered in base locale");
    assert.ok(!html.includes('href="/'+prefix+'explore/translate"')&&!html.includes('href="/'+prefix+'research"'),"removed promotions must stay off the landing page");
    assert.ok(html.includes('<link rel="canonical" href="'+canonicalUrl(entry.locale,entry.path)+'">'));
-   for(const route of ["/teacher/live","/chat","/lab/ai-talk","/games?mode=voice"])assert.ok(html.includes('href="/'+prefix+route.slice(1)+'"'),"marketing CTA missing "+route);
-   for(const route of ["/teacher/pronunciation","/learn","/fortune","/souls"])assert.ok(!html.includes('href="/'+prefix+route.slice(1)+'"'),"unrelated advertising CTA "+route);
+   for(const route of ["/teacher/live","/teacher/textbook","/learn","/chat","/lab/ai-talk","/games?mode=voice"])assert.ok(html.includes('href="/'+prefix+route.slice(1)+'"'),"marketing CTA missing "+route);
+   for(const route of ["/teacher/pronunciation","/fortune","/souls"])assert.ok(!html.includes('href="/'+prefix+route.slice(1)+'"'),"unrelated advertising CTA "+route);
    assert.ok(!html.includes('class="koolo-ad-wave"'),"no simulated waveform");
    assert.ok(html.indexOf('class="koolo-ad-end"')<html.indexOf('class="koolo-ad-band koolo-ad-discovery"'),"discovery follows final CTA");
    assert.match(html,/<meta property="og:title" content="[^"]+">/);
@@ -852,7 +852,7 @@ check("international locale routes only index explicitly reviewed pages; other p
    if(entry.path==="/features"){
     const copy=JSON.parse(fs.readFileSync(path.join(ROOT,"web-spa/src/pages/featuresLandingLocales.json"),"utf8"))[code];
     assert.ok(html.includes('<div class="crew-section-features koolo-ad" lang="'+htmlLanguage(code)+'">'),code+" marketing content language");
-    for(const route of ["/teacher/live","/teacher/course/grammar","/chat","/lab/ai-talk","/games?mode=voice"])assert.ok(html.includes('href="/'+code+route+'"'),code+" locale-aware marketing CTA "+route);
+    for(const route of ["/teacher/live","/teacher/textbook","/learn","/chat","/lab/ai-talk","/games?mode=voice"])assert.ok(html.includes('href="/'+code+route+'"'),code+" locale-aware marketing CTA "+route);
     assert.ok(html.includes(copy.hero2)&&html.includes(copy.start),code+" localized headline and CTA");
     assert.ok(html.includes('<strong class="koolo-ad-introvert">'+copy.introvert+'</strong>'),code+" localized introvert message");
     assert.ok(html.includes("<title>"+entry.title+"</title>"),code+" localized marketing title");
@@ -1115,12 +1115,12 @@ check("public home SSG renders the photo-first entry, chat and guide links witho
   assert.ok(body.includes('class="vp-home-orb"'));
   assert.ok(body.includes('class="vp-home-links"'));
   assert.ok(body.includes('href="/'+prefix+'teacher/live?intent=continue"'));
-  assert.ok(body.includes('href="/'+prefix+'learn"'));
+  assert.ok(body.includes('href="/'+prefix+'chat"'));
   assert.doesNotMatch(body,/class="vp-launch-rail"|class="home-note-entry"/);
   assert.doesNotMatch(body,/vp-camera-companion|data-choice="course"/);
   assert.doesNotMatch(body,/data-quick-practice=|data-sentence-practice=|今天練過|今日練過/);
-  const homeCopy=JSON.parse(fs.readFileSync(path.join(ROOT,"web-spa/src/i18n/locales",prefix?"en":"zh-TW","homePhoto.json"),"utf8")).homeOrb;
-  assert.ok(body.includes(homeCopy.chat));
+  assert.ok(body.includes(prefix?"Koolo Teacher":"Koolo 老師"));
+  assert.ok(body.includes(prefix?"Koolo Friends":"Koolo 朋友"));
   assert.doesNotMatch(body,/class="vp-launch-dots"/);
   assert.ok(body.includes('class="vp-home-resources"'));
   const disclosure=body.match(/<details\b[^>]*class="vp-resource-disclosure"[^>]*>[\s\S]*?<\/details>/)?.[0];
