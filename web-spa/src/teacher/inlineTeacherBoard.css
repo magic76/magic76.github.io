@@ -99,7 +99,7 @@
 .teacher-call-page .friend-phone-stage .teacher-passive-row.is-highlighted,
 .teacher-call-page .friend-phone-stage .teacher-passive-point.is-highlighted{background:#e9dcf5;outline-color:#c99ae8;color:#2e2733}
 .teacher-call-page .friend-phone-stage .teacher-live-spoken,
-.teacher-call-page .friend-phone-stage .teacher-reply-transcript{color:#5c4a66;border-top-color:#ece4ef}
+.teacher-call-page .friend-phone-stage .teacher-reply-transcript{color:#e8e1f2;border-top-color:rgba(255,255,255,.16)}
 
 /* Native teaching blocks: flexible sizing and labelled roles, not color alone. */
 .teacher-semantic-pairs{margin:0;display:grid;gap:7px;font-size:12px;min-width:0}
