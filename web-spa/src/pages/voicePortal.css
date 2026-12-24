@@ -191,7 +191,8 @@ html:has(.voice-portal[data-home="true"]),body:has(.voice-portal[data-home="true
 
 /* Orb ring redesign (LY sample screenshots): white core, gradient ring, ripple waves. */
 .voice-portal[data-home="true"] .vp-home-orb{background:radial-gradient(circle,#ffffff 0%,#fdf8ff 72%,#f6ecfb 100%);color:#5b3df0;box-shadow:0 24px 54px #b98fcb38,inset 0 0 44px #e9dcf566;flex-direction:column;gap:12px}
-.voice-portal[data-home="true"] .vp-home-orb::before{inset:0;border:0;border-radius:50%;background:conic-gradient(from 210deg,#f6a8d0,#c99ae8 32%,#8f7bf0 55%,#b18fe8 78%,#f6a8d0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 17px),#000 calc(100% - 16px));mask:radial-gradient(farthest-side,transparent calc(100% - 17px),#000 calc(100% - 16px));box-shadow:none}
+.voice-portal[data-home="true"] .vp-home-orb::before{inset:0;border:0;border-radius:50%;background:conic-gradient(from 210deg,#f6a8d0,#c99ae8 32%,#8f7bf0 55%,#b18fe8 78%,#f6a8d0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 17px),#000 calc(100% - 16px));mask:radial-gradient(farthest-side,transparent calc(100% - 17px),#000 calc(100% - 16px));box-shadow:none;animation:home-orb-spin 7s linear infinite;will-change:transform}
+@keyframes home-orb-spin{to{transform:rotate(360deg)}}
 .voice-portal[data-home="true"] .vp-home-orb-ring{inset:-22px;border-color:#d9bce880;animation:home-orb-ripple 3.2s ease-out infinite}
 .voice-portal[data-home="true"] .vp-home-orb-glow{inset:-22px;background:transparent;border:1.5px solid #e3c8f066;border-radius:50%;filter:none;animation:home-orb-ripple 3.2s ease-out 1.6s infinite}
 @keyframes home-orb-ripple{0%{transform:scale(.96);opacity:.85}70%{opacity:.25}100%{transform:scale(1.14);opacity:0}}
@@ -199,11 +200,11 @@ html:has(.voice-portal[data-home="true"]),body:has(.voice-portal[data-home="true
 .voice-portal[data-home="true"] .vp-home-orb-label{font-size:17px;font-weight:750;color:#6a5b86;letter-spacing:.06em}
 .voice-portal[data-home="true"] .vp-intro h1{max-width:none;font-size:clamp(25px,6.6vw,33px)}
 body:has(.voice-portal[data-home="true"]) .crew-mobile-dock{--crew-frost-bg:rgba(255,255,255,.92);--crew-frost-border:#ece4ef;--crew-frost-idle:#6a5b86;--crew-frost-active:#5b3df0;--crew-frost-highlight:#e9dcf5;--crew-frost-indicator:#8f7bf0}
-@media(prefers-reduced-motion:reduce){.voice-portal[data-home="true"] .vp-home-orb-ring,.voice-portal[data-home="true"] .vp-home-orb-glow{animation:none}}
+@media(prefers-reduced-motion:reduce){.voice-portal[data-home="true"] .vp-home-orb::before,.voice-portal[data-home="true"] .vp-home-orb-ring,.voice-portal[data-home="true"] .vp-home-orb-glow{animation:none}}
 .voice-portal[data-home="true"] .vp-home-orb{display:flex;flex-direction:column;align-items:center;justify-content:center}
 .voice-portal[data-home="true"] .vp-home-orb-camera,.voice-portal[data-home="true"] .vp-home-orb-label{position:relative;z-index:2;text-shadow:0 1px 10px #ffffffcc}
 
-.voice-portal[data-home="true"] .vp-home-orb:has(+ .photo-note-class-entry .capture-flow[open][data-playing="true"]){animation-play-state:paused}
+.voice-portal[data-home="true"] .vp-home-orb:has(+ .photo-note-class-entry .capture-flow[open][data-playing="true"]),.voice-portal[data-home="true"] .vp-home-orb:has(+ .photo-note-class-entry .capture-flow[open][data-playing="true"])::before{animation-play-state:paused}
 .voice-portal[data-home="true"] .vp-home-orb:has(+ .photo-note-class-entry .capture-flow[open][data-playing="true"])>*{opacity:0;transition:opacity .1s}
 
 @media(prefers-reduced-motion:no-preference){
