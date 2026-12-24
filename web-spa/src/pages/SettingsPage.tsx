@@ -132,7 +132,7 @@ export function SettingsPage(){
   {recordCleared&&<p className="meta" role="status">{t("gemini.clearedRecord")}</p>}
  </section>
  </details>
- <p className="meta" style={{marginTop:16}}><Link to="/privacy">{t("device.privacy")} <Arrow/></Link></p>
+ <p className="meta" style={{marginTop:16}}><Link to="/privacy">{t("device.privacy")} <Arrow/></Link> · <Link to="/feedback?from=%2Fsettings">{t("common:contact.feedback")}</Link> · <a href="mailto:cs@koolo.app">{t("common:contact.label")} (cs@koolo.app)</a></p>
  </div>}
  {activeCategory==="settings-device"&&<section id="settings-device" className="section panel crew-settings-category">
   <div className="section-head"><h2>{t("group.navDevice")}</h2></div>

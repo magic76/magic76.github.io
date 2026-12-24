@@ -77,6 +77,8 @@ export function MyAccountGroups(){
    <AccountRow to="/account#settings-gemini" icon="sparkles" title={t("common:auth.byokTitle")} detail={keyStatus} onOpen={()=>setDialog("key")}/>
    <AccountRow to="/settings" icon="settings" title={t("common:nav.settings")}/>
    <AccountRow to="/purchase-info" icon="book" title={internationalLearningCopy(i18n.resolvedLanguage||i18n.language)?.pricing??(/^zh(?:-|$)/i.test(i18n.resolvedLanguage||i18n.language)?"服務與收費":"Services & pricing")}/>
+   <AccountRow to="/feedback?from=%2Fme" icon="chat" title={t("common:contact.feedback")}/>
+   <a className="koolo-account-row" href="mailto:cs@koolo.app"><Icon name="mail"/><span className="koolo-account-label">{t("common:contact.label")}<small className="koolo-account-detail">cs@koolo.app</small></span><Arrow direction="chevron-right" size={16}/></a>
   </div></section>
   {PAID_ACCOUNT_FEATURES_PUBLIC&&<section className="koolo-account-group"><h2>{label("payments")}</h2><div className="koolo-account-list"><AccountRow to="/me/orders" icon="history" title={label("orders")}/></div></section>}
   <KooloAdminEntry>{!PAID_ACCOUNT_FEATURES_PUBLIC&&<AccountRow to="/me/orders" icon="history" title={label("orders")}/>}</KooloAdminEntry>
