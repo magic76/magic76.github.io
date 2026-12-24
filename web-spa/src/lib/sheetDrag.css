@@ -1,0 +1,8 @@
+dialog[open][data-sheet]{
+ inset:auto 0 0;margin:0;width:100%;max-width:none;border-radius:26px 26px 0 0;
+ animation:none;overflow:hidden
+}
+dialog[open][data-sheet]::backdrop{animation:none;opacity:var(--sheet-shade,1)}
+.crew-quick-dialog[data-sheet]{padding-bottom:env(safe-area-inset-bottom,0px)}
+[data-sheet] [data-grip]{position:relative;touch-action:none;user-select:none;cursor:grab;padding-top:23px}
+[data-grip]::before{content:"";position:absolute;top:9px;left:calc(50% - 22px);width:44px;height:5px;border-radius:5px;background:currentColor;opacity:.3}

@@ -1,3 +1,4 @@
+import {useSheetDrag} from "../lib/useSheetDrag";
 import {Arrow} from "../components/Arrow";
 import {useRef,useState} from "react";
 import {useTranslation} from "react-i18next";
@@ -27,10 +28,10 @@ export function LanguageSwitcher({variant="header"}:{variant?:"header"|"settings
   if(!dialog.open)dialog.showModal();
   setOpen(true);
  }
- function closePicker(){
+ const closePicker=useSheetDrag(dialogRef,open,()=>{
   dialogRef.current?.close();
   setOpen(false);
- }
+ },".crew-language-dialog-head");
  function rememberManualChoice(next:UiLocale){
   try{localStorage.setItem(UI_LOCALE_KEY,next)}catch{/* Restricted storage still allows this-session switching. */}
  }
@@ -60,7 +61,7 @@ export function LanguageSwitcher({variant="header"}:{variant?:"header"|"settings
    <Arrow direction="down" className="crew-arrow--small" size={variant==="header"?12:20}/>
   </button>
   <dialog ref={dialogRef} className="crew-language-dialog"
-   aria-label={t("language.select")} onClose={()=>setOpen(false)}
+   aria-label={t("language.select")} onClose={()=>setOpen(false)} onCancel={event=>{event.preventDefault();closePicker()}}
    onClick={event=>{if(event.target===event.currentTarget)closePicker()}}>
    <div className="crew-language-dialog-panel">
     <div className="crew-language-dialog-head">
