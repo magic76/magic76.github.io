@@ -8,7 +8,7 @@ test("home is photo-first and keeps direct chat and learning links",()=>{
  assert.match(page,/homePhoto\("homeOrb\.title"\)/);assert.match(page,/homePhoto\("homeOrb\.subtitle"\)/);
  assert.match(page,/className="vp-home-orb"[^>]+aria-label=\{homePhoto\("homeOrb\.openCamera"\)\}/);
  assert.match(page,/<Link to=\{TEACHER\} state=\{\{\.\.\.portalState\("free"\),startVoice:true\}\}/);
- assert.match(page,/<Link to="\/learn" onClick=\{\(\)=>trackUsageEvent\("home_entry_click","learn"\)\}/);
+ assert.match(page,/<Link to="\/chat" onClick=\{\(\)=>trackUsageEvent\("home_entry_click","friend"\)\}/);
  assert.match(page,/trackUsageEvent\("home_entry_click","learn"\)/);
  assert.match(page,/homeDeepLinkDestination\(location\.search\)/);assert.match(page,/schedulePrimaryRouteWarmup\(\(\)=>warmAdjacentPrimaryRoutes\("\/"\),"\/"\)/);
  assert.match(page,/if\(isHome\)document\.title=common\("seo\.home"\)/);
@@ -93,6 +93,8 @@ test("idle warms code only, a primary pointer press starts a cancellable camera 
  assert.match(hook,/const preload=\(\)=>Promise.all\(\[import\("\.\/PhotoNoteClass"\),loadUiNamespace\("photoNoteClass"\)\]\)/);
  assert.match(hook,/function onPointerDown[\s\S]*!event.isPrimary\|\|event.button!==0[\s\S]*startPhotoPress\(event.pointerId\)/);
  assert.match(hook,/onPointerMove:checkBounds,onPointerUp,onPointerCancel,onClick/);
+ assert.match(hook,/updatePlaybackRate/);
+ assert.doesNotMatch(read("web-spa/src/pages/voicePortal.css"),/vp-home-orb\[data-press="down"\]::before[\s\S]*animation-duration/);
  const {stripTypeScriptTypes}=require("node:module");
  const src=stripTypeScriptTypes(read("web-spa/src/pages/photoCamera.ts")).replaceAll("export function","function").replace("export async function","async function");
  let resolve,calls=0,stops=0;
