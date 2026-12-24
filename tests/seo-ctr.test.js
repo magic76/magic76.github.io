@@ -33,6 +33,23 @@ test("CTR pilot titles remain aligned across SSG, OG, JSON-LD and SPA route meta
  }
 });
 
+test("daily life learning guide connects saved notes to the right English practice path",()=>{
+ const catalog=read("web-spa/src/guides/catalog.ts");
+ const start=catalog.indexOf('"ai-english-speaking":{');
+ const end=catalog.indexOf('"ai-conversation-partner":{',start);
+ assert.ok(start>=0&&end>start,"AI speaking guide exists as a bounded bilingual entry");
+ const guide=catalog.slice(start,end);
+ assert.match(guide,/title:"用日常生活學英文｜生活筆記與 AI 口說練習｜Koolo"/);
+ assert.match(guide,/把日常遇到、不會用英文表達的事拍照或記下來/);
+ assert.match(guide,/target:"\/learn"/);
+ assert.match(guide,/target:"\/teacher\/textbook\?entry=camera-home"/);
+ assert.match(guide,/title:"Learn English from Daily Life \| Personal Notes & AI Speaking \| Koolo"/);
+ assert.match(guide,/Save a moment from daily life and practice it later/);
+ assert.match(guide,/live camera textbook study/);
+ assert.match(guide,/How are life notes different from camera textbook study and AI speaking practice\?/);
+ assert.doesNotMatch(guide,/unlimited free|不限量免費/i);
+});
+
 test("CTR pilot does not alter private and preview SPA index policy",()=>{
  assert.match(read("web-spa/index.html"),/name="robots" content="noindex,follow"/);
  assert.match(read("crew-app/index.html"),/name="robots" content="noindex,follow"/);
