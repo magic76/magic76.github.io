@@ -108,6 +108,9 @@ test("idle warms code only, a primary pointer press starts a cancellable camera 
  const homeCss=read("web-spa/src/pages/voicePortal.css");
  assert.match(homeCss,/.vp-home-orb\{touch-action:none\}/);
  assert.match(homeCss,/home-orb-press-burst 480ms ease-out/);
+ assert.match(homeCss,/\.vp-home-orb:is\(\[data-press="down"\],\[data-press="released"\]\)\{translate:var\(--vp-press-x,0px\) var\(--vp-press-y,0px\)\}/);
+ assert.match(homeCss,/\.vp-home-orb\[data-press="released"\]\{translate:none\}/);
+ assert.doesNotMatch(homeCss,/\.vp-home-orb:is\(\[data-press="down"\],\[data-press="released"\]\)\{transform:translate/);
  assert.match(homeCss,/home-orb-press-return 420ms cubic-bezier\(\.3,1\.2,\.45,1\)/);
  assert.match(homeCss,/data-motion="on"\] \.vp-home-orb\[data-press-burst="true"\]/);
  assert.doesNotMatch(homeCss,/vp-home-orb\[data-press="down"\]::before[\s\S]*animation-duration/);
