@@ -103,12 +103,13 @@ test("idle warms code only, a primary pointer press starts a cancellable camera 
  assert.match(hook,/startX:event\.clientX,startY:event\.clientY/);
  assert.match(hook,/Math\.max\(-14,Math\.min\(14,\(event\.clientX-press\.startX\)\*\.35\)\)/);
  assert.match(hook,/Clear the drag transform before open\(\) measures the orb for CaptureFlow/);
+ assert.match(hook,/dataset\.pressBurst="true"/);
  assert.match(hook,/open\(\); \/\/ Keyboard and assistive clicks may have no pointer request/);
  const homeCss=read("web-spa/src/pages/voicePortal.css");
  assert.match(homeCss,/.vp-home-orb\{touch-action:none\}/);
  assert.match(homeCss,/home-orb-press-burst 480ms ease-out/);
  assert.match(homeCss,/home-orb-press-return 420ms cubic-bezier\(\.3,1\.2,\.45,1\)/);
- assert.match(homeCss,/data-motion="on"\] \.vp-home-orb\[data-press="released"\]/);
+ assert.match(homeCss,/data-motion="on"\] \.vp-home-orb\[data-press-burst="true"\]/);
  assert.doesNotMatch(homeCss,/vp-home-orb\[data-press="down"\]::before[\s\S]*animation-duration/);
  assert.doesNotMatch(read("web-spa/src/pages/voicePortal.css"),/vp-home-orb\[data-press="down"\]::before[\s\S]*animation-duration/);
  const {stripTypeScriptTypes}=require("node:module");
