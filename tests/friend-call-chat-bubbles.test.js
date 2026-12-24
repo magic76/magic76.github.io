@@ -181,3 +181,30 @@ test("caption focus and quick reply assistance are opt-in and preserve transcrip
  assert.match(list,/previewSpeech\(audioKey,item\.text\)/);
  assert.doesNotMatch(list,/codeSwitchHints|spokenUnits|visibleCompleted/);
 });
+
+import {captionWords, revealBatch} from "../web-spa/src/live/wordReveal.mjs";
+
+test("caption words retain punctuation, spacing offsets and CJK boundaries",()=>{
+ const line="Don't,  stop!\nNext.";
+ assert.deepEqual(captionWords(line,"en"),[{start:0,text:"Don't,"},{start:8,text:"stop!"},{start:14,text:"Next."}]);
+ for(const [language,text] of [["zh","「你好，世界！」"],["ja","今日は晴れです。"],["ko","안녕하세요,세계!"]]){
+  const words=captionWords(text,language);
+  assert.ok(words.length>1);
+  assert.equal(words.map(w=>w.text).join(""),text);
+  for(const word of words)assert.equal(text.slice(word.start,word.start+word.text.length),word.text);
+ }
+ assert.deepEqual(captionWords("中文。","zh",null).map(w=>w.text),["中","文。"]);
+});
+
+test("stream reveals only new words, immediately settles edits and final turns",()=>{
+ const batch=(before,text,active=true)=>revealBatch(captionWords(text,"en"),before,text,active);
+ assert.deepEqual(batch("He","Hello, world! Today"),[{index:1,delay:0},{index:2,delay:24}]);
+ assert.deepEqual(batch("Hello","Hello!"),[]);
+ assert.deepEqual(batch("Hello","Hello"),[]);
+ assert.deepEqual(batch("Hello world","Hello"),[]);
+ assert.deepEqual(batch("Hello world","Hello there!"),[]);
+ assert.deepEqual(batch("Hello","Hello world",false),[]);
+ const long=batch("","word ".repeat(150));
+ assert.equal(long.length,150);
+ assert.ok(long.at(-1).delay+260<=600);
+});
