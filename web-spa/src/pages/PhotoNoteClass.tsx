@@ -69,10 +69,11 @@ export function PhotoNoteClass({target,native,orb,takeCamera,openRequest=0,motio
   const last=stage.getBoundingClientRect();
   const start={left:first.left-last.left+"px",top:first.top-last.top+"px",width:first.width+"px",height:first.height+"px",borderRadius:"50%"};
   const end={left:"0px",top:"0px",width:last.width+"px",height:last.height+"px",borderRadius:"28px"};
-  const morph=stage.animate([start,end],{duration:320,delay:0,fill:"backwards",easing:"cubic-bezier(.34,.12,.22,1)"});
+  const morph=stage.animate([start,end],{duration:850,delay:0,fill:"backwards",easing:"cubic-bezier(.34,.12,.22,1)"});
+  if(!playing)morph.pause();
   morph.onfinish=()=>setStep(1);
   return()=>{morph.onfinish=null;morph.cancel()};
- },[step,open,orb]);
+ },[step,open,orb,playing]);
  useLayoutEffect(()=>{if(!draft.file){setPreview("");return}const url=URL.createObjectURL(draft.file);setPreview(url);return()=>URL.revokeObjectURL(url)},[draft.file]);
  useEffect(()=>{
   if(!capturing)return;
@@ -161,7 +162,8 @@ export function PhotoNoteClass({target,native,orb,takeCamera,openRequest=0,motio
     {capturing?<><button type="button" className="photo-note-home-skip" onClick={()=>setStep(2)}>{t("skipPhoto")}</button>
      <div className="photo-note-class-camera-stage" ref={frame}>
       <video ref={video} className="photo-note-class-live" autoPlay muted playsInline aria-label={t("livePreview")}/>
-      {!playing&&!cameraError&&<span className="capture-wait" role="status">{t("common:loading")}</span>}
+      {step==="orb"&&!playing&&<button type="button" className="capture-cancel" aria-label={t("common:language.close")} onClick={close}/>}
+      {step!=="orb"&&!playing&&!cameraError&&<span className="capture-wait" role="status">{t("common:loading")}</span>}
       {cameraError&&<div className="photo-note-class-fallback"><p>{t("cameraFallback")}</p><div><button type="button" className="btn secondary" onClick={()=>camera.current?.click()}>{t("phoneCamera")}</button><button type="button" className="btn secondary" onClick={()=>album.current?.click()}>{t("album")}</button></div></div>}
       {flash&&<span className="photo-note-class-flash" aria-hidden="true"/>}
      </div>
