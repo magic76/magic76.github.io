@@ -68,7 +68,7 @@ test("textbook camera and photo share the teacher immersive call workspace and r
  assert.match(page,/immersive=callRequested\|\|active\|\|live.state==="error"/);
  assert.match(page,/data-call=\{immersive\?"true":undefined\}/);
  assert.match(view,/<FriendCallEnd live=\{live\} onEnd=\{onEnd\}\/>/);
- assert.match(view,/<FriendCallControls live=\{live\} onEnd=\{onEnd\} manualSpeaking=\{manualSpeaking\} speechMode=\{speechMode\} statusLabel=\{statusLabel\} header\/>/);
+ assert.match(view,/<FriendCallControls live=\{live\} onEnd=\{onEnd\} dock=\{composerDock\} manualSpeaking=\{manualSpeaking\} speechMode=\{speechMode\} statusLabel=\{statusLabel\} header\/>/);
  const controls=read("web-spa/src/friends/FriendCallControls.tsx");
  assert.match(controls,/splitSideControls&&!speechMode&&!manualSpeaking&&interrupt/);
  assert.match(controls,/!splitSideControls&&!manualSpeaking&&interrupt/);

@@ -237,3 +237,23 @@ body.teacher-theme.session-page .friend-live-page .live-stage.friend-phone-stage
 .reading-snapshot~.textbook-camera-heading,.reading-snapshot~.material-camera-layout :is(.material-camera-frame,.material-camera-actions){display:none}
 /* Legacy standalone camera without an existing call dock keeps its original shutter. */
 .textbook-workspace [data-shutter] svg{width:32px;height:32px}
+
+/* Unify standalone textbook call with the framed 4:3 camera, transparent header and frosted dialogue. */
+body:has(.textbook-workspace[data-call="true"]){background:#120f18}
+.textbook-workspace[data-call="true"]{background:#120f18;color:#f7f4fb}
+.textbook-workspace[data-call="true"] .material-live-camera,
+.textbook-workspace[data-call="true"] .textbook-panel,
+.textbook-workspace[data-call="true"] .textbook-call-dock{background:transparent}
+.textbook-workspace[data-call="true"]:has(.material-live-camera.is-gesture-mode) .textbook-tutor-header{position:static;inset:auto;width:100%;max-width:820px;margin:0 auto;padding:4px 0;border-radius:0;background:transparent}
+.textbook-workspace[data-call="true"]:has(.material-live-camera.is-gesture-mode) .textbook-call-stage{position:relative;inset:auto;display:flex;flex-direction:column;flex:1;min-height:0;gap:6px;overflow:hidden}
+.textbook-workspace[data-call="true"]:has(.material-live-camera.is-gesture-mode) .textbook-material-scroll{position:relative;inset:auto;flex:none;width:calc(100% - 8px);max-width:440px;aspect-ratio:4/3;max-height:none;margin:4px auto 2px;border-radius:22px;overflow:hidden;border:1px solid rgba(255,255,255,.18);box-shadow:0 16px 36px rgba(0,0,0,.45)}
+.textbook-workspace[data-call="true"] .material-live-camera.is-gesture-mode .material-camera-frame.is-active video{object-fit:cover}
+.textbook-workspace[data-call="true"] .material-live-camera.is-gesture-mode .material-camera-actions{inset:10px 10px auto auto}
+.textbook-workspace[data-call="true"] .material-live-camera.is-gesture-mode .material-camera-zoom{inset:58px 10px auto auto}
+.textbook-workspace[data-call="true"] .material-live-camera.is-gesture-mode .camera-hand-target-look,
+.textbook-workspace[data-call="true"] .material-live-camera.is-gesture-mode .camera-hand-target-help{top:10px}
+.textbook-workspace[data-call="true"] .material-live-camera.is-gesture-mode .camera-hand-target-speak{top:58px}
+.textbook-workspace[data-call="true"] .material-live-camera.is-gesture-mode .camera-immersive-toast{top:10px}
+.textbook-workspace[data-call="true"]:has(.material-live-camera.is-gesture-mode) .textbook-call-captions{position:relative;inset:auto;flex:1 1 auto;min-height:0;max-height:none;padding:6px 4px;border-radius:0;background:transparent}
+.textbook-workspace[data-call="true"]:has(.material-live-camera.is-gesture-mode) .textbook-call-dock{position:relative;inset:auto;margin-top:auto}
+.textbook-workspace[data-call="true"] .friend-unified-composer{order:6;flex:none;background:transparent}

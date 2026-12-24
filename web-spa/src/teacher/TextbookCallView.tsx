@@ -2,6 +2,7 @@ import {useState} from "react";
 import {useTranslation} from "react-i18next";
 import type {ReturnTypeOfLive} from "../live/types";
 import {LiveControls} from "../live/LiveControls";
+import {LiveComposer,useCallComposerDock} from "../live/LiveComposer";
 import {FriendCallControls,FriendCallEnd} from "../friends/FriendCallControls";
 import {FriendCallCaptions} from "../friends/FriendCallCaptions";
 import {FriendCallMenu,FriendCallMenuTrigger} from "../friends/FriendCallMenu";
@@ -55,12 +56,15 @@ export function TextbookCallHeader({live,profile,language,level,region,onRegion,
  </header>;
 }
 
-export function TextbookCallPanel({live,profile,language,translationEnabled,onEnd,guestAuxiliary=false,manualSpeaking=false,speechMode,statusLabel}:Pick<Props,"live"|"profile"|"language"|"translationEnabled"|"onEnd">&{guestAuxiliary?:boolean;manualSpeaking?:boolean;speechMode?:(manual:boolean)=>boolean;statusLabel?:string}){
+export function TextbookCallPanel({live,profile,language,translationEnabled,onEnd,guestAuxiliary=false,manualSpeaking=false,speechMode,statusLabel,blocked=false}:Pick<Props,"live"|"profile"|"language"|"translationEnabled"|"onEnd">&{guestAuxiliary?:boolean;manualSpeaking?:boolean;speechMode?:(manual:boolean)=>boolean;statusLabel?:string;blocked?:boolean}){
  const {t}=useTranslation(["lesson","teacher","voice"]),native=useTeacherStore(s=>s.nativeLanguage);
  const active=textbookCallActive(live.state);
+ const voiceConnected=live.micEnabled&&(live.state==="listening"||live.state==="speaking")||!!live.rejoining;
+ const composerDock=useCallComposerDock(voiceConnected);
  const showCaptions=active||live.state==="error"&&Boolean(live.captionTurns.length||live.input||live.output);
  return <>
   {showCaptions&&<div className="textbook-call-captions" role="log" aria-label={t("textbook.camera.transcriptAria")}><FriendCallCaptions guestAuxiliary={guestAuxiliary} name={profile.name} turns={live.captionTurns} input={live.input} output={live.output} learningLanguage={language} nativeLanguage={native} speaking={live.state==="speaking"} compactSpeaker translationEnabled={translationEnabled} recognitionInterrupted={live.state==="error"} waitingText={t("voice:callCaptions.waitingForTeacher")}/></div>}
-  <div className="textbook-call-dock">{active?<FriendCallControls live={live} onEnd={onEnd} manualSpeaking={manualSpeaking} speechMode={speechMode} statusLabel={statusLabel} header/>:<LiveControls live={live} onEnd={onEnd}/>}</div>
+  <div className="textbook-call-dock">{active?<FriendCallControls live={live} onEnd={onEnd} dock={composerDock} manualSpeaking={manualSpeaking} speechMode={speechMode} statusLabel={statusLabel} header/>:<LiveControls live={live} onEnd={onEnd}/>}</div>
+  {showCaptions&&<LiveComposer live={live} blocked={blocked} {...composerDock.composerProps}/>}
  </>;
 }
