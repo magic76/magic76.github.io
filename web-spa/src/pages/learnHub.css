@@ -151,8 +151,8 @@
 .crew-section-learn .learn-study-list>*+*{box-shadow:inset 0 1px var(--line)}
 .crew-section-learn :is(.learn-study-list>*,.learn-practice-card):active{background:var(--accent-soft)}
 @media(prefers-reduced-motion:no-preference){
- .crew-section-learn :is(.learn-study-list>*,.learn-practice-card){transition:scale 200ms cubic-bezier(.2,1.45,.4,1),background-color 140ms ease}
- .crew-section-learn :is(.learn-study-list>*,.learn-practice-card):active{scale:.975;transition-duration:65ms}
+ .crew-section-learn :is(.learn-study-list>*,.learn-practice-card){transition:transform .16s cubic-bezier(.34,1.56,.64,1),background-color 140ms ease}
+ .crew-section-learn :is(.learn-study-list>*,.learn-practice-card):active{transform:scale(.97)}
 }
 .crew-section-learn .learn-study-card,.crew-section-learn .learn-study-list>.picture-english-entry{box-sizing:border-box;display:grid;grid-template-columns:36px minmax(0,1fr) 16px;align-items:center;gap:10px;width:100%;min-width:0;min-height:68px;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:var(--text);text-decoration:none}
 .crew-section-learn .learn-study-card>span:nth-child(2),.crew-section-learn .learn-study-list>.picture-english-entry .learn-slim-path-card-copy{display:grid;gap:3px;min-width:0}
