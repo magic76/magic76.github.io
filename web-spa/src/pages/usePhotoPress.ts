@@ -4,7 +4,7 @@ import {schedulePrimaryRouteWarmup} from "../runtime/primaryNavigation";
 import {startPhotoPress} from "./photoCamera";
 
 const preload=()=>Promise.all([import("./PhotoNoteClass"),loadUiNamespace("photoNoteClass")]);
-type Press=ReturnType<typeof startPhotoPress> & {button:HTMLButtonElement;timer:number;confirmed:boolean};
+type Press=ReturnType<typeof startPhotoPress> & {button:HTMLButtonElement;timer:number;confirmed:boolean;startX:number;startY:number};
 function setOrbSpinRate(button:HTMLButtonElement,rate:number){
  if(typeof button.getAnimations!=="function")return;
  for(const anim of button.getAnimations({subtree:true})){
@@ -17,19 +17,25 @@ function setOrbSpinRate(button:HTMLButtonElement,rate:number){
 
 export function usePhotoPress(home:boolean,open:()=>void){
  const pending=useRef<Press|null>(null);
- const cancelled=useRef(false);
- const detach=useCallback(()=>{
+ const cancelled=useRef(false),returnTimer=useRef<number|null>(null);
+ const detach=useCallback((springBack=false)=>{
   const press=pending.current;
   if(press){
    pending.current=null;
    clearTimeout(press.timer);
-   delete press.button.dataset.press;
+   press.button.style.removeProperty("--vp-press-x");
+   press.button.style.removeProperty("--vp-press-y");
    setOrbSpinRate(press.button,1);
+   if(returnTimer.current!==null)window.clearTimeout(returnTimer.current);
+   if(springBack&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches&&press.button.closest('.voice-portal[data-motion="on"]')){
+    press.button.dataset.press="cancelled";
+    returnTimer.current=window.setTimeout(()=>{if(press.button.dataset.press==="cancelled")delete press.button.dataset.press;returnTimer.current=null},460);
+   }else delete press.button.dataset.press;
   }
   return press;
  },[]);
  const cancel=useCallback(()=>{
-  const press=detach();
+  const press=detach(true);
   if(press){cancelled.current=true;press.cancel()}
  },[detach]);
  const takeCamera=useCallback(()=>pending.current?.confirmed?detach()?.result:undefined,[detach]);
@@ -54,14 +60,19 @@ export function usePhotoPress(home:boolean,open:()=>void){
   button.setPointerCapture(event.pointerId);
   button.dataset.press="down";
   setOrbSpinRate(button,4);
-  pending.current={...startPhotoPress(event.pointerId),button,confirmed:false,timer:window.setTimeout(cancel,10000)};
+  if(returnTimer.current!==null){window.clearTimeout(returnTimer.current);returnTimer.current=null}
+  pending.current={...startPhotoPress(event.pointerId),button,confirmed:false,startX:event.clientX,startY:event.clientY,timer:window.setTimeout(cancel,10000)};
   void preload().catch(()=>{});
  }
  function checkBounds(event:PointerEvent<HTMLButtonElement>){
   const press=pending.current;
   if(!press||press.pointerId!==event.pointerId||press.confirmed)return;
   const r=press.button.getBoundingClientRect();
-  if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)cancel();
+  if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom){cancel();return}
+  const dx=Math.max(-14,Math.min(14,(event.clientX-press.startX)*.35));
+  const dy=Math.max(-14,Math.min(14,(event.clientY-press.startY)*.35));
+  press.button.style.setProperty("--vp-press-x",`${dx}px`);
+  press.button.style.setProperty("--vp-press-y",`${dy}px`);
  }
  function onPointerUp(event:PointerEvent<HTMLButtonElement>){
   checkBounds(event);
@@ -78,6 +89,10 @@ export function usePhotoPress(home:boolean,open:()=>void){
   const press=pending.current;
   if(press?.confirmed||(event.detail>0&&cancelled.current))return;
   if(press){
+   // Clear the drag transform before open() measures the orb for CaptureFlow.
+   press.button.style.removeProperty("--vp-press-x");
+   press.button.style.removeProperty("--vp-press-y");
+   press.button.dataset.press="released";
    press.confirmed=true;
    clearTimeout(press.timer);
    press.timer=window.setTimeout(cancel,10000);
