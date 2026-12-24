@@ -287,7 +287,7 @@ test("portal and ordinary tabs share one persistent dock with scoped dark and li
  assert.doesNotMatch(chrome,/from=portal/);
  assert.match(app,/const portalPreview=true/);
  assert.match(css,/\.crew-mobile-dock\[data-surface="dark"\]\{/);
- assert.match(css,/\.crew-mobile-dock-inner::after\{[^}]*transition:left \.2s ease/);
+ assert.match(css,/\.crew-mobile-dock-inner::after\{[^}]*transition:left \.38s cubic-bezier\(\.3,1\.35,\.45,1\)/);
  assert.match(css,/\.crew-mobile-dock\[data-preview="true"\]\{display:block\}/);
  assert.match(css,/\.global-nav\[data-preview="true"\]\{display:none!important\}/);
  assert.match(desktop,/body:has\(\.crew-mobile-dock\[data-preview="true"\]\):not\(\.session-page\)/);

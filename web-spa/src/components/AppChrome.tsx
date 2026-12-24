@@ -92,7 +92,7 @@ export function MobileBottomNav({active,hiddenOnMobile=false,portalPreview=false
   <div className="crew-mobile-dock-inner" style={{"--nav-index":Math.max(0,CREW_SECTIONS.indexOf(active))} as React.CSSProperties}>
    {NAV_SECTIONS.map(item=><Link key={item.id} to={navDestination(item,portalPreview)}
     className={"crew-mobile-dock-item "+(active===item.id?"active":"")}
-    aria-current={active===item.id?"page":undefined}>
+    aria-current={active===item.id?"page":undefined} onClick={event=>{const icon=event.currentTarget.querySelector<HTMLElement>(".crew-mobile-dock-icon");if(icon){icon.classList.remove("is-popping");void icon.offsetWidth;icon.classList.add("is-popping")}if(active!==item.id)void import("../lib/haptics").then(({haptics})=>haptics.tap())}}>
     <span className="crew-mobile-dock-icon"><Icon name={navIcon(item)}/></span>
     <span className="crew-mobile-dock-label">{t("nav."+item.id)}</span>
    </Link>)}

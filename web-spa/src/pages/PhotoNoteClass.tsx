@@ -3,6 +3,7 @@ import {useNavigate} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {useRouteNamespace} from "../i18n/useRouteNamespace";
 import {fetchAccountSession,getAssessmentMemberId} from "../lib/accountSession";
+import {haptics} from "../lib/haptics";
 import {useAssessmentAccount} from "../teacher/useAssessmentAccount";
 import {Icon} from "../components/Icon";
 import {listenOnce,recognitionConstructor,syncSpeechLocale} from "../teacher/syncTeachingSpeech";
@@ -148,7 +149,7 @@ export function PhotoNoteClass({target,native,orb,takeCamera,openRequest=0,motio
    sessionStorage.removeItem(draftKey);
    if(!andStudy&&motionEnabled)await flyToNotes(dialog.current).catch(()=>{});
    if(!liveRef.current)return;
-   setDraft({file:null,text:"",time:Date.now(),token:crypto.randomUUID()});setStep("idle");onSaved?.();
+   haptics.success();setDraft({file:null,text:"",time:Date.now(),token:crypto.randomUUID()});setStep("idle");onSaved?.();
    if(andStudy){if(draft.file){const homePhotoId=stageHomePhoto(draft.file,draft.text.trim()?{owner,text:draft.text.trim()}:undefined);navigate(HOME_PHOTO_ROUTE,{state:{homePhotoId,portalMode:"free",startVoice:true}})}else navigate(CUSTOM_SCENARIO_PATH,{state:{customScenario:normalizeCustomScenario(draft.text),startVoice:true}})}
   }catch{if(draft.file&&id)await deletePhoto(owner,id).catch(()=>{});setError("storage")}finally{setBusy(false)}
  }
