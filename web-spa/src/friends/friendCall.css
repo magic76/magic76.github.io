@@ -283,6 +283,7 @@ body.teacher-theme.session-page .friend-live-page .friend-precall-stage .notice.
 /* #9 voice follow-up: preserve room for complete live captions when joining from Shorts. */
 @media(max-width:640px){
  .friend-live-page:not(.teacher-call-page) .friend-phone-stage.friend-shorts-voice-compact>.live-identity{display:none}
+.friend-phone-stage .live-identity h1{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
  .friend-live-page:not(.teacher-call-page) .friend-phone-stage.friend-shorts-voice-compact>.friend-live-post{
   flex:0 0 auto;min-height:0;min-width:0;max-width:none;gap:9px;margin:0;padding:7px 9px
  }
