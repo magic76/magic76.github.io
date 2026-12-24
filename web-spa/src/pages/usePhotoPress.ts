@@ -17,7 +17,7 @@ function setOrbSpinRate(button:HTMLButtonElement,rate:number){
 
 export function usePhotoPress(home:boolean,open:()=>void){
  const pending=useRef<Press|null>(null);
- const cancelled=useRef(false),returnTimer=useRef<number|null>(null);
+ const cancelled=useRef(false),returnTimer=useRef<number|null>(null),burstTimer=useRef<number|null>(null);
  const detach=useCallback((springBack=false)=>{
   const press=pending.current;
   if(press){
@@ -46,7 +46,10 @@ export function usePhotoPress(home:boolean,open:()=>void){
   document.addEventListener("visibilitychange",hide);
   window.addEventListener("pagehide",cancel);
   return()=>{
-   stopWarmup?.();cancel();
+   stopWarmup?.();
+   const button=pending.current?.button;cancel();
+   if(burstTimer.current!==null){window.clearTimeout(burstTimer.current);burstTimer.current=null}
+   if(button)delete button.dataset.pressBurst;
    document.removeEventListener("visibilitychange",hide);
    window.removeEventListener("pagehide",cancel);
   };
@@ -57,6 +60,8 @@ export function usePhotoPress(home:boolean,open:()=>void){
   cancel();
   cancelled.current=false;
   const button=event.currentTarget;
+  if(burstTimer.current!==null){window.clearTimeout(burstTimer.current);burstTimer.current=null}
+  delete button.dataset.pressBurst;
   button.setPointerCapture(event.pointerId);
   button.dataset.press="down";
   setOrbSpinRate(button,4);
@@ -93,6 +98,9 @@ export function usePhotoPress(home:boolean,open:()=>void){
    press.button.style.removeProperty("--vp-press-x");
    press.button.style.removeProperty("--vp-press-y");
    press.button.dataset.press="released";
+   press.button.dataset.pressBurst="true";
+   if(burstTimer.current!==null)window.clearTimeout(burstTimer.current);
+   burstTimer.current=window.setTimeout(()=>{delete press.button.dataset.pressBurst;burstTimer.current=null},520);
    press.confirmed=true;
    clearTimeout(press.timer);
    press.timer=window.setTimeout(cancel,10000);
