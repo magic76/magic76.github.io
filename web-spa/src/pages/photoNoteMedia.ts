@@ -49,6 +49,11 @@ export async function readPhotos(owner:string,page:number){
   };
  });
 }
+// Capture only the verified key so an undo timeout can finish after sign-out.
+export function preparePhotoRemoval(owner:string,id:string){
+ if(!id.startsWith(scope(owner)))throw Error("Wrong account");
+ return async()=>{const db=await media();await db.remove("media",id)};
+}
 export async function deletePhoto(owner:string,id:string){
  const db=await media();
  if(!id.startsWith(scope(owner)))throw Error("Wrong account");

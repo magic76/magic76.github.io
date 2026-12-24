@@ -52,6 +52,8 @@
   "wallLabel": "Polaroid collection wall",
   "wallEdit": "Editar",
   "wallDone": "Listo",
+  "wallDeleted": "Eliminada",
+  "wallUndo": "Deshacer",
   "wallDelete": "Eliminar foto",
   "wallMarkPending": "Marcar pendiente",
   "wallMarkStudied": "Marcar estudiada",

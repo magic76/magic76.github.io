@@ -52,6 +52,8 @@
   "wallLabel": "Polaroid collection wall",
   "wallEdit": "Edit",
   "wallDone": "Selesai",
+  "wallDeleted": "Dihapus",
+  "wallUndo": "Urungkan",
   "wallDelete": "Hapus foto",
   "wallMarkPending": "Tandai untuk dipelajari",
   "wallMarkStudied": "Tandai sudah dipelajari",

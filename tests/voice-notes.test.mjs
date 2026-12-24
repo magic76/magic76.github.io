@@ -75,7 +75,7 @@ test("photo notes retain only prepared JPEGs and require the same member to stud
  let member="a:b";
  const db={put:(store,row)=>{assert.equal(store,"media");records.set(row.id,row)},remove:(_,id)=>records.delete(id)};
  const app={CrewDB:db,CrewLiveUI:{prepareImage:async()=>({preview:"data:image/jpeg;base64,YQ=="})}};
- const {saveShot,deletePhoto,photoFile,isPhotoNoteId}=Function("window","getAssessmentMemberId","ensureLive",stripTypeScriptTypes(code.replace(/^import .*$/gm,"").replace(/^export /gm,""))+";return {saveShot,deletePhoto,photoFile,isPhotoNoteId}")(app,()=>member,()=>{});
+ const {saveShot,deletePhoto,photoFile,isPhotoNoteId,preparePhotoRemoval}=Function("window","getAssessmentMemberId","ensureLive",stripTypeScriptTypes(code.replace(/^import .*$/gm,"").replace(/^export /gm,""))+";return {saveShot,deletePhoto,photoFile,isPhotoNoteId,preparePhotoRemoval}")(app,()=>member,()=>{});
  const shot={owner:member,token:"x",time:123,file:new File(["private"],"original.jpg")};
  const id=await saveShot(shot);await saveShot(shot);
  assert.equal(records.size,1);
@@ -100,6 +100,16 @@ test("photo notes retain only prepared JPEGs and require the same member to stud
  assert.equal(records.get(id),photo);
  member=shot.owner;
  await deletePhoto(member,id);assert.equal(records.size,0);
+ records.set(id,photo);
+ const commit=preparePhotoRemoval(member,id);
+ assert.equal(records.size,1);
+ member="b";
+ const other="learn-photo:b:123";
+ records.set(other,{id:other});
+ assert.throws(()=>preparePhotoRemoval(shot.owner,id));
+ assert.throws(()=>preparePhotoRemoval(member,id));
+ await commit();
+ assert.deepEqual([...records.keys()],[other]);
 });
 
 test("note microphones use the button foreground and capture actions get their own row",()=>{

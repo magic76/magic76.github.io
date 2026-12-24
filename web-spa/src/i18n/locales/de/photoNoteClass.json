@@ -52,6 +52,8 @@
   "wallLabel": "Polaroid collection wall",
   "wallEdit": "Bearbeiten",
   "wallDone": "Fertig",
+  "wallDeleted": "Gelöscht",
+  "wallUndo": "Rückgängig",
   "wallDelete": "Löschen",
   "wallMarkPending": "Als offen markieren",
   "wallMarkStudied": "Als gelernt markieren",

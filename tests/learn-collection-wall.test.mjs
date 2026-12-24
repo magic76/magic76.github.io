@@ -33,7 +33,7 @@ test("Learn collection wall pages owner photos and defers studied state until a 
  assert.match(wall,/koolo_learn_photo_studied_v1:/);assert.match(wall,/encodeURIComponent\(owner\)/);assert.match(wall,/MIN_STUDY_MS=30_000/);assert.match(wall,/startedAt:Date\.now\(\)/);assert.match(wall,/Date\.now\(\)-pending\.startedAt>=MIN_STUDY_MS/);assert.match(wall,/localStorage\.removeItem\(key\)/);
  assert.match(wall,/wallMarkPending/);assert.match(wall,/wallMarkStudied/);assert.match(wall,/wallEdit/);assert.match(wall,/wallDone/);
  assert.match(wall,/stageHomePhoto\(file/);assert.match(wall,/photoFile\(owner,photo\)/);assert.match(wall,/navigate\(HOME_PHOTO_ROUTE/);
- assert.match(wall,/changeNote\(owner,note,true\)/);assert.match(wall,/deletePhoto\(owner,photo\.id\)/);assert.match(wall,/window\.confirm/);
+ assert.match(wall,/changeNote\(owner,note,true\)/);assert.match(wall,/preparePhotoRemoval\(owner,photo\.id\)/);assert.doesNotMatch(wall,/window\.confirm/);
  assert.match(wall,/loading="lazy"/);assert.match(wall,/navigate\("\/account"\)/);assert.doesNotMatch(wall,/wallAll/);
 });
 
@@ -50,22 +50,34 @@ test("collection wall copy is translated as non-empty string leaves in every con
  const locales=JSON.parse(read("config/ui-locales.json")).locales;
  for(const {code} of locales){
   const copy=JSON.parse(read(`web-spa/src/i18n/locales/${code}/photoNoteClass.json`));
-  for(const key of ["wallSubtitle","wallAdd","wallEmpty","wallLogin","wallPending","wallAgain","wallLoadError","wallLabel","wallEdit","wallDone","wallDelete","wallMarkPending","wallMarkStudied","wallPages","wallPage"]){
+  for(const key of ["wallSubtitle","wallAdd","wallEmpty","wallLogin","wallPending","wallAgain","wallLoadError","wallLabel","wallEdit","wallDone","wallDelete","wallDeleted","wallUndo","wallMarkPending","wallMarkStudied","wallPages","wallPage"]){
    assert.equal(typeof copy[key],"string",`${code}:${key} is a string`);assert.ok(copy[key].trim(),`${code}:${key} is not empty`);
   }
  }
 });
 
-test("wall preview keeps study explicit, handles drag cancellation and animates only successful deletions",()=>{
- const wall=read("web-spa/src/pages/LearnCollectionWall.tsx");
+test("wall preview keeps study explicit and locks one direction with pinch cancellation",()=>{
+ const wall=read("web-spa/src/pages/LearnCollectionWall.tsx"),preview=read("web-spa/src/pages/WallPhotoPreview.tsx");
  assert.match(wall,/editing\?study\(photo,note\):setPreview/);
  assert.match(wall,/selected=preview&&currentLoaded&&photos\.find/);
- assert.match(wall,/node\.showModal\(\)/);
  assert.match(wall,/source\.getBoundingClientRect\(\)/);
- assert.match(wall,/onPointerCancel=\{release\} onLostPointerCapture=\{release\}/);
- assert.match(wall,/event\.type==="pointerup"&&event\.clientY-start\.y>/);
- assert.match(wall,/if\(!motion\(\)\|\|!node\.animate\|\|!source\.isConnected\)/);
+ assert.match(wall,/card\.dataset\.wallId===selected\.id/);
+ assert.match(preview,/node\.showModal\(\)/);
+ assert.match(preview,/onPointerCancel=\{release\} onLostPointerCapture=\{release\}/);
+ assert.match(preview,/event\.type==="pointerup"/);
+ assert.match(preview,/!event\.isPrimary&&drag\.current/);
+ assert.match(preview,/if\(!start\.axis\)/);
+ assert.match(preview,/d>110\|\|v>\.65/);
+ assert.match(preview,/if\(!motion\(\)\|\|!node\.animate\)/);
+ assert.match(preview,/haptics\.success\(\);onStudy\(\)/);
  assert.match(wall,/study\(selected,selectedNote\)/);
- assert.match(wall,/await deletePhoto\(owner,photo\.id\)[\s\S]*if\(motion\(\)&&card\?\.animate\)[\s\S]*setPhotos\(items=>items\.filter/);
+});
+
+test("each undo cancels its own deferred removal, leaving the original commit order intact",()=>{
+ const wall=read("web-spa/src/pages/LearnCollectionWall.tsx");
+ assert.match(wall,/clearTimeout\(entry.timer\)[\s\S]*restoring.current=entry.photo.id/);
+ assert.match(wall,/setTimeout\(commit,5000\)[\s\S]*if\(motion\(\)&&card\?\.animate\)[\s\S]*async function commit/);
+ assert.match(wall,/changeNote\(owner,note,true\)[\s\S]*await deletePhoto\(\)[\s\S]*readMarks\(owner\)[\s\S]*setPhotos\(items=>items\.filter/);
+ assert.match(wall,/cancelHold\(\);flush\(\);entries.clear\(\)/);
  assert.match(wall,/positions\.current\.clear\(\)/);
 });
