@@ -1,4 +1,4 @@
-import type {ReactNode,RefObject} from "react";
+import {useState,type CSSProperties,type ReactNode,type RefObject} from "react";
 import {createPortal} from "react-dom";
 import type {useTranslation} from "react-i18next";
 import type {useLiveSession} from "../live/useLiveSession";
@@ -9,7 +9,10 @@ import {PronunciationFeedback} from "./PronunciationFeedbackCards";
 import {TeacherAvatar} from "./TeacherAvatar";
 import {Arrow} from "../components/Arrow";
 import {teacherCallStatusKey} from "./teacherCallStatus";
-import {FriendCallControls} from "../friends/FriendCallControls";
+import {FriendCallControls,FriendCallEnd} from "../friends/FriendCallControls";
+import {FriendCallMenu,FriendCallMenuTrigger} from "../friends/FriendCallMenu";
+import {FriendCallMenuPreferences} from "../friends/FriendCallMenuPreferences";
+import {LivePacePicker} from "../components/ConversationPreferences";
 import {FriendVoiceMute} from "../friends/FriendVoiceMute";
 import {PronunciationOpeningNotice} from "./PronunciationOpeningNotice";
 type Live=ReturnType<typeof useLiveSession>;
@@ -26,12 +29,13 @@ export function PronunciationCallIdentity({live,profile,t,label,presenceState,vo
 }
 
 type CallViewProps={
- live:Live;callScreen:RefObject<HTMLDivElement|null>;identity:ReactNode;debugPanel:ReactNode;endCall:()=>Promise<void>;t:T;label:Label;
+ live:Live;profile:ReturnType<typeof getTeacherProfile>;callScreen:RefObject<HTMLDivElement|null>;identity:ReactNode;debugPanel:ReactNode;endCall:()=>Promise<void>;t:T;label:Label;
  selected:{id:string};levelId:string;preparingPassage:boolean;quote:string|undefined;text:string;readingParts:ReturnType<typeof markedReadingParts>;
  canSend:boolean;missingPassage:boolean;visualUnavailable:boolean;recognitionGap:string|null;feedback:ReplyBlock[];voiceNote:string;
  visibleInput:string;uncertainTranscript:boolean;nextPending:boolean;demonstrating:boolean;retryRequested:boolean;demonstrate:()=>void;retryReading:()=>void;
 };
-export function PronunciationCoachView({live,callScreen,identity,debugPanel,endCall,t,label,selected,levelId,preparingPassage,quote,text,readingParts,canSend,missingPassage,visualUnavailable,recognitionGap,feedback,voiceNote,visibleInput,uncertainTranscript,nextPending,demonstrating,retryRequested,demonstrate,retryReading}:CallViewProps){
+export function PronunciationCoachView({live,profile,callScreen,identity,debugPanel,endCall,t,label,selected,levelId,preparingPassage,quote,text,readingParts,canSend,missingPassage,visualUnavailable,recognitionGap,feedback,voiceNote,visibleInput,uncertainTranscript,nextPending,demonstrating,retryRequested,demonstrate,retryReading}:CallViewProps){
+ const [menuOpen,setMenuOpen]=useState(false);
  const hint=nextPending||preparingPassage?label("正在準備文章…","文章を準備中…","Preparing passage…")
   :live.state==="connecting"||live.state==="requesting-mic"?label("正在連線…","接続中…","Connecting…")
   :live.openingProtected?label("老師正在準備…","講師が準備中…","Teacher is preparing…")
@@ -45,12 +49,23 @@ export function PronunciationCoachView({live,callScreen,identity,debugPanel,endC
   :feedback.length||voiceNote?label("可以再練一次，或進入下一段","もう一度練習するか、次の文章へ","Try again or continue to the next passage")
   :label("準備好了，請開始朗讀","準備できました。音読してください","Ready when you are — read aloud");
  return createPortal(
-  <div ref={callScreen} className="pronunciation-call-screen friend-live-page" role="dialog" aria-modal="true" aria-labelledby="pronunciation-call-title" tabIndex={-1}>
+  <div ref={callScreen} className="pronunciation-call-screen friend-live-page" style={{"--call-bg-image":`url("${profile.avatar}")`} as CSSProperties} role="dialog" aria-modal="true" aria-labelledby="pronunciation-call-title" tabIndex={-1}>
    <section className="friend-phone-stage pronunciation-call-stage" data-state={live.state}>
+    <div className="pronunciation-call-backdrop" aria-hidden="true"><TeacherAvatar profile={profile} decorative/></div>
     <div className="pronunciation-call-header">
      <button type="button" className="pronunciation-call-back" aria-label={t("voice:friendLive.backAria")} disabled={live.state==="ending"||live.state==="reporting"} onClick={()=>void endCall()}><Arrow direction="left" className="crew-arrow--plain"/></button>
      {identity}
+     <div className="pronunciation-call-header-actions">
+      <FriendCallMenuTrigger active open={menuOpen} label={t("voice:callCaptions.more")} onToggle={()=>setMenuOpen(v=>!v)}/>
+      <FriendCallEnd live={live} onEnd={endCall}/>
+     </div>
     </div>
+    <FriendCallMenu inCall open={menuOpen} onClose={()=>setMenuOpen(false)} title={t("voice:callCaptions.more")} closeLabel={t("voice:callCaptions.closeMenu")}>
+     <div className="friend-call-settings">
+      <LivePacePicker role="teacher" live={live}/>
+      <FriendCallMenuPreferences showHints={false} showTranslation={false} showImmersive hintsEnabled={false} hintsLocked onHintsToggle={()=>{}} translationEnabled={false} onTranslationToggle={()=>{}}/>
+     </div>
+    </FriendCallMenu>
     <div className="pronunciation-call-scroll" data-testid="pronunciation-call-scroll" role="region" aria-label={label("朗讀與糾音","音読と発音指導","Reading and feedback")} tabIndex={0}>
      {debugPanel}
  <section className="section reading-board pronunciation-coach-target" aria-live="polite">
@@ -82,7 +97,7 @@ export function PronunciationCoachView({live,callScreen,identity,debugPanel,endC
    <button type="button" disabled={!canSend||missingPassage||visualUnavailable} onClick={()=>live.requestNextPassage()}>{nextPending?label("出題中…","出題中…","Preparing…"):label("下一段","次の段落","Next passage")}</button>
   </div>
 
-     <FriendCallControls live={live} onEnd={endCall} disableInterrupt={missingPassage||nextPending} showVoiceBalance/>
+     <FriendCallControls live={live} onEnd={endCall} disableInterrupt={missingPassage||nextPending} header showVoiceBalance/>
     </footer>
    </section>
   </div>,document.body);
