@@ -13,6 +13,6 @@ test("teacher and friend call portraits use the existing static photo components
  const friend=fs.readFileSync("web-spa/src/friends/FriendCallAvatar.tsx","utf8");
  assert.match(teacher,/<TeacherAvatar profile=\{profile\} decorative\/>/);
  assert.match(teacher,/<TeacherMovablePhoto profile=\{profile\} onClose=\{close\}\/>/);
- assert.match(friend,/<FriendAvatar friend=\{friend\}\/>/);
+ assert.match(friend,/<FriendAvatar friend=\{friend\} image=\{scenePortrait\}\/>/);
  assert.match(friend,/state==="speaking"\?"speaking":""/);
 });
