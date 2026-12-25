@@ -58,11 +58,12 @@
   },
   "seo": {
     "home": "Koolo 酷啰｜实时 AI 语音对话、英文口语练习",
-    "teacher": "AI 英文老师｜实时语音口语练习与交互白板｜Koolo",
+    "teacher": "AI 英语老师｜拍下教材，练习生活口语｜Koolo",
     "story": "Koolo Story — AI 交互故事",
     "fortune": "Koolo Fortune — 命盘探索",
     "settings": "Koolo — 设置",
-    "briefing": "Koolo Briefing — 每日 AI 研究"
+    "briefing": "Koolo Briefing — 每日 AI 研究",
+    "teacherDescription": "拍下课本或生活场景，留一句想问的话，和 Koolo AI 老师即时练习英语口语。登录后可查看每日免费语音额度；Gemini API Key 为选用设置。"
   },
   "loading": "加载中…",
   "guestTrial": {
