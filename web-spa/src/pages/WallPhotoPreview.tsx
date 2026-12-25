@@ -116,7 +116,7 @@ export function PhotoPreview({photo,text,studied,source,previous,next,select,onS
     }}
     onPointerMove={move} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}/>
    {text&&<p key={photo.id}>{text}</p>}
-   <button className="btn" type="button" onClick={()=>{if(!closing.current){haptics.success();onStudy()}}}>{t(studied?"wallAgain":"lesson:voiceNotes.study")}</button>
+   <button className="btn" type="button" onClick={()=>{if(!closing.current){haptics.success();onStudy()}}}>{t(studied?"wallAgain":"wallStudy")}</button>
   </div>
  </dialog>;
 }
