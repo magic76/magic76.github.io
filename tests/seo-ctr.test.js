@@ -61,6 +61,7 @@ test("CTR pilot does not alter private and preview SPA index policy",()=>{
 test("English phrasal-verb guide exposes bilingual teaching content and continues into its matching AI lesson",()=>{
  const catalog=loadTs("web-spa/src/guides/catalog.ts","guideSlugs,getGuide");
  const practice=loadTs("web-spa/src/guides/articlePractice.ts","guidePractice,guidePracticeHref");
+ const guidePage=read("web-spa/src/guides/GuidePage.tsx");
  const slug="english-phrasal-verbs";
  assert.ok(Array.from(catalog.guideSlugs).includes(slug));
  for(const locale of ["zh","en"]){
@@ -82,7 +83,7 @@ test("English phrasal-verb guide exposes bilingual teaching content and continue
  assert.ok(ssg.includes("for(const slug of guideSlugs)"));
  assert.ok(publication.includes("const guideSitemapEntries="));
  assert.ok(publication.includes("guideSitemapEntries"));
- const app=read("web-spa/src/App.tsx"),course=read("web-spa/src/teacher/CoursePage.tsx"),guidePage=read("web-spa/src/guides/GuidePage.tsx");
+ const app=read("web-spa/src/App.tsx"),course=read("web-spa/src/teacher/CoursePage.tsx");
  const lessonPage=read("web-spa/src/teacher/PictureEnglishPage.tsx"),materials=read("web-spa/src/teacher/teacherCallMaterials.ts");
  assert.ok(app.includes('path="course/:slug"'));
  assert.ok(course.includes('slug==="picture-english"'));
