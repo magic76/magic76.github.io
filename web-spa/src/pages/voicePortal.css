@@ -289,3 +289,12 @@ body:has(.voice-portal[data-home="true"]) .crew-mobile-dock{--crew-frost-bg:rgba
 .voice-portal[data-home="true"] .vp-home-orb[data-cue="true"]::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 0 rgba(81,69,197,.35);opacity:0;animation:home-orb-cue 1.15s ease-out .7s 2;pointer-events:none}
 @keyframes home-orb-cue{0%{box-shadow:0 0 0 0 rgba(81,69,197,.35);opacity:1}100%{box-shadow:0 0 0 36px rgba(81,69,197,0);opacity:0}}
 @media(prefers-reduced-motion:reduce){.voice-portal[data-home="true"] .vp-home-orb[data-cue="true"]::after{animation:none}}
+
+.vp-entries{width:100%;display:grid;justify-items:center;gap:12px;max-width:100%;margin-top:-12px}
+.voice-portal[data-home="true"] .vp-entries .vp-home-links{margin-top:0}
+.vp-first{display:grid;align-content:center;min-height:54px;padding:6px 14px;border:1px dashed var(--koolo-plum);border-radius:var(--koolo-radius-sm);color:var(--koolo-plum);text-decoration:none;font-size:var(--koolo-text-body);line-height:1.4;text-wrap:balance}
+.vp-first span{font-size:var(--koolo-text-sm)}
+.vp-first:is(:hover,:focus-visible){background:var(--surface);border-style:solid}
+/* Use the space below the links without shifting the centered camera. */
+@media(max-width:1023px) and (min-height:800px){.vp-entries{margin-bottom:-40px}}
+@media(min-width:1024px){.vp-entries{grid-area:links;align-self:start;justify-items:start;margin:0}}
