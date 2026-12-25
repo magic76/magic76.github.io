@@ -31,7 +31,7 @@ function valid(p:Prescription){
   &&(p.life===undefined||lifeChoices.includes(p.life))
   &&(p.remind===undefined||remindChoices.includes(p.remind));
 }
-function persistent(){
+export function prescriptionPersistent(){
  try{return personalMemoryEnabled()}catch{return false}
 }
 export function clearPrescription(){
@@ -41,14 +41,14 @@ export function clearPrescription(){
 }
 export function readPrescription():Prescription|null{
  try{
-  const raw=(persistent()?localStorage:sessionStorage).getItem(key);
+  const raw=(prescriptionPersistent()?localStorage:sessionStorage).getItem(key);
   const p=raw&&JSON.parse(raw);
   return valid(p)?p:null;
  }catch{return null}
 }
 export function savePrescription(p:Prescription){
  if(!valid(p))return;
- const keep=persistent();
+ const keep=prescriptionPersistent();
  try{(keep?sessionStorage:localStorage).removeItem(key)}catch{/* Separate storage permissions. */}
  try{(keep?localStorage:sessionStorage).setItem(key,JSON.stringify(p))}catch{/* The current result still works. */}
 }

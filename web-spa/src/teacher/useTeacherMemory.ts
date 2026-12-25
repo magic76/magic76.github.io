@@ -4,6 +4,7 @@ import {coursePlacementContext,isEnglishPlacement} from "./coursePlacementContex
 import {loadEnglishAssessment} from "./englishAssessmentResult";
 import type {useInlineTeacherBoard} from "./InlineTeacherBoard";
 import {createTeacherLiveMemory,FRIEND_MEMORY_TOOL,FRIEND_MEMORY_TOOLS,getPersonalMemoryEpoch,personalMemoryEnabled,teacherTopicContext,TEACHER_TOPIC_POLICY} from "./studentMemory";
+import {prescriptionMemoryContext} from "../pages/prescriptionMemory";
 
 type Board=Pick<ReturnType<typeof useInlineTeacherBoard>,"tools"|"onToolCall">;
 
@@ -22,7 +23,10 @@ export function useTeacherMemory(teacherId:string,language:string,eligible:boole
    tools:enabled?[...(board.tools||[]),...FRIEND_MEMORY_TOOLS]:board.tools,
    guestFriendMemory:enabled,guestMemoryTools:enabled?FRIEND_MEMORY_TOOLS:undefined,
    checkpointEpoch:()=>enabled&&personalMemoryEnabled()?String(getPersonalMemoryEpoch()):null,
-   topicMemoryContext:()=>enabled&&personalMemoryEnabled()?teacherTopicContext(teacherId,language)+TEACHER_TOPIC_POLICY+(assessmentOwner&&getAssessmentMemberId()===assessmentOwner?coursePlacementContext(language,true)+assessmentContext():""):"",
+   // The speaking prescription is one shared profile: every teacher entry
+   // (home, learn, photo note, course, material, questionnaire) carries it,
+   // even where topic-memory capture is ineligible. Consent gates it inside.
+   topicMemoryContext:()=>personalMemoryEnabled()?(enabled?teacherTopicContext(teacherId,language)+TEACHER_TOPIC_POLICY+(assessmentOwner&&getAssessmentMemberId()===assessmentOwner?coursePlacementContext(language,true)+assessmentContext():""):"")+prescriptionMemoryContext("teacher"):"",
    onMemorySessionStart:()=>{
     memory.reset();checkpoint.current=false;
     profileSession.current={memory,epoch:getPersonalMemoryEpoch()};

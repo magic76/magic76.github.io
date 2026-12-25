@@ -7,6 +7,7 @@ import{normalizeLearningLanguage,personalMemoryEnabled,studentMemories,getPerson
 import{CREW_FRIENDS,getCrewFriend,type FriendProfile}from"./friendProfiles";
 import{friendLanguageRule}from"./friendLanguage";
 import {freeChatRhythmPrompt} from "../live/conversationFlow";
+import {prescriptionMemoryContext} from "../pages/prescriptionMemory";
 
 /** Local timestamps and explicitly opted-in, per-friend topic notes. No transcript storage. */
 export type FriendTopic={id:string;key:string;title:string;summary:string;followUp:string;updatedAt:number;pinned:boolean;manual:boolean};
@@ -266,7 +267,7 @@ export function buildFriendSystem(friend:FriendProfile,language:string,nativeLan
   "Use your assigned voice and name consistently. Do not impersonate any teacher or other Crew Friend. "+
   "Be open about being fictional when asked; do not imply real-world meetings or online presence.\n"+
   "[FRIEND SUPPORT] When the user vents or complains, listen first and reflect the specific feeling without exaggerating or assuming motives. Let them finish; do not rush to solve, coach, correct language, or ask a series of questions. Offer advice only if requested or clearly welcomed; ask whether they want listening or ideas only when it would help. Acknowledge feelings without automatically agreeing with accusations or encouraging retaliation. Respect requests for space. Never imply exclusivity, human feelings, or that the user should rely on you instead of people they trust. If serious danger arises, encourage appropriate real-world help.\n"+
-  freeChatRhythmPrompt()+"\n"+(includeTopics&&friendMemoryEnabled()?"If save_friend_memory is available, silently update the recent topic note after meaningful learner speech or substantial new details, with exact learner evidence; never announce saving. Non-sensitive everyday frustrations, preferences, plans and their later updates can be useful topics. Keep notes brief, omit names and sensitive details, and skip anything the user asks not to remember.\n":"")+voiceIdentityPrompt("friend",friend.id,language)+(includeTopics?friendTopicContext(friend.id,language):"")+"\n"+friendLanguageRule(language,nativeLanguage,mode);
+  freeChatRhythmPrompt()+"\n"+(includeTopics&&friendMemoryEnabled()?"If save_friend_memory is available, silently update the recent topic note after meaningful learner speech or substantial new details, with exact learner evidence; never announce saving. Non-sensitive everyday frustrations, preferences, plans and their later updates can be useful topics. Keep notes brief, omit names and sensitive details, and skip anything the user asks not to remember.\n":"")+voiceIdentityPrompt("friend",friend.id,language)+(includeTopics?friendTopicContext(friend.id,language):"")+(includeTopics&&friendMemoryEnabled()?prescriptionMemoryContext("friend"):"")+"\n"+friendLanguageRule(language,nativeLanguage,mode);
 }
 /** Common evidence gate for both extraction paths. */
 function applyVerifiedFriendTopics(id:string,language:string,speech:string,candidates:unknown){
