@@ -2,9 +2,12 @@ const {test}=require("node:test");
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
+const vm=require("node:vm");
+const {stripTypeScriptTypes}=require("node:module");
 
 const ROOT=path.resolve(__dirname,"..");
 const read=(file)=>fs.readFileSync(path.join(ROOT,file),"utf8");
+const loadTs=(file,exports)=>{const source=stripTypeScriptTypes(read(file),{mode:"strip"}).replace(/^import.*;\s*$/gm,"").replace(/\bexport\s+(?=(?:const|function)\b)/g,"");const api={};vm.runInNewContext(source+"\nObject.assign(api,{"+exports+"})",{api});return api};
 const decode=(text)=>text.replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;/g,"'");
 const routes=[
  {locale:"zh-TW",prefix:"",page:"",key:"home",intent:"Koolo 酷囉｜拍一張"},
@@ -53,4 +56,38 @@ test("daily life learning guide connects saved notes to the right English practi
 test("CTR pilot does not alter private and preview SPA index policy",()=>{
  assert.match(read("web-spa/index.html"),/name="robots" content="noindex,follow"/);
  assert.match(read("crew-app/index.html"),/name="robots" content="noindex,follow"/);
+});
+
+test("English phrasal-verb guide exposes bilingual teaching content and continues into its matching AI lesson",()=>{
+ const catalog=loadTs("web-spa/src/guides/catalog.ts","guideSlugs,getGuide");
+ const practice=loadTs("web-spa/src/guides/articlePractice.ts","guidePractice,guidePracticeHref");
+ const slug="english-phrasal-verbs";
+ assert.ok(Array.from(catalog.guideSlugs).includes(slug));
+ for(const locale of ["zh","en"]){
+  const guide=catalog.getGuide(slug,locale);
+  assert.ok(guide,locale+" guide exists");
+  assert.ok(guide.title&&guide.description&&guide.headline&&guide.intro);
+  assert.equal(guide.sections.length,4);
+  assert.equal(guide.sections[0].table.rows.length,4);
+  assert.equal(guide.sections[1].sample.text.includes("pick"),true);
+  assert.equal(guide.sections[2].sample.text.includes("pick"),true);
+  assert.match(guide.faq.map(item=>item.answer).join(" "),/pick up/);
+ }
+ assert.match(catalog.getGuide(slug,"zh").headline,/英文片語動詞/);
+ assert.match(catalog.getGuide(slug,"en").headline,/phrasal verb/i);
+ assert.equal(practice.guidePracticeHref(slug),"/teacher/course/picture-english?lesson=pick-up");
+ assert.equal(practice.guidePractice(slug).lessonId,"pick-up");
+ const ssg=read("scripts/ssg-renderer.mjs"),publication=read("scripts/prepare-cloudflare.mjs");
+ assert.ok(ssg.includes("for(const slug of guideSlugs)"));
+ assert.ok(publication.includes("const guideSitemapEntries="));
+ assert.ok(publication.includes("guideSitemapEntries"));
+ const app=read("web-spa/src/App.tsx"),course=read("web-spa/src/teacher/CoursePage.tsx");
+ const lessonPage=read("web-spa/src/teacher/PictureEnglishPage.tsx"),materials=read("web-spa/src/teacher/teacherCallMaterials.ts");
+ assert.ok(app.includes('path="course/:slug"'));
+ assert.ok(course.includes('slug==="picture-english"'));
+ assert.ok(lessonPage.includes('params.get("lesson")'));
+ assert.ok(lessonPage.includes("PICTURE_ENGLISH_LESSONS.find(item=>item.id===requested)"));
+ assert.ok(lessonPage.includes("state:{pictureEnglishId:lesson.id}"));
+ assert.ok(materials.includes("pictureEnglishId"));
+ assert.ok(materials.includes("pictureEnglishMaterial(pictureId"));
 });

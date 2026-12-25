@@ -8,6 +8,7 @@ export const guideSlugs=[
  "ai-reading-aloud",
  "japanese-learning",
  "english-prefix-re",
+ "english-phrasal-verbs",
  "employee-english-training"
 ] as const;
 export type GuideSlug=typeof guideSlugs[number];
@@ -393,6 +394,113 @@ export const guides:Record<GuideSlug,Record<GuideLocale,GuideContent>>={
   "secondaryTarget": "/guides/ai-reading-aloud"
  }
 },
+
+ "english-phrasal-verbs":{
+  zh:{
+   title:"英文片語動詞怎麼用？pick up 例句與情境練習｜Koolo",
+   description:"用 pick up 練英文片語動詞：看順路買東西、接人、學會新說法等情境差異，掌握代名詞位置，讀對話並接續 AI 老師練習。",
+   label:"英文片語動詞",
+   headline:"英文片語動詞怎麼用？用 pick up 看懂意思與句型",
+   intro:"片語動詞由動詞和小品詞組成，意思要看搭配與情境。Koolo 英文小技巧的片語動詞系列共有 30 堂；這篇用 pick up 示範常見用法與受詞位置，最後可開啟對應互動課，再請 AI 老師陪你練同一個片語。",
+   bullets:[
+    "先從例句看 pick up 在不同生活情境中的意思。",
+    "比較名詞與代名詞受詞的位置，避免說成 pick up it。",
+    "挑一個情境改成自己的句子，再接續互動課與 AI 老師練習。"
+   ],
+   sections:[
+    {
+     heading:"從生活情境理解 pick up",
+     paragraphs:["片語動詞通常不能只靠逐字翻譯理解。看受詞和前後文，才能判斷 pick up 是拿起、順路買來、去接某人，或逐漸學會一種說法。"],
+     table:{
+      headers:["情境","例句","句意"],
+      rows:[
+       ["拿起物品","Please pick up the keys.","請把鑰匙拿起來。"],
+       ["順路買來","Could you pick up some milk on your way home?","你回家路上可以順便買牛奶嗎？"],
+       ["去接某人","Could you pick me up at seven?","你可以七點來接我嗎？"],
+       ["逐漸學會","She picked up a few phrases from the show.","她從那部影集中學會幾個說法。"]
+      ],
+      note:"pick up 的確切意思依受詞和情境改變；遇到不確定的用法，請用完整句子查證。"
+     }
+    },
+    {
+     heading:"pick up 的受詞位置：名詞可以移動，代名詞放中間",
+     paragraphs:["這裡的 pick up 可以分開放受詞：pick up the keys 和 pick the keys up 都可以。若受詞是 it、them 這類代名詞，放在動詞和 up 中間：pick them up。"],
+     sample:{label:"位置對照",text:"pick up the keys / pick the keys up\npick them up（正確）\npick up them（不正確）",note:"這條規則以本頁示範的 pick up 用法為例；不同片語動詞的受詞位置不一定相同。"}
+    },
+    {
+     heading:"把片語放進一段短對話",
+     paragraphs:["先看問句中的 pick up 指的是順路購買，還是接送。注意第二句的 me 放在動詞與 up 之間。"],
+     sample:{label:"順路買東西與接人",text:"A: Could you pick up some milk on your way home?\nB: Sure. Do we need anything else?\nA: Could you pick me up at seven, too?\nB: Of course.",note:"聽見 pick up 後，從後面的受詞判斷說話者要買東西，還是接某人。"}
+    },
+    {
+     heading:"換成自己的情境，然後開口練習",
+     paragraphs:["把 milk 換成你真的會順路買的東西，或把 me 和 seven 換成你要接的人與時間。先大聲說出改寫後的句子，再開啟 pick up 互動課，從例句和情境對話練習；在最後一區可請 AI 老師依這堂課的教材內容繼續對話。"],
+     sample:{label:"替換練習",text:"Could you pick up ___ on your way home?\nCould you pick ___ up at ___?",note:"先自己填入內容並說出來，再與 AI 老師練習追問和回答。"}
+    }
+   ],
+   faq:[
+    {question:"什麼是英文片語動詞？",answer:"片語動詞通常由動詞和一個小品詞搭配而成，整體意思要放回句子情境理解。不同片語的意思與受詞位置可能不同。"},
+    {question:"pick up 只有「拿起來」的意思嗎？",answer:"不是。依照受詞和情境，pick up 也可以指順路買來、去接某人，或從接觸中逐漸學會某種說法。"},
+    {question:"可以說 pick up it 嗎？",answer:"本頁介紹的可分開用法中，代名詞放在中間，說 pick it up；名詞受詞則可放在 pick up 後面或 pick 和 up 中間。"}
+   ],
+   cta:"開啟 pick up 互動課",
+   target:"/teacher/course/picture-english?lesson=pick-up",
+   secondary:"看更多英文口說練習方式",
+   secondaryTarget:"/guides/ai-english-speaking"
+  },
+  en:{
+   title:"English Phrasal Verbs: Pick Up Meaning, Examples & Practice | Koolo",
+   description:"Learn how pick up changes by context, from buying something on the way to collecting someone and learning a phrase. See object placement and continue with an interactive lesson and AI tutor.",
+   label:"English phrasal verbs",
+   headline:"How to use the phrasal verb pick up: meanings and examples",
+   intro:"A phrasal verb combines a verb with a particle, and its meaning depends on context. Koolo’s English Tips phrasal-verb series has 30 lessons. This guide uses pick up to show common meanings and object placement, then links to its interactive lesson and a related AI tutor conversation.",
+   bullets:[
+    "Use the context to understand several everyday meanings of pick up.",
+    "Compare noun and pronoun placement, including why pick up it is incorrect here.",
+    "Adapt an example to your own situation, then continue with the lesson and AI tutor."
+   ],
+   sections:[
+    {
+     heading:"Understand pick up through everyday situations",
+     paragraphs:["A phrasal verb cannot always be understood by translating each word separately. Look at the object and surrounding context to tell whether pick up means lift, buy something on the way, collect a person, or learn an expression informally."],
+     table:{
+      headers:["Situation","Example","Meaning"],
+      rows:[
+       ["Lift an object","Please pick up the keys.","Lift the keys."],
+       ["Buy on the way","Could you pick up some milk on your way home?","Buy and bring some milk."],
+       ["Collect someone","Could you pick me up at seven?","Come and get me at seven."],
+       ["Learn informally","She picked up a few phrases from the show.","She learned a few phrases from the show."]
+      ],
+      note:"The exact meaning of pick up depends on the object and context. Check a complete sentence when you are unsure."
+     }
+    },
+    {
+     heading:"Where does the object go? Nouns can move; pronouns go in the middle",
+     paragraphs:["In the uses shown here, pick up can be separated by a noun object: pick up the keys and pick the keys up are both possible. A pronoun such as it or them goes between the verb and up: pick them up."],
+     sample:{label:"Compare the positions",text:"pick up the keys / pick the keys up\npick them up (correct)\npick up them (incorrect)",note:"This rule is for the pick up uses shown here. Object placement differs across phrasal verbs."}
+    },
+    {
+     heading:"Put it in a short conversation",
+     paragraphs:["Use the object and context to tell whether pick up means buying something or collecting a person. Notice that me sits between the verb and up in the second request."],
+     sample:{label:"Buying something and collecting someone",text:"A: Could you pick up some milk on your way home?\nB: Sure. Do we need anything else?\nA: Could you pick me up at seven, too?\nB: Of course.",note:"Listen for the object after pick up to understand the request."}
+    },
+    {
+     heading:"Make the example your own, then speak it",
+     paragraphs:["Replace milk with something you might actually buy, or change me and seven to the person and time you need. Say your version aloud, then open the pick up lesson to practice with examples and a situational dialogue. Its final panel lets you continue with the AI tutor using that lesson’s material."],
+     sample:{label:"Try a substitution",text:"Could you pick up ___ on your way home?\nCould you pick ___ up at ___?",note:"Fill in the blanks and say the sentences before continuing with the AI tutor."}
+    }
+   ],
+   faq:[
+    {question:"What is an English phrasal verb?",answer:"A phrasal verb combines a verb with a particle. Its meaning depends on how it is used in context, and object placement can differ from one phrasal verb to another."},
+    {question:"Does pick up only mean to lift something?",answer:"No. Depending on the object and context, it can also mean to buy something on the way, collect someone, or learn an expression through exposure."},
+    {question:"Can I say pick up it?",answer:"For the separable uses shown here, put a pronoun between the verb and particle: pick it up. A noun object can follow pick up or appear between pick and up."}
+   ],
+   cta:"Open the pick up lesson",
+   target:"/teacher/course/picture-english?lesson=pick-up",
+   secondary:"See how to practice English speaking",
+   secondaryTarget:"/guides/ai-english-speaking"
+  }
+ },
  "english-prefix-re":{
  "zh": {
   "title": "英文字首 re- 是什麼意思？例字與練習｜Koolo",
