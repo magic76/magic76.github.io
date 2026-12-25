@@ -21,7 +21,7 @@ test("Friend directory is people-first; legacy teacher links reach canonical Lea
  const directory=read("web-spa/src/friends/FriendsPage.tsx"),app=read("web-spa/src/App.tsx"),hub=read("web-spa/src/pages/ChatSectionPage.tsx"),card=read("web-spa/src/teacher/CurrentTeacherCard.tsx");
  assert.doesNotMatch(directory,/teacher-precall-settings|friends-game-entry|PreferenceScopeHint/);
  assert.match(directory,/friends-directory/);
- assert.match(directory,/friends-search/);
+ assert.doesNotMatch(directory,/friends-search|friends-categories/);
  assert.match(directory,/friends-recent/);
  assert.doesNotMatch(app,/RolesPage|crew-role-switcher/);
  assert.match(app,/return <Navigate to=\{target\} replace state=\{location.state\}/);

@@ -40,6 +40,10 @@ export const ROLE_VOICE_PROFILES=[
 ].map(([key,name,legacy,gender,pitch,keywords,context])=>({key,name,legacy,gender,pitch,keywords,context}));
 const profileMap=new Map(ROLE_VOICE_PROFILES.map(role=>[role.key,role]));
 export function voiceProfile(key){return profileMap.get(key)}
+// Roles pinned to their legacy voice: the published catalog overlay must not replace them.
+// Ryan's overlay voice (en-us-assistant-10) is catalogued male but sounds female, so he
+// stays on Iapetus (low male) until a replacement is auditioned and this pin is removed.
+export const PINNED_LEGACY_VOICE_ROLES=new Set(["friend:ryan"]);
 export function validVoiceId(id){
  return typeof id==="string"&&/^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,159}$/.test(id)&&!/^voice(?:key)?_/i.test(id);
 }
