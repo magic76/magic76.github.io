@@ -196,3 +196,11 @@ test("studying a photo note hands the teacher its matching caption in the same i
  assert.match(wall,/caption.owner!==owner\|\|getAssessmentMemberId\(\)!==owner/);
  assert.match(wall,/changeNote\(owner,\{\.\.\.note,text:caption.text\},!caption.text.trim\(\)\)/);
  });
+
+test("wall caption editor loads its translation catalog and does not autofocus the keyboard",()=>{
+ const wall=readFileSync(new URL("../web-spa/src/pages/LearnCollectionWall.tsx",import.meta.url),"utf8");
+ assert.match(wall,/lessonReady=useRouteNamespace\("lesson"\)/);
+ assert.match(wall,/if\(!ready\|\|!lessonReady\)return/);
+ assert.match(wall,/autoFocus className="learn-caption-close"/);
+ assert.match(wall,/className="learn-photo-preview learn-caption-editor"/);
+});
