@@ -96,10 +96,11 @@ test("picture English hides only the shared contact footer",()=>{
  assert.match(chrome,/fortuneHome\?<footer className="fortune-home-footer"[^]*:hideContactFooter\?null:<footer className="crew-contact-footer shell"/);
 });
 
-test("duck contrast anchors cover the first five lessons and leave the rest unchanged",()=>{
+test("duck contrast anchors cover all 102 lessons",()=>{
  const {PICTURE_ENGLISH_LESSONS:lessons}=api();
  const anchored=lessons.filter(lesson=>lesson.anchor);
- assert.deepEqual(Array.from(anchored,x=>x.id),["get","take","make","give","go"]);
+ assert.equal(anchored.length,102);
+ for(const id of["get","take","make","give","go"])assert.ok(anchored.some(lesson=>lesson.id===id),id);
  for(const lesson of anchored){
   assert.equal(lesson.anchor.image,"/images/picture-english/duck/"+lesson.id+".webp",lesson.id);
   assert.ok(fs.existsSync("web-spa/public"+lesson.anchor.image),lesson.id);
@@ -107,7 +108,7 @@ test("duck contrast anchors cover the first five lessons and leave the rest unch
   assert.equal(lesson.anchor.markers.length,3,lesson.id);
   for(const marker of lesson.anchor.markers){assert.ok(marker.x>=0&&marker.x<=100,lesson.id);assert.ok(marker.y>=0&&marker.y<=100,lesson.id)}
  }
- assert.equal(lessons.filter(lesson=>!lesson.anchor).length,97);
+ assert.equal(lessons.filter(lesson=>!lesson.anchor).length,0);
  const component=fs.readFileSync("web-spa/src/teacher/PictureEnglishChunks.tsx","utf8");
  assert.match(component,/anchor&&<>/);
  assert.match(component,/anchor\.markers\.map/);
