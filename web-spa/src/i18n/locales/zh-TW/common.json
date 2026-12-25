@@ -58,11 +58,12 @@
   },
   "seo": {
     "home": "Koolo 酷囉｜拍一張，AI 老師陪你用英文說出來",
-    "teacher": "AI 英文老師｜即時語音口說練習與互動白板｜Koolo",
+    "teacher": "AI 英文老師｜即時語音口說練習，從教材與生活開始｜Koolo",
     "story": "Koolo Story — AI 互動故事",
     "fortune": "Koolo Fortune — 命盤探索",
     "settings": "Koolo — 設定",
-    "briefing": "Koolo Briefing — 每日 AI 研究"
+    "briefing": "Koolo Briefing — 每日 AI 研究",
+    "teacherDescription": "拍下課本或生活場景，留一句想問的話，和 Koolo AI 老師即時練習英文口說。登入後可查看每日免費語音額度。"
   },
   "loading": "載入中…",
   "guestTrial": {
