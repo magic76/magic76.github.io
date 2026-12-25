@@ -142,7 +142,15 @@ test("custom AI characters reuse local Souls storage and privacy-safe events wit
  assert.match(entry,/navigate\("\/chat\?custom=1",\{replace:true\}\)/);
  assert.match(chat,/<CustomFriendCallView/);
  assert.match(call,/<FriendCallControls/);
- assert.match(call,/<FriendCallCaptions/);
+ assert.match(call,/<FriendCallCaptions inlineLearning name=\{soul\.name\}/,"custom character uses the teacher/friend inline caption skeleton");
+ assert.match(call,/translationEnabled=\{!mirror&&translationEnabled\} completedAssists=\{replyHints\.assists\} suggestionsEnabled=\{!mirror&&replyHints\.enabled\}/);
+ assert.match(call,/<FriendCallMenuPreferences/);
+ assert.match(call,/friendDock\(live,\{name:soul\.name\},dock,sp\.available\)/,"custom character keeps the friend camera dock");
+ assert.match(call,/const closing=useRef\(false\),stage=useCallStage\(live\);/,"custom character keeps the call opening stage");
+ assert.match(call,/"--call-bg-image":`url\("\$\{soul\.photos\[0\]\.image\}"\)`/);
+ assert.match(chat,/const replyHints=useSuggestedReplies\(\{allowed:custom&&!ephemeralSystem/);
+ assert.match(chat,/if\(turn\.hasValidOutput\)replyHints\.generate\(turns\)/);
+ assert.match(chat,/useAuxiliaryLiveSession\(custom&&active,false,guestAuxiliaryToken\)/);
  assert.match(call,/compactSpeaker=\{!mirror\}/);
  assert.match(call,/connectionHint==="slow"&&live.voicePhase==="pause"\?"processing"/);
  assert.match(call,/<LiveComposer/);

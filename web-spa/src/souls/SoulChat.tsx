@@ -4,6 +4,8 @@ import {type SoulVisual} from "./soulVisual";
 import {useLiveSession} from "../live/useLiveSession";
 import {LiveControls} from "../live/LiveControls";
 import {useCallSpeechMode} from "../live/useCallSpeechMode";
+import {useSuggestedReplies} from "../live/useSuggestedReplies";
+import {useAuxiliaryLiveSession} from "../live/useAuxiliaryLiveSession";
 import type {NativeLanguage} from "../teacher/teacherLocale";
 import {INNER_MIRROR_OPENING} from "./timeMirrorSession";
 import {CustomFriendCallView} from "./CustomFriendCallView";
@@ -18,6 +20,7 @@ import {hasSoulExchange} from "./soulConversationMetrics";
 /** Both voice and typed messages travel through the SAME Crew Friends Live session. */
 export function SoulChat({soul,en,onChange,onVisual,onAudioLevel,overlay=false,scene=false,custom=false,onReturn,ephemeralSystem,mirrorMode,mirrorReplyLanguage}:{mirrorMode?:"self"|"time";mirrorReplyLanguage?:NativeLanguage;ephemeralSystem?:string;custom?:boolean;onReturn?:()=>void;soul:Soul;en:boolean;onChange:()=>void;onVisual?:(visual:SoulVisual)=>void;onAudioLevel?:(level:number)=>void;overlay?:boolean;scene?:boolean}){
  const [guest,setGuest]=useState(false),[draft,setDraft]=useState(""),[error,setError]=useState("");
+ const [guestAuxiliaryToken,setGuestAuxiliaryToken]=useState<string>();
  const [typed,setTyped]=useState<string[]>([]);
  const captured=useRef(new Set<string>()),system=useMemo(()=>ephemeralSystem||systemFor(soul,en),[soul,en,ephemeralSystem]);
  // A Live connection or unsolicited AI greeting is not an effective conversation.
@@ -44,6 +47,7 @@ export function SoulChat({soul,en,onChange,onVisual,onAudioLevel,overlay=false,s
   captured.current.add(last.input);void remember(soul.id,last.input,onChange);
  };
  const sp=useCallSpeechMode(custom);
+ const replyHints=useSuggestedReplies({allowed:custom&&!ephemeralSystem,language:mirrorReplyLanguage??(en?"English":"中文"),nativeLanguage:en?"en":"zh-TW",guestAuxiliary:Boolean(guestAuxiliaryToken)});
  const live=useLiveSession({
   ...(custom?{...sp.transport,rememberPlaybackVolume:true}:{}),
   pageKey:"friend-soul-"+soul.id,title:"Crew Souls · "+soul.name,system,
@@ -51,8 +55,8 @@ export function SoulChat({soul,en,onChange,onVisual,onAudioLevel,overlay=false,s
   voice:normalizeLiveVoice(soul.voice),customVoiceId:custom&&validVoiceId(soul.voice)?soul.voice:undefined,language:mirrorReplyLanguage??(en?"English":"中文"),
   teacherReport:false,persistHistory:false,sessionKind:"friend",conversationFlow:"friend",
   onOutputLevel:level=>onAudioLevel?.(level),
-  onTurnComplete:(_turn,turns)=>capture(turns),
-  onSessionFinished:item=>{if(item)capture(item.turns)}
+  onTurnComplete:(turn,turns)=>{capture(turns);if(turn.hasValidOutput)replyHints.generate(turns)},
+  onSessionFinished:item=>{if(item)capture(item.turns);replyHints.reset()}
  });
  // Follow FriendLivePage: auto-start for BYOK after selection; guest uses the existing trial gate.
  useEffect(()=>{
@@ -61,6 +65,10 @@ export function SoulChat({soul,en,onChange,onVisual,onAudioLevel,overlay=false,s
   return()=>window.clearTimeout(timer);
  },[live.start]);
  const active=["requesting-mic","connecting","listening","speaking","ending","reporting"].includes(live.state);
+ useAuxiliaryLiveSession(custom&&active,false,guestAuxiliaryToken);
+ const generateGuestHints=replyHints.generate,resetGuestHints=replyHints.reset;
+ useEffect(()=>{if(guestAuxiliaryToken&&active)generateGuestHints(live.turns)},[guestAuxiliaryToken,active,live.turns,generateGuestHints]);
+ useEffect(()=>{if(!active&&guestAuxiliaryToken){setGuestAuxiliaryToken(undefined);resetGuestHints()}},[active,guestAuxiliaryToken,resetGuestHints]);
  const lastSpeech=live.turns.slice().reverse().find(turn=>turn.output?.trim())?.output||"";
  const caption=(live.output?.trim()||lastSpeech).slice(-130);
  const mood:SoulVisual["mood"]=live.state==="requesting-mic"||live.state==="connecting"?"thinking":
@@ -107,7 +115,7 @@ export function SoulChat({soul,en,onChange,onVisual,onAudioLevel,overlay=false,s
   setTyped(messages=>[...messages,value].slice(-15));setDraft("");setError("");
   if(!ephemeralSystem)void remember(soul.id,value,onChange);
  }
- if(custom&&onReturn)return <CustomFriendCallView mirror={Boolean(ephemeralSystem)} mirrorReplyLanguage={mirrorReplyLanguage} soul={soul} en={en} live={live} sp={sp} guest={guest} setGuest={setGuest} onReturn={onReturn} error={error} canAttach={!ephemeralSystem&&custom&&ready&&!live.guestMode} onAttach={attach}/>;
+ if(custom&&onReturn)return <CustomFriendCallView mirror={Boolean(ephemeralSystem)} mirrorReplyLanguage={mirrorReplyLanguage} soul={soul} en={en} live={live} sp={sp} guest={guest} setGuest={setGuest} replyHints={replyHints} guestAuxiliaryToken={guestAuxiliaryToken} setGuestAuxiliaryToken={setGuestAuxiliaryToken} onReturn={onReturn} error={error} canAttach={!ephemeralSystem&&custom&&ready&&!live.guestMode} onAttach={attach}/>;
  return <section className={(scene?"souls-chat-inline":"souls-panel")+(overlay?" souls-ar-chat":"")}>
   {scene?<div className="souls-live-conversation-head">
    <span className={"souls-live-presence"+(ready?" is-active":"")} aria-hidden="true"/>
