@@ -30,13 +30,13 @@ button.koolo-account-row{font:inherit;width:100%;text-align:start;border:0;backg
 .crew-key-dialog-content .actions>.btn{min-height:44px;height:auto;white-space:normal;overflow-wrap:anywhere}
 
 /* Me light redesign (LY-approved sample): grouped quiet lists on cream. */
-.crew-section-me .crew-section-heading h1{font-size:28px;font-weight:850;color:#2e2733}
-.koolo-account-group h2{font-size:var(--koolo-text-body);font-weight:800;color:#5c4a66;margin:0 2px 10px}
-.koolo-account-list{border-color:#ece4ef;border-radius:var(--koolo-radius);background:#ffffffd9;box-shadow:0 8px 22px #cbb8d61f;overflow:hidden}
-.koolo-account-row{min-height:58px;padding:14px 18px;color:#2e2733}
+.crew-section-me .crew-section-heading h1{font-size:28px;font-weight:850;color:var(--koolo-ink)}
+.koolo-account-group h2{font-size:var(--koolo-text-body);font-weight:800;color:var(--koolo-plum);margin:0 2px 10px}
+.koolo-account-list{border-color:var(--koolo-line);border-radius:var(--koolo-radius);background:#ffffffd9;box-shadow:0 8px 22px #cbb8d61f;overflow:hidden}
+.koolo-account-row{min-height:58px;padding:14px 18px;color:var(--koolo-ink)}
 .koolo-account-row+.koolo-account-row{border-top-color:#f1eaf3}
 .koolo-account-row>svg{stroke:#7a2d52}
 .koolo-account-label{font-size:var(--koolo-text-body);font-weight:650}
-.koolo-account-value,.koolo-account-detail{color:#8a7f8c}
+.koolo-account-value,.koolo-account-detail{color:var(--koolo-muted)}
 .koolo-account-row>.crew-arrow{color:#b7a8bd}
 .koolo-account-row:hover .koolo-account-label{text-decoration:none;color:#7a2d52}

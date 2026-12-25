@@ -29,6 +29,11 @@
   --koolo-primary:var(--accent);
   --koolo-radius:20px;
   --koolo-radius-sm:12px;
+  --koolo-ink:#2e2733;
+  --koolo-muted:#7d7184;
+  --koolo-line:#ece4ef;
+  --koolo-cream:#f8f5f0;
+  --koolo-plum:#6a5b86;
   --crew-space-section:clamp(24px,3vw,32px);
   --crew-card-radius:16px;
   --crew-art-radius:20px;
