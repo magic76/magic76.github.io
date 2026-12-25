@@ -77,11 +77,12 @@ test("English phrasal-verb guide exposes bilingual teaching content and continue
  assert.match(catalog.getGuide(slug,"en").headline,/phrasal verb/i);
  assert.equal(practice.guidePracticeHref(slug),"/teacher/course/picture-english?lesson=pick-up");
  assert.equal(practice.guidePractice(slug).lessonId,"pick-up");
+ assert.ok(guidePage.includes("slug===\"english-phrasal-verbs\"?\"\":slug"));
  const ssg=read("scripts/ssg-renderer.mjs"),publication=read("scripts/prepare-cloudflare.mjs");
  assert.ok(ssg.includes("for(const slug of guideSlugs)"));
  assert.ok(publication.includes("const guideSitemapEntries="));
  assert.ok(publication.includes("guideSitemapEntries"));
- const app=read("web-spa/src/App.tsx"),course=read("web-spa/src/teacher/CoursePage.tsx");
+ const app=read("web-spa/src/App.tsx"),course=read("web-spa/src/teacher/CoursePage.tsx"),guidePage=read("web-spa/src/guides/GuidePage.tsx");
  const lessonPage=read("web-spa/src/teacher/PictureEnglishPage.tsx"),materials=read("web-spa/src/teacher/teacherCallMaterials.ts");
  assert.ok(app.includes('path="course/:slug"'));
  assert.ok(course.includes('slug==="picture-english"'));
