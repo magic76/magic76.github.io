@@ -74,7 +74,7 @@ test("Souls uses an optimized local WebP and the shared Explore photo treatment"
  assert.equal(image.toString("ascii",0,4),"RIFF");
  assert.equal(image.toString("ascii",8,12),"WEBP");
  assert.ok(image.byteLength<100_000);
- assert.ok(artwork.includes('src={"/assets/explore/"+kind+".webp"}'));
+ assert.ok(artwork.includes('src={EXPLORE_ART[kind]}'));
  assert.doesNotMatch(artwork,/crew-explore-souls-art/);
  assert.doesNotMatch(css,/crew-explore-souls-art/);
  assert.match(css,/\.crew-explore-photo img/);

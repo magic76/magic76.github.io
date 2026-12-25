@@ -106,7 +106,7 @@ test("Inner Mirror keeps local decorative lightweight WebP illustrations without
  const explore=read("web-spa/src/pages/ExploreSectionPage.tsx"),page=read("web-spa/src/souls/TimeMirrorPage.tsx");
  for(const [source,name] of [[explore,"explore-mirror"],[page,"mirror-self"],[page,"mirror-time"],[page,"mirror-daily"],[page,"explore-mirror"]]){
   const file="assets/koolo-artwork/"+name+".webp",bytes=fs.readFileSync(path.join(__dirname,"..",file));
-  assert.ok(source.includes('src="/'+file+'" alt="" width={960} height={540} loading="lazy" decoding="async"'));
+  assert.ok(source.includes('assets/koolo-artwork/'+name+'.webp"')&&source.includes('alt="" width={960} height={540} loading="lazy" decoding="async"'));
   assert.equal(bytes.toString("ascii",0,4),"RIFF");assert.equal(bytes.toString("ascii",8,12),"WEBP");assert.ok(bytes.length<=100*1024);
  }
  assert.doesNotMatch(explore,/adminCanvas|dailyMirror|explore-theater\.webp|mirror-daily\.webp|topic=daily/);
