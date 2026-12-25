@@ -68,6 +68,7 @@ test("onboarding text exists in all supported interface languages",()=>{
   assert.deepEqual(Object.keys(strings).sort(),reference.slice().sort(),locale+" keys");
   for(const [key,value] of Object.entries(strings)){
    assert.ok(typeof value==="string"&&value.trim(),locale+" "+key);
+   assert.doesNotMatch(value,/\{\{[^}]+\}\}|\{[A-Za-z_][\w.-]*\}/,locale+" "+key+" unresolved interpolation");
    assert.doesNotMatch(value,/\bCrew\b/i,locale+" "+key+" uses Koolo branding");
   }
   assert.match(strings.firstPlay,/1A2B/,locale+" first game must match the actual destination");
@@ -75,12 +76,27 @@ test("onboarding text exists in all supported interface languages",()=>{
    assert.ok(strings[key],locale+" "+key+" must be localized");
   }
  }
- assert.equal(getOnboardingCopy("zh-TW").welcomeTitle,"歡迎來到 Koolo");
- assert.equal(getOnboardingCopy("unknown").welcomeTitle,"Welcome to Koolo");
+ assert.equal(getOnboardingCopy("zh-TW").welcomeTitle,"你今天遇到的，就是教材");
+ assert.equal(getOnboardingCopy("unknown").welcomeTitle,"What you encounter today can become your lesson");
 });
 
 test("guide visible branding uses Koolo without changing persisted identifiers",()=>{
  assert.match(gate,/<strong>Koolo<\/strong>/);
  assert.match(gate,/✳<\/span> Koolo/);
  assert.match(gate,/crew_onboarding_web_v1/);
+});
+
+test("teacher scenario key stays translated and available for every locale",()=>{
+ const locales=JSON.parse(read("config/ui-locales.json")).locales.map(item=>item.code);
+ const learn=read("web-spa/src/pages/LearnSectionPage.tsx");
+ assert.ok(learn.includes('teacher("learnHub.scenario")'));
+ assert.ok(!learn.includes('teacher("learnHub.scenarios")'));
+ const i18n=read("web-spa/src/i18n/index.ts");
+ assert.ok(i18n.includes('./locales/*/{common,home,settings,teacher,friends,story,fortune}.json'));
+ for(const locale of locales){
+  const catalog=JSON.parse(read("web-spa/src/i18n/locales/"+locale+"/teacher.json"));
+  assert.ok(catalog.learnHub?.scenario,locale+" scenario label");
+  assert.ok(catalog.learnHub?.scenarioDesc,locale+" scenario description");
+  assert.equal(catalog.learnHub?.scenarios,undefined,locale+" obsolete plural key");
+ }
 });
