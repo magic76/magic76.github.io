@@ -93,7 +93,7 @@ export function plan(paths, available) {
       else missing.push(name);
     }
   }
-  if (paths.some(p=>/^web-spa\/src\/(?:pages\/(?:LearnSectionPage|VoiceNotes|voiceNoteStore|voiceNotes|PhotoNotes|homePhotoHandoff)|teacher\/syncTeachingSpeech|friends\/FriendHomePhoto)\./.test(p))) {
+  if (paths.some(p=>/^web-spa\/src\/(?:pages\/(?:LearnSectionPage|LearnCollectionWall|VoiceNotes|voiceNoteStore|voiceNotes|PhotoNotes|homePhotoHandoff)|teacher\/syncTeachingSpeech|friends\/FriendHomePhoto)\./.test(p))) {
     if (available.has('voice-notes.test.mjs')) selected.add('tests/voice-notes.test.mjs');
     else missing.push('voice-notes.test.mjs');
   }
