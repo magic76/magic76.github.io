@@ -1,4 +1,5 @@
 import "./homePortal.css";
+import {getCrewFriend} from "../friends/friendProfiles";
 import "./homeWorld.css";
 import "./homeLayout2.css";
 import {Arrow} from "../components/Arrow";
@@ -164,7 +165,7 @@ export function HomePortal({shortsFeed}:{shortsFeed?:ShortFeed|null}={}){
     </div>
     <Link className="crew-portal-cta" to={target} data-preparing={preparing} aria-busy={preparing}
      onPointerDown={warmFriendStart} onTouchStart={warmFriendStart} onFocus={warmFriendStart} onMouseEnter={warmFriendStart} onClick={handleLaunch}>
-     {!exhausted?<img className="crew-portal-cta-avatar" src={"/assets/friends/crew_friend_"+(selectedPost?.friendId||friendId)+".webp"} alt="" width="32" height="32"/>:null}
+     {!exhausted?<img className="crew-portal-cta-avatar" src={getCrewFriend(selectedPost?.friendId||friendId).avatar} alt="" width="32" height="32"/>:null}
      <span className="crew-portal-cta-label">{preparing?t("world.preparing"):selectedPost?(questions[0]?.label||t("world.shortsFallback")):t("world.chatStableWith",{name:friendName})}</span><Arrow direction="right" className="crew-portal-cta-arrow"/>
     </Link>
     <div className="crew-portal-invitation-meta">

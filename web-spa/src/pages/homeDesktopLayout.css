@@ -23,7 +23,7 @@
  }
  .crew-home-legacy .crew-home .crew-home-world{
   border:1px solid #30263b;
-  border-radius:24px;
+  border-radius:var(--koolo-radius);
   box-shadow:0 18px 54px #21132924;
   overflow:hidden;
  }

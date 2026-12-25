@@ -10,6 +10,7 @@ import localizedCopy from "./featuresLandingLocales.json";
 import {normalizeUiLocale,type UiLocale} from "../i18n/localeCatalog";
 import {freeKeyGuideHref} from "./HomeProductLinks";
 import jamesPortrait from "../../../assets/teacher/teacher-james.webp";
+import zoePortrait from "../../../assets/friends/crew_friend_zoe.webp";
 import "./featuresLanding.css";
 
 const copy={
@@ -91,7 +92,7 @@ export default function FeaturesLandingPage(){
       <p className="koolo-ad-note" id="koolo-ad-trial-note"><span className="koolo-ad-note-copy">{x.note}</span><span className="koolo-ad-note-balance" aria-hidden={!balance}><strong>{x.balance}：<span className="koolo-ad-note-time">{balance?formatVoiceTime(balance.remaining):"00:00"}</span> / <span className="koolo-ad-note-time">{balance?formatVoiceTime(balance.limit):"00:00"}</span></strong></span></p>
      </div>
      <div className="koolo-ad-hero-visual">
-      <div className="koolo-ad-portrait"><picture><source media="(max-width: 760px)" srcSet={featurePortraitSet("zoe",true,true)} sizes={heroSizes}/><img src="/assets/friends/crew_friend_zoe.webp" srcSet={featurePortraitSet("zoe",true,false)} sizes={heroSizes} width="400" height="400" alt="" fetchPriority="high" onError={portraitFallback}/></picture><div className="koolo-ad-portrait-name">Zoe <span aria-hidden="true">✳</span></div></div>
+      <div className="koolo-ad-portrait"><picture><source media="(max-width: 760px)" srcSet={featurePortraitSet("zoe",true,true)} sizes={heroSizes}/><img src={zoePortrait} srcSet={featurePortraitSet("zoe",true,false)} sizes={heroSizes} width="400" height="400" alt="" fetchPriority="high" onError={portraitFallback}/></picture><div className="koolo-ad-portrait-name">Zoe <span aria-hidden="true">✳</span></div></div>
       <div className="koolo-ad-speech"><small>{x.dialogue}</small><span lang="en">Zoe: Hey! How was your day?</span><span lang="en">You: Pretty good, thanks!</span></div>
       <div className="koolo-ad-hero-caption">{x.heroLabel}</div>
      </div>
@@ -118,7 +119,7 @@ export default function FeaturesLandingPage(){
    <section className="koolo-ad-band koolo-ad-multi">
     <div className="koolo-ad-wrap koolo-ad-split koolo-ad-reverse">
      <div className="koolo-ad-section-copy"><p className="koolo-ad-kicker">{x.multi}</p><h2>{x.multiTitle}</h2><p>{x.multiDesc}</p><div className="koolo-ad-actions"><Link className="koolo-ad-button" to={cta("/teacher/textbook")}>{x.multiCta} →</Link><Link className="koolo-ad-textlink" to={cta("/notes")}>{locale==="zh-TW"?"查看學習便利貼":locale==="zh-CN"?"查看学习便利贴":"View study notes"} →</Link></div></div>
-     <div className="koolo-ad-multi-visual" aria-hidden="true"><p>{x.multiTopic}</p><div className="koolo-ad-duet"><div><img src={jamesPortrait} className="koolo-ad-duet-photo" width="384" height="384" alt="" loading="lazy" decoding="async"/><strong>James</strong></div><span className="koolo-ad-duet-divider">📷</span><div><picture><source media="(max-width: 760px)" srcSet={featurePortraitSet("zoe",false,true)} sizes={duetSizes}/><img src="/assets/friends/crew_friend_zoe.webp" srcSet={featurePortraitSet("zoe",false,false)} sizes={duetSizes} width="240" height="240" alt="" loading="lazy" decoding="async" onError={portraitFallback}/></picture><strong>Zoe</strong></div></div><span className="koolo-ad-join"><Icon name="image"/>{x.multiJoin}</span></div>
+     <div className="koolo-ad-multi-visual" aria-hidden="true"><p>{x.multiTopic}</p><div className="koolo-ad-duet"><div><img src={jamesPortrait} className="koolo-ad-duet-photo" width="384" height="384" alt="" loading="lazy" decoding="async"/><strong>James</strong></div><span className="koolo-ad-duet-divider">📷</span><div><picture><source media="(max-width: 760px)" srcSet={featurePortraitSet("zoe",false,true)} sizes={duetSizes}/><img src={zoePortrait} srcSet={featurePortraitSet("zoe",false,false)} sizes={duetSizes} width="240" height="240" alt="" loading="lazy" decoding="async" onError={portraitFallback}/></picture><strong>Zoe</strong></div></div><span className="koolo-ad-join"><Icon name="image"/>{x.multiJoin}</span></div>
     </div>
    </section>
    <section className="koolo-ad-band koolo-ad-friends">

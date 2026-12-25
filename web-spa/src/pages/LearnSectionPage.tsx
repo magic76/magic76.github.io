@@ -18,6 +18,7 @@ import {Icon} from "../components/Icon";
 import {Arrow} from "../components/Arrow";
 import {LearnSlimPrimaryAction} from "./LearnSlimPrimaryAction";
 import type {LearnContinuation} from "../teacher/learnStartOptions";
+import zoePortrait from "../../../assets/friends/crew_friend_zoe.webp";
 import "./learnHub.css";
 
 
@@ -85,7 +86,7 @@ export function LearnSectionPage({teacherEntry=false}:{teacherEntry?:boolean}={}
     setShot({owner,file,time:Date.now(),token:crypto.randomUUID()});setNotesOpen(true);
    }}/>
 </div><RolePreferenceSummary role="teacher"/></header>
-  <section className="learn-say-group" aria-labelledby="learn-say-title"><h2 id="learn-say-title">{teacher("learnSlim.sayGroup")}</h2><section className="crew-learn-hub-teacher crew-learn-hub-compact crew-learn-friend" aria-label={teacher("learnSlim.aiFriend")}><img className="crew-learn-teacher-portrait" src="/assets/friends/crew_friend_zoe.webp" width="40" height="40" alt=""/><span className="crew-learn-teacher-copy"><strong>Zoe</strong><small>{teacher("learnSlim.aiFriend")}</small></span><Link className="crew-learn-teacher-start" to="/friend/live?id=zoe">{teacher("learnSlim.chatFriend")}</Link><div className="crew-learn-hub-links"><Link className="crew-learn-teacher-pick" to="/chat">{/^zh(?:-|$)/i.test(uiLanguage)?"更換朋友":"Change friend"}</Link></div></section>
+  <section className="learn-say-group" aria-labelledby="learn-say-title"><h2 id="learn-say-title">{teacher("learnSlim.sayGroup")}</h2><section className="crew-learn-hub-teacher crew-learn-hub-compact crew-learn-friend" aria-label={teacher("learnSlim.aiFriend")}><img className="crew-learn-teacher-portrait" src={zoePortrait} width="40" height="40" alt=""/><span className="crew-learn-teacher-copy"><strong>Zoe</strong><small>{teacher("learnSlim.aiFriend")}</small></span><Link className="crew-learn-teacher-start" to="/friend/live?id=zoe">{teacher("learnSlim.chatFriend")}</Link><div className="crew-learn-hub-links"><Link className="crew-learn-teacher-pick" to="/chat">{/^zh(?:-|$)/i.test(uiLanguage)?"更換朋友":"Change friend"}</Link></div></section>
   <LearningPlanEntry withTeacher learnHubHint={shownHint} afterTeacher={content} hubActions={(href,state,continuation,personalized,hasAssessment,pending)=><div className="learn-slim-session"><LearnSlimPrimaryAction target={shownTarget} personalized={personalized} hasAssessment={hasAssessment} pending={pending}/></div>}/>
   </section>
   {teacherEntry&&<ProductDiscoverability product="teacher"/>}

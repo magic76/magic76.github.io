@@ -1,7 +1,7 @@
 /* Crew homepage Layout 2: one stable primary action, shared secondary vertical rail. */
 .home-mode-rail{display:grid;grid-template-columns:minmax(92px,112px) minmax(0,1fr);gap:12px;min-width:0;align-items:start}
 .home-mode-rail-tabs{display:grid;gap:5px;min-width:0}
-.home-mode-rail-tabs button{appearance:none;border:1px solid transparent;border-radius:12px;background:transparent;color:inherit;opacity:.73;display:flex;gap:9px;align-items:center;min-height:44px;min-width:0;max-width:100%;padding:8px 9px;text-align:left;cursor:pointer;font-size:var(--koolo-text-sm);font-weight:650;line-height:1.4;white-space:normal;overflow-wrap:anywhere;transition:background-color .18s,opacity .18s}
+.home-mode-rail-tabs button{appearance:none;border:1px solid transparent;border-radius:var(--koolo-radius-sm);background:transparent;color:inherit;opacity:.73;display:flex;gap:9px;align-items:center;min-height:44px;min-width:0;max-width:100%;padding:8px 9px;text-align:left;cursor:pointer;font-size:var(--koolo-text-sm);font-weight:650;line-height:1.4;white-space:normal;overflow-wrap:anywhere;transition:background-color .18s,opacity .18s}
 .home-mode-rail-tabs button svg{flex:0 0 16px;width:16px;height:16px;stroke:currentColor;fill:none}
 .home-mode-rail-tabs button span{min-width:0;overflow-wrap:anywhere}
 .home-mode-rail-tabs button[aria-selected="true"]{background:#e9def8;color:#553788;opacity:1}

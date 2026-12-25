@@ -1,4 +1,5 @@
 import {Arrow} from "../components/Arrow";
+import {getCrewFriend} from "../friends/friendProfiles";
 import {useEffect,useRef,useState} from "react";
 import {Link,useSearchParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
@@ -181,14 +182,14 @@ export function ShortsPage(){
          const node=event.currentTarget;
          if(node.dataset.fallback)return;
          node.dataset.fallback="1";
-         node.src="/assets/friends/crew_friend_"+post.friendId+".webp";
+         node.src=getCrewFriend(post.friendId).avatar;
         }}/>
        <span className="crew-short-photo-bottom">
-        <span className="crew-short-friend"><img src={"/assets/friends/crew_friend_"+post.friendId+".webp"} alt="" width="42" height="42" loading="lazy"/><strong>{post.friendName}</strong></span>
+        <span className="crew-short-friend"><img src={getCrewFriend(post.friendId).avatar} alt="" width="42" height="42" loading="lazy"/><strong>{post.friendName}</strong></span>
         <span className="crew-short-primary-cta"><span className="crew-short-primary-copy"><span>{openingLabel}</span><small>{t("liveBubble.start")} · {post.friendName}</small></span> <Arrow direction="right"/></span>
        </span>
       </Link>
-      <Link className="crew-short-profile-link" to={"/teacher/shorts/"+post.friendId} aria-label={post.friendName+" profile"} onClick={saveProfileReturn}><img src={"/assets/friends/crew_friend_"+post.friendId+".webp"} alt="" width="42" height="42" loading="lazy"/><span>{post.friendName} <Arrow direction="right"/></span></Link>
+      <Link className="crew-short-profile-link" to={"/teacher/shorts/"+post.friendId} aria-label={post.friendName+" profile"} onClick={saveProfileReturn}><img src={getCrewFriend(post.friendId).avatar} alt="" width="42" height="42" loading="lazy"/><span>{post.friendName} <Arrow direction="right"/></span></Link>
      </div>
      <div className="crew-short-body">
       <div className="crew-short-meta">

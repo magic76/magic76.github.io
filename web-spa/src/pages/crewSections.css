@@ -4,12 +4,12 @@
 .crew-section-heading{display:grid;gap:9px;padding:10px 2px 2px}
 .crew-section-heading h1{font-size:clamp(26px,4.5vw,39px);letter-spacing:-.04em;line-height:1.15;margin:0;color:var(--text)}
 .crew-section-heading p{font-size:var(--koolo-text-body);line-height:1.65;color:var(--muted);margin:0;max-width:650px}
-.crew-section-hero{display:grid;grid-template-columns:58px minmax(0,1fr) 32px;gap:15px;align-items:center;border:1px solid #ddd9f1;border-radius:22px;padding:24px 21px;text-decoration:none;color:var(--text);background:linear-gradient(122deg,#f2eeff,#f8faff 80%);transition:transform .18s,box-shadow .18s}
+.crew-section-hero{display:grid;grid-template-columns:58px minmax(0,1fr) 32px;gap:15px;align-items:center;border:1px solid #ddd9f1;border-radius:var(--koolo-radius);padding:24px 21px;text-decoration:none;color:var(--text);background:linear-gradient(122deg,#f2eeff,#f8faff 80%);transition:transform .18s,box-shadow .18s}
 .crew-section-explore .crew-section-hero{background:linear-gradient(115deg,#edf6ff,#f9fcff);border-color:#cfe4f2}
 .crew-section-chat .crew-section-hero{background:linear-gradient(115deg,#fff0f5,#fffafb);border-color:#f2d9e6}
 .crew-section-me .crew-section-hero{background:linear-gradient(115deg,#eff9f6,#fbfefb);border-color:#cee8de}
 .crew-section-hero:hover,.crew-section-card:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(24,30,58,.07)}
-.crew-section-hero-icon{width:58px;height:58px;display:grid;place-items:center;border-radius:17px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.04);color:var(--accent)}
+.crew-section-hero-icon{width:58px;height:58px;display:grid;place-items:center;border-radius:var(--koolo-radius);background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.04);color:var(--accent)}
 .crew-section-hero-icon svg,.crew-section-card-icon svg{width:26px;height:26px;stroke:currentColor;stroke-width:1.65;fill:none;stroke-linejoin:round;stroke-linecap:round}
 .crew-section-hero-copy,.crew-section-card-copy{display:grid;gap:5px;min-width:0}
 .crew-section-eyebrow{font-size:var(--koolo-text-sm);font-weight:800;color:var(--accent);letter-spacing:.05em}
@@ -22,12 +22,12 @@
 .crew-section-discover,.crew-section-people{display:grid;gap:15px}
 .crew-section-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--crew-card-gap)}
 .crew-section-card{display:grid;grid-template-columns:40px minmax(0,1fr) 32px;align-items:center;gap:12px;min-height:96px;padding:var(--crew-card-padding);border:1px solid var(--line);border-radius:var(--crew-card-radius);background:#fff;color:var(--text);text-decoration:none;transition:transform .18s,box-shadow .18s}
-.crew-section-card-icon{height:40px;width:40px;border-radius:12px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+.crew-section-card-icon{height:40px;width:40px;border-radius:var(--koolo-radius-sm);display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
 .crew-section-card-icon svg{width:22px;height:22px}
 .crew-section-card-copy strong{font-size:var(--koolo-text-sm);line-height:1.4}
 .crew-section-card-copy small{font-size:var(--koolo-text-sm);line-height:1.5;color:var(--muted)}
 .crew-section-people-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:11px}
-.crew-section-friend{padding:13px 8px;display:grid;gap:6px;justify-items:center;text-align:center;border-radius:16px;border:1px solid var(--line);background:var(--surface);text-decoration:none;color:var(--text);min-width:0}
+.crew-section-friend{padding:13px 8px;display:grid;gap:6px;justify-items:center;text-align:center;border-radius:var(--koolo-radius-sm);border:1px solid var(--line);background:var(--surface);text-decoration:none;color:var(--text);min-width:0}
 .crew-section-friend img{width:66px;height:66px;object-fit:cover;border-radius:50%}
 .crew-section-friend strong{font-size:var(--koolo-text-sm)}
 .crew-section-friend small{font-size:var(--koolo-text-sm);line-height:1.4;color:var(--muted)}
@@ -55,7 +55,7 @@
 .crew-section-people-toolbar{display:flex;align-items:center;gap:8px}
 .crew-section-people-toolbar>a{margin-right:8px}
 .crew-section-carousel-actions{display:flex;gap:6px;align-items:center}
-.crew-section-carousel-actions button{height:var(--crew-tap-target);width:var(--crew-tap-target);border:1px solid var(--line);background:#fff;color:var(--text);border-radius:12px;font-size:20px}
+.crew-section-carousel-actions button{height:var(--crew-tap-target);width:var(--crew-tap-target);border:1px solid var(--line);background:#fff;color:var(--text);border-radius:var(--koolo-radius-sm);font-size:20px}
 .crew-section-carousel-actions button:disabled{opacity:.35;cursor:default}
 .crew-section-carousel-actions button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .crew-section-people-strip{display:flex;gap:13px;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-inline:contain;padding:4px 3px 13px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
@@ -78,7 +78,7 @@
 .crew-section-chat-life{min-width:0}
 .crew-section-chat-life .crew-home-shorts{margin:0}
 .crew-section-chat-life .crew-home-short-card{flex-basis:clamp(180px,27vw,240px)}
-.crew-section-chat-life .crew-home-shorts-controls button{width:var(--crew-tap-target);height:var(--crew-tap-target);border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--text)}
+.crew-section-chat-life .crew-home-shorts-controls button{width:var(--crew-tap-target);height:var(--crew-tap-target);border:1px solid var(--line);border-radius:var(--koolo-radius-sm);background:#fff;color:var(--text)}
 .crew-section-chat-life .crew-home-short-photo img{object-fit:cover}
 .crew-section-chat-life .crew-home-short-question{min-height:var(--crew-tap-target)}
 .crew-section-chat .crew-section-discover .crew-section-card{background:transparent}
@@ -91,7 +91,7 @@
 .crew-section-focus-card p{font-size:var(--crew-support-size);line-height:1.55;color:var(--muted);margin:0}
 .crew-section-focus-card-meta{display:flex;align-items:center;flex-wrap:wrap;gap:8px;color:var(--muted);font-size:var(--koolo-text-sm)}
 .crew-section-focus-card .crew-action-primary{justify-self:start;margin-top:5px;max-width:100%;grid-column:1;grid-row:2}
-.crew-section-focus-card-portrait{grid-column:2;grid-row:1 / span 2;display:grid;place-items:center;border-radius:20px;aspect-ratio:1/1;overflow:hidden;background:var(--accent-soft)}
+.crew-section-focus-card-portrait{grid-column:2;grid-row:1 / span 2;display:grid;place-items:center;border-radius:var(--koolo-radius);aspect-ratio:1/1;overflow:hidden;background:var(--accent-soft)}
 .crew-section-focus-card-portrait .teacher-avatar-image{display:block;width:100%;height:100%}
 .crew-section-learn .crew-section-discover{gap:12px}
 .crew-section-learn .crew-section-card{background:transparent}
@@ -106,7 +106,7 @@
  .crew-section-people-strip .crew-section-friend-cta .crew-arrow{display:none}
  .crew-section-chat-life .crew-home-shorts-heading{flex-wrap:wrap}
  .crew-section-focus-card{grid-template-columns:minmax(0,1fr) 88px;gap:12px;padding:18px}
- .crew-section-focus-card-portrait{border-radius:16px;grid-row:1}
+ .crew-section-focus-card-portrait{border-radius:var(--koolo-radius-sm);grid-row:1}
  .crew-section-focus-card h2{font-size:24px}
  .crew-section-focus-card .crew-action-primary{grid-column:1 / -1;justify-self:stretch}
  .crew-section-row-title h2{font-size:20px}
@@ -143,7 +143,7 @@
 .crew-learn-heading-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 14px;min-width:0}
 .crew-learn-heading-copy{min-width:0;display:grid;gap:5px}
 .crew-learn-language{display:grid;gap:5px;min-width:130px;max-width:46%;font-size:var(--koolo-text-sm);font-weight:650;color:var(--muted)}
-.crew-learn-language select{width:100%;min-width:0;min-height:44px;padding:8px 29px 8px 12px;font:inherit;font-size:var(--koolo-text-body);font-weight:650;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.crew-learn-language select{width:100%;min-width:0;min-height:44px;padding:8px 29px 8px 12px;font:inherit;font-size:var(--koolo-text-body);font-weight:650;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:var(--koolo-radius-sm)}
 .crew-learn-language select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .crew-section-learn .crew-section-learning{gap:8px}
 .crew-section-learn .crew-section-learning .crew-section-row-title h2,.crew-section-learn .crew-learn-tools .crew-section-row-title h2{font-size:var(--koolo-text-lg)}
@@ -151,14 +151,14 @@
 .crew-section-learn .crew-learn-tools>section{display:grid;gap:8px;margin:0;min-width:0}
 .crew-section-learn .crew-learn-tools h2{margin:8px 0 0;font-size:var(--crew-section-title);line-height:1.3}
 .crew-section-learn .crew-learn-tool-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.crew-section-learn .crew-learn-tool{box-sizing:border-box;min-width:0;min-height:58px;display:grid;grid-template-columns:32px minmax(0,1fr);grid-template-rows:auto;align-items:center;gap:10px;padding:10px 12px;background:var(--surface);border:0;border-radius:12px}
-.crew-section-learn .crew-learn-tool .crew-section-card-icon{width:32px;height:32px;border-radius:9px}
+.crew-section-learn .crew-learn-tool{box-sizing:border-box;min-width:0;min-height:58px;display:grid;grid-template-columns:32px minmax(0,1fr);grid-template-rows:auto;align-items:center;gap:10px;padding:10px 12px;background:var(--surface);border:0;border-radius:var(--koolo-radius-sm)}
+.crew-section-learn .crew-learn-tool .crew-section-card-icon{width:32px;height:32px;border-radius:var(--koolo-radius-sm)}
 .crew-section-learn .crew-learn-tool .crew-section-card-icon svg{width:19px;height:19px}
 .crew-learn-tool .crew-section-card-copy{gap:2px;overflow-wrap:anywhere}
 .crew-learn-tool .crew-section-card-copy strong{font-size:var(--koolo-text-body);line-height:1.4}
 .crew-learn-tool .crew-section-card-copy small{font-size:var(--koolo-text-sm);line-height:1.35;overflow-wrap:anywhere}
 /* Keep the speaking entry's SVG intrinsic size out of the mobile grid layout. */
-.crew-learn-more{border:1px solid var(--line);border-radius:16px;background:var(--surface);overflow:hidden}
+.crew-learn-more{border:1px solid var(--line);border-radius:var(--koolo-radius-sm);background:var(--surface);overflow:hidden}
 .crew-learn-more>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:51px;padding:12px 16px;font-size:var(--koolo-text-body);font-weight:700}
 .crew-learn-more>summary::-webkit-details-marker{display:none}
 .crew-learn-more>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
@@ -198,14 +198,14 @@
 .crew-section-focus-card button.crew-action-primary:disabled{opacity:.65;cursor:wait;box-shadow:none;pointer-events:none}
 
 /* Direct teacher conversation is the primary action; changing teachers stays optional. */
-.crew-learn-teacher-card{display:grid;gap:8px;box-sizing:border-box;min-width:0;padding:12px 14px;border:0;border-radius:20px;background:var(--surface);background:linear-gradient(135deg,color-mix(in srgb,var(--surface) 60%,#dceaff),color-mix(in srgb,var(--surface) 60%,#e8dfff))}
+.crew-learn-teacher-card{display:grid;gap:8px;box-sizing:border-box;min-width:0;padding:12px 14px;border:0;border-radius:var(--koolo-radius);background:var(--surface);background:linear-gradient(135deg,color-mix(in srgb,var(--surface) 60%,#dceaff),color-mix(in srgb,var(--surface) 60%,#e8dfff))}
 .crew-learn-teacher-identity{display:grid;grid-template-columns:72px minmax(0,1fr) minmax(44px,auto);gap:12px;align-items:center;min-width:0}
-.crew-learn-teacher-portrait{display:block;width:72px;height:72px;overflow:hidden;border-radius:12px;background:var(--accent-soft);box-shadow:0 0 0 2px #dcd5ff}
+.crew-learn-teacher-portrait{display:block;width:72px;height:72px;overflow:hidden;border-radius:var(--koolo-radius-sm);background:var(--accent-soft);box-shadow:0 0 0 2px #dcd5ff}
 .crew-learn-teacher-portrait .teacher-avatar-image{display:block;width:100%;height:100%}
 .crew-learn-teacher-copy{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
 .crew-learn-teacher-copy strong{font-size:20px;line-height:1.3}
 .crew-learn-teacher-copy small{color:var(--muted);font-size:var(--koolo-text-sm);line-height:1.5}
-.crew-learn-teacher-start{display:flex;flex:1 1 auto;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:48px;padding:10px 16px;box-sizing:border-box;border-radius:12px;background:var(--accent);color:#fff;font-size:var(--koolo-text-body);font-weight:750;line-height:1.4;text-align:center;text-decoration:none;overflow-wrap:anywhere}
+.crew-learn-teacher-start{display:flex;flex:1 1 auto;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:48px;padding:10px 16px;box-sizing:border-box;border-radius:var(--koolo-radius-sm);background:var(--accent);color:#fff;font-size:var(--koolo-text-body);font-weight:750;line-height:1.4;text-align:center;text-decoration:none;overflow-wrap:anywhere}
 .crew-learn-teacher-pick{display:inline-flex;align-items:center;justify-content:center;max-width:9em;min-width:44px;min-height:44px;padding:0 4px;color:var(--accent);font-size:var(--koolo-text-body);font-weight:650;text-align:center;overflow-wrap:anywhere;text-underline-offset:3px}
 .crew-learn-teacher-start>svg{width:20px;height:20px;flex:0 0 20px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 .crew-learn-teacher-start:focus-visible,.crew-learn-teacher-pick:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
@@ -221,7 +221,7 @@
 .crew-section-chat .crew-daily-intents{margin-top:20px;margin-bottom:20px;min-width:0}
 .crew-section-chat .crew-daily-intents .section-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
 .crew-section-chat .crew-intent-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.crew-section-chat .crew-intent-card{display:flex;flex-direction:column;align-items:flex-start;gap:8px;box-sizing:border-box;min-width:0;min-height:132px;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--text);text-decoration:none;transition:border-color .16s ease,transform .16s ease}
+.crew-section-chat .crew-intent-card{display:flex;flex-direction:column;align-items:flex-start;gap:8px;box-sizing:border-box;min-width:0;min-height:132px;padding:16px;border:1px solid var(--line);border-radius:var(--koolo-radius);background:var(--surface);color:var(--text);text-decoration:none;transition:border-color .16s ease,transform .16s ease}
 .crew-section-chat .crew-intent-card svg{display:block;width:30px;height:30px;flex:0 0 30px;fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .crew-section-chat .crew-intent-card strong{font-size:var(--koolo-text-body);line-height:1.4}
 .crew-section-chat .crew-intent-card small{color:var(--muted);font-size:var(--koolo-text-sm);line-height:1.5}
@@ -239,7 +239,7 @@
 /* Teacher-guided learning: preserve existing color and layout, ensure a large retry target. */
 .crew-section-focus-card .crew-learning-goal{font-size:var(--koolo-text-sm);line-height:1.55;overflow-wrap:anywhere}
 .crew-section-focus-card .crew-learning-goal strong{color:var(--text,#1d2532)}
-.crew-section-focus-card .crew-learn-review-link{grid-column:1 / -1;display:flex;align-items:center;min-height:44px;max-width:100%;padding:9px 12px;border:1px solid var(--line,#e7e5ee);border-radius:12px;color:var(--text,#1d2532);font-size:var(--koolo-text-sm);line-height:1.55;text-decoration:none;overflow-wrap:anywhere}
+.crew-section-focus-card .crew-learn-review-link{grid-column:1 / -1;display:flex;align-items:center;min-height:44px;max-width:100%;padding:9px 12px;border:1px solid var(--line,#e7e5ee);border-radius:var(--koolo-radius-sm);color:var(--text,#1d2532);font-size:var(--koolo-text-sm);line-height:1.55;text-decoration:none;overflow-wrap:anywhere}
 .crew-section-focus-card .crew-learn-review-link:hover,.crew-section-focus-card .crew-learn-review-link:focus-visible{text-decoration:underline}
 
 .crew-chat-heading-all{display:none}
@@ -300,8 +300,8 @@
 
 /* One grid for all AI activities; use stable route suffixes even under locale prefixes. */
 .crew-learn-teacher-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
-.crew-section-learn .crew-learn-teacher-shortcuts .crew-learn-tool{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-items:center;align-content:center;justify-items:center;text-align:center;min-height:98px;padding:10px 12px;gap:6px;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:16px}
-.crew-section-learn .crew-learn-teacher-shortcuts .crew-section-card-icon{grid-column:1;grid-row:1;width:40px;height:40px;border-radius:12px;background:var(--learn-tile,#ede7ff);color:var(--learn-icon,#5744a4)}
+.crew-section-learn .crew-learn-teacher-shortcuts .crew-learn-tool{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-items:center;align-content:center;justify-items:center;text-align:center;min-height:98px;padding:10px 12px;gap:6px;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:var(--koolo-radius-sm)}
+.crew-section-learn .crew-learn-teacher-shortcuts .crew-section-card-icon{grid-column:1;grid-row:1;width:40px;height:40px;border-radius:var(--koolo-radius-sm);background:var(--learn-tile,#ede7ff);color:var(--learn-icon,#5744a4)}
 .crew-section-learn .crew-learn-teacher-shortcuts .crew-section-card-icon svg{width:26px;height:26px;stroke-width:1.8}
 .crew-section-learn .crew-learn-teacher-shortcuts .crew-section-card-copy{grid-column:1;grid-row:2;justify-self:stretch;text-align:center;gap:2px}
 .crew-section-learn .crew-learn-teacher-shortcuts .crew-section-card-copy strong{font-size:var(--koolo-text-body);line-height:1.25;font-weight:700}
@@ -313,7 +313,7 @@
 
 /* The learning-plan entry is a single horizontal link, not an AI activity tile. */
 .crew-section-card.crew-learning-plan-entry{box-sizing:border-box;display:grid;grid-template-columns:36px minmax(0,1fr);grid-template-rows:auto;align-items:center;min-height:64px;padding:8px 10px;gap:8px}
-.crew-section-card.crew-learning-plan-entry>.crew-section-card-icon{width:36px;height:36px;border-radius:10px}
+.crew-section-card.crew-learning-plan-entry>.crew-section-card-icon{width:36px;height:36px;border-radius:var(--koolo-radius-sm)}
 .crew-section-card.crew-learning-plan-entry>.crew-section-card-copy{min-width:0;gap:2px;overflow-wrap:anywhere}
 .crew-learning-plan-entry .crew-section-card-copy strong{line-height:1.3}
 .crew-learning-plan-entry .crew-section-card-copy small{line-height:1.3}
@@ -329,7 +329,7 @@
 /* Learn only: one quiet entry card and a native disclosure; all existing links stay rendered. */
 .crew-section-learn .crew-learn-start{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-width:0;padding:0;background:transparent;color:var(--text)}
 .crew-learn-start h2{grid-column:1/-1;margin:2px 0 0;font-size:20px;line-height:1.3;color:var(--text)}
-.crew-learn-start-panel{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;gap:10px;min-width:0;padding:12px;border-radius:18px;background:#eaf1fc;box-sizing:border-box;align-items:start}
+.crew-learn-start-panel{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;gap:10px;min-width:0;padding:12px;border-radius:var(--koolo-radius);background:#eaf1fc;box-sizing:border-box;align-items:start}
 .crew-learn-start-panel[data-mode="study"]{background:#f6eee3}
 .crew-learn-start-panel[data-mode="scenario"]{grid-column:1/-1;grid-template-rows:auto auto auto;padding:0;gap:0;overflow:hidden;background:#282546;color:#fff}
 .crew-learn-start-panel[data-mode="scenario"] .crew-learn-start-copy{padding:10px 16px 12px}
@@ -351,9 +351,9 @@
 .crew-learn-start-copy{display:grid;align-content:start;gap:4px;min-width:0;overflow-wrap:anywhere}
 .crew-learn-start-copy strong{font-size:var(--koolo-text-lg);line-height:1.4;color:#202522}
 .crew-learn-start-copy p{margin:0;font-size:var(--koolo-text-body);line-height:1.5;color:#56615b}
-.crew-learn-start-action{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:48px;padding:8px 12px;border-radius:12px;box-sizing:border-box;background:var(--koolo-primary);color:#fff;font-size:var(--koolo-text-body);font-weight:750;line-height:1.4;text-align:center;text-decoration:none;overflow-wrap:anywhere}
-.crew-section-learn .crew-learn-all{border:0;border-radius:14px}
-.crew-section-learn .crew-learn-all>summary{min-height:48px;box-sizing:border-box;padding:8px 12px;border-radius:14px;background:#efedf5;color:#403951}
+.crew-learn-start-action{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:48px;padding:8px 12px;border-radius:var(--koolo-radius-sm);box-sizing:border-box;background:var(--koolo-primary);color:#fff;font-size:var(--koolo-text-body);font-weight:750;line-height:1.4;text-align:center;text-decoration:none;overflow-wrap:anywhere}
+.crew-section-learn .crew-learn-all{border:0;border-radius:var(--koolo-radius-sm)}
+.crew-section-learn .crew-learn-all>summary{min-height:48px;box-sizing:border-box;padding:8px 12px;border-radius:var(--koolo-radius-sm);background:#efedf5;color:#403951}
 .crew-learn-all-label{display:flex;align-items:center;gap:9px;min-width:0;overflow-wrap:anywhere}
 .crew-learn-all-label svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .crew-learn-all-status{display:flex;flex:none;font-size:var(--koolo-text-sm);font-weight:500;color:#59516d}
@@ -362,14 +362,14 @@
 .crew-learn-all>.crew-learn-tool-grid-host{display:grid;gap:12px;padding:8px 12px 12px;min-width:0}
 
 /* Only the Learn composition opts into the single scene/teacher card. */
-.crew-learn-teacher-card[data-mission]{gap:4px;padding:12px;border:0;background:var(--surface);border-radius:16px}
+.crew-learn-teacher-card[data-mission]{gap:4px;padding:12px;border:0;background:var(--surface);border-radius:var(--koolo-radius-sm)}
 .crew-learn-mission-title{display:flex;align-items:center;gap:9px;min-width:0}
 .crew-learn-mission-title strong{font-size:var(--koolo-text-lg);line-height:1.35}
-.crew-learn-mission-symbol{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border-radius:10px;background:#eae3ff;color:#4b3ba2;font-size:24px}
+.crew-learn-mission-symbol{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border-radius:var(--koolo-radius-sm);background:#eae3ff;color:#4b3ba2;font-size:24px}
 .crew-learn-mission-symbol svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .crew-learn-mission-kicker{font-size:var(--koolo-text-sm);font-weight:700;color:#5143a1}
-.crew-learn-start-copy .crew-learn-mission-example{margin-top:3px;padding:7px 9px;border-left:3px solid #b9a8ed;border-radius:6px;background:#fff;color:#393052;font-weight:600}
-.crew-learn-mission-shortcut{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px 7px;min-height:44px;min-width:0;box-sizing:border-box;padding:6px 8px;background:transparent;color:#5143a1;font-size:var(--koolo-text-sm);font-weight:650;line-height:1.4;text-align:center;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere;border-radius:10px}
+.crew-learn-start-copy .crew-learn-mission-example{margin-top:3px;padding:7px 9px;border-left:3px solid #b9a8ed;border-radius:var(--koolo-radius-sm);background:#fff;color:#393052;font-weight:600}
+.crew-learn-mission-shortcut{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px 7px;min-height:44px;min-width:0;box-sizing:border-box;padding:6px 8px;background:transparent;color:#5143a1;font-size:var(--koolo-text-sm);font-weight:650;line-height:1.4;text-align:center;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere;border-radius:var(--koolo-radius-sm)}
 .crew-learn-mission-shortcut small{flex:1 1 100%;font-weight:500;color:#574e69}
 .crew-learn-teacher-start-copy{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere;text-align:start}
 .crew-learn-teacher-start-copy small{font-size:var(--koolo-text-sm);line-height:1.35;font-weight:500;color:#f1edff}
@@ -377,18 +377,18 @@
 .crew-learn-mission-shortcut:focus-visible{outline:3px solid #5145c5;outline-offset:2px}
 
 .crew-learn-scene-strip{display:grid;grid-template-columns:minmax(0,1fr);gap:0;min-width:0;touch-action:pan-y;grid-column:1;grid-row:1;align-self:start}
-.crew-learn-scene-art,.crew-learn-mode-art{background-color:#575582;background-repeat:no-repeat;background-position:center;background-size:cover;border-radius:12px;aspect-ratio:16/9;min-height:0;width:100%}
-.crew-learn-scene-art{grid-column:1;grid-row:1;aspect-ratio:16/9;max-height:240px;border-radius:18px 18px 0 0}
+.crew-learn-scene-art,.crew-learn-mode-art{background-color:#575582;background-repeat:no-repeat;background-position:center;background-size:cover;border-radius:var(--koolo-radius-sm);aspect-ratio:16/9;min-height:0;width:100%}
+.crew-learn-scene-art{grid-column:1;grid-row:1;aspect-ratio:16/9;max-height:240px;border-radius:var(--koolo-radius) var(--koolo-radius) 0 0}
 .crew-learn-mode-art{grid-column:1;grid-row:1;align-self:start}
-.crew-learn-start-panel[data-mode="scenario"] .crew-learn-mode-art{max-height:240px;border-radius:18px 18px 0 0}
+.crew-learn-start-panel[data-mode="scenario"] .crew-learn-mode-art{max-height:240px;border-radius:var(--koolo-radius) var(--koolo-radius) 0 0}
 .crew-learn-scene-art,.crew-learn-mode-art[data-mode="scenario"]{background-image:url("/assets/koolo-artwork/learn-scenario.webp")}
 .crew-learn-mode-art[data-mode="reading"]{background-image:url("/assets/koolo-artwork/learn-reading.webp")}
 .crew-learn-mode-art[data-mode="study"]{background-image:url("/assets/koolo-artwork/learn-study.webp")}
-.crew-learn-scene-peek{grid-column:1;grid-row:1;display:flex;justify-content:flex-end;align-items:flex-end;min-height:44px;width:100%;min-width:44px;height:100%;padding:6px;box-sizing:border-box;border:0;border-radius:12px;cursor:pointer;background:transparent;color:#fff;touch-action:pan-y}
+.crew-learn-scene-peek{grid-column:1;grid-row:1;display:flex;justify-content:flex-end;align-items:flex-end;min-height:44px;width:100%;min-width:44px;height:100%;padding:6px;box-sizing:border-box;border:0;border-radius:var(--koolo-radius-sm);cursor:pointer;background:transparent;color:#fff;touch-action:pan-y}
 .crew-learn-scene-peek svg{width:24px;height:24px;box-sizing:content-box;padding:4px;border-radius:50%;background:#29274dcb;stroke:currentColor;flex:none}
 .crew-learn-scene-dots{grid-column:1;grid-row:2;display:flex;justify-content:center;margin:0}
-.crew-learn-scene-dots button{display:grid;place-items:center;width:44px;min-height:44px;padding:0;border:0;border-radius:10px;background:transparent;cursor:pointer}
-.crew-learn-scene-dots button::after{content:"";width:8px;height:8px;border-radius:8px;background:#8c7eb0}
+.crew-learn-scene-dots button{display:grid;place-items:center;width:44px;min-height:44px;padding:0;border:0;border-radius:var(--koolo-radius-sm);background:transparent;cursor:pointer}
+.crew-learn-scene-dots button::after{content:"";width:8px;height:8px;border-radius:var(--koolo-radius-sm);background:#8c7eb0}
 .crew-learn-scene-dots button[aria-pressed="true"]::after{width:22px;background:#d7c8ff}
 .crew-learn-scene-strip button:focus-visible{outline:3px solid #5145c5;outline-offset:2px}
 
@@ -398,7 +398,7 @@
 .crew-section-learn .crew-learn-tool[href$="/teacher/level-check"]{--learn-art:url("/assets/koolo-artwork/learn-assessment.webp")}
 .crew-section-learn .crew-learning-plan-entry{--learn-art:url("/assets/koolo-artwork/learn-plan.webp")}
 .crew-section-learn :is(.crew-learn-tool-grid .crew-learn-tool[href$="/teacher/level-check"],.crew-learning-plan-entry){grid-template-columns:36px minmax(0,1fr) clamp(64px,20vw,96px)}
-.crew-section-learn :is(.crew-learn-tool-grid .crew-learn-tool[href$="/teacher/level-check"],.crew-learning-plan-entry,.crew-learn-teacher-shortcuts .crew-learn-tool[href$="/lab/ai-talk"],.crew-learn-teacher-shortcuts .crew-learn-tool[href$="/teacher/textbook"])::before{content:"";display:block;aspect-ratio:16/9;width:100%;min-width:0;border-radius:9px;background:var(--learn-art) center/cover no-repeat #575582}
+.crew-section-learn :is(.crew-learn-tool-grid .crew-learn-tool[href$="/teacher/level-check"],.crew-learning-plan-entry,.crew-learn-teacher-shortcuts .crew-learn-tool[href$="/lab/ai-talk"],.crew-learn-teacher-shortcuts .crew-learn-tool[href$="/teacher/textbook"])::before{content:"";display:block;aspect-ratio:16/9;width:100%;min-width:0;border-radius:var(--koolo-radius-sm);background:var(--learn-art) center/cover no-repeat #575582}
 .crew-section-learn :is(.crew-learn-tool-grid .crew-learn-tool[href$="/teacher/level-check"],.crew-learning-plan-entry)::before{grid-column:3;grid-row:1}
 .crew-section-learn .crew-learn-teacher-shortcuts :is(.crew-learn-tool[href$="/lab/ai-talk"],.crew-learn-tool[href$="/teacher/textbook"]){grid-template-rows:auto auto auto;align-content:start}
 .crew-section-learn .crew-learn-teacher-shortcuts :is(.crew-learn-tool[href$="/lab/ai-talk"],.crew-learn-tool[href$="/teacher/textbook"])::before{grid-column:1;grid-row:1;max-width:180px}

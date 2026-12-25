@@ -9,7 +9,7 @@
  margin:0;padding:4px 0 16px;border:0;background:transparent;box-shadow:none
 }
 .crew-learning-plan-session>.crew-personalized-course-plan>.panel{
- border:1px solid var(--plan-line);border-radius:20px;background:var(--plan-tint);
+ border:1px solid var(--plan-line);border-radius:var(--koolo-radius);background:var(--plan-tint);
  box-shadow:none;min-width:0;margin:0
 }
 .crew-learning-plan-session>.crew-personalized-course-plan>.panel>p.meta{
@@ -24,12 +24,12 @@
 }
 .crew-learning-plan-session>.crew-personalized-course-plan>.panel>.btn.primary{
  background:var(--plan-blue);border-color:var(--plan-blue);color:#fff;
- border-radius:12px;min-height:48px;height:auto;white-space:normal;text-align:center;
+ border-radius:var(--koolo-radius-sm);min-height:48px;height:auto;white-space:normal;text-align:center;
  overflow-wrap:anywhere;justify-content:center;margin-top:4px;box-sizing:border-box
 }
 .crew-growth-topics li>a:focus-visible{outline:3px solid var(--plan-blue);outline-offset:2px}
 .crew-learning-plan-profile>div{
- min-width:0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)
+ min-width:0;padding:12px;border:1px solid var(--line);border-radius:var(--koolo-radius-sm);background:var(--surface)
 }
 .crew-learning-plan-profile>div>strong{font-size:var(--koolo-text-body);line-height:1.4}
 .crew-learning-plan-profile>div>p{margin:4px 0 0;font-size:var(--koolo-text-sm);line-height:1.5}

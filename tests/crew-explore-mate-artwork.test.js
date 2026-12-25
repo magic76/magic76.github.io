@@ -12,7 +12,7 @@ test("Crew Mate hides its Explore entry but keeps local photo assets and direct 
  assert.doesNotMatch(section,/<Link className="crew-explore-tile crew-explore-mate"/);
  assert.match(fs.readFileSync(path.join(root,"web-spa/src/App.tsx"),"utf8"),/path="\/mate"/);
  assert.doesNotMatch(section,/<ExploreArtwork kind="mate"\/>/);
- assert.match(artwork,/"\/assets\/explore\/"\+kind\+"\.webp"/);
+ assert.match(artwork,/src=\{EXPLORE_ART\[kind\]\}/);
  assert.match(artwork,/crew-explore-illustration crew-explore-photo/);
  assert.doesNotMatch(artwork,/<svg|<foreignObject|https?:\/\//);
  assert.doesNotMatch(section,/crew-explore-mate-art/);

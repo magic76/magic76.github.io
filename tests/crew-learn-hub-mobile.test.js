@@ -253,14 +253,14 @@ test("teacher home recommends one action, with deliberate alternatives and safe 
 test("Learn first-screen teacher card keeps its compact 72px portrait and 48px primary action on phones",()=>{
  const css=read("web-spa/src/pages/crewSections.css");
  const card=css.match(/\.crew-learn-teacher-card\{([^}]+)\}/)[1];
- assert.match(card,/border:0;border-radius:20px/);
+ assert.match(card,/border:0;border-radius:var\(--koolo-radius\)/);
  assert.match(card,/background:linear-gradient\(135deg,/);
  const portrait=[...css.matchAll(/\.crew-learn-teacher-portrait\{([^}]+)\}/g)];
  assert.equal(portrait.length,2,"base portrait plus positioning in the horizontal intro");
  assert.match(portrait[1][1],/grid-column:1;grid-row:1\/3/);
  assert.doesNotMatch(portrait[1][1],/\b(?:width|height):/);
  assert.match(portrait[0][1],/width:72px;height:72px/);
- assert.match(portrait[0][1],/border-radius:12px/);
+ assert.match(portrait[0][1],/border-radius:var\(--koolo-radius-sm\)/);
  assert.match(portrait[0][1],/box-shadow:0 0 0 2px #dcd5ff/);
  const start=[...css.matchAll(/\.crew-learn-teacher-start\{([^}]+)\}/g)];
  assert.match(start[0][1],/min-height:48px/);

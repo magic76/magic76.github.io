@@ -58,7 +58,8 @@ test("first-Learn gate confirms only the chosen learning language, keeps default
  assert.match(component,/setDraft\(useTeacherStore\.getState\(\)\.targetLanguage\)/);
  assert.match(component,/if\(applySelection&&draft!==target\)setTargetLanguage\(draft\)/);
  assert.match(component,/markLearningLanguageConfirmed\(localStorage\)/);
- assert.match(component,/onCancel=\{event=>\{event\.preventDefault\(\);finish\(false\)\}\}/);
+ assert.doesNotMatch(component,/showModal|<dialog/);
+ assert.match(component,/crew-learning-language-banner/);
  assert.match(component,/TARGET_LANGUAGES\.map\(/);
  assert.match(component,/onClick=\{\(\)=>finish\(false\)\}/);
  assert.doesNotMatch(component,/CREW LEARN|copy\.friendNote/);

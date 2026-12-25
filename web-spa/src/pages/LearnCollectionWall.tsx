@@ -1,5 +1,5 @@
 import {lazy,Suspense,useCallback,useEffect,useLayoutEffect,useRef,useState} from "react";
-import {useNavigate} from "react-router-dom";
+import {Link,useNavigate} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {fetchAccountSession,getAssessmentMemberId} from "../lib/accountSession";
 import {useAssessmentAccount} from "../teacher/useAssessmentAccount";
@@ -23,7 +23,7 @@ function finishPending(owner:string):Marks{
 }
 type Deletion={photo:PagePhoto;timer:number;commit:()=>void;hidden:boolean;busy:boolean};
 export function LearnCollectionWall({target,native}:{target:string;native:string}){
- const {t,i18n}=useTranslation(["photoNoteClass","teacher","lesson"]),ready=useRouteNamespace("photoNoteClass"),navigate=useNavigate();
+ const {t,i18n}=useTranslation(["photoNoteClass","teacher","lesson","common"]),ready=useRouteNamespace("photoNoteClass"),navigate=useNavigate();
  const {account,loading}=useAssessmentAccount(),owner=account?.user?.id||null;
  const [loadedOwner,setLoadedOwner]=useState<string|null>(null),[stored,setPhotos]=useState<PagePhoto[]>([]),[notes,setNotes]=useState<VoiceNote[]>([]),[marks,setMarks]=useState<Marks>({}),[loaded,setLoaded]=useState(false),[openRequest,setOpenRequest]=useState(0),[error,setError]=useState(""),[editing,setEditing]=useState(false),[page,setPage]=useState(0);
  const [preview,setPreview]=useState<string|null>(null);
@@ -183,7 +183,7 @@ export function LearnCollectionWall({target,native}:{target:string;native:string
       <span className={studiedAt?"learn-collection-again":"learn-collection-pending"}>{t(studiedAt?"wallAgain":"wallPending")}</span>
      </button>
     </article>})}
-    {owner&&photos.length===0&&pageIndex===0&&<p className="learn-collection-empty">{t("wallEmpty")}</p>}{!owner&&pageIndex===0&&<p className="learn-collection-empty">{t("wallLogin")}</p>}
+    {owner&&photos.length===0&&pageIndex===0&&<p className="learn-collection-empty">{t("wallEmpty")}</p>}{!owner&&pageIndex===0&&<div className="learn-collection-empty learn-collection-guest"><p>{t("wallLogin")}</p><Link className="btn learn-collection-login" to="/account">{t("common:guestTrial.signInAction")}</Link></div>}
    </div>)}
   </div>
   {pageCount>1&&<nav className="learn-collection-dots" aria-label={t("wallPages")}>{Array.from({length:pageCount},(_,index)=><button type="button" key={index} aria-label={t("wallPage",{current:index+1,total:pageCount})} aria-current={index===page?"page":undefined} onClick={()=>{document.querySelectorAll<HTMLElement>(".learn-collection-pages")[0]?.scrollTo({left:index*(document.querySelector(".learn-collection-pages")?.clientWidth||0),behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});setPage(index)}}/>)}</nav>}
