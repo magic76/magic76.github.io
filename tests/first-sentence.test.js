@@ -4,7 +4,7 @@ const {readFileSync}=require("node:fs");
 const {stripTypeScriptTypes}=require("node:module");
 
 function fixture(){
- const source=["prescription","firstSentenceData"].map(file=>
+ const source=["prescription","prescriptionMemory","firstSentenceData"].map(file=>
   stripTypeScriptTypes(readFileSync("web-spa/src/pages/"+file+".ts","utf8"))
    .replace(/^import .*$/gm,"").replace(/\bexport /g,"")
  ).join("\n");
@@ -14,7 +14,7 @@ function fixture(){
  };
  const localStorage=storage(),sessionStorage=storage();
  const api=new Function("window","localStorage","sessionStorage","personalMemoryEnabled",
-  source+"\nreturn {choices,sentences,copyFor,scenario,readPrescription,savePrescription,clearPrescription};");
+  source+"\nreturn {choices,sentences,copyFor,scenario,readPrescription,savePrescription,clearPrescription,prescriptionMemoryContext};");
  const memory={enabled:true};
  return {...api({localStorage,sessionStorage},localStorage,sessionStorage,()=>memory.enabled),localStorage,sessionStorage,memory};
 }
@@ -68,4 +68,29 @@ test("life and reminder choices validate, persist and stay bounded in scenarios"
   const script=f.scenario(full,zh);
   assert.ok(script.length<=500&&!script.includes("undefined"));
  }
+});
+
+test("prescription memory is shared by teacher and friend, gated by consent",()=>{
+ const f=fixture();
+ assert.equal(f.prescriptionMemoryContext("teacher"),"");
+ f.savePrescription({...record,life:"worker",remind:"noon"});
+ const teacher=f.prescriptionMemoryContext("teacher"),friend=f.prescriptionMemoryContext("friend");
+ for(const ctx of [teacher,friend]){
+  assert.match(ctx,/ordering food/);assert.match(ctx,/understand but freeze/);
+  assert.match(ctx,/talk about food/);assert.match(ctx,/office worker/);
+  assert.doesNotMatch(ctx,/noon|remind/i);assert.match(ctx,/Do not recite/);
+ }
+ assert.match(teacher,/background only/);assert.match(friend,/no grading/);
+ f.memory.enabled=false;
+ f.savePrescription({...record,life:"worker"});
+ assert.equal(f.prescriptionMemoryContext("teacher"),"");
+ assert.equal(f.prescriptionMemoryContext("friend"),"");
+ f.memory.enabled=true;f.clearPrescription();
+ assert.equal(f.prescriptionMemoryContext("teacher"),"");
+});
+test("teacher and friend memory assembly both carry the prescription",()=>{
+ const teacher=readFileSync("web-spa/src/teacher/useTeacherMemory.ts","utf8");
+ const friend=readFileSync("web-spa/src/friends/friendMemory.ts","utf8");
+ assert.match(teacher,/prescriptionMemoryContext\("teacher"\)/);
+ assert.match(friend,/prescriptionMemoryContext\("friend"\)/);
 });

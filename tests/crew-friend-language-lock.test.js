@@ -46,7 +46,7 @@ test("Zoe and every Crew Friend have language anchoring in system, opening, quic
  assert.match(profile,/id":"zoe"/);
  const system=memory.slice(memory.indexOf("export function buildFriendSystem"),memory.indexOf("/** Common evidence gate"));
  assert.equal((system.match(/friendLanguageRule\(language,nativeLanguage,mode\)/g)||[]).length,1);
- assert.match(system,/\(includeTopics\?friendTopicContext\(friend\.id,language\):""\)\+"\\n"\+friendLanguageRule\(language,nativeLanguage,mode\)/);
+ assert.match(system,/\(includeTopics\?friendTopicContext\(friend\.id,language\):""\)\+\(includeTopics&&friendMemoryEnabled\(\)\?prescriptionMemoryContext\("friend"\):""\)\+"\\n"\+friendLanguageRule\(language,nativeLanguage,mode\)/);
  assert.match(live,/openingPrompt:homePhoto\.file\?"":buildFriendVoiceOpening/);
  assert.doesNotMatch(live,/openingPrompt:homePhoto\.file\?"":languageDirective/);
  assert.doesNotMatch(live,/system:scopedSystem.*homePhoto\.file\?"\\n"\+languageDirective/);

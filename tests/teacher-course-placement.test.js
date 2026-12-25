@@ -36,7 +36,7 @@ test("only complete validated English results enter memory; opt-out and erasure 
 });
 test("regular teacher context reads placement under the existing memory gate",()=>{
  const src=fs.readFileSync("web-spa/src/teacher/useTeacherMemory.ts","utf8");
- assert.match(src,/topicMemoryContext:\(\)=>enabled&&personalMemoryEnabled\(\)\?.*coursePlacementContext\(language,true\)/);
+ assert.match(src,/topicMemoryContext:\(\)=>personalMemoryEnabled\(\)\?\(enabled\?.*coursePlacementContext\(language,true\)/);
 });
 
 test("placement is isolated by confirmed member including reload, logout, disabled memory and legacy records",()=>{
