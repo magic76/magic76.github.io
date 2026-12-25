@@ -21,13 +21,13 @@ export function useFriendBodyTheme(creatureEmbed:boolean){
  useEffect(()=>{document.body.className="teacher-theme session-page friend-session-page"+(creatureEmbed?" creature-voice-embed-body":"");return()=>{document.body.className=""}},[creatureEmbed]);
 }
 
-/** Match browser chrome to the black voice screen, then restore it for text. */
+/** Match browser chrome to the light pre-call screen, then restore it for the call. */
 export function useFriendVoiceTheme(enabled:boolean){
  useEffect(()=>{
   if(!enabled)return;
   const meta=document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
   const previous=meta?meta.getAttribute("content"):null;
-  if(meta)meta.setAttribute("content","#000");
+  if(meta)meta.setAttribute("content","#f8f5f0");
   return()=>{if(meta){if(previous===null)meta.removeAttribute("content");else meta.setAttribute("content",previous)}};
  },[enabled]);
 }

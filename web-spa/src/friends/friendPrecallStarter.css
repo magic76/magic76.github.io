@@ -1,10 +1,10 @@
-.friend-precall-starter{box-sizing:border-box;flex:0 0 auto;width:100%;max-width:490px;min-width:0;margin:0 auto;padding:6px 12px 10px;background:#171717;color:#f5f5f5;border:1px solid #424242;border-radius:14px;overflow-wrap:anywhere}
+.friend-precall-starter{box-sizing:border-box;flex:0 0 auto;width:100%;max-width:490px;min-width:0;margin:0 auto;padding:6px 12px 10px;background:#fff;color:#2e2733;border:1px solid #e8dff0;border-radius:14px;overflow-wrap:anywhere}
 .friend-precall-starter-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
 .friend-precall-starter-head strong{font-size:13px;line-height:1.35;min-width:0}
-.friend-precall-starter-head button{box-sizing:border-box;flex:0 0 auto;min-width:44px;min-height:44px;max-width:45%;padding:4px 8px;background:transparent;border:0;border-radius:8px;color:#9cf1ca;font:inherit;font-size:12px;font-weight:700;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
-.friend-precall-starter p{margin:0;font-size:16px;font-weight:700;line-height:1.4;color:#f5f5f5}
-.friend-precall-starter small{display:block;margin-top:4px;font-size:12px;line-height:1.4;color:#dce4ee}
+.friend-precall-starter-head button{box-sizing:border-box;flex:0 0 auto;min-width:44px;min-height:44px;max-width:45%;padding:4px 8px;background:transparent;border:0;border-radius:8px;color:#6254e8;font:inherit;font-size:12px;font-weight:700;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+.friend-precall-starter p{margin:0;font-size:16px;font-weight:700;line-height:1.4;color:#2e2733}
+.friend-precall-starter small{display:block;margin-top:4px;font-size:12px;line-height:1.4;color:#6f6478}
 @media(prefers-reduced-motion:reduce){.friend-precall-starter,.friend-precall-starter *{animation:none;transition:none}}
 
-.friend-precall-starter .friend-precall-phrase{box-sizing:border-box;display:block;width:100%;min-height:44px;margin:0;padding:8px 4px;text-align:left;border:0;border-radius:8px;background:transparent;color:#f5f5f5;font:inherit;font-size:16px;font-weight:700;line-height:1.4;cursor:pointer}
-.friend-precall-starter .friend-precall-phrase:focus-visible{outline:3px solid #d4e6ff;outline-offset:2px}
+.friend-precall-starter .friend-precall-phrase{box-sizing:border-box;display:block;width:100%;min-height:44px;margin:0;padding:8px 4px;text-align:left;border:0;border-radius:8px;background:transparent;color:#2e2733;font:inherit;font-size:16px;font-weight:700;line-height:1.4;cursor:pointer}
+.friend-precall-starter .friend-precall-phrase:focus-visible{outline:3px solid #b8adff;outline-offset:2px}

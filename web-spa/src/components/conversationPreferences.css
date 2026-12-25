@@ -3,7 +3,8 @@
 .crew-conversation-summary:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .crew-conversation-summary-link{margin:0 0 8px;align-self:flex-start}
 .crew-preference-scope{font-size:12px;line-height:1.5;margin:4px 0 12px;color:inherit;opacity:.84}
-.friend-phone-stage .crew-conversation-summary,.friend-precall-stage .crew-conversation-summary{color:#f5f5f5;border-color:#666;background:#181818}
+.friend-phone-stage .crew-conversation-summary{color:#f5f5f5;border-color:#666;background:#181818}
+.friend-precall-stage .crew-conversation-summary{color:#5c4a66;border-color:#e8dff0;background:#fff}
 .friend-call-menu-panel .friend-language-options button:disabled{opacity:.6;cursor:not-allowed}
 
 .crew-conversation-summary-trigger{border:0;border-radius:8px;padding:4px 6px;justify-self:start;justify-content:flex-start;min-height:44px;color:var(--muted,#525252);font-size:13px;font-weight:600;background:transparent;width:fit-content;min-width:0}
