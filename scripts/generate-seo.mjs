@@ -90,11 +90,11 @@ const PAGES = [
   {
     "slug": "teacher",
     "nav": "Teacher",
-    "title": "AI 英文老師｜即時語音口說練習與互動白板｜Koolo",
-    "description": "和 Koolo AI 英文老師即時語音對話，依你的問題練習口說、文法與發音，透過互動白板呈現教學內容。語音提供免費試用。",
+    "title": "AI 英文老師｜即時語音口說練習，從教材與生活開始｜Koolo",
+    "description": "拍下課本或生活場景，留一句想問的話，和 Koolo AI 老師即時練習英文口說。登入後可查看每日免費語音額度。",
     "eyebrow": "KOOLO LEARN",
-    "heading": "跟 AI 老師即時對話，依你的問題學英文。",
-    "intro": "AI 老師會依你當下說的話提供回應，也能在互動白板呈現教材。想自由聊天時，選擇不同個性的 AI 朋友，不必照固定劇本。",
+    "heading": "你今天遇到的，就是教材。AI 老師陪你開口說。",
+    "intro": "拿出課本或拍下生活中的場景，留一句想問的話；Koolo AI 老師陪你練習自然說法，並提供語句與發音回饋。",
     "primary": {
       "text": "開始語言練習",
       "href": "/crew-app/#/teacher/practice"
@@ -104,15 +104,15 @@ const PAGES = [
       "href": "/chat"
     },
     "visualLabel": "SPEAK & LEARN",
-    "visualTitle": "老師教學 × 朋友聊天",
-    "visualDetail": "語音對話 · 單字練習 · 情境學習",
-    "sectionTitle": "從開口說，到累積自己的學習進度",
-    "sectionIntro": "教學與自由聊天是不同場景，依照當下需求切換。",
+    "visualTitle": "從你的教材開始練習",
+    "visualDetail": "課本陪讀 · 生活場景 · 英文口說",
+    "sectionTitle": "從手邊教材到生活中的一句話",
+    "sectionIntro": "課本、照片或突然想說的內容，都能成為 AI 老師陪你練習的素材。",
     "features": [
       {
         "label": "01 / TUTOR",
         "title": "Koolo 老師",
-        "body": "透過即時語音練習口說，取得發音與語句回饋；互動白板可依問題展開教學。"
+        "body": "使用自己的課本或教材，搭配拍照與語音互動逐步練習。"
       },
       {
         "label": "02 / FRIENDS",
@@ -122,32 +122,32 @@ const PAGES = [
       {
         "label": "03 / PRACTICE",
         "title": "單字與情境練習",
-        "body": "用單字練習、情境課程和教材陪讀，將對話延伸成日常學習。"
+        "body": "從生活情境開始練習，整理詞彙、說法與實用表達。"
       }
     ],
-    "stepsTitle": "選擇自己的學習節奏",
+    "stepsTitle": "帶著教材或生活場景開始練習",
     "steps": [
       {
         "title": "選老師或朋友",
-        "body": "想要糾正與指導，就選老師；想自由聊天，就選 Koolo 朋友。"
+        "body": "拍下課本或身邊場景，寫下一句你想問或想說的話。"
       },
       {
-        "title": "設定學習語言與速度",
-        "body": "依需要選擇語言、語速與互動方式。"
+        "title": "登入並查看每日免費語音額度",
+        "body": "自備 Gemini API Key 是選用設定，不必先準備。"
       },
       {
-        "title": "開始免費練習",
-        "body": "直接開始免費語音試用；需要更多用量時可查看可用方案，自備 API Key 僅供進階使用者選擇。"
+        "title": "和 AI 老師練習並取得回饋",
+        "body": "和 AI 老師即時練習，查看語句與發音回饋。"
       }
     ],
     "faq": [
       {
-        "q": "Koolo 老師和 Koolo 朋友有什麼不同？",
-        "a": "Koolo 老師以學習輔助與回饋為主；Koolo 朋友著重自然聊天和不同個性的情境互動。"
+        "q": "可以用自己的課本或教材嗎？",
+        "a": "可以，拍下課本或清楚可讀的教材，再用語音和 AI 老師練習。"
       },
       {
-        "q": "可以調整練習的語言嗎？",
-        "a": "可以。介面語言和學習／對話目標語言是不同設定，不會因切換介面文字就改變對話語言。"
+        "q": "使用語音練習需要 Gemini API Key 嗎？",
+        "a": "不需要。登入後可查看每日免費語音額度；也可以在設定中使用自己的 Gemini API Key。"
       }
     ]
   },
@@ -425,11 +425,11 @@ const EN_PAGES = [
   {
     "slug": "teacher",
     "nav": "Teacher",
-    "title": "Live AI English Tutor & Interactive Whiteboard | Koolo",
-    "description": "Practice English with a live AI tutor, get speaking and grammar feedback, and explore interactive whiteboard lessons based on your questions. Try a free voice session.",
+    "title": "Live AI English Tutor | Speaking Practice from Your Textbook | Koolo",
+    "description": "Photograph a textbook page or everyday scene, add a question, and practise English with Koolo’s AI tutor. Sign in to check your daily free voice allowance.",
     "eyebrow": "KOOLO LEARN",
-    "heading": "Speak with a live AI tutor and learn from your own questions.",
-    "intro": "A live AI tutor responds to what you say and can present teaching material on an interactive whiteboard. Choose an AI friend for free-form conversation rather than a fixed script.",
+    "heading": "What you encounter today can become a lesson. Practise it with an AI tutor.",
+    "intro": "Bring a textbook page or photograph a moment from your day, add what you want to ask, and practise natural English with Koolo’s AI tutor. Get feedback on phrasing and pronunciation.",
     "primary": {
       "text": "Start language practice",
       "href": "/crew-app/#/teacher/practice"
@@ -439,15 +439,15 @@ const EN_PAGES = [
       "href": "/chat"
     },
     "visualLabel": "SPEAK & LEARN",
-    "visualTitle": "Learn with teachers. Talk with friends.",
-    "visualDetail": "Voice chat · Vocabulary · Practical situations",
-    "sectionTitle": "From speaking up to building steady progress",
-    "sectionIntro": "Switch between teaching and casual conversation to match how you want to practice.",
+    "visualTitle": "Turn your day into a lesson",
+    "visualDetail": "Textbooks · Daily moments · Speaking",
+    "sectionTitle": "From your own materials to a sentence you need today",
+    "sectionIntro": "A textbook, a photo, or something you want to say can become material for AI-guided speaking practice.",
     "features": [
       {
         "label": "01 / TUTOR",
         "title": "Koolo Teachers",
-        "body": "Practice speaking in real time, receive pronunciation and phrasing feedback, and explore interactive whiteboard lessons driven by your questions."
+        "body": "Use your own textbook or reading material with camera and voice interaction to work through it step by step."
       },
       {
         "label": "02 / FRIENDS",
@@ -457,32 +457,32 @@ const EN_PAGES = [
       {
         "label": "03 / PRACTICE",
         "title": "Vocabulary and guided lessons",
-        "body": "Build vocabulary, practice real-world situations, and bring reading material into learning sessions."
+        "body": "Start with everyday situations and practise useful words, phrases and natural ways to respond."
       }
     ],
-    "stepsTitle": "Choose a pace that works for you",
+    "stepsTitle": "Bring a textbook or a moment from your day",
     "steps": [
       {
         "title": "Choose a teacher or friend",
-        "body": "Use a teacher for structured learning and feedback, or a Koolo Friend for relaxed conversation."
+        "body": "Photograph a page or scene and add a question or sentence you want to say."
       },
       {
-        "title": "Set your language and speaking pace",
-        "body": "Adjust your target language, speed, and interaction preferences as needed."
+        "title": "Sign in and check your daily free voice allowance",
+        "body": "A Gemini API key is optional; you do not need to set one up first."
       },
       {
-        "title": "Start with your Gemini API key",
-        "body": "Verify your key in the shared settings page before using live voice features."
+        "title": "Practise with an AI tutor and get feedback",
+        "body": "Practise with the AI tutor and get feedback on phrasing and pronunciation."
       }
     ],
     "faq": [
       {
-        "q": "What is the difference between Koolo Teachers and Koolo Friends?",
-        "a": "Koolo Teachers focus on learning support and feedback. Koolo Friends prioritize natural conversations and character-based experiences."
+        "q": "Do I need a Gemini API key for voice practice?",
+        "a": "No. Sign in to check your daily free voice allowance; you can also configure your own Gemini API key in Settings."
       },
       {
-        "q": "Can I change the language I practice?",
-        "a": "Yes. Your interface language and the language used for speaking practice are separate settings."
+        "q": "Can I use my own textbook or material?",
+        "a": "Yes. Photograph a textbook page or readable material and use it as the basis for voice practice with the AI tutor."
       }
     ]
   },
