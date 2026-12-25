@@ -69,7 +69,7 @@ test("teacher settings retain controls and expose only one pace picker per conve
  assert.doesNotMatch(tools,/setLanguageStyle|live\.tools\.(chatMode|levelAuto|levelNote)|TARGET_LANGUAGES/);
  assert.match(preferences,/<RegionalStyleSettings role=\{role\}/);
  assert.match(regional,/setLanguageStyle/);
- assert.equal((tools.match(/live\.sendImageFile\(/g)||[]).length,4); // precall stage + dock friend-now/fallback + dock teacher stage
+ assert.equal((tools.match(/live\.sendImageFile\(/g)||[]).length,3); // precall stage + dock now/fallback stage
 });
 
 test("manual teacher call uses one speech button for start, finish and interrupt",()=>{
@@ -226,10 +226,10 @@ test("teacher image dock reuses authorized image input without a second connecti
  assert.match(camera,/if\(document.hidden\|\|!videoRef.current\)\{stream.getTracks\(\).forEach\(t=>t.stop\(\)\);return\}/);
  assert.match(camera,/document.removeEventListener\("visibilitychange",hide\);stopCamera\(\)/);
  assert.match(camera,/streamRef.current\?\.getTracks\(\).forEach\(t=>t.stop\(\)\)/);
- assert.match(camera,/if\(ok&&\(stageOnly\|\|sentNow\)\)\{closeShared\(\);return\}/);
+ assert.match(camera,/if\(stageOnly\|\|\(sentNow&&shared\)\)\{closeShared\(\);return\}/);
  assert.match(tools,/live\.sendImageFile\(f,"",true\)/);
  assert.equal((tools.match(/disabled=\{live\.state!=="listening"\|\|live\.visionSending\}/g)||[]).length,2);
- assert.equal((tools.match(/live\.sendImageFile\(/g)||[]).length,4); // precall stage + dock friend-now/fallback + dock teacher stage
+ assert.equal((tools.match(/live\.sendImageFile\(/g)||[]).length,3); // precall stage + dock now/fallback stage
  assert.doesNotMatch(tools,/live\.start\(|live\.stop\(|new WebSocket/);
  assert.doesNotMatch(dockStyle,/\.friend-call-side:has\(\.teacher-image-dock-button\)\{flex-wrap:wrap/);
  assert.doesNotMatch(dockStyle,/teacher-still-camera|teacher-shared-preview/);
@@ -267,7 +267,7 @@ test("teacher and friend share one camera across voice sources with consent and 
   assert.equal(supports({guestMode,guestMetered,paidVoice}),expected);
  }
  assert.match(tools,/onClick=\{\(\)=>setSharing\(v=>!v\)\}/);
- assert.match(tools,/if\(friendMode\)void live\.sendImageFile\(f,cameraPrompt\("friend","manual"\)\)/);assert.match(tools,/else void live\.sendImageFile\(f,"",true\)/);
+ assert.match(tools,/void live\.sendImageFile\(f,cameraPrompt\(friendMode\?"friend":"teacher","manual"\)\)/);
  assert.match(tools,/createPortal\(<Suspense.*<MaterialLiveCamera live=\{live\} shared stageOnly=\{!canShare\} onClose=\{closeShared\}.*friendMode=\{friendMode\}/);
  assert.match(camera,/if\(!props.stageOnly&&!accepted\)\{[\s\S]*autoNotice[\s\S]*localStorage.setItem\(key,"1"\)[\s\S]*return <CameraSession/);
  const gate=camera.match(/if\((!props.stageOnly&&!accepted)\)/)[1];
