@@ -1,0 +1,41 @@
+.call-ripple,.call-dots{display:none;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+ .friend-phone-stage[data-opening]:not([data-motion="off"],[data-motion="off"] *){
+  --dial-filter:blur(14px);
+  --dial-scale:scale(1.06);
+  & .live-identity :is(.teacher-live-avatar>.teacher-avatar-image,.friend-live-avatar>.crew-friend-avatar){
+   filter:var(--dial-filter);
+   transform:var(--dial-scale);
+  }
+  & .call-ripple{
+   display:block;position:absolute;z-index:2;inset:0;margin:auto;
+   width:min(90%,240px,52vw);aspect-ratio:1;
+  }
+  & .call-ripple::before,&[data-opening="dialing"] .call-ripple::after{
+   content:"";position:absolute;inset:0;border:2px solid rgba(255,255,255,.76);
+   border-radius:50%;animation:call-wave 1.6s ease-out infinite;
+  }
+  &[data-opening="dialing"] .call-ripple::after{animation-delay:-.8s}
+  &[data-opening="dialing"] .call-dots{
+   display:inline-block;position:absolute;width:4px;height:4px;margin:.52em 0 0 12px;
+   border-radius:50%;background:currentColor;box-shadow:-7px 0,7px 0;
+   animation:call-breathe 1.2s ease-in-out infinite alternate;
+  }
+  &[data-opening="answered"]{
+   & .live-identity :is(.teacher-live-avatar>.teacher-avatar-image,.friend-live-avatar>.crew-friend-avatar){
+    filter:none;transform:none;animation:call-focus 480ms cubic-bezier(.3,1.2,.45,1);
+   }
+   & .call-ripple::before{animation:call-burst 480ms ease-out forwards}
+   & .friend-phone-buttons>:is(.friend-call-side,.friend-call-primary,.friend-call-mode){
+    animation:call-rise 340ms ease-out backwards;
+   }
+   & .friend-phone-buttons>.friend-call-primary{animation-delay:60ms}
+   & .friend-phone-buttons>:is(.friend-call-mode,.friend-call-side:last-child){animation-delay:120ms}
+  }
+ }
+}
+@keyframes call-focus{from{filter:var(--dial-filter);transform:var(--dial-scale)}to{filter:blur(0);transform:scale(1)}}
+@keyframes call-wave{from{opacity:.85;transform:scale(.45)}to{opacity:0;transform:scale(1.45)}}
+@keyframes call-burst{from{opacity:.9;transform:scale(.65)}to{opacity:0;transform:scale(1.8)}}
+@keyframes call-breathe{from{opacity:.25}to{opacity:1}}
+@keyframes call-rise{from{opacity:.5;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}

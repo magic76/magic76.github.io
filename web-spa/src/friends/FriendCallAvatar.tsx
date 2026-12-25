@@ -7,5 +7,5 @@ export function FriendCallAvatar({friend,state,visualState,connected,muted,ref}:
   root.style.setProperty("--call-bg-image",`url("${friend.avatar}")`);
   return()=>{root.style.removeProperty("--call-bg-image")};
  },[friend.avatar]);
- return <div ref={ref} className={"friend-live-avatar "+(state==="speaking"?"speaking":"")} data-state={visualState} data-voice-connected={connected||undefined} data-output-muted={muted||undefined}><FriendAvatar friend={friend}/></div>;
+ return <div ref={ref} className={"friend-live-avatar "+(state==="speaking"?"speaking":"")} data-state={visualState} data-voice-connected={connected||undefined} data-output-muted={muted||undefined}><FriendAvatar friend={friend}/><span className="call-ripple" aria-hidden="true"/></div>;
 }
