@@ -288,13 +288,7 @@
 }
 
 /* ---- LY phone verdict fixes (2026-12-25): progress rail, seen scene,
-   photo entry card, scroll-snap ---- */
-/* One section per swipe, gently: proximity never traps long sections. */
-html:has(.start-landing){scroll-snap-type:y proximity;scroll-padding-top:64px}
-.start-snap{scroll-snap-align:start;scroll-margin-top:64px}
-@media(prefers-reduced-motion:reduce){
- html:has(.start-landing){scroll-snap-type:none}
-}
+   photo entry card ---- */
 /* Icon safety net: line style + hard size cap everywhere on this page. */
 .start-landing svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;max-width:28px;max-height:28px;flex:none}
 /* Steps: vertical progress rail on the left of the cards (mobile). */
