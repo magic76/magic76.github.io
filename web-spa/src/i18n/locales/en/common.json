@@ -58,11 +58,12 @@
   },
   "seo": {
     "home": "Koolo | Snap It, Say It in English with Your AI Tutor",
-    "teacher": "Live AI English Tutor & Interactive Whiteboard | Koolo",
+    "teacher": "Live AI English Tutor | Speaking Practice from Your Textbook | Koolo",
     "story": "Koolo Story — Interactive AI Stories",
     "fortune": "Koolo Fortune — Explore Your Chart",
     "settings": "Koolo — Settings",
-    "briefing": "Koolo Briefing — Daily AI Research"
+    "briefing": "Koolo Briefing — Daily AI Research",
+    "teacherDescription": "Photograph a textbook page or everyday scene, add a question, and practise English with Koolo’s AI tutor. Sign in to check your daily free voice allowance."
   },
   "loading": "Loading…",
   "guestTrial": {

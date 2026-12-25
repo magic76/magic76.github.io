@@ -58,11 +58,12 @@
   },
   "seo": {
     "home": "Koolo | Latihan berbicara bahasa Inggris dengan AI secara langsung",
-    "teacher": "Latihan percakapan bahasa Inggris dengan guru AI | Koolo",
+    "teacher": "Guru Bahasa Inggris AI | Latihan dari Buku dan Kegiatan Harian | Koolo",
     "story": "Koolo Story — Cerita interaktif dengan AI",
     "fortune": "Koolo Fortune — Jelajahi bagan Anda",
     "settings": "Koolo — Pengaturan",
-    "briefing": "Koolo Briefing — Riset AI harian"
+    "briefing": "Koolo Briefing — Riset AI harian",
+    "teacherDescription": "Foto halaman buku atau suasana sehari-hari, tambahkan pertanyaan, lalu berlatih bahasa Inggris bersama guru AI Koolo. Masuk untuk melihat kuota suara gratis harian; Gemini API Key bersifat opsional."
   },
   "loading": "Memuat…",
   "guestTrial": {

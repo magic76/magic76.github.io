@@ -58,11 +58,12 @@
   },
   "seo": {
     "home": "Koolo | Practica inglés con IA en tiempo real",
-    "teacher": "Practicar inglés con IA | Profesor de inglés y conversación | Koolo",
+    "teacher": "Profesor de inglés con IA | Practica con tu libro y escenas cotidianas | Koolo",
     "story": "Koolo Story — Historias interactivas con IA",
     "fortune": "Koolo Fortune — Explora tu carta",
     "settings": "Koolo — Ajustes",
-    "briefing": "Koolo Briefing — Investigación diaria de IA"
+    "briefing": "Koolo Briefing — Investigación diaria de IA",
+    "teacherDescription": "Fotografía una página o una escena cotidiana, añade una pregunta y practica inglés con el profesor de IA de Koolo. Inicia sesión para consultar tu cupo diario de voz gratis; la clave Gemini es opcional."
   },
   "loading": "Cargando…",
   "guestTrial": {

@@ -44,6 +44,14 @@ export function AppChrome({product,children,headerAction}:{product:Product;child
  useEffect(()=>{if(!location.pathname.startsWith("/guides/")&&!/^\/teacher\/course\/[^/]+\/?$/.test(location.pathname)&&!/^\/teacher\/confusing-words(?:\/|$)/.test(location.pathname)){
   const path=location.pathname.replace(/\/+$/,"")||"/";
   const locale=i18n.resolvedLanguage,fallback=t("seo."+product);
+  if(path==="/teacher"){
+   document.title=fallback;
+   const description=t("seo.teacherDescription");
+   const tags=[...document.querySelectorAll("meta[name=\"description\"],meta[property=\"og:description\"]")];
+   const previous=tags.map(tag=>tag.getAttribute("content"));
+   tags.forEach(tag=>tag.setAttribute("content",description));
+   return()=>tags.forEach((tag,index)=>{const value=previous[index];if(value===null)tag.removeAttribute("content");else tag.setAttribute("content",value)});
+  }
   if(!/^\/(?:chat|learn|explore|features)$/.test(path)||(locale!=="zh-TW"&&locale!=="en")){
    document.title=fallback;
    return;
