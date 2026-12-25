@@ -1,4 +1,4 @@
-import {useLayoutEffect,useRef} from "react";
+import {useLayoutEffect,useRef,useState} from "react";
 import {useTranslation} from "react-i18next";
 import {haptics} from "../lib/haptics";
 import type {PagePhoto} from "./photoNoteMedia";
@@ -14,6 +14,14 @@ export function PhotoPreview({photo,text,studied,source,previous,next,select,onS
  const {t}=useTranslation(["photoNoteClass","common","lesson"]);
  const dialog=useRef<HTMLDialogElement>(null),card=useRef<HTMLDivElement>(null);
  const drag=useRef<Drag|null>(null),closing=useRef(false),frame=useRef(0);
+ const [favorite,setFavorite]=useState(()=>{try{return (JSON.parse(localStorage.getItem("koolo_wall_favorites")||"[]") as string[]).includes(photo.id)}catch{return false}});
+ const [burst,setBurst]=useState(0);
+ function toggleFavorite(){
+  const next=!favorite;setFavorite(next);if(next)setBurst(value=>value+1);
+  try{const list=new Set(JSON.parse(localStorage.getItem("koolo_wall_favorites")||"[]") as string[]);
+   if(next)list.add(photo.id);else list.delete(photo.id);
+   localStorage.setItem("koolo_wall_favorites",JSON.stringify([...list]))}catch{/* favorite is optional */}
+ }
  const initial=useRef(source);
  function origin(node:HTMLElement,from?:HTMLElement){
   if(!from?.isConnected)return {opacity:0};
@@ -107,6 +115,10 @@ export function PhotoPreview({photo,text,studied,source,previous,next,select,onS
   onCancel={event=>{event.preventDefault();close()}} onClick={event=>{if(event.target===event.currentTarget)close()}}>
   <div ref={card}>
    <button type="button" className="learn-preview-close" aria-label={t("common:language.close")} onClick={close}>×</button>
+   <span className="learn-preview-heart-wrap">
+    <button type="button" className={"learn-preview-heart"+(favorite?" is-on":"")} aria-label={t("wallFavorite")} aria-pressed={favorite} onClick={toggleFavorite}>♥</button>
+    {burst>0&&favorite&&Array.from({length:8},(_,i)=><span key={burst+"-"+i} className="learn-preview-spark" style={{"--r":`${i*45}deg`} as React.CSSProperties}/>)}
+   </span>
    <img src={photo.preview} alt={t("photoPreview")} draggable={false}
     onPointerDown={event=>{
      if(!event.isPrimary||event.button!==0||closing.current||window.visualViewport&&window.visualViewport.scale>1)return;

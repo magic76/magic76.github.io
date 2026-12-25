@@ -60,5 +60,12 @@
   "wallMarkStudied": "학습 완료로 표시",
   "wallPages": "컬렉션 페이지",
   "wallPage": "{{total}}페이지 중 {{current}}페이지",
-  "skipPhoto": "건너뛰기"
+  "skipPhoto": "건너뛰기",
+  "wallPile": "Pile",
+  "wallGrid": "Grid",
+  "wallReview": "Review",
+  "wallReviewDone": "Review done",
+  "wallRemembered": "Got it",
+  "wallAgainLater": "Again",
+  "wallFavorite": "Favorite this photo"
 }

@@ -39,3 +39,30 @@
 .learn-collection-guest{display:grid;gap:10px;justify-items:start}
 .learn-collection-guest p{margin:0}
 .learn-collection-login{min-height:44px;display:inline-flex;align-items:center;padding:10px 18px;border-radius:var(--koolo-radius-sm,var(--koolo-radius-sm));font-size:var(--koolo-text-body)}
+
+/* 306 pile <-> grid */
+.learn-collection-tools{display:flex;gap:2px}
+.learn-collection-pages.is-pile{overflow:hidden}
+.learn-collection-pages.is-pile .learn-collection-grid{position:relative;display:block;height:400px}
+.learn-collection-pages.is-pile .learn-collection-add{position:absolute;left:2%;top:2%;width:30%;min-height:120px;z-index:7}
+.learn-collection-pages.is-pile .learn-collection-polaroid{position:absolute;width:31%;left:var(--pile-x);top:var(--pile-y);transform:rotate(var(--pile-r));transition:transform .3s ease}
+.learn-collection-pages.is-pile .learn-collection-polaroid:hover,.learn-collection-pages.is-pile .learn-collection-polaroid:focus-within{z-index:8;transform:rotate(0) scale(1.05)}
+/* 312 empty-state box */
+.learn-collection-empty-box{display:grid;justify-items:center;gap:8px;text-align:center;padding:18px 8px}
+.learn-empty-box{position:relative;font-size:52px;line-height:1;animation:learn-empty-drop .7s cubic-bezier(.3,1.4,.5,1) both}
+.learn-empty-q{position:absolute;top:-24px;right:-20px;font-size:28px;font-weight:900;color:var(--accent);animation:learn-empty-q .5s .55s cubic-bezier(.3,1.6,.5,1) both}
+.learn-empty-fade{animation:learn-empty-fade .45s .8s ease both}
+.learn-collection-empty-box .learn-empty-fade:nth-child(3){animation-delay:.98s}
+@keyframes learn-empty-drop{0%{transform:translateY(-64px)}55%{transform:translateY(0) scale(1.06,.9)}75%{transform:translateY(-10px)}100%{transform:translateY(0)}}
+@keyframes learn-empty-q{from{transform:scale(0) rotate(-30deg);opacity:0}to{transform:scale(1) rotate(8deg);opacity:1}}
+@keyframes learn-empty-fade{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.learn-empty-box,.learn-empty-q,.learn-empty-fade{animation:none}.learn-collection-pages.is-pile .learn-collection-polaroid{transition:none}}
+
+/* 111 heart burst */
+.learn-preview-heart-wrap{position:absolute;top:10px;left:12px;z-index:3}
+.learn-preview-heart{width:44px;height:44px;border:0;border-radius:50%;background:#ffffff26;color:#e8dff0;font-size:24px;line-height:1;cursor:pointer}
+.learn-preview-heart.is-on{color:#ff6b9d;animation:learn-heart-pop .5s cubic-bezier(.3,1.8,.5,1)}
+.learn-preview-spark{position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3px;border-radius:50%;background:#f3a8c6;pointer-events:none;opacity:0;animation:learn-heart-spark .55s ease-out forwards}
+@keyframes learn-heart-pop{0%{transform:scale(.6)}55%{transform:scale(1.3)}100%{transform:scale(1)}}
+@keyframes learn-heart-spark{0%{opacity:1;transform:rotate(var(--r)) translateY(-14px) scale(1)}100%{opacity:0;transform:rotate(var(--r)) translateY(-46px) scale(.3)}}
+@media(prefers-reduced-motion:reduce){.learn-preview-heart.is-on,.learn-preview-spark{animation:none}}

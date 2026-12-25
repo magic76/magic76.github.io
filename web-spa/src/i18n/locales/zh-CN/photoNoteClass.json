@@ -60,5 +60,12 @@
   "wallMarkStudied": "标记为已学习",
   "wallPages": "收藏墙分页",
   "wallPage": "第 {{current}} 页，共 {{total}} 页",
-  "skipPhoto": "跳过"
+  "skipPhoto": "跳过",
+  "wallPile": "Pile",
+  "wallGrid": "Grid",
+  "wallReview": "Review",
+  "wallReviewDone": "Review done",
+  "wallRemembered": "Got it",
+  "wallAgainLater": "Again",
+  "wallFavorite": "Favorite this photo"
 }
