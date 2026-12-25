@@ -1,3 +1,4 @@
+import {readPrescription,indices,summary} from "./prescription";
 import {lazy,Suspense,useEffect,useLayoutEffect,useRef,useState,type MouseEvent} from "react";
 import {Link,useLocation,useNavigate} from "react-router-dom";
 import {useTranslation} from "react-i18next";
@@ -38,6 +39,15 @@ function Chevron(){
 
 function motionRestricted(){
  return typeof window!=="undefined"&&(window.matchMedia("(prefers-reduced-motion: reduce)").matches||Boolean((navigator as Navigator&{connection?:{saveData?:boolean}}).connection?.saveData));
+}
+
+function FirstSentenceEntry({zh}:{zh:boolean}){
+ const [saved]=useState(readPrescription);
+ const chips=summary(zh);
+ return <Link className="vp-first" to="/first-sentence">
+  <strong>{saved?(zh?"繼續你的開口處方":"Continue your speaking plan"):(zh?"不知道拍什麼？30 秒找到你的第一句":"No photo? Find your first line in 30s")}</strong>
+  <span>{saved?indices(saved).slice(0,2).map((n,i)=>chips[i][n]).join(" · "):(zh?"四個小問題 · 不用先登入":"Four quick questions · No sign-in")}</span>
+ </Link>;
 }
 
 export default function VoicePortalPage(){
@@ -156,10 +166,10 @@ export default function VoicePortalPage(){
      <Icon name={item.icon}/><span>{item.id==="course"&&preparing?common("loading"):modeLabel(item.id,"label")}</span><svg className="vp-start-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
     </Link>)}
    </div>}
-   {isHome&&<nav className="vp-home-links" aria-label={copy.other}>
+   {isHome&&<div className="vp-entries"><FirstSentenceEntry zh={locale==="zh-TW"}/><nav className="vp-home-links" aria-label={copy.other}>
     <Link to={TEACHER} state={{...portalState("free"),startVoice:true}} onClick={()=>trackUsageEvent("home_entry_click","learn")}><TeacherAvatar profile={profile} className="vp-home-link-avatar" decorative/><span>{zh?"Koolo 老師":"Koolo Teacher"}</span></Link>
     <Link to="/chat" onClick={()=>trackUsageEvent("home_entry_click","friend")}><img className="vp-home-link-avatar" src={zoePortrait} width="24" height="24" alt="" aria-hidden="true"/><span>{zh?"Koolo 朋友":"Koolo Friends"}</span></Link>
-   </nav>}
+   </nav></div>}
    {!isHome&&<div className="vp-launch-dots" aria-hidden="true">{MODES.map(item=><i key={item.id} data-active={mode===item.id}/>)}</div>}
    {!isHome&&<p className="vp-next-lesson">{mode==="course"&&english&&next?<>{t(next.review?"course.review":"course.nextLesson")} · {next.title}</>:null}</p>}
    <p className="vp-status" role="status">{launching?copy.warp:""}</p>
