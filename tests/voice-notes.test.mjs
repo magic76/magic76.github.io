@@ -179,3 +179,20 @@ test("studying a photo note hands the teacher its matching caption in the same i
  assert.match(source("friends/FriendHomePhoto.tsx"),/send\(file,withPhotoNote\(prompt,note\?\.text\),"opening"\)/);
  assert.match(source("friends/FriendHomePhoto.tsx"),/setSelection\(\{file:next\}\)/);
 });
+
+ test("wall caption editing preserves photo identity and existing note metadata",()=>{
+ const id="learn-photo:a:1734000000000:token";
+ const caption={...note,id};
+ changeNote("a",caption);
+ changeNote("a",{...caption,text:"updated",createdAt:1,spoken:"en-US"});
+ assert.deepEqual(readNotes("a"),[{...caption,text:"updated"}]);
+ changeNote("a",caption,true);
+ assert.deepEqual(readNotes("a"),[]);
+ changeNote("a",{...caption,text:"new caption"});
+ assert.deepEqual(readNotes("a"),[{...caption,text:"new caption"}]);
+ assert.deepEqual(readNotes("b"),[]);
+ const wall=readFileSync(new URL("../web-spa/src/pages/LearnCollectionWall.tsx",import.meta.url),"utf8");
+ assert.match(wall,/editing\?editCaption\(photo,note\):setPreview\(photo.id\)/);
+ assert.match(wall,/caption.owner!==owner\|\|getAssessmentMemberId\(\)!==owner/);
+ assert.match(wall,/changeNote\(owner,\{\.\.\.note,text:caption.text\},!caption.text.trim\(\)\)/);
+ });
