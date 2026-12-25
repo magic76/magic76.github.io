@@ -194,3 +194,40 @@ test("homepage SEO and JSON-LD share the photo-note positioning",()=>{
   assert.deepEqual(website.alternateName,["酷囉","Koolo 酷囉"]);
  }
  });
+
+test("teacher static and SPA metadata describe current materials and voice access",()=>{
+ const chrome=read("web-spa/src/components/AppChrome.tsx");
+ assert.match(chrome,/path==="\/teacher"/);
+ assert.match(chrome,/seo\.teacherDescription/);
+ for(const locale of ["zh","en"]){
+  const file=(locale==="en"?"en/":"")+"teacher/index.html",html=read(file);
+  const title=html.match(/<title>([^<]+)<\/title>/)?.[1]?.replace(/&amp;/g,"&");
+  const description=html.match(/<meta name="description" content="([^"]+)">/)?.[1];
+  const ogTitle=html.match(/<meta property="og:title" content="([^"]+)">/)?.[1]?.replace(/&amp;/g,"&");
+  const ogDescription=html.match(/<meta property="og:description" content="([^"]+)">/)?.[1];
+  const graph=JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)?.[1]||"{}")["@graph"];
+  const page=graph.find(item=>item["@type"]==="WebPage");
+  assert.ok(title&&description,file+" title and description");
+  assert.equal(ogTitle,title,file+" OG title");
+  assert.equal(ogDescription,description,file+" OG description");
+  assert.equal(page?.name,title,file+" WebPage name");
+  assert.equal(page?.description,description,file+" WebPage description");
+  assert.match(html,locale==="en"?/textbook page|everyday scene/i:/課本|生活場景/);
+  assert.match(html,locale==="en"?/daily free voice allowance/i:/每日免費語音額度/);
+  assert.match(html,locale==="en"?/API key is optional|Gemini API key is optional/i:/Gemini API Key.*選用/);
+  assert.doesNotMatch(html,/learnHub\.[A-Za-z0-9_.]+|\{\{\s*[^}]+\}\}/);
+  assert.doesNotMatch(html,locale==="en"?/free voice session|free voice trial|start with your Gemini API key|verify your key/i:/免費試用|開始免費語音試用|API Key 僅供進階/);
+ }
+ const locales=JSON.parse(read("config/ui-locales.json")).locales.map(item=>item.code);
+ for(const locale of locales){
+  const data=JSON.parse(read("web-spa/src/i18n/locales/"+locale+"/common.json"));
+  assert.ok(data.seo.teacher,locale+" translated teacher title");
+  assert.ok(data.seo.teacherDescription,locale+" translated teacher description");
+  assert.doesNotMatch(data.seo.teacherDescription,/\{\{\s*[^}]+\}\}|\{[A-Za-z_][\w.-]*\}/,locale+" unresolved metadata");
+  if(locale==="zh-TW"||locale==="en"){
+   const file=(locale==="en"?"en/":"")+"teacher/index.html",html=read(file);
+   assert.equal(data.seo.teacher,html.match(/<title>([^<]+)<\/title>/)?.[1]?.replace(/&amp;/g,"&"));
+   assert.equal(data.seo.teacherDescription,html.match(/<meta name="description" content="([^"]+)">/)?.[1]);
+  }
+ }
+});
