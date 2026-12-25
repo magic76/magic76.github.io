@@ -29,7 +29,7 @@ const events=new Set([
   "game_open","game_started","game_completed",
   "game_route_loaded","game_route_stalled","game_route_asset_error",
   "teacher_session_end","friend_session_end",
-  "seo_quiz_started","seo_quiz_completed","seo_quiz_cta_click","guide_cta_click",
+  "seo_quiz_started","seo_quiz_completed","seo_quiz_cta_click","guide_cta_click","start_cta_click","start_quiz_started",
   "vocabulary_practice","textbook_open","textbook_study",
   "shorts_view","shorts_chat_click","shorts_conversation","shorts_hook_click","shorts_story_followup",
   "story_reading","story_narration","story_created",
@@ -61,7 +61,7 @@ const details=new Set(["free","byok","paid","bazi_admin","tarot_admin","vedic_ad
   "mira","ethan","hana","settings","learn","story","fortune","timeline","play","briefing","town","magic","mate","souls","shorts","circle",
   "home","explore","other","discover","me","footer","menu","nudge","native","asset","runtime",
   "android_app_google_play",
-  "voice","demo","live","person","object","place","manual","render_error","unsupported",
+  "voice","demo","live","person","object","place","manual","render_error","unsupported","quiz","photo",
   "nonsense","crazy-court","taboo","1a2b","number-bomb","memory","gomoku","connect4","reversi","twenty-questions","mystery","werewolf"]);
 const guestDiagnostics=new Set(["guest_config_unavailable","guest_login_required","guest_quota_exhausted","guest_capacity_limited","guest_verification_error","guest_verification_script_error","guest_verification_render_error","guest_verification_challenge_error","guest_verification_timeout","guest_verification_expired","guest_ticket_rejected","guest_ticket_request_failed","guest_token_rejected","guest_token_request_failed","guest_runtime_failed","guest_mic_failed","guest_session_failed","guest_voice_start","guest_text_start"]);
 const routeAssetContexts=new Set(["home","friend","teacher","learn","play","fortune","explore","other"]);

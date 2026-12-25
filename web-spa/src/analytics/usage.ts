@@ -15,7 +15,7 @@ export type UsageEvent=
   |"game_open"|"game_started"|"game_completed"
   |"game_route_loaded"|"game_route_stalled"|"game_route_asset_error"
   |"teacher_session_end"|"friend_session_end"
-  |"seo_quiz_started"|"seo_quiz_completed"|"seo_quiz_cta_click"|"guide_cta_click"
+  |"seo_quiz_started"|"seo_quiz_completed"|"seo_quiz_cta_click"|"guide_cta_click"|"start_cta_click"|"start_quiz_started"
   |"vocabulary_practice"|"textbook_open"|"textbook_study"
   |"shorts_view"|"shorts_chat_click"|"shorts_conversation"|"shorts_hook_click"|"shorts_story_followup"
   |"story_reading"|"story_narration"|"story_created"
@@ -49,7 +49,7 @@ type Detail=HomeFriendStage|"free"|"byok"|"paid"|"bazi_admin"|"tarot_admin"|"ved
   |"settings"|"learn"|"story"|"fortune"|"timeline"|"play"|"briefing"|"town"|"magic"|"mate"|"souls"|"shorts"|"circle"
   |"home"|"explore"|"other"|"discover"|"me"|"footer"|"menu"|"nudge"|"native"|"asset"|"runtime"
   |"android_app_google_play"
-  |"voice"|"demo"|"live"|"person"|"object"|"place"|"manual"|"render_error"|"unsupported"
+  |"voice"|"demo"|"live"|"person"|"object"|"place"|"manual"|"render_error"|"unsupported"|"quiz"|"photo"
   |"taboo"|"1a2b"|"number-bomb"|"memory"|"gomoku"|"connect4"|"reversi"|"twenty-questions"|"mystery"|"crazy-court"|"werewolf";
 export function sessionDurationDetail(durationMs:number):Detail{
  if(durationMs<60000)return "under_1m";

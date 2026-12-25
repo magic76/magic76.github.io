@@ -552,7 +552,8 @@ check("every SPA route has a built direct-entry contract in both published local
    ["/guides/:slug",guideSlugs.map(slug=>"/guides/"+slug)],
    ["/teacher/confusing-words/:slug",confusingWordsSeoPages().filter(page=>page.locale==="zh-TW"&&page.slug).map(page=>page.path)],
    ["/research/:date/:id",[...days].flatMap(([date,day])=>day.items.map(item=>articlePath(date,item).replace(/\/$/,"")))],
-   ["/teacher/scenarios/:slug",ENGLISH_SCENARIOS.map(item=>"/teacher/scenarios/"+item.slug)]
+   ["/teacher/scenarios/:slug",ENGLISH_SCENARIOS.map(item=>"/teacher/scenarios/"+item.slug)],
+   ["/start/:scene",["restaurant","smalltalk","directions","photo"].map(scene=>"/start/"+scene)]
   ]);
   for(const route of routes){
    if(excluded.has(route))continue;

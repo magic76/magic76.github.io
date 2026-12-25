@@ -105,7 +105,7 @@ export function publishInternationalPages({out,pages,rendered,makeHtml,sitemap})
    const canonical=canonicalUrl(entry.locale,path),key=entry.locale+":"+path;
    if(existing.has(canonical))throw Error("Duplicate sitemap URL: "+canonical);
    const body=rendered.get(key);
-   if(!body||!(entry.path==="/features"?body.includes('class="koolo-ad-header"')&&!body.includes('class="global-nav"'):entry.path==="/"?hasPublicHomeShell(body):body.includes('class="app-header"'))||!body.includes("<h1"))throw Error("Missing localized SSG: "+key);
+   if(!body||!(entry.path==="/features"?body.includes('class="koolo-ad-header"')&&!body.includes('class="global-nav"'):entry.path==="/start"?body.includes("crew-section-start")&&!body.includes('class="global-nav"'):entry.path==="/"?hasPublicHomeShell(body):body.includes('class="app-header"'))||!body.includes("<h1"))throw Error("Missing localized SSG: "+key);
    const html=makeHtml(entry,body,htmlLinks);
    const expectedRobots=entry.indexable===false?'noindex,follow':'index,follow';
    if(!html.includes('<html lang="'+htmlLanguage(entry.locale)+'">')||!html.includes('<link rel="canonical" href="'+canonical+'">')||!html.includes('name="robots" content="'+expectedRobots+'"'))throw Error("Invalid localized HTML: "+key);
@@ -126,7 +126,7 @@ export function localizedSeoHead(entry,htmlLinks){
   entry.path==="/teacher"?previewUrl("feature","teacher",entry.locale==="en"?"en":"zh"):
   entry.path==="/learn"?previewUrl("feature","learn",entry.locale==="en"?"en":"zh"):
   entry.path==="/chat"?previewUrl("feature","chat",entry.locale==="en"?"en":"zh"):
-  (entry.path==="/features"?previewUrl("feature","teacher",entry.locale==="en"?"en":"zh"):null);
+  (entry.path==="/features"?previewUrl("feature","teacher",entry.locale==="en"?"en":"zh"):entry.path==="/start"?"https://koolo.app/social/og/og-start-v1.jpg":null);
  const preview=image?'<meta property="og:image" content="'+image+'">\n<meta property="og:image:secure_url" content="'+image+'">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<meta property="og:image:alt" content="'+escape(entry.title)+'">\n<meta name="twitter:image:alt" content="'+escape(entry.title)+'">\n<meta name="twitter:card" content="summary_large_image">\n<meta name="twitter:image" content="'+image+'">\n':"";
  const json=JSON.stringify({"@context":"https://schema.org","@type":"WebPage","@id":url+"#webpage",url,name:entry.title,description:entry.description,inLanguage:lang}).replaceAll("<","\\u003c");
  return '<link rel="canonical" href="'+url+'">\n'+htmlLinks+'\n<meta name="description" content="'+escape(entry.description)+'">\n<meta property="og:site_name" content="Koolo">\n<meta property="og:type" content="website">\n<meta property="og:title" content="'+escape(entry.title)+'">\n<meta property="og:description" content="'+escape(entry.description)+'">\n<meta property="og:url" content="'+url+'">\n'+preview+'<script type="application/ld+json">'+json+'</script>';

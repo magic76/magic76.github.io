@@ -87,6 +87,7 @@ const ssgRouteEntries={
  "/learn":["src/pages/LearnSectionPage.tsx"],
  "/explore":["src/pages/ExploreSectionPage.tsx"],
  "/features":["src/pages/FeaturesLandingPage.tsx"],
+ "/start":["src/pages/StartLandingPage.tsx"],
  "/me":["src/pages/MeSectionPage.tsx"],
  "/research":["src/briefing/BriefingPage.tsx"],
  "/games":["src/games/CrewPlayHubPage.tsx"],
@@ -359,6 +360,12 @@ const rules=[
  "/crew-creature-lab/* /explore 301",
  "/crew-app/crew-creature-lab /explore 301",
  "/crew-app/crew-creature-lab/* /explore 301",
+ // start.koolo.app/<scene> redirects land on /start/<scene>; serve the /start
+ // SSG shell there (canonical stays /start/) and let React read the scene.
+ "/start/:scene /start/ 200",
+ "/start/:scene/ /start/ 200",
+ "/en/start/:scene /en/start/ 200",
+ "/en/start/:scene/ /en/start/ 200",
  "/en/research/:date/:article/ /research/:date/:article/ 301",
  "/en/research/:date/:article /research/:date/:article/ 301",
  ...internationalRedirectRules(previewLocales,internationalPages)
@@ -593,11 +600,22 @@ const makeLocalizedHtml=(entry,body,htmlLinks)=>{
   .replace(/<html lang="[^"]*">/,'<html lang="'+htmlLanguage(entry.locale)+'">')
   .replace(/<meta name="robots" content="noindex,follow"\s*\/?\s*>/,'<meta name="robots" content="'+(entry.indexable===false?'noindex,follow':'index,follow')+'">')
   .replace(/<title>[^<]*<\/title>/,"<title>"+escapeHtml(entry.title)+"</title>");
- return head+routeCssLinks(path)+newline+localizedSeoHead(entry,htmlLinks)+newline+dynamicGuard+'</head><body'+(theme?' class="'+theme+'"':"")+'><div id="root" data-crew-ssg-path="'+ssgPath+'">'+page+'</div>'+bootMarkup+'</body></html>';
+ const heroPreload=path==="/start"?newline+'<link rel="preload" as="image" href="/brand/start-hero-bg-mobile.webp" media="(max-width:859px)" fetchpriority="high">'+newline+'<link rel="preload" as="image" href="/brand/start-hero-bg.webp" media="(min-width:860px)" fetchpriority="high">':"";
+ return head+routeCssLinks(path)+heroPreload+newline+localizedSeoHead(entry,htmlLinks)+newline+dynamicGuard+'</head><body'+(theme?' class="'+theme+'"':"")+'><div id="root" data-crew-ssg-path="'+ssgPath+'">'+page+'</div>'+bootMarkup+'</body></html>';
 };
 // The base-locale word lessons share the same validated HTML publisher and reciprocal alternates.
 const wordSitemap=publishInternationalPages({out,pages:confusingPages.map(entry=>({...entry,lastmod:seoLastmod(entry.path.slice(1))})),rendered:prerendered,sitemap:fullSitemap,makeHtml:makeLocalizedHtml});
 const hubSitemap=publishInternationalPages({out,pages:PUBLIC_HUB_PAGES.map(entry=>({...entry,lastmod:seoLastmod(entry.path.slice(1))})),rendered:prerendered,sitemap:wordSitemap,makeHtml:makeLocalizedHtml});
+// /start scene deep links are a finite catalog (start.koolo.app/<scene>):
+// publish a physical shell per known scene in both locales, copying the
+// /start SSG page (canonical stays /start/; React reads the scene from the
+// pathname and boots in SPA mode). Unknown scenes fall through to the
+// /start/:scene rewrite in _redirects and render the default page.
+for(const scene of ["restaurant","smalltalk","directions","photo"])for(const prefix of ["","en/"]){
+ const target=join(out,prefix+"start",scene,"index.html");
+ mkdirSync(dirname(target),{recursive:true});
+ writeFileSync(target,readFileSync(join(out,prefix+"start","index.html")));
+}
 const publishedSitemap=publishInternationalPages({out,pages:internationalPages,rendered:prerendered,sitemap:hubSitemap,makeHtml:makeLocalizedHtml});
 writeFileSync(join(out,"sitemap.xml"),publishedSitemap);
 normalizePublicSeoImages(out,publishedSitemap,seoV2Ready);
