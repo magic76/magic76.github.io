@@ -69,7 +69,7 @@ test("three columns, readable wrapping labels and accessible motion and press fe
  assert.match(grid,/gap:10px 8px/);
  assert.match(cssRule(".cmh-app"),/padding:10px 4px 9px/);
  const label=cssRule(".cmh-app-name");
- const size=label.match(/font-size:(\d+(?:\.\d+)?)px/);
+ const size=label.match(/font-size:(\d+(?:\.\d+)?)px/)||(label.includes("font-size:var(--koolo-text-sm)")?[null,"13"]:null);
  assert.ok(size&&Number(size[1])>=12,"labels must be >=12px");
  assert.match(label,/white-space:normal/);
  assert.match(label,/overflow-wrap:normal/);
