@@ -27,7 +27,7 @@ test("guest and BYOK transcript turns both feed the privacy-safe metric",()=>{
  assert.match(hook,/if\(!guestModeRef\.current\)configRef\.current\.onTurnComplete\?\./);
  assert.match(chat,/recordExchange\(live\.turns\)/);
  assert.match(chat,/if\(!hasSoulExchange\(turns\)\)return/);
- assert.match(chat,/onTurnComplete:\(_turn,turns\)=>capture\(turns\)/);
+ assert.match(chat,/onTurnComplete:\(turn,turns\)=>\{capture\(turns\);if\(turn\.hasValidOutput\)replyHints\.generate\(turns\)\}/);
  assert.match(chat,/if\(!countedConversation\.current\)/);
  assert.match(chat,/if\(!countedReply\.current\)/);
  assert.match(chat,/recordInput\(\);\s*setTyped/);
