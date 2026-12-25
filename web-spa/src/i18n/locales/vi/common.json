@@ -58,11 +58,12 @@
   },
   "seo": {
     "home": "Koolo | Luyện nói tiếng Anh với AI theo thời gian thực",
-    "teacher": "Luyện nói tiếng Anh với giáo viên AI | Hỏi bằng tiếng Việt | Koolo",
+    "teacher": "Giáo viên tiếng Anh AI | Luyện nói từ sách và tình huống hằng ngày | Koolo",
     "story": "Koolo Story — Truyện tương tác cùng AI",
     "fortune": "Koolo Fortune — Khám phá lá số của bạn",
     "settings": "Koolo — Cài đặt",
-    "briefing": "Koolo Briefing — Nghiên cứu AI hằng ngày"
+    "briefing": "Koolo Briefing — Nghiên cứu AI hằng ngày",
+    "teacherDescription": "Chụp trang sách hoặc cảnh đời thường, thêm câu hỏi và luyện tiếng Anh cùng giáo viên AI Koolo. Đăng nhập để xem hạn mức giọng nói miễn phí mỗi ngày; Gemini API Key là tùy chọn."
   },
   "loading": "Đang tải…",
   "guestTrial": {
