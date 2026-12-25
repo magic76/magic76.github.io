@@ -3,7 +3,7 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const vm=require("node:vm");
 const {stripTypeScriptTypes}=require("node:module");
-const sourceFiles=["web-spa/src/teacher/pictureEnglishTypes.ts","web-spa/src/teacher/pictureEnglishCoreLessons.ts","web-spa/src/teacher/pictureEnglishCoreLessonsB.ts","web-spa/src/teacher/pictureEnglishPrepositionLessons.ts","web-spa/src/teacher/pictureEnglishSeason2LessonsA.ts","web-spa/src/teacher/pictureEnglishSeason2LessonsB.ts","web-spa/src/teacher/pictureEnglishSeason3LessonsA.ts","web-spa/src/teacher/pictureEnglishSeason3LessonsB.ts","web-spa/src/teacher/pictureEnglishSeason2IntrosA.ts","web-spa/src/teacher/pictureEnglishSeason2IntrosB.ts","web-spa/src/teacher/pictureEnglishIntros.ts","web-spa/src/teacher/pictureEnglishSeason3Intros.ts","web-spa/src/teacher/pictureEnglishLocaleJAA.ts","web-spa/src/teacher/pictureEnglishLocaleJAB.ts","web-spa/src/teacher/pictureEnglishLocaleKOA.ts","web-spa/src/teacher/pictureEnglishLocaleKOB.ts","web-spa/src/teacher/pictureEnglishSeason3LocaleJAA.ts","web-spa/src/teacher/pictureEnglishSeason3LocaleJAB.ts","web-spa/src/teacher/pictureEnglishSeason3LocaleKOA.ts","web-spa/src/teacher/pictureEnglishSeason3LocaleKOB.ts","web-spa/src/teacher/pictureEnglishI18n.ts","web-spa/src/teacher/pictureEnglishMvp.ts"];
+const sourceFiles=["web-spa/src/teacher/pictureEnglishTypes.ts","web-spa/src/teacher/pictureEnglishCoreLessons.ts","web-spa/src/teacher/pictureEnglishCoreLessonsB.ts","web-spa/src/teacher/pictureEnglishPrepositionLessons.ts","web-spa/src/teacher/pictureEnglishSeason2LessonsA.ts","web-spa/src/teacher/pictureEnglishSeason2LessonsB.ts","web-spa/src/teacher/pictureEnglishSeason3LessonsA.ts","web-spa/src/teacher/pictureEnglishSeason3LessonsB.ts","web-spa/src/teacher/pictureEnglishSeason2IntrosA.ts","web-spa/src/teacher/pictureEnglishSeason2IntrosB.ts","web-spa/src/teacher/pictureEnglishIntros.ts","web-spa/src/teacher/pictureEnglishSeason3Intros.ts","web-spa/src/teacher/pictureEnglishLocaleJAA.ts","web-spa/src/teacher/pictureEnglishLocaleJAB.ts","web-spa/src/teacher/pictureEnglishLocaleKOA.ts","web-spa/src/teacher/pictureEnglishLocaleKOB.ts","web-spa/src/teacher/pictureEnglishSeason3LocaleJAA.ts","web-spa/src/teacher/pictureEnglishSeason3LocaleJAB.ts","web-spa/src/teacher/pictureEnglishSeason3LocaleKOA.ts","web-spa/src/teacher/pictureEnglishSeason3LocaleKOB.ts","web-spa/src/teacher/pictureEnglishI18n.ts","web-spa/src/teacher/pictureEnglishAnchors.ts","web-spa/src/teacher/pictureEnglishMvp.ts"];
 const source=sourceFiles.map(file=>stripTypeScriptTypes(fs.readFileSync(file,"utf8"),{mode:"strip"}).replace(/^import[^\n]*\n/gm,"").replace(/^export /gm,"")).join("\n");
 function api(storage={}){const context=vm.createContext({localStorage:{getItem:key=>storage[key]??null}});vm.runInContext(source+"\nObject.assign(globalThis,{PICTURE_ENGLISH_LESSONS,PICTURE_ENGLISH_WORD_LESSONS,PICTURE_ENGLISH_PREPOSITION_LESSONS,PICTURE_ENGLISH_PROGRESS_KEY,readPictureEnglishProgress,getNextPictureEnglishLesson,pictureEnglishMaterial,PICTURE_ENGLISH_PHRASAL_VERB_LESSONS,PICTURE_ENGLISH_UNDERSTANDING_LESSONS,localizePictureEnglishLesson,getLocalizedPictureEnglishIntro})",context);return context}
 const season1Ids=["get","take","make","by-with","to-for","in-on-at","give","go","come","put","keep","let","see","look","want","need","know","think","feel","say","tell","ask","try","use","find","bring","hold","turn","run","move","work","play","help","from","into-vs-out-of","over-vs-under","behind-vs-in-front-of","between","through","about","before-vs-after","of-vs-off"];
@@ -17,7 +17,9 @@ test("Picture English includes all 102 lessons in sequence with four 30/12/30/30
 });
 test("the reading flow keeps Chinese scaffolding, English examples and repair before self-check",()=>{
  const page=fs.readFileSync("web-spa/src/teacher/PictureEnglishPage.tsx","utf8"),css=fs.readFileSync("web-spa/src/teacher/pictureEnglish.css","utf8");
- for(const key of ["lesson.dialogue.map","block.example","block.swap","lesson.tip","lesson.correct","lesson.incorrect","lesson.nextHook","renderIntro"] )assert.ok(page.includes(key),key);
+ const chunksComponent=fs.readFileSync("web-spa/src/teacher/PictureEnglishChunks.tsx","utf8");
+ for(const key of ["lesson.dialogue.map","lesson.tip","lesson.correct","lesson.incorrect","lesson.nextHook","renderIntro"] )assert.ok(page.includes(key),key);
+ for(const key of ["block.example","block.swap"])assert.ok(chunksComponent.includes(key),key);
  assert.ok(page.indexOf("lesson.tip")<page.indexOf("picture-english-checks"));
  assert.doesNotMatch(page,/picture-english-sticky|lesson.firstQuestion|lesson.starter/);
  assert.match(page,/getLocalizedPictureEnglishIntro/);assert.match(page,/renderIntro\(getLocalizedPictureEnglishIntro\(lesson\.id,locale\),en\)/);assert.match(page,/picture-english-intro-bubble is-/);assert.match(page,/picture-english-intro-narration/);assert.match(css,/\.picture-english-intro-bubble\.is-left\{[^}]*background:var\(--accent-soft\)/);assert.match(css,/\.picture-english-intro-bubble\.is-right\{[^}]*background:#fff/);assert.match(css,/\.picture-english-intro-narration\{[^}]*color:var\(--muted\);font-size:14px/);assert.match(css,/picture-english-intro-bubble\{[^}]*max-width:88%[^}]*overflow-wrap:anywhere/);assert.match(page,/picture-english-sheet-grid/);assert.match(page,/PICTURE_ENGLISH_WORD_LESSONS/);assert.match(page,/PICTURE_ENGLISH_PREPOSITION_LESSONS/);
@@ -92,4 +94,28 @@ test("picture English hides only the shared contact footer",()=>{
  const chrome=fs.readFileSync("web-spa/src/components/AppChrome.tsx","utf8");
  assert.match(chrome,/const hideContactFooter=\/\^.*picture-english.*\.test\(location\.pathname\)/);
  assert.match(chrome,/fortuneHome\?<footer className="fortune-home-footer"[^]*:hideContactFooter\?null:<footer className="crew-contact-footer shell"/);
+});
+
+test("duck contrast anchors cover the first five lessons and leave the rest unchanged",()=>{
+ const {PICTURE_ENGLISH_LESSONS:lessons}=api();
+ const anchored=lessons.filter(lesson=>lesson.anchor);
+ assert.deepEqual(Array.from(anchored,x=>x.id),["get","take","make","give","go"]);
+ for(const lesson of anchored){
+  assert.equal(lesson.anchor.image,"/images/picture-english/duck/"+lesson.id+".webp",lesson.id);
+  assert.ok(fs.existsSync("web-spa/public"+lesson.anchor.image),lesson.id);
+  assert.ok(lesson.anchor.story.length>10,lesson.id);
+  assert.equal(lesson.anchor.markers.length,3,lesson.id);
+  for(const marker of lesson.anchor.markers){assert.ok(marker.x>=0&&marker.x<=100,lesson.id);assert.ok(marker.y>=0&&marker.y<=100,lesson.id)}
+ }
+ assert.equal(lessons.filter(lesson=>!lesson.anchor).length,97);
+ const component=fs.readFileSync("web-spa/src/teacher/PictureEnglishChunks.tsx","utf8");
+ assert.match(component,/anchor&&<>/);
+ assert.match(component,/anchor\.markers\.map/);
+ assert.match(component,/遮住文字，看圖想三句/);
+ assert.match(component,/Hide the words, recall from the picture/);
+ const page=fs.readFileSync("web-spa/src/teacher/PictureEnglishPage.tsx","utf8");
+ assert.match(page,/PictureEnglishChunks key=\{lesson\.id\}/);
+ const css=fs.readFileSync("web-spa/src/teacher/pictureEnglish.css","utf8");
+ assert.match(css,/\.picture-english-anchor-dot\{[^}]*width:44px;height:44px/);
+ assert.match(css,/\.picture-english-chunks article\.is-hidden[^{]*\{[^}]*filter:blur\(7px\)/);
 });
