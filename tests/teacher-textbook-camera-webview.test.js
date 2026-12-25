@@ -235,17 +235,17 @@ test("camera only reuses a recently sent teacher page on the same connection",()
  const nop=()=>{},staged=[],pixels=new Uint8ClampedArray(64*64*4).fill(80);
  const canvas={getContext:()=>({drawImage:nop,getImageData:()=>({data:pixels.slice()})})};
  let now=0,resetPage;
- const live={stageCameraImage(frame){assert.ok(!("canvas" in frame));staged.push(frame);live.pendingImage=frame;return true}};
+ const sentNow=[];const live={stageCameraImage(frame){assert.ok(!("canvas" in frame));staged.push(frame);live.pendingImage=frame;return true},sendPhotoNow(frame,prompt){sentNow.push({frame,prompt});return true}};
  const env={
   t:nop,snapshot:false,useEffect:fn=>{resetPage=fn},recentPage:{current:null},live,friendMode:false,active:true,
   cancelPendingGestureSnap:nop,performance:{now:()=>now},lastSnapAtRef:{current:-Infinity},
   SNAP_COOLDOWN_MS:1500,document:{hidden:false},videoRef:{current:{}},streamRef:{current:{}},
   connected:true,stageOnly:false,requesting:false,lockedFrame:{current:null},zoomRef:{current:1},
   capture:()=>({canvas,preview:String(now),width:720,height:1280}),
-  playCameraGestureCue:nop,notifyAdminCapture:nop,setError:nop,setGestureFeedback:nop
+  playCameraGestureCue:nop,notifyAdminCapture:nop,setError:nop,setGestureFeedback:nop,cameraPrompt:()=>"friend prompt"
  };
  const snap=vm.runInNewContext(stripTypeScriptTypes(helpers+reset+code)+";snap",env);
- let closed=0;env.stopCamera=()=>{closed++;env.active=false};
+ let closed=0;env.stopCamera=()=>{closed++;env.active=false};env.closeShared=()=>{closed++};
  const step=(expected,reason)=>{now+=2000;snap("gesture");assert.equal(staged.length,expected,reason)};
  const sent=()=>{live.lastImage=live.pendingImage;live.pendingImage=null;resetPage()};
  step(1,"first page");step(2,"still pending, last shutter wins");sent();
@@ -254,13 +254,14 @@ test("camera only reuses a recently sent teacher page on the same connection",()
  env.zoomRef.current=2;step(4,"zoom");sent();
  env.connected=false;resetPage();env.connected=true;step(5,"reconnect");sent();
  now+=31000;step(6,"expire to allow an intentional retry");sent();
- env.friendMode=true;step(7,"friend mode unchanged");
- assert.equal(closed,0,"continuous camera stays open");
- env.snapshot=true;env.friendMode=false;
- step(8,"snapshot replaces pending page");assert.equal(closed,1);sent();
- env.active=true;step(8,"reopening the camera preserves same-page reuse");assert.equal(closed,2);
+ env.friendMode=true;step(6,"friend shutter sends now instead of staging");
+ assert.equal(sentNow.length,1);assert.equal(sentNow[0].prompt,"friend prompt");
+ assert.equal(closed,1,"friend camera closes so the reply is visible");
+ env.snapshot=true;env.friendMode=false;pixels.fill(200);
+ step(7,"snapshot replaces pending page");assert.equal(closed,2);sent();
+ env.active=true;step(7,"reopening the camera preserves same-page reuse");assert.equal(closed,3);
  env.live.stageCameraImage=()=>false;env.live.lastImage=null;
- step(8,"failed shutter");assert.equal(closed,2,"keep camera open on failure");
+ step(7,"failed shutter");assert.equal(closed,3,"keep camera open on failure");
 });
 
 test("home companion preview requires an explicit start and preserves direct Learn camera entry",()=>{

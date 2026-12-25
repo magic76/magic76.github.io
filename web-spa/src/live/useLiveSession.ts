@@ -1138,6 +1138,13 @@ export function useLiveSession(config:Config){
   return sent;
  },[]);
  const sendPreparedImage=useCallback((image:unknown,prompt:string)=>{const s=sessionRef.current;if(!s?.ready)return false;return s.sendImage(image,{prompt,statusText:"最新照片已送出"})},[]);
+ // Friend calls: a sent photo is its own turn, answered now, not staged for the next utterance.
+ const sendPhotoNow=useCallback((image:{data:string;mimeType:string;preview:string;width:number;height:number},prompt:string)=>{
+  const s=sessionRef.current;if(!s?.ready)return false;
+  const ok=s.sendImage(image,{prompt,statusText:"最新照片已送出"});
+  if(ok)showSentPhoto({preview:image.preview,width:image.width,height:image.height});
+  return ok;
+ },[showSentPhoto]);
  const stageCameraImage=useCallback((image:{data:string;mimeType:string;preview:string;width:number;height:number})=>{
   const s=sessionRef.current;
   if(!s?.ready||!s.sendImage(image,{stage:true,voiceOnly:true}))return false;
@@ -1155,7 +1162,7 @@ export function useLiveSession(config:Config){
    if(!image||sessionRef.current!==s||!s.ready)return false;
    if(configRef.current.pageKey==="teacher_textbook"&&configRef.current.reading?.source.kind==="camera")return stageCameraImage(image);
    const ok=stage?s.sendImage(image,{stage:true}):s.sendImage(image,{prompt,statusText:"最新照片已送出"});
-   if(ok){const preview={preview:image.preview,name:image.name,width:image.width,height:image.height};if(stage){stagedImageRef.current=preview;setPendingImage(preview)}else if(mode==="opening")showSentPhoto(preview);else setLastImage(preview)}
+   if(ok){const preview={preview:image.preview,name:image.name,width:image.width,height:image.height};if(stage){stagedImageRef.current=preview;setPendingImage(preview)}else showSentPhoto(preview)}
    else setVisionError("照片沒有送出，請再試一次。");
    return ok;
   }catch(_){
@@ -1221,5 +1228,5 @@ export function useLiveSession(config:Config){
    leave();
   };
  },[handoff,closeSession,snapshot,offerResume]);
- return{state,status,rejoining:state==="connecting"?rejoining:null,callClockMs:callClockMs||durationMs,resumePending,chooseResume,readingPhase,setAutomaticSpeaking,refreshConnection,retrySpeech,beginReading,finishReading,micEnabled,openingProtected,openingProgress,retryOpening,skipOpening,enableMicrophone,guestMode:guestModeRef.current,guestMetered:guestMeteredRef.current,quotaExhausted,paidVoice:guestPaidRef.current,guestSecondsLeft,paidRemainingSeconds,guestExpired,connectionHint:state==="connecting"||state==="listening"||state==="speaking"?connectionHint:"healthy" as const,voicePhase,turns,captionTurns,captionMedia:{photo:currentPhoto,recognizingPending,learnerDraft:pendingCaption.current.input||""},learningFeedback,input,output,searchSources,searchSuggestions,searchUnavailable,presentGrounding,muted,durationMs,report,volume,errorKind,visionSending,lastImage,pendingImage,discardStagedImage,sendStagedImage,visionError,start,stop,switchInterpreter,interrupt,toggleMute,sendText,sendControl,hasPendingPlayback,retryOpeningArticle,requestNextPassage,passageRequest,sendImageFile,sendPreparedImage,stageCameraImage,sendVideoFrame,setVolume,setPlaybackSuppressed,observeInputLevel,observeOutputLevel};
+ return{state,status,rejoining:state==="connecting"?rejoining:null,callClockMs:callClockMs||durationMs,resumePending,chooseResume,readingPhase,setAutomaticSpeaking,refreshConnection,retrySpeech,beginReading,finishReading,micEnabled,openingProtected,openingProgress,retryOpening,skipOpening,enableMicrophone,guestMode:guestModeRef.current,guestMetered:guestMeteredRef.current,quotaExhausted,paidVoice:guestPaidRef.current,guestSecondsLeft,paidRemainingSeconds,guestExpired,connectionHint:state==="connecting"||state==="listening"||state==="speaking"?connectionHint:"healthy" as const,voicePhase,turns,captionTurns,captionMedia:{photo:currentPhoto,recognizingPending,learnerDraft:pendingCaption.current.input||""},learningFeedback,input,output,searchSources,searchSuggestions,searchUnavailable,presentGrounding,muted,durationMs,report,volume,errorKind,visionSending,lastImage,pendingImage,discardStagedImage,sendStagedImage,visionError,start,stop,switchInterpreter,interrupt,toggleMute,sendText,sendControl,hasPendingPlayback,retryOpeningArticle,requestNextPassage,passageRequest,sendImageFile,sendPreparedImage,sendPhotoNow,stageCameraImage,sendVideoFrame,setVolume,setPlaybackSuppressed,observeInputLevel,observeOutputLevel};
 }

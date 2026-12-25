@@ -241,8 +241,11 @@ function CameraSession({live,shared=false,onClose,onGallery,friendMode=false,sta
   const previous=recentPage.current;
   // Pending photos can always be replaced. Only reuse an image actually sent on this connection.
   const reuse=page&&previous&&!live.pendingImage&&live.lastImage?.preview===previous.preview&&sameCameraPage(previous,page);
-  const ok=reuse||live.stageCameraImage(frame);
-  if(ok&&stageOnly){closeShared();return}
+  // Friend shutter sends immediately so the friend reacts to this photo now;
+  // staging (attach at next speech) is only the busy-turn fallback and the teacher path.
+  const sentNow=!reuse&&friendMode&&!stageOnly&&live.sendPhotoNow(frame,cameraPrompt("friend","manual"));
+  const ok=reuse||sentNow||live.stageCameraImage(frame);
+  if(ok&&(stageOnly||sentNow)){closeShared();return}
   if(!ok){setError(t("textbook.camera.errStartVoice"));return}
   if(!reuse)recentPage.current=page;
   lastSnapAtRef.current=now;

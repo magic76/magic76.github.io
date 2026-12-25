@@ -34,7 +34,7 @@
 .guest-trial-finish.is-return .guest-trial-finish-actions{flex-flow:row wrap;justify-content:center;align-items:center;gap:0 10px;max-width:none}
 .guest-trial-finish.is-return .guest-trial-finish-actions>.btn{flex:0 0 100%;margin-bottom:4px}
 .guest-trial-free-link{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;color:inherit;font-size:12px;text-decoration:underline;text-underline-offset:3px}
-.friend-precall-stage .guest-trial-finish.is-return{background:#202126;color:#f5f5f5;border-color:#50535d}
+.friend-precall-stage .guest-trial-finish.is-return{background:#fff;color:#2e2733;border-color:#e8dff0}
 .friend-precall-stage>.guest-trial-finish.is-return,.friend-precall-stage>.friend-shorts-first-action:has(.guest-trial-finish.is-return){order:-1}
 .teacher-call-page .teacher-live-stage.friend-phone-stage>.teacher-call-voice-dock:has(.guest-trial-finish.is-return){order:-1;margin-top:0}
 .guest-trial-finish.is-return .guest-trial-tomorrow .btn.secondary{background:transparent;color:inherit;border:1px solid currentColor}

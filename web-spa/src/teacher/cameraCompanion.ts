@@ -6,5 +6,5 @@ export function cameraPrompt(context:CameraContext,kind:"manual"|"point"){
  if(context==="lesson")return kind==="manual"?"請依這張最新教材照片，引導我理解與練習。不要重新打招呼。":prompts[kind];
  const focus=kind==="point"?"Focus on what is just beyond the fingertip. If unsure, ask briefly. ":"";
  return focus+"Continue the current conversation in the same language without greeting again. "+
-  (context==="friend"?"Respond naturally as the same friend. Do not turn this into a lesson.":"Use the image in context. Only teach from it if relevant. If the learner's intent is unclear, ask what they want to know.");
+  (context==="friend"?"The person just sent you this photo in this call and you can see it now. React to it right away as the same friend: one natural observation about something specific in the photo, then one easy question. Never say you cannot see photos. Do not turn this into a lesson.":"Use the image in context. Only teach from it if relevant. If the learner's intent is unclear, ask what they want to know.");
 }
