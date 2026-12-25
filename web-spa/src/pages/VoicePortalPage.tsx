@@ -57,6 +57,8 @@ export default function VoicePortalPage(){
  const modeLabel=(choice:PortalMode,kind:"label"|"start")=>choice==="course"&&english&&next?.review?t("course.review"):copy.modes[choice][kind];
  const preparing=english&&(!ready||pending);
  const [picker,setPicker]=useState(false);
+ const [orbCue,setOrbCue]=useState(false);
+ useEffect(()=>{if(!isHome)return;try{if(!localStorage.getItem("koolo_orb_cue_seen")){setOrbCue(true);localStorage.setItem("koolo_orb_cue_seen","1")}}catch{/* cue is optional */}},[isHome]);
  const [captureMounted,setCaptureMounted]=useState(false),[captureRequest,setCaptureRequest]=useState(0);
  const [savedNote,setSavedNote]=useState<string|null>(null);
  const zh=/^zh(?:-|$)/i.test(locale);
@@ -140,7 +142,7 @@ export default function VoicePortalPage(){
    <div className="vp-content">
    <div className="vp-intro"><h1>{isHome?homePhoto("homeOrb.title"):copy.title}</h1>{isHome?<div className="vp-home-ideas"><p>{homePhoto("homeOrb.subtitle")}</p>{homeIdeas.map((line,i)=><span key={i} aria-hidden="true">{line}</span>)}</div>:<div className="vp-mode-descriptions">{MODES.map(item=><p key={item.id} data-active={mode===item.id} aria-hidden={mode!==item.id}>{copy.modes[item.id].description}</p>)}</div>}</div>
    {isHome?<div className="vp-home-orb-stage">
-    <button type="button" className="vp-home-orb" aria-label={homePhoto("homeOrb.openCamera")} ref={orb} {...press.events}><span className="vp-home-orb-glow"/><span className="vp-home-orb-ring"/><svg className="vp-home-orb-camera" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8h3l2-2.5h6L17 8h3a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 20 19H4a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 4 8Z"/><circle cx="12" cy="13" r="3.6"/></svg><span className="vp-home-orb-label">{homePhoto("homeOrb.tapPhoto")}</span></button>
+    <button type="button" className="vp-home-orb" data-cue={orbCue||undefined} aria-label={homePhoto("homeOrb.openCamera")} ref={orb} {...press.events}><span className="vp-home-orb-glow"/><span className="vp-home-orb-ring"/><svg className="vp-home-orb-camera" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8h3l2-2.5h6L17 8h3a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 20 19H4a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 4 8Z"/><circle cx="12" cy="13" r="3.6"/></svg><span className="vp-home-orb-label">{homePhoto("homeOrb.tapPhoto")}</span></button>
     <label className="vp-home-gallery-link"><Icon name="image"/><span>{zh?"從相簿選圖":"Choose photo"}</span><input type="file" accept="image/*" hidden onChange={event=>{const file=event.currentTarget.files?.[0];event.currentTarget.value="";if(!file)return;void import("./homePhotoHandoff").then(({HOME_PHOTO_ROUTE,stageHomePhoto})=>{const homePhotoId=stageHomePhoto(file);navigate(HOME_PHOTO_ROUTE,{state:{homePhotoId,portalMode:"free",startVoice:true}})})}}/></label>
     {ready&&savedNote&&<Suspense fallback={null}><HomeSavedNote record={savedNote}/></Suspense>}
     {captureMounted&&<Suspense fallback={null}><HomePhotoNote target={target} native={native} orb={orb} takeCamera={press.takeCamera} openRequest={captureRequest} motionEnabled={!paused&&visible} onSaved={()=>setSavedNote(readPendingPhotoNote())}/></Suspense>}

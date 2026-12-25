@@ -1,4 +1,4 @@
-import { lazy,Suspense,useEffect,useLayoutEffect,useState } from "react";
+import { lazy,Suspense,useEffect,useLayoutEffect,useRef,useState } from "react";
 import {useTranslation} from "react-i18next";
 import {LanguageSwitcher} from "../i18n/LanguageSwitcher";
 import {HeaderControls} from "./HeaderControls";
@@ -95,9 +95,22 @@ function navIcon(item:(typeof NAV_SECTIONS)[number]){return item.icon}
 /** Single mobile dock on every regular Crew page, independent of product themes. */
 export function MobileBottomNav({active,hiddenOnMobile=false,portalPreview=false,dark=false}:{active:CrewSection;hiddenOnMobile?:boolean;portalPreview?:boolean;dark?:boolean}){
  const {t}=useTranslation("common");
+ const index=Math.max(0,CREW_SECTIONS.indexOf(active)),pill=useRef<HTMLSpanElement>(null),previous=useRef(index);
+ useEffect(()=>{
+  const from=previous.current;previous.current=index;
+  const node=pill.current;
+  if(!node||from===index||!node.animate||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const column=node.parentElement!.clientWidth/4,stretch=1+Math.abs(index-from)*.85;
+  node.animate([
+   {transform:`translateX(${from*column}px) scaleX(1)`},
+   {transform:`translateX(${Math.min(from,index)*column}px) scaleX(${stretch})`,offset:.42},
+   {transform:`translateX(${index*column}px) scaleX(1)`}
+  ],{duration:420,easing:"cubic-bezier(.3,1.15,.4,1)"});
+ },[index]);
  return <nav className={"crew-mobile-dock"+(hiddenOnMobile?" crew-mobile-dock--immersive":"")}
   aria-label={t("nav.label")} data-active={active} data-preview={portalPreview} data-surface={dark?"dark":"light"}>
-  <div className="crew-mobile-dock-inner" style={{"--nav-index":Math.max(0,CREW_SECTIONS.indexOf(active))} as React.CSSProperties}>
+  <div className="crew-mobile-dock-inner" style={{"--nav-index":index} as React.CSSProperties}>
+   <span ref={pill} className="crew-dock-pill" aria-hidden="true" style={{transform:`translateX(calc(var(--nav-index)*25cqw))`}}/>
    {NAV_SECTIONS.map(item=><Link key={item.id} to={navDestination(item,portalPreview)}
     className={"crew-mobile-dock-item "+(active===item.id?"active":"")}
     aria-current={active===item.id?"page":undefined} onClick={event=>{const icon=event.currentTarget.querySelector<HTMLElement>(".crew-mobile-dock-icon");if(icon){icon.classList.remove("is-popping");void icon.offsetWidth;icon.classList.add("is-popping")}if(active!==item.id)void import("../lib/haptics").then(({haptics})=>haptics.tap())}}>
