@@ -11,7 +11,7 @@ export function hasPublicHomeShell(html){
   !/data-choice="course"|class="vp-camera-companion"/.test(html)&&
   !/class="vp-launch-rail"|class="home-note-entry"/.test(html)&&
   /<nav\b[^>]*\bclass="global-nav"/.test(html)&&
-  /<nav\b[^>]*\bclass="crew-mobile-dock"[^>]*\bdata-surface="dark"/.test(html)&&
+  /<nav\b[^>]*\bclass="crew-mobile-dock"[^>]*\bdata-surface="light"/.test(html)&&
   /<section\b[^>]*\bclass="vp-home-resources"/.test(html)&&
   /<section\b[^>]*\bclass="crew-guide-hub"[^>]*>[\s\S]*?<a\b[^>]*\bhref="[^"]+"/.test(html);
 }

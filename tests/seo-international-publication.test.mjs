@@ -114,7 +114,7 @@ test("all reviewed localized home pages publish the real portal shell and recipr
   const copy=JSON.parse(readFileSync(new URL("../web-spa/src/pages/voicePortalLocales.json",import.meta.url),"utf8"));
   const photo=Object.fromEntries(["zh-TW","en",...entries.map(entry=>entry.locale)].map(locale=>[locale,JSON.parse(readFileSync(new URL("../web-spa/src/i18n/locales/"+locale+"/homePhoto.json",import.meta.url),"utf8")).homeOrb]));
   const shell=locale=>'<main class="voice-portal"><header class="vp-header"></header><h1>'+photo[locale].title+'</h1><button class="vp-home-orb" aria-label="'+photo[locale].openCamera+'"></button><nav class="vp-home-links"><a href="/teacher/live?intent=continue">'+photo[locale].chat+'</a><a href="/chat">Friends</a></nav></main><section class="vp-home-resources"><section class="crew-guide-hub"><a href="/guides/ai-english-speaking/">Guide</a></section></section>'+
-   '<nav class="global-nav"></nav><nav class="crew-mobile-dock" data-surface="dark"></nav>';
+   '<nav class="global-nav"></nav><nav class="crew-mobile-dock" data-surface="light"></nav>';
   const rendered=new Map(entries.map(entry=>[entry.locale+":/",shell(entry.locale)]));
   const makeHtml=(entry,body,links)=>'<html lang="'+htmlLanguage(entry.locale)+'"><head><meta name="robots" content="index,follow">'+localizedSeoHead(entry,links)+'</head><body>'+body+'</body></html>';
   const bases=["zh-TW","en"];
