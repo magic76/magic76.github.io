@@ -13,10 +13,16 @@ export function sceneIndexFor(value:string|null|undefined):number|null{
 const tw={
  kicker:"KOOLO · 拍一張，留一句",
  heroTitle:"看到眼前的東西，卻不知道英文怎麼說？",
+ heroTitleLines:["看到眼前的東西，","卻不知道英文","怎麼說？"],
+ demoLine:"Could I get this without onions, please?",
+ demoCaption:"老師陪你說這一句",
+ awkwardLines:["Could I get this without onions, please?","It was quiet, but really nice.","How do you say this in English?"],
  heroSub:"拍下來，老師看著照片陪你把那一句說出口。不是拍照認單字，是聊這個情境、怎麼開口、平常怎麼用。",
  ctaQuiz:"30 秒找到我的第一句",
  ctaPhoto:"拍一張試試",
  heroNote:"免費試第一句 · 不用下載 · 不用先登入",
+ trust:["免費試第一句","不用下載","不用先登入"],
+ trustTeachers:"16 位 AI 老師與朋友陪你開口",
  polaroidNote:"這時候怎麼說？",
  polaroidLine:"Could I get this without onions, please?",
  polaroidGloss:"我可以不要洋蔥嗎？",
@@ -29,11 +35,11 @@ const tw={
   ["同事問 “How was your weekend?”","只會回 “Fine.”，然後句點"],
   ["看到眼前的東西，卻說不出口","明明看得到，就是講不出來"]
  ],
- stepsTitle:"怎麼開始",
+ stepsTitle:"拍一張・說一句・明天再一句",
  steps:[
-  ["拍一張，留一句","拍下眼前的東西，留一句你想問的話；不知道拍什麼，就答四個小問題。"],
-  ["拿到你的第一句","我們先給你一句真的用得上的，不用背一整課。"],
-  ["老師陪你說出口","跟老師說這一句，聊聊這個情境；明天再帶下一句來找你。"]
+  ["拍一張","拍下眼前的東西，留一句你想問的話；不知道拍什麼，就答四個小問題。"],
+  ["說一句","老師看著照片陪你把這一句說出口，聊聊這個情境、怎麼開口。"],
+  ["明天再一句","不用背一整課，明天再帶下一句來找你，一句一句累積。"]
  ],
  seenTitle:"被看準，才有動力繼續",
  seenSub:"做得好的地方會被看見，卡住的地方也會被指出來，兩邊都具體。",
@@ -59,10 +65,16 @@ const tw={
 const en:typeof tw={
  kicker:"KOOLO · SNAP IT, SAY IT",
  heroTitle:"You can see it right there. But how do you say it in English?",
+ heroTitleLines:["You can see it right there.","But how do you say it in English?"],
+ demoLine:"Could I get this without onions, please?",
+ demoCaption:"Say this line with your tutor",
+ awkwardLines:["Could I get this without onions, please?","It was quiet, but really nice.","How do you say this in English?"],
  heroSub:"Snap a photo and your tutor looks at it with you, then helps you say that one sentence out loud. Not photo vocabulary drills — the situation, how to open, how people actually say it.",
  ctaQuiz:"Find my first line in 30 seconds",
  ctaPhoto:"Try snapping a photo",
  heroNote:"First line free · No download · No sign-in first",
+ trust:["First line free","No download","No sign-in first"],
+ trustTeachers:"16 AI tutors and friends to talk with",
  polaroidNote:"How do I say this?",
  polaroidLine:"Could I get this without onions, please?",
  polaroidGloss:"Asking for a change to your order",
@@ -75,11 +87,11 @@ const en:typeof tw={
   ["A coworker asks “How was your weekend?”","I say “Fine.” And that’s the end of that."],
   ["It’s right there, but I can’t name it","I can see it. I just can’t say it."]
  ],
- stepsTitle:"How it starts",
+ stepsTitle:"Snap it. Say it. Tomorrow, one more.",
  steps:[
-  ["Snap it, leave a line","Take a photo of what’s in front of you and leave the question you want to ask. No photo? Answer four quick questions."],
-  ["Get your first line","We give you one sentence you can actually use. No whole lesson to memorize."],
-  ["Say it with your tutor","Say that line together and chat through the situation. Tomorrow, the next line finds you."]
+  ["Snap it","Take a photo of what’s in front of you and leave the question you want to ask. No photo? Answer four quick questions."],
+  ["Say it","Your tutor looks at the photo with you and helps you say that line out loud, in context."],
+  ["Tomorrow, one more","No whole lesson to memorize. Tomorrow the next line finds you, one sentence at a time."]
  ],
  seenTitle:"Noticed accurately, motivated to continue",
  seenSub:"What you did well gets named. Where you got stuck gets named too. Both, specifically.",

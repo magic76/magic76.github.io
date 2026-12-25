@@ -600,7 +600,8 @@ const makeLocalizedHtml=(entry,body,htmlLinks)=>{
   .replace(/<html lang="[^"]*">/,'<html lang="'+htmlLanguage(entry.locale)+'">')
   .replace(/<meta name="robots" content="noindex,follow"\s*\/?\s*>/,'<meta name="robots" content="'+(entry.indexable===false?'noindex,follow':'index,follow')+'">')
   .replace(/<title>[^<]*<\/title>/,"<title>"+escapeHtml(entry.title)+"</title>");
- return head+routeCssLinks(path)+newline+localizedSeoHead(entry,htmlLinks)+newline+dynamicGuard+'</head><body'+(theme?' class="'+theme+'"':"")+'><div id="root" data-crew-ssg-path="'+ssgPath+'">'+page+'</div>'+bootMarkup+'</body></html>';
+ const heroPreload=path==="/start"?newline+'<link rel="preload" as="image" href="/brand/start-hero-bg-mobile.webp" media="(max-width:859px)" fetchpriority="high">'+newline+'<link rel="preload" as="image" href="/brand/start-hero-bg.webp" media="(min-width:860px)" fetchpriority="high">':"";
+ return head+routeCssLinks(path)+heroPreload+newline+localizedSeoHead(entry,htmlLinks)+newline+dynamicGuard+'</head><body'+(theme?' class="'+theme+'"':"")+'><div id="root" data-crew-ssg-path="'+ssgPath+'">'+page+'</div>'+bootMarkup+'</body></html>';
 };
 // The base-locale word lessons share the same validated HTML publisher and reciprocal alternates.
 const wordSitemap=publishInternationalPages({out,pages:confusingPages.map(entry=>({...entry,lastmod:seoLastmod(entry.path.slice(1))})),rendered:prerendered,sitemap:fullSitemap,makeHtml:makeLocalizedHtml});

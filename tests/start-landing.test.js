@@ -1,6 +1,6 @@
 const test=require("node:test");
 const assert=require("node:assert/strict");
-const {readFileSync}=require("node:fs");
+const {readFileSync,existsSync}=require("node:fs");
 const {stripTypeScriptTypes}=require("node:module");
 
 const read=path=>readFileSync(path,"utf8");
@@ -79,4 +79,21 @@ test("start analytics events stay in sync across client, server and dashboard",(
  const dashboard=read("web-spa/src/analytics/usageDashboardDefinitions.ts");
  assert.ok(dashboard.includes('start_cta_click:"推廣頁 CTA 點擊"'));
  assert.ok(dashboard.includes('start_quiz_started:"推廣頁問卷開始"'));
+});
+
+test("start hero uses polaroid-wall artwork, preload, OG crop and reduced-motion-safe effects",()=>{
+ const page=read("web-spa/src/pages/StartLandingPage.tsx");
+ const css=read("web-spa/src/pages/startLanding.css");
+ const prepare=read("scripts/prepare-cloudflare.mjs");
+ const seo=read("scripts/seo-publication.mjs");
+ for(const asset of ["web-spa/public/brand/start-hero-bg.webp","web-spa/public/brand/start-hero-bg-mobile.webp","web-spa/public/brand/start-teacher-cafe.webp","social/og/og-start-v1.jpg"])
+  assert.ok(existsSync(asset),asset);
+ assert.match(page,/start-hero-bg-mobile\.webp/);
+ assert.match(page,/fetchPriority="high"/);
+ assert.match(prepare,/rel="preload" as="image" href="\/brand\/start-hero-bg-mobile\.webp"/);
+ assert.match(seo,/og-start-v1\.jpg/);
+ assert.match(css,/start-hero-push 8s/);
+ assert.match(css,/prefers-reduced-motion:reduce/);
+ assert.match(page,/StartDemoCard/);
+ assert.match(page,/prefers-reduced-motion: reduce/);
 });

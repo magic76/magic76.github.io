@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from "react";
+import {SuccessCheck} from "../components/SuccessCheck";
 import {useTranslation} from "react-i18next";
 import {useNavigate} from "react-router-dom";
 import zoe from "../../../assets/friends/crew_friend_zoe.webp";
@@ -119,7 +120,7 @@ export function FirstSentenceFlow({presetScene=null,embedded=false,onFirstAnswer
   </header>
   <div className="fs-panel" key={step} ref={panel} tabIndex={-1}>
    {result?<>
-    <section className="fs-plan"><Heading>{copy.title}</Heading>
+    <section className="fs-plan">{embedded&&<span className="fs-stamp"><SuccessCheck label={copy.title}/></span>}<Heading>{copy.title}</Heading>
      {answers.map((n,i)=><span key={i}>{copy.chips[i][n]}</span>)}
      {life&&<span>{copy.lifeChips[lifeChoices.indexOf(life)]}</span>}
      {remind&&<span>{copy.remindChips[remindChoices.indexOf(remind)]}</span>}

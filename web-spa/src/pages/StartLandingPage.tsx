@@ -1,4 +1,4 @@
-import {lazy,Suspense,useEffect,useRef,useState} from "react";
+import {lazy,Suspense,useEffect,useRef,useState,type PointerEvent as ReactPointerEvent} from "react";
 import {Link,useLocation,useParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {Icon} from "../components/Icon";
@@ -9,7 +9,50 @@ import {useTeacherStore} from "../store/teacherStore";
 import {FirstSentenceFlow} from "./FirstSentencePage";
 import {sceneIndexFor,startCopy} from "./startLandingData";
 import seo from "./publicHubSeo.json";
-import zoe from "../../../assets/friends/crew_friend_zoe.webp";
+import emma from "../../../assets/teacher/teacher-emma.webp";
+import mia from "../../../assets/teacher/teacher-mia.webp";
+import james from "../../../assets/teacher/teacher-james.webp";
+import sophie from "../../../assets/teacher/teacher-sophie.webp";
+import alex from "../../../assets/teacher/teacher-alex.webp";
+const teacherFaces=[["Emma",emma],["Mia",mia],["James",james],["Sophie",sophie],["Alex",alex]] as const;
+const reducedMotion=()=>window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* Living demo: typing dots -> the line reveals word by word -> listening
+   waveform. Loops only while on screen; static final state under
+   prefers-reduced-motion. */
+function StartDemoCard({line,caption}:{line:string;caption:string}){
+ const ref=useRef<HTMLDivElement>(null);
+ const [phase,setPhase]=useState<"typing"|"words"|"listen">("words");
+ const [visible,setVisible]=useState(false);
+ useEffect(()=>{
+  const el=ref.current;if(!el||typeof IntersectionObserver==="undefined")return;
+  const observer=new IntersectionObserver(([entry])=>setVisible(entry.isIntersecting),{threshold:.35});
+  observer.observe(el);return()=>observer.disconnect();
+ },[]);
+ useEffect(()=>{
+  if(!visible||reducedMotion())return;
+  let timer=0;let cancelled=false;
+  const cycle=(next:"typing"|"words"|"listen",delay:number)=>{
+   timer=window.setTimeout(()=>{if(cancelled)return;setPhase(next);
+    cycle(next==="typing"?"words":next==="words"?"listen":"typing",next==="typing"?1100:next==="words"?2100:2300)},delay);
+  };
+  setPhase("typing");cycle("words",1100);
+  return()=>{cancelled=true;window.clearTimeout(timer)};
+ },[visible]);
+ const words=line.split(" ");
+ return <div className="start-demo" ref={ref} aria-label={caption}>
+  <p className="start-demo-caption">{caption}</p>
+  <div className="start-demo-bubble" lang="en">
+   {phase==="typing"
+    ?<span className="start-demo-dots" aria-hidden="true"><i/><i/><i/></span>
+    :<span className="start-demo-words">{words.map((word,i)=>
+      <span key={i} style={{transitionDelay:(i*90)+"ms"}} className={phase==="words"||phase==="listen"?"is-on":""}>{word} </span>)}</span>}
+  </div>
+  <div className={"start-demo-wave"+(phase==="listen"?" is-live":"")} aria-hidden="true">
+   {[0,1,2,3,4,5,6,7,8,9,10,11].map(i=><i key={i} style={{animationDelay:(i*70)+"ms"}}/>)}
+  </div>
+ </div>;
+}
 import "./startLanding.css";
 
 // The real photo-note class flow (camera, note, save, call) loads only when a
@@ -35,6 +78,9 @@ export default function StartLandingPage(){
  const [captureMounted,setCaptureMounted]=useState(false);
  const [captureRequest,setCaptureRequest]=useState(0);
  const [sticky,setSticky]=useState(false);
+ const [pickedFace,setPickedFace]=useState<string|null>(null);
+ const [openedAwkward,setOpenedAwkward]=useState<number|null>(null);
+ const stepsRef=useRef<HTMLOListElement>(null);
  const heroRef=useRef<HTMLElement>(null);
  const tryRef=useRef<HTMLElement>(null);
  const tryVisible=useRef(false);
@@ -62,8 +108,59 @@ export default function StartLandingPage(){
   return()=>{heroObserver.disconnect();tryObserver?.disconnect()};
  },[]);
 
+ useEffect(()=>{
+  if(typeof IntersectionObserver==="undefined"||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const targets=[...document.querySelectorAll<HTMLElement>(".start-reveal")];
+  targets.forEach(el=>el.classList.add("start-reveal-init"));
+  const observer=new IntersectionObserver(entries=>{
+   for(const entry of entries)if(entry.isIntersecting){entry.target.classList.add("is-in");observer.unobserve(entry.target)}
+  },{rootMargin:"0px 0px -8% 0px"});
+  targets.forEach(el=>observer.observe(el));
+  return()=>observer.disconnect();
+ },[]);
+
+ useEffect(()=>{
+  if(reducedMotion())return;
+  let frame=0;
+  const update=()=>{
+   frame=0;
+   const hero=heroRef.current;
+   if(hero){
+    const shift=Math.min(window.scrollY,hero.offsetHeight);
+    const factor=window.innerWidth<860?.09:.18;
+    hero.style.setProperty("--hero-shift",(shift*factor).toFixed(1)+"px");
+    hero.style.setProperty("--hero-copy-shift",(shift*-.04).toFixed(1)+"px");
+   }
+   const steps=stepsRef.current;
+   if(steps){
+    const rect=steps.getBoundingClientRect();
+    const progress=Math.min(1,Math.max(0,(window.innerHeight*.78-rect.top)/Math.max(rect.height,1)));
+    steps.style.setProperty("--steps-progress",progress.toFixed(3));
+    [...steps.children].forEach((li,i)=>li.classList.toggle("is-active",progress>=(i+.35)/3));
+   }
+  };
+  const onScroll=()=>{if(!frame)frame=requestAnimationFrame(update)};
+  update();
+  window.addEventListener("scroll",onScroll,{passive:true});
+  window.addEventListener("resize",onScroll);
+  return()=>{window.removeEventListener("scroll",onScroll);window.removeEventListener("resize",onScroll);if(frame)cancelAnimationFrame(frame)};
+ },[]);
+
+ const tiltPolaroid=(event:ReactPointerEvent<HTMLElement>)=>{
+  if(reducedMotion())return;
+  const el=event.currentTarget,rect=el.getBoundingClientRect();
+  const x=(event.clientX-rect.left)/rect.width-.5,y=(event.clientY-rect.top)/rect.height-.5;
+  el.style.transform="perspective(700px) rotateX("+(-y*9).toFixed(2)+"deg) rotateY("+(x*11).toFixed(2)+"deg)";
+ };
+ const resetTilt=(event:ReactPointerEvent<HTMLElement>)=>{event.currentTarget.style.transform=""};
+
  const scrollToTry=()=>{
   tryRef.current?.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
+ };
+ const pickAwkward=(index:number)=>{
+  setOpenedAwkward(index);
+  if(reducedMotion()){startQuiz(awkwardScenes[index]);return}
+  window.setTimeout(()=>startQuiz(awkwardScenes[index]),680);
  };
  const startQuiz=(scene:number|null)=>{
   trackUsageEvent("start_cta_click","quiz");
@@ -83,66 +180,93 @@ export default function StartLandingPage(){
   </header>
   <main>
    <section className="start-hero" ref={heroRef}>
+    <picture className="start-hero-bg" aria-hidden="true">
+     <source media="(max-width:859px)" srcSet="/brand/start-hero-bg-mobile.webp"/>
+     <img src="/brand/start-hero-bg.webp" alt="" width="1920" height="1080" fetchPriority="high"/>
+    </picture>
+    <span className="start-hero-glow" aria-hidden="true"/>
     <div className="start-hero-copy">
      <p className="start-kicker">{copy.kicker}</p>
-     <h1>{copy.heroTitle}</h1>
+     <h1 aria-label={copy.heroTitle}>{copy.heroTitleLines.map((line,i)=>
+      <span key={line} className="start-hero-line" style={{animationDelay:(i*140)+"ms"}} aria-hidden="true">{line}</span>)}</h1>
      <p className="start-hero-sub">{copy.heroSub}</p>
      <div className="start-hero-ctas">
       <button type="button" className="start-cta-primary" onClick={()=>startQuiz(null)}>{copy.ctaQuiz}</button>
-      <button type="button" className="start-cta-secondary" onClick={startPhoto}><Icon name="image"/>{copy.ctaPhoto}</button>
+      <button type="button" className="start-cta-link" onClick={startPhoto}><Icon name="image"/>{copy.ctaPhoto}</button>
      </div>
      <p className="start-hero-note">{copy.heroNote}</p>
     </div>
-    <div className="start-hero-visual" aria-hidden="true">
-     <figure className="start-zoe-card">
-      <img src={zoe} alt="" width="640" height="800"/>
-      <figcaption><strong>{copy.zoeName}</strong><span>{copy.zoeLine}</span></figcaption>
-     </figure>
-     <figure className="start-polaroid">
-      <div className="start-polaroid-scene"><i/><i/><i/></div>
-      <figcaption>
-       <span className="start-polaroid-note">{copy.polaroidNote}</span>
-       <strong lang="en">{copy.polaroidLine}</strong>
-       <small>{copy.polaroidGloss}</small>
-      </figcaption>
-     </figure>
-    </div>
    </section>
 
-   <section className="start-section">
+   <section className="start-trust" aria-label={copy.trustTeachers}>
+    <div className="start-trust-faces">
+     <div className="start-trust-track">
+      {[...teacherFaces,...teacherFaces].map(([name,face],i)=>
+       <button type="button" key={name+i} className="start-trust-face" aria-label={name}
+        onClick={()=>setPickedFace(name)}>
+        <img src={face} alt="" width="44" height="44" loading="lazy"/>
+       </button>)}
+     </div>
+    </div>
+    <p className="start-trust-teachers">{pickedFace?pickedFace+" · AI "+(zh?"老師":"tutor"):copy.trustTeachers}</p>
+    <ul className="start-trust-list">
+     {copy.trust.map(item=><li key={item}><Icon name="sparkles"/>{item}</li>)}
+    </ul>
+   </section>
+
+   <section className="start-section start-reveal">
     <h2>{copy.awkwardTitle}</h2>
     <p className="start-section-sub">{copy.awkwardSub}</p>
     <div className="start-awkward-grid">
      {copy.awkward.map(([title,hint],i)=>
-      <button type="button" key={title} className="start-awkward-card" onClick={()=>startQuiz(awkwardScenes[i])}>
+      <button type="button" key={title}
+       className={"start-awkward-card"+(openedAwkward===i?" is-open":"")}
+       aria-expanded={openedAwkward===i} onClick={()=>pickAwkward(i)}>
        <strong>{title}</strong><small>{hint}</small>
+       <span className="start-awkward-line" lang="en">{copy.awkwardLines[i]}</span>
       </button>)}
     </div>
    </section>
 
-   <section className="start-section">
+   <section className="start-section start-band-white start-reveal">
     <h2>{copy.stepsTitle}</h2>
-    <ol className="start-steps">
+    <ol className="start-steps" ref={stepsRef}>
      {copy.steps.map(([title,body],i)=>
       <li key={title}>
-       <span className="start-step-icon"><Icon name={i===0?"image":i===1?"sparkles":"mic"}/></span>
+       {i===0
+        ?<span className="start-step-photo" aria-hidden="true"><img src="/brand/start-hero-bg.webp" alt="" width="1920" height="1080" loading="lazy"/></span>
+        :<span className="start-step-icon"><Icon name={i===1?"sparkles":"mic"}/></span>}
        <div><strong>{title}</strong><p>{body}</p></div>
       </li>)}
     </ol>
    </section>
 
-   <section className="start-section">
-    <h2>{copy.seenTitle}</h2>
-    <p className="start-section-sub">{copy.seenSub}</p>
-    <div className="start-seen-card">
-     <p className="start-seen-user" lang="en">{copy.seenUser}</p>
-     <p className="start-seen-row"><Icon name="chat-heart"/><span>{copy.seenGood}</span></p>
-     <p className="start-seen-row"><Icon name="bulb"/><span>{copy.seenFix}</span></p>
-     <p className="start-seen-teacher">{copy.seenTeacher}</p>
+   <section className="start-section start-band-deep start-reveal">
+    <div className="start-seen-grid">
+     <div className="start-seen-visual">
+      <figure className="start-seen-photo">
+       <img src="/brand/start-teacher-cafe.webp" alt="" width="1280" height="720" loading="lazy"/>
+      </figure>
+      <figure className="start-polaroid-demo" onPointerMove={tiltPolaroid} onPointerLeave={resetTilt} onPointerUp={resetTilt}>
+       <img src="/brand/start-hero-bg.webp" alt="" width="1920" height="1080" loading="lazy"/>
+       <figcaption lang="en">{copy.demoLine}</figcaption>
+      </figure>
+     </div>
+     <div>
+      <h2>{copy.seenTitle}</h2>
+      <p className="start-section-sub">{copy.seenSub}</p>
+      <div className="start-seen-card">
+       <p className="start-seen-user" lang="en">{copy.seenUser}</p>
+       <p className="start-seen-row"><Icon name="chat-heart"/><span>{copy.seenGood}</span></p>
+       <p className="start-seen-row"><Icon name="bulb"/><span>{copy.seenFix}</span></p>
+       <p className="start-seen-teacher">{copy.seenTeacher}</p>
+      </div>
+      <StartDemoCard line={copy.demoLine} caption={copy.demoCaption}/>
+     </div>
     </div>
    </section>
 
-   <section className="start-section start-try" ref={tryRef}>
+   <section className="start-section start-try start-reveal" ref={tryRef}>
     <h2>{copy.tryTitle}</h2>
     <p className="start-section-sub">{copy.trySub}</p>
     <div className="start-try-card">
@@ -154,7 +278,7 @@ export default function StartLandingPage(){
     </button>
    </section>
 
-   <section className="start-section">
+   <section className="start-section start-band-white start-reveal">
     <h2>{copy.faqTitle}</h2>
     <div className="start-faq">
      {copy.faq.map(([question,answer])=>
@@ -162,7 +286,7 @@ export default function StartLandingPage(){
     </div>
    </section>
 
-   <section className="start-end">
+   <section className="start-end start-reveal">
     <h2>{copy.endTitle}</h2>
     <p>{copy.endSub}</p>
     <button type="button" className="start-cta-primary" onClick={()=>startQuiz(null)}>{copy.ctaQuiz}</button>
