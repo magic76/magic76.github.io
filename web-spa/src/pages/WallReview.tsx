@@ -12,7 +12,7 @@ export function WallReview({photos,notes,onMark,onClose}:{photos:PagePhoto[];not
  const [index,setIndex]=useState(0),[done,setDone]=useState(false);
  const drag=useRef<{id:number;x:number;dx:number}|null>(null);
  const card=useRef<HTMLDivElement>(null);
- const photo=photos[index],note=photo?notes.find(item=>item.id===photo.id):undefined;
+ const photo=photos[index];
  function advance(remembered:boolean){
   if(photo&&remembered)onMark(photo);
   if(index+1>=photos.length)setDone(true);else setIndex(index+1);
