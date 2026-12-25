@@ -47,6 +47,7 @@
   "wallLogin": "写真を保存して学ぶにはログインしてください。",
   "wallPending": "これから学ぶ",
   "wallAgain": "もう一度話す",
+  "wallStudy": "先生と学ぶ",
   "wallAll": "すべて見る",
   "wallLoadError": "写真を読み込めませんでした。",
   "wallLabel": "Polaroid collection wall",
