@@ -21,7 +21,7 @@ import{useLiveSession}from"../live/useLiveSession";
 import{inputTranscriptionLanguageCodes}from"../live/inputTranscriptionLanguageCodes";
 import{useCallSpeechMode}from"../live/useCallSpeechMode";
 import{LiveControls,ResumeGate}from"../live/LiveControls";
-import{FriendCallControls,FriendCallEnd,CallStatus}from"./FriendCallControls";
+import{FriendCallControls,FriendCallEnd,CallStatus,useCallStage}from"./FriendCallControls";
 import{FriendVoiceMute}from"./FriendVoiceMute";
 import{FriendCallCaptions}from"./FriendCallCaptions";
 import{buildFriendVoiceOpening,CURRENT_FACTS,FORTUNE_HANDOFF}from"../live/friendVoiceOpening";
@@ -68,7 +68,6 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
  const {t,i18n:locale}=useTranslation(["friends","voice"]);const english=locale.language==="en";
  const [params]=useSearchParams();
   useEffect(()=>{clearLegacyFriendChats()},[]);
- const textStage=useRef<HTMLElement|null>(null);
  const navigate=useNavigate(),closingRef=useRef(false),usageSentRef=useRef(false),usageStartedRef=useRef(false);
  const friend=getCrewFriend(params.get("id"));
  const homePhoto=useFriendHomePhoto(friend.id==="zoe"&&params.get("from")==="home-photo"&&!shortsPost&&!postUnavailable&&!canvasEnabled);
@@ -200,6 +199,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
  const composerDock=useCallComposerDock(voiceConnected);
  const photo=usePhotoPreview(voiceConnected&&!shortsPost&&!canvasEnabled,locale.language.startsWith("zh"),setShowCallOptions,"friend",friend);
  const voiceMuteProps=voiceConnected?{volume:live.volume,onVolume:live.setVolume}:null;
+ const textStage=useCallStage(live);
  useFriendTextViewport(true,textStage);
  const portraitRef=useZoePortraitTransition(friend.id);
  const changeFriendChatMode=(chosen:FriendChatLanguageMode)=>{

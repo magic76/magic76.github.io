@@ -1,3 +1,4 @@
+export {useCallStage} from "./useCallStage";
 import {VoiceOrb} from "../components/VoiceOrb";
 import {useEffect,useRef,useState,type ReactNode,type TouchEvent} from "react";
 import type {useCallComposerDock} from "../live/LiveComposer";
@@ -72,7 +73,7 @@ export function FriendCallControls({live,onEnd,accessory,keyboard,dock,textMode=
   {!live.rejoining&&(!canRetry||live.connectionHint!=="slow")&&<CallConnectionHint hint={live.connectionHint}/>}
   {canRetry&&<div className="call-speech-retry"><span role="status">{statusLabel}</span><button type="button" onClick={live.retrySpeech}>{t("controls.sayAgain")}</button></div>}
   <div className="call-composer-switch-row">
-  <span className="friend-call-dock-status" data-idle={hideDockStatus||undefined} role="status" aria-live="polite">{!canRetry&&(statusLabel||t(!ready?live.state==="ending"||live.state==="reporting"?"compact.finishing":"compact.connecting":live.state==="speaking"?"compact.speaking":live.muted?"controls.unmute":"compact.listening"))}</span>
+  <span className="friend-call-dock-status" data-idle={hideDockStatus||undefined} role="status" aria-live="polite">{!canRetry&&(statusLabel||t(!ready?live.state==="ending"||live.state==="reporting"?"compact.finishing":"compact.connecting":live.state==="speaking"?"compact.speaking":live.muted?"controls.unmute":"compact.listening"))}<span className="call-dots" aria-hidden="true"/></span>
   </div>
   {!textControls&&<div className="friend-phone-buttons is-modern" data-call-phase={phase}>
    <div className="friend-call-side">{keyboard||(header&&<button type="button" className="friend-phone-button friend-phone-keyboard" disabled aria-label={t("textChat.ui.message")}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M10 13h.01M14 13h.01M18 13h.01M8 16h8"/></svg></button>)}{dock?.button&&<button type="button" id={dock.composerProps.inputId+"-mode"} className="call-composer-switch" aria-label={t(dock.expanded?"compact.aria":"textChat.ui.message")} title={t(dock.expanded?"compact.aria":"textChat.ui.message")} aria-controls={dock.composerProps.inputId} onClick={dock.expanded?dock.close:dock.open}>{dock.expanded?<MicIcon/>:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M10 13h.01M14 13h.01M18 13h.01M8 16h8"/></svg>}</button>}{speechMode&&!manualSpeaking&&interrupt}{splitSideControls&&!speechMode&&!manualSpeaking&&interrupt}{accessory}</div>

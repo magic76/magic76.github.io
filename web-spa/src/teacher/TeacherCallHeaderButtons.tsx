@@ -17,7 +17,7 @@ export function TeacherCallHeaderButtons({live,endingCourse,historyOpen,onHistor
 /** Keep the existing larger identity on the pre-call and recovery screen. */
 export function TeacherPrecallPortrait({profile,state,hidden=false,image}:{profile:TeacherProfile;state:string;hidden?:boolean;image?:string}){
  if(hidden)return null;
- return <div className="friend-voice-avatar-anchor"><div className="teacher-presence-shell" data-state={state}><span className="teacher-presence-orbit" aria-hidden="true"/><div className={"teacher-live-avatar teacher-presence "+state}><TeacherAvatar profile={profile} image={image}/></div></div></div>;
+ return <div className="friend-voice-avatar-anchor"><div className="teacher-presence-shell" data-state={state}><span className="call-ripple" aria-hidden="true"/><span className="teacher-presence-orbit" aria-hidden="true"/><div className={"teacher-live-avatar teacher-presence "+state}><TeacherAvatar profile={profile} image={image}/></div></div></div>;
 }
 
 /** Connected portrait and clock replace the second identity row. */
