@@ -58,11 +58,12 @@
   },
   "seo": {
     "home": "Koolo | เรียนภาษาอย่างสนุกกับเพื่อน AI ผ่านการคุยและเกม",
-    "teacher": "Koolo Teacher — เรียนภาษาด้วย AI",
+    "teacher": "ครูสอนภาษาอังกฤษ AI | ฝึกพูดจากหนังสือและเหตุการณ์ในชีวิต | Koolo",
     "story": "Koolo Story — เรื่องราวโต้ตอบกับ AI",
     "fortune": "Koolo Fortune — สำรวจดวงชะตาของคุณ",
     "settings": "Koolo — การตั้งค่า",
-    "briefing": "Koolo Briefing — งานวิจัย AI ประจำวัน"
+    "briefing": "Koolo Briefing — งานวิจัย AI ประจำวัน",
+    "teacherDescription": "ถ่ายภาพหน้าหนังสือหรือเหตุการณ์ในชีวิต เพิ่มคำถาม แล้วฝึกภาษาอังกฤษกับครู AI ของ Koolo เข้าสู่ระบบเพื่อดูโควตาเสียงฟรีประจำวัน โดยตั้งค่า Gemini API Key ได้ตามต้องการ"
   },
   "loading": "กำลังโหลด…",
   "guestTrial": {
