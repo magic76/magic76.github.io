@@ -24,7 +24,7 @@ export function useVoiceEntryStart({state,resumePending,start}:Pick<ReturnTypeOf
   return()=>{window.clearTimeout(timer);document.removeEventListener("visibilitychange",begin)};
  },[byok,state,resumePending,start,legacy,prepare,claim]);
  // A manual reconnect is a new one-shot intent, independent of route history.
- return useMemo(()=>Object.assign(()=>claim(),{
+ return useMemo(()=>Object.assign(()=>claim(),{intent:()=>pending.current,
   retry:(setGranted:(granted:boolean)=>void)=>async()=>{
    pending.current=true;
    setGranted(false);

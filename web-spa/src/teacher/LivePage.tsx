@@ -91,8 +91,7 @@ setCourseResult({durationMs:live.durationMs,exchanges:api!.completedVoiceExchang
 },[course,api,live.state,live.durationMs,live.turns,guest,personalized]);
 useEffect(()=>{if(personalized&&live.state==="ended"&&!endRequestedRef.current){endRequestedRef.current=true;setLeavingCall(true);navigate("/learn/plan")}},[personalized,live.state,navigate]);
 const confirmStart=useLocation().state?.confirmVoiceStart===true;
-const entryIntent=!confirmStart&&!room&&!homePhoto.file;
-const autoStart=useVoiceEntryStart(live,entryIntent);
+const autoStart=useVoiceEntryStart(live,!confirmStart&&!room&&!homePhoto.file);
 const retry=autoStart.retry(setGranted);
 const tutorHistoryRecorded=useRef(false);
 useEffect(()=>{
@@ -183,7 +182,7 @@ return <><header className="app-header teacher-call-header"><div className="shel
 {homePhoto.card(live)}{homePhoto.file&&<FriendHomePhoto photo={homePhoto} live={live} language={s.targetLanguage} teacher/>}
 <div className="teacher-call-voice-dock">
 {!photoPrecall&&<ResumeGate live={live}>{endingCourse?null
-  :!geminiKey()&&!granted?<GuestLiveStarter role="teacher" allowPaid friendMemory={memory.enabled} teacherAuxiliary learningFeedback={correctionMode==="silent-card"} teacherVisual={inlineBoard.enabled?visualMode:undefined} autoStart={autoStart} entryIntent={entryIntent} confirmStart={confirmStart} onGrant={async grant=>{inlineBoard.reset();setVisualGranted(grant.teacherVisual===visualMode);setGranted(true);resetHints();setGuestAuxiliaryToken(grant.auxiliaryToken);await live.start(grant)}}/>
+  :!geminiKey()&&!granted?<GuestLiveStarter role="teacher" allowPaid friendMemory={memory.enabled} teacherAuxiliary learningFeedback={correctionMode==="silent-card"} teacherVisual={inlineBoard.enabled?visualMode:undefined} autoStart={autoStart} confirmStart={confirmStart} onGrant={async grant=>{inlineBoard.reset();setVisualGranted(grant.teacherVisual===visualMode);setGranted(true);resetHints();setGuestAuxiliaryToken(grant.auxiliaryToken);await live.start(grant)}}/>
    :(guest&&(live.state==="ended"||live.state==="error")||!!hit)?<Finish live={live} profile={profile} language={s.targetLanguage} retry={retry} correction={take.enabled?hit:undefined}/>
    :sessionActive?<FriendCallControls live={live} onEnd={endAndReturn} keyboard={homePhoto.file?composerDock.button:inputDock(live,profile,composerDock,sp.available,p)} dock={composerDock} manualSpeaking={sp.manual} speechMode={sp.switcher(live)} statusLabel={voiceStatus} retrySpeech={!fortuneKind} header showVoiceBalance/>:<LiveControls live={live.paidVoice?{...live,start:retry}:live} onEnd={endAndReturn} prominentInterrupt interruptLabel={t("live.myTurn")}/>}</ResumeGate>}
 </div>

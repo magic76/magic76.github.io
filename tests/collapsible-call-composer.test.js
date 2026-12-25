@@ -14,7 +14,7 @@ test("only connected voice calls opt into the keyboard dock, including Shorts",(
   const connected=micEnabled&&["listening","speaking"].includes(state),keyboard={},imageDock={};
   assert.equal(friendInput({state,micEnabled,guestMode,paidVoice},{button:connected?keyboard:undefined},ordinary&&!file,imageDock),connected?(ordinary&&!file?imageDock:keyboard):undefined);
  }
- assert.match(friend,/<FriendCallCaptions name=\{friend\.name\} guestAuxiliary=\{Boolean\(guestAuxiliaryToken\)\} turns=\{live\.captionTurns\} \{\.\.\.live\.captionMedia\}/);
+ assert.match(friend,/<FriendCallCaptions inlineLearning name=\{friend\.name\} guestAuxiliary=\{Boolean\(guestAuxiliaryToken\)\} turns=\{live\.captionTurns\} \{\.\.\.live\.captionMedia\}/);
  assert.match(read("teacher/TeacherLiveTools.tsx"),/\.closest\("\.friend-phone-stage"\)/);
  assert.match(friendTools,/shared stageOnly=\{!canShare\}.*friendMode=\{friendMode\}/);
  assert.doesNotMatch(read("live/callDock.css"),/teacher-shared-camera/);

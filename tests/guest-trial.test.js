@@ -1079,8 +1079,7 @@ test("teacher sign-in continuation uses a fixed, expiring same-tab intent",()=>{
  assert.match(account,/if\(!state\?\.enabled\|\|!state\.user\?\.id\)return;/);
  assert.match(account,/navigate\(TEACHER_VOICE_ROUTE,\{replace:true,state:\{confirmVoiceStart:true\}\}\)/);
  assert.match(teacher,/useLocation\(\)\.state\?\.confirmVoiceStart===true/);
- assert.match(teacher,/const entryIntent=!confirmStart&&!room&&!homePhoto\.file;/);
- assert.match(teacher,/useVoiceEntryStart\(live,entryIntent\)/);
+ assert.match(teacher,/useVoiceEntryStart\(live,!confirmStart&&!room&&!homePhoto\.file\)/);
  assert.match(teacher,/confirmStart=\{confirmStart\}/);
 });
 

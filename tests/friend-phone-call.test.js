@@ -8,7 +8,7 @@ test("friend call uses actual two-way transcription and preserves the Live trans
  const bubbles=read("web-spa/src/friends/FriendCallBubbleList.tsx");
  const controls=read("web-spa/src/friends/FriendCallControls.tsx");
  const transport=read("crew-live.js");
- assert.match(page,/FriendCallCaptions name=\{friend\.name\}/);
+ assert.match(page,/FriendCallCaptions inlineLearning name=\{friend\.name\}/);
  assert.match(page,/FriendCallControls live=\{live\}/);
  assert.match(page,/friend-phone-stage/);
  assert.match(page,/LiveComposer live=\{live\}/);
