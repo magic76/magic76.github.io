@@ -254,3 +254,33 @@ body:has(.voice-portal[data-home="true"]) .crew-mobile-dock{--crew-frost-bg:rgba
 }
 @keyframes home-orb-press-burst{from{transform:scale(1);opacity:.8}to{transform:scale(1.55);opacity:0}}
 @keyframes home-orb-press-return{0%{scale:.93}45%{scale:1.07}72%{scale:.98}100%{scale:1}}
+
+/* Desktop home (DemoLab batch 3, 2026-12-25): two-column composition so the
+   wide viewport is used intentionally instead of a centered phone column.
+   Left: headline + entrances. Right: the orb stays the protagonist. */
+@media(min-width:1024px){
+ .voice-portal[data-home="true"] .vp-header{width:min(1120px,calc(100vw - 64px))}
+ .voice-portal[data-home="true"] .vp-logo img{width:auto;height:40px}
+ .voice-portal[data-home="true"] .vp-content{
+  width:min(1120px,calc(100% - 96px));
+  display:grid;grid-template-columns:minmax(0,1fr) auto;
+  grid-template-areas:"intro orb" "links orb";
+  column-gap:64px;row-gap:28px;align-content:center;
+  padding-top:24px;padding-bottom:40px;text-align:left;
+ }
+ .voice-portal[data-home="true"] .vp-intro{grid-area:intro;justify-items:start;align-self:end;max-width:none;gap:14px}
+ .voice-portal[data-home="true"] .vp-intro h1{font-size:clamp(40px,3.6vw,52px);line-height:1.22;max-width:12em}
+ .voice-portal[data-home="true"] .vp-intro p{font-size:var(--koolo-text-lg)}
+ .voice-portal[data-home="true"] .vp-home-ideas{place-items:start}
+ .voice-portal[data-home="true"] .vp-home-orb-stage{grid-area:orb;align-self:center;margin-top:0}
+ .voice-portal[data-home="true"] .vp-home-orb{width:340px}
+ .voice-portal[data-home="true"] .vp-home-orb-stage::before{width:460px;height:460px}
+ .voice-portal[data-home="true"] .vp-home-links{grid-area:links;justify-content:flex-start;align-self:start;margin-top:0}
+ .voice-portal[data-home="true"] .vp-home-links a{padding:12px 22px 12px 14px;font-size:var(--koolo-text-lg)}
+ .voice-portal[data-home="true"] .vp-home-link-avatar{width:32px;height:32px}
+ .vp-home-shorts{max-width:1120px;padding:24px 32px}
+}
+@media(min-width:1024px) and (max-width:1279px){
+ .voice-portal[data-home="true"] .vp-intro h1{font-size:44px;max-width:8em}
+ .voice-portal[data-home="true"] .vp-home-orb{width:300px}
+}
