@@ -97,3 +97,9 @@ test("start hero uses polaroid-wall artwork, preload, OG crop and reduced-motion
  assert.match(page,/StartDemoCard/);
  assert.match(page,/prefers-reduced-motion: reduce/);
 });
+
+test("start scene shells are published for the finite scene catalog in both locales",()=>{
+ const prepare=read("scripts/prepare-cloudflare.mjs");
+ assert.ok(prepare.includes('["restaurant","smalltalk","directions","photo"]'));
+ assert.ok(prepare.includes('join(out,prefix+"start",scene,"index.html")'));
+});

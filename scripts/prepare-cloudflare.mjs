@@ -606,6 +606,16 @@ const makeLocalizedHtml=(entry,body,htmlLinks)=>{
 // The base-locale word lessons share the same validated HTML publisher and reciprocal alternates.
 const wordSitemap=publishInternationalPages({out,pages:confusingPages.map(entry=>({...entry,lastmod:seoLastmod(entry.path.slice(1))})),rendered:prerendered,sitemap:fullSitemap,makeHtml:makeLocalizedHtml});
 const hubSitemap=publishInternationalPages({out,pages:PUBLIC_HUB_PAGES.map(entry=>({...entry,lastmod:seoLastmod(entry.path.slice(1))})),rendered:prerendered,sitemap:wordSitemap,makeHtml:makeLocalizedHtml});
+// /start scene deep links are a finite catalog (start.koolo.app/<scene>):
+// publish a physical shell per known scene in both locales, copying the
+// /start SSG page (canonical stays /start/; React reads the scene from the
+// pathname and boots in SPA mode). Unknown scenes fall through to the
+// /start/:scene rewrite in _redirects and render the default page.
+for(const scene of ["restaurant","smalltalk","directions","photo"])for(const prefix of ["","en/"]){
+ const target=join(out,prefix+"start",scene,"index.html");
+ mkdirSync(dirname(target),{recursive:true});
+ writeFileSync(target,readFileSync(join(out,prefix+"start","index.html")));
+}
 const publishedSitemap=publishInternationalPages({out,pages:internationalPages,rendered:prerendered,sitemap:hubSitemap,makeHtml:makeLocalizedHtml});
 writeFileSync(join(out,"sitemap.xml"),publishedSitemap);
 normalizePublicSeoImages(out,publishedSitemap,seoV2Ready);
