@@ -49,3 +49,23 @@ test("all 192 combinations have matching replies, labels and bounded scenarios i
    }
  }
 });
+
+test("life and reminder choices validate, persist and stay bounded in scenarios",()=>{
+ const f=fixture(),key="koolo_prescription_v1";
+ const full={...record,life:"worker",remind:"noon"};
+ f.savePrescription(full);
+ assert.deepEqual(f.readPrescription(),full);
+ for(const bad of [{life:"teen"},{remind:"hourly"},{life:3}]){
+  f.localStorage.setItem(key,JSON.stringify({...record,...bad}));
+  assert.equal(f.readPrescription(),null);
+ }
+ for(const zh of [true,false]){
+  const copy=f.copyFor(zh);
+  assert.equal(copy.lifeOptions.length,4);
+  assert.equal(copy.remindOptions.length,4);
+  assert.ok(copy.lifeReplies.every(Boolean)&&copy.remindReplies.every(Boolean));
+  assert.ok(!copy.questions[1][1].includes("不打分數")&&!copy.questions[1][1].includes("No grades"));
+  const script=f.scenario(full,zh);
+  assert.ok(script.length<=500&&!script.includes("undefined"));
+ }
+});
