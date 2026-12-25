@@ -3150,3 +3150,68 @@ test("explicit say-again opens one fresh metered voice activity, with no resend 
   assert.equal(turns[0].input,"A new recording");
  }finally{await session.stop({silentStatus:true,emitTerminal:false})}
 });
+
+test("manual controls never become learner transcripts, including partial and cumulative echoes",async()=>{
+ resetSockets();
+ const {deps}=makeDeps([]),inputs=[],turns=[],results=[],exchanges=[];
+ const session=new CrewLive.Session({models:["m1"],manualSpeaking:true,trackTextTurns:true,turnWatchdog:true,deps,
+  includeVoiceInputEvidence:true,onInputTranscript:t=>inputs.push(t),onTranscriptTurn:t=>turns.push(t),
+  onTurnComplete:r=>results.push(r),onVoiceExchange:()=>exchanges.push(true)});
+ const starting=session.start(),socket=await waitForSocket(0);
+ try{
+  socket.open();socket.message({setupComplete:{}});await starting;
+  const friend="[FRIEND LANGUAGE CONTROL — FULL IMMERSION, silent instruction] Speak in English.\nKeep the pace slow.";
+  const teacher="[TEACHER RECONNECT MODE] Continue the lesson.";
+  for(const [control,chunks] of [[friend,[friend]],[friend,[friend.slice(0,4),friend.slice(4,19),friend.slice(0,55),friend.slice(55)]],
+    [teacher,["[TEACHER RE","CONNECT MODE]"]],[friend,["Keep the pace slow."]]]){
+   assert.equal(session.sendControl(control),true);
+   assert.deepEqual(socket.sent.at(-1).clientContent,{turns:[{role:"user",parts:[{text:control}]}],turnComplete:true});
+   for(const text of chunks)socket.message({serverContent:{inputTranscription:{text}}});
+   socket.message({serverContent:{outputTranscription:{text:"Ready."},turnComplete:true}});
+   await wait(30);
+   assert.deepEqual(inputs,[]);
+   assert.equal(results.at(-1).input,"");
+   assert.equal(results.at(-1).hadVoiceInput,false);
+   assert.equal(turns.at(-1).input,"");
+   assert.equal(session.activeAttempt.readingPending,false);
+   assert.equal(session.activeAttempt.manualReplyOpen,false);
+  }
+  assert.deepEqual(exchanges,[]);
+  assert.ok(session.turns.every(t=>!t.input));
+  assert.equal(session.beginReading(),true);
+  session._handleMicFrame(new Float32Array(960).fill(.05),48000,.05);
+  assert.equal(session.finishReading(),true);
+  const speech="Speak in English.";
+  socket.message({serverContent:{inputTranscription:{text:speech},outputTranscription:{text:"Okay."},turnComplete:true}});
+  await wait(30);
+  assert.equal(results.at(-1).hadVoiceInput,true);
+  assert.equal(turns.at(-1).input,speech);
+  assert.equal(session.sendText(teacher,true),true);
+  socket.message({serverContent:{outputTranscription:{text:"Sure."},turnComplete:true}});
+  await wait(30);
+  assert.deepEqual(inputs,[speech,teacher]);
+  assert.equal(turns.at(-1).input,teacher);
+ }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+});
+
+test("realtime controls preserve adjacent ASR and never save echo-only turns",async()=>{
+ resetSockets();
+ const {deps}=makeDeps([]),inputs=[];
+ const session=new CrewLive.Session({models:["m1"],deps,onInputTranscript:t=>inputs.push(t)});
+ const starting=session.start(),socket=await waitForSocket(0);
+ try{
+  socket.open();socket.message({setupComplete:{}});await starting;
+  const control="Continue without greeting.";
+  assert.equal(session.sendControl(control),true);
+  socket.message({serverContent:{input_transcription:{text:control},turn_complete:true}});
+  await wait(20);
+  assert.deepEqual(inputs,[]);
+  assert.deepEqual(session.turns,[]);
+  session._handleServer({inputTranscription:{text:"Please"}},session.activeAttempt);
+  assert.equal(session.sendControl(control),true);
+  session._handleServer({inputTranscription:{text:"Continue with"}},session.activeAttempt);
+  session._handleServer({inputTranscription:{text:"out greeting. help me"},turnComplete:true},session.activeAttempt);
+  assert.deepEqual(inputs,["Please","Please help me"]);
+  assert.equal(session.turns[0].input,"Please help me");
+ }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+});
