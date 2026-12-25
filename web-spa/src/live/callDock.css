@@ -137,12 +137,13 @@
 
 .friend-phone-stage:has(.friend-phone-controls:not([data-composer-mode=text]) .camera-belt-thumbnail)>.friend-unified-composer:has(.teacher-photo-draft[data-voice-only]):not(:has(.friend-unified-notice,.friend-unified-starters,.friend-unified-input-row:not([hidden]))){display:none}
 .friend-phone-stage:has(.friend-phone-controls:not([data-composer-mode=text]) .camera-belt-thumbnail)>.friend-unified-composer>.teacher-photo-draft[data-voice-only]{display:none}
-/* Frosted-glass call dock: top drag handle bar for voice/keyboard toggle + symmetric bottom controls. */
-.friend-phone-controls[data-composer-mode] .call-composer-switch-row{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;max-width:440px;margin:0 auto 2px;padding:0 16px;min-height:24px}
-.friend-phone-controls[data-composer-mode] .call-composer-switch{grid-column:auto;grid-row:auto;justify-self:center;display:grid;place-items:center;width:72px;height:24px;min-width:72px;min-height:24px;padding:0;border:0;border-radius:999px;background:transparent;color:transparent;touch-action:none;cursor:grab}
-.friend-phone-controls[data-composer-mode] .call-composer-switch::before{content:"";display:block;width:40px;height:4px;border-radius:999px;background:rgba(255,255,255,.46);box-shadow:0 1px 6px rgba(0,0,0,.35);transition:width .16s ease,background .16s ease}
-.friend-phone-controls[data-composer-mode] .call-composer-switch:active::before,
-.friend-phone-controls[data-composer-mode=text] .call-composer-switch::before{width:48px;background:rgba(255,255,255,.78)}
+/* Frosted-glass call dock: horizontal slide handle bar (left=voice, right=keyboard) + symmetric controls. */
+.friend-phone-controls[data-composer-mode] .call-composer-switch-row{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;max-width:440px;margin:0 auto 2px;padding:0 16px;min-height:28px}
+.friend-phone-controls[data-composer-mode] .call-composer-switch{position:relative;grid-column:auto;grid-row:auto;justify-self:center;display:grid;place-items:center;width:84px;height:28px;min-width:84px;min-height:28px;padding:0;border:0;border-radius:999px;background:transparent;color:transparent;touch-action:none;cursor:grab}
+.friend-phone-controls[data-composer-mode] .call-composer-switch::after{content:"";position:absolute;width:68px;height:8px;border-radius:999px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 3px rgba(0,0,0,.35)}
+.friend-phone-controls[data-composer-mode] .call-composer-switch::before{content:"";position:relative;z-index:1;display:block;width:34px;height:6px;border-radius:999px;background:rgba(255,255,255,.82);box-shadow:0 1px 6px rgba(0,0,0,.38);transform:translateX(calc(-16px + var(--bar-drag-x,0px)));transition:transform .18s cubic-bezier(.32,.72,0,1),background .18s ease}
+.friend-phone-controls[data-composer-mode=text] .call-composer-switch::before{background:#e5b8ff;transform:translateX(calc(16px + var(--bar-drag-x,0px)))}
+.friend-phone-controls[data-composer-mode] .call-composer-switch[data-dragging="true"]::before{transition:none}
 .friend-phone-controls[data-composer-mode] .call-composer-switch svg{display:none}
 .friend-call-dock-status{text-align:center;color:rgba(255,255,255,.84);font-size:13px;font-weight:500;text-shadow:0 1px 6px rgba(0,0,0,.5)}
 .friend-phone-controls:not([data-composer-mode=text]) .friend-phone-buttons.is-modern{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;justify-items:center;gap:12px;max-width:440px;margin:0 auto;padding:6px 14px 12px;background:transparent;border:0;box-shadow:none}
