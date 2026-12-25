@@ -77,8 +77,10 @@ function cssRules(source) {
     line: css.slice(0, match.index).split("\n").length,
   }));
 }
+const kooloTextTokens = {"var(--koolo-text-sm)":13,"var(--koolo-text-body)":15,"var(--koolo-text-lg)":17};
 function minPx(value) {
   const input = value.trim();
+  if (input in kooloTextTokens) return kooloTextTokens[input];
   const first = input.startsWith("clamp(")
     ? input.slice(6).split(",", 1)[0].trim()
     : input;
@@ -150,14 +152,14 @@ test("mobile chrome keeps readable header controls and fixed icon rows for local
   const navLabel = cssRules(chrome).find(rule => rule.selectors.includes(".navitem span:not(.nav-icon)"));
   assert.ok(subtitle && navLabel, "Localized chrome selectors must remain present");
   for (const {body, selectors} of [subtitle, navLabel]) {
-    assert.match(body, /font-size:12px|line-height:1\.1/, selectors.join(", "));
+    assert.match(body, /font-size:var\(--koolo-text-sm\)|line-height:1\.1/, selectors.join(", "));
     assert.match(body, /white-space:normal/);
     assert.match(body, /overflow-wrap:anywhere/);
     assert.doesNotMatch(body, /text-overflow:ellipsis|overflow:hidden|white-space:nowrap/);
   }
-  assert.match(subtitle.body, /font-size:12px/);
+  assert.match(subtitle.body, /font-size:var\(--koolo-text-sm\)/);
   assert.match(navLabel.body, /line-height:1\.1/);
-  assert.match(chrome, /\.navitem\{[^}]*min-width:0;[^}]*font-size:12px/);
+  assert.match(chrome, /\.navitem\{[^}]*min-width:0;[^}]*font-size:var\(--koolo-text-sm\)/);
   assert.match(picker, /\.crew-language-picker-header \.crew-language-trigger\{[^}]*max-width:92px;[^}]*font-size:12px/);
   const overrides = read("web-spa/src/styles.css");
   const switcher = read("web-spa/src/i18n/LanguageSwitcher.tsx");

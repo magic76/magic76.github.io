@@ -21,7 +21,7 @@ test("Home tabs retain one SSR-safe, honest chat CTA and trial gates",()=>{
  assert.match(portal,/ready&&!hasKey/);
  assert.match(portal,/className="crew-portal-remaining" role="status"/);
  assert.doesNotMatch(css,/crew-portal-trial-chip|crew-portal-motion/);
- assert.match(css,/\.crew-portal-remaining\{font-size:12px/);
+ assert.match(css,/\.crew-portal-remaining\{font-size:var\(--koolo-text-sm\)/);
  assert.match(portal,/requestIdleCallback/);assert.match(portal,/IntersectionObserver/);
  assert.match(portal,/visibilitychange/);assert.match(portal,/saveData/);
  assert.match(home,/ready&&!configured&&trial\.resolved&&\(!trial\.enabled\|\|trial\.remaining===0\)&&\(!trial\.enabled\|\|!\(Number\(trial\.resumeUntil\)>Date\.now\(\)\)\)/);

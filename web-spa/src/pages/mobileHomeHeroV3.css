@@ -28,9 +28,9 @@
   font-weight:900;text-shadow:0 2px 10px #18102722;margin:14px 0 9px;
   text-wrap:balance;max-width:215px}
  .cmh-slide.cmh-slide-learn h2{font-size:clamp(27px,7.5vw,31px)!important}
- .cmh-slide p{font-size:12px;line-height:1.6;max-width:205px;letter-spacing:.005em;
+ .cmh-slide p{font-size:var(--koolo-text-sm);line-height:1.6;max-width:205px;letter-spacing:.005em;
   color:#fffaf4eb;font-weight:550;text-shadow:0 1px 6px #140d1e20}
- .cmh-slide .cmh-zoe-eyebrow{font-size:12px;letter-spacing:.155em;font-weight:900;
+ .cmh-slide .cmh-zoe-eyebrow{font-size:var(--koolo-text-sm);letter-spacing:.155em;font-weight:900;
   color:#fff6e6;text-transform:uppercase;white-space:nowrap}
  .cmh-zoe-eyebrow i{box-shadow:0 0 0 4px #ffffff22,0 0 10px #bdf4cf88}
  .cmh-scene{position:absolute;z-index:2;right:0;top:12px;width:53%;height:214px;
@@ -45,13 +45,13 @@
   object-fit:cover;object-position:50% 22%;box-shadow:0 15px 25px #250e3761,0 0 0 7px #ffffff15;
   transform:rotate(5deg) scale(1)}
  .cmh-zoe-back-note{position:absolute;z-index:1;right:69px;top:2px;
-  font-size:12px;letter-spacing:.25em;font-weight:900;color:#fff9c1;transform:rotate(-11deg)}
+  font-size:var(--koolo-text-sm);letter-spacing:.25em;font-weight:900;color:#fff9c1;transform:rotate(-11deg)}
  .cmh-zoe-back-note span{display:inline-block;margin-left:6px}
  .cmh-chat-pop{position:absolute;z-index:4;white-space:nowrap;border-radius:13px;
-  padding:7px 10px;font-size:12px;font-weight:900;letter-spacing:-.015em;box-shadow:0 7px 17px #32203740}
+  padding:7px 10px;font-size:var(--koolo-text-sm);font-weight:900;letter-spacing:-.015em;box-shadow:0 7px 17px #32203740}
  .cmh-chat-pop-first{top:92px;right:101px;background:#fff9ed;color:#8d3f69;transform:rotate(-9deg)}
  .cmh-chat-pop span{color:#e59b69}
- .cmh-art-sparkle{position:absolute;z-index:5;font-size:23px;color:#ffeedb;text-shadow:0 0 13px #fff9}
+ .cmh-art-sparkle{position:absolute;z-index:5;font-size:24px;color:#ffeedb;text-shadow:0 0 13px #fff9}
  .cmh-art-sparkle-one{right:150px;top:25px}
  /* Three approved friend portraits in an intentionally offset editorial collage. */
  .cmh-friends-art{right:2px;top:23px;width:190px;height:188px}
@@ -62,11 +62,11 @@
   transform:rotate(-10deg);isolation:isolate}
  .cmh-friend-portrait img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 25%}
  .cmh-friend-portrait span{position:absolute;bottom:-1px;left:0;right:0;text-align:center;
-  font-size:12px;line-height:1.5;font-weight:850;color:#234363;background:#ffffffdc}
+  font-size:var(--koolo-text-sm);line-height:1.5;font-weight:850;color:#234363;background:#ffffffdc}
  .cmh-friend-portrait-0{top:19px;right:76px;width:81px;height:98px;transform:rotate(-13deg);z-index:2}
  .cmh-friend-portrait-1{top:9px;right:7px;transform:rotate(10deg);border-color:#eaf5fd;z-index:1}
  .cmh-friend-portrait-2{top:98px;right:26px;width:79px;height:94px;transform:rotate(13deg);z-index:3;border-color:#ffe8f7}
- .cmh-friend-star{right:158px;top:137px;font-size:23px}
+ .cmh-friend-star{right:158px;top:137px;font-size:24px}
  /* Illustrated game hero is faithful to current game variety, not a fake screenshot. */
  .cmh-game-art{top:15px;right:3px;width:49%;height:205px}
  .cmh-game-platform{position:absolute;right:5px;top:33px;width:165px;height:160px;border-radius:39px;
@@ -79,7 +79,7 @@
   box-shadow:0 18px 23px #17142f80,inset 0 1px 2px #fff6}
  .cmh-game-tile{display:grid;place-items:center;min-width:0;border-radius:9px;
   background:linear-gradient(145deg,#f8dec2,#e9ac98);color:#5a315c;
-  font-size:21px;font-weight:950;box-shadow:inset 0 1px 1px #ffff,0 2px 3px #17132b4d}
+  font-size:20px;font-weight:950;box-shadow:inset 0 1px 1px #ffff,0 2px 3px #17132b4d}
  .cmh-game-tile:nth-child(2n){background:#f6e5d8}
  .cmh-game-board[data-game="connect4"] .cmh-game-tile{background:#e5b499}
  .cmh-game-piece{width:23px;height:23px;border-radius:50%;background:#fdf1da;
@@ -89,9 +89,9 @@
  .cmh-game-board[data-game="reversi"] .cmh-game-piece{background:#f6eee1;box-shadow:inset -3px -4px 0 #bbb1ba}
  .cmh-game-board[data-game="reversi"] .cmh-piece-1{background:#443951;box-shadow:inset -3px -4px 0 #241b2c}
  .cmh-game-floating-token{position:absolute;z-index:4;right:137px;top:146px;padding:8px 8px;
-  border-radius:13px;background:#ffe2a6;color:#77465d;font-size:19px;font-weight:900;
+  border-radius:13px;background:#ffe2a6;color:#77465d;font-size:20px;font-weight:900;
   transform:rotate(-13deg);box-shadow:0 7px 13px #1b1a3f55}
- .cmh-game-floating-token span{display:block;font-size:12px;letter-spacing:.1em}
+ .cmh-game-floating-token span{display:block;font-size:var(--koolo-text-sm);letter-spacing:.1em}
  /* Emma photo is the canonical teacher asset; bubbles emphasize speaking. */
  .cmh-learn-art{top:8px;right:6px;width:52%;height:214px}
  .cmh-learn-ring{position:absolute;right:2px;top:8px;width:174px;height:174px;border-radius:50%;border:1px solid #fff5}
@@ -101,7 +101,7 @@
   box-shadow:0 16px 23px #152a6490;transform:rotate(5deg)}
  .cmh-learn-portrait img{width:100%;height:100%;object-fit:cover;object-position:center 25%}
  .cmh-learn-word{position:absolute;z-index:4;font-weight:900;border-radius:13px;padding:8px 10px;white-space:nowrap;
-  font-size:13px;box-shadow:0 5px 15px #1d2c6060}
+  font-size:var(--koolo-text-sm);box-shadow:0 5px 15px #1d2c6060}
  .cmh-learn-word-hi{top:57px;right:106px;transform:rotate(-12deg);color:#48508a;background:#fffff5}
  .cmh-learn-word-konnichiwa{top:150px;right:12px;transform:rotate(7deg);color:#fff;background:#5d508c}
  .cmh-learn-wave{position:absolute;z-index:4;top:7px;right:42px;height:23px;display:flex;gap:3px;align-items:center}
@@ -111,7 +111,7 @@
  /* Keep both actions touch-safe without expanding short labels across the banner. */
  .cmh-zoe-actions{z-index:7;position:relative;width:100%;margin-top:auto;gap:8px;justify-content:flex-start;flex-wrap:wrap}
  .cmh-zoe-actions a{min-width:0;min-height:46px;padding:11px 10px;border-radius:13px;
-  font-size:14px;font-weight:600;letter-spacing:.005em;box-shadow:0 3px 8px #180b2533;
+  font-size:var(--koolo-text-body);font-weight:600;letter-spacing:.005em;box-shadow:0 3px 8px #180b2533;
   box-sizing:border-box;max-width:100%;white-space:normal;overflow-wrap:anywhere;
   border:1px solid #ffffff69;transition:transform 160ms ease,box-shadow 160ms ease}
  .cmh-zoe-primary{flex:0 1 auto;min-width:0;color:#422f4a!important;
@@ -122,7 +122,7 @@
  .cmh-slide-game .cmh-zoe-primary{color:#5e3b61!important}
  .cmh-slide-learn .cmh-zoe-primary{color:#324e85!important}
  .cmh-zoe-actions a svg{width:17px;height:17px}
- .cmh-preview-toggle{font-size:12px;min-height:44px;padding-top:5px;color:#fffde8}
+ .cmh-preview-toggle{font-size:var(--koolo-text-sm);min-height:44px;padding-top:5px;color:#fffde8}
  .cmh-carousel-dots{min-height:44px;padding-top:1px;gap:4px}
  .cmh-carousel-dots button span{background:#d3c3c9}
  .cmh-carousel-dots button.is-active span{background:#b87689}
@@ -139,14 +139,14 @@
  .cmh-slide .cmh-slide-copy p:not(.cmh-zoe-preview){
   display:block;max-width:100%;white-space:normal;overflow:visible;
   text-overflow:clip;overflow-wrap:anywhere;word-break:normal;
-  -webkit-line-clamp:unset;line-clamp:unset;font-size:12px;line-height:1.5
+  -webkit-line-clamp:unset;line-clamp:unset;font-size:var(--koolo-text-sm);line-height:1.5
  }
  .cmh-slide .cmh-slide-copy .cmh-zoe-preview{
-  max-width:100%;font-size:12px;line-height:1.45;overflow-wrap:anywhere
+  max-width:100%;font-size:var(--koolo-text-sm);line-height:1.45;overflow-wrap:anywhere
  }
  .cmh-zoe-copy-return{width:53%;max-width:189px}
  .cmh-slide-friends .cmh-slide-copy{width:52%;max-width:185px}
- .cmh-slide-friends .cmh-slide-copy h2{font-size:25px!important}
+ .cmh-slide-friends .cmh-slide-copy h2{font-size:24px!important}
  .cmh-slide-game .cmh-slide-copy{width:53%}
  .cmh-slide-learn .cmh-slide-copy{width:54%;max-width:191px}
  .cmh-zoe-scene{width:46%;right:0;top:12px}
@@ -217,10 +217,10 @@
  }
  @media(max-width:380px){
   .cmh-slide{height:315px;min-height:315px;padding:20px 13px 13px}
-  .cmh-slide h1,.cmh-slide h2{font-size:25px!important}
+  .cmh-slide h1,.cmh-slide h2{font-size:24px!important}
   .cmh-slide-copy,.cmh-zoe-copy-return{min-height:185px;width:52%;max-width:178px}
   .cmh-scene{right:-9px;transform-origin:right center}
-  .cmh-zoe-actions a{font-size:12px;padding-inline:7px}
+  .cmh-zoe-actions a{font-size:var(--koolo-text-sm);padding-inline:7px}
   .cmh-zoe-photo{right:10px;width:118px;height:151px}
   .cmh-friends-art{right:-2px;width:143px}
   .cmh-game-art{right:-14px}
@@ -238,11 +238,11 @@
  .cmh-slide-friends .cmh-slide-copy{width:53%;max-width:182px}
  .cmh-slide-game .cmh-slide-copy{width:53%;max-width:182px}
  .cmh-slide-learn .cmh-slide-copy{width:54%;max-width:186px}
- .cmh-slide.cmh-slide-learn .cmh-slide-copy h2{font-size:23px!important;line-height:1.09;margin:7px 0 5px;letter-spacing:-.04em}
- .cmh-slide .cmh-slide-copy h2,.cmh-slide-friends .cmh-slide-copy h2{font-size:22px!important;line-height:1.11;margin:7px 0 5px;letter-spacing:-.04em}
- .cmh-slide .cmh-slide-copy p:not(.cmh-zoe-preview){font-size:12px;line-height:1.42;overflow:visible;text-overflow:clip;white-space:normal}
- .cmh-slide .cmh-slide-copy .cmh-zoe-preview{font-size:12px;line-height:1.37;max-width:100%}
- .cmh-slide .cmh-zoe-eyebrow{font-size:12px;letter-spacing:.11em;line-height:1.35}
+ .cmh-slide.cmh-slide-learn .cmh-slide-copy h2{font-size:24px!important;line-height:1.09;margin:7px 0 5px;letter-spacing:-.04em}
+ .cmh-slide .cmh-slide-copy h2,.cmh-slide-friends .cmh-slide-copy h2{font-size:24px!important;line-height:1.11;margin:7px 0 5px;letter-spacing:-.04em}
+ .cmh-slide .cmh-slide-copy p:not(.cmh-zoe-preview){font-size:var(--koolo-text-sm);line-height:1.42;overflow:visible;text-overflow:clip;white-space:normal}
+ .cmh-slide .cmh-slide-copy .cmh-zoe-preview{font-size:var(--koolo-text-sm);line-height:1.37;max-width:100%}
+ .cmh-slide .cmh-zoe-eyebrow{font-size:var(--koolo-text-sm);letter-spacing:.11em;line-height:1.35}
  /* Scale the entire decorative scene as a plane. Internal composition, portraits,
     face-safe bubbles and transform-based multi-layer entrances are preserved. */
  .cmh-scene{scale:.75;transform-origin:right top;right:7px;top:3px}
@@ -251,10 +251,10 @@
  .cmh-game-art{right:7px;top:5px}
  .cmh-learn-art{right:7px;top:5px}
  .cmh-zoe-actions{gap:8px;margin-top:auto}
- .cmh-zoe-actions a{min-height:44px;padding:6px 12px;font-size:14px;line-height:1.25;border-radius:12px}
+ .cmh-zoe-actions a{min-height:44px;padding:6px 12px;font-size:var(--koolo-text-body);line-height:1.25;border-radius:12px}
  .cmh-zoe-actions .cmh-zoe-secondary{padding-inline:8px}
  .cmh-zoe-actions a svg{width:15px;height:15px}
- .cmh-preview-toggle{min-height:44px;padding:0;font-size:12px;line-height:1.3}
+ .cmh-preview-toggle{min-height:44px;padding:0;font-size:var(--koolo-text-sm);line-height:1.3}
  .cmh-carousel-dots{min-height:44px;padding-top:0}
  .cmh-carousel-dots button{min-height:44px}
 
@@ -316,9 +316,9 @@
   .cmh-slide{height:240px;min-height:240px;padding:12px 12px 10px}
   .cmh-slide-copy,.cmh-zoe-copy-return{width:54%;max-width:175px;min-height:0}
   .cmh-slide .cmh-slide-copy{padding-top:6px}
-  .cmh-slide.cmh-slide-learn .cmh-slide-copy h2{font-size:22px!important}
-  .cmh-slide .cmh-slide-copy h2,.cmh-slide-friends .cmh-slide-copy h2{font-size:21px!important}
-  .cmh-slide .cmh-slide-copy p:not(.cmh-zoe-preview){font-size:12px}
+  .cmh-slide.cmh-slide-learn .cmh-slide-copy h2{font-size:24px!important}
+  .cmh-slide .cmh-slide-copy h2,.cmh-slide-friends .cmh-slide-copy h2{font-size:20px!important}
+  .cmh-slide .cmh-slide-copy p:not(.cmh-zoe-preview){font-size:var(--koolo-text-sm)}
   .cmh-scene{scale:.68;right:5px;top:4px}
   .cmh-friends-art{right:5px;top:5px}
   .cmh-game-art,.cmh-learn-art{right:5px;top:5px}
@@ -329,7 +329,7 @@
 /* Guest allowance follows the shortcut grid so it cannot inflate the dots-to-fortune gap. */
 @media(max-width:767px){
  .cmh-allowance-slot{min-height:36px;display:grid;place-items:center;padding:0 3px}
- .cmh-free-allowance{font-size:12px;line-height:1.45;text-align:center;font-weight:600;color:#56465d;margin:0;max-width:100%;overflow-wrap:anywhere;text-wrap:balance}
+ .cmh-free-allowance{font-size:var(--koolo-text-sm);line-height:1.45;text-align:center;font-weight:600;color:#56465d;margin:0;max-width:100%;overflow-wrap:anywhere;text-wrap:balance}
 }
 
 /* Returning members keep the last friend and quick actions, without old transcript text. */
@@ -342,8 +342,8 @@
 @media(max-width:767px){
  .cmh-slide{height:180px;min-height:180px;padding:10px 14px 9px}
  .cmh-slide .cmh-slide-copy{padding-top:2px}
- .cmh-slide.cmh-slide-learn .cmh-slide-copy h2{font-size:22px!important;margin:5px 0 4px}
- .cmh-slide .cmh-slide-copy h2,.cmh-slide-friends .cmh-slide-copy h2{font-size:21px!important;margin:5px 0 4px}
+ .cmh-slide.cmh-slide-learn .cmh-slide-copy h2{font-size:24px!important;margin:5px 0 4px}
+ .cmh-slide .cmh-slide-copy h2,.cmh-slide-friends .cmh-slide-copy h2{font-size:20px!important;margin:5px 0 4px}
  .cmh-scene{scale:.57;right:4px;top:1px}
  .cmh-zoe-scene{right:3px;top:1px}
  .cmh-friends-art,.cmh-game-art,.cmh-learn-art{right:4px;top:1px}
@@ -414,7 +414,7 @@
  .cmh-seo{margin-top:24px;padding-block:0 24px;border:0}
  .cmh-seo .crew-guide-hub{margin:0;padding-top:16px}
  .cmh-seo .crew-guide-hub-links{display:grid;grid-template-columns:1fr;gap:0}
- .cmh-seo .crew-guide-hub-links a{min-height:44px;border:0;border-bottom:1px solid #e1e5e1;border-radius:0;background:transparent;padding-inline:0;font-size:14px}
+ .cmh-seo .crew-guide-hub-links a{min-height:44px;border:0;border-bottom:1px solid #e1e5e1;border-radius:0;background:transparent;padding-inline:0;font-size:var(--koolo-text-body)}
  .cmh-app-grid .cmh-app{border:1px solid #e1e5e1;border-radius:16px;box-shadow:none;background:#fff}
  .cmh-app-grid::before{display:none}
 }

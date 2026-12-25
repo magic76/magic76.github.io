@@ -14,18 +14,18 @@
  .kdh-hero{position:relative;min-width:0;min-height:407px;display:flex;align-items:center;overflow:hidden;isolation:isolate;padding:clamp(26px,3.3vw,46px);border-radius:28px;background:linear-gradient(122deg,#ebe6fa 3%,#e3e6fa 60%,#d7e3f7 100%);box-shadow:inset 0 0 0 1px #ffffffb8,0 10px 28px #65436012}
  .kdh-hero:before{content:"";pointer-events:none;position:absolute;left:-90px;bottom:-190px;width:390px;height:390px;border-radius:50%;background:radial-gradient(circle,#fff9 0%,transparent 65%)}
  .kdh-hero-content{position:relative;z-index:3;width:57%;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:0}
- .kdh-eyebrow{display:inline-flex;align-items:center;gap:8px;color:#62558d;font-size:12px;font-weight:850;letter-spacing:.095em}
+ .kdh-eyebrow{display:inline-flex;align-items:center;gap:8px;color:#62558d;font-size:var(--koolo-text-sm);font-weight:850;letter-spacing:.095em}
  .kdh-status-dot{width:8px;height:8px;border-radius:50%;background:#68a993;box-shadow:0 0 0 4px #ffffff88}
  .kdh-hero h2{font-size:clamp(31px,3.3vw,50px);line-height:1.12;letter-spacing:-.048em;color:#37304d;margin:17px 0 12px;overflow-wrap:anywhere;text-wrap:balance}
  .kdh-hero p{font-size:clamp(14px,1.23vw,17px);line-height:1.65;color:#625b75;max-width:27ch;margin:0 0 24px}
  .kdh-hero-actions{display:flex;align-items:stretch;flex-wrap:wrap;gap:9px;max-width:100%}
- .kdh-hero-actions a{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:11px 16px;border-radius:14px;font-size:14px;font-weight:800;line-height:1.2;white-space:normal;overflow-wrap:anywhere;transition:transform 160ms ease,box-shadow 160ms ease}
+ .kdh-hero-actions a{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:11px 16px;border-radius:14px;font-size:var(--koolo-text-body);font-weight:800;line-height:1.2;white-space:normal;overflow-wrap:anywhere;transition:transform 160ms ease,box-shadow 160ms ease}
  .kdh-hero-actions svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8}
  .kdh-hero-actions .kdh-primary{color:#fff;background:#67539a;box-shadow:0 6px 14px #67539a2e}
  .kdh-hero-actions .kdh-secondary{color:#55457f;background:#fffafbcc;border:1px solid #a9a0d178}
  .kdh-hero-actions a:hover{transform:translateY(-2px)}
  .kdh-resume-line{display:flex;align-items:center;gap:10px;max-width:100%;margin-top:18px;border-top:1px solid #b68aa859;padding-top:10px}
- .kdh-resume-line>span{font-size:12px;color:#745769;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+ .kdh-resume-line>span{font-size:var(--koolo-text-sm);color:#745769;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
  .kdh-resume-line>button{display:grid;place-items:center;width:44px;height:44px;min-width:44px;border:0;border-radius:10px;background:transparent;color:#775c72}
  .kdh-resume-line>button svg{width:18px;height:18px;fill:none;stroke:currentColor}
  .kdh-hero-visual{position:absolute;z-index:1;inset:0 0 0 50%;display:flex;align-items:flex-end;justify-content:center;pointer-events:none}
@@ -40,9 +40,9 @@
  .kdh-feature-game{background:linear-gradient(120deg,#fdebd6,#f7d8c7)}
  .kdh-feature-zoe{background:linear-gradient(120deg,#f9e2eb,#f3dfec)}
  .kdh-feature-copy{position:relative;z-index:2;display:flex;flex-direction:column;gap:4px;max-width:65%;min-width:0}
- .kdh-feature-copy small{font-size:.75rem;letter-spacing:.13em;font-weight:850;color:#49616f}
+ .kdh-feature-copy small{font-size:var(--koolo-text-sm);letter-spacing:.13em;font-weight:850;color:#49616f}
  .kdh-feature strong{font-size:clamp(17px,1.55vw,22px);font-weight:850;line-height:1.25;letter-spacing:-.025em;overflow-wrap:anywhere}
- .kdh-feature-copy>span{font-size:12px;line-height:1.4;color:#47596c}
+ .kdh-feature-copy>span{font-size:var(--koolo-text-sm);line-height:1.4;color:#47596c}
  .kdh-feature .crew-arrow.kdh-feature-arrow{position:absolute;z-index:4;top:14px;right:16px;width:20px;height:20px;color:inherit}
  .kdh-feature-faces{position:absolute;z-index:1;right:15px;bottom:0;width:130px;height:99px}
  .kdh-feature-faces img{position:absolute;bottom:0;right:0;width:77px;height:91px;object-fit:cover;object-position:center top;border:3px solid #f8fbff;border-radius:38% 38% 8px 8px;box-shadow:0 6px 12px #53697722}
@@ -54,7 +54,7 @@
  .kdh-feature-zoe .kdh-friend-image{position:absolute;right:18px;bottom:0;width:105px;height:124px;object-fit:cover;object-position:center top;border-radius:40% 40% 0 0;mask-image:linear-gradient(to bottom,#000 0%,#000 83%,transparent 100%)}
  .kdh-section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
  .kdh-section-title h2{font-size:clamp(19px,1.8vw,23px);line-height:1.25;letter-spacing:-.035em;color:#363b51;margin:0}
- .kdh-section-title :is(a,span){color:#6e617b;font-size:13px;text-decoration:none}
+ .kdh-section-title :is(a,span){color:#6e617b;font-size:var(--koolo-text-sm);text-decoration:none}
  .kdh-section-title a{min-height:44px;display:inline-flex;align-items:center;color:#765a93;font-weight:750}
  .kdh-resume-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-width:0}
  .kdh-resume-card{display:grid;grid-template-columns:50px minmax(0,1fr) 22px;align-items:center;gap:13px;min-height:92px;padding:14px;border-radius:19px;border:1px solid #e8e3eb;background:#fff;box-shadow:0 4px 16px #40304d07;color:#4e4f60}
@@ -63,21 +63,21 @@
  .kdh-resume-icon svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.7}
  .kdh-resume-icon img{width:100%;height:100%;object-fit:cover}
  .kdh-resume-copy{display:flex;flex-direction:column;gap:4px;min-width:0}
- .kdh-resume-copy strong{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
- .kdh-resume-copy small{font-size:12px;color:#777080;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .kdh-resume-copy strong{font-size:var(--koolo-text-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .kdh-resume-copy small{font-size:var(--koolo-text-sm);color:#777080;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  .kdh-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
  .kdh-shortcut{display:flex;align-items:center;gap:13px;min-height:76px;padding:13px 17px;background:#fff;border:1px solid #eae6ed;border-radius:18px;color:#515164;box-shadow:0 3px 14px #40304d08;transition:transform 180ms ease,box-shadow 180ms ease}
  .kdh-shortcut-icon{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:14px;background:#e9e9fa;color:#70639f}
  .kdh-shortcut-icon svg{width:25px;height:25px;stroke:currentColor;fill:none;stroke-width:1.7}
- .kdh-shortcut strong{font-size:14px;font-weight:800;line-height:1.2}
+ .kdh-shortcut strong{font-size:var(--koolo-text-body);font-weight:800;line-height:1.2}
  .kdh-shortcut-friends .kdh-shortcut-icon,.kdh-shortcut-shorts .kdh-shortcut-icon{background:#fde7eb;color:#ab637d}
  .kdh-shortcut-games .kdh-shortcut-icon,.kdh-shortcut-story .kdh-shortcut-icon{background:#fdf0dd;color:#bd865a}
  .kdh-shortcut-fortune .kdh-shortcut-icon,.kdh-shortcut-timeline .kdh-shortcut-icon{background:#e7f5f0;color:#6b9d8d}
  /* Keep the ten-card Shorts strip scrollable inside its own grid item, never the page. */
  .kdh-daily,.kdh-more{min-width:0}
  .kdh-seo{padding:16px 4px 22px;color:#716c78;border-top:1px solid #eee8ed}
- .kdh-seo h2{font-size:17px;letter-spacing:-.02em;margin:0 0 6px;color:#4b4a5a}
- .kdh-seo p{font-size:14px;line-height:1.7;margin:0;max-width:76ch}
+ .kdh-seo h2{font-size:var(--koolo-text-lg);letter-spacing:-.02em;margin:0 0 6px;color:#4b4a5a}
+ .kdh-seo p{font-size:var(--koolo-text-body);line-height:1.7;margin:0;max-width:76ch}
 }
 @media(min-width:768px) and (max-width:1099px){
  body .shell.page:has(>.koolo-desktop-home){width:calc(100% - 40px);padding-top:22px}
@@ -91,7 +91,7 @@
  .kdh-feature-faces,.kdh-game-art,.kdh-friend-image{opacity:.22}
  .kdh-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr))}
  .kdh-shortcut{padding:12px;flex-direction:column;justify-content:center;gap:6px;text-align:center}
- .kdh-shortcut strong{font-size:12px}
+ .kdh-shortcut strong{font-size:var(--koolo-text-sm)}
 }
 @media(hover:none) and (min-width:768px){.kdh-feature:hover,.kdh-resume-card:hover,.kdh-shortcut:hover{transform:none}}
 @media(prefers-reduced-motion:reduce){.koolo-desktop-home :is(a,button){transition:none!important}}
@@ -104,6 +104,6 @@
  .kdh-pronunciation-icon svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
  .kdh-pronunciation-copy{display:grid;flex:1;gap:4px;min-width:0;overflow-wrap:anywhere}
  .kdh-pronunciation-copy strong{font-size:20px;line-height:1.25}
- .kdh-pronunciation-copy>span{font-size:13px;line-height:1.4}
- .kdh-pronunciation-cta{display:flex;align-items:center;gap:6px;max-width:35%;font-size:14px;font-weight:750;overflow-wrap:anywhere}
+ .kdh-pronunciation-copy>span{font-size:var(--koolo-text-sm);line-height:1.4}
+ .kdh-pronunciation-cta{display:flex;align-items:center;gap:6px;max-width:35%;font-size:var(--koolo-text-body);font-weight:750;overflow-wrap:anywhere}
 }

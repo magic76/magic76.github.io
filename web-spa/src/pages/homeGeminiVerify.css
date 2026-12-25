@@ -3,8 +3,8 @@
 .home-gemini-verify-icon{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;border-radius:12px;background:#f5ecf6;color:#8f5c91}
 .home-gemini-verify-icon svg{display:block;flex:none;width:22px;height:22px;max-width:22px;max-height:22px;stroke:currentColor;stroke-width:1.8;fill:none}
 .home-gemini-verify-copy{display:grid;gap:3px;flex:1;min-width:0;line-height:1.4}
-.home-gemini-verify-copy strong{font-size:14px}
-.home-gemini-verify-copy small{font-size:12px;color:#777080}
-.home-gemini-verify-arrow{font-size:18px;flex:none}
+.home-gemini-verify-copy strong{font-size:var(--koolo-text-body)}
+.home-gemini-verify-copy small{font-size:var(--koolo-text-sm);color:#777080}
+.home-gemini-verify-arrow{font-size:var(--koolo-text-lg);flex:none}
 .home-gemini-verify:focus-visible{outline:3px solid #665ac1;outline-offset:2px}
 .home-gemini-verify--mobile{margin:12px 0 0;border-color:#e9dfed}

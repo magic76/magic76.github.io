@@ -3,7 +3,7 @@
 .crew-section-hub{display:grid;gap:22px;max-width:1000px;margin:0 auto;padding:8px 0 40px}
 .crew-section-heading{display:grid;gap:9px;padding:10px 2px 2px}
 .crew-section-heading h1{font-size:clamp(26px,4.5vw,39px);letter-spacing:-.04em;line-height:1.15;margin:0;color:var(--text)}
-.crew-section-heading p{font-size:14px;line-height:1.65;color:var(--muted);margin:0;max-width:650px}
+.crew-section-heading p{font-size:var(--koolo-text-body);line-height:1.65;color:var(--muted);margin:0;max-width:650px}
 .crew-section-hero{display:grid;grid-template-columns:58px minmax(0,1fr) 32px;gap:15px;align-items:center;border:1px solid #ddd9f1;border-radius:22px;padding:24px 21px;text-decoration:none;color:var(--text);background:linear-gradient(122deg,#f2eeff,#f8faff 80%);transition:transform .18s,box-shadow .18s}
 .crew-section-explore .crew-section-hero{background:linear-gradient(115deg,#edf6ff,#f9fcff);border-color:#cfe4f2}
 .crew-section-chat .crew-section-hero{background:linear-gradient(115deg,#fff0f5,#fffafb);border-color:#f2d9e6}
@@ -12,28 +12,28 @@
 .crew-section-hero-icon{width:58px;height:58px;display:grid;place-items:center;border-radius:17px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.04);color:var(--accent)}
 .crew-section-hero-icon svg,.crew-section-card-icon svg{width:26px;height:26px;stroke:currentColor;stroke-width:1.65;fill:none;stroke-linejoin:round;stroke-linecap:round}
 .crew-section-hero-copy,.crew-section-card-copy{display:grid;gap:5px;min-width:0}
-.crew-section-eyebrow{font-size:12px;font-weight:800;color:var(--accent);letter-spacing:.05em}
-.crew-section-hero-copy strong{font-size:19px;letter-spacing:-.02em}
-.crew-section-hero-copy small{font-size:12px;color:var(--muted);line-height:1.6}
+.crew-section-eyebrow{font-size:var(--koolo-text-sm);font-weight:800;color:var(--accent);letter-spacing:.05em}
+.crew-section-hero-copy strong{font-size:20px;letter-spacing:-.02em}
+.crew-section-hero-copy small{font-size:var(--koolo-text-sm);color:var(--muted);line-height:1.6}
 .crew-section-arrow{font-size:20px;color:inherit;justify-self:end}
 .crew-section-row-title{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.crew-section-row-title h2{font-size:19px;letter-spacing:-.025em;margin:0}
-.crew-section-row-title a{font-size:12px;color:var(--accent);font-weight:750;text-decoration:none}
+.crew-section-row-title h2{font-size:20px;letter-spacing:-.025em;margin:0}
+.crew-section-row-title a{font-size:var(--koolo-text-sm);color:var(--accent);font-weight:750;text-decoration:none}
 .crew-section-discover,.crew-section-people{display:grid;gap:15px}
 .crew-section-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--crew-card-gap)}
 .crew-section-card{display:grid;grid-template-columns:40px minmax(0,1fr) 32px;align-items:center;gap:12px;min-height:96px;padding:var(--crew-card-padding);border:1px solid var(--line);border-radius:var(--crew-card-radius);background:#fff;color:var(--text);text-decoration:none;transition:transform .18s,box-shadow .18s}
 .crew-section-card-icon{height:40px;width:40px;border-radius:12px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
 .crew-section-card-icon svg{width:22px;height:22px}
-.crew-section-card-copy strong{font-size:13px;line-height:1.4}
-.crew-section-card-copy small{font-size:12px;line-height:1.5;color:var(--muted)}
+.crew-section-card-copy strong{font-size:var(--koolo-text-sm);line-height:1.4}
+.crew-section-card-copy small{font-size:var(--koolo-text-sm);line-height:1.5;color:var(--muted)}
 .crew-section-people-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:11px}
 .crew-section-friend{padding:13px 8px;display:grid;gap:6px;justify-items:center;text-align:center;border-radius:16px;border:1px solid var(--line);background:var(--surface);text-decoration:none;color:var(--text);min-width:0}
 .crew-section-friend img{width:66px;height:66px;object-fit:cover;border-radius:50%}
-.crew-section-friend strong{font-size:13px}
-.crew-section-friend small{font-size:12px;line-height:1.4;color:var(--muted)}
-.crew-section-footnote{margin:0;font-size:12px;color:var(--muted);line-height:1.65}
+.crew-section-friend strong{font-size:var(--koolo-text-sm)}
+.crew-section-friend small{font-size:var(--koolo-text-sm);line-height:1.4;color:var(--muted)}
+.crew-section-footnote{margin:0;font-size:var(--koolo-text-sm);color:var(--muted);line-height:1.65}
 .crew-section-hub a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-@media(max-width:700px){.crew-section-people-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.crew-section-grid{grid-template-columns:1fr}.crew-section-hub{gap:19px}.crew-section-hero{grid-template-columns:50px minmax(0,1fr) 32px;padding:18px 14px;gap:12px}.crew-section-hero-icon{width:50px;height:50px}.crew-section-hero-copy strong{font-size:17px}.crew-section-heading{padding-top:4px}.crew-section-friend img{width:60px;height:60px}}
+@media(max-width:700px){.crew-section-people-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.crew-section-grid{grid-template-columns:1fr}.crew-section-hub{gap:19px}.crew-section-hero{grid-template-columns:50px minmax(0,1fr) 32px;padding:18px 14px;gap:12px}.crew-section-hero-icon{width:50px;height:50px}.crew-section-hero-copy strong{font-size:var(--koolo-text-lg)}.crew-section-heading{padding-top:4px}.crew-section-friend img{width:60px;height:60px}}
 @media(prefers-reduced-motion:reduce){.crew-section-card,.crew-section-hero{transition:none}}
 
 /* Visual hierarchy: shared hub layout uses the existing palette and canonical spacing. */
@@ -42,7 +42,7 @@
 .crew-section-heading h1{font-size:var(--crew-page-title)}
 .crew-section-heading p{font-size:var(--crew-support-size);line-height:1.65}
 .crew-section-row-title h2{font-size:var(--crew-section-title)}
-.crew-section-row-title a{min-height:var(--crew-tap-target);display:inline-flex;align-items:center;font-size:14px}
+.crew-section-row-title a{min-height:var(--crew-tap-target);display:inline-flex;align-items:center;font-size:var(--koolo-text-body)}
 .crew-section-card{border-radius:var(--crew-card-radius);min-height:88px}
 .crew-section-hero{border-radius:var(--crew-card-radius)}
 @media(hover:hover) and (pointer:fine){
@@ -63,10 +63,10 @@
 .crew-section-friend-photo{position:relative;flex:none;aspect-ratio:1/1;overflow:hidden;display:grid;place-items:center;background:linear-gradient(130deg,#e7dcf2,#cac4d8);font-size:72px;font-weight:800;color:#75678b}
 .crew-section-friend-photo .crew-friend-avatar{position:absolute;inset:0;width:100%;height:100%;border-radius:0;object-fit:cover;object-position:center 19%;transition:transform 240ms var(--crew-motion-ease)}
 .crew-section-friend-copy{display:grid;align-content:start;flex:1 0 auto;box-sizing:border-box;gap:6px;min-width:0;width:100%;padding:12px 14px;color:var(--text);background:var(--surface)}
-.crew-section-people-strip .crew-section-friend strong{font-size:22px;line-height:1.2;color:var(--text);overflow-wrap:anywhere}
-.crew-section-people-strip .crew-section-friend small{color:var(--muted);font-size:14px;line-height:1.4}
-.crew-section-friend-bio{font-size:15px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
-.crew-section-friend-cta{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:800;color:var(--accent)}
+.crew-section-people-strip .crew-section-friend strong{font-size:24px;line-height:1.2;color:var(--text);overflow-wrap:anywhere}
+.crew-section-people-strip .crew-section-friend small{color:var(--muted);font-size:var(--koolo-text-body);line-height:1.4}
+.crew-section-friend-bio{font-size:var(--koolo-text-body);line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
+.crew-section-friend-cta{display:inline-flex;align-items:center;gap:7px;font-size:var(--koolo-text-body);font-weight:800;color:var(--accent)}
 /* The entire card opens chat; keep the resume cue only for the returning friend. */
 .crew-section-friend-copy:has(.crew-section-friend-bio) .crew-section-friend-cta{display:none}
 @media(hover:hover) and (pointer:fine){
@@ -86,10 +86,10 @@
 .crew-section-learn .crew-section-learning .crew-section-row-title{margin:0}
 .crew-section-focus-card{display:grid;grid-template-columns:minmax(0,1fr) clamp(100px,17vw,132px);gap:14px;align-items:center;box-sizing:border-box;width:100%;min-width:0;margin:0;padding:clamp(18px,2.3vw,24px);border:1px solid #e2dafa;border-radius:var(--crew-card-radius);background:linear-gradient(125deg,#f3eeff,#fcfaff)}
 .crew-section-focus-card-content{min-width:0;display:grid;gap:9px;grid-column:1;grid-row:1}
-.crew-section-focus-card .kicker{font-size:12px}
+.crew-section-focus-card .kicker{font-size:var(--koolo-text-sm)}
 .crew-section-focus-card h2{font-size:clamp(21px,2.6vw,27px);line-height:1.2;margin:0;overflow-wrap:anywhere}
 .crew-section-focus-card p{font-size:var(--crew-support-size);line-height:1.55;color:var(--muted);margin:0}
-.crew-section-focus-card-meta{display:flex;align-items:center;flex-wrap:wrap;gap:8px;color:var(--muted);font-size:13px}
+.crew-section-focus-card-meta{display:flex;align-items:center;flex-wrap:wrap;gap:8px;color:var(--muted);font-size:var(--koolo-text-sm)}
 .crew-section-focus-card .crew-action-primary{justify-self:start;margin-top:5px;max-width:100%;grid-column:1;grid-row:2}
 .crew-section-focus-card-portrait{grid-column:2;grid-row:1 / span 2;display:grid;place-items:center;border-radius:20px;aspect-ratio:1/1;overflow:hidden;background:var(--accent-soft)}
 .crew-section-focus-card-portrait .teacher-avatar-image{display:block;width:100%;height:100%}
@@ -101,15 +101,15 @@
  .crew-section-people-strip .crew-section-friend{box-sizing:border-box;flex-basis:calc((100% - 26px)/3);min-height:0;aspect-ratio:2/3;align-self:flex-start}
  .crew-section-friend-photo{flex:1 1 0;aspect-ratio:auto;min-height:0}
  .crew-section-people-strip .crew-section-friend-copy{flex:0 0 auto;gap:3px;padding:6px 7px 8px}
- .crew-section-people-strip .crew-section-friend strong{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- .crew-section-people-strip .crew-section-friend-bio,.crew-section-people-strip .crew-section-friend-cta{display:block;min-width:0;font-size:12px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .crew-section-people-strip .crew-section-friend strong{font-size:var(--koolo-text-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .crew-section-people-strip .crew-section-friend-bio,.crew-section-people-strip .crew-section-friend-cta{display:block;min-width:0;font-size:var(--koolo-text-sm);line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  .crew-section-people-strip .crew-section-friend-cta .crew-arrow{display:none}
  .crew-section-chat-life .crew-home-shorts-heading{flex-wrap:wrap}
  .crew-section-focus-card{grid-template-columns:minmax(0,1fr) 88px;gap:12px;padding:18px}
  .crew-section-focus-card-portrait{border-radius:16px;grid-row:1}
- .crew-section-focus-card h2{font-size:22px}
+ .crew-section-focus-card h2{font-size:24px}
  .crew-section-focus-card .crew-action-primary{grid-column:1 / -1;justify-self:stretch}
- .crew-section-row-title h2{font-size:21px}
+ .crew-section-row-title h2{font-size:20px}
 }
 @media(max-width:430px){
  .crew-section-hub{gap:24px}
@@ -142,11 +142,11 @@
 .crew-learn-heading{padding-bottom:0}
 .crew-learn-heading-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 14px;min-width:0}
 .crew-learn-heading-copy{min-width:0;display:grid;gap:5px}
-.crew-learn-language{display:grid;gap:5px;min-width:130px;max-width:46%;font-size:12px;font-weight:650;color:var(--muted)}
-.crew-learn-language select{width:100%;min-width:0;min-height:44px;padding:8px 29px 8px 12px;font:inherit;font-size:14px;font-weight:650;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.crew-learn-language{display:grid;gap:5px;min-width:130px;max-width:46%;font-size:var(--koolo-text-sm);font-weight:650;color:var(--muted)}
+.crew-learn-language select{width:100%;min-width:0;min-height:44px;padding:8px 29px 8px 12px;font:inherit;font-size:var(--koolo-text-body);font-weight:650;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:12px}
 .crew-learn-language select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .crew-section-learn .crew-section-learning{gap:8px}
-.crew-section-learn .crew-section-learning .crew-section-row-title h2,.crew-section-learn .crew-learn-tools .crew-section-row-title h2{font-size:17px}
+.crew-section-learn .crew-section-learning .crew-section-row-title h2,.crew-section-learn .crew-learn-tools .crew-section-row-title h2{font-size:var(--koolo-text-lg)}
 .crew-section-learn .crew-learn-tools{display:grid;gap:12px;margin:0;min-width:0}
 .crew-section-learn .crew-learn-tools>section{display:grid;gap:8px;margin:0;min-width:0}
 .crew-section-learn .crew-learn-tools h2{margin:8px 0 0;font-size:var(--crew-section-title);line-height:1.3}
@@ -155,15 +155,15 @@
 .crew-section-learn .crew-learn-tool .crew-section-card-icon{width:32px;height:32px;border-radius:9px}
 .crew-section-learn .crew-learn-tool .crew-section-card-icon svg{width:19px;height:19px}
 .crew-learn-tool .crew-section-card-copy{gap:2px;overflow-wrap:anywhere}
-.crew-learn-tool .crew-section-card-copy strong{font-size:14px;line-height:1.4}
-.crew-learn-tool .crew-section-card-copy small{font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+.crew-learn-tool .crew-section-card-copy strong{font-size:var(--koolo-text-body);line-height:1.4}
+.crew-learn-tool .crew-section-card-copy small{font-size:var(--koolo-text-sm);line-height:1.35;overflow-wrap:anywhere}
 /* Keep the speaking entry's SVG intrinsic size out of the mobile grid layout. */
 .crew-learn-more{border:1px solid var(--line);border-radius:16px;background:var(--surface);overflow:hidden}
-.crew-learn-more>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:51px;padding:12px 16px;font-size:14px;font-weight:700}
+.crew-learn-more>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:51px;padding:12px 16px;font-size:var(--koolo-text-body);font-weight:700}
 .crew-learn-more>summary::-webkit-details-marker{display:none}
 .crew-learn-more>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
 .crew-learn-more-list{display:grid;border-top:1px solid var(--line);padding:6px 10px}
-.crew-learn-more-list a{display:flex;align-items:center;gap:12px;min-height:48px;padding:8px;color:var(--text);text-decoration:none;font-size:13px}
+.crew-learn-more-list a{display:flex;align-items:center;gap:12px;min-height:48px;padding:8px;color:var(--text);text-decoration:none;font-size:var(--koolo-text-sm)}
 .crew-learn-more-list a+a{border-top:1px solid var(--line)}
 .crew-learn-more-list svg{width:19px;height:19px;flex:none;color:var(--accent)}
 .crew-learn-more-list a span:nth-child(2){flex:1}
@@ -175,7 +175,7 @@
 .crew-section-learn .crew-section-focus-card{display:flex;flex-direction:column;align-items:stretch;gap:12px}
 .crew-section-learn .crew-section-focus-card .crew-action-primary{align-self:stretch;display:flex;align-items:center;justify-content:center;max-width:none;min-height:46px;margin-top:0}
 .crew-learn-focus-secondary{display:flex;align-items:center;gap:16px;flex-wrap:wrap;grid-column:1/-1}
-.crew-learn-focus-secondary a{font-size:13px;color:var(--accent);text-decoration:none;padding:7px 0}
+.crew-learn-focus-secondary a{font-size:var(--koolo-text-sm);color:var(--accent);text-decoration:none;padding:7px 0}
 .crew-learn-focus-secondary a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .crew-learn-focus-progress{grid-column:1/-1;min-width:0}
 .crew-learn-focus-progress .crew-today-learning.compact{background:rgba(255,255,255,.55);padding:12px 14px}
@@ -183,16 +183,16 @@
 .crew-section-learn .crew-learn-scenario{grid-template-columns:40px minmax(0,1fr);min-height:80px;box-sizing:border-box;min-width:0;padding:14px;background:var(--surface);border:1px solid var(--line);text-decoration:none}
 .crew-learn-scenario:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .crew-learn-scenario .crew-section-card-copy{overflow-wrap:anywhere}
-.crew-learn-scenario .crew-section-card-copy strong{font-size:16px;line-height:1.4}
-.crew-learn-scenario .crew-section-card-copy small{font-size:13px;line-height:1.5}
+.crew-learn-scenario .crew-section-card-copy strong{font-size:var(--koolo-text-body);line-height:1.4}
+.crew-learn-scenario .crew-section-card-copy small{font-size:var(--koolo-text-sm);line-height:1.5}
 .crew-section-learn .crew-learn-tool{box-shadow:none}
 .crew-section-chat .crew-daily-intents{margin-top:20px}
-.crew-learn-back-small{display:inline-flex;min-height:40px;align-items:center;color:var(--accent);font-size:13px;text-decoration:none;margin-bottom:10px}
+.crew-learn-back-small{display:inline-flex;min-height:40px;align-items:center;color:var(--accent);font-size:var(--koolo-text-sm);text-decoration:none;margin-bottom:10px}
 .crew-course-track-card{gap:10px;justify-content:space-between}
 /* Contract-compatible friend shortcuts remain intentionally quiet on /teacher.
    /chat owns the full conversational entry experience. */
 .crew-practice-friend-links{padding-block:8px}
-.crew-practice-friend-links .section-head h2{font-size:15px}
+.crew-practice-friend-links .section-head h2{font-size:var(--koolo-text-body)}
 .crew-practice-friend-links .crew-learn-focus-secondary{gap:8px 20px}
 .crew-practice-friend-links .crew-learn-focus-secondary a{min-height:40px;display:inline-flex;align-items:center}
 .crew-section-focus-card button.crew-action-primary:disabled{opacity:.65;cursor:wait;box-shadow:none;pointer-events:none}
@@ -203,10 +203,10 @@
 .crew-learn-teacher-portrait{display:block;width:72px;height:72px;overflow:hidden;border-radius:12px;background:var(--accent-soft);box-shadow:0 0 0 2px #dcd5ff}
 .crew-learn-teacher-portrait .teacher-avatar-image{display:block;width:100%;height:100%}
 .crew-learn-teacher-copy{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
-.crew-learn-teacher-copy strong{font-size:19px;line-height:1.3}
-.crew-learn-teacher-copy small{color:var(--muted);font-size:12px;line-height:1.5}
-.crew-learn-teacher-start{display:flex;flex:1 1 auto;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:48px;padding:10px 16px;box-sizing:border-box;border-radius:12px;background:var(--accent);color:#fff;font-size:15px;font-weight:750;line-height:1.4;text-align:center;text-decoration:none;overflow-wrap:anywhere}
-.crew-learn-teacher-pick{display:inline-flex;align-items:center;justify-content:center;max-width:9em;min-width:44px;min-height:44px;padding:0 4px;color:var(--accent);font-size:14px;font-weight:650;text-align:center;overflow-wrap:anywhere;text-underline-offset:3px}
+.crew-learn-teacher-copy strong{font-size:20px;line-height:1.3}
+.crew-learn-teacher-copy small{color:var(--muted);font-size:var(--koolo-text-sm);line-height:1.5}
+.crew-learn-teacher-start{display:flex;flex:1 1 auto;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:48px;padding:10px 16px;box-sizing:border-box;border-radius:12px;background:var(--accent);color:#fff;font-size:var(--koolo-text-body);font-weight:750;line-height:1.4;text-align:center;text-decoration:none;overflow-wrap:anywhere}
+.crew-learn-teacher-pick{display:inline-flex;align-items:center;justify-content:center;max-width:9em;min-width:44px;min-height:44px;padding:0 4px;color:var(--accent);font-size:var(--koolo-text-body);font-weight:650;text-align:center;overflow-wrap:anywhere;text-underline-offset:3px}
 .crew-learn-teacher-start>svg{width:20px;height:20px;flex:0 0 20px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 .crew-learn-teacher-start:focus-visible,.crew-learn-teacher-pick:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 @media(hover:hover) and (pointer:fine){.crew-learn-teacher-start:hover{filter:brightness(.94)}.crew-learn-teacher-pick:hover{text-decoration-thickness:2px}}
@@ -223,8 +223,8 @@
 .crew-section-chat .crew-intent-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .crew-section-chat .crew-intent-card{display:flex;flex-direction:column;align-items:flex-start;gap:8px;box-sizing:border-box;min-width:0;min-height:132px;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--text);text-decoration:none;transition:border-color .16s ease,transform .16s ease}
 .crew-section-chat .crew-intent-card svg{display:block;width:30px;height:30px;flex:0 0 30px;fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.crew-section-chat .crew-intent-card strong{font-size:15px;line-height:1.4}
-.crew-section-chat .crew-intent-card small{color:var(--muted);font-size:12px;line-height:1.5}
+.crew-section-chat .crew-intent-card strong{font-size:var(--koolo-text-body);line-height:1.4}
+.crew-section-chat .crew-intent-card small{color:var(--muted);font-size:var(--koolo-text-sm);line-height:1.5}
 .crew-section-chat .crew-intent-card:hover{border-color:var(--accent);transform:translateY(-2px)}
 .crew-section-chat .crew-intent-card:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 @media(max-width:600px){
@@ -237,9 +237,9 @@
 @media(prefers-reduced-motion:reduce){.crew-section-chat .crew-intent-card{transition:none}.crew-section-chat .crew-intent-card:hover{transform:none}}
 
 /* Teacher-guided learning: preserve existing color and layout, ensure a large retry target. */
-.crew-section-focus-card .crew-learning-goal{font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+.crew-section-focus-card .crew-learning-goal{font-size:var(--koolo-text-sm);line-height:1.55;overflow-wrap:anywhere}
 .crew-section-focus-card .crew-learning-goal strong{color:var(--text,#1d2532)}
-.crew-section-focus-card .crew-learn-review-link{grid-column:1 / -1;display:flex;align-items:center;min-height:44px;max-width:100%;padding:9px 12px;border:1px solid var(--line,#e7e5ee);border-radius:12px;color:var(--text,#1d2532);font-size:13px;line-height:1.55;text-decoration:none;overflow-wrap:anywhere}
+.crew-section-focus-card .crew-learn-review-link{grid-column:1 / -1;display:flex;align-items:center;min-height:44px;max-width:100%;padding:9px 12px;border:1px solid var(--line,#e7e5ee);border-radius:12px;color:var(--text,#1d2532);font-size:var(--koolo-text-sm);line-height:1.55;text-decoration:none;overflow-wrap:anywhere}
 .crew-section-focus-card .crew-learn-review-link:hover,.crew-section-focus-card .crew-learn-review-link:focus-visible{text-decoration:underline}
 
 .crew-chat-heading-all{display:none}
@@ -253,7 +253,7 @@
  .crew-section-chat .crew-section-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
  .crew-section-chat .crew-section-heading h1,.crew-section-explore .crew-section-heading h1{font-size:27px;line-height:1.2}
  .crew-section-explore .crew-section-heading .kicker,.crew-section-explore .crew-section-heading p{display:none}
- .crew-section-chat .crew-chat-heading-all{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--accent);font-size:14px;font-weight:700;text-decoration:none}
+ .crew-section-chat .crew-chat-heading-all{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--accent);font-size:var(--koolo-text-body);font-weight:700;text-decoration:none}
  .crew-section-people .crew-section-row-title{display:none}
  .crew-section-chat>:not(header):not(.crew-section-people){margin-top:16px}
 }
@@ -274,19 +274,19 @@
 .crew-learn-progress-content>.crew-learn-snapshot-compact{margin:0;padding:0;border:0;background:transparent;box-shadow:none}
 
 .crew-section-chat-life .crew-home-short-content .crew-short-reply-prompt{display:block;overflow:visible;min-height:0;line-clamp:unset;-webkit-line-clamp:unset;font-weight:650;overflow-wrap:anywhere}
-.crew-short-translation-details{font-size:13px;line-height:1.5;color:var(--muted)}
+.crew-short-translation-details{font-size:var(--koolo-text-sm);line-height:1.5;color:var(--muted)}
 .crew-short-translation-details summary{min-height:44px;align-content:center;cursor:pointer}
 
 .crew-section-learn>.crew-learn-native-help{display:none}
 @media(max-width:700px){
  .crew-section-learn{padding-top:0;gap:12px}
- .crew-section-learn .crew-learn-tools h2{font-size:19px}
+ .crew-section-learn .crew-learn-tools h2{font-size:20px}
  .crew-section-learn .crew-learn-heading{padding:0;gap:0;margin-bottom:-8px}
  .crew-learn-heading .crew-learn-heading-row h1{font-size:27px;line-height:1.2}
  .crew-learn-language{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;max-width:100%}
  .crew-learn-language select{width:auto;max-width:9rem}
  .crew-learn-heading>.crew-learn-native-help{display:none}
- .crew-section-learn>.crew-learn-native-help{display:block;margin:0;font-size:12px;line-height:1.4;color:var(--muted)}
+ .crew-section-learn>.crew-learn-native-help{display:block;margin:0;font-size:var(--koolo-text-sm);line-height:1.4;color:var(--muted)}
 }
 
 .crew-live-course-recommendation{display:grid;gap:2px;min-width:0}
@@ -296,7 +296,7 @@
 .crew-section-learn .crew-live-course-recommendation .crew-learn-scenario{min-height:112px}
 .crew-section-learn .crew-live-course-recommendation .crew-learn-scenario .crew-section-card-icon{background:#7063ce;color:#fff}
 .crew-section-learn .crew-live-course-recommendation .crew-learn-scenario .crew-section-card-copy small{color:#f2efff}
-.crew-section-learn .crew-live-course-recommendation .crew-learn-scenario .crew-section-card-copy strong{font-size:17px;color:#fff}
+.crew-section-learn .crew-live-course-recommendation .crew-learn-scenario .crew-section-card-copy strong{font-size:var(--koolo-text-lg);color:#fff}
 
 /* One grid for all AI activities; use stable route suffixes even under locale prefixes. */
 .crew-learn-teacher-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
@@ -304,8 +304,8 @@
 .crew-section-learn .crew-learn-teacher-shortcuts .crew-section-card-icon{grid-column:1;grid-row:1;width:40px;height:40px;border-radius:12px;background:var(--learn-tile,#ede7ff);color:var(--learn-icon,#5744a4)}
 .crew-section-learn .crew-learn-teacher-shortcuts .crew-section-card-icon svg{width:26px;height:26px;stroke-width:1.8}
 .crew-section-learn .crew-learn-teacher-shortcuts .crew-section-card-copy{grid-column:1;grid-row:2;justify-self:stretch;text-align:center;gap:2px}
-.crew-section-learn .crew-learn-teacher-shortcuts .crew-section-card-copy strong{font-size:16px;line-height:1.25;font-weight:700}
-.crew-section-learn .crew-learn-teacher-shortcuts .crew-section-card-copy small{color:var(--muted);font-size:12px;line-height:1.35}
+.crew-section-learn .crew-learn-teacher-shortcuts .crew-section-card-copy strong{font-size:var(--koolo-text-body);line-height:1.25;font-weight:700}
+.crew-section-learn .crew-learn-teacher-shortcuts .crew-section-card-copy small{color:var(--muted);font-size:var(--koolo-text-sm);line-height:1.35}
 .crew-learn-teacher-shortcuts a[href$="/teacher/textbook"]{--learn-tile:#e1ecff;--learn-icon:#325b97}
 .crew-learn-teacher-shortcuts a[href$="/lab/ai-talk"]{--learn-tile:#fce9da;--learn-icon:#925027}
 .crew-learn-teacher-shortcuts a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -318,8 +318,8 @@
 .crew-learning-plan-entry .crew-section-card-copy strong{line-height:1.3}
 .crew-learning-plan-entry .crew-section-card-copy small{line-height:1.3}
 
-.crew-learn-teacher-lesson{margin:0;color:var(--muted);font-size:13px;line-height:1.45;overflow-wrap:anywhere}
-.crew-learn-teacher-mode{display:flex;align-items:center;justify-content:center;min-height:44px;padding:4px 8px;border:0;background:transparent;color:var(--accent);font:inherit;font-size:13px;text-align:center;overflow-wrap:anywhere;cursor:pointer}
+.crew-learn-teacher-lesson{margin:0;color:var(--muted);font-size:var(--koolo-text-sm);line-height:1.45;overflow-wrap:anywhere}
+.crew-learn-teacher-mode{display:flex;align-items:center;justify-content:center;min-height:44px;padding:4px 8px;border:0;background:transparent;color:var(--accent);font:inherit;font-size:var(--koolo-text-sm);text-align:center;overflow-wrap:anywhere;cursor:pointer}
 .crew-learn-teacher-mode:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .crew-learn-teacher-choices{display:grid;gap:8px}
 .crew-learn-teacher-choices>.btn{display:grid;gap:4px;min-height:48px;white-space:normal;overflow-wrap:anywhere;text-align:start}
@@ -333,7 +333,7 @@
 .crew-learn-start-panel[data-mode="study"]{background:#f6eee3}
 .crew-learn-start-panel[data-mode="scenario"]{grid-column:1/-1;grid-template-rows:auto auto auto;padding:0;gap:0;overflow:hidden;background:#282546;color:#fff}
 .crew-learn-start-panel[data-mode="scenario"] .crew-learn-start-copy{padding:10px 16px 12px}
-.crew-learn-mode-label{font-size:12px;line-height:1.4;font-weight:750;color:#455b88}
+.crew-learn-mode-label{font-size:var(--koolo-text-sm);line-height:1.4;font-weight:750;color:#455b88}
 .crew-learn-start-panel[data-mode="study"] .crew-learn-mode-label{color:#79552e}
 .crew-learn-start-panel[data-mode="scenario"] .crew-learn-mode-label{color:#d8cfff}
 .crew-learn-start-panel[data-mode="scenario"] .crew-learn-start-copy strong{color:#fff}
@@ -341,22 +341,22 @@
 .crew-learn-start-panel[data-mode="scenario"] .crew-learn-mission-kicker{color:#d8cfff}
 .crew-learn-start-panel[data-mode="scenario"] .crew-learn-start-copy .crew-learn-mission-example{background:#39355a;color:#f7f4ff;border-left-color:#b9a8ed}
 .crew-learn-start-panel[data-mode="scenario"] .crew-learn-start-action{margin:0 12px 12px}
-.crew-learn-start-panel:not([data-mode="scenario"]) .crew-learn-start-action{background:#fff;color:#413580;padding:8px;justify-content:space-between;font-size:13px}
+.crew-learn-start-panel:not([data-mode="scenario"]) .crew-learn-start-action{background:#fff;color:#413580;padding:8px;justify-content:space-between;font-size:var(--koolo-text-sm)}
 .crew-learn-start-panel:not([data-mode="scenario"]) .crew-learn-mission-symbol{display:none}
-.crew-learn-start-panel:not([data-mode="scenario"]) .crew-learn-start-copy strong{font-size:16px}
-.crew-learn-start-panel:not([data-mode="scenario"]) .crew-learn-start-copy p{font-size:12px}
-.crew-learn-start-panel:not([data-mode="scenario"]) .crew-learn-mission-example{font-size:12px}
+.crew-learn-start-panel:not([data-mode="scenario"]) .crew-learn-start-copy strong{font-size:var(--koolo-text-body)}
+.crew-learn-start-panel:not([data-mode="scenario"]) .crew-learn-start-copy p{font-size:var(--koolo-text-sm)}
+.crew-learn-start-panel:not([data-mode="scenario"]) .crew-learn-mission-example{font-size:var(--koolo-text-sm)}
 .crew-learn-start-panel:not([data-mode="scenario"]) .crew-learn-mode-art{max-width:100%;aspect-ratio:3/1}
 @media(max-width:339px){.crew-section-learn .crew-learn-start{grid-template-columns:minmax(0,1fr)}}
 .crew-learn-start-copy{display:grid;align-content:start;gap:4px;min-width:0;overflow-wrap:anywhere}
-.crew-learn-start-copy strong{font-size:17px;line-height:1.4;color:#202522}
-.crew-learn-start-copy p{margin:0;font-size:14px;line-height:1.5;color:#56615b}
-.crew-learn-start-action{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:48px;padding:8px 12px;border-radius:12px;box-sizing:border-box;background:#5145c5;color:#fff;font-size:14px;font-weight:750;line-height:1.4;text-align:center;text-decoration:none;overflow-wrap:anywhere}
+.crew-learn-start-copy strong{font-size:var(--koolo-text-lg);line-height:1.4;color:#202522}
+.crew-learn-start-copy p{margin:0;font-size:var(--koolo-text-body);line-height:1.5;color:#56615b}
+.crew-learn-start-action{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:48px;padding:8px 12px;border-radius:12px;box-sizing:border-box;background:var(--koolo-primary);color:#fff;font-size:var(--koolo-text-body);font-weight:750;line-height:1.4;text-align:center;text-decoration:none;overflow-wrap:anywhere}
 .crew-section-learn .crew-learn-all{border:0;border-radius:14px}
 .crew-section-learn .crew-learn-all>summary{min-height:48px;box-sizing:border-box;padding:8px 12px;border-radius:14px;background:#efedf5;color:#403951}
 .crew-learn-all-label{display:flex;align-items:center;gap:9px;min-width:0;overflow-wrap:anywhere}
 .crew-learn-all-label svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.crew-learn-all-status{display:flex;flex:none;font-size:12px;font-weight:500;color:#59516d}
+.crew-learn-all-status{display:flex;flex:none;font-size:var(--koolo-text-sm);font-weight:500;color:#59516d}
 .crew-learn-all-status>span:last-child,.crew-learn-all[open] .crew-learn-all-status>span:first-child{display:none}
 .crew-learn-all[open] .crew-learn-all-status>span:last-child{display:inline}
 .crew-learn-all>.crew-learn-tool-grid-host{display:grid;gap:12px;padding:8px 12px 12px;min-width:0}
@@ -364,15 +364,15 @@
 /* Only the Learn composition opts into the single scene/teacher card. */
 .crew-learn-teacher-card[data-mission]{gap:4px;padding:12px;border:0;background:var(--surface);border-radius:16px}
 .crew-learn-mission-title{display:flex;align-items:center;gap:9px;min-width:0}
-.crew-learn-mission-title strong{font-size:17px;line-height:1.35}
+.crew-learn-mission-title strong{font-size:var(--koolo-text-lg);line-height:1.35}
 .crew-learn-mission-symbol{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border-radius:10px;background:#eae3ff;color:#4b3ba2;font-size:24px}
 .crew-learn-mission-symbol svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.crew-learn-mission-kicker{font-size:12px;font-weight:700;color:#5143a1}
+.crew-learn-mission-kicker{font-size:var(--koolo-text-sm);font-weight:700;color:#5143a1}
 .crew-learn-start-copy .crew-learn-mission-example{margin-top:3px;padding:7px 9px;border-left:3px solid #b9a8ed;border-radius:6px;background:#fff;color:#393052;font-weight:600}
-.crew-learn-mission-shortcut{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px 7px;min-height:44px;min-width:0;box-sizing:border-box;padding:6px 8px;background:transparent;color:#5143a1;font-size:13px;font-weight:650;line-height:1.4;text-align:center;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere;border-radius:10px}
+.crew-learn-mission-shortcut{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px 7px;min-height:44px;min-width:0;box-sizing:border-box;padding:6px 8px;background:transparent;color:#5143a1;font-size:var(--koolo-text-sm);font-weight:650;line-height:1.4;text-align:center;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere;border-radius:10px}
 .crew-learn-mission-shortcut small{flex:1 1 100%;font-weight:500;color:#574e69}
 .crew-learn-teacher-start-copy{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere;text-align:start}
-.crew-learn-teacher-start-copy small{font-size:12px;line-height:1.35;font-weight:500;color:#f1edff}
+.crew-learn-teacher-start-copy small{font-size:var(--koolo-text-sm);line-height:1.35;font-weight:500;color:#f1edff}
 .crew-learn-mission-shortcut>svg{width:20px;height:20px;flex:0 0 20px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 .crew-learn-mission-shortcut:focus-visible{outline:3px solid #5145c5;outline-offset:2px}
 
@@ -412,7 +412,7 @@
 .crew-learn-teacher-card[data-mission] .crew-learn-teacher-portrait{grid-column:1;grid-row:1/3;align-self:center}
 .crew-learn-teacher-card[data-mission] .crew-learn-teacher-copy{grid-column:2;grid-row:1}
 .crew-learn-teacher-card[data-mission] .crew-learn-teacher-pick{grid-column:3;grid-row:1}
-.crew-learn-teacher-card[data-mission] .crew-learn-teacher-start{grid-column:2/-1;grid-row:2;flex-wrap:nowrap;justify-content:flex-start;gap:8px;padding:8px 10px;font-size:14px;background:var(--accent-soft);color:var(--accent)}
+.crew-learn-teacher-card[data-mission] .crew-learn-teacher-start{grid-column:2/-1;grid-row:2;flex-wrap:nowrap;justify-content:flex-start;gap:8px;padding:8px 10px;font-size:var(--koolo-text-body);background:var(--accent-soft);color:var(--accent)}
 .crew-learn-teacher-card[data-mission] .crew-learn-teacher-start-copy small{color:var(--muted)}
 .crew-learn-teacher-card[data-mission] .crew-learn-mission-shortcut{justify-content:flex-start;text-align:start;text-decoration:none;border-top:1px solid var(--line)}
 .crew-learn-teacher-card[data-mission] .crew-learn-mission-shortcut small{flex:1 1 auto}
