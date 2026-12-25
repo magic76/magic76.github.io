@@ -83,6 +83,7 @@ export default function StartLandingPage(){
  const [sticky,setSticky]=useState(false);
  const [pickedFace,setPickedFace]=useState<string|null>(null);
  const [openedAwkward,setOpenedAwkward]=useState<number|null>(null);
+ const [shutter,setShutter]=useState(false);
  const stepsRef=useRef<HTMLOListElement>(null);
  const heroRef=useRef<HTMLElement>(null);
  const tryRef=useRef<HTMLElement>(null);
@@ -103,12 +104,17 @@ export default function StartLandingPage(){
    update();
   });
   heroObserver.observe(hero);
+  const faces=document.querySelector(".start-trust-faces");
+  const facesObserver=faces?new IntersectionObserver(([entry])=>{
+   faces.classList.toggle("is-live",entry.isIntersecting);
+  },{threshold:.2}):null;
+  if(faces&&facesObserver)facesObserver.observe(faces);
   const tryObserver=trySection?new IntersectionObserver(([entry])=>{
    tryVisible.current=entry.isIntersecting;
    update();
   },{rootMargin:"-40% 0px -40% 0px"}):null;
   if(trySection&&tryObserver)tryObserver.observe(trySection);
-  return()=>{heroObserver.disconnect();tryObserver?.disconnect()};
+  return()=>{heroObserver.disconnect();tryObserver?.disconnect();facesObserver?.disconnect()};
  },[]);
 
  useEffect(()=>{
@@ -133,6 +139,7 @@ export default function StartLandingPage(){
     const factor=window.innerWidth<860?.09:.18;
     hero.style.setProperty("--hero-shift",(shift*factor).toFixed(1)+"px");
     hero.style.setProperty("--hero-copy-shift",(shift*-.04).toFixed(1)+"px");
+    hero.style.setProperty("--hero-progress",Math.min(1,shift/Math.max(hero.offsetHeight,1)).toFixed(3));
    }
    const steps=stepsRef.current;
    if(steps){
@@ -153,9 +160,14 @@ export default function StartLandingPage(){
   if(reducedMotion())return;
   const el=event.currentTarget,rect=el.getBoundingClientRect();
   const x=(event.clientX-rect.left)/rect.width-.5,y=(event.clientY-rect.top)/rect.height-.5;
-  el.style.transform="perspective(700px) rotateX("+(-y*9).toFixed(2)+"deg) rotateY("+(x*11).toFixed(2)+"deg)";
+  el.style.transition="transform 90ms ease-out";
+  el.style.transform="perspective(700px) rotateX("+(-y*16).toFixed(2)+"deg) rotateY("+(x*16).toFixed(2)+"deg)";
  };
- const resetTilt=(event:ReactPointerEvent<HTMLElement>)=>{event.currentTarget.style.transform=""};
+ const resetTilt=(event:ReactPointerEvent<HTMLElement>)=>{
+  const el=event.currentTarget;
+  el.style.transition="transform .65s cubic-bezier(.18,1.9,.36,1)";
+  el.style.transform="";
+ };
 
  const scrollToTry=()=>{
   tryRef.current?.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
@@ -203,7 +215,10 @@ export default function StartLandingPage(){
       <img src="/brand/start-hero-bg.webp" alt="" width="1920" height="1080" fetchPriority="high"/>
      </picture>
      <span className="start-hero-glow" aria-hidden="true"/>
-     <div className="start-hero-demo" onPointerMove={tiltPolaroid} onPointerLeave={resetTilt} onPointerUp={resetTilt}>
+     <figure className="start-hero-polaroid start-hero-polaroid-a" aria-hidden="true"><img src="/brand/start-seen-zoe-cafe.webp" alt="" width="1200" height="1089"/></figure>
+     <figure className="start-hero-polaroid start-hero-polaroid-b" aria-hidden="true"><img src="/brand/start-hero-bg-mobile.webp" alt="" width="900" height="1130"/></figure>
+     <figure className="start-hero-polaroid start-hero-polaroid-c" aria-hidden="true"><img src="/brand/start-teacher-cafe.webp" alt="" width="900" height="1130"/></figure>
+     <div className="start-hero-demo" onPointerDown={tiltPolaroid} onPointerMove={tiltPolaroid} onPointerLeave={resetTilt} onPointerUp={resetTilt}>
       <StartDemoCard line={copy.demoLine} caption={copy.demoCaption} compact/>
      </div>
      <button type="button" className="start-scroll-hint"
@@ -264,7 +279,7 @@ export default function StartLandingPage(){
       <figure className="start-seen-photo">
        <img src="/brand/start-seen-zoe-cafe.webp" alt="" width="1200" height="1089" loading="lazy"/>
       </figure>
-      <figure className="start-polaroid-demo" onPointerMove={tiltPolaroid} onPointerLeave={resetTilt} onPointerUp={resetTilt}>
+      <figure className="start-polaroid-demo" onPointerDown={tiltPolaroid} onPointerMove={tiltPolaroid} onPointerLeave={resetTilt} onPointerUp={resetTilt}>
        <img src="/brand/start-hero-bg-mobile.webp" alt="" width="900" height="1130" loading="lazy"/>
        <figcaption lang="en">{copy.demoLine}</figcaption>
       </figure>
@@ -292,9 +307,11 @@ export default function StartLandingPage(){
      <FirstSentenceFlow key={flowKey} embedded presetScene={presetScene}
       onFirstAnswer={()=>trackUsageEvent("start_quiz_started")}/>
     </div>
-    <button type="button" className="start-photo-card" onClick={startPhoto} aria-label={copy.ctaPhoto}>
+    <button type="button" className={"start-photo-card"+(shutter?" is-shutter":"")} onClick={startPhoto}
+     onPointerDown={()=>{if(reducedMotion())return;setShutter(true);window.setTimeout(()=>setShutter(false),700)}}
+     aria-label={copy.ctaPhoto}>
      <span className="start-photo-polaroid" aria-hidden="true">
-      <span className="start-photo-frame"><Icon name="image"/></span>
+      <span className="start-photo-frame"><Icon name="image"/><span className="start-photo-flash" aria-hidden="true"/></span>
       <span className="start-photo-caption">{copy.photoCaption}</span>
      </span>
      <span className="start-photo-cta"><Icon name="image"/>{copy.ctaPhoto}</span>

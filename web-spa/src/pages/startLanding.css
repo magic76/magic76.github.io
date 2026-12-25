@@ -332,3 +332,73 @@
 }
 .start-landing .start-steps{margin-top:26px}
 @media(min-width:860px){.start-landing .start-steps{margin-top:58px}}
+
+/* ---- Effects A+B (LY approved 2026-12-25): layered parallax, scroll-driven
+   reveals, section glows, playful interaction. Transform/opacity only,
+   never hijacks scrolling (no scroll-snap). ---- */
+/* A1 Hero foreground polaroids: drift at different rates than the wall. */
+.start-hero-polaroid{position:absolute;z-index:2;margin:0;background:#fff;padding:5px 5px 14px;border-radius:5px;box-shadow:0 16px 38px rgba(46,26,71,.34);pointer-events:none;will-change:transform}
+.start-hero-polaroid img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:3px}
+.start-hero-polaroid-a{right:12px;top:50%;width:84px;transform:translate3d(0,calc(var(--hero-progress,0)*-24px),0) rotate(calc(6deg + var(--hero-progress,0)*3deg))}
+.start-hero-polaroid-a img{object-position:84% 30%}
+.start-hero-polaroid-b{right:96px;top:56%;width:62px;transform:translate3d(0,calc(var(--hero-progress,0)*-14px),0) rotate(calc(-7deg - var(--hero-progress,0)*2deg))}
+.start-hero-polaroid-b img{object-position:62% 42%}
+.start-hero-polaroid-c{display:none}
+@media(min-width:860px){
+ .start-hero-polaroid-a{right:26%;top:16%;width:118px}
+ .start-hero-polaroid-b{right:4%;top:58%;width:92px}
+ .start-hero-polaroid-c{display:block;right:13%;top:70%;width:76px;transform:translate3d(0,calc(var(--hero-progress,0)*-10px),0) rotate(calc(4deg + var(--hero-progress,0)*2deg))}
+ .start-hero-polaroid-c img{object-position:center 30%}
+}
+/* A2 Scroll-driven reveals where supported; IntersectionObserver fallback
+   (start-reveal-init) stays for other browsers. */
+@supports (animation-timeline:view()){
+ @media(prefers-reduced-motion:no-preference){
+  .start-reveal{animation:start-view-rise linear both;animation-timeline:view();animation-range:entry 0% entry 65%}
+  .start-reveal-init{transition:none}
+  .start-reveal :is(.start-awkward-card,.start-steps li,.start-faq details){animation:start-view-rise linear both;animation-timeline:view();animation-range:entry 0% entry 55%}
+  .start-reveal :is(.start-awkward-card,.start-steps li,.start-faq details):nth-child(2){animation-range:entry 8% entry 63%}
+  .start-reveal :is(.start-awkward-card,.start-steps li,.start-faq details):nth-child(3){animation-range:entry 16% entry 71%}
+  @keyframes start-view-rise{from{opacity:0;transform:translateY(26px) scale(.98)}to{opacity:1;transform:none}}
+ }
+}
+/* A3 Soft glow transitions between cream / white / deep bands. */
+.start-band-white,.start-band-deep,.start-try{position:relative}
+.start-band-white>* ,.start-band-deep>*{position:relative;z-index:1}
+.start-band-deep::before,.start-band-deep::after{content:"";position:absolute;left:0;right:0;height:130px;pointer-events:none;z-index:0}
+.start-band-deep::before{top:-64px;background:radial-gradient(60% 100% at 50% 100%,rgba(122,63,180,.4),transparent 70%)}
+.start-band-deep::after{bottom:-64px;background:radial-gradient(60% 100% at 50% 0%,rgba(122,63,180,.34),transparent 70%)}
+.start-band-white::before{content:"";position:absolute;left:0;right:0;top:-56px;height:110px;pointer-events:none;background:radial-gradient(55% 100% at 50% 100%,rgba(255,170,214,.16),transparent 70%)}
+/* A4 Teacher faces drift only while on screen. */
+.start-trust-track{animation-play-state:paused}
+.start-trust-faces.is-live .start-trust-track{animation-play-state:running}
+.start-trust-faces:hover .start-trust-track,.start-trust-faces:active .start-trust-track{animation-play-state:paused}
+/* B5 Polaroid tilt: spring back handled inline; keep base transitions. */
+.start-hero-demo,.start-polaroid-demo{transform-style:preserve-3d}
+/* B6 Awkward card flip-open overshoot. */
+.start-awkward-card.is-open{animation:start-card-flip .55s cubic-bezier(.2,1.4,.36,1)}
+@keyframes start-card-flip{0%{transform:perspective(700px) rotateX(10deg) scale(.985)}55%{transform:perspective(700px) rotateX(-3deg) scale(1.04) rotate(-.5deg)}78%{transform:perspective(700px) rotateX(1deg) scale(.996)}100%{transform:none}}
+.start-awkward-card.is-open .start-awkward-line{transition:max-height .5s cubic-bezier(.2,1.3,.36,1),opacity .4s ease,margin .5s cubic-bezier(.2,1.3,.36,1)}
+/* B7 Prescription stamp: falls in with overshoot, check draws after. */
+.start-try .fs-stamp{animation:start-stamp-drop .55s cubic-bezier(.2,1.5,.36,1) .12s both}
+.start-try .fs-stamp svg{max-width:none;max-height:none}
+.start-try .fs-stamp::after{content:"";position:absolute;inset:-5px;border:2px dashed rgba(160,77,143,.55);border-radius:50%;animation:start-stamp-ring .55s ease-out .12s both}
+@keyframes start-stamp-drop{0%{opacity:0;transform:rotate(-8deg) scale(1.4)}60%{opacity:1;transform:rotate(13deg) scale(.94)}100%{opacity:1;transform:rotate(10deg) scale(1)}}
+@keyframes start-stamp-ring{from{opacity:0;transform:scale(1.5)}to{opacity:1;transform:scale(1)}}
+.start-try .fs-stamp .koolo-success-check circle{animation-duration:.55s;animation-delay:.3s}
+.start-try .fs-stamp .koolo-success-check path{animation-duration:.35s;animation-delay:.75s}
+/* B8 Photo entry shutter flash + develop. */
+.start-photo-frame{position:relative;overflow:hidden}
+.start-photo-frame::before{content:"";position:absolute;inset:0;background:linear-gradient(150deg,#f6e3f2,#e4d7fb 55%,#d3e6fb);filter:blur(7px) saturate(.7);transform:scale(1.06);transition:filter .55s ease,transform .55s ease}
+.start-photo-frame svg{position:relative;z-index:1;transition:transform .45s cubic-bezier(.2,1.8,.4,1)}
+.start-photo-flash{position:absolute;inset:0;z-index:2;background:#fff;opacity:0;pointer-events:none}
+.start-photo-card.is-shutter .start-photo-flash{animation:start-shutter-flash .42s ease-out both}
+.start-photo-card.is-shutter .start-photo-frame::before{filter:none;transform:none}
+.start-photo-card.is-shutter .start-photo-frame svg{transform:scale(1.18)}
+@keyframes start-shutter-flash{0%{opacity:0}18%{opacity:.95}45%{opacity:.25}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){
+ .start-hero-polaroid{transform:none}
+ .start-hero-polaroid-c{display:none}
+ .start-photo-frame::before{filter:none;transform:none}
+ .start-photo-flash{display:none}
+}
