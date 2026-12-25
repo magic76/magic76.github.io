@@ -51,6 +51,7 @@
 .start-steps strong{font-size:var(--koolo-text-lg)}
 .start-steps p{margin-top:2px;color:var(--koolo-plum)}
 .start-seen-card{margin-top:20px;padding:20px;background:var(--surface);border:1px solid var(--koolo-line);border-radius:var(--koolo-radius);display:grid;gap:12px}
+.start-seen-demo{margin:0;color:var(--koolo-muted);font-size:var(--koolo-text-sm);font-weight:800;letter-spacing:.08em}
 .start-seen-user{justify-self:end;max-width:88%;padding:12px 16px;border-radius:18px 18px 4px 18px;background:linear-gradient(135deg,#a55eea,#7d5bd6);color:#fff;font-weight:700}
 .start-seen-row{display:flex;gap:10px;align-items:flex-start}
 .start-seen-row svg{flex:none;width:20px;height:20px;margin-top:2px;color:var(--koolo-primary)}
