@@ -289,6 +289,7 @@ export default function StartLandingPage(){
     <h2>{copy.seenTitle}</h2>
       <p className="start-section-sub">{copy.seenSub}</p>
       <div className="start-seen-card">
+       <p className="start-seen-demo">{copy.seenDemoLabel}</p>
        <p className="start-seen-user" lang="en">{copy.seenUser}</p>
        <p className="start-seen-row"><Icon name="chat-heart"/><span>{copy.seenGood}</span></p>
        <p className="start-seen-row"><Icon name="bulb"/><span>{copy.seenFix}</span></p>
