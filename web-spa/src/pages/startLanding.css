@@ -267,3 +267,22 @@
 @media(min-width:860px){.start-hero-demo{left:auto;right:5%;bottom:11%}}
 .start-hero-copy h1{text-align:left}
 @media(min-width:860px){.start-hero-copy h1{font-size:64px;max-width:none}}
+
+/* ---- Layout v3: polaroid wall back as full-screen hero background ---- */
+.start-hero{position:relative;min-height:calc(100svh - 56px);justify-content:flex-start;overflow:hidden}
+.start-hero-photo{position:absolute;inset:0;height:auto;min-height:0;margin:0}
+.start-hero-photo::before{inset:0;height:auto;z-index:2;background:linear-gradient(180deg,rgba(250,246,242,.94) 0%,rgba(250,246,242,.78) 38%,rgba(250,246,242,.25) 55%,rgba(250,246,242,.10) 62%,rgba(250,246,242,.05) 100%)}
+.start-hero-bg img{object-position:68% 50%}
+.start-hero-copy{position:relative;z-index:4;padding:26px 20px 0}
+.start-hero-trust li{background:rgba(255,255,255,.72);backdrop-filter:blur(8px)}
+.start-hero-demo{width:76%;left:16px;right:auto;bottom:58px}
+.start-demo-compact .start-demo-wave i{background:linear-gradient(180deg,#c2187a,#7b3fe4);opacity:.9}
+.start-scroll-hint{left:auto;right:14px;bottom:14px;transform:none;padding:5px 11px;font-size:11px}
+@media(min-width:860px){
+ .start-hero{min-height:min(calc(100dvh - 96px),820px);justify-content:center}
+ .start-hero-photo::before{background:linear-gradient(90deg,rgba(250,246,242,.97) 0%,rgba(250,246,242,.93) 40%,rgba(250,246,242,.42) 62%,rgba(250,246,242,0) 82%)}
+ .start-hero-bg img{object-position:center}
+ .start-hero-copy{padding:56px 24px}
+ .start-hero-demo{left:auto;right:5%;bottom:9%;width:min(340px,30vw)}
+ .start-scroll-hint{right:auto;left:50%;transform:translateX(-50%)}
+}
