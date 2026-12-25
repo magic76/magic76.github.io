@@ -237,7 +237,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
      </div>
      <h1>{friend.name}</h1><ConversationSummary role="friend" language={language} mode={friendChatMode} pace={pace} onOpen={()=>setShowCallOptions(true)}/><p>{english?friend.bioEn:friend.bioZh}</p><p className="friend-live-role-promise">{t("liveRolePromise")}</p>
     </div>
-    {homePhoto.file&&<FriendHomePhoto photo={homePhoto} live={live} language={language}/>}
+    {homePhoto.card(live)}{homePhoto.file&&<FriendHomePhoto photo={homePhoto} live={live} language={language}/>}
     {!active&&!live.resumePending&&!guestStarted&&(contentCard||starter.card)}
     {sceneLabel&&!active?<p className="crew-friend-daily-preview">{sceneLabel}</p>:null}
     {homeFirstAction?<div className="friend-shorts-first-action" aria-label={t("friendLive.stageAria",{name:friend.name})}>{voiceStart}</div>:null}

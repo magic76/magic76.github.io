@@ -125,11 +125,19 @@ test("translation and latest reply hints default closed, expand only on the asso
 });
 
 
-test("teacher photo and pending voice captions appear without a fabricated persisted turn",()=>{
- assert.match(list,/turn\.input\?\.trim\(\)\|\|turn\.output\?\.trim\(\)\|\|turn\.photo/);
- assert.match(list,/showCurrentInput\|\|photo\|\|recognizingPending\?<section/);
+test("teacher and friend photos stay out of text bubbles while pending speech remains visible",()=>{
+ assert.match(list,/turn\.input\?\.trim\(\)\|\|turn\.output\?\.trim\(\)\|\|hasVisual\(turn.index\)/);
+ assert.match(list,/showCurrentInput\|\|recognizingPending\?<section/);
  assert.match(list,/recognizingPending\?<p role="status" className="friend-caption-pending">/);
- assert.match(list,/src=\{turn\.photo\}/);assert.match(list,/src=\{photo\}/);
+ assert.doesNotMatch(list,/friend-caption-photo|turn\.photo|src=\{photo\}/);
+ for(const page of ["teacher/LivePage","friends/FriendLiveConversation"])
+  assert.match(read("web-spa/src/"+page+".tsx"),/homePhoto\.card\(live\)/);
+ const card=read("web-spa/src/friends/CallPhotoCard.tsx");
+ assert.match(card,/live\.captionMedia\.photo\|\|live\.lastImage\?\.preview/);
+ assert.match(card,/live\.captionTurns\.length-1;!src&&i>=0;i--\)src=live\.captionTurns\[i\]\.photo/);
+ assert.match(card,/openingImage===live\.lastImage/);
+ assert.match(card,/showModal\(\)/);
+ assert.match(card,/live\.state!=="listening"&&live\.state!=="speaking"/);
  assert.match(list,/learnerDraft!==undefined\|\|currentInput!==lastInput/);
  const live=read("web-spa/src/live/useLiveSession.ts"),composer=read("web-spa/src/live/LiveComposer.tsx");
  assert.match(live,/currentCaptionsRef\.current=\[\.\.\.currentCaptionsRef\.current,photo\?\{\.\.\.turn,photo\}:turn\]/);
