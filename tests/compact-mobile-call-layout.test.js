@@ -27,8 +27,6 @@ test("compact identity preserves keyboard hiding and places a complete avatar be
  assert.match(identity,/overflow:visible/);
  assert.match(rule(">.live-identity>.crew-conversation-summary"),/min-height:44px/);
  assert.match(rule(">.live-identity :is(.teacher-presence-shell,.teacher-live-avatar,.friend-live-avatar)"),/width:44px;height:44px/);
- assert.match(rule(">.live-identity:has(.friend-voice-volume)"),/padding-inline-end:56px/);
- assert.match(rule(">.live-identity .friend-voice-avatar-anchor>.friend-voice-volume"),/inset-inline-end:0/);
 });
 test("captions retain their scroll pane; dock controls and composer remain touch-sized",()=>{
  assert.match(rule(">.friend-phone-captions"),/flex:1 1 0;min-height:0;overflow-y:auto/);

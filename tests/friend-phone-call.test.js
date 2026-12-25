@@ -48,7 +48,13 @@ test("call controls use device volume and give AI playback a separate fine-grain
  assert.doesNotMatch(friend,/type="range"|friend-phone-volume|setVolume\(/);
  assert.doesNotMatch(friendPage,/showPlaybackVolume|playbackVolumeStorageKey/);
  const voiceMute=read("web-spa/src/friends/FriendVoiceMute.tsx");
- assert.match(friendPage,/friend-voice-avatar-anchor[\s\S]*?<FriendCallAvatar[\s\S]*?<FriendVoiceMute/);
+ assert.match(friendPage,/friend-call-header-actions[\s\S]*?\{voiceMuteProps&&<FriendVoiceMute \{\.\.\.voiceMuteProps\} compact\/>\}/);
+ assert.doesNotMatch(friendPage,/shortsPost&&voiceMuteProps/);
+ const customPage=read("web-spa/src/souls/CustomFriendCallView.tsx");
+ assert.match(customPage,/friend-call-header-actions[\s\S]*?<FriendVoiceMute volume=\{live\.volume\} onVolume=\{live\.setVolume\} compact\/>/);
+ const friendCss=read("web-spa/src/friends/friendCall.css");
+ assert.doesNotMatch(friendCss,/\.live-identity \.friend-voice-volume\{[^}]*position:fixed/);
+ assert.match(friendCss,/\.friend-phone-stage>:is\(\.friend-shorts-controls,\.friend-unified-composer\)\{[^}]*background:transparent\}/);
  assert.match(read("web-spa/src/friends/FriendCallAvatar.tsx"),/<FriendAvatar friend=\{friend\}/);
  assert.match(friendPage,/volume:live\.volume,onVolume:live\.setVolume/);
  assert.match(voiceMute,/aria-expanded=\{open\}/);

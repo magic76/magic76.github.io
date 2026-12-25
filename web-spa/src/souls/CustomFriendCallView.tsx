@@ -92,13 +92,12 @@ export function CustomFriendCallView({mirror=false,mirrorReplyLanguage,soul,en,l
    <div className="app-brand"><button type="button" className="back-btn" onClick={()=>void end(true)} aria-label={t("friendLive.backAria")}><Arrow direction="left" className="crew-arrow--plain"/></button>
     <div className="app-title"><strong>{soul.name}</strong><small>{mirror?(mirrorReplyLanguage?nativeLanguageName(mirrorReplyLanguage):(en?"Inner Mirror":"自我之鏡")):(en?"My AI character":"我的 AI 角色")}</small></div>
    </div>
-   <div className="friend-call-header-actions">{!active&&<CallStatus live={live} state={visual} label={status}/>}<FriendCallMenuTrigger active={active} open={menu} label={t("callCaptions.more")} onToggle={()=>setMenu(v=>!v)}/>{active&&<FriendCallEnd live={live} onEnd={end}/>}</div>
+   <div className="friend-call-header-actions">{!active&&<CallStatus live={live} state={visual} label={status}/>}{connected&&!textMode&&<FriendVoiceMute volume={live.volume} onVolume={live.setVolume} compact/>}<FriendCallMenuTrigger active={active} open={menu} label={t("callCaptions.more")} onToggle={()=>setMenu(v=>!v)}/>{active&&<FriendCallEnd live={live} onEnd={end}/>}</div>
   </div></header>
   <main className="session-shell friend-live-page custom-friend-call" data-mirror-text={mirror&&textMode||undefined}>
    <div className="desktop-live-workspace friend-desktop-workspace"><section ref={stage} className={"live-stage friend-live-stage"+(active||interrupted?" friend-phone-stage":" friend-precall-stage")} data-state={live.state} aria-label={t("friendLive.stageAria",{name:soul.name})}>
     <div className="live-identity"><div className="friend-voice-avatar-anchor">
      <div className={"friend-live-avatar "+(live.state==="speaking"?"speaking":"")} data-state={visual} data-voice-connected={connected||undefined} data-output-muted={(connected&&live.volume===0)||undefined}>{avatar}</div>
-     {connected&&!textMode&&<FriendVoiceMute volume={live.volume} onVolume={live.setVolume}/>}
     </div><h1>{soul.name}</h1><p>{soul.description}</p></div>
     {mirror&&connected&&<div className="mirror-live-mode" role="group" aria-label={en?"Conversation mode":"對話模式"}><button type="button" aria-pressed={!textMode} disabled={live.readingPhase==="reading"} onClick={()=>changeMode(false)}>{en?"Voice":"語音"}</button><button type="button" aria-pressed={textMode} disabled={live.readingPhase==="reading"} onClick={()=>changeMode(true)}>{en?"Text":"文字"}</button></div>}
     <ResumeGate live={live}>{!geminiKey()&&!guest?<GuestLiveStarter role="friend" allowPaid precall onGrant={async grant=>{setGuest(true);await live.start(grant)}}/>:
