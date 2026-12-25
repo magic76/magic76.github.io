@@ -1141,7 +1141,7 @@ check("public home SSG renders the photo-first entry, chat and guide links witho
    assert.deepEqual(routes,[prefix?"/"+prefix.slice(0,-1):"/","/"+prefix+"notes","/"+prefix+"learn","/"+prefix+"me"],prefix+" "+cls+" actual four destinations");
   }
   assert.doesNotMatch(body,/crew-home-shorts-seed|crew-home-short-card|crew-home-portal|crew-mobile-home|koolo-desktop-home/);
-  assert.ok(body.includes('data-surface="dark"'));
+  assert.ok(body.includes('data-surface="light"'));
   assert.match(body,/<div\b[^>]*class="crew-header-controls"[^>]*data-surface="light"/,prefix+" shared light home header");
   assert.match(body,/<label class="crew-header-target">[\s\S]*?<select\b[\s\S]*?<\/select><\/label>/);
   assert.match(body,/<details class="crew-header-settings">/);

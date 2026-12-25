@@ -328,14 +328,14 @@ test("photo-first home SSG contract rejects incomplete renderings and is shared 
  const {hasPublicHomeShell}=await import("../scripts/ssg-home-shell.mjs");
  const render=read("scripts/ssg-renderer.mjs"),publish=read("scripts/prepare-cloudflare.mjs");
  const fixture='<main class="voice-portal"><header class="vp-header"></header><h1>拍下你眼前的東西，留一句話</h1><button class="vp-home-orb" aria-label="打開相機拍一張"></button><nav class="vp-home-links"><a href="/teacher/live?intent=continue">Chat</a><a href="/chat">Friends</a></nav></main><section class="vp-home-resources"><section class="crew-guide-hub"><a href="/guides/ai-english-speaking/">Guide</a></section></section>'+
-  '<nav class="global-nav"></nav><nav class="crew-mobile-dock" data-surface="dark"></nav>';
+  '<nav class="global-nav"></nav><nav class="crew-mobile-dock" data-surface="light"></nav>';
  assert.equal(hasPublicHomeShell(fixture),true);
  const englishFixture=fixture.replace('href="/teacher/live?intent=continue"','href="/en/teacher/live?intent=continue"').replace('href="/chat"','href="/en/chat"');
  assert.equal(hasPublicHomeShell(englishFixture),true,"English localized links keep the public photo-first shell");
  const japaneseFixture=fixture.replace('href="/teacher/live?intent=continue"','href="/ja/teacher/live?intent=continue"').replace('href="/chat"','href="/ja/chat"');
  assert.equal(hasPublicHomeShell(japaneseFixture),true,"other published locales keep the public photo-first shell");
  for(const incomplete of [undefined,"",'<header class="app-header"></header><h1>Old home</h1>',
-  ...["voice-portal","vp-header","vp-home-orb","vp-home-links","vp-home-resources","crew-guide-hub","global-nav","crew-mobile-dock",'href="/teacher/live?intent=continue"','href="/chat"','data-surface="dark"','href="/guides/ai-english-speaking/"',"拍下你眼前的東西，留一句話"].map(marker=>fixture.replace(marker,"missing"))]){
+  ...["voice-portal","vp-header","vp-home-orb","vp-home-links","vp-home-resources","crew-guide-hub","global-nav","crew-mobile-dock",'href="/teacher/live?intent=continue"','href="/chat"','data-surface="light"','href="/guides/ai-english-speaking/"',"拍下你眼前的東西，留一句話"].map(marker=>fixture.replace(marker,"missing"))]){
   // Removing heading text must actually leave an empty heading rather than substitute a word.
   const html=typeof incomplete==="string"?incomplete.replace("<h1>missing</h1>","<h1></h1>"):incomplete;
   assert.equal(hasPublicHomeShell(html),false,html);
