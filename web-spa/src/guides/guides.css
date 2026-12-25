@@ -1,53 +1,53 @@
 /* Content-first landing pages: accessible, indexable guides inside the existing Crew SPA. */
 .crew-guide{width:100%;padding-bottom:46px}
-.crew-guide-breadcrumbs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 30px;font-size:12px;color:var(--muted)}
+.crew-guide-breadcrumbs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 30px;font-size:var(--koolo-text-sm);color:var(--muted)}
 .crew-guide-breadcrumbs a{color:inherit;text-decoration:none}
 .crew-guide-breadcrumbs a:hover{color:var(--accent);text-decoration:underline}
 .crew-guide-hero{max-width:860px;padding:20px 0 34px}
 .crew-guide-hero h1{font-size:clamp(29px,4.2vw,49px);line-height:1.18;letter-spacing:-.035em;margin:16px 0 20px}
-.crew-guide-hero>p{font-size:16px;line-height:1.85;color:var(--muted);max-width:760px}
+.crew-guide-hero>p{font-size:var(--koolo-text-body);line-height:1.85;color:var(--muted);max-width:760px}
 .crew-guide-actions{display:flex;flex-wrap:wrap;gap:10px;margin:25px 0 13px}
 .crew-guide-requirement{display:block;color:var(--muted);line-height:1.65}
 .crew-guide-layout{display:grid;grid-template-columns:minmax(0,760px) minmax(190px,260px);gap:34px;align-items:start}
 .crew-guide-main{min-width:0}
 .crew-guide-summary,.crew-guide-section,.crew-guide-faq,.crew-guide-end{padding:26px 30px;background:var(--surface,#fff);border:1px solid var(--line,#e2e5ed);border-radius:20px;margin-bottom:18px}
 .crew-guide-summary{background:#f1f5ff}
-.crew-guide-summary h2,.crew-guide-section h2,.crew-guide-faq h2,.crew-guide-end h2{font-size:21px;line-height:1.4;margin:0 0 16px}
+.crew-guide-summary h2,.crew-guide-section h2,.crew-guide-faq h2,.crew-guide-end h2{font-size:20px;line-height:1.4;margin:0 0 16px}
 .crew-guide-summary ul{padding-left:23px;line-height:1.9;margin:0}
 .crew-guide-summary li+li{margin-top:8px}
-.crew-guide-section .crew-guide-step{display:block;font-size:12px;font-weight:800;color:var(--accent);letter-spacing:.14em;margin-bottom:10px}
-.crew-guide-section p,.crew-guide-faq p,.crew-guide-end p{font-size:15px;line-height:1.95;color:var(--muted);margin:0 0 14px}
+.crew-guide-section .crew-guide-step{display:block;font-size:var(--koolo-text-sm);font-weight:800;color:var(--accent);letter-spacing:.14em;margin-bottom:10px}
+.crew-guide-section p,.crew-guide-faq p,.crew-guide-end p{font-size:var(--koolo-text-body);line-height:1.95;color:var(--muted);margin:0 0 14px}
 .crew-guide-sample{display:grid;gap:11px;margin-top:22px;padding:20px;border-radius:14px;border-left:3px solid var(--accent);background:#f6f7fb}
-.crew-guide-sample strong{font-size:13px}
-.crew-guide-sample blockquote{font-size:17px;line-height:1.8;margin:0;overflow-wrap:anywhere}
+.crew-guide-sample strong{font-size:var(--koolo-text-sm)}
+.crew-guide-sample blockquote{font-size:var(--koolo-text-lg);line-height:1.8;margin:0;overflow-wrap:anywhere}
 .crew-guide-sample a{overflow-wrap:anywhere;color:var(--accent)}
-.crew-guide-sample small{font-size:12px;line-height:1.6;color:var(--muted)}
+.crew-guide-sample small{font-size:var(--koolo-text-sm);line-height:1.6;color:var(--muted)}
 .crew-guide-faq details{border-top:1px solid var(--line,#e2e5ed);padding:16px 0}
 .crew-guide-faq details:last-child{padding-bottom:0}
-.crew-guide-faq summary{font-size:15px;font-weight:700;cursor:pointer;line-height:1.6}
+.crew-guide-faq summary{font-size:var(--koolo-text-body);font-weight:700;cursor:pointer;line-height:1.6}
 .crew-guide-faq p{margin:12px 0 0}
 .crew-guide-end .btn{margin-top:12px}
 .crew-guide-aside{position:sticky;top:20px;padding:22px;border:1px solid var(--line,#e2e5ed);background:var(--surface,#fff);border-radius:18px}
-.crew-guide-aside h2{font-size:16px;margin:0 0 12px}
+.crew-guide-aside h2{font-size:var(--koolo-text-body);margin:0 0 12px}
 .crew-guide-related{display:grid}
-.crew-guide-related a{display:flex;gap:10px;align-items:start;justify-content:space-between;padding:15px 0;color:inherit;border-bottom:1px solid var(--line,#e2e5ed);text-decoration:none;font-size:13px;line-height:1.65}
+.crew-guide-related a{display:flex;gap:10px;align-items:start;justify-content:space-between;padding:15px 0;color:inherit;border-bottom:1px solid var(--line,#e2e5ed);text-decoration:none;font-size:var(--koolo-text-sm);line-height:1.65}
 .crew-guide-related a:last-child{border:0}
 .crew-guide-related a:hover{color:var(--accent)}
 .crew-guide-related span{color:var(--accent)}
 .crew-guide-hub{margin:36px 0 8px;padding:18px 0 0;border-top:1px solid var(--line,#e2e5ed)}
-.crew-guide-hub h2{font-size:17px;margin:0 0 12px}
+.crew-guide-hub h2{font-size:var(--koolo-text-lg);margin:0 0 12px}
 .crew-guide-hub-links{display:flex;flex-wrap:wrap;gap:8px}
-.crew-guide-hub-links a{display:flex;align-items:center;justify-content:space-between;gap:10px;box-sizing:border-box;min-width:0;max-width:100%;min-height:56px;text-decoration:none;color:var(--text);background:var(--surface,#fff);border:1px solid var(--line,#e2e5ed);padding:10px 13px;border-radius:12px;font-size:12px;line-height:1.4}
+.crew-guide-hub-links a{display:flex;align-items:center;justify-content:space-between;gap:10px;box-sizing:border-box;min-width:0;max-width:100%;min-height:56px;text-decoration:none;color:var(--text);background:var(--surface,#fff);border:1px solid var(--line,#e2e5ed);padding:10px 13px;border-radius:12px;font-size:var(--koolo-text-sm);line-height:1.4}
 .crew-guide-hub-label{flex:1 1 auto;min-width:0;overflow-wrap:break-word}
 .crew-guide-hub-links .crew-guide-hub-arrow{flex:none;align-self:center;margin-left:auto}
 @media(max-width:560px){.crew-guide-hub-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
 .crew-guide-hub-links a:hover{border-color:var(--accent);color:var(--accent)}
 @media(max-width:850px){.crew-guide-layout{grid-template-columns:1fr}.crew-guide-aside{position:static}}
-@media(max-width:560px){.crew-guide-breadcrumbs{margin:0}.crew-guide-hero{padding:8px 0 10px}.crew-guide-hero .kicker{display:none}.crew-guide-hero h1{font-size:27px;line-height:1.2;margin:0 0 6px}.crew-guide-hero>p{margin:0;font-size:14px}.crew-guide-summary,.crew-guide-section,.crew-guide-faq,.crew-guide-end{padding:19px 17px;border-radius:16px}.crew-guide-section p,.crew-guide-faq p{font-size:14px}}
+@media(max-width:560px){.crew-guide-breadcrumbs{margin:0}.crew-guide-hero{padding:8px 0 10px}.crew-guide-hero .kicker{display:none}.crew-guide-hero h1{font-size:27px;line-height:1.2;margin:0 0 6px}.crew-guide-hero>p{margin:0;font-size:var(--koolo-text-body)}.crew-guide-summary,.crew-guide-section,.crew-guide-faq,.crew-guide-end{padding:19px 17px;border-radius:16px}.crew-guide-section p,.crew-guide-faq p{font-size:var(--koolo-text-body)}}
 
 /* Reader continuation: text-first Zoe, with fortune as a quiet next step. */
 .crew-guide-chat-actions{display:flex;flex-wrap:wrap;gap:9px;margin:18px 0 8px}
-.crew-guide-chat-actions a{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:0;padding:10px 14px;border-radius:12px;font-size:14px;font-weight:750;text-decoration:none;text-align:center}
+.crew-guide-chat-actions a{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:0;padding:10px 14px;border-radius:12px;font-size:var(--koolo-text-body);font-weight:750;text-decoration:none;text-align:center}
 .crew-guide-chat-primary{background:#51418f;color:#fff;border:1px solid #51418f}
 .crew-guide-chat-secondary{background:#fff;color:#463878;border:1px solid #887aad}
 .crew-guide-chat-actions a:focus-visible{outline:3px solid #51418f;outline-offset:3px}
@@ -60,9 +60,9 @@
 .crew-ed-quiz-progress small{flex:none;font-variant-numeric:tabular-nums}
 .crew-ed-quiz-question{display:grid;gap:5px;padding:16px 0;text-align:center}
 .crew-ed-quiz-question strong{font-size:clamp(26px,5vw,34px);line-height:1.25}
-.crew-ed-quiz-question small,.crew-ed-quiz-question span{font-size:13px;color:var(--muted)}
+.crew-ed-quiz-question small,.crew-ed-quiz-question span{font-size:var(--koolo-text-sm);color:var(--muted)}
 .crew-ed-quiz-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.crew-ed-quiz-option{min-width:0;min-height:48px;font:inherit;font-size:18px;font-weight:750;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);cursor:pointer}
+.crew-ed-quiz-option{min-width:0;min-height:48px;font:inherit;font-size:var(--koolo-text-lg);font-weight:750;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);cursor:pointer}
 .crew-ed-quiz-option:disabled{cursor:default;opacity:1}
 .crew-ed-quiz-option:not(:disabled):hover{border-color:var(--accent)}
 .crew-ed-quiz-option.is-correct{color:#14532d;background:#dcfce7;border-color:#15803d}
@@ -76,7 +76,7 @@
 @media(max-width:560px){.crew-ed-quiz-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.crew-ed-quiz-actions button{min-width:0;padding-inline:8px}}
 
 .crew-travel-quiz-options{grid-template-columns:1fr}
-.crew-travel-quiz-options .crew-ed-quiz-option{font-size:15px;text-align:left;padding:10px 14px;line-height:1.5;overflow-wrap:anywhere}
+.crew-travel-quiz-options .crew-ed-quiz-option{font-size:var(--koolo-text-body);text-align:left;padding:10px 14px;line-height:1.5;overflow-wrap:anywhere}
 .crew-ed-quiz-question .crew-travel-quiz-prompt{font-size:clamp(20px,4vw,26px);overflow-wrap:anywhere}
 .crew-ed-quiz-actions a.btn{min-height:44px;display:inline-flex;align-items:center;justify-content:center;text-align:center;white-space:normal}
 
@@ -86,59 +86,59 @@
 /* Gemini setup guide only: no additional fonts, media or client-side state. */
 .crew-guide-hero--gemini{box-sizing:border-box;max-width:none;position:relative;margin:0 0 24px;padding:clamp(22px,4vw,42px);border-radius:24px;background:linear-gradient(135deg,#172a50 0%,#30265f 100%);color:#fff;overflow:hidden}
 .crew-guide-hero--gemini .kicker{display:none}
-.crew-gemini-eyebrow{display:inline-block;font-size:12px;font-weight:750;letter-spacing:.06em;color:#e0e7ff;border:1px solid #777ca8;border-radius:999px;padding:6px 12px}
+.crew-gemini-eyebrow{display:inline-block;font-size:var(--koolo-text-sm);font-weight:750;letter-spacing:.06em;color:#e0e7ff;border:1px solid #777ca8;border-radius:999px;padding:6px 12px}
 .crew-guide-hero--gemini h1{color:#fff;margin:14px 0 12px;line-height:1.2;overflow-wrap:anywhere}
 .crew-guide-hero--gemini>p{color:#eef0ff;max-width:700px;margin:0;line-height:1.75}
-.crew-guide-hero--gemini .crew-guide-requirement{color:#d3d9f6;font-size:12px;max-width:700px}
+.crew-guide-hero--gemini .crew-guide-requirement{color:#d3d9f6;font-size:var(--koolo-text-sm);max-width:700px}
 .crew-guide-hero--gemini .crew-guide-actions{gap:10px;margin:22px 0 12px}
 .crew-guide-hero--gemini .crew-guide-actions .btn{box-sizing:border-box;display:inline-flex;justify-content:center;align-items:center;gap:8px;min-height:48px;min-width:0;max-width:100%;white-space:normal;text-align:center;border-radius:12px;background:#fff;border:1px solid #fff;color:#25345f;box-shadow:none}
 .crew-guide-hero--gemini .crew-guide-actions .btn.secondary{background:transparent;color:#fff;border-color:#909ac4}
 .crew-guide-hero--gemini .crew-guide-actions .btn:hover{background:#e4eaff;color:#25345f}
 .crew-guide-hero--gemini .crew-guide-actions .btn:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .crew-guide-layout--gemini .crew-guide-summary{background:var(--surface,#fff);color:var(--text);border-radius:18px;padding:18px 22px}
-.crew-guide-layout--gemini .crew-guide-summary h2{font-size:18px;margin-bottom:12px}
+.crew-guide-layout--gemini .crew-guide-summary h2{font-size:var(--koolo-text-lg);margin-bottom:12px}
 .crew-guide-layout--gemini .crew-guide-summary ul{list-style:none;padding:0}
 .crew-guide-layout--gemini .crew-guide-summary li{position:relative;padding-inline-start:25px;line-height:1.65;overflow-wrap:anywhere}
 .crew-guide-layout--gemini .crew-guide-summary li::before{content:"✓";position:absolute;inset-inline-start:0;color:var(--text);font-weight:800}
-.crew-gemini-flow-title{font-size:19px;line-height:1.4;margin:25px 0 12px;color:var(--text)}
+.crew-gemini-flow-title{font-size:20px;line-height:1.4;margin:25px 0 12px;color:var(--text)}
 .crew-guide-layout--gemini .crew-gemini-step-card{display:grid;grid-template-columns:46px minmax(0,1fr);column-gap:14px;row-gap:10px;align-items:start;border-radius:18px;padding:22px;box-shadow:0 3px 12px rgba(21,35,60,.05)}
 .crew-gemini-step-card>*{grid-column:2;min-width:0}
 .crew-guide-layout--gemini .crew-gemini-step-card .crew-guide-step{grid-column:1;grid-row:1;display:grid;place-content:center;gap:1px;width:46px;height:46px;border-radius:50%;margin:0;background:#e8eeff;color:#273d85;text-align:center;font-size:20px;line-height:1;letter-spacing:0}
-.crew-gemini-step-label{font-size:12px;letter-spacing:.02em;font-weight:750}
-.crew-guide-layout--gemini .crew-gemini-step-card h2{grid-column:2;grid-row:1;align-self:center;margin:0;font-size:19px;line-height:1.45;overflow-wrap:anywhere}
+.crew-gemini-step-label{font-size:var(--koolo-text-sm);letter-spacing:.02em;font-weight:750}
+.crew-guide-layout--gemini .crew-gemini-step-card h2{grid-column:2;grid-row:1;align-self:center;margin:0;font-size:20px;line-height:1.45;overflow-wrap:anywhere}
 .crew-guide-layout--gemini .crew-gemini-step-card p{margin:0;line-height:1.75;overflow-wrap:anywhere}
 .crew-gemini-screenshot{box-sizing:border-box;display:grid;justify-items:start;gap:8px;margin:2px 0;padding:12px;background:var(--surface,#fff);border:1px solid var(--line,#e2e5ed);border-radius:12px;max-width:100%}
 .crew-gemini-screenshot .crew-guide-screenshot{box-sizing:border-box;display:block;max-width:100%;height:auto;margin:0;border-radius:6px}
-.crew-gemini-screenshot figcaption{font-size:12px;color:var(--muted);line-height:1.55;overflow-wrap:anywhere}
+.crew-gemini-screenshot figcaption{font-size:var(--koolo-text-sm);color:var(--muted);line-height:1.55;overflow-wrap:anywhere}
 .crew-guide-layout--gemini .crew-guide-sample{box-sizing:border-box;gap:6px;margin-top:2px;padding:12px 14px;background:var(--surface,#fff);border:1px solid var(--line,#e2e5ed);border-left:3px solid var(--accent);overflow-wrap:anywhere}
 .crew-guide-layout--gemini .crew-gemini-setup-cta{display:flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;min-height:48px;max-width:100%;white-space:normal;text-align:center}
 .crew-guide-layout--gemini .crew-gemini-help-card{padding:20px 22px;box-shadow:none}
-.crew-guide-layout--gemini .crew-gemini-help-card h2{font-size:18px}
-.crew-guide-layout--gemini .crew-guide-faq h2,.crew-guide-layout--gemini .crew-guide-end h2{font-size:19px}
+.crew-guide-layout--gemini .crew-gemini-help-card h2{font-size:var(--koolo-text-lg)}
+.crew-guide-layout--gemini .crew-guide-faq h2,.crew-guide-layout--gemini .crew-guide-end h2{font-size:20px}
 @media(max-width:560px){
  .crew-guide-hero--gemini{padding:22px 18px;margin:12px 0 18px;border-radius:20px}
  .crew-guide-hero--gemini h1{font-size:27px;margin:12px 0;line-height:1.2}
  .crew-guide-hero--gemini .crew-guide-actions{display:grid;grid-template-columns:minmax(0,1fr)}
  .crew-guide-layout--gemini .crew-guide-summary,.crew-guide-layout--gemini .crew-gemini-help-card{padding:16px}
  .crew-guide-layout--gemini .crew-gemini-step-card{grid-template-columns:40px minmax(0,1fr);column-gap:10px;row-gap:10px;padding:16px}
- .crew-guide-layout--gemini .crew-gemini-step-card .crew-guide-step{width:40px;height:40px;font-size:18px}
- .crew-guide-layout--gemini .crew-gemini-step-card h2{font-size:17px}
+ .crew-guide-layout--gemini .crew-gemini-step-card .crew-guide-step{width:40px;height:40px;font-size:var(--koolo-text-lg)}
+ .crew-guide-layout--gemini .crew-gemini-step-card h2{font-size:var(--koolo-text-lg)}
  .crew-gemini-step-card>p,.crew-gemini-step-card>figure,.crew-gemini-step-card>.crew-guide-sample,.crew-gemini-step-card>.crew-gemini-setup-cta{grid-column:1/-1}
  .crew-gemini-screenshot{padding:9px}
 }
 
-.crew-guide .crew-guide-practice-phrase{box-sizing:border-box;max-width:100%;margin:12px 0;padding:12px 14px;border-inline-start:3px solid #887aad;border-radius:8px;background:var(--surface,#fff);color:var(--text,#29243c);font-size:16px;font-weight:650;line-height:1.55;overflow-wrap:anywhere}
+.crew-guide .crew-guide-practice-phrase{box-sizing:border-box;max-width:100%;margin:12px 0;padding:12px 14px;border-inline-start:3px solid #887aad;border-radius:8px;background:var(--surface,#fff);color:var(--text,#29243c);font-size:var(--koolo-text-body);font-weight:650;line-height:1.55;overflow-wrap:anywhere}
 .crew-guide-end .crew-guide-chat-primary{flex:1 1 auto}
 .crew-guide-end .crew-guide-chat-secondary{font-weight:500;background:transparent}
 
 /* Keep the comparison scroll inside its card on narrow screens. */
 .crew-guide-comparison-scroll{overflow-x:auto;max-width:100%;border:1px solid var(--line);border-radius:12px;margin-bottom:12px}
 .crew-guide-comparison-scroll:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.crew-guide-comparison{width:100%;min-width:620px;border-collapse:collapse;font-size:14px;line-height:1.55}
+.crew-guide-comparison{width:100%;min-width:620px;border-collapse:collapse;font-size:var(--koolo-text-body);line-height:1.55}
 .crew-guide-comparison :is(th,td){padding:11px 12px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
 .crew-guide-comparison thead th{background:var(--bg,#f6f7fb)}
 .crew-guide-comparison tbody tr:last-child>*{border-bottom:0}
 .crew-guide-comparison tbody th{min-width:110px}
-.crew-guide-section .crew-guide-comparison-note{font-size:13px}
+.crew-guide-section .crew-guide-comparison-note{font-size:var(--koolo-text-sm)}
 .crew-guide-week{border-top:1px solid var(--line);padding-top:16px;margin-top:18px}
-.crew-guide-week h3{font-size:17px;line-height:1.5;margin:0 0 8px}
+.crew-guide-week h3{font-size:var(--koolo-text-lg);line-height:1.5;margin:0 0 8px}

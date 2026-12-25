@@ -31,7 +31,7 @@ test("content entry preserves click analytics, mobile/notice safety and reduced 
  assert.match(css,/\.crew-home-live-bubble\{position:fixed/);
  assert.match(css,/\.crew-live-bubble-trigger\{pointer-events:auto;[^}]*min-height:76px/);
  assert.match(css,/:focus-visible/);
- assert.match(css,/font-size:12px/);
+ assert.match(css,/font-size:var\(--koolo-text-sm\)/);
  assert.match(css,/@media\(max-width:767px\)\{\.crew-home-live-bubble\{display:none!important\}\}/);
  assert.match(css,/@media\(min-width:768px\) and \(max-width:1099px\)/);
  assert.match(css,/body:has\(\.crew-update-notice\) \.crew-home-live-bubble\{display:none\}/);

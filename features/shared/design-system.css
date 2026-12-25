@@ -21,6 +21,12 @@
   --crew-section-title:clamp(20px,2.2vw,24px);
   --crew-body-size:16px;
   --crew-support-size:14px;
+  /* DemoLab batch 1 (2026-12-25): three body text steps for home/learn/notes/me.
+     Headings keep their own scale; do not add intermediate body sizes. */
+  --koolo-text-sm:13px;
+  --koolo-text-body:15px;
+  --koolo-text-lg:17px;
+  --koolo-primary:var(--accent);
   --crew-space-section:clamp(24px,3vw,32px);
   --crew-card-radius:16px;
   --crew-art-radius:20px;
@@ -76,7 +82,7 @@ img{display:block;max-width:100%}
  .app-header .app-header-actions>.crew-feature-menu-trigger{flex:none}
 .app-title{min-width:0}
 .app-title strong{display:block;font-size:14px;line-height:1.1;letter-spacing:-.02em}
-.app-title small{display:block;min-width:0;color:var(--muted);font-size:12px;margin-top:3px;line-height:1.1;white-space:normal;overflow-wrap:anywhere}
+.app-title small{display:block;min-width:0;color:var(--muted);font-size:var(--koolo-text-sm);margin-top:3px;line-height:1.1;white-space:normal;overflow-wrap:anywhere}
 a.app-brand{min-height:44px;color:inherit;text-decoration:none;border-radius:12px}
 a.app-brand:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .back-btn{
@@ -97,7 +103,7 @@ a.app-brand:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .global-nav .inner{height:var(--nav-h);max-width:620px;margin:auto;display:grid;grid-template-columns:repeat(5,1fr)}
 .navitem{
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;
-  color:#66665f;font-size:12px;font-weight:720
+  color:#66665f;font-size:var(--koolo-text-sm);font-weight:720
 }
 .navitem span:not(.nav-icon){max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.1;text-align:center}
 .navitem .nav-icon{width:28px;height:26px;display:grid;place-items:center}
@@ -183,7 +189,7 @@ a.app-brand:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 }
 .btn.secondary,.btn.ghost{background:#fff;color:var(--text);border:1px solid var(--line)}
 .btn.danger{background:#fff3f1;color:var(--danger);border:1px solid #efd8d4}
-.btn.small{padding:8px 10px;border-radius:11px;font-size:12px}
+.btn.small{padding:8px 10px;border-radius:11px;font-size:var(--koolo-text-sm)}
 .btn:disabled{opacity:.45;cursor:default}
 .label{display:block;font-size:12px;font-weight:800;margin:13px 0 7px}
 .field{

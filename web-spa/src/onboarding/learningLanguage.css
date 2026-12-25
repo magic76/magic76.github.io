@@ -4,10 +4,10 @@
 .crew-learning-language-content{min-width:0;overflow-wrap:anywhere}
 .crew-learning-language-content h2{margin-top:0}
 .crew-learning-language-content .crew-onboarding-lead{margin-bottom:16px}
-.crew-learning-language-later{margin:12px 3px 0;color:#6a5b66;font-size:12px;line-height:1.5}
-.crew-learning-language-close{min-width:44px;min-height:44px;font-size:22px}
+.crew-learning-language-later{margin:12px 3px 0;color:#6a5b66;font-size:var(--koolo-text-sm);line-height:1.5}
+.crew-learning-language-close{min-width:44px;min-height:44px;font-size:24px}
 @media(max-width:430px){
  .crew-learning-language-dialog{width:calc(100% - 18px)}
- .crew-learning-language-content h2{font-size:23px}
+ .crew-learning-language-content h2{font-size:24px}
  .crew-learning-language-content .crew-onboarding-setting{padding:13px}
 }

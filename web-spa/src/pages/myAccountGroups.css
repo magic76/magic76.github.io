@@ -3,8 +3,8 @@
 .koolo-account-row{box-sizing:border-box;min-height:56px;display:grid;grid-template-columns:20px minmax(0,1fr) auto 16px;align-items:center;gap:8px;padding:12px 16px;color:var(--text);text-decoration:none}
 .koolo-account-row+.koolo-account-row{border-top:1px solid var(--line)}
 .koolo-account-row>svg{width:20px;height:20px;stroke:var(--muted);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.koolo-account-label{font-size:15px;line-height:1.5;font-weight:600;overflow-wrap:anywhere}
-.koolo-account-value{grid-column:3;font-size:13px;color:var(--muted);line-height:1.45;max-width:9em;overflow-wrap:anywhere}
+.koolo-account-label{font-size:var(--koolo-text-body);line-height:1.5;font-weight:600;overflow-wrap:anywhere}
+.koolo-account-value{grid-column:3;font-size:var(--koolo-text-sm);color:var(--muted);line-height:1.45;max-width:9em;overflow-wrap:anywhere}
 .koolo-account-row>.crew-arrow{grid-column:4;color:var(--muted)}
 .koolo-account-row:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-radius:8px}
 .koolo-account-row:hover .koolo-account-label{text-decoration:underline}
@@ -14,7 +14,7 @@
  .crew-section-me>.crew-section-heading{padding:0;gap:0}
  .crew-section-me>.crew-section-heading h1{font-size:27px;line-height:1.2}
 }
-.koolo-account-detail{display:block;margin-top:2px;font-size:12px;line-height:1.4;font-weight:400;color:var(--muted);overflow-wrap:anywhere}
+.koolo-account-detail{display:block;margin-top:2px;font-size:var(--koolo-text-sm);line-height:1.4;font-weight:400;color:var(--muted);overflow-wrap:anywhere}
 .koolo-account-identity .koolo-account-row{min-height:56px}
 .crew-section-me{gap:16px}
 
@@ -22,7 +22,7 @@ button.koolo-account-row{font:inherit;width:100%;text-align:start;border:0;backg
 .koolo-account-row+button.koolo-account-row{border-top:1px solid var(--line)}
 .crew-voice-balance-preview{display:grid;gap:16px}
 .crew-voice-balance-preview>div{display:grid;gap:4px;min-width:0}
-.crew-voice-balance-preview>div>span,.crew-voice-balance-preview>div>small{color:var(--muted);font-size:13px}
+.crew-voice-balance-preview>div>span,.crew-voice-balance-preview>div>small{color:var(--muted);font-size:var(--koolo-text-sm)}
 .crew-voice-balance-preview>div>strong{font-size:clamp(20px,5vw,30px);overflow-wrap:anywhere}
 .crew-voice-balance-preview>.btn{min-height:44px;height:auto;white-space:normal;text-align:center;overflow-wrap:anywhere}
 .crew-key-dialog-content>#settings-gemini{margin:0;padding:0;border:0;background:transparent;box-shadow:none;min-width:0}
@@ -31,12 +31,12 @@ button.koolo-account-row{font:inherit;width:100%;text-align:start;border:0;backg
 
 /* Me light redesign (LY-approved sample): grouped quiet lists on cream. */
 .crew-section-me .crew-section-heading h1{font-size:28px;font-weight:850;color:#2e2733}
-.koolo-account-group h2{font-size:15px;font-weight:800;color:#5c4a66;margin:0 2px 10px}
+.koolo-account-group h2{font-size:var(--koolo-text-body);font-weight:800;color:#5c4a66;margin:0 2px 10px}
 .koolo-account-list{border-color:#ece4ef;border-radius:22px;background:#ffffffd9;box-shadow:0 8px 22px #cbb8d61f;overflow:hidden}
 .koolo-account-row{min-height:58px;padding:14px 18px;color:#2e2733}
 .koolo-account-row+.koolo-account-row{border-top-color:#f1eaf3}
 .koolo-account-row>svg{stroke:#7a2d52}
-.koolo-account-label{font-size:15px;font-weight:650}
+.koolo-account-label{font-size:var(--koolo-text-body);font-weight:650}
 .koolo-account-value,.koolo-account-detail{color:#8a7f8c}
 .koolo-account-row>.crew-arrow{color:#b7a8bd}
 .koolo-account-row:hover .koolo-account-label{text-decoration:none;color:#7a2d52}

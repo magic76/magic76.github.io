@@ -42,7 +42,7 @@ test("no floating shortcut on phones or cramped 768–1099 frame; desktop stays 
  assert.match(css,/body:has\(\.crew-update-notice\) \.crew-home-live-bubble\{display:none\}/);
  assert.match(css,/min-height:76px/);
  assert.match(css,/:focus-visible/);
- assert.match(css,/font-size:12px/);
+ assert.match(css,/font-size:var\(--koolo-text-sm\)/);
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
  assert.match(css,/white-space:normal/);
 });

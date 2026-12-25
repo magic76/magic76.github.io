@@ -57,7 +57,7 @@
   display:flex;flex-direction:column;align-items:center;justify-content:center;
   gap:2px;text-decoration:none!important;background:transparent!important;
   color:var(--crew-frost-idle)!important;border-radius:0;
-  font-size:.75rem;font-weight:700;letter-spacing:normal;line-height:1.15;
+  font-size:var(--koolo-text-sm);font-weight:700;letter-spacing:normal;line-height:1.15;
   touch-action:manipulation;padding:3px 0 9px;transition:color .22s ease,transform .16s cubic-bezier(.34,1.56,.64,1);
  }
  .crew-mobile-dock-icon{

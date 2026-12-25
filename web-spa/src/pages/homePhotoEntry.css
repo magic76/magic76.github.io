@@ -1,5 +1,5 @@
 .home-photo-entry{box-sizing:border-box;width:max-content;max-width:100%;margin:8px auto;min-width:0;text-align:center}
-.home-photo-upload{display:grid;justify-items:center;gap:5px;min-width:48px;min-height:48px;max-width:100%;padding:0 3px;border:0;background:transparent;color:inherit;font:inherit;font-size:12px;font-weight:650;line-height:1.25;overflow-wrap:anywhere;cursor:pointer}
+.home-photo-upload{display:grid;justify-items:center;gap:5px;min-width:48px;min-height:48px;max-width:100%;padding:0 3px;border:0;background:transparent;color:inherit;font:inherit;font-size:var(--koolo-text-sm);font-weight:650;line-height:1.25;overflow-wrap:anywhere;cursor:pointer}
 .home-photo-icon{box-sizing:border-box;width:48px;height:48px;display:grid;place-items:center;border:1px solid #85c5dc;border-radius:50%;background:#203849;color:#d7f4ff;box-shadow:0 2px 12px #65cae21f}
 .home-photo-icon svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .vp-teacher-anchor .home-photo-entry{position:absolute;bottom:calc(100% - 16px);left:-22px;z-index:3;pointer-events:auto;max-width:none;margin:0}
@@ -8,17 +8,17 @@
 .vp-teacher-anchor .home-photo-upload:active{transform:scale(.95)}
 .vp-teacher-anchor .home-photo-icon{width:20px;height:20px;border:0;border-radius:0;background:transparent;color:inherit;box-shadow:none}
 .vp-teacher-anchor .home-photo-icon svg{width:20px;height:20px}
-.vp-teacher-anchor .home-photo-label{position:absolute;left:calc(100% + 9px);top:50%;z-index:4;pointer-events:none;padding:5px 10px;border:1px solid #d9a7f755;border-radius:999px;background:#1a1736eb;color:#f6f7ff;font-size:11px;font-weight:650;line-height:1.2;white-space:nowrap;box-shadow:0 4px 14px #070b1480;opacity:0;transform:translate(-4px,-50%);animation:home-photo-tip 14s ease 1s infinite both}
+.vp-teacher-anchor .home-photo-label{position:absolute;left:calc(100% + 9px);top:50%;z-index:4;pointer-events:none;padding:5px 10px;border:1px solid #d9a7f755;border-radius:999px;background:#1a1736eb;color:#f6f7ff;font-size:var(--koolo-text-sm);font-weight:650;line-height:1.2;white-space:nowrap;box-shadow:0 4px 14px #070b1480;opacity:0;transform:translate(-4px,-50%);animation:home-photo-tip 14s ease 1s infinite both}
 .vp-teacher-anchor .home-photo-label::before{content:"";position:absolute;right:calc(100% - 1px);top:50%;width:7px;height:7px;border-left:1px solid #d9a7f755;border-bottom:1px solid #d9a7f755;background:#1a1736eb;transform:translate(50%,-50%) rotate(45deg)}
 @keyframes home-photo-tip{0%,22%,100%{opacity:0;transform:translate(-4px,-50%)}3%,18%{opacity:1;transform:translate(0,-50%)}}
 .voice-portal[data-motion="off"] .vp-teacher-anchor .home-photo-label{animation:none;opacity:0}
 @media(prefers-reduced-motion:reduce){.vp-teacher-anchor .home-photo-label{animation:none;opacity:0}}
 @media(max-height:660px) and (max-width:767px){.vp-teacher-anchor .home-photo-entry{bottom:calc(100% - 18px)}}
-.home-photo-preview button{min-height:44px;padding:8px 12px;font:inherit;font-size:14px;border-radius:12px;border:1px solid var(--line,#d9dce8);cursor:pointer}
+.home-photo-preview button{min-height:44px;padding:8px 12px;font:inherit;font-size:var(--koolo-text-body);border-radius:12px;border:1px solid var(--line,#d9dce8);cursor:pointer}
 .home-photo-preview .home-photo-cta{background:#6550c8;color:white;border-color:#6550c8;font-weight:700}
 .home-photo-preview button{background:var(--surface,#fff);color:var(--text,#20243a)}
 .home-photo-entry button:focus-visible,.home-photo-preview button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
-.home-photo-preview{box-sizing:border-box;width:100%;max-width:420px;min-width:0;display:grid;gap:8px;margin:8px auto;padding:12px;border:1px solid var(--line,#d9dce8);border-radius:14px;overflow-wrap:anywhere;text-align:center;font-size:14px}
+.home-photo-preview{box-sizing:border-box;width:100%;max-width:420px;min-width:0;display:grid;gap:8px;margin:8px auto;padding:12px;border:1px solid var(--line,#d9dce8);border-radius:14px;overflow-wrap:anywhere;text-align:center;font-size:var(--koolo-text-body)}
 .home-photo-preview img{display:block;width:100%;height:150px;object-fit:contain}
 .home-photo-preview-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 .home-photo-preview p{margin:0}

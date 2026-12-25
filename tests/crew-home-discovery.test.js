@@ -64,7 +64,7 @@ test("Content shortcut labels wrap safely without covering mobile controls",()=>
  assert.match(css,/\.crew-live-bubble-label\{[^}]*white-space:normal/);
  assert.match(css,/\.crew-live-bubble-label\{[^}]*overflow-wrap:anywhere/);
  assert.doesNotMatch(css,/\.crew-live-bubble-label\{[^}]*text-overflow:ellipsis/);
- assert.match(css,/\.crew-live-bubble-label\{[^}]*font-size:12px/);
+ assert.match(css,/\.crew-live-bubble-label\{[^}]*font-size:var\(--koolo-text-sm\)/);
  assert.match(css,/@media\(max-width:767px\)\{\.crew-home-live-bubble\{display:none!important\}\}/);
  assert.match(css,/@media\(min-width:768px\) and \(max-width:1099px\)/);
  for(const lang of ["zh-TW","en","de","es","fr","id","ja","ko","pt-BR","th","vi"]){

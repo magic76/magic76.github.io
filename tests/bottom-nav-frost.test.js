@@ -56,7 +56,7 @@ test("phone nav is floating, frosted and safely inset without changing reserved 
 test("non-blur browsers use a more opaque fallback and focused tabs stay visible",()=>{
  assert.match(css,/@supports not \(\(backdrop-filter:blur\(1px\)\) or \(-webkit-backdrop-filter:blur\(1px\)\)\)/);
  assert.match(css,/\.crew-mobile-dock\{background:var\(--crew-frost-bg-fallback\)!important\}/);
- assert.match(rule(".crew-mobile-dock-item"),/font-size:\.75rem/);
+ assert.match(rule(".crew-mobile-dock-item"),/font-size:var\(--koolo-text-sm\)/);
  assert.match(css,/\.crew-mobile-dock-item:focus-visible\{outline:3px solid/);
  assert.match(rule(".crew-mobile-dock-item"),/min-height:54px/);
  assert.match(css,/\.crew-mobile-dock-icon\s*\{[^}]*transition:background-color \.15s ease,transform \.21s cubic-bezier\(\.2,1\.5,\.4,1\)/);
