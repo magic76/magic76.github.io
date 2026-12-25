@@ -315,6 +315,14 @@ html:not([data-call-immersive="false"]) body.teacher-theme.session-page main.fri
 html:not([data-call-immersive="false"]) .friend-live-page:not(.teacher-call-page) .friend-phone-stage>:is(.friend-shorts-controls,.friend-unified-composer){position:relative;z-index:8;margin-top:0!important}
 html:not([data-call-immersive="false"]) .friend-live-page:not(.teacher-call-page) .friend-unified-input-row{background:rgba(22,18,32,.68)!important;border:1px solid rgba(255,255,255,.2)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff!important}
 html:not([data-call-immersive="false"]) .friend-live-page:not(.teacher-call-page) .friend-unified-input-row textarea{color:#fff!important}
+
+/* The immersive stage uses a fixed dynamic-viewport height. Once the user
+   focuses the composer, let the visual viewport shrink it above the keyboard. */
+html:not([data-call-immersive="false"]) .friend-live-page:not(.teacher-call-page) .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage):has(>.friend-unified-composer .friend-unified-input-row textarea:focus){
+ height:calc(var(--crew-friend-viewport-height,100dvh) - var(--crew-friend-stage-top,0px));
+ min-height:0;
+ max-height:calc(var(--crew-friend-viewport-height,100dvh) - var(--crew-friend-stage-top,0px));
+}
  .friend-live-page:not(.teacher-call-page) .friend-phone-stage.friend-shorts-voice-compact>.friend-live-post{
   flex:0 0 auto;min-height:0;min-width:0;max-width:none;gap:9px;margin:0;padding:7px 9px
  }
