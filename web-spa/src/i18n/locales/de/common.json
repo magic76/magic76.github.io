@@ -58,11 +58,12 @@
   },
   "seo": {
     "home": "Koolo | Sprachen mit KI-Freunden spielerisch lernen",
-    "teacher": "Koolo Teacher — Sprachen lernen mit KI",
+    "teacher": "KI-Englischlehrer | Mit Lehrbuch und Alltagssituationen üben | Koolo",
     "story": "Koolo Story — Interaktive KI-Geschichten",
     "fortune": "Koolo Fortune — Dein Horoskop erkunden",
     "settings": "Koolo — Einstellungen",
-    "briefing": "Koolo Briefing — Tägliche KI-Forschung"
+    "briefing": "Koolo Briefing — Tägliche KI-Forschung",
+    "teacherDescription": "Fotografiere eine Buchseite oder Alltagsszene, stelle eine Frage und übe Englisch mit der KI-Lehrkraft von Koolo. Melde dich an, um dein tägliches kostenloses Sprachkontingent zu prüfen; ein Gemini API Key ist optional."
   },
   "loading": "Wird geladen…",
   "guestTrial": {
