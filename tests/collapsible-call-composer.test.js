@@ -24,13 +24,13 @@ test("only connected voice calls opt into the keyboard dock, including Shorts",(
  for(const page of [teacher,friend])assert.match(page,/\{\.\.\.composerDock\.composerProps\}/);
  const tools=read("teacher/TeacherLiveTools.tsx");
  assert.match(tools,/if\(!composer\.button\|\|!live\.micEnabled\|\|!\(live\.state==="listening"\|\|live\.state==="speaking"\)\)return undefined/);
- assert.match(tools,/return supportsLiveCamera\(live\)\?<TeacherImageDock live=\{live\} profile=\{profile\} composer=\{composer\} showCameraTip=\{showCameraTip\}\/>:composer\.button/);
+ assert.match(tools,/return supportsLiveCamera\(live\)\?<TeacherImageDock live=\{live\} profile=\{profile\} composer=\{composer\} showCameraTip=\{showCameraTip\} autoOpen=\{autoOpen\}\/>:composer\.button/);
  // Execute the actual input selector, substituting only the JSX element with a sentinel.
  const body=tools.slice(tools.indexOf("export function inputDock("),tools.indexOf("/** Still capture"));
  const {stripTypeScriptTypes}=require("node:module"),{runInNewContext}=require("node:vm");
  const rule=tools.slice(tools.indexOf("function supportsLiveCamera"),tools.indexOf("/** No extra session"));
  const supportsLiveCamera=runInNewContext(stripTypeScriptTypes(rule)+";supportsLiveCamera");
- const select=Function("supportsLiveCamera",body.slice(body.indexOf("\n")+1,body.lastIndexOf("}")).replace("<TeacherImageDock live={live} profile={profile} composer={composer} showCameraTip={showCameraTip}/>","imageDock").replace(/^/,"return function(live,composer,imageDock,ordinary=false,params){\n")+"\n}");
+ const select=Function("supportsLiveCamera",body.slice(body.indexOf("\n")+1,body.lastIndexOf("}")).replace("<TeacherImageDock live={live} profile={profile} composer={composer} showCameraTip={showCameraTip} autoOpen={autoOpen}/>","imageDock").replace(/^/,"return function(live,composer,imageDock,ordinary=false,params){\n")+"\n}");
  const input=select(supportsLiveCamera),keyboard={},imageDock={};
  for(const state of ["idle","requesting-mic","connecting","listening","speaking","ending","reporting","ended","error"]){
   for(const micEnabled of [false,true])for(const [guestMode,guestMetered,paidVoice] of [[false,false,false],[true,false,false],[true,true,false],[true,true,true]])for(const enabled of [false,true]){
