@@ -4,18 +4,19 @@ import {geminiKey} from "../lib/runtime";
 import type {ReturnTypeOfLive} from "./types";
 
 // A click's one-shot intent is separate from the portal return marker.
+// Callers may treat any in-app (PUSH) entry as that intent via `legacy`.
 // POP (reload, back, forward) never replays an explicit start.
 export function useVoiceEntryStart({state,resumePending,start}:Pick<ReturnTypeOfLive,"state"|"resumePending"|"start">,legacy=false,prepare?:()=>void){
  const location=useLocation(),navigation=useNavigationType();
- const pending=useRef(navigation==="PUSH"&&location.state?.startVoice===true);
+ const pending=useRef(navigation==="PUSH"&&(location.state?.startVoice===true||legacy));
  const attempted=useRef(false);
  const claim=useCallback(()=>{if(!pending.current)return false;pending.current=false;return true},[]);
  const byok=Boolean(geminiKey());
  useEffect(()=>{
-  if(!byok||state!=="idle"||resumePending||attempted.current||(!pending.current&&!legacy))return;
+  if(!byok||state!=="idle"||resumePending||attempted.current||!pending.current)return;
   const begin=()=>{
    if(document.visibilityState==="hidden"||attempted.current)return;
-   if(!claim()&&!legacy)return;
+   if(!claim())return;
    attempted.current=true;prepare?.();void start();
   };
   const timer=window.setTimeout(begin,0);

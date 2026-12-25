@@ -103,7 +103,7 @@ test("friend route renders one composer and one shared caption timeline",()=>{
  const style=read("web-spa/src/live/liveComposer.css");
  assert.match(route,/FriendLiveConversation/);
  assert.doesNotMatch(friend,/TextChatPanel|crew-chat-mode-switch/);
- assert.match(friend,/FriendCallCaptions name=\{friend\.name\} guestAuxiliary=\{Boolean\(guestAuxiliaryToken\)\} turns=\{live\.captionTurns\}/);
+ assert.match(friend,/FriendCallCaptions inlineLearning name=\{friend\.name\} guestAuxiliary=\{Boolean\(guestAuxiliaryToken\)\} turns=\{live\.captionTurns\}/);
  assert.equal((friend.match(/<FriendCallCaptions\b/g)||[]).length,1,"one shared caption timeline");
  assert.equal((friend.match(/\buseLiveSession\(/g)||[]).length,1,"one primary conversation session");
  assert.equal((friend.match(/<LiveComposer\b/g)||[]).length,1,"one shared composer");
@@ -123,7 +123,7 @@ test("friend route renders one composer and one shared caption timeline",()=>{
  assert.match(captions,/FriendCallCaptions\(\{inlineLearning=false,/);
  assert.match(captions,/<FriendCallBubbleList inlineLearning=\{inlineLearning\}/);
  assert.match(bubble,/FriendCallBubbleList\(\{inlineLearning=false,/);
- assert.doesNotMatch(friend,/\binlineLearning=/,"AI Friend keeps its original floating suggestions and shared caption timeline");
+ assert.match(friend,/<FriendCallCaptions inlineLearning name=\{friend\.name\}/,"AI Friend uses the teacher-style inline translation and reply hints");
  assert.match(style,/min-height:44px/);
  assert.match(style,/--crew-friend-viewport-height/);
  assert.match(style,/overflow-y:auto/);

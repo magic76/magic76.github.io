@@ -20,13 +20,13 @@ import {formatVoiceTime,resolveGuestVoiceAccess,requiresGuestVoiceVerification,f
 const turnstile=()=> (window as Window&{turnstile?:WidgetApi}).turnstile;
 /** Guest start gate in the normal Teacher/Friend UI. Never persists credentials.
  * teacherAuxiliary is the existing wire flag for either role’s silent language assistant. */
-export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerified=false,linksInNewTab=false,friendMemory=false,learningFeedback=false,teacherVisual,teacherAuxiliary=false,allowPaid=false,memberOnly=false,preparedAccess,wordGame,startLabel,autoStart,confirmStart=false,onTextFallback,friendName}:GuestLiveStarterProps){
+export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerified=false,linksInNewTab=false,friendMemory=false,learningFeedback=false,teacherVisual,teacherAuxiliary=false,allowPaid=false,memberOnly=false,preparedAccess,wordGame,startLabel,autoStart,entryIntent=false,confirmStart=false,onTextFallback,friendName}:GuestLiveStarterProps){
  const {t,i18n}=useTranslation(["common","voice"]);
  const zh=/^zh(?:-|$)/i.test(i18n.resolvedLanguage||i18n.language);
  const copy=(a:string,b:string)=>zh?a:b;
  const location=useLocation(),navigation=useNavigationType();
  const teacherDirect=role==="teacher"&&!precall&&!wordGame&&location.pathname.replace(/\/$/,"")+location.search===TEACHER_VOICE_ROUTE;
- const [autoEntry,setAutoEntry]=useState(()=>navigation==="PUSH"&&location.state?.startVoice===true);
+ const [autoEntry,setAutoEntry]=useState(()=>navigation==="PUSH"&&(location.state?.startVoice===true||entryIntent));
  const keySetupTo="/account?returnTo="+encodeURIComponent(location.pathname+location.search)+"#settings-gemini";
  const linkTarget=linksInNewTab?{target:"_blank",rel:"noopener noreferrer"}:{};
  const [micUnavailable,setMicUnavailable]=useState(false);
