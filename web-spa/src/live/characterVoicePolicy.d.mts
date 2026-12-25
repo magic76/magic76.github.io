@@ -7,3 +7,4 @@ export function validVoiceId(id:unknown):id is string;
 export function normalizeVoiceCatalog(raw:unknown):CatalogVoice[];
 export function recommendRoleVoices(catalog:CatalogVoice[],language?:string):RoleVoiceMap;
 export function validateRoleVoiceMap(input:unknown):RoleVoiceMap|null;
+export const PINNED_LEGACY_VOICE_ROLES:Set<string>;

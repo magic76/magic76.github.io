@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {ROLE_VOICE_PROFILES,recommendRoleVoices,normalizeVoiceCatalog,validateRoleVoiceMap,voiceProfile} from "../web-spa/src/live/characterVoicePolicy.mjs";
+import {PINNED_LEGACY_VOICE_ROLES,ROLE_VOICE_PROFILES,recommendRoleVoices,normalizeVoiceCatalog,validateRoleVoiceMap,voiceProfile} from "../web-spa/src/live/characterVoicePolicy.mjs";
 
 test("every existing friend, teacher and game role has a distinct recommendation profile",()=>{
  assert.equal(ROLE_VOICE_PROFILES.length,37);
@@ -44,4 +44,12 @@ test("published configuration is read-only to public clients and writes require 
  const client=readFileSync("web-spa/src/live/characterVoices.ts","utf8");
  assert.match(client,/model!=="gemini-4-live"/);
  assert.match(client,/voiceProfile\(roleKey\)\?\.legacy!==original/);
+});
+
+test("Ryan stays on his legacy low male voice instead of the female-sounding overlay",()=>{
+ assert.equal(voiceProfile("friend:ryan").legacy,"Iapetus");
+ assert.equal(voiceProfile("friend:ryan").gender,"male");
+ assert.ok(PINNED_LEGACY_VOICE_ROLES.has("friend:ryan"));
+ const client=readFileSync("web-spa/src/live/characterVoices.ts","utf8");
+ assert.match(client,/PINNED_LEGACY_VOICE_ROLES\.has\(roleKey\)\)return original/);
 });

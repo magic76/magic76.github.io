@@ -1164,7 +1164,8 @@ async function run(){
   }
   await deep.goto(origin+"/chat",{waitUntil:"domcontentloaded"});
   await deep.locator(".crew-section-chat .crew-chat-heading-all").click();
-  await deep.locator(".friends-search").waitFor({state:"visible",timeout:15000});
+  await deep.locator(".friends-contact-list").waitFor({state:"visible",timeout:15000});
+  assert.equal(await deep.locator(".friends-search,.friends-categories").count(),0,"Friend directory has no search or category tabs");
   assert.equal(new URL(deep.url()).pathname.replace(/\/$/,""),"/chat");
   await deep.locator(".crew-friends-back").click();
   await deep.locator(".crew-section-chat .crew-chat-heading-all").waitFor({state:"visible",timeout:15000});

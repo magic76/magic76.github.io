@@ -5,7 +5,7 @@ import {useTranslation} from "react-i18next";
 import i18n from "../i18n";
 import {Link,useNavigate} from "react-router-dom";
 import {useTeacherStore} from "../store/teacherStore";
-import {CREW_FRIENDS,FRIEND_CATEGORIES,FRIEND_CATEGORY_LABELS,type FriendProfile} from "./friendProfiles";
+import {CREW_FRIENDS,type FriendProfile} from "./friendProfiles";
 import {characterLifeView,lifeBookLabels} from "../characters/lifeBookLocale";
 import {FriendAvatar} from "./FriendAvatar";
 import {clearFriendRecent,clearFriendTopics,deleteFriendTopic,editFriendTopic,friendMemoryEnabled,getFriendLastChat,
@@ -25,8 +25,6 @@ export function FriendsPage(){
  const english=locale.language==="en";
  const navigate=useNavigate();
  const language=useTeacherStore(s=>s.targetLanguage);
- const [query,setQuery]=useState("");
- const [category,setCategory]=useState<string>("all");
  const [selected,setSelected]=useState<FriendProfile|null>(null);
  const closeButton=useRef<HTMLButtonElement>(null);
  const [memoryPanel,setMemoryPanel]=useState(false);
@@ -53,8 +51,7 @@ export function FriendsPage(){
  const refresh=()=>setRevision(x=>x+1);
  useEffect(()=>{const listener=()=>setRevision(x=>x+1);window.addEventListener("crew-friend-memory-changed",listener);return()=>window.removeEventListener("crew-friend-memory-changed",listener)},[]);
  const recent=recentFriends(language);
- const visible=CREW_FRIENDS.filter(friend=>(category==="all"||friend.category===category)&&
-  [friend.name,friend.titleZh,friend.bioZh,friend.titleEn,friend.bioEn].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
+ const visible=CREW_FRIENDS;
  function begin(friend:FriendProfile){
   localStorage.setItem("crew_web_selected_friend_v1",friend.id);
   navigate("/friend/live?id="+encodeURIComponent(friend.id));
@@ -76,12 +73,10 @@ export function FriendsPage(){
   </section>:null}
   <section className="section friends-directory">
    <div className="section-head"><h2>{t("all")}</h2><small>{t("people",{count:CREW_FRIENDS.length})}</small></div>
-   <label className="friends-search"><span className="sr-only">{t("search")}</span><input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder={t("searchPlaceholder")}/></label>
-   <div className="friends-categories" role="group" aria-label={t("categories")}>{FRIEND_CATEGORIES.map(cat=><button type="button" key={cat} className={category===cat?"active":""} aria-pressed={category===cat} onClick={()=>setCategory(cat)}>{t("category."+cat,{defaultValue:FRIEND_CATEGORY_LABELS[cat]})}</button>)}</div>
-   <div className="friends-contact-list">{visible.length?visible.map(friend=><button type="button" className="friends-contact" key={friend.id} onClick={()=>{setSelected(friend);setMemoryPanel(false)}}>
+   <div className="friends-contact-list">{visible.map(friend=><button type="button" className="friends-contact" key={friend.id} onClick={()=>{setSelected(friend);setMemoryPanel(false)}}>
      <FriendAvatar friend={friend}/><span className="friends-contact-copy"><strong>{friend.name}<small>{english?friend.titleEn:friend.titleZh}</small></strong><span>{friendMemoryEnabled()&&getFriendTopics(friend.id,language)[0]?.title?t("lastTopic")+getFriendTopics(friend.id,language)[0].title:(english?friend.bioEn:friend.bioZh)}</span></span>
      <span className="friends-contact-tail"><small>{relativeDate(getFriendLastChat(friend.id,language))}</small><Arrow/></span>
-    </button>):<p className="friends-empty">{t("noMatches")}</p>}</div>
+    </button>)}</div>
   </section>
   <p className="friends-privacy-note">{t("privacy")}</p>
   {selected?createPortal(<div className="friends-modal-backdrop" role="presentation" onClick={()=>{setSelected(null);setMemoryPanel(false)}}>
