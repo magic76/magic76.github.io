@@ -352,6 +352,7 @@
     }catch(_){/* Diagnostics must not block voice. */}
   }
   function voiceTurn(session,interrupt){
+    session.activeAttempt.controlEchoes=null;
     if(!session.voiceTrace)return;
     session.voiceTrace.turn++;
     session.voiceTrace.micSamples=0;
@@ -1281,7 +1282,42 @@
       this.openingAttempts===1&&!this.textOnly;
   };
 
-  LiveSession.prototype.sendText=function(text,trackAsLearnerInput){
+  // Only correlate with successful sends on this socket and in this turn.
+  // Keep guidance separate from inputTurn even when text tracking is enabled.
+  function rememberControl(attempt,text){
+    if(!attempt.controlEchoes)attempt.controlEchoes=[];
+    attempt.controlEchoes.push({original:text,text:text.replace(/\s+/g," "),offset:0});
+  }
+  function learnerTranscript(attempt,raw,manual){
+    if(!attempt.controlEchoes)return raw;
+    var chunk=raw.trim().replace(/\s+/g," ");
+    if(!chunk)return "";
+    for(var echo of attempt.controlEchoes){
+      // A snapshot can restart at zero; a delta can start mid-word or
+      // contain only the appended reminder. Realtime ASR may run alongside
+      // guidance, so don't match isolated words anywhere in its body.
+      var next=echo.text.slice(echo.offset).trimStart();
+      if(next.startsWith(chunk)){
+        echo.offset=echo.text.length-next.length+chunk.length;
+        return "";
+      }
+      var start=echo.text.indexOf(chunk);
+      if(start===0||start>0&&(manual||echo.offset>0&&start<=echo.offset&&start+chunk.length>echo.offset)){
+        echo.offset=start+chunk.length;
+        return "";
+      }
+      // The provider can include learner speech in the same snapshot.
+      if(raw.includes(echo.original))raw=raw.replace(echo.original,"");
+      else if(raw.includes(echo.text))raw=raw.replace(echo.text,"");
+      else if(echo.offset&&next&&raw.trimStart().startsWith(next)){
+        raw=raw.trimStart().slice(next.length);
+        echo.offset=echo.text.length;
+      }
+    }
+    return raw.trim()?raw:"";
+  }
+
+  LiveSession.prototype.sendText=function(text,trackAsLearnerInput,control){
     if(this.options.translationTargetLanguage||this.options.transcriptionOnly)return false;
     text=String(text||"").trim();
     var attempt=this.activeAttempt;
@@ -1296,7 +1332,9 @@
           turnComplete:true
         }
       }));
-      if(trackAsLearnerInput||this.textOnly||this.options.trackTextTurns){
+      if(control)rememberControl(attempt,text);
+      else if(trackAsLearnerInput||this.textOnly||this.options.trackTextTurns){
+        attempt.controlEchoes=null;
         this.inputTurn=text;
         this.voiceInputSeen=false;
         if(this.options.onInputTranscript)this.options.onInputTranscript(text);
@@ -1315,8 +1353,7 @@
     }
   };
 
-  // Background conversation guidance, like Android's sendTutorControl. Unlike
-  // clientContent this does not impersonate a learner utterance in transcript history.
+  // Background guidance may be echoed as inputTranscription on either transport.
   LiveSession.prototype.sendControl=function(instruction){
     if(this.options.translationTargetLanguage||this.options.transcriptionOnly)return false;
     instruction=String(instruction||"").trim();
@@ -1325,7 +1362,7 @@
     if(this.options.manualReading){
       if(attempt.readingOpen||attempt.readingPending||attempt.openingProtected||this.modelSpeaking||this.hasPendingPlayback())return false;
       // A completed clientContent turn is required with automatic VAD disabled.
-      if(!this.sendText(instruction,false))return false;
+      if(!this.sendText(instruction,false,true))return false;
       if(this.options.manualSpeaking)return true;
       attempt.readingPending=true;
       if(this.options.onReadingPhase)this.options.onReadingPhase("reviewing");
@@ -1334,6 +1371,7 @@
     }
     try{
       attempt.socket.send(JSON.stringify({realtimeInput:{text:instruction}}));
+      rememberControl(attempt,instruction);
       return true;
     }catch(error){
       this._beginRecovery(attempt,"control-send",error);
@@ -1394,6 +1432,7 @@
         this._armTurnWatchdog(attempt);
       }
       if(options.learnerText){
+        attempt.controlEchoes=null;
         this.inputTurn=String(options.learnerText);
         this.voiceInputSeen=false;
         if(this.options.onInputTranscript)this.options.onInputTranscript(this.inputTurn);
@@ -2036,10 +2075,11 @@
     if(turnComplete&&this.interruptPending)this.interruptStopSeen=true;
 
     var input=server.inputTranscription||server.input_transcription;
-    if(input&&input.text&&(!this.options.manualSpeaking||attempt.readingOpen||attempt.manualReplyOpen)){
-      if(input.text.trim()){this.voiceInputSeen=true;voiceEvent(this,"input-transcript",true);this._watchTeacherProgress(attempt);}
+    var learnerText=input&&input.text&&learnerTranscript(attempt,input.text,this.options.manualReading);
+    if(learnerText&&(!this.options.manualSpeaking||attempt.readingOpen||attempt.manualReplyOpen)){
+      if(learnerText.trim()){this.voiceInputSeen=true;voiceEvent(this,"input-transcript",true);this._watchTeacherProgress(attempt);}
       this.lastInputTranscriptAt=this._deps.now();
-      this.inputTurn=mergeTranscript(this.inputTurn,input.text);
+      this.inputTurn=mergeTranscript(this.inputTurn,learnerText);
       if(this.options.onInputTranscript)this.options.onInputTranscript(this.inputTurn);
       if(this.micMuted||this.learnerListeningPhase!=="speaking")this._armTurnWatchdog(attempt);
       if(this.interruptPending)this.interruptInputSeen=true;
@@ -2171,6 +2211,7 @@
         try{this.outputWorkletNode.port.postMessage({type:"turn-complete"});}catch(_){}
         this.outputTempo=null;
       }
+      attempt.controlEchoes=null;
       var result={
         input:this.inputTurn,
         output:this.outputTurn,
