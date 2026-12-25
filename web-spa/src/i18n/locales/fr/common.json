@@ -58,11 +58,12 @@
   },
   "seo": {
     "home": "Koolo | Apprenez les langues en jouant avec des amis IA",
-    "teacher": "Koolo Teacher — Apprendre les langues avec l'IA",
+    "teacher": "Professeur d’anglais IA | Pratique avec vos livres et moments du quotidien | Koolo",
     "story": "Koolo Story — Histoires interactives avec l'IA",
     "fortune": "Koolo Fortune — Explorer votre thème",
     "settings": "Koolo — Paramètres",
-    "briefing": "Koolo Briefing — Veille quotidienne sur l'IA"
+    "briefing": "Koolo Briefing — Veille quotidienne sur l'IA",
+    "teacherDescription": "Photographiez une page ou une scène du quotidien, posez une question et pratiquez l’anglais avec le professeur IA de Koolo. Connectez-vous pour consulter votre quota vocal gratuit quotidien ; la clé Gemini est facultative."
   },
   "loading": "Chargement…",
   "guestTrial": {
