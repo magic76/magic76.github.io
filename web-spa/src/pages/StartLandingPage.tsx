@@ -14,13 +14,15 @@ import mia from "../../../assets/teacher/teacher-mia.webp";
 import james from "../../../assets/teacher/teacher-james.webp";
 import sophie from "../../../assets/teacher/teacher-sophie.webp";
 import alex from "../../../assets/teacher/teacher-alex.webp";
+import zoeFace from "../../../assets/friends/crew_friend_zoe.webp";
+import emmaScene from "../../../assets/teacher/scene/teacher-emma-scene.webp";
 const teacherFaces=[["Emma",emma],["Mia",mia],["James",james],["Sophie",sophie],["Alex",alex]] as const;
 const reducedMotion=()=>window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* Living demo: typing dots -> the line reveals word by word -> listening
    waveform. Loops only while on screen; static final state under
    prefers-reduced-motion. */
-function StartDemoCard({line,caption}:{line:string;caption:string}){
+function StartDemoCard({line,caption,compact=false}:{line:string;caption:string;compact?:boolean}){
  const ref=useRef<HTMLDivElement>(null);
  const [phase,setPhase]=useState<"typing"|"words"|"listen">("words");
  const [visible,setVisible]=useState(false);
@@ -34,14 +36,16 @@ function StartDemoCard({line,caption}:{line:string;caption:string}){
   let timer=0;let cancelled=false;
   const cycle=(next:"typing"|"words"|"listen",delay:number)=>{
    timer=window.setTimeout(()=>{if(cancelled)return;setPhase(next);
-    cycle(next==="typing"?"words":next==="words"?"listen":"typing",next==="typing"?1100:next==="words"?2100:2300)},delay);
+    cycle(next==="typing"?"words":next==="words"?"listen":"typing",next==="typing"?1100:next==="words"?2700:2000)},delay);
   };
   setPhase("typing");cycle("words",1100);
   return()=>{cancelled=true;window.clearTimeout(timer)};
  },[visible]);
  const words=line.split(" ");
- return <div className="start-demo" ref={ref} aria-label={caption}>
-  <p className="start-demo-caption">{caption}</p>
+ return <div className={"start-demo"+(compact?" start-demo-compact":"")} ref={ref} aria-label={caption}>
+  {compact
+   ?<p className="start-demo-head"><img src={zoeFace} alt="" width="34" height="34"/><span>Zoe</span></p>
+   :<p className="start-demo-caption">{caption}</p>}
   <div className="start-demo-bubble" lang="en">
    {phase==="typing"
     ?<span className="start-demo-dots" aria-hidden="true"><i/><i/><i/></span>
@@ -180,21 +184,33 @@ export default function StartLandingPage(){
   </header>
   <main>
    <section className="start-hero" ref={heroRef}>
-    <picture className="start-hero-bg" aria-hidden="true">
-     <source media="(max-width:859px)" srcSet="/brand/start-hero-bg-mobile.webp"/>
-     <img src="/brand/start-hero-bg.webp" alt="" width="1920" height="1080" fetchPriority="high"/>
-    </picture>
-    <span className="start-hero-glow" aria-hidden="true"/>
     <div className="start-hero-copy">
      <p className="start-kicker">{copy.kicker}</p>
      <h1 aria-label={copy.heroTitle}>{copy.heroTitleLines.map((line,i)=>
-      <span key={line} className="start-hero-line" style={{animationDelay:(i*140)+"ms"}} aria-hidden="true">{line}</span>)}</h1>
+      <span key={line} className={"start-hero-line"+(i===1?" start-hero-line-accent":"")} style={{animationDelay:(i*140)+"ms"}} aria-hidden="true">{line}</span>)}</h1>
      <p className="start-hero-sub">{copy.heroSub}</p>
      <div className="start-hero-ctas">
-      <button type="button" className="start-cta-primary" onClick={()=>startQuiz(null)}>{copy.ctaQuiz}</button>
+      <button type="button" className="start-cta-primary" onClick={()=>startQuiz(null)}>{copy.ctaQuiz}<span className="start-cta-arrow" aria-hidden="true">→</span></button>
       <button type="button" className="start-cta-link" onClick={startPhoto}><Icon name="image"/>{copy.ctaPhoto}</button>
      </div>
+     <ul className="start-hero-trust">
+      {copy.trust.map(item=><li key={item}>{item}</li>)}
+     </ul>
      <p className="start-hero-note">{copy.heroNote}</p>
+    </div>
+    <div className="start-hero-photo">
+     <picture className="start-hero-bg" aria-hidden="true">
+      <source media="(max-width:859px)" srcSet="/brand/start-hero-bg-mobile.webp"/>
+      <img src="/brand/start-hero-bg.webp" alt="" width="1920" height="1080" fetchPriority="high"/>
+     </picture>
+     <span className="start-hero-glow" aria-hidden="true"/>
+     <div className="start-hero-demo" onPointerMove={tiltPolaroid} onPointerLeave={resetTilt} onPointerUp={resetTilt}>
+      <StartDemoCard line={copy.demoLine} caption={copy.demoCaption} compact/>
+     </div>
+     <button type="button" className="start-scroll-hint"
+      onClick={()=>document.getElementById("start-how")?.scrollIntoView({behavior:reducedMotion()?"auto":"smooth"})}>
+      {copy.scrollHint}<span aria-hidden="true">↓</span>
+     </button>
     </div>
    </section>
 
@@ -215,6 +231,7 @@ export default function StartLandingPage(){
    </section>
 
    <section className="start-section start-reveal">
+    <p className="start-eyebrow">{copy.eyebrows.awkward}</p>
     <h2>{copy.awkwardTitle}</h2>
     <p className="start-section-sub">{copy.awkwardSub}</p>
     <div className="start-awkward-grid">
@@ -228,7 +245,8 @@ export default function StartLandingPage(){
     </div>
    </section>
 
-   <section className="start-section start-band-white start-reveal">
+   <section className="start-section start-band-white start-reveal" id="start-how">
+    <p className="start-eyebrow">{copy.eyebrows.steps}</p>
     <h2>{copy.stepsTitle}</h2>
     <ol className="start-steps" ref={stepsRef}>
      {copy.steps.map(([title,body],i)=>
@@ -245,15 +263,16 @@ export default function StartLandingPage(){
     <div className="start-seen-grid">
      <div className="start-seen-visual">
       <figure className="start-seen-photo">
-       <img src="/brand/start-teacher-cafe.webp" alt="" width="1280" height="720" loading="lazy"/>
+       <img src={emmaScene} alt="" width="768" height="1152" loading="lazy"/>
       </figure>
       <figure className="start-polaroid-demo" onPointerMove={tiltPolaroid} onPointerLeave={resetTilt} onPointerUp={resetTilt}>
-       <img src="/brand/start-hero-bg.webp" alt="" width="1920" height="1080" loading="lazy"/>
+       <img src="/brand/start-hero-bg-mobile.webp" alt="" width="900" height="1130" loading="lazy"/>
        <figcaption lang="en">{copy.demoLine}</figcaption>
       </figure>
      </div>
      <div>
-      <h2>{copy.seenTitle}</h2>
+      <p className="start-eyebrow">{copy.eyebrows.seen}</p>
+    <h2>{copy.seenTitle}</h2>
       <p className="start-section-sub">{copy.seenSub}</p>
       <div className="start-seen-card">
        <p className="start-seen-user" lang="en">{copy.seenUser}</p>
@@ -267,6 +286,7 @@ export default function StartLandingPage(){
    </section>
 
    <section className="start-section start-try start-reveal" ref={tryRef}>
+    <p className="start-eyebrow">{copy.eyebrows.try}</p>
     <h2>{copy.tryTitle}</h2>
     <p className="start-section-sub">{copy.trySub}</p>
     <div className="start-try-card">
@@ -279,6 +299,7 @@ export default function StartLandingPage(){
    </section>
 
    <section className="start-section start-band-white start-reveal">
+    <p className="start-eyebrow">{copy.eyebrows.faq}</p>
     <h2>{copy.faqTitle}</h2>
     <div className="start-faq">
      {copy.faq.map(([question,answer])=>

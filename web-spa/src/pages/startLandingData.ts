@@ -11,13 +11,15 @@ export function sceneIndexFor(value:string|null|undefined):number|null{
 }
 
 const tw={
- kicker:"KOOLO · 拍一張，留一句",
- heroTitle:"看到眼前的東西，卻不知道英文怎麼說？",
- heroTitleLines:["看到眼前的東西，","卻不知道英文","怎麼說？"],
- demoLine:"Could I get this without onions, please?",
+ kicker:"拍一張，留一句",
+ heroTitle:"看到眼前的東西，英文怎麼說？",
+ heroTitleLines:["看到眼前的東西","英文怎麼說？"],
+ demoLine:"Could you recommend a local place?",
  demoCaption:"老師陪你說這一句",
+ scrollHint:"往下滑看怎麼運作",
+ eyebrows:{awkward:"尷尬瞬間",steps:"怎麼運作",seen:"被看準",try:"現在試試",faq:"常見問題"},
  awkwardLines:["Could I get this without onions, please?","It was quiet, but really nice.","How do you say this in English?"],
- heroSub:"拍下來，老師看著照片陪你把那一句說出口。不是拍照認單字，是聊這個情境、怎麼開口、平常怎麼用。",
+ heroSub:"拍下來，老師看著照片陪你把那一句說出口。",
  ctaQuiz:"30 秒找到我的第一句",
  ctaPhoto:"拍一張試試",
  heroNote:"免費試第一句 · 不用下載 · 不用先登入",
@@ -29,7 +31,7 @@ const tw={
  zoeName:"Zoe 老師",
  zoeLine:"先說這一句就好，我陪你。",
  awkwardTitle:"你是不是也這樣",
- awkwardSub:"點一個最像你的，我們就從那一刻開始。",
+ awkwardSub:"不是拍照認單字，是聊這個情境、怎麼開口、平常怎麼用。點一個最像你的，我們就從那一刻開始。",
  awkward:[
   ["點餐時，腦袋只剩 “This one.”","想客製化，又不知道怎麼開口"],
   ["同事問 “How was your weekend?”","只會回 “Fine.”，然後句點"],
@@ -63,13 +65,15 @@ const tw={
  footerContact:"聯絡我們"
 };
 const en:typeof tw={
- kicker:"KOOLO · SNAP IT, SAY IT",
+ kicker:"Snap it, leave a line",
  heroTitle:"You can see it right there. But how do you say it in English?",
  heroTitleLines:["You can see it right there.","But how do you say it in English?"],
- demoLine:"Could I get this without onions, please?",
+ demoLine:"Could you recommend a local place?",
  demoCaption:"Say this line with your tutor",
+ scrollHint:"Scroll to see how it works",
+ eyebrows:{awkward:"Awkward moments",steps:"How it works",seen:"Seen accurately",try:"Try it now",faq:"FAQ"},
  awkwardLines:["Could I get this without onions, please?","It was quiet, but really nice.","How do you say this in English?"],
- heroSub:"Snap a photo and your tutor looks at it with you, then helps you say that one sentence out loud. Not photo vocabulary drills — the situation, how to open, how people actually say it.",
+ heroSub:"Snap a photo and your tutor looks at it with you to say that line out loud.",
  ctaQuiz:"Find my first line in 30 seconds",
  ctaPhoto:"Try snapping a photo",
  heroNote:"First line free · No download · No sign-in first",
@@ -81,7 +85,7 @@ const en:typeof tw={
  zoeName:"Zoe, your tutor",
  zoeLine:"Just say this one line first. I’ll be with you.",
  awkwardTitle:"Sound familiar?",
- awkwardSub:"Tap the moment that feels most like you. We start right there.",
+ awkwardSub:"Not photo vocabulary drills — the situation, how to open, how people actually say it. Tap the moment that feels most like you.",
  awkward:[
   ["At the counter, all I’ve got is “This one.”","I’d like to change my order, but how do I ask?"],
   ["A coworker asks “How was your weekend?”","I say “Fine.” And that’s the end of that."],
