@@ -94,3 +94,17 @@
  .global-nav[data-preview="true"]{display:none!important}
 }
 .crew-mobile-dock--immersive{display:none!important}
+
+/* Desktop home: the dock becomes a top-center nav pill (DemoLab batch 3).
+   Other pages keep their desktop navigation; phones keep the bottom dock. */
+@media(min-width:1024px){
+ body:has(.voice-portal[data-home="true"]) .crew-mobile-dock{
+  top:calc(8px + env(safe-area-inset-top,0px));bottom:auto;
+  width:min(460px,calc(100vw - 560px));max-width:460px;
+  min-height:52px;border-radius:999px;
+ }
+ body:has(.voice-portal[data-home="true"]) .crew-mobile-dock-inner{max-width:460px}
+ body:has(.voice-portal[data-home="true"]) .crew-mobile-dock-item{min-height:50px;padding:2px 0 7px}
+ body:has(.voice-portal[data-home="true"]) .crew-mobile-dock-icon{width:42px;height:26px}
+ body:has(.voice-portal[data-home="true"]) .crew-mobile-dock-icon svg{width:21px;height:21px}
+}
