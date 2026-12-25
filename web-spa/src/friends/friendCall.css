@@ -386,7 +386,10 @@ body .friend-call-menu-panel .friend-call-preference-row{appearance:none;-webkit
 body .friend-call-menu-panel .friend-call-preference-label{display:flex;flex-direction:column;gap:3px;min-width:0;overflow-wrap:anywhere}
 body .friend-call-menu-panel .friend-call-preference-label small{font-size:12px;color:#b8c1ce}
 body .friend-call-menu-panel .friend-call-toggle{position:relative;flex:0 0 42px;height:26px;border-radius:20px;background:#424650}
-body .friend-call-menu-panel .friend-call-toggle::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:50%;background:#fff}
+body .friend-call-menu-panel .friend-call-toggle::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:inset-inline-start .38s cubic-bezier(.3,1.5,.5,1),width .18s ease}
+body .friend-call-menu-panel .friend-call-preference-row:active .friend-call-toggle::after{width:27px}
+body .friend-call-menu-panel .friend-call-preference-row[aria-checked="true"]:active .friend-call-toggle::after{inset-inline-start:12px}
+@media(prefers-reduced-motion:reduce){body .friend-call-menu-panel .friend-call-toggle::after{transition:none}}
 body .friend-call-menu-panel .friend-call-preference-row[aria-checked="true"] .friend-call-toggle{background:#5074a8}
 body .friend-call-menu-panel .friend-call-preference-row[aria-checked="true"] .friend-call-toggle::after{inset-inline-start:19px}
 body .friend-call-menu-panel .friend-call-preference-row:disabled{color:#b8c1ce;cursor:default}
@@ -394,3 +397,10 @@ body .friend-call-menu-panel .friend-call-preference-row:disabled .friend-call-t
 body .friend-call-menu-panel .crew-chat-mode-switch{display:flex;flex-direction:row;align-items:center;justify-content:space-between;padding:0;border:0;background:transparent}
 body .friend-call-menu-panel .crew-chat-mode-switch .btn,body .friend-call-menu-panel .teacher-live-change-action{appearance:none;-webkit-appearance:none;background:#25272e;color:#f5f5f5;border:0;border-radius:10px;box-shadow:none;font-size:13px;min-height:44px}
 body .friend-call-menu-panel .teacher-native-help.teacher-live-language-hint{margin:0;padding:0;border:0;background:transparent;color:#b8c1ce;font-size:12px;line-height:1.5}
+
+/* 193 listening waveform */
+.call-wave{display:inline-flex;align-items:center;gap:2.5px;height:16px;margin-inline-start:8px;vertical-align:-3px}
+.call-wave i{width:3px;height:5px;border-radius:99px;background:currentColor;animation:call-wave 1s ease-in-out infinite}
+.call-wave i:nth-child(2){animation-delay:.12s}.call-wave i:nth-child(3){animation-delay:.24s}.call-wave i:nth-child(4){animation-delay:.36s}.call-wave i:nth-child(5){animation-delay:.48s}
+@keyframes call-wave{0%,100%{height:5px;opacity:.55}50%{height:15px;opacity:1}}
+@media(prefers-reduced-motion:reduce){.call-wave i{animation:none;height:9px}}

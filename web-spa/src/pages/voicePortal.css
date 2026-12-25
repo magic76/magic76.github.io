@@ -284,3 +284,8 @@ body:has(.voice-portal[data-home="true"]) .crew-mobile-dock{--crew-frost-bg:rgba
  .voice-portal[data-home="true"] .vp-intro h1{font-size:44px;max-width:8em}
  .voice-portal[data-home="true"] .vp-home-orb{width:300px}
 }
+
+/* 130 first-visit CTA cue: glow ripples twice, then stops */
+.voice-portal[data-home="true"] .vp-home-orb[data-cue="true"]::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 0 rgba(81,69,197,.35);opacity:0;animation:home-orb-cue 1.15s ease-out .7s 2;pointer-events:none}
+@keyframes home-orb-cue{0%{box-shadow:0 0 0 0 rgba(81,69,197,.35);opacity:1}100%{box-shadow:0 0 0 36px rgba(81,69,197,0);opacity:0}}
+@media(prefers-reduced-motion:reduce){.voice-portal[data-home="true"] .vp-home-orb[data-cue="true"]::after{animation:none}}
