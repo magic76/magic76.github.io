@@ -1,6 +1,6 @@
 import type {GuideSlug} from "./catalog";
 
-type Practice={kind:"voice"|"reading";phrase:string;language:"en"|"ja";scenario?:string};
+type Practice={kind:"voice"|"reading";phrase:string;language:"en"|"ja";scenario?:string}|{kind:"lesson";phrase:string;language:"en";lessonId:string};
 // Editorial examples, not model-generated or URL-supplied instructions.
 const practices:Record<GuideSlug,Practice>={
  "ai-english-speaking":{kind:"voice",phrase:"What did you do last weekend?",language:"en",scenario:"Have a casual weekend conversation."},
@@ -11,7 +11,8 @@ const practices:Record<GuideSlug,Practice>={
  "ai-reading-aloud":{kind:"reading",phrase:"I usually walk to the station.",language:"en"},
  "japanese-learning":{kind:"reading",phrase:"私は学生です。",language:"ja"},
  "english-prefix-re":{kind:"voice",phrase:"Could you explain the difference between rewrite and reread?",language:"en",scenario:"Discuss the meaning of the prefix re- in the guide's examples."},
- "employee-english-training":{kind:"voice",phrase:"Could we confirm the deadline?",language:"en",scenario:"Role-play a work status meeting using fictional details."}
+ "employee-english-training":{kind:"voice",phrase:"Could we confirm the deadline?",language:"en",scenario:"Role-play a work status meeting using fictional details."},
+ "english-phrasal-verbs":{kind:"lesson",phrase:"Could you pick me up at seven?",language:"en",lessonId:"pick-up"}
 };
 
 export function guidePractice(slug:GuideSlug){return practices[slug]}
@@ -21,7 +22,9 @@ export function guidePracticeFromTopic(topic:string|null){
  return Object.hasOwn(practices,slug)?practices[slug as GuideSlug]:undefined;
 }
 export function guidePracticeHref(slug:GuideSlug){
- const prefix=practices[slug].kind==="reading"?"/teacher/pronunciation?topic=":"/friend/live?id=zoe&topic=";
+ const practice=practices[slug];
+ if(practice.kind==="lesson")return "/teacher/course/picture-english?lesson="+encodeURIComponent(practice.lessonId);
+ const prefix=practice.kind==="reading"?"/teacher/pronunciation?topic=":"/friend/live?id=zoe&topic=";
  return prefix+"guide-"+slug;
 }
 export function guideReadingPractice(topic:string|null){

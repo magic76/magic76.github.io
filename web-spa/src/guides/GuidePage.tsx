@@ -29,7 +29,7 @@ export function GuidePage(){
  const workplaceCta=slug==="employee-english-training"&&!english;
  const related=guideSlugs.filter(other=>other!==slug).slice(0,4);
  const practice=guidePractice(slug),practiceTarget=guidePracticeHref(slug);
- const trackPractice=()=>trackUsageEvent("guide_cta_click",slug);
+ const trackPractice=()=>trackUsageEvent("guide_cta_click",slug==="english-phrasal-verbs"?"":slug);
  return <article className="crew-guide">
   <nav className="crew-guide-breadcrumbs" aria-label={ui?.breadcrumb??(english?"Breadcrumb":"麵包屑導覽")}>
    <Link to="/">{ui?.home??(english?"Home":"首頁")}</Link><Arrow className="crew-arrow--plain"/>
