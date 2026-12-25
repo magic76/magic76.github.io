@@ -7,6 +7,7 @@ import type {markedReadingParts} from "./pronunciationFeedback";
 import type {ReplyBlock} from "./liveReplyLayout";
 import {PronunciationFeedback} from "./PronunciationFeedbackCards";
 import {TeacherAvatar} from "./TeacherAvatar";
+import {TEACHER_SCENE_PORTRAITS} from "./teacherScenePortraits";
 import {Arrow} from "../components/Arrow";
 import {teacherCallStatusKey} from "./teacherCallStatus";
 import {FriendCallControls,FriendCallEnd} from "../friends/FriendCallControls";
@@ -49,9 +50,9 @@ export function PronunciationCoachView({live,profile,callScreen,identity,debugPa
   :feedback.length||voiceNote?label("可以再練一次，或進入下一段","もう一度練習するか、次の文章へ","Try again or continue to the next passage")
   :label("準備好了，請開始朗讀","準備できました。音読してください","Ready when you are — read aloud");
  return createPortal(
-  <div ref={callScreen} className="pronunciation-call-screen friend-live-page" style={{"--call-bg-image":`url("${profile.avatar}")`} as CSSProperties} role="dialog" aria-modal="true" aria-labelledby="pronunciation-call-title" tabIndex={-1}>
+  <div ref={callScreen} className="pronunciation-call-screen friend-live-page" style={{"--call-bg-image":`url("${TEACHER_SCENE_PORTRAITS[profile.id]}")`} as CSSProperties} role="dialog" aria-modal="true" aria-labelledby="pronunciation-call-title" tabIndex={-1}>
    <section className="friend-phone-stage pronunciation-call-stage" data-state={live.state}>
-    <div className="pronunciation-call-backdrop" aria-hidden="true"><TeacherAvatar profile={profile} decorative/></div>
+    <div className="pronunciation-call-backdrop" aria-hidden="true"><TeacherAvatar profile={profile} decorative image={TEACHER_SCENE_PORTRAITS[profile.id]}/></div>
     <div className="pronunciation-call-header">
      <button type="button" className="pronunciation-call-back" aria-label={t("voice:friendLive.backAria")} disabled={live.state==="ending"||live.state==="reporting"} onClick={()=>void endCall()}><Arrow direction="left" className="crew-arrow--plain"/></button>
      {identity}
