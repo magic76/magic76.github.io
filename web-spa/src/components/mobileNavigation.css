@@ -73,7 +73,7 @@
  @keyframes crew-dock-icon-pop{0%{transform:scale(.8)}65%{transform:scale(1.22)}100%{transform:scale(1)}}
  @media(prefers-reduced-motion:reduce){.crew-mobile-dock-icon{transition:none;animation:none!important}.crew-mobile-dock-item:active,.crew-mobile-dock-item:active .crew-mobile-dock-icon{transform:none}}
  @media(prefers-reduced-motion:reduce){.crew-mobile-dock,.crew-mobile-dock-item,.crew-mobile-dock-inner::after{transition:none!important}}
- .crew-mobile-dock-item:focus-visible{outline:3px solid #6674ca;outline-offset:-4px;border-radius:12px}
+ .crew-mobile-dock-item:focus-visible{outline:3px solid #6674ca;outline-offset:-4px;border-radius:var(--koolo-radius-sm)}
  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   .crew-mobile-dock{background:var(--crew-frost-bg-fallback)!important}
  }

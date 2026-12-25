@@ -11,6 +11,10 @@ import {mirrorAge,mirrorTarget,mirrorPresent,mirrorEvidence,mirrorSystem,mirrorS
 import {stageTimeMirror} from "./timeMirrorSession";
 import {BirthDateTimeDrawer} from "./BirthDateTimeDrawer";
 import {mirrorText} from "./mirrorCopy.mjs";
+import exploreMirrorArt from "../../../assets/koolo-artwork/explore-mirror.webp";
+import mirrorSelfArt from "../../../assets/koolo-artwork/mirror-self.webp";
+import mirrorTimeArt from "../../../assets/koolo-artwork/mirror-time.webp";
+import mirrorDailyArt from "../../../assets/koolo-artwork/mirror-daily.webp";
 import "./timeMirror.css";
 
 type MirrorMode="self"|"time";
@@ -118,7 +122,7 @@ export default function TimeMirrorPage(){
  }
  return <section className="time-mirror">
   <Link to="/explore" className="time-mirror-back">{t("← 返回探索","← Back to Explore")}</Link>
-  <header className="time-mirror-hero"><img className="mirror-hero-art" src="/assets/koolo-artwork/explore-mirror.webp" alt="" width={960} height={540} loading="lazy" decoding="async"/><div><h1>{t("自我之鏡","Inner Mirror")}</h1><p>{t("先看看自己，再開口聊聊。","Get a fresh perspective on yourself before you talk.")}</p></div></header>
+  <header className="time-mirror-hero"><img className="mirror-hero-art" src={exploreMirrorArt} alt="" width={960} height={540} loading="lazy" decoding="async"/><div><h1>{t("自我之鏡","Inner Mirror")}</h1><p>{t("先看看自己，再開口聊聊。","Get a fresh perspective on yourself before you talk.")}</p></div></header>
   <form onSubmit={start} className="time-mirror-form" data-preview={Boolean(preview)}>
    {!preview&&<>
     <button type="button" className="mirror-profile" aria-haspopup="dialog" disabled={busy} onClick={()=>openSettings(null)}>
@@ -126,8 +130,8 @@ export default function TimeMirrorPage(){
      <span aria-hidden="true">›</span>
     </button>
     <div className="mirror-modes">
-     <button type="button" disabled={busy} onClick={()=>chooseMode("self")}><img className="mirror-mode-art" src="/assets/koolo-artwork/mirror-self.webp" alt="" width={960} height={540} loading="lazy" decoding="async"/><span><strong>{t("本命之鏡","Self reflection")}</strong><small>{t("跟命理老師聊聊自己，認識不同面向。","Talk with a BaZi teacher about different sides of yourself.")}</small></span><span className="mirror-mode-arrow" aria-hidden="true">›</span></button>
-     <button type="button" disabled={busy} onClick={()=>chooseMode("time")}><img className="mirror-mode-art" src="/assets/koolo-artwork/mirror-time.webp" alt="" width={960} height={540} loading="lazy" decoding="async"/><span><strong>{t("時光對話","Time Mirror")}</strong><small>{t("跟過去或未來的自己聊聊。","Talk with an imagined past or future self.")}</small></span><span className="mirror-mode-arrow" aria-hidden="true">›</span></button>
+     <button type="button" disabled={busy} onClick={()=>chooseMode("self")}><img className="mirror-mode-art" src={mirrorSelfArt} alt="" width={960} height={540} loading="lazy" decoding="async"/><span><strong>{t("本命之鏡","Self reflection")}</strong><small>{t("跟命理老師聊聊自己，認識不同面向。","Talk with a BaZi teacher about different sides of yourself.")}</small></span><span className="mirror-mode-arrow" aria-hidden="true">›</span></button>
+     <button type="button" disabled={busy} onClick={()=>chooseMode("time")}><img className="mirror-mode-art" src={mirrorTimeArt} alt="" width={960} height={540} loading="lazy" decoding="async"/><span><strong>{t("時光對話","Time Mirror")}</strong><small>{t("跟過去或未來的自己聊聊。","Talk with an imagined past or future self.")}</small></span><span className="mirror-mode-arrow" aria-hidden="true">›</span></button>
     </div>
     {busy&&<p className="time-mirror-note" role="status">{t("準備中…","Preparing…")}</p>}
    </>}
@@ -143,7 +147,7 @@ export default function TimeMirrorPage(){
     </article>
     <fieldset disabled={busy} className="mirror-questions"><legend>{t("你可以直接問","Questions to start with")}</legend>{summary.questions.map(q=><button type="button" key={q.id} aria-pressed={question?.id===q.id} onClick={()=>{setTopicId("");setQuestion(question?.id===q.id?null:q)}}>{q.label}</button>)}</fieldset>
        {mode==="self"&&<fieldset className="mirror-topic-options" disabled={busy}><legend>{t("想聊什麼？（選填）","Choose a topic (optional)")}</legend>
-    {daily&&<button type="button" className="mirror-daily" aria-pressed={!question&&topicId==="daily"} onClick={()=>{setQuestion(null);setTopicId("daily")}}><img className="mirror-daily-art" src="/assets/koolo-artwork/mirror-daily.webp" alt="" width={960} height={540} loading="lazy" decoding="async"/><small>{t("每日一問","Daily reflection")}</small><strong>{t(daily.zh,daily.en)}</strong></button>}
+    {daily&&<button type="button" className="mirror-daily" aria-pressed={!question&&topicId==="daily"} onClick={()=>{setQuestion(null);setTopicId("daily")}}><img className="mirror-daily-art" src={mirrorDailyArt} alt="" width={960} height={540} loading="lazy" decoding="async"/><small>{t("每日一問","Daily reflection")}</small><strong>{t(daily.zh,daily.en)}</strong></button>}
     <label className="mirror-topic-select">{t("其他話題","Other topics")}<select value={question?"":topicId} onChange={e=>{setQuestion(null);setTopicId(e.target.value)}}><option value="">{t("讓 AI 自然開場","Let AI start naturally")}</option>{daily&&<option value="daily">{t("每日一問","Daily reflection")}</option>}{MIRROR_TOPICS.map(topic=><option key={topic.id} value={topic.id}>{t(topic.zh,topic.en)}</option>)}</select></label>
    </fieldset>}
 

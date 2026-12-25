@@ -1,4 +1,5 @@
 import {shortPreviewTitle} from "./shortPreviewTitle";
+import {getCrewFriend} from "../friends/friendProfiles";
 import {Arrow} from "../components/Arrow";
 import {useEffect,useRef,useState,type TouchEvent} from "react";
 import {Link,useNavigate} from "react-router-dom";
@@ -162,7 +163,7 @@ export function HomeShortsPreview({maxPosts=3,compact=false,excludeFriendIds=[],
         }
         if(image.dataset.fallback)return;
         image.dataset.fallback="1";
-        image.src="/assets/friends/crew_friend_"+post.friendId+".webp";
+        image.src=getCrewFriend(post.friendId).avatar;
        }}/>
       </picture>
       <span className="crew-home-short-photo-overlay" aria-hidden="true">{post.friendName}</span>

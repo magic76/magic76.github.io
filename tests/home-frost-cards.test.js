@@ -50,7 +50,7 @@ test("eight pale gradient icon palettes use dark strokes with at least 4.5:1 end
  assert.match(icon,/background:linear-gradient\(145deg,var\(--cmh-tint-a\),var\(--cmh-tint-b\)\)/);
  assert.match(icon,/color:var\(--cmh-ink\)/);
  assert.match(icon,/width:46px;height:46px/);
- assert.match(icon,/border-radius:14px/);
+ assert.match(icon,/border-radius:var\(--koolo-radius-sm\)/);
  assert.match(cssRule(".cmh-app-icon svg"),/stroke:currentColor/);
  for(const [id,colors] of Object.entries(palettes)){
   const rule=cssRule(`.cmh-app-${id}`);

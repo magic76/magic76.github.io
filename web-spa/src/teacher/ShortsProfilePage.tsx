@@ -1,4 +1,5 @@
 import {Arrow} from "../components/Arrow";
+import {getCrewFriend} from "../friends/friendProfiles";
 import {useEffect,useRef,useState} from "react";
 import {Link,useParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
@@ -54,7 +55,7 @@ export function ShortsProfilePage(){
   <Link className="crew-shorts-profile-back" to="/teacher/shorts"><Arrow direction="left"/> {t("shorts.heading")}</Link>
   {!valid?<p role="alert">Character not found.</p>:<>
    <header className="crew-shorts-profile-header">
-    <img src={"/assets/friends/crew_friend_"+friendId+".webp"} alt="" width="92" height="92"/>
+    <img src={getCrewFriend(friendId).avatar} alt="" width="92" height="92"/>
     <div><h1>{name}</h1><p>{name} · Koolo Shorts</p><Link className="crew-shorts-profile-chat" to={"/friend/live?id="+encodeURIComponent(friendId)}>{t("shorts.chatThis",{name})} <Arrow direction="right"/></Link></div>
    </header>
    <h2>{name} Shorts</h2>
@@ -62,7 +63,7 @@ export function ShortsProfilePage(){
    {!busy&&!posts.length&&!nextPage&&!error?<p>{t("shorts.moments")} · 0</p>:null}
    <div className="crew-shorts-profile-grid">{posts.slice(0,visible).map(post=>
     <Link key={post.id} className="crew-shorts-profile-tile" to={"/teacher/shorts?post="+encodeURIComponent(post.id)} aria-label={post.caption}>
-     <img src={post.image} alt={post.imageAlt} loading="lazy" onError={event=>{const img=event.currentTarget;if(!img.dataset.fallback){img.dataset.fallback="1";img.src="/assets/friends/crew_friend_"+friendId+".webp"}}}/>
+     <img src={post.image} alt={post.imageAlt} loading="lazy" onError={event=>{const img=event.currentTarget;if(!img.dataset.fallback){img.dataset.fallback="1";img.src=getCrewFriend(friendId).avatar}}}/>
      <span>{post.caption}</span>
     </Link>)}</div>
    {error?<p role="alert">{t("shorts.feedError")}</p>:null}

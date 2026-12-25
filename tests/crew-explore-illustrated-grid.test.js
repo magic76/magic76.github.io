@@ -45,7 +45,7 @@ test("Remaining cards use local 3:2 Explore illustrations",()=>{
  const art=read("web-spa/src/pages/ExploreArtwork.tsx");
  const css=read("web-spa/src/pages/crewExplore.css");
  const photoKinds=["friends","fortune","games","story","research","circle","mate","souls"];
- assert.match(art,/src=\{"\/assets\/explore\/"\+kind\+"\.webp"\}/);
+ assert.match(art,/src=\{EXPLORE_ART\[kind\]\}/);
  for(const kind of photoKinds){
   const url=`/assets/explore/${kind}.webp`;
   assert.equal("/assets/explore/"+kind+".webp",url);
@@ -80,7 +80,7 @@ test("Friends use their own compressed local companionship illustration instead 
  const css=read("web-spa/src/pages/crewExplore.css");
  assert.match(page,/<div className="crew-explore-art"><ExploreArtwork kind=\{kind\}\/><\/div>/);
  assert.match(art,/ExploreKind="friends"\|/);
- assert.match(art,/src=\{"\/assets\/explore\/"\+kind\+"\.webp"\}/);
+ assert.match(art,/src=\{EXPLORE_ART\[kind\]\}/);
  assert.doesNotMatch(art,/destination==="friends"/);
  assert.doesNotMatch(page,/crew-explore-friend-icon|chat-heart/);
  assert.doesNotMatch(css,/crew-explore-friend-icon/);

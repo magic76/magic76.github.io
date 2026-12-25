@@ -4,6 +4,7 @@ import {useTranslation} from "react-i18next";
 import {trackUsageEvent} from "../analytics/usage";
 import {ExploreArtwork} from "./ExploreArtwork";
 import {SectionFrame} from "./SectionFrame";
+import exploreMirrorArt from "../../../assets/koolo-artwork/explore-mirror.webp";
 import "./crewExplore.css";
 
 const TimeMirrorPage=lazy(()=>import("../souls/TimeMirrorPage"));
@@ -28,7 +29,7 @@ export function ExploreSectionPage(){
     <span className="crew-explore-text"><strong>{t("sectionExplore."+kind+".title")}</strong><small>{t("sectionExplore."+kind+".desc")}</small></span>
    </Link>)}
    <Link className="crew-explore-tile crew-explore-mirror" data-kind="mirror" to="/explore?mirror=1">
-    <div className="crew-explore-art"><div className="crew-explore-illustration crew-explore-photo" aria-hidden="true"><img src="/assets/koolo-artwork/explore-mirror.webp" alt="" width={960} height={540} loading="lazy" decoding="async" draggable="false"/></div></div>
+    <div className="crew-explore-art"><div className="crew-explore-illustration crew-explore-photo" aria-hidden="true"><img src={exploreMirrorArt} alt="" width={960} height={540} loading="lazy" decoding="async" draggable="false"/></div></div>
     <span className="crew-explore-text"><strong>{zh?"自我之鏡":"Inner Mirror"}</strong><small>{zh?"從八字出發，讓 AI 主動陪你探索自己":"AI-guided self reflection inspired by your BaZi chart"}</small></span>
    </Link>
   </section>

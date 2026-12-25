@@ -27,6 +27,8 @@
   --koolo-text-body:15px;
   --koolo-text-lg:17px;
   --koolo-primary:var(--accent);
+  --koolo-radius:20px;
+  --koolo-radius-sm:12px;
   --crew-space-section:clamp(24px,3vw,32px);
   --crew-card-radius:16px;
   --crew-art-radius:20px;
