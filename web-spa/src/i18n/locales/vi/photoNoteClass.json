@@ -60,5 +60,12 @@
   "wallMarkStudied": "Đánh dấu đã học",
   "wallPages": "Trang bộ sưu tập",
   "wallPage": "Trang {{current}} trên {{total}}",
-  "skipPhoto": "Bỏ qua"
+  "skipPhoto": "Bỏ qua",
+  "wallPile": "Pile",
+  "wallGrid": "Grid",
+  "wallReview": "Review",
+  "wallReviewDone": "Review done",
+  "wallRemembered": "Got it",
+  "wallAgainLater": "Again",
+  "wallFavorite": "Favorite this photo"
 }

@@ -60,5 +60,12 @@
   "wallMarkStudied": "Als gelernt markieren",
   "wallPages": "Sammlungsseiten",
   "wallPage": "Seite {{current}} von {{total}}",
-  "skipPhoto": "Überspringen"
+  "skipPhoto": "Überspringen",
+  "wallPile": "Pile",
+  "wallGrid": "Grid",
+  "wallReview": "Review",
+  "wallReviewDone": "Review done",
+  "wallRemembered": "Got it",
+  "wallAgainLater": "Again",
+  "wallFavorite": "Favorite this photo"
 }

@@ -60,5 +60,12 @@
   "wallMarkStudied": "標記為已上課",
   "wallPages": "收藏牆分頁",
   "wallPage": "第 {{current}} 頁，共 {{total}} 頁",
-  "skipPhoto": "跳過"
+  "skipPhoto": "跳過",
+  "wallPile": "堆疊",
+  "wallGrid": "格線",
+  "wallReview": "複習",
+  "wallReviewDone": "複習完了",
+  "wallRemembered": "記住了",
+  "wallAgainLater": "再練",
+  "wallFavorite": "收藏這張"
 }

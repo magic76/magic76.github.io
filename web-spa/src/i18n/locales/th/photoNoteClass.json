@@ -60,5 +60,12 @@
   "wallMarkStudied": "ทำเครื่องหมายว่าเรียนแล้ว",
   "wallPages": "หน้าคอลเลกชัน",
   "wallPage": "หน้า {{current}} จาก {{total}}",
-  "skipPhoto": "ข้าม"
+  "skipPhoto": "ข้าม",
+  "wallPile": "Pile",
+  "wallGrid": "Grid",
+  "wallReview": "Review",
+  "wallReviewDone": "Review done",
+  "wallRemembered": "Got it",
+  "wallAgainLater": "Again",
+  "wallFavorite": "Favorite this photo"
 }
