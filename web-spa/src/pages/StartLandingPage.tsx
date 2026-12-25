@@ -15,7 +15,6 @@ import james from "../../../assets/teacher/teacher-james.webp";
 import sophie from "../../../assets/teacher/teacher-sophie.webp";
 import alex from "../../../assets/teacher/teacher-alex.webp";
 import zoeFace from "../../../assets/friends/crew_friend_zoe.webp";
-import emmaScene from "../../../assets/teacher/scene/teacher-emma-scene.webp";
 const teacherFaces=[["Emma",emma],["Mia",mia],["James",james],["Sophie",sophie],["Alex",alex]] as const;
 const reducedMotion=()=>window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -183,7 +182,7 @@ export default function StartLandingPage(){
    <Link className="start-header-enter" to="/">{copy.footerHome}</Link>
   </header>
   <main>
-   <section className="start-hero" ref={heroRef}>
+   <section className="start-hero start-snap" ref={heroRef}>
     <div className="start-hero-copy">
      <p className="start-kicker">{copy.kicker}</p>
      <h1 aria-label={copy.heroTitle}>{copy.heroTitleLines.map((line,i)=>
@@ -230,7 +229,7 @@ export default function StartLandingPage(){
     </ul>
    </section>
 
-   <section className="start-section start-reveal">
+   <section className="start-section start-reveal start-snap">
     <p className="start-eyebrow">{copy.eyebrows.awkward}</p>
     <h2>{copy.awkwardTitle}</h2>
     <p className="start-section-sub">{copy.awkwardSub}</p>
@@ -245,7 +244,7 @@ export default function StartLandingPage(){
     </div>
    </section>
 
-   <section className="start-section start-band-white start-reveal" id="start-how">
+   <section className="start-section start-band-white start-reveal start-snap" id="start-how">
     <p className="start-eyebrow">{copy.eyebrows.steps}</p>
     <h2>{copy.stepsTitle}</h2>
     <ol className="start-steps" ref={stepsRef}>
@@ -259,11 +258,11 @@ export default function StartLandingPage(){
     </ol>
    </section>
 
-   <section className="start-section start-band-deep start-reveal">
+   <section className="start-section start-band-deep start-reveal start-snap">
     <div className="start-seen-grid">
      <div className="start-seen-visual">
       <figure className="start-seen-photo">
-       <img src={emmaScene} alt="" width="768" height="1152" loading="lazy"/>
+       <img src="/brand/start-seen-zoe-cafe.webp" alt="" width="1200" height="1089" loading="lazy"/>
       </figure>
       <figure className="start-polaroid-demo" onPointerMove={tiltPolaroid} onPointerLeave={resetTilt} onPointerUp={resetTilt}>
        <img src="/brand/start-hero-bg-mobile.webp" alt="" width="900" height="1130" loading="lazy"/>
@@ -285,7 +284,7 @@ export default function StartLandingPage(){
     </div>
    </section>
 
-   <section className="start-section start-try start-reveal" ref={tryRef}>
+   <section className="start-section start-try start-reveal start-snap" ref={tryRef}>
     <p className="start-eyebrow">{copy.eyebrows.try}</p>
     <h2>{copy.tryTitle}</h2>
     <p className="start-section-sub">{copy.trySub}</p>
@@ -293,12 +292,16 @@ export default function StartLandingPage(){
      <FirstSentenceFlow key={flowKey} embedded presetScene={presetScene}
       onFirstAnswer={()=>trackUsageEvent("start_quiz_started")}/>
     </div>
-    <button type="button" className="start-cta-secondary start-try-photo" onClick={startPhoto}>
-     <Icon name="image"/>{copy.ctaPhoto}
+    <button type="button" className="start-photo-card" onClick={startPhoto} aria-label={copy.ctaPhoto}>
+     <span className="start-photo-polaroid" aria-hidden="true">
+      <span className="start-photo-frame"><Icon name="image"/></span>
+      <span className="start-photo-caption">{copy.photoCaption}</span>
+     </span>
+     <span className="start-photo-cta"><Icon name="image"/>{copy.ctaPhoto}</span>
     </button>
    </section>
 
-   <section className="start-section start-band-white start-reveal">
+   <section className="start-section start-band-white start-reveal start-snap">
     <p className="start-eyebrow">{copy.eyebrows.faq}</p>
     <h2>{copy.faqTitle}</h2>
     <div className="start-faq">

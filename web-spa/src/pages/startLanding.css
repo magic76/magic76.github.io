@@ -286,3 +286,55 @@
  .start-hero-demo{left:auto;right:5%;bottom:9%;width:min(340px,30vw)}
  .start-scroll-hint{right:auto;left:50%;transform:translateX(-50%)}
 }
+
+/* ---- LY phone verdict fixes (2026-12-25): progress rail, seen scene,
+   photo entry card, scroll-snap ---- */
+/* One section per swipe, gently: proximity never traps long sections. */
+html:has(.start-landing){scroll-snap-type:y proximity;scroll-padding-top:64px}
+.start-snap{scroll-snap-align:start;scroll-margin-top:64px}
+@media(prefers-reduced-motion:reduce){
+ html:has(.start-landing){scroll-snap-type:none}
+}
+/* Icon safety net: line style + hard size cap everywhere on this page. */
+.start-landing svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;max-width:28px;max-height:28px;flex:none}
+/* Steps: vertical progress rail on the left of the cards (mobile). */
+.start-steps{margin-top:26px;padding-left:28px}
+.start-steps::before,.start-steps::after{left:8px;top:12px;bottom:12px;width:4px;height:auto}
+.start-steps::after{transform-origin:top;transform:scaleY(var(--steps-progress))}
+.start-steps li{position:relative}
+.start-steps li::before{content:"";position:absolute;left:-24px;top:34px;width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid #e3c8de;box-sizing:border-box;transition:background .3s ease,border-color .3s ease,transform .3s ease}
+.start-steps li.is-active::before{background:#6d1f4e;border-color:#d96bb0;transform:scale(1.25)}
+@media(min-width:860px){
+ /* Desktop: rail runs above the three cards, clear of the title. */
+ .start-steps{margin-top:40px;padding-left:0}
+ .start-steps::before,.start-steps::after{left:24px;right:24px;top:-20px;bottom:auto;width:auto;height:4px}
+ .start-steps::after{transform-origin:left;transform:scaleX(var(--steps-progress))}
+ .start-steps li::before{left:24px;top:-26px}
+}
+/* Seen: cafe scene (upper body + table), not a giant head. */
+.start-seen-photo{aspect-ratio:4/3}
+.start-seen-photo img{object-position:62% 38%;transform:none}
+@media(min-width:860px){.start-seen-photo{aspect-ratio:auto;min-height:460px}}
+/* Photo entry: tilted polaroid card instead of a bare icon button. */
+.start-photo-card{appearance:none;border:0;background:none;cursor:pointer;display:grid;justify-items:center;gap:16px;width:100%;margin-top:26px;padding:10px 0 4px;font:inherit}
+.start-photo-polaroid{display:block;width:min(320px,84vw);background:#fff;padding:12px 12px 14px;border-radius:8px;box-shadow:0 20px 46px rgba(46,26,71,.22);transform:rotate(-2deg);transition:transform .45s cubic-bezier(.2,1.6,.4,1)}
+.start-photo-card:is(:hover,:focus-visible) .start-photo-polaroid{transform:rotate(0deg) translateY(-3px)}
+.start-photo-card:active .start-photo-polaroid{transform:rotate(0deg) scale(.98)}
+.start-photo-frame{display:grid;place-items:center;aspect-ratio:4/3;border-radius:4px;background:linear-gradient(150deg,#f6e3f2,#e4d7fb 55%,#d3e6fb);color:#7b2d8b}
+.start-photo-frame svg{width:40px;height:40px;max-width:40px;max-height:40px;stroke-width:1.7}
+.start-photo-caption{display:block;padding-top:12px;text-align:center;font-size:15px;font-weight:800;color:#2e1a47}
+.start-photo-cta{display:inline-flex;align-items:center;gap:8px;padding:13px 28px;border-radius:999px;border:2px solid #6d1f4e;color:#6d1f4e;font-size:16px;font-weight:800;background:#fff;transition:background .2s ease,color .2s ease}
+.start-photo-cta svg{width:19px;height:19px}
+.start-photo-card:is(:hover,:focus-visible) .start-photo-cta{background:#6d1f4e;color:#fff}
+.start-seen-photo img{object-position:84% 34%}
+.start-polaroid-demo{width:min(38%,152px);bottom:-14px}
+@media(min-width:860px){.start-polaroid-demo{width:min(40%,180px)}}
+.start-polaroid-demo{left:14px;right:auto}
+@media(min-width:860px){
+ .start-polaroid-demo{left:auto;right:14px}
+ .start-steps{margin-top:58px}
+ .start-steps::before,.start-steps::after{top:-30px}
+ .start-steps li::before{top:-36px}
+}
+.start-landing .start-steps{margin-top:26px}
+@media(min-width:860px){.start-landing .start-steps{margin-top:58px}}
