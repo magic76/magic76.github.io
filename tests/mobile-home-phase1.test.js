@@ -98,7 +98,7 @@ test("every ordinary mobile route uses one shared four-tab dock and desktop reta
  const gate=read("web-spa/src/onboarding/OnboardingGate.tsx");
  assert.match(nav,/export function MobileBottomNav/);
  assert.match(nav,/export function GlobalNav/);
- assert.match(nav,/<MobileBottomNav active=\{active\} hiddenOnMobile=\{mobileImmersive\} portalPreview=\{portalPreview\} dark=\{dark\}\/>/);
+ assert.match(nav,/<MobileBottomNav active=\{active\} hiddenOnMobile=\{mobileImmersive\} portalPreview=\{portalPreview\}\/>/);
  assert.match(nav,/const NAV_SECTIONS=\[/);
  assert.match(nav,/data-active=\{active\}/);
  assert.match(nav,/NAV_SECTIONS\.map/);
