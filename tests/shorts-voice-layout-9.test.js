@@ -5,7 +5,7 @@ test("Shorts voice compact applies only to active voice sessions with a verified
  const page=read("web-spa/src/friends/FriendLiveConversation.tsx");
  assert.match(page,/active&&shortsPost\?" friend-shorts-voice-compact"/);
  assert.match(page,/shortsPost\?<section className="friend-live-post"/);
- assert.match(page,/<FriendCallCaptions name=\{friend\.name\}/);
+ assert.match(page,/<FriendCallCaptions inlineLearning name=\{friend\.name\}/);
 });
 test("Shorts voice layout gives transcripts one scroll area and keeps controls available",()=>{
  const css=read("web-spa/src/friends/friendCall.css");

@@ -26,7 +26,7 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
  const copy=(a:string,b:string)=>zh?a:b;
  const location=useLocation(),navigation=useNavigationType();
  const teacherDirect=role==="teacher"&&!precall&&!wordGame&&location.pathname.replace(/\/$/,"")+location.search===TEACHER_VOICE_ROUTE;
- const [autoEntry,setAutoEntry]=useState(()=>navigation==="PUSH"&&location.state?.startVoice===true);
+ const [autoEntry,setAutoEntry]=useState(()=>navigation==="PUSH"&&(location.state?.startVoice===true||Boolean(autoStart?.intent?.())));
  const keySetupTo="/account?returnTo="+encodeURIComponent(location.pathname+location.search)+"#settings-gemini";
  const linkTarget=linksInNewTab?{target:"_blank",rel:"noopener noreferrer"}:{};
  const [micUnavailable,setMicUnavailable]=useState(false);

@@ -91,7 +91,7 @@ setCourseResult({durationMs:live.durationMs,exchanges:api!.completedVoiceExchang
 },[course,api,live.state,live.durationMs,live.turns,guest,personalized]);
 useEffect(()=>{if(personalized&&live.state==="ended"&&!endRequestedRef.current){endRequestedRef.current=true;setLeavingCall(true);navigate("/learn/plan")}},[personalized,live.state,navigate]);
 const confirmStart=useLocation().state?.confirmVoiceStart===true;
-const autoStart=useVoiceEntryStart(live,!confirmStart&&!room&&!sp.available);
+const autoStart=useVoiceEntryStart(live,!confirmStart&&!room&&!homePhoto.file);
 const retry=autoStart.retry(setGranted);
 const tutorHistoryRecorded=useRef(false);
 useEffect(()=>{

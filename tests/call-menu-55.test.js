@@ -16,7 +16,7 @@ test("#55 moves call settings, presets and history to the header bottom sheet",(
  assert.doesNotMatch(page,/crew-chat-mode-switch/);
  assert.match(page,/className="live-presets"/);
  assert.match(page,/<FriendChatHistory turns=\{live\.captionTurns\}/);
- assert.match(page,/FriendCallCaptions name=\{friend\.name\}/);
+ assert.match(page,/FriendCallCaptions inlineLearning name=\{friend\.name\}/);
  assert.match(page,/FriendCallControls live=\{live\}/);
  assert.match(sheet,/createPortal\(/);
  assert.match(sheet,/if\(!inCall\)return <>{children}<\/>/);
