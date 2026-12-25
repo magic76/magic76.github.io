@@ -43,3 +43,8 @@
 .fs-extra-options small{color:var(--koolo-plum);font-size:var(--koolo-text-sm)}
 .fs-extra-options button:is(:hover,:focus-visible){border-color:var(--koolo-primary)}
 .fs-page .fs-skip{justify-self:start;text-decoration:underline;text-underline-offset:4px;min-height:44px}
+
+.fs-embedded{min-height:0;background:transparent;padding:0}
+.fs-embedded .fs-panel{margin-top:14px}
+.fs-embedded .fs-panel>div>h2{font-size:24px;line-height:1.35;margin-bottom:6px}
+.fs-embedded .fs-plan>h2{width:100%;font-size:20px}

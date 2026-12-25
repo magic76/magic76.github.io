@@ -87,6 +87,7 @@ const ssgRouteEntries={
  "/learn":["src/pages/LearnSectionPage.tsx"],
  "/explore":["src/pages/ExploreSectionPage.tsx"],
  "/features":["src/pages/FeaturesLandingPage.tsx"],
+ "/start":["src/pages/StartLandingPage.tsx"],
  "/me":["src/pages/MeSectionPage.tsx"],
  "/research":["src/briefing/BriefingPage.tsx"],
  "/games":["src/games/CrewPlayHubPage.tsx"],
@@ -359,6 +360,12 @@ const rules=[
  "/crew-creature-lab/* /explore 301",
  "/crew-app/crew-creature-lab /explore 301",
  "/crew-app/crew-creature-lab/* /explore 301",
+ // start.koolo.app/<scene> redirects land on /start/<scene>; serve the /start
+ // SSG shell there (canonical stays /start/) and let React read the scene.
+ "/start/:scene /start/ 200",
+ "/start/:scene/ /start/ 200",
+ "/en/start/:scene /en/start/ 200",
+ "/en/start/:scene/ /en/start/ 200",
  "/en/research/:date/:article/ /research/:date/:article/ 301",
  "/en/research/:date/:article /research/:date/:article/ 301",
  ...internationalRedirectRules(previewLocales,internationalPages)

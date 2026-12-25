@@ -13,6 +13,7 @@ const SOURCE_PATHS={
  learn:"web-spa/src/pages/publicHubSeo.json",
  explore:"web-spa/src/pages/ExploreSectionPage.tsx",
  features:"web-spa/src/pages/FeaturesLandingPage.tsx",
+ start:"web-spa/src/pages/StartLandingPage.tsx",
  story:"web-spa/src/story/ShelfPage.tsx",
  fortune:"web-spa/src/fortune/HomePage.tsx",
  research:"web-spa/src/briefing/BriefingPage.tsx",

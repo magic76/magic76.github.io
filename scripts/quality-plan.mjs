@@ -68,6 +68,11 @@ export function plan(paths, available) {
     if (available.has(name)) selected.add('tests/'+name);
     else missing.push(name);
   }
+  if (paths.some(p=>/^web-spa\/src\/pages\/(?:StartLandingPage|startLandingData|startLanding\.css|FirstSentencePage|firstSentenceData)\./.test(p))) {
+    for (const name of ["start-landing.test.js","first-sentence.test.js"]) {
+      if (available.has(name)) selected.add("tests/"+name); else missing.push(name);
+    }
+  }
   if (paths.some(p=>p===source+'App.tsx'||p==='scripts/prepare-cloudflare.mjs'||p===source+'analytics/UsageDashboardPage.tsx'||p.startsWith(source+'sandbox/'))) {
     const name='live-sandbox.test.mjs';
     if (available.has(name)) selected.add('tests/'+name);

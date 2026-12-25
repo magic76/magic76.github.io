@@ -58,11 +58,13 @@ function Playback({line,label}:{line:string;label:string}){
  </>;
 }
 
-export default function FirstSentencePage(){
+export function FirstSentenceFlow({presetScene=null,embedded=false,onFirstAnswer}:{presetScene?:number|null;embedded?:boolean;onFirstAnswer?:()=>void}){
  const {i18n}=useTranslation("common");
  const zh=(i18n.resolvedLanguage||i18n.language)==="zh-TW";
  const copy=copyFor(zh),navigate=useNavigate();
- const [answers,setAnswers]=useState(resume);
+ const [answers,setAnswers]=useState(()=>presetScene!==null&&presetScene>=0&&presetScene<choices[0].length?[presetScene]:resume());
+ const started=useRef(false);
+ const Heading=embedded?"h2":"h1";
  const [life,setLife]=useState<Life|undefined>(()=>readPrescription()?.life);
  const [remind,setRemind]=useState<Remind|undefined>(()=>readPrescription()?.remind);
  const [skipped,setSkipped]=useState<string[]>([]);
@@ -70,10 +72,12 @@ export default function FirstSentencePage(){
  const step=answers.length,result=step===4?prescription(answers):null;
  const panel=useRef<HTMLDivElement>(null);
  useEffect(()=>{
+  if(embedded)return;
   panel.current?.focus({preventScroll:true});
   window.scrollTo(0,0);
- },[step]);
+ },[step,embedded]);
  function update(next:number[]){
+  if(!started.current&&next.length>answers.length){started.current=true;onFirstAnswer?.()}
   const done=next.length===4;
   if(done)savePrescription({...prescription(next),...(life?{life}:{}),...(remind?{remind}:{})});
   try{
@@ -105,17 +109,17 @@ export default function FirstSentencePage(){
   </section>}
  </>;
  const reply=step>0&&<div className="fs-reply"><img src={zoe} width="44" height="44" alt="Zoe"/><p>{copy.replies[step-1][answers[step-1]]}</p></div>;
- return <main className="fs-page" lang={zh?"zh-TW":"en"}>
+ const content=<>
   <header>
    {step>0?<button aria-label={copy.back} onClick={()=>update(answers.slice(0,-1))}>←</button>:<span/>}
    <div role="progressbar" aria-label={copy.title} aria-valuemin={1} aria-valuemax={4} aria-valuenow={Math.min(step+1,4)}>
     {choices.map((_,i)=><i key={i} data-lit={i<=step}/>)}
    </div>
-   <button aria-label={copy.close} onClick={()=>navigate("/",{replace:true})}>×</button>
+   {embedded?<span/>:<button aria-label={copy.close} onClick={()=>navigate("/",{replace:true})}>×</button>}
   </header>
   <div className="fs-panel" key={step} ref={panel} tabIndex={-1}>
    {result?<>
-    <section className="fs-plan"><h1>{copy.title}</h1>
+    <section className="fs-plan"><Heading>{copy.title}</Heading>
      {answers.map((n,i)=><span key={i}>{copy.chips[i][n]}</span>)}
      {life&&<span>{copy.lifeChips[lifeChoices.indexOf(life)]}</span>}
      {remind&&<span>{copy.remindChips[remindChoices.indexOf(remind)]}</span>}
@@ -131,12 +135,18 @@ export default function FirstSentencePage(){
     <button className="fs-again" onClick={()=>update([])}>{copy.again}</button>
    </>:<>
     {reply}
-    <div><h1>{copy.questions[step][0]}</h1><p>{copy.questions[step][1]}</p></div>
+    <div><Heading>{copy.questions[step][0]}</Heading><p>{copy.questions[step][1]}</p></div>
     {copy.options[step].map(([title,hint],i)=>
      <button className="fs-choice" key={title} onClick={()=>update([...answers,i])}>
       <strong>{title}</strong><small>{hint}</small>
      </button>)}
    </>}
   </div>
- </main>;
+ </>;
+ return embedded?<div className="fs-page fs-embedded" lang={zh?"zh-TW":"en"}>{content}</div>
+  :<main className="fs-page" lang={zh?"zh-TW":"en"}>{content}</main>;
+}
+
+export default function FirstSentencePage(){
+ return <FirstSentenceFlow/>;
 }
