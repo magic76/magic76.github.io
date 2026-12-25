@@ -66,3 +66,14 @@
 @keyframes learn-heart-pop{0%{transform:scale(.6)}55%{transform:scale(1.3)}100%{transform:scale(1)}}
 @keyframes learn-heart-spark{0%{opacity:1;transform:rotate(var(--r)) translateY(-14px) scale(1)}100%{opacity:0;transform:rotate(var(--r)) translateY(-46px) scale(.3)}}
 @media(prefers-reduced-motion:reduce){.learn-preview-heart.is-on,.learn-preview-spark{animation:none}}
+
+/* Caption editing is a compact form, not the full-screen photo viewer. */
+.learn-caption-editor>div{width:min(90vw,380px);border-radius:24px;padding:20px;gap:14px;max-height:calc(100dvh - 32px)}
+.learn-caption-editor header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.learn-caption-editor header strong{font-size:var(--koolo-text-body)}
+.learn-caption-close{width:44px;height:44px;border:0;border-radius:50%;background:#f0eae5;color:#514652;font:inherit;font-size:24px}
+.learn-caption-editor textarea{box-sizing:border-box;width:100%;min-height:108px;resize:vertical;padding:12px;border:1px solid #d8cdd6;border-radius:14px;background:#faf7f4;color:#302d29;font:inherit;font-size:16px;line-height:1.5}
+.learn-caption-editor textarea:focus{outline:2px solid var(--accent);outline-offset:2px}
+.learn-caption-status{display:flex;align-items:center;gap:8px;justify-self:start;min-height:44px;padding:0 4px;border:0;background:none;color:#65576a;font:inherit;font-size:var(--koolo-text-sm)}
+.learn-caption-status span{font-size:20px;color:var(--accent)}
+.learn-caption-editor p[role=alert]{color:#a03939}
