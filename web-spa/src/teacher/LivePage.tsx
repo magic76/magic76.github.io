@@ -143,7 +143,7 @@ useAuxiliaryLiveSession(sessionActive,false,guestAuxiliaryToken);
 const generateGuestHints=replyHints.generate,resetHints=replyHints.reset;
 useEffect(()=>{if(guestAuxiliaryToken&&sessionActive)generateGuestHints(live.turns)},[guestAuxiliaryToken,sessionActive,live.turns,generateGuestHints]);
 useEffect(()=>{if(!sessionActive&&guestAuxiliaryToken){setGuestAuxiliaryToken(undefined);resetHints()}},[sessionActive,guestAuxiliaryToken,resetHints]);
-const interrupted=live.state==="error"&&Boolean(live.captionTurns.length||live.input||live.output);
+const interrupted=live.state==="error"&&!!(live.captionTurns.length||live.input||live.output);
 const presenceState=teacherPresenceState(live),bridge=useAvatarBridge(profile.id,live,sp.available);
 const voiceConnected=live.micEnabled&&(live.state==="listening"||live.state==="speaking")||!!live.rejoining;
 const composerDock=useCallComposerDock(voiceConnected&&!endingCourse);
@@ -163,23 +163,23 @@ if(leavingCall)return <main className="session-shell"><p role="status">{t("live.
 return <><header className="app-header teacher-call-header"><div className="shell inner"><div className="app-brand"><Link className="back-btn" to={customScenario?"/teacher/course":grammarReturn||(fortuneKind?"/teacher/fortune":"/learn")} onClick={e=>{e.preventDefault();void endAndReturn(true)}} aria-label={course?t("briefing.back"):t("voice:controls.end")}><Arrow direction="left" className="crew-arrow--plain"/></Link><TeacherHeaderIdentity live={live} profile={profile} language={s.targetLanguage} connected={voiceConnected&&!endingCourse} movable={pic} avatarAudio={aa}/></div><div className="friend-call-header-actions">{voiceConnected&&!endingCourse&&<FriendVoiceMute volume={live.volume} onVolume={live.setVolume} compact/>}{(!sessionActive||endingCourse)&&<CallStatus live={live} state={presenceState} label={voiceStatus}/>}<TeacherCallHeaderButtons live={live} endingCourse={endingCourse} historyOpen={historyOpen} onHistoryToggle={()=>setHistoryOpen(v=>!v)}/><FriendCallMenuTrigger active={true} open={callOptions} label={t("voice:callCaptions.more")} onToggle={()=>setCallOptions(v=>!v)}/>{sessionActive&&!endingCourse&&<FriendCallEnd live={live} onEnd={endAndReturn}/>}</div></div></header>
 <main className="session-shell teacher-call-page friend-live-page" style={{"--call-bg-image":`url("${TEACHER_SCENE_PORTRAITS[profile.id]}")`} as CSSProperties} data-course-ended={endingCourse||undefined} data-learn-bridge={bridge||undefined}>
 <div className="desktop-live-workspace teacher-desktop-workspace friend-desktop-workspace"><section ref={stage} className="live-stage teacher-live-stage friend-phone-stage" data-state={live.state} aria-label={t("live.status.idle")}>
-  <FriendCallMenu inCall open={callOptions} onClose={()=>setCallOptions(false)} title={t("voice:callCaptions.more")} closeLabel={t("voice:callCaptions.closeMenu")}>
+<FriendCallMenu inCall open={callOptions} onClose={()=>setCallOptions(false)} title={t("voice:callCaptions.more")} closeLabel={t("voice:callCaptions.closeMenu")}>
 <div className="friend-call-settings">
-  {canRefresh&&<TeacherCallReconnect live={live} onClose={()=>setCallOptions(false)}/>}
-  {!fortuneKind&&<TeacherConversationSettings live={live} roleplay={isRoleplay} level={level} hints={replyHints} display={display}/>}
-  {missionNotes}{teacherOptions}{!sp.available&&quickActions}
-  {!isGuidedCourse&&(!sp.available||p.get("qa")==="1")&&<InlineTeacherBoardMenu board={showVisual?inlineBoard:{...inlineBoard,enabled:false}} zh={zh} send={live.sendText} canSend={live.state==="listening"} onRequested={()=>setCallOptions(false)} qa={p.get("qa")==="1"} showLessons={!sp.available}/>}
-  {!guest&&<TeacherLiveTools includePace={!!fortuneKind} live={live} store={s} profile={profile} sessionActive={sessionActive}/>}
+{canRefresh&&<TeacherCallReconnect live={live} onClose={()=>setCallOptions(false)}/>}
+{!fortuneKind&&<TeacherConversationSettings live={live} roleplay={isRoleplay} level={level} hints={replyHints} display={display}/>}
+{missionNotes}{teacherOptions}{!sp.available&&quickActions}
+{!isGuidedCourse&&(!sp.available||p.get("qa")==="1")&&<InlineTeacherBoardMenu board={showVisual?inlineBoard:{...inlineBoard,enabled:false}} zh={zh} send={live.sendText} canSend={live.state==="listening"} onRequested={()=>setCallOptions(false)} qa={p.get("qa")==="1"} showLessons={!sp.available}/>}
+{!guest&&<TeacherLiveTools includePace={!!fortuneKind} live={live} store={s} profile={profile} sessionActive={sessionActive}/>}
 </div>
 <GroundingSources sources={live.searchSources} searchSuggestions={live.searchSuggestions} english={english}/>
 {live.captionTurns.length?<FriendChatHistory turns={live.captionTurns} friendName={profile.name} youLabel={t("voice:friendLive.youLabel")} summary={t("voice:friendLive.historySummary")}/>:null}
 </FriendCallMenu>
 <Room show={room} draft={live.input} turns={live.captionTurns} compact={composerDock.expanded}/>{!room&&<>{!endingCourse&&<div className="live-identity">
-  <TeacherPrecallPortrait profile={profile} state={presenceState} hidden={false} image={TEACHER_SCENE_PORTRAITS[profile.id]}/>
-  <h1>{fortuneKind?t("live.fortuneTitle",{name:profile.name}):grammarTitle?grammarTitle:mission?mission.title:t("live.teacherName",{name:profile.name})}</h1>
-   </div>}</>}
+<TeacherPrecallPortrait profile={profile} state={presenceState} hidden={false} image={TEACHER_SCENE_PORTRAITS[profile.id]}/>
+<h1>{fortuneKind?t("live.fortuneTitle",{name:profile.name}):grammarTitle?grammarTitle:mission?mission.title:t("live.teacherName",{name:profile.name})}</h1>
+</div>}</>}
 {isGuidedCourse&&course&&!endingCourse&&<LiveCourseProgress lesson={course} locale={locale.resolvedLanguage||"en"} canSend={live.state==="listening"} send={live.sendControl}/>}
-{homePhoto.file&&<FriendHomePhoto photo={homePhoto} live={live} language={s.targetLanguage} teacher/>}
+{homePhoto.card(live)}{homePhoto.file&&<FriendHomePhoto photo={homePhoto} live={live} language={s.targetLanguage} teacher/>}
 <div className="teacher-call-voice-dock">
 {!photoPrecall&&<ResumeGate live={live}>{endingCourse?null
   :!geminiKey()&&!granted?<GuestLiveStarter role="teacher" allowPaid friendMemory={memory.enabled} teacherAuxiliary learningFeedback={correctionMode==="silent-card"} teacherVisual={inlineBoard.enabled?visualMode:undefined} autoStart={autoStart} confirmStart={confirmStart} onGrant={async grant=>{inlineBoard.reset();setVisualGranted(grant.teacherVisual===visualMode);setGranted(true);resetHints();setGuestAuxiliaryToken(grant.auxiliaryToken);await live.start(grant)}}/>
