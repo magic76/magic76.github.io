@@ -58,11 +58,12 @@
   },
   "seo": {
     "home": "Koolo | AI英会話・リアルタイムで英語を話す練習",
-    "teacher": "AI英会話の練習 | 日本語で質問できるAI英語講師 | Koolo",
+    "teacher": "AI英語講師｜教材や日常の場面で英会話練習｜Koolo",
     "story": "Koolo Story — AI と楽しむ物語",
     "fortune": "Koolo Fortune — 命式を探る",
     "settings": "Koolo — 設定",
-    "briefing": "Koolo Briefing — 毎日の AI 研究"
+    "briefing": "Koolo Briefing — 毎日の AI 研究",
+    "teacherDescription": "教科書や日常の場面を撮影し、質問を添えてKooloのAI英語講師と会話を練習。ログイン後に毎日の無料音声利用枠を確認できます。Gemini APIキーは任意です。"
   },
   "loading": "読み込み中…",
   "guestTrial": {
