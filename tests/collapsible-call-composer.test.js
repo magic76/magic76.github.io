@@ -38,15 +38,21 @@ test("only connected voice calls opt into the keyboard dock, including Shorts",(
    assert.equal(input({state,micEnabled,guestMode,guestMetered,paidVoice},{button:enabled?keyboard:undefined},imageDock),connected?(guestMode&&!guestMetered&&!paidVoice?keyboard:imageDock):undefined,`${state}, mic=${micEnabled}, guest=${guestMode}, metered=${guestMetered}, paid=${paidVoice}, enabled=${enabled}`);
   }
  }
- assert.match(read("live/LiveComposer.tsx"),/const open=\(\)=>\{if\(!enabled\)return;/);
+ assert.match(read("live/LiveComposer.tsx"),/const open=\(\)=>\{if\(enabled&&!expanded\)toggle\(\)\}/);
  const controls=read("friends/FriendCallControls.tsx");
  assert.match(controls,/className="friend-call-side">\{keyboard\|\|\(header&&<button[^>]*disabled/);
 });
-test("keyboard opens in the user gesture, hides without unmounting, and closes only after successful send",()=>{
+test("keyboard field opens without stealing focus, stays mounted, and closes only after successful send",()=>{
  const composer=read("live/LiveComposer.tsx");
  assert.match(composer,/useState\(false\)/);
  assert.match(composer,/flushSync\(\(\)=>setExpanded\(true\)\)/);
- assert.match(composer,/querySelector\("textarea"\)\?\.focus/);
+ const toggleStart=composer.indexOf(" const toggle=()=>");
+ const openStart=composer.indexOf(" const open=()=>");
+ const toggle=composer.slice(toggleStart,composer.indexOf(" const button=",toggleStart));
+ const open=composer.slice(openStart,composer.indexOf(" const prefill=",openStart));
+ assert.doesNotMatch(toggle,/\.focus\(/,"opening the field must not auto-open the mobile keyboard");
+ assert.doesNotMatch(open,/\.focus\(/,"other open triggers must not focus the text field");
+ assert.match(composer,/<textarea ref=\{inputRef\}/,"the user can still tap the field to type");
  assert.match(composer,/aria-expanded=\{expanded\} aria-controls=\{inputId\}/);
  assert.match(composer,/collapsed:!enabled\\|\\|!expanded/);
  assert.match(composer,/<form id=\{inputId\} className="friend-unified-input-row" hidden=\{collapsed\}/);
@@ -59,6 +65,13 @@ test("keyboard opens in the user gesture, hides without unmounting, and closes o
  assert.match(dock,/\.friend-phone-controls \.friend-phone-buttons\.is-modern\{[^}]*grid-template-columns:minmax\(0,1fr\) 84px minmax\(0,1fr\)/);
  assert.match(dock,/\.friend-phone-buttons\.is-modern \.friend-call-side\{[^}]*min-width:0/);
  assert.match(dock,/\.friend-phone-buttons\.is-modern \.friend-phone-button\{[^}]*min-width:44px;min-height:44px/);
+});
+
+test("focused input resizes immersive friend stage to the visible keyboard viewport",()=>{
+ const css=read("friends/friendCall.css");
+ assert.match(css,/\.friend-phone-stage:not\(\.friend-shorts-voice-compact,\.friend-text-first-stage\):has\(>\.friend-unified-composer \.friend-unified-input-row textarea:focus\)\{[\s\S]*?height:calc\(var\(--crew-friend-viewport-height,100dvh\) - var\(--crew-friend-stage-top,0px\)\)/);
+ assert.match(css,/max-height:calc\(var\(--crew-friend-viewport-height,100dvh\) - var\(--crew-friend-stage-top,0px\)\)/);
+ assert.match(read("friends/useFriendTextViewport.ts"),/viewport\?\.addEventListener\("resize",sync\)/);
 });
 
 
