@@ -3,7 +3,7 @@ import {useTranslation} from "react-i18next";
 import {useNavigate} from "react-router-dom";
 import zoe from "../../../assets/friends/crew_friend_zoe.webp";
 import {CUSTOM_SCENARIO_PATH} from "../teacher/customScenario";
-import {choices,indices,readPrescription,savePrescription,sentences,type Prescription} from "./prescription";
+import {choices,indices,lifeChoices,readPrescription,remindChoices,savePrescription,sentences,type Life,type Prescription,type Remind} from "./prescription";
 import {copyFor,scenario} from "./firstSentenceData";
 import "./firstSentence.css";
 
@@ -63,6 +63,10 @@ export default function FirstSentencePage(){
  const zh=(i18n.resolvedLanguage||i18n.language)==="zh-TW";
  const copy=copyFor(zh),navigate=useNavigate();
  const [answers,setAnswers]=useState(resume);
+ const [life,setLife]=useState<Life|undefined>(()=>readPrescription()?.life);
+ const [remind,setRemind]=useState<Remind|undefined>(()=>readPrescription()?.remind);
+ const [skipped,setSkipped]=useState<string[]>([]);
+ const [extraReply,setExtraReply]=useState("");
  const step=answers.length,result=step===4?prescription(answers):null;
  const panel=useRef<HTMLDivElement>(null);
  useEffect(()=>{
@@ -71,13 +75,35 @@ export default function FirstSentencePage(){
  },[step]);
  function update(next:number[]){
   const done=next.length===4;
-  if(done)savePrescription(prescription(next));
+  if(done)savePrescription({...prescription(next),...(life?{life}:{}),...(remind?{remind}:{})});
   try{
    if(done)sessionStorage.removeItem(progressKey);
    else sessionStorage.setItem(progressKey,JSON.stringify(next));
   }catch{/* Answering still works in memory. */}
   setAnswers(next);
  }
+ function answerExtra(field:"life"|"remind",index:number){
+  if(!result)return;
+  const next=field==="life"?{...result,life:lifeChoices[index]}:{...result,remind:remindChoices[index]};
+  if(field==="life"){setLife(lifeChoices[index]);setExtraReply(copy.lifeReplies[index])}
+  else{setRemind(remindChoices[index]);setExtraReply(copy.remindReplies[index])}
+  savePrescription({...next,...(field!=="life"&&life?{life}:{}),...(field!=="remind"&&remind?{remind}:{}),updatedAt:Date.now()});
+ }
+ const extraBlock=result&&<>
+  {extraReply&&<div className="fs-reply"><img src={zoe} width="44" height="44" alt="Zoe"/><p>{extraReply}</p></div>}
+  {!life&&!skipped.includes("life")&&<section className="fs-extra">
+   <h2>{copy.lifeQ[0]}</h2><p>{copy.lifeQ[1]}</p>
+   <div className="fs-extra-options">{copy.lifeOptions.map(([title,hint],i)=>
+    <button key={title} onClick={()=>answerExtra("life",i)}><strong>{title}</strong><small>{hint}</small></button>)}</div>
+   <button className="fs-skip" onClick={()=>setSkipped(v=>[...v,"life"])}>{copy.skip}</button>
+  </section>}
+  {!remind&&!skipped.includes("remind")&&<section className="fs-extra">
+   <h2>{copy.remindQ[0]}</h2><p>{copy.remindQ[1]}</p>
+   <div className="fs-extra-options">{copy.remindOptions.map(([title,hint],i)=>
+    <button key={title} onClick={()=>answerExtra("remind",i)}><strong>{title}</strong><small>{hint}</small></button>)}</div>
+   <button className="fs-skip" onClick={()=>setSkipped(v=>[...v,"remind"])}>{copy.skip}</button>
+  </section>}
+ </>;
  const reply=step>0&&<div className="fs-reply"><img src={zoe} width="44" height="44" alt="Zoe"/><p>{copy.replies[step-1][answers[step-1]]}</p></div>;
  return <main className="fs-page" lang={zh?"zh-TW":"en"}>
   <header>
@@ -91,6 +117,8 @@ export default function FirstSentencePage(){
    {result?<>
     <section className="fs-plan"><h1>{copy.title}</h1>
      {answers.map((n,i)=><span key={i}>{copy.chips[i][n]}</span>)}
+     {life&&<span>{copy.lifeChips[lifeChoices.indexOf(life)]}</span>}
+     {remind&&<span>{copy.remindChips[remindChoices.indexOf(remind)]}</span>}
     </section>
     {reply}
     <section className="fs-line">
@@ -98,7 +126,8 @@ export default function FirstSentencePage(){
      <Playback line={result.firstSentence} label={copy.listen}/>
      <small>{copy.translations[answers[0]]}</small>
     </section>
-    <button className="fs-call" onClick={()=>navigate(CUSTOM_SCENARIO_PATH,{state:{customScenario:scenario(result,zh)}})}>{copy.call}</button>
+    <button className="fs-call" onClick={()=>navigate(CUSTOM_SCENARIO_PATH,{state:{customScenario:scenario({...result,...(life?{life}:{}),...(remind?{remind}:{})},zh)}})}>{copy.call}</button>
+    {extraBlock}
     <button className="fs-again" onClick={()=>update([])}>{copy.again}</button>
    </>:<>
     {reply}

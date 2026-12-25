@@ -1,8 +1,8 @@
-import {indices,summary,type Prescription} from "./prescription";
+import {indices,lifeChoices,summary,type Prescription} from "./prescription";
 
 const tw={
  questions:[["你最常卡在哪一刻？", "選最像你的就好。"],
-  ["你是哪一種？", "這決定我怎麼陪你，不打分數。"],
+  ["你是哪一種？", "這決定我怎麼陪你。"],
   ["你想先聊什麼？", "第一通對話就聊這個，不用自己想話題。"],
   ["你想老師怎麼陪你？", "等一下就照這個方式開始。"]],
  options:[[["點餐時，腦袋只剩 “This one.”", "想客製化，又不知道怎麼開口"],
@@ -27,6 +27,15 @@ const tw={
  topics:["吃的", "旅遊", "工作", "日常廢話"],
  styles:["帶著你說", "先聽再修", "朋友式陪聊"],
  translations:["我可以不要洋蔥嗎？", "滿放鬆的，我大多待在家。", "不好意思，車站怎麼走？", "我看得到，但不知道怎麼說。"],
+ lifeQ:["你的生活比較像哪一種？","這樣我挑的例句會更像你的日常。"],
+ lifeOptions:[["還在讀書","課堂和考試之外，也想開口"],["上班族，英文偶爾要用","開會、寒暄、出差會遇到"],["在帶小孩，想陪他一起學","陪孩子念，自己也練"],["退休了，想出國玩得自在","旅行時自己開口問"]],
+ lifeReplies:["好，那例句我挑校園和日常都會用到的。","懂，工作場合要的是短、穩、能接話的句子，我們備那種。","陪孩子一起學最好了，你開口，他就敢開口。","好，我們把旅行會用到的先練熟，出國自己問、自己點。"],
+ lifeChips:["還在讀書","上班族","帶小孩一起學","退休出國玩"],
+ remindQ:["明天要我什麼時候提醒你練下一句？","一句就好，不會吵你。"],
+ remindOptions:[["早上通勤","出門前先開口一次"],["午休","吃飽來一句剛好"],["睡前","躺下前收尾一句"],["先不用","我想練的時候自己來"]],
+ remindReplies:["好，明天早上通勤我帶下一句來找你。","好，明天午休見，一句就好。","好，睡前我們收尾一句，明天見。","沒問題，你想練的時候我都在。"],
+ remindChips:["早上通勤提醒","午休提醒","睡前提醒","先不用提醒"],
+ skip:"先跳過",
  back:"上一題",
  close:"關閉",
  title:"你的開口處方",
@@ -38,7 +47,7 @@ const tw={
 const en:typeof tw={
  questions:[
   ["When do you freeze up?","Pick the one that sounds most like you."],
-  ["Which feels familiar?","This helps me coach you. No grades here."],
+  ["Which feels familiar?","This helps me coach you."],
   ["What should we chat about first?","We’ll start there on the call. No need to think up a topic."],
   ["How would you like to practice?","That’s how we’ll start our call."]
  ],
@@ -73,6 +82,15 @@ const en:typeof tw={
  ],
  topics:["food","travel","work","everyday life"],styles:["Repeat after me","Listen, then fix","Chat as friends"],
  translations:["Asking for a change to your order","Sharing a little about your weekend","Asking for directions","Finding words for what you see"],
+ lifeQ:["What does your life look like?","So my examples feel like your everyday life."],
+ lifeOptions:[["Still in school","I want to speak beyond class and exams"],["Working, English comes up sometimes","Meetings, small talk, trips"],["Raising kids, learning with them","Practice together, out loud"],["Retired, want to travel freely","Ask and order on my own abroad"]],
+ lifeReplies:["Got it. I’ll pick examples for campus and everyday life.","Short, steady lines you can use at work. That’s what we’ll prepare.","Learning with your kids is the best kind. You speak, they dare to speak.","Let’s get the travel lines ready so you can ask and order on your own."],
+ lifeChips:["In school","Working","Learning with kids","Retired, traveling"],
+ remindQ:["When should I bring tomorrow’s sentence?","Just one line. I won’t nag."],
+ remindOptions:[["Morning commute","One line before the day starts"],["Lunch break","A quick line after lunch"],["Before bed","One last line to close the day"],["Not now","I’ll come when I feel like it"]],
+ remindReplies:["Done. I’ll bring the next line on your morning commute.","Done. See you at lunch, just one line.","Done. One line before bed. See you tomorrow.","No problem. I’m here whenever you feel like practicing."],
+ remindChips:["Morning reminder","Lunch reminder","Bedtime reminder","No reminder"],
+ skip:"Skip for now",
  back:"Previous question",close:"Close",title:"Your speaking plan",first:"Your first sentence",
  listen:"Hear it",call:"Say it with your teacher",again:"Start over"
 };
@@ -85,7 +103,8 @@ export function scenario(p:Prescription,zh:boolean){
  const [a,b,c,d]=indices(p);
  const [scene,state]=[copy.chips[0][a],copy.chips[1][b]];
  const topic=copy.topics[c],style=copy.options[3][d][0];
+ const life=p.life?copy.lifeChips[lifeChoices.indexOf(p.life)]:"";
  return zh?
-  `剛做完開口問卷的學員在「${scene}」容易卡住，狀態是「${state}」，想聊${topic}，偏好「${style}」。老師先用一句中文接住這份尷尬，配合學員狀態調整語速與中文提示，陪他說出 “${p.firstSentence}”，再自然聊到${topic}。這是輕鬆練習，沒有考試、評分或程度詢問。`:
-  `The learner gets stuck in this setting: ${scene}. They say “${state}” and prefer “${style}”. The teacher acknowledges the awkward moment in one friendly line, adapts the pace and hints, helps them say “${p.firstSentence}” and moves into a chat about ${topic}. No tests, scores or level questions.`;
+  `剛做完開口問卷的學員在「${scene}」容易卡住，狀態是「${state}」，想聊${topic}，偏好「${style}」${life?`，生活階段是「${life}」，例句貼近這個日常`:""}。老師先用一句中文接住這份尷尬，配合學員狀態調整語速與中文提示，陪他說出 “${p.firstSentence}”，再自然聊到${topic}。這是輕鬆練習，沒有考試、評分或程度詢問。`:
+  `The learner gets stuck in this setting: ${scene}. They say “${state}” and prefer “${style}”${life?`, and their life stage is “${life}”, so examples should fit that everyday life`:""}. The teacher acknowledges the awkward moment in one friendly line, adapts the pace and hints, helps them say “${p.firstSentence}” and moves into a chat about ${topic}. No tests, scores or level questions.`;
 }

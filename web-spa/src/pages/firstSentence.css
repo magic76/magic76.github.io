@@ -35,3 +35,11 @@
  .fs-page button:active{transform:scale(.975)}
 }
 @keyframes fs-enter{from{transform:translateX(14px);opacity:0}to{transform:none;opacity:1}}
+.fs-extra{display:grid;gap:10px;padding:16px 20px;background:var(--surface);border:1px solid var(--koolo-line);border-radius:var(--koolo-radius)}
+.fs-extra>p{color:var(--koolo-plum);font-size:var(--koolo-text-sm)}
+.fs-extra-options{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fs-extra-options button{display:grid;gap:3px;text-align:start;padding:12px 14px;border:1px solid var(--koolo-line);background:var(--koolo-cream);border-radius:var(--koolo-radius-sm);color:var(--koolo-ink)}
+.fs-extra-options strong{font-size:var(--koolo-text-body)}
+.fs-extra-options small{color:var(--koolo-plum);font-size:var(--koolo-text-sm)}
+.fs-extra-options button:is(:hover,:focus-visible){border-color:var(--koolo-primary)}
+.fs-page .fs-skip{justify-self:start;text-decoration:underline;text-underline-offset:4px;min-height:44px}
