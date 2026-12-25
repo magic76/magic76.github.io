@@ -137,8 +137,13 @@
 
 .friend-phone-stage:has(.friend-phone-controls:not([data-composer-mode=text]) .camera-belt-thumbnail)>.friend-unified-composer:has(.teacher-photo-draft[data-voice-only]):not(:has(.friend-unified-notice,.friend-unified-starters,.friend-unified-input-row:not([hidden]))){display:none}
 .friend-phone-stage:has(.friend-phone-controls:not([data-composer-mode=text]) .camera-belt-thumbnail)>.friend-unified-composer>.teacher-photo-draft[data-voice-only]{display:none}
-/* Frosted-glass call dock: symmetric dual-capsule controls with clean centered status text above. */
-.friend-phone-controls[data-composer-mode] .call-composer-switch-row{display:flex;justify-content:center;align-items:center;max-width:440px;margin:0 auto 4px;padding:0 16px;min-height:22px}
+/* Frosted-glass call dock: top drag handle bar for voice/keyboard toggle + symmetric bottom controls. */
+.friend-phone-controls[data-composer-mode] .call-composer-switch-row{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;max-width:440px;margin:0 auto 2px;padding:0 16px;min-height:24px}
+.friend-phone-controls[data-composer-mode] .call-composer-switch{grid-column:auto;grid-row:auto;justify-self:center;display:grid;place-items:center;width:72px;height:24px;min-width:72px;min-height:24px;padding:0;border:0;border-radius:999px;background:transparent;color:transparent;touch-action:none;cursor:grab}
+.friend-phone-controls[data-composer-mode] .call-composer-switch::before{content:"";display:block;width:40px;height:4px;border-radius:999px;background:rgba(255,255,255,.46);box-shadow:0 1px 6px rgba(0,0,0,.35);transition:width .16s ease,background .16s ease}
+.friend-phone-controls[data-composer-mode] .call-composer-switch:active::before,
+.friend-phone-controls[data-composer-mode=text] .call-composer-switch::before{width:48px;background:rgba(255,255,255,.78)}
+.friend-phone-controls[data-composer-mode] .call-composer-switch svg{display:none}
 .friend-call-dock-status{text-align:center;color:rgba(255,255,255,.84);font-size:13px;font-weight:500;text-shadow:0 1px 6px rgba(0,0,0,.5)}
 .friend-phone-controls:not([data-composer-mode=text]) .friend-phone-buttons.is-modern{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;justify-items:center;gap:12px;max-width:440px;margin:0 auto;padding:6px 14px 12px;background:transparent;border:0;box-shadow:none}
 .friend-phone-controls .friend-phone-buttons.is-modern::before{display:none}
@@ -157,13 +162,13 @@
 .friend-phone-buttons.is-modern .friend-call-side .call-composer-switch:active:not(:disabled){background:rgba(255,255,255,.16);color:#fff;transform:scale(.95)}
 .friend-phone-buttons.is-modern .friend-call-side .friend-phone-button:disabled{opacity:.38;box-shadow:none}
 .friend-phone-controls:not([data-composer-mode=text]) .friend-phone-buttons.is-modern .teacher-image-dock-button[aria-pressed="true"]{background:rgba(162,72,126,.92);color:#fff;box-shadow:0 4px 12px rgba(162,72,126,.4)}
-/* Camera mode: keep camera toggle on left slot; replace keyboard slot with concentric shutter. */
+/* Camera mode: expand left capsule to fit camera toggle + concentric shutter side by side. */
+.friend-phone-controls:not([data-composer-mode=text]) .friend-phone-buttons.is-modern:has(.camera-belt-shutter) .friend-call-side:first-child:has(.teacher-image-dock-button){padding-right:51px}
 .friend-phone-controls:not([data-composer-mode=text]) .friend-phone-buttons.is-modern:has(.camera-belt-shutter) .teacher-image-dock-button{visibility:visible;pointer-events:auto}
-.friend-phone-controls:not([data-composer-mode=text]) .friend-phone-buttons.is-modern:has(.camera-belt-shutter) .friend-call-side .call-composer-switch{visibility:hidden;pointer-events:none}
 .friend-phone-controls:not([data-composer-mode=text]) .friend-phone-buttons.is-modern .camera-belt-shutter{grid-column:1;grid-row:1;justify-self:center;align-self:center;position:static;top:auto;left:auto;z-index:3;width:44px;height:44px;min-width:44px;min-height:44px;border-radius:50%;background:rgba(255,255,255,.2);color:#fff;border:0;box-shadow:none;display:grid;place-items:center;padding:0;transition:background .16s ease,transform .12s ease}
-.friend-phone-controls:not([data-composer-mode=text]) .friend-phone-buttons.is-modern:has(.friend-call-side .teacher-image-dock-button):has(.friend-call-side .call-composer-switch) .camera-belt-shutter{transform:translateX(24px)}
+.friend-phone-controls:not([data-composer-mode=text]) .friend-phone-buttons.is-modern:has(.friend-call-side .teacher-image-dock-button) .camera-belt-shutter{transform:translateX(24px)}
 .friend-phone-controls:not([data-composer-mode=text]) .friend-phone-buttons.is-modern .camera-belt-shutter:active:not(:disabled){background:rgba(255,255,255,.32);transform:scale(.94)}
-.friend-phone-controls:not([data-composer-mode=text]) .friend-phone-buttons.is-modern:has(.friend-call-side .teacher-image-dock-button):has(.friend-call-side .call-composer-switch) .camera-belt-shutter:active:not(:disabled){transform:translateX(24px) scale(.94)}
+.friend-phone-controls:not([data-composer-mode=text]) .friend-phone-buttons.is-modern:has(.friend-call-side .teacher-image-dock-button) .camera-belt-shutter:active:not(:disabled){transform:translateX(24px) scale(.94)}
 .friend-phone-controls:not([data-composer-mode=text]) .friend-phone-buttons.is-modern .camera-belt-shutter svg{width:24px;height:24px;padding:0;color:currentColor}
 .friend-phone-controls:not([data-composer-mode=text]) .friend-phone-buttons.is-modern .friend-call-primary{grid-column:2;grid-row:1;position:relative;align-self:center;margin:0;width:76px;height:76px;display:grid;place-items:center}
 .friend-phone-buttons.is-modern .friend-call-primary::before,
@@ -181,12 +186,11 @@
 .friend-call-mode button:not(.friend-call-end)[aria-pressed="true"]{background:rgba(162,72,126,.92);color:#fff;box-shadow:0 4px 12px rgba(162,72,126,.4)}
 .friend-call-mode button:not(.friend-call-end):active:not([aria-pressed="true"]){background:rgba(255,255,255,.16);color:#fff}
 .friend-call-mode .friend-call-end{width:44px;height:44px;min-width:44px;min-height:44px;border-radius:50%;background:rgba(217,70,98,.92);color:#fff;border:0}
-/* Text keyboard mode: hide primary voice/mute orb & mode toggle; keep left camera + back-to-voice capsule. */
+/* Text keyboard mode: hide primary voice/mute orb & mode toggle; top drag bar switches back to voice. */
 .friend-phone-controls[data-composer-mode=text] .friend-phone-buttons.is-modern{display:flex;align-items:center;justify-content:flex-start;max-width:440px;margin:0 auto;padding:0 14px 4px;background:transparent;border:0;box-shadow:none}
-.friend-phone-controls[data-composer-mode=text] .friend-phone-buttons.is-modern:has(.call-composer-switch){display:flex}
+.friend-phone-controls[data-composer-mode=text] .friend-phone-buttons.is-modern:not(:has(.teacher-image-dock-button,.camera-belt-shutter)){display:none}
 .friend-phone-controls[data-composer-mode=text] .friend-call-primary,
 .friend-phone-controls[data-composer-mode=text] .friend-call-mode,
 .friend-phone-controls[data-composer-mode=text] .friend-call-idle-tip{display:none}
 .friend-phone-controls[data-composer-mode=text] .friend-phone-buttons.is-modern .friend-call-side:first-child{display:inline-flex;align-items:center;gap:4px;width:auto;padding:3px;border-radius:999px;background:rgba(24,20,34,.58);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 8px 20px rgba(0,0,0,.28)}
-.friend-phone-controls[data-composer-mode=text] .friend-call-side>.call-composer-switch{display:grid;background:rgba(162,72,126,.92);color:#fff}
 .friend-phone-controls[data-composer-mode=text] .camera-belt-shutter{background:rgba(255,255,255,.2);color:#fff;border:0;box-shadow:none}
