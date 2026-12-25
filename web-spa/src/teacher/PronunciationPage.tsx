@@ -174,7 +174,7 @@ export function PronunciationPage(){
  function retryReading(){setRetryRequested(true);setDemonstrating(false);setVisibleInput("");setVoiceNote("");setRecognitionGap(null)}
  const identity=<PronunciationCallIdentity {...{live,profile,t,label,presenceState,voiceConnected,nextPending,waitingForPassage,preparingPassage,visualUnavailable}}/>;
  if(leavingCall)return <main className="session-shell"><p role="status">{t("live.endingTitle")}</p></main>;
- if(active)return <PronunciationCoachView {...{live,callScreen,identity,debugPanel,endCall,t,label,selected,levelId,preparingPassage,quote,text,readingParts,canSend,missingPassage,visualUnavailable,recognitionGap,feedback,voiceNote,visibleInput,uncertainTranscript,nextPending,demonstrating,retryRequested,demonstrate,retryReading}}/>;
+ if(active)return <PronunciationCoachView {...{live,profile,callScreen,identity,debugPanel,endCall,t,label,selected,levelId,preparingPassage,quote,text,readingParts,canSend,missingPassage,visualUnavailable,recognitionGap,feedback,voiceNote,visibleInput,uncertainTranscript,nextPending,demonstrating,retryRequested,demonstrate,retryReading}}/>;
  return <>
  {identity}
  {debugPanel}

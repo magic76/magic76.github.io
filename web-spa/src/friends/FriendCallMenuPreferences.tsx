@@ -30,7 +30,7 @@ export function useImmersiveCallBackdrop(){
  return {enabled,toggle};
 }
 
-export function FriendCallMenuPreferences({hintsEnabled,hintsLocked,onHintsToggle,translationEnabled,onTranslationToggle,showHints=true,showImmersive=showHints}:{hintsEnabled:boolean;hintsLocked:boolean;onHintsToggle:()=>void;translationEnabled:boolean;onTranslationToggle:()=>void;showHints?:boolean;showImmersive?:boolean}){
+export function FriendCallMenuPreferences({hintsEnabled,hintsLocked,onHintsToggle,translationEnabled,onTranslationToggle,showHints=true,showTranslation=true,showImmersive=showHints}:{hintsEnabled:boolean;hintsLocked:boolean;onHintsToggle:()=>void;translationEnabled:boolean;onTranslationToggle:()=>void;showHints?:boolean;showTranslation?:boolean;showImmersive?:boolean}){
  const {t,i18n}=useTranslation("voice");
  const zh=/^zh(?:-|$)/i.test(i18n.resolvedLanguage||i18n.language);
  const immersive=useImmersiveCallBackdrop();
@@ -39,10 +39,10 @@ export function FriendCallMenuPreferences({hintsEnabled,hintsLocked,onHintsToggl
    <span className="friend-call-preference-label"><span>{t("suggestReplies.label")}</span>{hintsLocked&&<small>{t("suggestReplies.nextCall")}</small>}</span>
    <span className="friend-call-toggle" aria-hidden="true"/>
   </button>}
-  <button type="button" className="friend-call-preference-row" role="switch" aria-checked={translationEnabled} onClick={onTranslationToggle}>
+  {showTranslation&&<button type="button" className="friend-call-preference-row" role="switch" aria-checked={translationEnabled} onClick={onTranslationToggle}>
    <span className="friend-call-preference-label">{t("callCaptions.showTranslation")}</span>
    <span className="friend-call-toggle" aria-hidden="true"/>
-  </button>
+  </button>}
   {showImmersive&&<button type="button" className="friend-call-preference-row" role="switch" aria-checked={immersive.enabled} onClick={immersive.toggle}>
    <span className="friend-call-preference-label">{zh?"全屏背景":"Full-screen background"}</span>
    <span className="friend-call-toggle" aria-hidden="true"/>
