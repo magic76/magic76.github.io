@@ -14,14 +14,14 @@ test("teacher call removes status dot from teacher avatar",()=>{
  // Verify the connected and pre-call portrait owners, not the old inline DOM.
  assert.match(page,/\{!endingCourse&&<div className="live-identity">/);
  assert.match(page,/if\(leavingCall\)return <main[^>]*><p role="status">/);
- assert.match(page,/<TeacherPrecallPortrait profile=\{profile\} state=\{presenceState\} hidden=\{false\}\/>/);
+ assert.match(page,/<TeacherPrecallPortrait profile=\{profile\} state=\{presenceState\} hidden=\{false\} image=\{TEACHER_SCENE_PORTRAITS\[profile\.id\]\}\/>/);
  assert.match(page,/<TeacherHeaderIdentity live=\{live\} profile=\{profile\} language=\{s.targetLanguage\} connected=\{voiceConnected&&!endingCourse\} movable=\{pic\} avatarAudio=\{aa\}\/>/);
   // Connected identities always keep the static photo and expandable photo overlay.
  assert.doesNotMatch(header,/ANIMATED_AVATAR_IDS|CallAvatarStage|avatarAudio\.speaking/);
  assert.match(header,/const speaking=connected&&live\.state==="speaking"/);
  assert.match(header,/className="teacher-header-portrait" data-speaking=\{speaking\}/);
  assert.match(header,/movable&&showPortrait&&expanded&&<TeacherMovablePhoto/);
- assert.match(header,/export function TeacherPrecallPortrait[\s\S]*?className="teacher-presence-shell" data-state=\{state\}[\s\S]*?className="teacher-presence-orbit" aria-hidden="true"[\s\S]*?<TeacherAvatar profile=\{profile\}\/>/);
+ assert.match(header,/export function TeacherPrecallPortrait[\s\S]*?className="teacher-presence-shell" data-state=\{state\}[\s\S]*?className="teacher-presence-orbit" aria-hidden="true"[\s\S]*?<TeacherAvatar profile=\{profile\} image=\{image\}\/>/);
  assert.match(header,/className="teacher-header-portrait" data-speaking=\{speaking\}(?:(?!<\/button>)[\s\S])*?<TeacherAvatar profile=\{profile\} decorative\/><\/button>/);
  assert.match(header,/!movable&&connected&&expanded&&createPortal\([\s\S]*?className="teacher-floating-portrait-button" data-speaking=\{speaking\}(?:(?!<\/button>)[\s\S])*?<TeacherAvatar profile=\{profile\} decorative\/><\/button>/);
  assert.match(avatar,/className=\{"teacher-avatar-image "\+className\}/);

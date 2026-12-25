@@ -10,6 +10,7 @@ import {fetchGuestTrialConfig,type GuestTrialGrant} from "../lib/guestTrial";
 import {useTeacherStore} from "../store/teacherStore";
 import {getTeacherProfile} from "./teacherProfiles";
 import {TeacherAvatar} from "./TeacherAvatar";
+import {TEACHER_SCENE_PORTRAITS} from "./teacherScenePortraits";
 import {normalizeLiveVoice,voiceIdentityPrompt} from "../live/voiceIdentity";
 import {loadCoursePlacement,placementSummary} from "./coursePlacementContext";
 import {getPersonalMemoryEpoch,personalMemoryEnabled} from "./studentMemory";
@@ -169,7 +170,7 @@ function MemberEnglishAssessment({account,prepared,byok}:{account:AccountSession
  return <><header className="app-header" inert={closing||ending}><div className="shell inner"><Link className="back-btn" to="/learn/plan" aria-label={t("back")} onClick={e=>{if(started){e.preventDefault();if(!closing)void finish()}}}>‹</Link><strong>{t("title")}</strong><span role="timer" aria-label={t("timeLabel")} style={{fontVariantNumeric:"tabular-nums"}}>{closing?"—":clock}</span></div></header>
  <main className="session-shell teacher-call-page friend-live-page english-assessment-page" inert={closing||ending}>
   <section className="live-stage teacher-live-stage friend-phone-stage">
-   <div className="live-identity"><div className="friend-voice-avatar-anchor"><div className="teacher-live-avatar"><TeacherAvatar profile={profile}/></div>{ready&&<FriendVoiceMute volume={live.volume} onVolume={live.setVolume}/>}</div><h1>{profile.name}</h1><p>{t("duration")}</p></div>
+   <div className="live-identity"><div className="friend-voice-avatar-anchor"><div className="teacher-live-avatar"><TeacherAvatar profile={profile} image={TEACHER_SCENE_PORTRAITS[profile.id]}/></div>{ready&&<FriendVoiceMute volume={live.volume} onVolume={live.setVolume}/>}</div><h1>{profile.name}</h1><p>{t("duration")}</p></div>
    {!started?<div className="english-assessment-entry"><p className="english-assessment-intro">{t("intro")}</p>{unavailable?<p role="alert">{t("unavailable")}</p>:access==="unavailable"?<p role="alert">{t("balanceFailed")}</p>:access==="insufficient"?<><p role="status">{t("insufficientBalance")}</p><Link className="btn secondary" to="/me/voice-credits">{t("balance")}</Link><Link className="btn secondary" to="/learn/plan">{t("back")}</Link></>:byok?<button className="btn primary" onClick={()=>void begin()}>{t("start")}</button>:<GuestLiveStarter role="teacher" allowPaid teacherVisual="assessment" onGrant={begin} preparedAccess={prepared}/>}</div>:<>
     <FriendCallBubbleList name={profile.name} turns={assessmentCaptionTurns(live.captionTurns)} input={assessmentLearnerCaption(live.input,live.captionTurns)} output={live.output}
      source="en" nativeLanguage="en" speaking={live.state==="speaking"}
