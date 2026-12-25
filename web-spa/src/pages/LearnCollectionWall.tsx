@@ -26,6 +26,7 @@ function finishPending(owner:string):Marks{
 type Deletion={photo:PagePhoto;timer:number;commit:()=>void;hidden:boolean;busy:boolean};
 export function LearnCollectionWall({target,native}:{target:string;native:string}){
  const {t,i18n}=useTranslation(["photoNoteClass","teacher","lesson","common"]),ready=useRouteNamespace("photoNoteClass"),navigate=useNavigate();
+ const lessonReady=useRouteNamespace("lesson");
  const {account,loading}=useAssessmentAccount(),owner=account?.user?.id||null;
  const [loadedOwner,setLoadedOwner]=useState<string|null>(null),[stored,setPhotos]=useState<PagePhoto[]>([]),[notes,setNotes]=useState<VoiceNote[]>([]),[marks,setMarks]=useState<Marks>({}),[loaded,setLoaded]=useState(false),[openRequest,setOpenRequest]=useState(0),[error,setError]=useState(""),[editing,setEditing]=useState(false),[page,setPage]=useState(0);
  const [preview,setPreview]=useState<string|null>(null),[pile,setPile]=useState(false),[reviewing,setReviewing]=useState(false);
@@ -194,7 +195,7 @@ export function LearnCollectionWall({target,native}:{target:string;native:string
   try{localStorage.setItem(marksKey(owner),JSON.stringify(next));setMarks(next)}catch{setError("load")}
  }
  function pageChanged(event:React.TouchEvent<HTMLDivElement>){const width=event.currentTarget.clientWidth;if(width)setPage(Math.max(0,Math.min(Math.round(event.currentTarget.scrollLeft/width),Math.max(0,Math.ceil((photos.length+1)/PAGE_SIZE)-1))))}
- if(!ready)return <p role="status">{t("common:loading")}</p>;
+ if(!ready||!lessonReady)return <p role="status">{t("common:loading")}</p>;
  const currentLoaded=!loading&&loaded&&loadedOwner===owner;
  const selected=preview&&currentLoaded&&photos.find(item=>item.id===preview);
  const selectedIndex=selected?photos.indexOf(selected):-1;
@@ -240,12 +241,13 @@ export function LearnCollectionWall({target,native}:{target:string;native:string
     if(rect.left>=box.left-8&&rect.right<=box.right+8&&rect.bottom>0&&rect.top<innerHeight)return source;
    }} text={selectedNote?.text} studied={!!marks[selected.id]}
    onStudy={()=>{setPreview(null);study(selected,selectedNote)}} onClose={()=>setPreview(null)}/>}
-  {captionOpen&&caption&&<dialog ref={captionDialog} className="learn-photo-preview" aria-label={t("lesson:voiceNotes.edit")} onCancel={event=>{event.preventDefault();setCaption(null)}}>
-   <div><label>{t("noteLabel")}<textarea rows={4} value={caption.text} onChange={event=>{setCaption({...caption,text:event.target.value});setCaptionError(false)}} placeholder={t("placeholder")}/></label>
-    {captionError&&<p role="alert">{t("lesson:voiceNotes.storage")}</p>}
+  {captionOpen&&caption&&<dialog ref={captionDialog} className="learn-photo-preview learn-caption-editor" aria-label={t("lesson:voiceNotes.edit")} onCancel={event=>{event.preventDefault();setCaption(null)}} onClick={event=>{if(event.target===event.currentTarget)setCaption(null)}}>
+   <div>
+    <header><strong>{t("noteLabel")}</strong><button type="button" autoFocus className="learn-caption-close" aria-label={t("common:language.close")} onClick={()=>setCaption(null)}>×</button></header>
+    <textarea rows={4} aria-label={t("noteLabel")} value={caption.text} onChange={event=>{setCaption({...caption,text:event.target.value});setCaptionError(false)}} placeholder={t("placeholder")}/>
+    {captionError&&<p role="alert">{t("errors.storage")}</p>}
+    <button type="button" className="learn-caption-status" aria-pressed={!!marks[caption.id]} onClick={()=>{const photo=stored.find(item=>item.id===caption.id);if(photo)study(photo)}}><span aria-hidden="true">{marks[caption.id]?"✓":"○"}</span>{t(marks[caption.id]?"wallMarkPending":"wallMarkStudied")}</button>
     <button type="button" className="btn" onClick={saveCaption}>{t("lesson:voiceNotes.save")}</button>
-    <button type="button" className="btn secondary" onClick={()=>{const photo=stored.find(item=>item.id===caption.id);if(photo)study(photo);setCaption(null)}}>{t(marks[caption.id]?"wallMarkPending":"wallMarkStudied")}</button>
-    <button type="button" className="btn secondary" onClick={()=>setCaption(null)}>{t("common:language.close")}</button>
    </div>
   </dialog>}
   {reviewing&&<WallReview photos={photos.filter(photo=>!marks[photo.id])} notes={notes} onMark={markReviewed} onClose={()=>setReviewing(false)}/>}
