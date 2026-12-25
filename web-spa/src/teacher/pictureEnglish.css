@@ -24,3 +24,18 @@
 @media(prefers-reduced-motion:reduce){.picture-english-zone-track{transition:none}}
 
 .picture-english-teaching{margin:6px 0 0;padding:10px 12px}.picture-english-teaching h2{font-size:15px}.picture-english-teaching>p{margin:5px 0 8px;font-size:13px;line-height:1.4}.picture-english-teaching-cta{min-height:44px}.picture-english-next-lesson{min-height:44px;margin-top:6px}
+
+/* Duck contrast anchor (chunks zone) */
+.picture-english-anchor{position:relative;border-radius:20px;overflow:hidden;margin:0 0 10px;box-shadow:0 8px 24px rgba(122,45,94,.14)}
+.picture-english-anchor>img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.picture-english-anchor-dot{position:absolute;width:44px;height:44px;margin:0;padding:0;border:0;background:transparent;transform:translate(-50%,-50%);cursor:pointer;display:grid;place-items:center}
+.picture-english-anchor-dot>span{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:2.5px solid #fff;background:#8e2a63;color:#fff;font-size:15px;font-weight:800;box-shadow:0 3px 10px rgba(0,0,0,.25);transition:transform .15s,background .15s}
+.picture-english-anchor-dot.is-on>span{background:#f2b705;color:#4a1740;transform:scale(1.18)}
+.picture-english-anchor-story{margin:0 0 10px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--surface);font-size:15px;line-height:1.7}
+.picture-english-chunks article{display:flex;gap:10px;align-items:flex-start;border:1px solid transparent;transition:border-color .15s,box-shadow .15s}
+.picture-english-chunks article.is-on{border-color:#e79ac6;box-shadow:0 6px 18px rgba(142,42,99,.14)}
+.picture-english-chunk-num{flex:none;display:grid;place-items:center;width:26px;height:26px;margin-top:2px;border-radius:50%;background:#8e2a63;color:#fff;font-size:14px;font-weight:800}
+.picture-english-chunk-body{min-width:0;flex:1}
+.picture-english-chunks article.is-hidden .picture-english-chunk-body{filter:blur(7px);user-select:none}
+.picture-english-recall{width:100%;min-height:48px;margin-top:10px;border:0;border-radius:16px;background:#6d1f52;color:#fff;font:inherit;font-size:15px;font-weight:800;cursor:pointer}
+@media(prefers-reduced-motion:reduce){.picture-english-anchor-dot>span,.picture-english-chunks article{transition:none}}
