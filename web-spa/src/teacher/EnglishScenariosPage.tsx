@@ -80,14 +80,15 @@ function ScenarioDetail({scenario,locale}:{scenario:EnglishScenario;locale:strin
  </article>;
 }
 export function EnglishScenariosPage(){
- const {slug}=useParams(),{i18n,t}=useTranslation("teacher");
+ const {slug}=useParams(),{i18n,t}=useTranslation("teacher"),[params]=useSearchParams();
+ const showMode=params.get("mode")==="show";
  const locale=i18n.resolvedLanguage||"en",zh=locale.startsWith("zh"),ja=locale.startsWith("ja"),scenario=slug?englishScenario(slug):undefined;
  const marks=useManualStudyMarks("en-scenarios",scenario?.slug??null);
  useEffect(()=>{window.scrollTo(0,0)},[slug]);
  return <div className="crew-learning-focus crew-scenarios">
   <div><Link className="btn secondary small" to={slug?root:"/learn"}><Arrow direction="left" className="crew-arrow--plain"/> {slug?(zh?"全部情境":ja?"すべてのシーン":"All scenarios"):(zh?"返回學習":ja?"学習に戻る":"Back to learning")}</Link></div>
-  <header className="crew-learning-page-heading"><span className="kicker">{zh?"英文自主學習":ja?"英語の自主学習":"English self-study"}</span><h1>{scenario?(zh?scenario.titleZh:scenario.titleEn):t("hub.scenarios")}</h1><p>{zh?"先聽或讀對話，學習實用表達，再做理解測驗。":ja?"会話を聞いたり読んだりして、役立つ表現を学び、理解度クイズに挑戦しましょう。":"Listen or read, study useful expressions, then check your understanding."}</p></header>
-  {slug&&!scenario?<section role="status"><p>{zh?"找不到這個情境":ja?"シーンが見つかりません":"Scenario not found"}</p><Link to={root}>{zh?"瀏覽全部情境":ja?"すべてのシーンを見る":"Browse all scenarios"}</Link></section>:scenario?<><ManualStudyStatus marks={marks} id={scenario.slug} locale={locale}/><ScenarioDetail key={scenario.slug} scenario={scenario} locale={locale}/></>:<div className="crew-scenario-groups">
+  {scenario&&showMode?null:<header className="crew-learning-page-heading"><span className="kicker">{zh?"英文自主學習":ja?"英語の自主学習":"English self-study"}</span><h1>{scenario?(zh?scenario.titleZh:scenario.titleEn):t("hub.scenarios")}</h1><p>{zh?"先聽或讀對話，學習實用表達，再做理解測驗。":ja?"会話を聞いたり読んだりして、役立つ表現を学び、理解度クイズに挑戦しましょう。":"Listen or read, study useful expressions, then check your understanding."}</p></header>}
+  {slug&&!scenario?<section role="status"><p>{zh?"找不到這個情境":ja?"シーンが見つかりません":"Scenario not found"}</p><Link to={root}>{zh?"瀏覽全部情境":ja?"すべてのシーンを見る":"Browse all scenarios"}</Link></section>:scenario?<>{!showMode&&<ManualStudyStatus marks={marks} id={scenario.slug} locale={locale}/>}<ScenarioDetail key={scenario.slug} scenario={scenario} locale={locale}/></>:<div className="crew-scenario-groups">
    <Link className="crew-scenario-theater-entry" to={root+"/cafe-order?mode=show"}>
     <span><strong>{zh?"🎬 小鴨小貓情境劇場":ja?"🎬 アヒルとネコのシーン劇場":"🎬 Duck & Cat Scenario Theater"}</strong><small>{zh?"30 個旅遊・日常・職場實境對話，粉紫小鴨 × 灰虎斑小貓雙角色自動演繹＋英文語音字幕":ja?"30の旅行・日常・仕事シーンをアヒルとネコが英語音声＆字幕で演じます":"30 travel, daily & work dialogues performed by Duck & Cat with English audio and subtitles"}</small></span>
     <Arrow/>
