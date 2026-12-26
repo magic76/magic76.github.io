@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from "react";
 import type {PictureEnglishLesson} from "./pictureEnglishTypes";
-import {resolveDuckTheaterScene,type TheaterBeat,type TheaterPoseId} from "./duckTheaterScenes";
+import {resolveDuckTheaterScene,type TheaterScene,type TheaterBeat,type TheaterPoseId} from "./duckTheaterScenes";
 
 interface ActionMeta{
   file:string;
@@ -50,7 +50,7 @@ function layoutForPose(pose:TheaterPoseId):PoseLayout{
     case "under_box":
       return {duckX:0.5,duckY:0.94,duckScale:0.8,facing:1,propX:0.5,propY:0.58,propScale:0.88,layer:"duck_behind_box"};
     case "behind_box":
-      return {duckX:0.52,duckY:0.78,duckScale:0.84,facing:1,propX:0.49,propY:0.94,propScale:1,layer:"duck_behind_box"};
+      return {duckX:0.60,duckY:0.74,duckScale:0.84,facing:1,propX:0.49,propY:0.94,propScale:1,layer:"duck_behind_box"};
     case "in_front_box":
       return {duckX:0.55,duckY:0.95,duckScale:0.9,facing:1,propX:0.44,propY:0.86,propScale:0.9,layer:"duck_in_front"};
     case "between_boxes":
@@ -101,6 +101,20 @@ export function PictureEnglishDuckTheater({
   const [beatIdx,setBeatIdx]=useState(0);
   const resolvedBeatIdx=externalBeatIndex!==undefined&&externalBeatIndex<scene.beats.length?externalBeatIndex:beatIdx;
   const beat:TheaterBeat=scene.beats[resolvedBeatIdx]||scene.beats[0];
+  useEffect(()=>{setBeatIdx(0)},[lesson.id]);
+  return <div className="picture-english-theater">
+    <div className="picture-english-theater-head">
+      <strong>{en?scene.titleEn:scene.titleZh}</strong>
+      {beat.caption&&<span>{beat.caption}</span>}
+    </div>
+    <DuckStage scene={scene} beat={beat}/>
+    <div className="picture-english-theater-btns" role="group" aria-label={en?scene.titleEn:scene.titleZh}>
+      {scene.beats.map((item,i)=><button key={item.id} type="button" className={resolvedBeatIdx===i?"is-on":undefined} lang="en" onClick={()=>setBeatIdx(i)}>{item.label}</button>)}
+    </div>
+  </div>;
+}
+
+export function DuckStage({scene,beat}:{scene:TheaterScene;beat:TheaterBeat}){
   const canvasRef=useRef<HTMLCanvasElement|null>(null);
 
   const animRef=useRef({
@@ -114,6 +128,7 @@ export function PictureEnglishDuckTheater({
     time:0
   });
 
+  const redraw=useRef<(()=>void)|null>(null);
   const beatRef=useRef(beat);
   const sceneRef=useRef(scene);
   useEffect(()=>{
@@ -122,9 +137,10 @@ export function PictureEnglishDuckTheater({
     animRef.current.hopPhase=1;
     animRef.current.frameIdx=0;
     animRef.current.frameTimer=0;
+    redraw.current?.();
   },[beat,scene]);
 
-  useEffect(()=>{setBeatIdx(0)},[lesson.id]);
+
 
   useEffect(()=>{
     let active=true;
@@ -374,24 +390,17 @@ export function PictureEnglishDuckTheater({
         if(!reducedMotion)rafId=requestAnimationFrame(render);
       };
 
+      if(reducedMotion)redraw.current=()=>render(performance.now());
       render(performance.now());
     };
 
     void init();
     return()=>{
+      redraw.current=null;
       active=false;
       if(rafId)cancelAnimationFrame(rafId);
     };
   },[scene]);
 
-  return <div className="picture-english-theater">
-    <div className="picture-english-theater-head">
-      <strong>{en?scene.titleEn:scene.titleZh}</strong>
-      {beat.caption&&<span>{beat.caption}</span>}
-    </div>
-    <canvas ref={canvasRef} className="picture-english-theater-canvas" width={340} height={168}/>
-    <div className="picture-english-theater-btns" role="group" aria-label={en?scene.titleEn:scene.titleZh}>
-      {scene.beats.map((item,i)=><button key={item.id} type="button" className={resolvedBeatIdx===i?"is-on":undefined} lang="en" onClick={()=>setBeatIdx(i)}>{item.label}</button>)}
-    </div>
-  </div>;
+  return <canvas ref={canvasRef} className="picture-english-theater-canvas" width={340} height={168}/>;
 }

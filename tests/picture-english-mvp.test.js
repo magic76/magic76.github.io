@@ -199,3 +199,27 @@ test("Picture English Cinema Show supports top subtitles, talk/write teacher act
   assert.ok(fs.existsSync("web-spa/public/images/picture-english/duck-props/"+pm.props[k].file),k);
  }
 });
+
+test("Duck sentences distinguish word order from valid alternatives in both directions",()=>{
+ const file=fs.readFileSync("web-spa/src/teacher/duckSentenceGrammar.ts","utf8");
+ const js=stripTypeScriptTypes(file,{mode:"strip"}).replace(/^export /gm,"");
+ const {sentence,interpret,rounds,places}=vm.runInNewContext(js+"\n;({sentence,interpret,rounds,places})");
+ assert.equal(new Set(rounds.map(pair=>pair.join(":"))).size,10);
+ for(const reverse of [true,false]){
+  for(const [place,sleep] of rounds){
+   const words=sentence(place,sleep,reverse);
+   const result=interpret(words,reverse);
+   assert.equal(result.place,place);
+   assert.equal(result.sleep,sleep);
+   assert.equal(interpret(words.slice(1),reverse),null);
+   assert.equal(interpret([...words].reverse(),reverse),null);
+   assert.equal(interpret([...words,"box"],reverse),null);
+   assert.equal(interpret(words,!reverse),null);
+  }
+ }
+ assert.equal(places[interpret(["Stand","on","the","box"],false).place][1],"on_box");
+ assert.equal(places[interpret(["Sleep","in","the","box"],false).place][1],"in_box");
+ assert.equal(interpret(["The duck","is","sleeping","in front of","the","box"],true).sleep,true);
+ assert.equal(interpret(["Sleep","under","the","box"],false),null);
+ assert.equal(interpret(["Stand","in","on","the","box"],false),null);
+});
