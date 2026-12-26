@@ -410,28 +410,35 @@
    Trust pills and floating polaroids removed; trust is one quiet line. ---- */
 .start-hero-photo::before{background:linear-gradient(180deg,rgba(250,246,242,.97) 0%,rgba(250,246,242,.92) 36%,rgba(250,246,242,.38) 66%,rgba(250,246,242,.66) 100%)}
 .start-hero-bg{opacity:.55;filter:saturate(.85)}
-.start-hero-copy{padding:24px 20px 0}
-.start-hero-copy h1{font-size:38px}
-.start-hero-note{display:block;position:absolute;z-index:4;top:228px;right:20px;width:172px;margin:0;background:#fff;padding:9px 9px 11px;border-radius:6px;transform:rotate(3deg);box-shadow:0 18px 40px rgba(46,26,71,.35);transition:transform .45s cubic-bezier(.2,1.6,.4,1);touch-action:pan-y}
+/* Short viewports (in-app browsers with top/bottom chrome, e.g. Threads)
+   compress the whole stage fluidly instead of letting the bottom-anchored
+   CTA foot collide with the demo card; the min-height floor keeps the
+   stage from crushing on very short screens (page scrolls instead). */
+.start-hero{min-height:max(calc(100svh - 56px),624px)}
+.start-hero-copy{padding:clamp(14px,2.8dvh,24px) 20px 0}
+.start-hero-copy .start-kicker{margin-bottom:clamp(8px,1.9dvh,16px)}
+.start-hero-copy h1{font-size:clamp(34px,4.6dvh,38px)}
+.start-hero-sub{margin-top:clamp(8px,1.7dvh,14px)}
+.start-hero-note{display:block;position:absolute;z-index:4;top:clamp(182px,27dvh,228px);right:20px;width:min(172px,44vw);margin:0;background:#fff;padding:9px 9px 11px;border-radius:6px;transform:rotate(3deg);box-shadow:0 18px 40px rgba(46,26,71,.35);transition:transform .45s cubic-bezier(.2,1.6,.4,1);touch-action:pan-y}
 .start-hero-note::before{content:"";position:absolute;top:-11px;left:50%;transform:translateX(-50%) rotate(-3deg);width:68px;height:20px;background:rgba(243,216,160,.88);border-radius:2px;box-shadow:0 2px 5px rgba(0,0,0,.12)}
-.start-hero-note img{display:block;width:100%;height:126px;object-fit:cover;border-radius:3px}
+.start-hero-note img{display:block;width:100%;height:clamp(100px,15dvh,126px);object-fit:cover;border-radius:3px}
 .start-hero-note figcaption{padding-top:8px;font-size:13px;font-weight:800;color:#2e1a47}
-.start-hero-demo{left:20px;right:auto;top:436px;bottom:auto;width:238px;transform:none}
+.start-hero-demo{left:20px;right:auto;top:clamp(340px,51.2dvh,436px);bottom:auto;width:min(252px,68vw);transform:none}
 .start-demo-compact{padding:12px 15px 10px}
-.start-demo-compact .start-demo-bubble{background:linear-gradient(135deg,#a55eea,#7d5bd6);color:#fff;font-weight:700;font-size:15px;min-height:0;padding:10px 13px}
-.start-demo-compact .start-demo-wave{height:16px;margin-top:7px}
-.start-hero-foot{position:absolute;z-index:4;left:20px;right:20px;bottom:20px;display:grid;justify-items:center;gap:2px}
-.start-hero-foot .start-cta-primary{width:100%;height:56px;display:inline-flex;align-items:center;justify-content:center;gap:10px}
-.start-hero-foot .start-hero-note{position:static;display:block;margin:10px 0 0;padding:0;background:none;box-shadow:none;transform:none;width:auto;text-align:center;font-size:13px;font-weight:600;color:#5c4a72}
+.start-demo-compact .start-demo-bubble{background:linear-gradient(135deg,#a55eea,#7d5bd6);color:#fff;font-weight:700;font-size:15px;line-height:1.4;min-height:42px;padding:10px 13px}
+.start-demo-compact .start-demo-wave{height:clamp(10px,1.9dvh,16px);margin-top:7px}
+.start-hero-foot{position:absolute;z-index:4;left:20px;right:20px;bottom:clamp(12px,2.4dvh,20px);display:grid;justify-items:center;gap:2px}
+.start-hero-foot .start-cta-primary{width:100%;height:clamp(52px,6.6dvh,56px);display:inline-flex;align-items:center;justify-content:center;gap:10px}
+.start-hero-foot .start-hero-note{position:static;display:block;margin:clamp(6px,1.2dvh,10px) 0 0;padding:0;background:none;box-shadow:none;transform:none;width:auto;text-align:center;font-size:13px;font-weight:600;color:#5c4a72}
 .start-hero-foot .start-hero-note::before{content:none}
-.start-hero-foot .start-cta-link{padding:6px 2px;font-size:15px}
+.start-hero-foot .start-cta-link{padding:4px 2px;font-size:15px}
 @media(max-height:720px){
- .start-hero-note{top:218px;width:156px}
- .start-hero-note img{height:118px}
- .start-hero-demo{top:412px;width:224px}
+ /* The trust band right below repeats this line; dropping it here buys
+    the demo card breathing room in in-app browsers. */
+ .start-hero-foot .start-hero-note{display:none}
 }
 @media(min-width:860px){
- .start-hero{justify-content:flex-start}
+ .start-hero{justify-content:flex-start;min-height:min(calc(100dvh - 96px),820px)}
  .start-hero-copy{padding:52px 24px 0;margin:0}
  .start-hero-copy h1{font-size:64px}
  .start-hero-photo::before{background:linear-gradient(90deg,rgba(250,246,242,.97) 0%,rgba(250,246,242,.93) 42%,rgba(250,246,242,.45) 66%,rgba(250,246,242,.18) 100%)}
@@ -440,7 +447,7 @@
  .start-hero-note figcaption{font-size:15px}
  .start-hero-demo{left:24px;top:auto;bottom:196px;width:300px}
  .start-hero-foot{left:24px;right:auto;bottom:44px;width:min(520px,44vw);justify-items:start}
- .start-hero-foot .start-cta-primary{width:auto;padding-inline:34px}
+ .start-hero-foot .start-cta-primary{width:auto;height:56px;padding-inline:34px}
  .start-hero-foot .start-hero-note{text-align:left}
 }
 @media(prefers-reduced-motion:reduce){
