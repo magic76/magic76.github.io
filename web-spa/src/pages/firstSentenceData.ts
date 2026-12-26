@@ -38,7 +38,7 @@ const tw={
  skip:"先跳過",
  back:"上一題",
  close:"關閉",
- title:"你的開口處方",
+ title:"你的口說練習方式",
  first:"你的第一句",
  listen:"聽老師說",
  call:"跟老師說這一句",

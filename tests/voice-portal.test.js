@@ -591,3 +591,19 @@ test("3D voice orb keeps the glass fallback and follows shared call and motion l
  for(const marker of ['import("./renderOrb")','prefers-reduced-motion','document.hidden','observer.disconnect()','webglcontextlost','cancelAnimationFrame(frame)','stopMeter?.()','renderer?.dispose()','pointerEvents:call?"none":"auto"','setPointerCapture(pointer)'])assert.ok(layer.includes(marker),marker);
  assert.doesNotMatch(layer+gl,/AudioContext|getUserMedia|setInterval/);
 });
+
+test("home explains its speaking choices and keeps the first-sentence helper secondary",()=>{
+ const page=read("web-spa/src/pages/VoicePortalPage.tsx"),css=read("web-spa/src/pages/voicePortal.css"),sentence=read("web-spa/src/pages/firstSentenceData.ts"),profile=read("web-spa/src/pages/PrescriptionCard.tsx");
+ assert.ok(page.includes("想直接開口？"));
+ assert.match(page,/跟老師練習/);
+ assert.match(page,/有引導與回饋/);
+ assert.match(page,/和朋友聊天/);
+ assert.match(page,/自然聊日常/);
+ assert.match(page,/回答幾個小問題，找出適合你的第一句/);
+ assert.match(page,/<FirstSentenceEntry zh=\{zh\}\/\>/);
+ assert.doesNotMatch(page,/開口處方/);
+ assert.match(css,/\.vp-home-choice-title/);
+ assert.match(css,/\.vp-home-link-copy/);
+ assert.match(sentence,/title:"你的口說練習方式"/);
+ assert.doesNotMatch(profile,/開口處方/);
+});
