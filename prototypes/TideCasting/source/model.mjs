@@ -36,20 +36,19 @@ function L(g,c,pts,w,k=.07,zscale=.65){
  b.computeVertexNormals();return M(g,c,b)
 }
 const skin=0xffc69c,white=0xfff2d4,gold=0xffb64b,teal=0x184845,ink=0x341622,hair=0x4b2322;
-E(chest,0xfdecca,0,.046,-.009,.218,.113,.085);
 E(chest,white,0,-.097,0,.188,.223,.117);
 E(chest,teal,0,-.156,.018,.192,.21,.127);
-S(chest,24,8,(u,v)=>{const x=(u-.5)*.249;return [x,-.135+.135*v+.017*x*x,.149-.025*v-.89*x*x,C(0x165954).multiplyScalar(.86+.14*v)]});
+S(chest,24,8,(u,v)=>{const x=(u-.5)*.249;return [x,-.135+.16*v+.017*x*x,.149-.019*v-.89*x*x,C(0x165954).multiplyScalar(.86+.14*v)]});
 E(neck,skin,0,.035,0,.047,.127,.051);
 E(hips,teal,0,.018,0,.185,.235,.14);
 for(let s of [-1,1]){
  let n=s<0?'right':'left';
- let a=bone(chest,n+'UpperArm',s*.178,.058),b=bone(a,n+'LowerArm',s*.278),h=bone(b,n+'Hand',s*.242);
+ let a=bone(chest,n+'UpperArm',s*.169,.071),b=bone(a,n+'LowerArm',s*.278),h=bone(b,n+'Hand',s*.242);
  let d=bone(hips,n+'UpperLeg',s*.088),e=bone(d,n+'LowerLeg',0,-.415),f=bone(e,n+'Foot',0,-.395);
  E(a,white,s*.085,0,0,.161,.073,.079);E(b,skin,s*.093,0,0,.152,.042,.045);E(h,skin,s*.047,0,.01,.08,.026,.04);
  E(d,0x252a36,0,-.16,0,.086,.285,.095);E(e,0x252a36,0,-.149,0,.072,.265,.078);E(f,ink,0,-.017,.05,.072,.049,.132);
- E(chest,white,s*.045,.087,.081,.044,.045,.026,-s*.53);
- L(chest,teal,[[s*.128,.139,.054],[s*.126,.05,.099],[s*.121,-.026,.107],[s*.104,-.095,.13]],.016,1,.55);
+ S(chest,10,10,(u,v)=>{let x=.005+.078*u;return [s*x,.126-.03*u-v*(.105-.07*u),.106-.026*u+.016*v+.008*sin(PI*u),C(0xfff3dc).multiplyScalar(.85+.14*v)]});
+ L(chest,teal,[[s*.128,.092,.034],[s*.126,.05,.099],[s*.121,-.026,.107],[s*.104,-.095,.13]],.016,1,.55);
  E(chest,gold,s*.121,-.02,.124,.009,.009,.004);
 }
 const B=(x,w)=>exp(-x*x/w/w);
