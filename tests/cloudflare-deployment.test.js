@@ -1120,8 +1120,8 @@ check("public home SSG renders the photo-first entry, chat and guide links witho
   assert.doesNotMatch(body,/class="vp-launch-rail"|class="home-note-entry"/);
   assert.doesNotMatch(body,/vp-camera-companion|data-choice="course"/);
   assert.doesNotMatch(body,/data-quick-practice=|data-sentence-practice=|今天練過|今日練過/);
-  assert.ok(body.includes(prefix?"Koolo Teacher":"Koolo 老師"));
-  assert.ok(body.includes(prefix?"Koolo Friends":"Koolo 朋友"));
+  assert.ok(body.includes(prefix?"With a teacher":"跟老師練習"));
+  assert.ok(body.includes(prefix?"With a friend":"和朋友聊天"));
   assert.doesNotMatch(body,/class="vp-launch-dots"/);
   assert.ok(body.includes('class="vp-home-resources"'));
   const disclosure=body.match(/<details\b[^>]*class="vp-resource-disclosure"[^>]*>[\s\S]*?<\/details>/)?.[0];
