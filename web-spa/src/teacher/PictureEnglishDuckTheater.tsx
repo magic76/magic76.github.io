@@ -90,14 +90,17 @@ function roundRect(ctx:CanvasRenderingContext2D,x:number,y:number,w:number,h:num
 
 export function PictureEnglishDuckTheater({
   lesson,
-  en
+  en,
+  externalBeatIndex
 }:{
   lesson:PictureEnglishLesson;
   en:boolean;
+  externalBeatIndex?:number;
 }){
   const scene=useMemo(()=>resolveDuckTheaterScene(lesson),[lesson]);
   const [beatIdx,setBeatIdx]=useState(0);
-  const beat:TheaterBeat=scene.beats[beatIdx]||scene.beats[0];
+  const resolvedBeatIdx=externalBeatIndex!==undefined&&externalBeatIndex<scene.beats.length?externalBeatIndex:beatIdx;
+  const beat:TheaterBeat=scene.beats[resolvedBeatIdx]||scene.beats[0];
   const canvasRef=useRef<HTMLCanvasElement|null>(null);
 
   const animRef=useRef({
@@ -388,7 +391,7 @@ export function PictureEnglishDuckTheater({
     </div>
     <canvas ref={canvasRef} className="picture-english-theater-canvas" width={340} height={168}/>
     <div className="picture-english-theater-btns" role="group" aria-label={en?scene.titleEn:scene.titleZh}>
-      {scene.beats.map((item,i)=><button key={item.id} type="button" className={beatIdx===i?"is-on":undefined} lang="en" onClick={()=>setBeatIdx(i)}>{item.label}</button>)}
+      {scene.beats.map((item,i)=><button key={item.id} type="button" className={resolvedBeatIdx===i?"is-on":undefined} lang="en" onClick={()=>setBeatIdx(i)}>{item.label}</button>)}
     </div>
   </div>;
 }

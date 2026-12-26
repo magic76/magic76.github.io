@@ -161,3 +161,16 @@ test("Picture English Duck Theater wires 2x2 watercolor props, box depth layers,
   assert.ok(fs.existsSync("web-spa/public/images/picture-english/duck-props/"+propManifest.props[key].file),key);
  }
 });
+
+test("Picture English supports hands-free Duck Auto-Class with 3-lesson chaining and TTS fallback",()=>{
+ const page=fs.readFileSync("web-spa/src/teacher/PictureEnglishPage.tsx","utf8");
+ const hook=fs.readFileSync("web-spa/src/teacher/useDuckAutoClass.ts","utf8");
+ assert.match(page,/useDuckAutoClass/);
+ assert.match(page,/picture-english-autoclass/);
+ assert.match(page,/externalBeatIndex=\{autoClass\.theaterBeat\}/);
+ assert.match(page,/externalActiveIndex=\{autoClass\.chunkIndex\}/);
+ assert.match(hook,/buildLessonAutoClassSteps/);
+ assert.match(hook,/MAX_CHAIN_LESSONS=3/);
+ assert.match(hook,/speakLearningText/);
+ assert.match(hook,/stopLearningSpeech/);
+});

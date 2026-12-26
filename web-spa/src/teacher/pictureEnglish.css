@@ -62,3 +62,12 @@
 .picture-english-theater-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .picture-english-theater-btns button{flex:1 1 auto;min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--text);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .picture-english-theater-btns button.is-on{border-color:#8e2a63;background:#f7e8f0;color:#6d1f52}
+
+/* Hands-free Duck Auto-Class control strip */
+.picture-english-autoclass{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 8px}
+.picture-english-autoclass-play{flex:1 1 auto;min-height:40px;padding:6px 12px;border:1px solid #8e2a63;border-radius:12px;background:#6d1f52;color:#fff;font:inherit;font-size:13.5px;font-weight:750;cursor:pointer}
+.picture-english-autoclass-play.is-on{background:#b4492d;border-color:#9b3c23}
+.picture-english-autoclass-play small{font-weight:600;opacity:.9}
+.picture-english-autoclass-opt{flex:none;min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--muted);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.picture-english-autoclass-opt.is-on{border-color:#8e2a63;background:#f7e8f0;color:#6d1f52}
+.picture-english-dialogue p.is-speaking{outline:2px solid #8e2a63;box-shadow:0 4px 14px rgba(142,42,99,.16)}
