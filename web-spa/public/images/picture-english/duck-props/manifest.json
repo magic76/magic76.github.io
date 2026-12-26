@@ -1,5 +1,5 @@
 {
-  "totalBytes": 72464,
+  "totalBytes": 130116,
   "props": {
     "box": {
       "file": "prop_box.webp",
@@ -60,6 +60,15 @@
       "size": 128,
       "bytes": 4782,
       "sha256": "699169ccee739fcfde3db79f028ffdd6e3ac2c8bd8b3bb84fbe95b9065c85634"
+    },
+    "cat_student": {
+      "file": "prop_cat_student_f6_220x220.webp",
+      "size": 220,
+      "cols": 3,
+      "rows": 2,
+      "frames": 6,
+      "bytes": 57652,
+      "sha256": "fb4f7c1153bfe5e0193b6e5dd51d586220b430b7cfb8c004d8a7d78baf3ef033"
     }
   }
 }

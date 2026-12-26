@@ -46,7 +46,8 @@ const PROP_FILES:Record<string,string>={
   chalkboard:"prop_chalkboard.webp",
   pointer:"prop_pointer.webp",
   apple:"prop_apple.webp",
-  star:"prop_star.webp"
+  star:"prop_star.webp",
+  cat_student:"prop_cat_student_f6_220x220.webp"
 };
 
 function buildShowBeats(lesson:PictureEnglishLesson,locale:string):ShowSceneBeat[]{
@@ -504,10 +505,46 @@ export function PictureEnglishDuckShow({
         };
         if(cur.prop==="card"){
           drawProp("book",0.08,0.92,0.75,64);
-          drawProp("apple",0.92,0.93,0.78,56);
+          drawProp("apple",0.16,0.93,0.62,48);
         }else{
-          drawProp("apple",0.92,0.93,0.72,54);
+          drawProp("apple",0.1,0.93,0.62,48);
         }
+
+        // Reactive Grey Tabby Cat Student sitting attentively on the right corner!
+        // Frames: 0=listen, 1=blink, 2=confused, 3=aha, 4=happy paw raise, 5=sleepy
+        const drawCatStudent=()=>{
+          const catImg=propCache.get("cat_student");
+          if(!catImg)return;
+          let catFrame=0;
+          if(!playbackRef.current.playing){
+            catFrame=5; // sleepy when paused!
+          }else if(cur.duckAction==="celebrate"||cur.pose==="card_ok"){
+            catFrame=4; // happy paw raise!
+          }else if(cur.id==="snag"||cur.duckAction==="think"||cur.pose==="card_warn"){
+            catFrame=2; // confused head tilt!
+          }else if(cur.duckAction==="aha"||cur.fx==="aha"){
+            catFrame=3; // wide-eyed "O!" realization!
+          }else{
+            // Periodic gentle blink while listening
+            catFrame=Math.sin(st.time*1.3)>0.86?1:0;
+          }
+          const col=catFrame%3,row=Math.floor(catFrame/3);
+          const cx=W*0.87,cy=H*0.97;
+          const catSize=96;
+          const happyHop=catFrame===4&&!reducedMotion?-Math.abs(Math.sin(st.time*6))*5:0;
+          const breathY=reducedMotion?1:1+Math.sin(st.time*2.6)*0.015;
+
+          ctx.fillStyle="rgba(74,52,36,0.16)";
+          ctx.beginPath();
+          ctx.ellipse(cx,cy-3,26,6,0,0,Math.PI*2);
+          ctx.fill();
+
+          ctx.save();
+          ctx.translate(cx,cy+happyHop);
+          ctx.scale(1,breathY);
+          ctx.drawImage(catImg,col*220,row*220,220,220,-catSize*0.5,-catSize*0.95,catSize,catSize);
+          ctx.restore();
+        };
 
         const jumpHeight=cur.pose==="over_box"||cur.pose==="on_box"||cur.pose==="into_box"||cur.pose==="out_of_box"?36:18;
         const hopArc=reducedMotion?0:-Math.sin(st.hop*Math.PI)*jumpHeight;
@@ -601,6 +638,9 @@ export function PictureEnglishDuckShow({
           const bob=reducedMotion?0:Math.sin(st.time*3.2)*3;
           drawProp(cur.prop,st.propX,st.propY+bob/H,target.propScale,74);
         }
+
+        // Draw reactive cat student in foreground right corner so it watches every lesson beat!
+        drawCatStudent();
 
         // Watercolor FX (real hand-drawn gold star prop on star beats!)
         if(cur.fx&&cur.fx!=="none"){

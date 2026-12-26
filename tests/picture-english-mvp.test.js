@@ -194,7 +194,7 @@ test("Picture English Cinema Show supports top subtitles, talk/write teacher act
   assert.ok(fs.existsSync("web-spa/public/images/picture-english/duck-sprites/"+sm.actions[a].file),a);
  }
  const pm=JSON.parse(fs.readFileSync("web-spa/public/images/picture-english/duck-props/manifest.json","utf8"));
- for(const k of ["chalkboard","pointer","apple","star"]){
+ for(const k of ["chalkboard","pointer","apple","star","cat_student"]){
   assert.ok(pm.props[k],k);
   assert.ok(fs.existsSync("web-spa/public/images/picture-english/duck-props/"+pm.props[k].file),k);
  }
