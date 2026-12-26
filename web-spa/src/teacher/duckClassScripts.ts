@@ -1,11 +1,14 @@
+import type {PictureEnglishLesson} from "./pictureEnglishTypes";
 import type {TheaterPoseId,TheaterPropKind} from "./duckTheaterScenes";
 
 type Cue="teach"|"cat"|"repeat"|"answer"|"recap";
-type Shot="cup"|"keys"|"lift"|"in"|"on"|"at";
+type Shot="cup"|"keys"|"lift"|"in"|"on"|"at"|"into"|"out"|"behind"|"front"|"over"|"under"|"between";
 type Line=[english:string,translation:string,board:string,cue?:Cue,shot?:Shot];
 const shots:Record<Shot,[TheaterPropKind,TheaterPoseId]>={
  cup:["coffee","hold_prop"],keys:["key","drop_prop"],lift:["key","pick_prop"],
- in:["box","in_box"],on:["box","on_box"],at:["box","at_box"]
+ in:["box","in_box"],on:["box","on_box"],at:["box","at_box"],
+ into:["box","into_box"],out:["box","out_of_box"],behind:["box","behind_box"],
+ front:["box","in_front_box"],over:["box","over_box"],under:["box","under_box"],between:["box","between_boxes"]
 };
 
 const get:Line[]=[
@@ -109,9 +112,63 @@ const pickup:Line[]=[
 ];
 
 const lessons:Record<string,Line[]>={get,"in-on-at":places,"pick-up":pickup};
-export function duckClass(id:string,locale:string){
- if(!/^zh(?:-|$)/i.test(locale)||!Object.hasOwn(lessons,id))return null;
- return lessons[id].map(([en,zh,cardText,cue="teach",shot],index)=>{
+export type Story=readonly (readonly [string,string])[];
+const visuals:Record<string,Record<number,Shot>>={
+ "into-vs-out-of":{1:"at",2:"into",3:"out",6:"in",7:"at",8:"into",9:"in",10:"out"},
+ "behind-vs-in-front-of":{0:"behind",1:"behind",7:"behind",8:"behind",9:"front",10:"front"},
+ "over-vs-under":{2:"over",3:"under",8:"over",10:"under"},
+ between:{1:"between",7:"between",8:"between",11:"between"}
+};
+
+// Story order: hook, explanation, three examples, misconception and repair,
+// two prompt/model pairs, recap, then four lines of dialogue.
+function expand(lesson:PictureEnglishLesson,story:Story){
+ const lines:Line[]=[];
+ function say(index:number,cue:Cue="teach",board=lesson.word){
+  const [en,zh]=story[index];
+  lines.push([en,zh,board,cue,visuals[lesson.id]?.[index]]);
+ }
+ say(0,"cat");
+ say(1);
+ const focus:Record<PictureEnglishLesson["group"],[string,string]>={
+  words:["Listen for the words that go together.","聽聽看，哪些字常常一起出現？"],
+  prepositions:["Picture each scene as you listen.","邊聽邊想像每個場景。"],
+  phrasalVerbs:["Listen to the whole phrase. What does it mean here?","聽完整個片語。它在這裡是什麼意思？"],
+  understanding:["Listen for clues. How does the meaning change?","仔細聽線索，意思有什麼變化？"]
+ };
+ lines.push([...focus[lesson.group],lesson.word]);
+ const prompts=[["Say it with me.","跟我念。"],["Your turn.","換你念。"],["One more.","再來一句。"]];
+ lesson.blocks.forEach(({text},i)=>{
+  say(i+2,"teach",text);
+  const [en,zh]=story[i+2];
+  lines.push([prompts[i][0]+" "+en,prompts[i][1]+zh,text,"repeat",visuals[lesson.id]?.[i+2]]);
+ });
+ say(5,"cat");
+ say(6);
+ lines.push(["Try two on your own. I'll give you time.","自己試兩題，我會等你說完。","Your turn"]);
+ for(const i of [7,9]){
+  say(i,"answer","Your turn");
+  say(i+1,"cat");
+ }
+ lines.push(["Listen to us first. You'll get to play the cat.","先聽我們示範，等一下換你演小貓。","Listen"]);
+ for(const i of [12,14]){
+  say(i);
+  say(i+1,"cat");
+ }
+ lines.push(["Now you're the cat. Say your lines before you hear them.","現在你是小貓。聽到示範前，先試著自己接話。","Your turn"]);
+ for(const i of [12,14]){
+  say(i,"answer","Your turn");
+  say(i+1,"cat");
+ }
+ say(11,"recap");
+ return lines;
+}
+
+export function duckClass(id:string,locale:string,story?:Story,lesson?:PictureEnglishLesson){
+ if(!/^zh(?:-|$)/i.test(locale))return null;
+ const lines=Object.hasOwn(lessons,id)?lessons[id]:story&&lesson?expand(lesson,story):null;
+ if(!lines)return null;
+ return lines.map(([en,zh,cardText,cue="teach",shot],index)=>{
   const [prop,pose]=shot?shots[shot]:["card","card_focus"] as const;
   const pauseMs=cue==="answer"?7000:cue==="repeat"?5000:cue==="recap"?3000:1600;
   const holdMs=Math.max(2500,en.split(/\s+/).length*480,zh.length*145)+pauseMs;
