@@ -120,3 +120,22 @@ test("duck contrast anchors cover all 102 lessons",()=>{
  assert.match(css,/\.picture-english-anchor-dot\{[^}]*width:44px;height:44px/);
  assert.match(css,/\.picture-english-chunks article\.is-hidden[^{]*\{[^}]*filter:blur\(7px\)/);
 });
+
+test("Picture English integrates lazy Koolo Duck tutor companion with 8 WebP sprite sheets",()=>{
+ const page=fs.readFileSync("web-spa/src/teacher/PictureEnglishPage.tsx","utf8");
+ const buddy=fs.readFileSync("web-spa/src/teacher/PictureEnglishDuckBuddy.tsx","utf8");
+ const css=fs.readFileSync("web-spa/src/teacher/pictureEnglish.css","utf8");
+ assert.match(page,/lazy\(\(\)=>import\("\.\/PictureEnglishDuckBuddy"\)/);
+ assert.match(page,/<PictureEnglishDuckBuddy /);
+ assert.match(page,/picture-english-duck-check/);
+ assert.match(buddy,/prefers-reduced-motion: reduce/);
+ assert.match(buddy,/\/images\/picture-english\/duck-sprites/);
+ assert.match(css,/\.picture-english-duck-buddy\{/);
+ const manifestPath="web-spa/public/images/picture-english/duck-sprites/manifest.json";
+ assert.ok(fs.existsSync(manifestPath));
+ const manifest=JSON.parse(fs.readFileSync(manifestPath,"utf8"));
+ for(const action of ["idle","blink","walk","point","aha","celebrate","think","sleep"]){
+  assert.ok(manifest.actions[action],action);
+  assert.ok(fs.existsSync("web-spa/public/images/picture-english/duck-sprites/"+manifest.actions[action].file),action);
+ }
+});

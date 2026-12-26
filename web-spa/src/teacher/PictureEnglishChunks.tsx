@@ -9,15 +9,15 @@ const recallLabels=(locale:string)=>locale.startsWith("ja")
  ?{hide:"Hide the words, recall from the picture",show:"Show answers"}
  :{hide:"遮住文字，看圖想三句",show:"看答案，回到語塊"};
 
-export function PictureEnglishChunks({lesson,locale,en,title}:{lesson:PictureEnglishLesson;locale:string;en:boolean;title:string}){
+export function PictureEnglishChunks({lesson,locale,en,title,onChunkInteract}:{lesson:PictureEnglishLesson;locale:string;en:boolean;title:string;onChunkInteract?:(index:number,isQuiz:boolean)=>void}){
  const anchor=lesson.anchor;
  const [active,setActive]=useState(0);
  const [quiz,setQuiz]=useState(false);
  const [revealed,setRevealed]=useState<ReadonlySet<number>>(new Set());
  const labels=recallLabels(locale);
  const story=anchor?(locale.startsWith("ja")?anchor.storyJa:locale.startsWith("ko")?anchor.storyKo:en?anchor.storyEn:anchor.story)||anchor.story:"";
- const pick=(index:number)=>{setActive(index);if(quiz)setRevealed(current=>new Set(current).add(index));};
- const toggleQuiz=()=>{setQuiz(current=>!current);setRevealed(new Set());};
+ const pick=(index:number)=>{setActive(index);if(quiz)setRevealed(current=>new Set(current).add(index));onChunkInteract?.(index,quiz);};
+ const toggleQuiz=()=>{const nextQuiz=!quiz;setQuiz(nextQuiz);setRevealed(new Set());onChunkInteract?.(active,nextQuiz);};
  return <section className="picture-english-card picture-english-secondary" aria-labelledby="picture-english-chunks">
   <div className="picture-english-step"><span>2</span><h2 id="picture-english-chunks">{title}</h2></div>
   {anchor&&<>
