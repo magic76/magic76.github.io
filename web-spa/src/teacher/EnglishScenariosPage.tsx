@@ -10,6 +10,7 @@ import {SaveStudyItem} from "./LearningStudyNav";
 import {speakLearningText,stopLearningSpeech} from "./learningSpeech";
 import {getDeviceCapabilities} from "../lib/deviceCapabilities";
 import {LessonSpeechButton} from "./LessonSpeechButton";
+import "../pages/crewSections.css";
 import "./learningFlow.css";
 import "./englishScenarios.css";
 
