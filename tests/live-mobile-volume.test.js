@@ -207,12 +207,12 @@ test("retired admin call photo mode stays removed while camera flows remain",()=
  const friend=source("web-spa/src/friends/FriendLiveConversation.tsx");
  const custom=source("web-spa/src/souls/CustomFriendCallView.tsx");
  const teacher=source("web-spa/src/teacher/LivePage.tsx");
- for(const call of [friend,custom]) assert.doesNotMatch(call,/CallPhotoPreview|usePhotoPreview|photo\\.(?:button|portrait)|照片模式|Photo mode/);
+ for(const call of [friend,custom]) assert.doesNotMatch(call,/CallPhotoPreview|usePhotoPreview|photo\.(?:button|portrait)|照片模式|Photo mode/);
  assert.equal(fs.existsSync(path.join(root,"web-spa/src/live/CallPhotoPreview.tsx")),false);
  assert.equal(fs.existsSync(path.join(root,"web-spa/src/live/callPhotoPreview.css")),false);
  assert.match(friend,/FriendHomePhoto/);
  assert.match(custom,/className="custom-call-photo"/);
- assert.match(teacher,/inputDock\\(/);
+ assert.match(teacher,/inputDock\(/);
 });
 
 test("local text playback suppression preserves server turn boundaries and captions",async()=>{
