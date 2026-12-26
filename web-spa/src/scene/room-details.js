@@ -1,4 +1,4 @@
-export function decorateRoom(id,mesh){
+export function decorateRoom(id,mesh,THREE){
  const entries=[];
  function sign(lines,x,y,z,w,h,bg,fg){const c=document.createElement('canvas');c.width=768;c.height=384;const ctx=c.getContext('2d');ctx.fillStyle=bg;ctx.fillRect(0,0,768,384);ctx.strokeStyle=fg;ctx.lineWidth=4;ctx.strokeRect(14,14,740,356);ctx.fillStyle=fg;ctx.textAlign='center';ctx.font='bold 42px sans-serif';lines.forEach((line,i)=>ctx.fillText(line,384,70+i*62,700));const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const m=mesh('ffffff',x,y,z,w,h,.025);m.material=new THREE.MeshBasicMaterial({map:t});return m;}
  function plant(x,y,z){mesh('b97e5b',x,y+.15,z,.32,.3,.32,'tube');for(let i=0;i<5;i++)mesh('75966b',x+Math.sin(i*2.4)*.12,y+.39+i*.025,z+Math.cos(i*2.4)*.12,.15,.36,.13,'ball',i*14-28);}

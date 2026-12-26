@@ -30,21 +30,15 @@ const fs = require('node:fs');
 const path = require('node:path');
 const web = path.resolve(__dirname,'../../web-spa/public/tide');
 if(fs.existsSync(web)) {
- for(const file of ['Cafe.json','Sea.jpg']) {
-  const original = fs.readFileSync(path.join(__dirname,'Assets/Resources',file));
-  assert(original.equals(fs.readFileSync(path.join(web,file))),file+' differs between renderers');
- }
- const html = fs.readFileSync(path.join(web,'index.html'),'utf8');
- assert.match(html,/noindex/);
- assert.match(html,/start\.js\?v=[a-z0-9_-]+/i);
- const loader=fs.readFileSync(path.join(web,'start.js'),'utf8');
- const room=fs.readFileSync(path.join(web,'room.js'),'utf8');
- assert.match(loader,/room\.js.*import\.meta\.url/);
- assert.match(room,/mia\.js.*revision/);
- assert.match(room,/cpu\.js.*revision/);
- assert.doesNotMatch(room,/createBarista|barista\.js/);
- assert.match(room,/createMia\(scene,!gpu\)/);
- for(const file of ['start.js','three.js','LICENSE.txt','cpu.js','room.js','barista.js','mia.js']) assert(fs.statSync(path.join(web,file)).size>0);
+ assert.deepEqual(require(path.join(web,'Cafe.json')).parts,parts.filter(p=>p.group==='room'));
+ const sea=fs.readFileSync(path.join(web,'Sea.webp'));
+ assert.equal(sea.toString('ascii',8,12),'WEBP');
+ assert(sea.length<=60000);
+ const src=path.resolve(web,'../../src');
+ assert.match(fs.readFileSync(path.join(src,'App.tsx'),'utf8'),/lazy\(\(\)=>import\("\.\/scene\/TidePage"/);
+ assert.match(fs.readFileSync(path.resolve(web,'../../../scripts/prepare-cloudflare.mjs'),'utf8'),/tideShell=.*noindex,nofollow/);
+ for(const file of ['LICENSE.txt','Classroom.json','Mia.webp','Teacher.webp'])assert(fs.statSync(path.join(web,file)).size>0);
+ for(const file of ['start.js','room.js','cpu.js','mia.js','three.js','cast'])assert(!fs.existsSync(path.join(web,file)));
 }
 const readText = file => fs.readFileSync(path.join(__dirname,file),'utf8');
 const settings = readText('ProjectSettings/EditorBuildSettings.asset');

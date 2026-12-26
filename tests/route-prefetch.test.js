@@ -153,3 +153,29 @@ test("a fast connection that slows down before idle cannot begin speculative rou
  f.browser.navigator.connection.downlink=1.6;
  await f.step();assert.deepEqual(calls,[]);stop();
 });
+
+test("Tide loads the renderer only on explicit navigation with WebGL2",async()=>{
+ for(const from of ["/","/learn","/notes","/me","/adventure","/tide/","/tide/interior"]){
+  assert.ok(!routePrefetchPlan(from).some(path=>path.startsWith("/tide")));
+ }
+ const app=read("web-spa/src/App.tsx");
+ assert.match(app,/lazy\(\(\)=>import\("\.\/scene\/TidePage"\)\)/);
+ assert.doesNotMatch(app,/TidePage\.preload/);
+ const {mountScene}=await import("../web-spa/src/scene/scene.js");
+ const old=global.document;
+ try{
+  global.document={createElement:()=>({getContext:()=>null})};
+  const states=[];
+  const view=mountScene({},undefined,()=>{},state=>states.push(state));
+  await turn();
+  assert.deepEqual(states,["failed"]);
+  view.dispose();
+  const leaving=mountScene({},undefined,()=>{},state=>states.push(state));
+  leaving.dispose();
+  await turn();
+  assert.deepEqual(states,["failed"]);
+ }finally{
+  if(old===undefined)delete global.document;
+  else global.document=old;
+ }
+});
