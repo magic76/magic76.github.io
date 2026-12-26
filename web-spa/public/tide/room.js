@@ -3,6 +3,8 @@ const revision=new URL(import.meta.url).search;
 const canvas=document.createElement("canvas");
 const context=canvas.getContext("webgl2",{antialias:true});
 const gpu=!!context;
+const illustrated=new URLSearchParams(revision).has('illustrated');
+if(illustrated&&!gpu)throw new Error('Illustrated preview requires WebGL2');
 const [{createMia},fallback]=await Promise.all([
  import('./mia.js'+revision),
  gpu ? null : import('./cpu.js'+revision)
@@ -16,7 +18,7 @@ function resize(){renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth
 const group={},geom={box:new THREE.BoxGeometry(),tube:new THREE.CylinderGeometry(.5,.5,1,gpu?32:14),ball:new THREE.SphereGeometry(.5,gpu?24:12,gpu?16:8)},mats={};
 const room=group.room=new THREE.Group(),cup=group.cup=new THREE.Group();
 scene.add(room,cup,cam);
-const actor=createMia(scene,!gpu);
+const actor=illustrated?await (await import('./illustrated-mia.js'+revision)).createIllustratedMia(scene):createMia(scene,!gpu);
 const latte=[];
 const sea=new THREE.TextureLoader().load(url);sea.colorSpace=THREE.SRGBColorSpace;
 mats.bay=new THREE.MeshBasicMaterial({map:sea});mats.glow=new THREE.MeshBasicMaterial({color:0xfff1ac});
@@ -87,7 +89,7 @@ el.onpointerup=e=>{
  else{yaw=pitch=0}
  }grab=null;
 };
-let last=0,base=-.04;
+let last=0,base=-.04,frameId=0;
 function frame(ms){
  let dt=Math.min(.32,(ms-last)*.001),t=ms*.001;last=ms;
  if(move){
@@ -100,7 +102,7 @@ function frame(ms){
  else if(step===5)temp.set(2.27,.936,-1.91);else temp.copy(cupHome);
  cup.position.lerp(temp,1-Math.exp(-dt*9));
  actor.update(t,cam,talking);
- renderer.render(scene,cam);requestAnimationFrame(frame)
+ renderer.render(scene,cam);frameId=requestAnimationFrame(frame)
 }
-addEventListener('pagehide',()=>{if(voice)speechSynthesis.cancel()});
-show();requestAnimationFrame(frame)
+addEventListener('pagehide',event=>{if(voice)speechSynthesis.cancel();if(event.persisted)return;cancelAnimationFrame(frameId);actor.dispose?.();if(illustrated){scene.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}});sea.dispose();renderer.dispose();}});
+show();frameId=requestAnimationFrame(frame)
