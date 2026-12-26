@@ -187,3 +187,39 @@ test("Café lesson leads with its existing optional full dialogue and the actual
  assert.match(page,/<SelfStudyQuiz key=\{scenario.slug\} questions=\{scenario.questions\}/);
  assert.doesNotMatch(page,/useEffect\([^;]*\b(?:listen|speakLearningText)\(/);
 });
+
+test("Duck & Cat Scenario Theater is lazy-loaded, English-voiced, reduced-motion safe, and maps all 30 scenarios",()=>{
+ const page=read("teacher/EnglishScenariosPage.tsx");
+ const show=read("teacher/ScenarioDuckCatShow.tsx");
+ assert.match(page,/const ScenarioDuckCatShow=lazy\(\(\)=>import\("\.\/ScenarioDuckCatShow"\)/);
+ assert.match(page,/to=\{root\+"\/cafe-order\?mode=show"\}/);
+ assert.match(page,/<ScenarioDuckCatShow /);
+ assert.match(show,/speakLearningText\(text,"en",\{speed\}\)/);
+ assert.match(show,/playDuckSfx\(/);
+ assert.match(show,/prefers-reduced-motion: reduce/);
+ assert.match(show,/prop_cat_student_f6_220x220\.webp/);
+ assert.doesNotMatch(show,/CrewAI|ensureCore|useLiveSession|geminiKey|mediaDevices|getUserMedia/);
+
+ // Validate theme & reaction helpers across all 30 scenarios
+ const helpers=load("scenarioTheaterScenes.ts","resolveScenarioStageTheme,resolveLineReactions");
+ for(const s of bank.ENGLISH_SCENARIOS){
+  const theme=helpers.resolveScenarioStageTheme(s);
+  assert.ok(["cafe","travel","daily","office"].includes(theme.backdrop),s.slug);
+  assert.ok(theme.centerProp&&theme.tagEn&&theme.tagZh,s.slug);
+  for(let i=0;i<s.lines.length;i++){
+   const [speaker,en]=s.lines[i];
+   const r=helpers.resolveLineReactions(en,speaker,i,s.lines.length);
+   assert.ok(r.duckAction,s.slug+"-"+i);
+   assert.ok(r.catFrame>=0&&r.catFrame<=5,s.slug+"-"+i);
+  }
+ }
+ const cafeTheme=helpers.resolveScenarioStageTheme(bank.englishScenario("cafe-order"));
+ assert.equal(cafeTheme.backdrop,"cafe");
+ assert.equal(cafeTheme.centerProp,"coffee");
+ const hotelTheme=helpers.resolveScenarioStageTheme(bank.englishScenario("hotel-check-in"));
+ assert.equal(hotelTheme.backdrop,"travel");
+ assert.equal(hotelTheme.centerProp,"key");
+ const demoTheme=helpers.resolveScenarioStageTheme(bank.englishScenario("product-demo"));
+ assert.equal(demoTheme.backdrop,"office");
+ assert.equal(demoTheme.centerProp,"chalkboard");
+});
