@@ -13,3 +13,16 @@ function walk(i, path) {
 walk(0,[]);
 assert.equal(seen.size,lines.length);
 console.log('Verified',seen.size,'dialogue states');
+const {parts} = require('./Assets/Resources/Cafe.json');
+const groups = new Set(['room','mia','head','eyes','mouth','cup']);
+for (const part of parts) {
+  assert(groups.has(part.group));
+  assert(['tube','box','ball'].includes(part.kind));
+  assert([part.x,part.y,part.z,part.r].every(Number.isFinite));
+  assert([part.w,part.h,part.d].every(v=>Number.isFinite(v)&&v>0));
+  assert.match(part.c,/^([a-f0-9]{6}|bay|glow)$/);
+}
+for(const group of groups) assert(parts.some(p=>p.group===group));
+assert.equal(parts.filter(p=>p.group==='cup'&&p.c==='fff1cf'&&p.kind==='ball').length,4);
+assert.equal(parts.filter(p=>p.c==='bay').length,1);
+console.log('Validated',parts.length,'3D parts');

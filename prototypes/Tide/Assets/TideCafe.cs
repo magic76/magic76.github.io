@@ -11,6 +11,7 @@ public sealed class TideCafe : MonoBehaviour
     Texture2D counter, bay, shade;
     int node;
     bool hint;
+    public CafeRoom room;
     float changed;
     readonly Color cream = new Color(1,.96f,.85f);
     readonly Color ink = new Color(.14f,.09f,.07f);
@@ -18,7 +19,7 @@ public sealed class TideCafe : MonoBehaviour
     readonly Color glass = new Color(.12f,.06f,.04f,.74f);
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-    static void Launch() => new GameObject("Tide Cafe").AddComponent<TideCafe>();
+    static void Launch() => new GameObject("Tide Cafe").AddComponent<CafeRoom>();
 
     void Awake()
     {
@@ -90,6 +91,7 @@ public sealed class TideCafe : MonoBehaviour
         }
         Pill(new Rect(19,19,137,34),glass);
         Label(new Rect(19,19,137,34),sea?"TIDE   /   17:42":"TIDE   /   17:26",14,cream,true);
+        if(GUI.Button(new Rect(160,19,126,34),"3D Cafe")) { room.enabled=true; enabled=false; GUI.matrix=old; return; }
         if(node==10)
         {
             GUI.DrawTexture(new Rect(0,240,390,520),shade);
