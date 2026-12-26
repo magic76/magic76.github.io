@@ -69,7 +69,7 @@ test("new sections link to existing real screens and preserve the main Shorts fe
  assert.match(app,/<Route path="\/explore\/translate" element=\{<LiveTranslationPage\/>\}\/>/);
  assert.match(extras,/to="\/teacher\/phrasebook\?view=review&due=1"/);
  assert.match(chrome,/\{id:"learn",to:"\/learn",icon:"graduation"\}/);
- assert.match(app,/<Route path="\/learn" element=\{<AppChrome product="teacher"><LearnSectionPage\/>/);
+ assert.match(app,/<Route path="\/learn" element=\{<AppChrome product="teacher"><LearnSectionPage languageGate=\{languageGate\}\/>/);
  assert.match(app,/<Route path="learn" element=\{<Navigate to="\/learn" replace\/>\}\/>/);
  assert.match(app,/<Route path="phrasebook" element=\{<LearningMaterialGate material="phrasebook"><PhrasebookPage\/>/);
  assert.match(app,/<Route path="shorts" element=\{<ShortsPage\/>\}/);

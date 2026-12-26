@@ -29,7 +29,7 @@ test('slim Learn groups one teacher entry, study cards and practice shortcuts',a
  assert.match(primary,/hasAssessment&&personalized/);
  assert.match(primary,/fallback\.kind==="textbook"/);
  assert.match(primary,/fallback\.kind==="picture"/);
- assert.match(app,/path="\/teacher" element=\{<TeacherLayout\/>\}><Route index element=\{<LearnSectionPage teacherEntry\/>\}/);
+ assert.match(app,/path="\/teacher" element=\{<TeacherLayout\/>\}><Route index element=\{<LearnSectionPage teacherEntry languageGate=\{languageGate\}\/>\}/);
  assert.match(app,/path="course\/:slug"/);
  assert.match(menu,/id:"learn",icon:"graduation",items:\[/);
  assert.doesNotMatch(menu,/id:"phrasebook",to:"\/teacher\/phrasebook"/);

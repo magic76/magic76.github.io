@@ -55,9 +55,9 @@ export function CurrentTeacherCard({next=null,mission,learnHubHint,hubActions}:{
  const shortcutLabel=(choice:typeof selected)=>choice.id==="free"||choice.id==="conversation"&&choice.href==="/teacher/live"?t("learnStart.freeWithTeacher",{name:teacher.name}):label(choice);
  const extraChoices=mission?choices.filter(choice=>choice.id!==selected.id):[];
  if(learnHubHint!==undefined)return <section className="crew-learn-teacher-card crew-learn-hub-teacher crew-learn-hub-compact" aria-label={t("tutor.current")}>
-  <div className="crew-learn-teacher-identity"><span className="crew-learn-teacher-portrait" aria-hidden="true"><TeacherAvatar profile={teacher} decorative/></span><span className="crew-learn-teacher-copy"><strong>{teacher.name}</strong><small>{learnHubHint}</small>{resume&&<span className="crew-learn-resume"><Icon name="history"/>{t("practiceEntry.continueTitle")}</span>}</span></div>
+  <div className="crew-learn-teacher-identity"><button type="button" className="learn-avatar-switch" aria-label={t("tutor.change")} title={t("tutor.change")} aria-haspopup="dialog" onClick={()=>setPicker(true)}><span className="crew-learn-teacher-portrait" aria-hidden="true"><TeacherAvatar profile={teacher} decorative/></span></button><span className="crew-learn-teacher-copy"><strong>{teacher.name}</strong><small>{learnHubHint}</small>{resume&&<span className="crew-learn-resume"><Icon name="history"/>{t("practiceEntry.continueTitle")}</span>}</span></div>
   <Link className="crew-learn-teacher-start" to={selected.href} state={avatarBridgeState}>{t("learnHub.openChat")}</Link>
-  <div className="crew-learn-hub-links">{hubActions&&<div className="crew-learn-hub-actions">{hubActions(selected.href,avatarBridgeState)}</div>}<button type="button" className="crew-learn-teacher-pick" aria-haspopup="dialog" onClick={()=>setPicker(true)}>{t("tutor.change")}</button></div>
+  <div className="crew-learn-hub-links">{hubActions&&<div className="crew-learn-hub-actions">{hubActions(selected.href,avatarBridgeState)}</div>}</div>
   {picker&&<Suspense fallback={<p role="status" className="meta">{t("common:loading")}</p>}><TeacherProfilePicker onClose={closePicker}/></Suspense>}
  </section>;
  return <><section className="crew-learn-teacher-card" data-mission={mission?true:undefined} aria-label={t("tutor.current")}>
