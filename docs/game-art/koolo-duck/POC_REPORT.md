@@ -1,8 +1,8 @@
 # Koolo Duck 2D Animation & AI Game Asset Pipeline — POC Report
 
-**Identifier**: `KOOLO_DUCK_ANIMATION_POC_20261226`  
-**Branch**: `chatgpt/koolo-duck-animation-poc-20261226`  
-**Extra Paid Budget Spent**: **NT$0**
+- **Identifier**: `KOOLO_DUCK_ANIMATION_POC_20261226`
+- **Branch**: `chatgpt/koolo-duck-animation-poc-20261226`
+- **Extra Paid Budget Spent**: **NT$0**
 
 ---
 

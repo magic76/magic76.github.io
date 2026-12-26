@@ -1,8 +1,8 @@
 # Koolo Duck — Character Style Guide & Source Inventory
 
-**Task ID**: `KOOLO_DUCK_ANIMATION_POC_20261226`  
-**Repository**: `magic76/magic76.github.io`  
-**Canonical Source Series**: Koolo「英文小技巧」（Picture English / 圖解英文 / 片語動詞 / 原來如此），102 課錨點插圖
+- **Task ID**: `KOOLO_DUCK_ANIMATION_POC_20261226`
+- **Repository**: `magic76/magic76.github.io`
+- **Canonical Source Series**: Koolo「英文小技巧」（Picture English / 圖解英文 / 片語動詞 / 原來如此），102 課錨點插圖
 
 ---
 
