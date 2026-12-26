@@ -23,6 +23,13 @@
 @media(max-width:430px){
  .crew-learning-language-banner{left:9px;right:9px;padding:12px 14px}
 }
+.crew-section-learn .crew-learning-language-banner{
+ position:static;box-sizing:border-box;width:100%;min-width:0;z-index:auto;
+ box-shadow:none;padding:10px 12px;gap:6px
+}
+.crew-section-learn .crew-learning-language-actions{display:grid;grid-template-columns:minmax(76px,1fr) minmax(0,1.65fr) 44px;gap:6px}
+.crew-section-learn .crew-learning-language-start{font-size:var(--koolo-text-sm);white-space:normal;min-width:0;overflow-wrap:anywhere;padding:6px}
+@media(max-width:380px){.crew-section-learn .crew-learning-language-start svg{display:none}}
 @media(prefers-reduced-motion:no-preference){
  .crew-learning-language-banner{animation:crew-learning-language-in .24s cubic-bezier(.22,1,.36,1)}
  @keyframes crew-learning-language-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}

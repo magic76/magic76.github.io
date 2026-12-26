@@ -28,7 +28,7 @@ const LearnHubDialog=lazy(()=>import("./LearnHubDialog"));
 
 const LearningSnapshot=lazy(()=>import("../teacher/LearningSnapshot").then(m=>({default:m.LearningSnapshot})));
 type Panel="scenario"|"study"|"focus"|"library";
-export function LearnSectionPage({teacherEntry=false}:{teacherEntry?:boolean}={}){
+export function LearnSectionPage({teacherEntry=false,languageGate}:{teacherEntry?:boolean;languageGate?:ReactNode}={}){
  const camera=useRef<HTMLInputElement>(null),captureOwner=useRef<string|null>(null);
  const [shot,setShot]=useState<Shot|null>(null);
  function capture(){
@@ -51,6 +51,7 @@ export function LearnSectionPage({teacherEntry=false}:{teacherEntry?:boolean}={}
  const loading=<p role="status">{t("common:loading")}</p>;
  function content(banner:ReactNode,continuation:LearnContinuation|null){
   return <>
+   <section className="crew-learn-hub-teacher crew-learn-hub-compact crew-learn-friend" aria-label={teacher("learnSlim.aiFriend")}><Link className="learn-avatar-switch" to="/chat" aria-label={t("friends:all")} title={t("friends:all")}><img className="crew-learn-teacher-portrait" src={zoePortrait} width="40" height="40" alt=""/></Link><span className="crew-learn-teacher-copy"><strong>Zoe</strong><small>{teacher("learnSlim.aiFriend")}</small></span><Link className="crew-learn-teacher-start" to="/friend/live?id=zoe">{teacher("learnSlim.chatFriend")}</Link></section>
    <section className="learn-study-group" aria-labelledby="learn-study-title"><h2 id="learn-study-title">{teacher("learnSlim.studyGroup")}</h2><div className="learn-study-list">
     <Link className="learn-study-card" to="/teacher/textbook?entry=camera"><span className="learn-study-icon"><Icon name="book-open"/></span><span><strong>{teacher("learnSlim.myMaterial")}</strong><small>{teacher("learnSlim.myMaterialHint")}</small></span><span className="learn-practice-arrow" aria-hidden="true">›</span></Link>
     {shownTarget==="英文"?<Suspense fallback={loading}><PictureEnglishEntryCard compactRow/></Suspense>:<Link className="learn-study-card" to={shownTarget==="日文"?"/teacher/japanese":shownTarget==="中文"?"/teacher/chinese":"/teacher/textbook"}><span className="learn-study-icon"><Icon name="scene"/></span><span><strong>{teacher("learnSlim.noMaterial")}</strong><small>{teacher("learnStart.studyHint")}</small></span><span className="learn-practice-arrow" aria-hidden="true">›</span></Link>}
@@ -59,10 +60,10 @@ export function LearnSectionPage({teacherEntry=false}:{teacherEntry?:boolean}={}
     <Link className="learn-practice-card" to="/teacher/pronunciation"><span className="learn-practice-icon"><Icon name="mic"/></span><span><strong>{teacher("learnHub.pronunciation")}</strong><small>{teacher("learnHub.pronunciationDesc")}</small></span><span className="learn-practice-arrow" aria-hidden="true">›</span></Link>
     <Link className="learn-practice-card" to="/teacher/scenarios"><span className="learn-practice-icon"><Icon name="scene"/></span><span><strong>{teacher("learnHub.scenario")}</strong><small>{teacher("learnHub.scenarioDesc")}</small></span><span className="learn-practice-arrow" aria-hidden="true">›</span></Link>
     <Link className="learn-practice-card" to="/teacher/vocabulary"><span className="learn-practice-icon"><Icon name="cards"/></span><span><strong>{teacher("learnSlim.vocabulary")}</strong><small>{teacher("learnHub.vocabularyDesc")}</small></span><span className="learn-practice-arrow" aria-hidden="true">›</span></Link>
-    {shownTarget==="英文"&&<button className="learn-practice-card" type="button" onClick={()=>setGuidesOpen(true)}><span className="learn-practice-icon"><Icon name="book-open"/></span><span><strong>{teacher("learnSlim.guides")}</strong><small>{teacher("learnHub.guidesDesc")}</small></span><span className="learn-practice-arrow" aria-hidden="true">›</span></button>}
    </div></section>
    <details className="learn-slim-secondary"><summary><strong>{teacher("learnSlim.specific")}</strong><Arrow direction="down" size={16} className="learn-slim-chevron"/></summary><div className="learn-slim-secondary-content">
     <nav className="learn-slim-secondary-links" aria-label={teacher("learnSlim.specific")}>
+     {shownTarget==="英文"&&<button type="button" onClick={()=>setGuidesOpen(true)}><Icon name="book-open"/><span>{teacher("learnSlim.guides")}</span><span aria-hidden="true">›</span></button>}
      <Link to="/teacher/course"><Icon name="scene"/><span>{teacher("learnSlim.courseMap")}</span><span aria-hidden="true">›</span></Link>
      <button type="button" onClick={event=>{panelTrigger.current=event.currentTarget;setPanel("scenario")}}><Icon name="messages-square"/><span>{teacher("learnHub.pictures")}</span><span aria-hidden="true">›</span></button>
      {shownTarget==="英文"&&<button type="button" onClick={event=>{panelTrigger.current=event.currentTarget;setPanel("focus")}}><Icon name="sparkles"/><span>{teacher("learnHub.focus")}</span><span aria-hidden="true">›</span></button>}
@@ -86,7 +87,8 @@ export function LearnSectionPage({teacherEntry=false}:{teacherEntry?:boolean}={}
     setShot({owner,file,time:Date.now(),token:crypto.randomUUID()});setNotesOpen(true);
    }}/>
 </div><RolePreferenceSummary role="teacher"/></header>
-  <section className="learn-say-group" aria-labelledby="learn-say-title"><h2 id="learn-say-title">{teacher("learnSlim.sayGroup")}</h2><section className="crew-learn-hub-teacher crew-learn-hub-compact crew-learn-friend" aria-label={teacher("learnSlim.aiFriend")}><img className="crew-learn-teacher-portrait" src={zoePortrait} width="40" height="40" alt=""/><span className="crew-learn-teacher-copy"><strong>Zoe</strong><small>{teacher("learnSlim.aiFriend")}</small></span><Link className="crew-learn-teacher-start" to="/friend/live?id=zoe">{teacher("learnSlim.chatFriend")}</Link><div className="crew-learn-hub-links"><Link className="crew-learn-teacher-pick" to="/chat">{/^zh(?:-|$)/i.test(uiLanguage)?"更換朋友":"Change friend"}</Link></div></section>
+  {languageGate}
+  <section className="learn-say-group" aria-labelledby="learn-say-title"><h2 id="learn-say-title">{teacher("learnSlim.sayGroup")}</h2>
   <LearningPlanEntry withTeacher learnHubHint={shownHint} afterTeacher={content} hubActions={(href,state,continuation,personalized,hasAssessment,pending)=><div className="learn-slim-session"><LearnSlimPrimaryAction target={shownTarget} personalized={personalized} hasAssessment={hasAssessment} pending={pending}/></div>}/>
   </section>
   {teacherEntry&&<ProductDiscoverability product="teacher"/>}

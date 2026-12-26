@@ -11,9 +11,13 @@ test('Learn renders one say, study and practice group with distinct direct entri
  assert.match(page,/to="\/teacher\/textbook\?entry=camera"/);
  assert.match(page,/PictureEnglishEntryCard compactRow/);
  assert.match(page,/to="\/teacher\/pronunciation"/);assert.match(page,/to="\/teacher\/scenarios"/);assert.match(page,/to="\/teacher\/vocabulary"/);
- assert.match(page,/shownTarget==="英文"&&<button className="learn-practice-card" type="button" onClick=\{\(\)=>setGuidesOpen\(true\)\}/);
+ const practice=page.slice(page.indexOf('<section className="learn-practice-group"'),page.indexOf('<details className="learn-slim-secondary"'));
+ assert.equal((practice.match(/className="learn-practice-card"/g)||[]).length,3);
+ assert.doesNotMatch(practice,/setGuidesOpen/);
  assert.doesNotMatch(page,/learn-tutorial-track|learn-tutorial-card|learnSlim\.tutorials|LearnDailyMilestones/);
  const specific=page.slice(page.indexOf('<details className="learn-slim-secondary"'),page.indexOf('{panel&&'));
+ assert.match(specific,/shownTarget==="英文"&&<button type="button" onClick=\{\(\)=>setGuidesOpen\(true\)\}/);
+ assert.match(specific,/learnSlim\.guides/);
  for(const route of ['/teacher/pronunciation','/teacher/scenarios','/teacher/vocabulary'])assert.doesNotMatch(specific,new RegExp(route.replaceAll('/','\\/')));
  assert.match(specific,/learnSlim\.courseMap/);assert.match(specific,/learnSlim\.progress/);assert.match(specific,/my\.memory/);assert.match(specific,/lesson:voiceNotes\.photo/);assert.match(specific,/lesson:voiceNotes\.title/);
 });
@@ -42,4 +46,17 @@ test('Learn icons are outlined and compact actions remain touch-sized with reduc
 test('Learn group labels and chat action are translated as string leaves in all UI locales',()=>{
  const locales=JSON.parse(read('config/ui-locales.json')).locales;
  for(const {code} of locales){const teacher=JSON.parse(read(`web-spa/src/i18n/locales/${code}/teacher.json`));for(const key of ['sayGroup','studyGroup','practiceGroup'])assert.ok(typeof teacher.learnSlim[key]==='string'&&teacher.learnSlim[key].trim(),`${code}:${key}`);assert.ok(typeof teacher.learnHub.openChat==='string'&&teacher.learnHub.openChat.trim(),`${code}:openChat`)}
+});
+
+test("Learn shows teacher before friend, keeps avatar actions and in-flow first-language selection",()=>{
+ const page=read('web-spa/src/pages/LearnSectionPage.tsx');
+ const teacher=read('web-spa/src/teacher/CurrentTeacherCard.tsx');
+ const plan=read('web-spa/src/teacher/LearningPlanEntry.tsx');
+ assert.match(page,/afterTeacher=\{content\}/);
+ assert.match(plan,/<CurrentTeacherCard [^>]*[\s\S]*?afterTeacher\(banner/);
+ assert.match(page,/function content\([\s\S]*?crew-learn-friend[\s\S]*?learn-study-group/);
+ assert.match(page,/className="learn-avatar-switch" to="\/chat" aria-label=/);
+ assert.match(teacher,/className="learn-avatar-switch" aria-label=\{t\("tutor.change"\)\}[^>]*aria-haspopup="dialog" onClick=\{\(\)=>setPicker\(true\)\}/);
+ assert.match(page,/<\/header>\s*\{languageGate\}\s*<section className="learn-say-group"/);
+ assert.match(read('web-spa/src/onboarding/learningLanguage.css'),/\.crew-section-learn \.crew-learning-language-banner\{\s*position:static/);
 });
