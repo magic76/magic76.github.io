@@ -159,7 +159,7 @@ test("Tide loads the renderer only on explicit navigation with WebGL2",async()=>
   assert.ok(!routePrefetchPlan(from).some(path=>path.startsWith("/tide")));
  }
  const app=read("web-spa/src/App.tsx");
- assert.match(app,/lazy\(\(\)=>import\("\.\/scene\/TidePage"\)\)/);
+ assert.match(app,/const TidePage=lazy\(\(\)=>withNamespace\(\["voice","homePhoto","lesson"\],import\("\.\/scene\/TidePage"\)\)\);/);
  assert.doesNotMatch(app,/TidePage\.preload/);
  const {mountScene}=await import("../web-spa/src/scene/scene.js");
  const old=global.document;
