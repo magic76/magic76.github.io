@@ -26,3 +26,15 @@ for(const group of groups) assert(parts.some(p=>p.group===group));
 assert.equal(parts.filter(p=>p.group==='cup'&&p.c==='fff1cf'&&p.kind==='ball').length,4);
 assert.equal(parts.filter(p=>p.c==='bay').length,1);
 console.log('Validated',parts.length,'3D parts');
+const fs = require('node:fs');
+const path = require('node:path');
+const web = path.resolve(__dirname,'../../web-spa/public/tide');
+if(fs.existsSync(web)) {
+ for(const file of ['Cafe.json','Sea.jpg']) {
+  const original = fs.readFileSync(path.join(__dirname,'Assets/Resources',file));
+  assert(original.equals(fs.readFileSync(path.join(web,file))),file+' differs between renderers');
+ }
+ const html = fs.readFileSync(path.join(web,'index.html'),'utf8');
+ assert.match(html,/noindex/);
+ for(const file of ['start.js','three.js','LICENSE.txt','cpu.js','room.js','barista.js']) assert(fs.statSync(path.join(web,file)).size>0);
+}
