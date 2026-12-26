@@ -3,6 +3,8 @@ import type {DuckAction} from "../components/KooloDuckBuddy";
 import type {PictureEnglishLesson} from "./pictureEnglishTypes";
 import {resolveDuckTheaterScene,type TheaterPoseId,type TheaterPropKind} from "./duckTheaterScenes";
 import {speakLearningText,stopLearningSpeech,type LearningSpeechSpeed} from "./learningSpeech";
+import {playDuckSfx} from "./duckShowSfx";
+import {PICTURE_ENGLISH_WORD_LESSONS,PICTURE_ENGLISH_PREPOSITION_LESSONS,PICTURE_ENGLISH_PHRASAL_VERB_LESSONS,PICTURE_ENGLISH_UNDERSTANDING_LESSONS} from "./pictureEnglishMvp";
 
 interface ShowSceneBeat{
   id:string;
@@ -217,7 +219,10 @@ export function PictureEnglishDuckShow({
   lesson,
   lessonIndex,
   totalLessons,
+  completedIds,
   locale,
+  onSelectLesson,
+  onEpisodeCompleted,
   onPrevLesson,
   onNextLesson,
   onPracticeTeacher,
@@ -226,13 +231,24 @@ export function PictureEnglishDuckShow({
   lesson:PictureEnglishLesson;
   lessonIndex:number;
   totalLessons:number;
+  completedIds:readonly string[];
   locale:string;
+  onSelectLesson:(lessonId:string)=>void;
+  onEpisodeCompleted:(lessonId:string)=>void;
   onPrevLesson:()=>void;
   onNextLesson:()=>void;
   onPracticeTeacher:()=>void;
   onClose:()=>void;
 }){
   const zh=locale.startsWith("zh"),ja=locale.startsWith("ja"),ko=locale.startsWith("ko");
+  const seasons=useMemo(()=>[
+    {id:"prep",label:zh?"介系詞":ja?"前置詞":ko?"전치사":"Prepositions",items:PICTURE_ENGLISH_PREPOSITION_LESSONS},
+    {id:"words",label:zh?"萬用詞":ja?"基本の単語":ko?"기본 단어":"Power words",items:PICTURE_ENGLISH_WORD_LESSONS},
+    {id:"phrasal",label:zh?"片語動詞":ja?"句動詞":ko?"구동사":"Phrasal verbs",items:PICTURE_ENGLISH_PHRASAL_VERB_LESSONS},
+    {id:"aha",label:zh?"原來如此":ja?"なるほど":ko?"아하!":"Aha moments",items:PICTURE_ENGLISH_UNDERSTANDING_LESSONS}
+  ],[zh,ja,ko]);
+  const completedSet=useMemo(()=>new Set(completedIds),[completedIds]);
+  const [justRecorded,setJustRecorded]=useState(false);
   const beats=useMemo(()=>buildShowBeats(lesson,locale),[lesson,locale]);
   const [beatIdx,setBeatIdx]=useState(0);
   const [playing,setPlaying]=useState(true);
@@ -261,18 +277,33 @@ export function PictureEnglishDuckShow({
 
   useEffect(()=>{
     setBeatIdx(0);
+    setJustRecorded(false);
     // Start each episode with the duck walking in from off-stage left!
     animRef.current.duckX=-0.14;
   },[lesson.id]);
+  const completeCbRef=useRef(onEpisodeCompleted);
+  completeCbRef.current=onEpisodeCompleted;
   useEffect(()=>{
     beatRef.current=beat;
     const st=animRef.current;
-    st.hop=beat.pose==="in_box"||beat.pose==="into_box"||beat.pose==="on_box"||beat.pose==="over_box"||beat.pose==="out_of_box"||beat.duckAction==="celebrate"?1:0.35;
+    const isHopPose=beat.pose==="in_box"||beat.pose==="into_box"||beat.pose==="on_box"||beat.pose==="over_box"||beat.pose==="out_of_box";
+    st.hop=isHopPose||beat.duckAction==="celebrate"?1:0.35;
     st.squashX=0.92;
     st.squashY=1.09;
     st.underline=0;
     st.frameIdx=0;
     st.frameTimer=0;
+    if(!muted&&playing){
+      if(beat.duckAction==="celebrate"||beat.fx==="star")playDuckSfx("ding");
+      else if(beat.duckAction==="write")playDuckSfx("chalk");
+      else if(isHopPose)playDuckSfx("hop");
+      else if(beat.duckAction==="think"||beat.pose==="card_warn")playDuckSfx("hmm");
+      else if(beat.duckAction==="aha"||beat.fx==="aha")playDuckSfx("aha");
+    }
+    if(beat.id==="natural"){
+      completeCbRef.current(lesson.id);
+      setJustRecorded(true);
+    }
     if(beat.duckAction==="celebrate"||beat.fx==="star"){
       const colors=["#e69528","#8e2a63","#3e7c59","#f2c14e","#5b8cc4"];
       for(let i=0;i<14;i++){
@@ -619,9 +650,19 @@ export function PictureEnglishDuckShow({
       <div className="duck-show-ep">
         <span className="duck-show-badge">EP {lessonIndex+1}/{totalLessons}</span>
         <strong>{lesson.word}</strong>
+        {(justRecorded||completedSet.has(lesson.id))&&<span className="duck-show-done-pill" aria-label={zh?"已完成":"Completed"}>✓</span>}
       </div>
       <button type="button" className="duck-show-close" onClick={handleClose}>{zh?"回到圖文版":ja?"テキスト版へ":ko?"텍스트 보기":"Reading view"}</button>
     </header>
+
+    <nav className="duck-show-seasons" aria-label={zh?"主題季追劇清單":"Season playlists"}>
+      {seasons.map(season=>{
+        const isCurrent=season.items.some(item=>item.id===lesson.id);
+        const doneCount=season.items.filter(item=>completedSet.has(item.id)).length;
+        const targetItem=season.items.find(item=>!completedSet.has(item.id))||season.items[0];
+        return <button key={season.id} type="button" className={isCurrent?"is-on":undefined} aria-current={isCurrent?"true":undefined} onClick={()=>{if(!isCurrent&&targetItem)onSelectLesson(targetItem.id)}}><span>{season.label}</span><small>{doneCount}/{season.items.length}</small></button>;
+      })}
+    </nav>
 
     <div className="duck-show-stage">
       {/* Top Cinema Subtitles right above the Duck! */}
