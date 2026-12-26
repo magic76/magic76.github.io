@@ -273,6 +273,7 @@ def normalize_and_ground_frames(
     top_pad: int = 12,
     side_pad: int = 16,
     scale_mode: str = "uniform_union",
+    scale_factor: float = 1.0,
 ) -> list[Image.Image]:
     """
     Align all frames to a single union bounding box and consistent bottom-center ground line.
@@ -300,7 +301,7 @@ def normalize_and_ground_frames(
     # Compute uniform scale across the entire action so the duck never grows/shrinks arbitrarily
     avail_w = cell_size - side_pad * 2
     avail_h = cell_size - top_pad - bottom_pad
-    uniform_scale = min(avail_w / max_w, avail_h / max_h)
+    uniform_scale = min(avail_w / max_w, avail_h / max_h) * scale_factor
 
     normalized: list[Image.Image] = []
     ground_y = cell_size - bottom_pad
@@ -488,6 +489,7 @@ def process_action(
     archive_dir: Path,
     qa_dir: Path,
     tolerance: float,
+    scale_factor: float = 1.0,
 ) -> dict[str, Any]:
     raw = Image.open(input_path).convert("RGBA")
     key_color = sample_border_key_color(raw)
@@ -499,7 +501,7 @@ def process_action(
         matted = keep_largest_component(matted)
         cleaned.append(matted)
 
-    normalized = normalize_and_ground_frames(cleaned, cell_size=cell_size)
+    normalized = normalize_and_ground_frames(cleaned, cell_size=cell_size, scale_factor=scale_factor)
 
     atlas_name = f"duck_{action_name}_f{len(normalized)}_{cell_size}x{cell_size}"
     out_png = archive_dir / f"{atlas_name}.png"
@@ -539,6 +541,7 @@ def main() -> int:
     p_grid.add_argument("--fps", type=int, default=7)
     p_grid.add_argument("--once", action="store_true")
     p_grid.add_argument("--tolerance", type=float, default=92.0)
+    p_grid.add_argument("--scale-factor", type=float, default=1.0)
     p_grid.add_argument("--out-assets", required=True, type=Path)
     p_grid.add_argument("--archive-dir", required=True, type=Path)
     p_grid.add_argument("--qa-dir", required=True, type=Path)
@@ -558,6 +561,7 @@ def main() -> int:
             archive_dir=args.archive_dir,
             qa_dir=args.qa_dir,
             tolerance=args.tolerance,
+            scale_factor=args.scale_factor,
         )
         print(json.dumps(meta, indent=2))
         return 0
@@ -590,6 +594,7 @@ def main() -> int:
                 archive_dir=archive_dir,
                 qa_dir=qa_dir,
                 tolerance=item.get("tolerance", cfg.get("defaultTolerance", 92.0)),
+                scale_factor=item.get("scaleFactor", 1.0),
             )
             actions_meta[item["name"]] = meta
             total_webp_bytes += meta["webpBytes"]

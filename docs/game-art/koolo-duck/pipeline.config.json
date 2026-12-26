@@ -22,7 +22,8 @@
       "cols": 3,
       "rows": 2,
       "fps": 6,
-      "loop": false
+      "loop": false,
+      "scaleFactor": 0.93
     },
     {
       "name": "walk",

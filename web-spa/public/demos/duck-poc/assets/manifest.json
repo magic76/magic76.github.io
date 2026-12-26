@@ -5,7 +5,7 @@
     "idle",
     "blink"
   ],
-  "totalWebpBytes": 806860,
+  "totalWebpBytes": 797648,
   "actions": {
     "idle": {
       "frames": 6,
@@ -40,8 +40,8 @@
       "sheetW": 960,
       "sheetH": 640,
       "pngBytes": 627313,
-      "webpBytes": 103902,
-      "webpSha256": "8f317b67b7d175e12741056397fcca3952eef090fa9a288c81af31ef21b7f1b4",
+      "webpBytes": 94690,
+      "webpSha256": "8f35649e0b090fbac05f79202c4881e8690e4a5bc261294d055f09c747e4f0e3",
       "action": "blink",
       "file": "duck_blink_f6_320x320.webp",
       "fps": 6,
