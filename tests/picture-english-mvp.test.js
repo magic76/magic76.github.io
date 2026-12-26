@@ -174,3 +174,22 @@ test("Picture English supports hands-free Duck Auto-Class with 3-lesson chaining
  assert.match(hook,/speakLearningText/);
  assert.match(hook,/stopLearningSpeech/);
 });
+
+test("Picture English Cinema Show supports top subtitles, talk/write teacher actions, and classroom chalkboard props",()=>{
+ const page=fs.readFileSync("web-spa/src/teacher/PictureEnglishPage.tsx","utf8");
+ const show=fs.readFileSync("web-spa/src/teacher/PictureEnglishDuckShow.tsx","utf8");
+ assert.match(page,/lazy\(\(\)=>import\("\.\/PictureEnglishDuckShow"\)/);
+ assert.match(page,/<PictureEnglishDuckShow /);
+ assert.match(show,/duck-show-subtitles/);
+ assert.match(show,/prop_chalkboard\.webp/);
+ const sm=JSON.parse(fs.readFileSync("web-spa/public/images/picture-english/duck-sprites/manifest.json","utf8"));
+ for(const a of ["talk","write"]){
+  assert.ok(sm.actions[a],a);
+  assert.ok(fs.existsSync("web-spa/public/images/picture-english/duck-sprites/"+sm.actions[a].file),a);
+ }
+ const pm=JSON.parse(fs.readFileSync("web-spa/public/images/picture-english/duck-props/manifest.json","utf8"));
+ for(const k of ["chalkboard","pointer","apple","star"]){
+  assert.ok(pm.props[k],k);
+  assert.ok(fs.existsSync("web-spa/public/images/picture-english/duck-props/"+pm.props[k].file),k);
+ }
+});

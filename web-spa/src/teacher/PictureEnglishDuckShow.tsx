@@ -1,0 +1,651 @@
+import {useCallback,useEffect,useMemo,useRef,useState} from "react";
+import type {DuckAction} from "../components/KooloDuckBuddy";
+import type {PictureEnglishLesson} from "./pictureEnglishTypes";
+import {resolveDuckTheaterScene,type TheaterPoseId,type TheaterPropKind} from "./duckTheaterScenes";
+import {speakLearningText,stopLearningSpeech,type LearningSpeechSpeed} from "./learningSpeech";
+
+interface ShowSceneBeat{
+  id:string;
+  actLabel:string;
+  subtitleEn:string;
+  subtitleZh:string;
+  speechText:string;
+  speechLang:string;
+  duckAction:DuckAction;
+  prop:TheaterPropKind;
+  pose:TheaterPoseId;
+  cardText?:string;
+  fx?:"none"|"star"|"question"|"aha"|"steam";
+  holdMs:number;
+}
+
+interface ActionMeta{
+  file:string;
+  frames:number;
+  cols:number;
+  rows:number;
+  cellW:number;
+  cellH:number;
+  fps:number;
+  loop:boolean;
+  anchorY?:number;
+  webpSha256?:string;
+}
+
+const SPRITE_BASE="/images/picture-english/duck-sprites";
+const PROP_BASE="/images/picture-english/duck-props";
+const PROP_FILES:Record<string,string>={
+  box:"prop_box.webp",
+  box_back:"prop_box_back.webp",
+  box_front:"prop_box_front.webp",
+  coffee:"prop_coffee.webp",
+  book:"prop_book.webp",
+  key:"prop_key.webp",
+  chalkboard:"prop_chalkboard.webp",
+  pointer:"prop_pointer.webp",
+  apple:"prop_apple.webp",
+  star:"prop_star.webp"
+};
+
+function buildShowBeats(lesson:PictureEnglishLesson,locale:string):ShowSceneBeat[]{
+  const zh=locale.startsWith("zh"),ja=locale.startsWith("ja"),ko=locale.startsWith("ko");
+  const nativeLang=zh?"zh":ja?"ja":ko?"ko":"en";
+  const theater=resolveDuckTheaterScene(lesson);
+  const beats:ShowSceneBeat[]=[];
+
+  // Act 1: Intro (Teacher walks in and talks!)
+  beats.push({
+    id:"intro",
+    actLabel:zh?"開場":ja?"導入":ko?"도입":"Intro",
+    subtitleEn:lesson.word,
+    subtitleZh:lesson.core,
+    speechText:lesson.core,
+    speechLang:nativeLang,
+    duckAction:"talk",
+    prop:theater.prop,
+    pose:theater.beats[0]?.pose||"card_focus",
+    cardText:lesson.word,
+    fx:"aha",
+    holdMs:2400
+  });
+
+  // Act 2: Prop / Box / Card live demonstration beats
+  theater.beats.forEach((b,idx)=>{
+    beats.push({
+      id:`demo-${idx}`,
+      actLabel:zh?"演出":ja?"実演":ko?"시연":"Demo",
+      subtitleEn:b.label,
+      subtitleZh:b.caption||lesson.core,
+      speechText:b.label.replace(/[✓✗←→]/g,"").trim(),
+      speechLang:"en",
+      duckAction:b.duckAction,
+      prop:theater.prop,
+      pose:b.pose,
+      cardText:b.cardText||b.label,
+      fx:b.fx||"none",
+      holdMs:2100
+    });
+  });
+
+  // Act 3: 3 core chunks on classroom easel chalkboard (write -> talk -> point!)
+  lesson.blocks.forEach((blk,idx)=>{
+    const chunkActions:DuckAction[]=["write","talk","point"];
+    beats.push({
+      id:`chunk-${idx}`,
+      actLabel:zh?`語塊 ${idx+1}`:`Chunk ${idx+1}`,
+      subtitleEn:blk.example,
+      subtitleZh:`${blk.text} — ${blk.cue}`,
+      speechText:`${blk.text}. ${blk.example}`,
+      speechLang:"en",
+      duckAction:chunkActions[idx%3],
+      prop:"card",
+      pose:"card_focus",
+      cardText:blk.text,
+      fx:idx===2?"star":"none",
+      holdMs:2700
+    });
+  });
+
+  // Act 4: Common snag -> natural phrasing (think/write -> celebrate with gold star!)
+  if(lesson.incorrect){
+    beats.push({
+      id:"snag",
+      actLabel:zh?"避雷":ja?"注意":ko?"주의":"Snag",
+      subtitleEn:`✗ ${lesson.incorrect}`,
+      subtitleZh:lesson.tip,
+      speechText:lesson.tip,
+      speechLang:nativeLang,
+      duckAction:"write",
+      prop:"card",
+      pose:"card_warn",
+      cardText:`✗ ${lesson.incorrect}`,
+      fx:"question",
+      holdMs:2500
+    });
+  }
+  beats.push({
+    id:"natural",
+    actLabel:zh?"正解":ja?"正解":ko?"정답":"Natural",
+    subtitleEn:`✓ ${lesson.correct}`,
+    subtitleZh:zh?"這樣說最自然！":ja?"こう言うと自然！":ko?"이렇게 말하면 자연스러워요!":"Say it like this!",
+    speechText:lesson.correct,
+    speechLang:"en",
+    duckAction:"celebrate",
+    prop:"card",
+    pose:"card_ok",
+    cardText:`✓ ${lesson.correct}`,
+    fx:"star",
+    holdMs:2400
+  });
+
+  // Act 5: Next episode teaser
+  beats.push({
+    id:"next",
+    actLabel:zh?"下集":ja?"次回":ko?"다음":"Next",
+    subtitleEn:`Next: ${lesson.nextWord}`,
+    subtitleZh:lesson.nextHook,
+    speechText:lesson.nextHook,
+    speechLang:nativeLang,
+    duckAction:"walk",
+    prop:theater.prop,
+    pose:theater.prop==="box"?"out_of_box":"card_focus",
+    cardText:lesson.nextWord,
+    fx:"aha",
+    holdMs:2400
+  });
+
+  return beats;
+}
+
+interface StageLayout{
+  duckX:number;duckY:number;duckScale:number;facing:1|-1;
+  propX:number;propY:number;propScale:number;
+  layer:"duck_in_box"|"duck_behind_box"|"duck_in_front"|"two_boxes"|"prop_on_duck";
+}
+
+function layoutForShow(pose:TheaterPoseId):StageLayout{
+  switch(pose){
+    case "in_box":
+    case "into_box":
+      return {duckX:0.5,duckY:0.84,duckScale:0.9,facing:1,propX:0.5,propY:0.94,propScale:1.05,layer:"duck_in_box"};
+    case "on_box":
+      return {duckX:0.5,duckY:0.62,duckScale:0.84,facing:1,propX:0.5,propY:0.95,propScale:0.95,layer:"duck_in_front"};
+    case "over_box":
+      return {duckX:0.52,duckY:0.54,duckScale:0.84,facing:1,propX:0.5,propY:0.95,propScale:0.92,layer:"duck_in_front"};
+    case "under_box":
+      return {duckX:0.5,duckY:0.95,duckScale:0.82,facing:1,propX:0.5,propY:0.64,propScale:0.88,layer:"duck_behind_box"};
+    case "behind_box":
+      return {duckX:0.52,duckY:0.83,duckScale:0.86,facing:1,propX:0.49,propY:0.95,propScale:1.02,layer:"duck_behind_box"};
+    case "in_front_box":
+      return {duckX:0.56,duckY:0.95,duckScale:0.92,facing:1,propX:0.43,propY:0.88,propScale:0.92,layer:"duck_in_front"};
+    case "between_boxes":
+      return {duckX:0.5,duckY:0.94,duckScale:0.88,facing:1,propX:0.5,propY:0.94,propScale:0.76,layer:"two_boxes"};
+    case "out_of_box":
+      return {duckX:0.74,duckY:0.94,duckScale:0.9,facing:1,propX:0.34,propY:0.94,propScale:0.95,layer:"duck_in_front"};
+    case "at_box":
+      return {duckX:0.32,duckY:0.94,duckScale:0.9,facing:1,propX:0.65,propY:0.94,propScale:0.95,layer:"duck_in_front"};
+    case "pick_prop":
+      return {duckX:0.44,duckY:0.94,duckScale:0.92,facing:1,propX:0.61,propY:0.79,propScale:0.84,layer:"prop_on_duck"};
+    case "hold_prop":
+      return {duckX:0.48,duckY:0.94,duckScale:0.92,facing:1,propX:0.59,propY:0.76,propScale:0.82,layer:"prop_on_duck"};
+    case "give_prop":
+      return {duckX:0.4,duckY:0.94,duckScale:0.92,facing:1,propX:0.67,propY:0.76,propScale:0.84,layer:"prop_on_duck"};
+    case "bring_prop":
+      return {duckX:0.36,duckY:0.94,duckScale:0.92,facing:-1,propX:0.25,propY:0.77,propScale:0.82,layer:"prop_on_duck"};
+    case "take_prop":
+      return {duckX:0.66,duckY:0.94,duckScale:0.92,facing:1,propX:0.77,propY:0.77,propScale:0.82,layer:"prop_on_duck"};
+    case "find_prop":
+      return {duckX:0.44,duckY:0.94,duckScale:0.92,facing:1,propX:0.64,propY:0.7,propScale:0.88,layer:"prop_on_duck"};
+    case "drop_prop":
+      return {duckX:0.36,duckY:0.94,duckScale:0.92,facing:1,propX:0.68,propY:0.93,propScale:0.86,layer:"prop_on_duck"};
+    default:
+      return {duckX:0.27,duckY:0.94,duckScale:0.92,facing:1,propX:0.67,propY:0.66,propScale:1,layer:"duck_in_front"};
+  }
+}
+
+function roundRect(ctx:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,r:number){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+
+export function PictureEnglishDuckShow({
+  lesson,
+  lessonIndex,
+  totalLessons,
+  locale,
+  onPrevLesson,
+  onNextLesson,
+  onPracticeTeacher,
+  onClose
+}:{
+  lesson:PictureEnglishLesson;
+  lessonIndex:number;
+  totalLessons:number;
+  locale:string;
+  onPrevLesson:()=>void;
+  onNextLesson:()=>void;
+  onPracticeTeacher:()=>void;
+  onClose:()=>void;
+}){
+  const zh=locale.startsWith("zh"),ja=locale.startsWith("ja"),ko=locale.startsWith("ko");
+  const beats=useMemo(()=>buildShowBeats(lesson,locale),[lesson,locale]);
+  const [beatIdx,setBeatIdx]=useState(0);
+  const [playing,setPlaying]=useState(true);
+  const [speed,setSpeed]=useState<LearningSpeechSpeed>("normal");
+  const [muted,setMuted]=useState(false);
+  const [autoNext,setAutoNext]=useState(true);
+  const canvasRef=useRef<HTMLCanvasElement|null>(null);
+
+  const beat=beats[beatIdx]||beats[0];
+  const beatRef=useRef(beat);
+  const animRef=useRef({
+    duckX:-0.14,
+    duckY:0.94,
+    propX:0.6,
+    propY:0.94,
+    hop:0,
+    squashX:1,
+    squashY:1,
+    camZoom:1,
+    underline:0,
+    frameIdx:0,
+    frameTimer:0,
+    time:0,
+    particles:[] as Array<{x:number;y:number;vx:number;vy:number;life:number;maxLife:number;color:string;r:number}>
+  });
+
+  useEffect(()=>{
+    setBeatIdx(0);
+    // Start each episode with the duck walking in from off-stage left!
+    animRef.current.duckX=-0.14;
+  },[lesson.id]);
+  useEffect(()=>{
+    beatRef.current=beat;
+    const st=animRef.current;
+    st.hop=beat.pose==="in_box"||beat.pose==="into_box"||beat.pose==="on_box"||beat.pose==="over_box"||beat.pose==="out_of_box"||beat.duckAction==="celebrate"?1:0.35;
+    st.squashX=0.92;
+    st.squashY=1.09;
+    st.underline=0;
+    st.frameIdx=0;
+    st.frameTimer=0;
+    if(beat.duckAction==="celebrate"||beat.fx==="star"){
+      const colors=["#e69528","#8e2a63","#3e7c59","#f2c14e","#5b8cc4"];
+      for(let i=0;i<14;i++){
+        const ang=-Math.PI*0.85+Math.random()*Math.PI*0.7;
+        const spd=55+Math.random()*95;
+        st.particles.push({
+          x:st.duckX*480+(Math.random()-0.5)*36,
+          y:st.duckY*320-95+(Math.random()-0.5)*20,
+          vx:Math.cos(ang)*spd,
+          vy:Math.sin(ang)*spd-25,
+          life:0,
+          maxLife:1.15+Math.random()*0.35,
+          color:colors[i%colors.length],
+          r:3+Math.random()*2.8
+        });
+      }
+    }
+  },[beat]);
+
+  // Playback director: speaks current beat with subtitles, then advances automatically!
+  const runIdRef=useRef(0);
+  const nextCbRef=useRef(onNextLesson);
+  nextCbRef.current=onNextLesson;
+
+  useEffect(()=>{
+    if(!playing){stopLearningSpeech();return}
+    const myRun=++runIdRef.current;
+    const wait=(ms:number)=>new Promise<void>(r=>window.setTimeout(r,ms));
+
+    const playCurrent=async()=>{
+      const cur=beats[beatIdx];
+      if(!cur)return;
+      if(!muted&&cur.speechText){
+        try{
+          await speakLearningText(cur.speechText,cur.speechLang,{speed});
+          if(runIdRef.current!==myRun)return;
+          await wait(speed==="slow"?750:480);
+        }catch{
+          if(runIdRef.current!==myRun)return;
+          await wait(speed==="slow"?Math.round(cur.holdMs*1.35):cur.holdMs);
+        }
+      }else{
+        await wait(speed==="slow"?Math.round(cur.holdMs*1.35):cur.holdMs);
+      }
+      if(runIdRef.current!==myRun)return;
+      if(beatIdx+1<beats.length){
+        setBeatIdx(beatIdx+1);
+      }else if(autoNext){
+        await wait(900);
+        if(runIdRef.current!==myRun)return;
+        nextCbRef.current();
+      }else{
+        setPlaying(false);
+      }
+    };
+
+    void playCurrent();
+    return()=>{
+      if(runIdRef.current===myRun)runIdRef.current+=1;
+      stopLearningSpeech();
+    };
+  },[playing,beatIdx,beats,muted,speed,autoNext]);
+
+  useEffect(()=>()=>stopLearningSpeech(),[]);
+
+  // Canvas 2D Cinema Renderer
+  useEffect(()=>{
+    let active=true;
+    let rafId=0;
+    const reducedMotion=typeof window!=="undefined"&&window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const spriteCache=new Map<string,{meta:ActionMeta;img:HTMLImageElement}>();
+    const propCache=new Map<string,HTMLImageElement>();
+
+    const loadImg=(src:string)=>new Promise<HTMLImageElement|null>(resolve=>{
+      const img=new Image();
+      img.decoding="async";
+      img.onload=()=>resolve(img);
+      img.onerror=()=>resolve(null);
+      img.src=src;
+    });
+
+    const start=async()=>{
+      try{
+        const res=await fetch(`${SPRITE_BASE}/manifest.json`,{cache:"no-cache"});
+        if(!res.ok||!active)return;
+        const json=(await res.json()) as {actions:Record<string,ActionMeta>};
+        const actions=json.actions||{};
+        await Promise.all([
+          ...Object.entries(actions).map(async([name,meta])=>{
+            const ver=meta.webpSha256?`?v=${meta.webpSha256.slice(0,8)}`:"";
+            const img=await loadImg(`${SPRITE_BASE}/${meta.file}${ver}`);
+            if(img&&active)spriteCache.set(name,{meta,img});
+          }),
+          ...Object.entries(PROP_FILES).map(async([k,file])=>{
+            const img=await loadImg(`${PROP_BASE}/${file}`);
+            if(img&&active)propCache.set(k,img);
+          })
+        ]);
+      }catch{return}
+      if(!active)return;
+
+      const canvas=canvasRef.current;
+      const ctx=canvas?.getContext("2d");
+      if(!canvas||!ctx)return;
+
+      const W=480,H=320;
+      const dpr=Math.min(window.devicePixelRatio||1,2);
+      canvas.width=Math.round(W*dpr);
+      canvas.height=Math.round(H*dpr);
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+
+      let lastTs=performance.now();
+      const render=(now:number)=>{
+        if(!active)return;
+        const dt=Math.min(0.05,(now-lastTs)/1000);
+        lastTs=now;
+        const st=animRef.current;
+        st.time+=dt;
+
+        const cur=beatRef.current;
+        const target=layoutForShow(cur.pose);
+        const lerp=reducedMotion?1:Math.min(1,dt*6.5);
+        st.duckX+=(target.duckX-st.duckX)*lerp;
+        st.duckY+=(target.duckY-st.duckY)*lerp;
+        st.propX+=(target.propX-st.propX)*lerp;
+        st.propY+=(target.propY-st.propY)*lerp;
+        if(st.hop>0)st.hop=Math.max(0,st.hop-dt*2.4);
+        st.squashX+=(1-st.squashX)*Math.min(1,dt*10);
+        st.squashY+=(1-st.squashY)*Math.min(1,dt*10);
+        st.underline=Math.min(1,st.underline+dt*1.9);
+
+        // Gentle cinematic camera push-in on key teaching / reversal beats
+        const wantZoom=cur.id==="snag"||cur.id==="natural"||cur.duckAction==="aha"||cur.duckAction==="celebrate"?1.08:1.0;
+        st.camZoom+=(wantZoom-st.camZoom)*(reducedMotion?1:Math.min(1,dt*3.5));
+
+        // Walk sprite automatically while duck is traveling across the stage!
+        const movingDist=Math.abs(target.duckX-st.duckX);
+        const effectiveAction=movingDist>0.045?"walk":cur.duckAction;
+        const sprite=spriteCache.get(effectiveAction)||spriteCache.get(cur.duckAction)||spriteCache.get("idle");
+        if(sprite&&!reducedMotion){
+          st.frameTimer+=dt;
+          const fps=sprite.meta.fps||6;
+          if(st.frameTimer>=1/fps){
+            st.frameTimer-=1/fps;
+            st.frameIdx=sprite.meta.loop?(st.frameIdx+1)%sprite.meta.frames:Math.min(sprite.meta.frames-1,st.frameIdx+1);
+          }
+        }
+
+        // Cozy warm watercolor stage with gentle camera zoom
+        ctx.clearRect(0,0,W,H);
+        ctx.save();
+        const focusX=W*(0.5+(st.duckX-0.5)*0.25);
+        const focusY=H*0.66;
+        ctx.translate(focusX,focusY);
+        ctx.scale(st.camZoom,st.camZoom);
+        ctx.translate(-focusX,-focusY);
+
+        const bg=ctx.createLinearGradient(0,0,0,H);
+        bg.addColorStop(0,"#fdf9ef");
+        bg.addColorStop(0.76,"#f3e8d2");
+        bg.addColorStop(0.77,"#e4caa3");
+        bg.addColorStop(1,"#d2b184");
+        ctx.fillStyle=bg;
+        ctx.fillRect(0,0,W,H);
+
+        // Soft top-left sunlight shaft
+        const sun=ctx.createLinearGradient(0,0,W*0.6,H*0.8);
+        sun.addColorStop(0,"rgba(255,244,205,0.48)");
+        sun.addColorStop(1,"rgba(255,244,205,0)");
+        ctx.fillStyle=sun;
+        ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(W*0.42,0);ctx.lineTo(W*0.72,H);ctx.lineTo(W*0.05,H);ctx.closePath();ctx.fill();
+
+        // Desk edge
+        ctx.strokeStyle="rgba(122,91,66,0.45)";
+        ctx.lineWidth=2;
+        ctx.beginPath();ctx.moveTo(0,H*0.77);ctx.lineTo(W,H*0.77);ctx.stroke();
+
+        const jumpHeight=cur.pose==="over_box"||cur.pose==="on_box"||cur.pose==="into_box"||cur.pose==="out_of_box"?34:18;
+        const hopArc=reducedMotion?0:-Math.sin(st.hop*Math.PI)*jumpHeight;
+        const drawDuck=()=>{
+          if(!sprite)return;
+          const dx=st.duckX*W,dy=st.duckY*H+hopArc;
+          const sprSize=156*target.duckScale;
+          const idx=reducedMotion?0:st.frameIdx%sprite.meta.frames;
+          const col=idx%sprite.meta.cols,row=Math.floor(idx/sprite.meta.cols);
+          const anchorY=sprite.meta.anchorY||0.9625;
+          const travelFacing=movingDist>0.045?(target.duckX>=st.duckX?1:-1):target.facing;
+
+          const shScale=Math.max(0.55,1+hopArc/90);
+          ctx.fillStyle="rgba(74,52,36,0.18)";
+          ctx.beginPath();
+          ctx.ellipse(dx,Math.min(H*0.95,st.duckY*H-3),sprSize*0.26*shScale,sprSize*0.055*shScale,0,0,Math.PI*2);
+          ctx.fill();
+
+          ctx.save();
+          ctx.translate(dx,dy);
+          ctx.scale(travelFacing*st.squashX,st.squashY);
+          ctx.drawImage(sprite.img,col*sprite.meta.cellW,row*sprite.meta.cellH,sprite.meta.cellW,sprite.meta.cellH,-sprSize*0.5,-sprSize*anchorY,sprSize,sprSize);
+          ctx.restore();
+        };
+
+        const drawProp=(k:string,px:number,py:number,sc:number,base:number)=>{
+          const p=propCache.get(k);
+          if(!p)return;
+          const sz=base*sc;
+          ctx.drawImage(p,px*W-sz*0.5,py*H-sz*0.92,sz,sz);
+        };
+
+        const drawCard=()=>{
+          const boardImg=propCache.get("chalkboard");
+          if(boardImg){
+            // Draw the real hand-drawn wooden classroom easel chalkboard!
+            const bw=220,bh=220;
+            const bx=W*0.66-bw*0.5,by=H*0.95-bh*0.94;
+            ctx.drawImage(boardImg,bx,by,bw,bh);
+            // Live chalk text directly inside the dark slate area
+            const slateX=bx+36,slateY=by+52,slateW=bw-72;
+            ctx.save();
+            ctx.fillStyle="rgba(242,210,120,0.92)";
+            ctx.font="700 10px sans-serif";
+            ctx.fillText(cur.actLabel.toUpperCase(),slateX,slateY);
+
+            ctx.fillStyle=cur.pose==="card_warn"?"#ffb4bc":cur.pose==="card_ok"?"#b9f5d2":"#fffdf6";
+            ctx.font="700 17px Georgia, serif";
+            const mainTxt=cur.cardText||cur.subtitleEn;
+            ctx.fillText(mainTxt,slateX,slateY+32,slateW);
+
+            // Animated chalk underline sweeping across the slate
+            const lineW=Math.min(slateW,ctx.measureText(mainTxt).width)*st.underline;
+            ctx.strokeStyle=cur.pose==="card_warn"?"rgba(255,148,162,0.85)":"rgba(247,210,106,0.9)";
+            ctx.lineWidth=3;
+            ctx.lineCap="round";
+            ctx.beginPath();
+            ctx.moveTo(slateX,slateY+40);
+            ctx.lineTo(slateX+lineW,slateY+40);
+            ctx.stroke();
+
+            ctx.fillStyle="rgba(255,250,238,0.86)";
+            ctx.font="600 11.5px sans-serif";
+            ctx.fillText(cur.subtitleZh,slateX,slateY+62,slateW);
+            ctx.restore();
+          }else{
+            const cx=W*0.66,cy=H*0.64,cw=W*0.54,ch=102;
+            ctx.save();
+            ctx.translate(cx,cy);
+            ctx.fillStyle="#fffdf7";
+            ctx.strokeStyle="#7c5d47";
+            ctx.lineWidth=2.2;
+            roundRect(ctx,-cw/2,-ch/2,cw,ch,14);
+            ctx.fill();ctx.stroke();
+            ctx.fillStyle="#2c231f";
+            ctx.font="700 18px Georgia, serif";
+            ctx.fillText(cur.cardText||cur.subtitleEn,-cw/2+14,-ch/2+54,cw-28);
+            ctx.restore();
+          }
+          // Cozy teacher's apple resting on the desk corner!
+          drawProp("apple",0.91,0.94,0.68,54);
+        };
+
+        if(cur.prop==="box"){
+          if(target.layer==="duck_in_box"){
+            drawProp("box_back",st.propX,st.propY,target.propScale,154);
+            drawDuck();
+            drawProp("box_front",st.propX,st.propY,target.propScale,154);
+          }else if(target.layer==="duck_behind_box"){
+            drawDuck();
+            drawProp("box",st.propX,st.propY,target.propScale,154);
+          }else if(target.layer==="two_boxes"){
+            drawProp("box",0.25,0.94,0.78,154);
+            drawProp("box",0.75,0.94,0.78,154);
+            drawDuck();
+          }else{
+            drawProp("box",st.propX,st.propY,target.propScale,154);
+            drawDuck();
+          }
+        }else if(cur.prop==="card"){
+          drawCard();
+          drawDuck();
+        }else{
+          drawDuck();
+          const bob=reducedMotion?0:Math.sin(st.time*3.2)*3;
+          drawProp(cur.prop,st.propX,st.propY+bob/H,target.propScale,74);
+        }
+
+        // Watercolor FX (real hand-drawn gold star prop on star beats!)
+        if(cur.fx&&cur.fx!=="none"){
+          const fxX=st.duckX*W+34,fxY=Math.max(104,st.duckY*H-126+Math.sin(st.time*4)*3);
+          ctx.save();
+          ctx.font="800 22px Georgia, serif";
+          if(cur.fx==="star"){
+            const starImg=propCache.get("star");
+            if(starImg){
+              const sSz=34+Math.sin(st.time*6)*3;
+              ctx.drawImage(starImg,fxX-sSz*0.5,fxY-sSz*0.65,sSz,sSz);
+            }else{
+              ctx.fillStyle="#e69528";ctx.fillText("★",fxX,fxY);
+            }
+          }else if(cur.fx==="question"){ctx.fillStyle="#8e2a63";ctx.fillText("?",fxX,fxY)}
+          else if(cur.fx==="aha"){ctx.fillStyle="#d96b27";ctx.fillText("!",fxX,fxY)}
+          else if(cur.fx==="steam"){
+            ctx.strokeStyle="rgba(130,112,96,0.55)";
+            ctx.lineWidth=2;
+            const sx=st.propX*W,sy=st.propY*H-64;
+            for(let i=-1;i<=1;i++){
+              ctx.beginPath();ctx.moveTo(sx+i*8,sy);
+              ctx.quadraticCurveTo(sx+i*8+Math.sin(st.time*3+i)*5,sy-12,sx+i*8,sy-22);
+              ctx.stroke();
+            }
+          }
+          ctx.restore();
+        }
+
+        // Watercolor celebration confetti particles
+        for(let i=st.particles.length-1;i>=0;i--){
+          const pt=st.particles[i];
+          pt.life+=dt;
+          if(pt.life>=pt.maxLife){st.particles.splice(i,1);continue}
+          pt.x+=pt.vx*dt;
+          pt.y+=pt.vy*dt;
+          pt.vy+=150*dt;
+          ctx.save();
+          ctx.globalAlpha=1-pt.life/pt.maxLife;
+          ctx.fillStyle=pt.color;
+          ctx.beginPath();
+          ctx.arc(pt.x,pt.y,pt.r,0,Math.PI*2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        ctx.restore(); // end camera zoom transform
+        if(!reducedMotion)rafId=requestAnimationFrame(render);
+      };
+      render(performance.now());
+    };
+
+    void start();
+    return()=>{active=false;if(rafId)cancelAnimationFrame(rafId)};
+  },[]);
+
+  const handleClose=useCallback(()=>{stopLearningSpeech();onClose()},[onClose]);
+
+  return <section className="duck-show-shell" role="region" aria-label={zh?"小鴨教學劇場":"Koolo Duck Cinema Show"}>
+    <header className="duck-show-topbar">
+      <div className="duck-show-ep">
+        <span className="duck-show-badge">EP {lessonIndex+1}/{totalLessons}</span>
+        <strong>{lesson.word}</strong>
+      </div>
+      <button type="button" className="duck-show-close" onClick={handleClose}>{zh?"回到圖文版":ja?"テキスト版へ":ko?"텍스트 보기":"Reading view"}</button>
+    </header>
+
+    <div className="duck-show-stage">
+      {/* Top Cinema Subtitles right above the Duck! */}
+      <div className="duck-show-subtitles" aria-live="polite">
+        <span className="duck-show-act">{beat.actLabel} · {beatIdx+1}/{beats.length}</span>
+        <p className="duck-show-sub-en" lang="en">{beat.subtitleEn}</p>
+        <p className="duck-show-sub-zh">{beat.subtitleZh}</p>
+      </div>
+      <canvas ref={canvasRef} className="duck-show-canvas" width={480} height={320} onClick={()=>setPlaying(p=>!p)}/>
+    </div>
+
+    <div className="duck-show-timeline" role="tablist" aria-label={zh?"章節進度":"Episode beats"}>
+      {beats.map((b,i)=><button key={b.id} type="button" className={i===beatIdx?"is-on":i<beatIdx?"is-done":undefined} onClick={()=>{setBeatIdx(i);setPlaying(true)}}>{b.actLabel}</button>)}
+    </div>
+
+    <div className="duck-show-controls">
+      <button type="button" onClick={onPrevLesson} aria-label={zh?"上一課":"Previous lesson"}>⏮</button>
+      <button type="button" className="duck-show-play" onClick={()=>setPlaying(p=>!p)}>{playing?(zh?"⏸ 暫停":ja?"⏸ 停止":ko?"⏸ 일시정지":"⏸ Pause"):(zh?"▶ 繼續播":ja?"▶ 再生":ko?"▶ 재생":"▶ Play")}</button>
+      <button type="button" onClick={onNextLesson} aria-label={zh?"下一課":"Next lesson"}>⏭</button>
+      <button type="button" className={autoNext?"is-on":undefined} onClick={()=>setAutoNext(v=>!v)}>{zh?"自動下一集":ja?"自動連続":ko?"자동 다음":"Auto-next"}</button>
+      <button type="button" className={speed==="slow"?"is-on":undefined} onClick={()=>setSpeed(s=>s==="slow"?"normal":"slow")}>{speed==="slow"?"0.85×":"1×"}</button>
+      <button type="button" className={muted?"is-on":undefined} onClick={()=>setMuted(m=>!m)} aria-label={muted?"Unmute":"Mute"}>{muted?"🔇":"🔊"}</button>
+    </div>
+
+    <button type="button" className="duck-show-teacher-cta" onClick={()=>{stopLearningSpeech();onPracticeTeacher()}}>{zh?"看完這集？跟 AI 老師直接開口練這句 →":ja?"見終わったら先生と練習 →":ko?"보고 나서 선생님과 말하기 연습 →":"Practice this line with your AI teacher →"}</button>
+  </section>;
+}

@@ -1,5 +1,5 @@
 {
-  "totalBytes": 43596,
+  "totalBytes": 72464,
   "props": {
     "box": {
       "file": "prop_box.webp",
@@ -36,6 +36,30 @@
       "size": 256,
       "bytes": 7932,
       "sha256": "431fd8877712e2d0467256c4d756cc59ccf43e63c1ded492e5e463677314a785"
+    },
+    "chalkboard": {
+      "file": "prop_chalkboard.webp",
+      "size": 320,
+      "bytes": 16310,
+      "sha256": "93d52e68ea2b6355d90c9b702acf6b1499d1b3d575353d0ad1738cd9714c946f"
+    },
+    "pointer": {
+      "file": "prop_pointer.webp",
+      "size": 160,
+      "bytes": 3514,
+      "sha256": "1f1debea09c81f96964128213d964b1172c5213c8c3d8b29b56f5f28c7f9608e"
+    },
+    "apple": {
+      "file": "prop_apple.webp",
+      "size": 128,
+      "bytes": 4262,
+      "sha256": "e4d8112b425cd7bd88d2f4261ae9bda5f5cc602354a6155a19aa1908b7a429ed"
+    },
+    "star": {
+      "file": "prop_star.webp",
+      "size": 128,
+      "bytes": 4782,
+      "sha256": "699169ccee739fcfde3db79f028ffdd6e3ac2c8bd8b3bb84fbe95b9065c85634"
     }
   }
 }
