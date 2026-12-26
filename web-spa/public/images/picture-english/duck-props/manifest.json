@@ -1,5 +1,5 @@
 {
-  "totalBytes": 130116,
+  "totalBytes": 209748,
   "props": {
     "box": {
       "file": "prop_box.webp",
@@ -69,6 +69,39 @@
       "frames": 6,
       "bytes": 57652,
       "sha256": "fb4f7c1153bfe5e0193b6e5dd51d586220b430b7cfb8c004d8a7d78baf3ef033"
+    },
+    "cat_talk": {
+      "file": "prop_cat_talk_f4_220x220.webp",
+      "size": 220,
+      "cols": 2,
+      "rows": 2,
+      "frames": 4,
+      "bytes": 43882,
+      "sha256": "925c5bb67425cd2bb555b298089524e1befc3a40bc1654c8a103c7c383efbf58"
+    },
+    "suitcase": {
+      "file": "prop_suitcase.webp",
+      "size": 192,
+      "bytes": 10526,
+      "sha256": "57b7eb77129efb8c1fee5debea94aa0e7872faf66f95c5cea5fff97703d6186c"
+    },
+    "passport": {
+      "file": "prop_passport.webp",
+      "size": 192,
+      "bytes": 9154,
+      "sha256": "c9b46bdba97205346065f2eec351e2ce11f35f881831cf9b1c5860009a05d786"
+    },
+    "laptop": {
+      "file": "prop_laptop.webp",
+      "size": 192,
+      "bytes": 7492,
+      "sha256": "809919359657c31c4a7a43d5e51562acd5ba0d31400a5dd53bff8f6ce5990032"
+    },
+    "menu_board": {
+      "file": "prop_menu_board.webp",
+      "size": 192,
+      "bytes": 8578,
+      "sha256": "885fb59800f03b579186e36ba164c8482bf8344b1ab4d9715c72d7d72003b2da"
     }
   }
 }

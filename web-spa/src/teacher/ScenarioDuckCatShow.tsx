@@ -20,7 +20,7 @@ interface ActionMeta{
 const SPRITE_BASE="/images/picture-english/duck-sprites";
 const PROP_BASE="/images/picture-english/duck-props";
 const NEEDED_DUCK_ACTIONS=["idle","blink","walk","talk","point","aha","celebrate","think"] as const;
-const PROP_FILES:Record<ScenarioPropKey|"cat_student",string>={
+const PROP_FILES:Record<ScenarioPropKey|"cat_student"|"cat_talk",string>={
   box:"prop_box.webp",
   coffee:"prop_coffee.webp",
   book:"prop_book.webp",
@@ -29,7 +29,12 @@ const PROP_FILES:Record<ScenarioPropKey|"cat_student",string>={
   pointer:"prop_pointer.webp",
   apple:"prop_apple.webp",
   star:"prop_star.webp",
-  cat_student:"prop_cat_student_f6_220x220.webp"
+  suitcase:"prop_suitcase.webp",
+  passport:"prop_passport.webp",
+  laptop:"prop_laptop.webp",
+  menu_board:"prop_menu_board.webp",
+  cat_student:"prop_cat_student_f6_220x220.webp",
+  cat_talk:"prop_cat_talk_f4_220x220.webp"
 };
 
 function roundRect(ctx:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,r:number){
@@ -373,7 +378,11 @@ export function ScenarioDuckCatShow({
           if(cur.theme.accentProp)drawProp(cur.theme.accentProp,W*0.5,H*0.85,54);
         }else{
           // Cozy center prop on table/floor between Duck and Cat
-          const centerSize=cur.theme.centerProp==="box"?106:68;
+          const centerSize=
+            cur.theme.centerProp==="box"?106:
+            cur.theme.centerProp==="suitcase"?92:
+            cur.theme.centerProp==="laptop"?84:
+            cur.theme.centerProp==="passport"?76:68;
           drawProp(cur.theme.centerProp,W*0.5,H*0.84,centerSize);
           if(cur.theme.centerProp==="coffee"&&!reducedMotion){
             ctx.save();
@@ -388,7 +397,10 @@ export function ScenarioDuckCatShow({
             }
             ctx.restore();
           }
-          if(cur.theme.accentProp)drawProp(cur.theme.accentProp,W*0.10,H*0.85,46);
+          if(cur.theme.accentProp){
+            const accentSize=cur.theme.accentProp==="menu_board"||cur.theme.accentProp==="suitcase"?66:48;
+            drawProp(cur.theme.accentProp,W*0.10,H*0.85,accentSize);
+          }
         }
 
         // Active speaker spotlight ring on floor
@@ -420,25 +432,16 @@ export function ScenarioDuckCatShow({
           ctx.restore();
         }
 
-        // Draw Speaker 1: Grey Tabby Cat (right)
+        // Draw Speaker 1: Grey Tabby Cat (right) — uses dedicated 2x2 cat_talk sheet when speaking!
         const catImg=propCache.get("cat_student");
+        const catTalkImg=propCache.get("cat_talk");
         const catActive=cur.speaker===1;
-        const catTalkBob=catActive&&cur.playing&&!reducedMotion?-Math.abs(Math.sin(st.time*6.5))*5:0;
+        const catTalkBob=catActive&&cur.playing&&!reducedMotion?-Math.abs(Math.sin(st.time*6.5))*4.5:0;
         const catJump=reducedMotion?0:-Math.sin(st.catBounce*Math.PI)*14;
         const catXpx=st.catX*W,catYpx=H*0.88+catJump+catTalkBob;
-        if(catImg){
-          let catFrame=cur.reactions.catFrame;
-          if(!cur.playing){
-            catFrame=5; // sleepy when paused
-          }else if(catActive&&!reducedMotion){
-            // Alternate expressive mouth/paw frames while Cat is speaking
-            const pulse=Math.floor(st.time*4.5)%2;
-            catFrame=pulse===0?cur.reactions.catFrame:(cur.reactions.catFrame===4?3:0);
-          }else if(!catActive&&catFrame===0&&!reducedMotion){
-            catFrame=Math.sin(st.time*1.3)>0.86?1:0;
-          }
-          const col=catFrame%3,row=Math.floor(catFrame/3);
-          const catSize=catActive?126:116;
+        if(catImg||catTalkImg){
+          const useTalkSheet=Boolean(catTalkImg&&cur.playing&&(catActive||cur.reactions.catFrame===0));
+          const catSize=catActive?128:118;
           const breathY=reducedMotion?1:1+Math.sin(st.time*2.6)*0.016;
           ctx.fillStyle="rgba(74,52,36,0.17)";
           ctx.beginPath();
@@ -447,7 +450,25 @@ export function ScenarioDuckCatShow({
           ctx.save();
           ctx.translate(catXpx,catYpx);
           ctx.scale(1,breathY);
-          ctx.drawImage(catImg,col*220,row*220,220,220,-catSize*0.5,-catSize*0.94,catSize,catSize);
+          if(useTalkSheet&&catTalkImg){
+            // cat_talk 2x2: 0=gentle talk, 1=enthusiastic talk, 2=warm wave smile, 3=attentive listening smile
+            let talkFrame=3;
+            if(catActive){
+              const seq=cur.reactions.catFrame===4?[0,1,2,1]:[0,1,0,2];
+              talkFrame=reducedMotion?0:seq[Math.floor(st.time*4.8)%seq.length];
+            }
+            const col=talkFrame%2,row=Math.floor(talkFrame/2);
+            ctx.drawImage(catTalkImg,col*220,row*220,220,220,-catSize*0.5,-catSize*0.94,catSize,catSize);
+          }else if(catImg){
+            let catFrame=cur.reactions.catFrame;
+            if(!cur.playing){
+              catFrame=5; // sleepy when paused
+            }else if(!catActive&&catFrame===0&&!reducedMotion){
+              catFrame=Math.sin(st.time*1.3)>0.86?1:0;
+            }
+            const col=catFrame%3,row=Math.floor(catFrame/3);
+            ctx.drawImage(catImg,col*220,row*220,220,220,-catSize*0.5,-catSize*0.94,catSize,catSize);
+          }
           ctx.restore();
         }
 
