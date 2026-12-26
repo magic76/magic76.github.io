@@ -12,7 +12,7 @@ import{PictureEnglishChunks}from"./PictureEnglishChunks";
 import type{DuckAction}from"./PictureEnglishDuckBuddy";
 import{useDuckAutoClass}from"./useDuckAutoClass";
 const PictureEnglishDiagram=lazy(()=>import("./PictureEnglishDiagrams").then(module=>({default:module.PictureEnglishDiagram})));
-const DuckSentences=lazy(()=>import("./DuckSentences"));
+const DuckRestaurant=lazy(()=>import("./DuckRestaurant"));
 const PictureEnglishDuckBuddy=lazy(()=>import("./PictureEnglishDuckBuddy").then(module=>({default:module.PictureEnglishDuckBuddy})));
 const PictureEnglishDuckTheater=lazy(()=>import("./PictureEnglishDuckTheater").then(module=>({default:module.PictureEnglishDuckTheater})));
 const PictureEnglishDuckShow=lazy(()=>import("./PictureEnglishDuckShow").then(module=>({default:module.PictureEnglishDuckShow})));
@@ -56,7 +56,7 @@ export default function PictureEnglishPage(){
  const gameTitle=locale.startsWith("ja")?"アヒルと英作文":locale.startsWith("ko")?"오리와 문장 만들기":locale.startsWith("zh")?"小鴨組句":"Duck sentences";
  if(sentenceMode)return <SectionFrame section="learn"><main className="picture-english-page">
   <header className="picture-english-head"><button type="button" className="picture-english-back" onClick={()=>setShowMode(false)} aria-label={"← "+lesson.word}><Arrow direction="left"/></button><h1>{gameTitle}</h1></header>
-  <Suspense fallback={<p role="status">…</p>}><DuckSentences locale={locale}/></Suspense>
+  <Suspense fallback={<p role="status">…</p>}><DuckRestaurant locale={locale}/></Suspense>
  </main></SectionFrame>;
  return <SectionFrame section="learn"><main className="picture-english-page">
  <header className="picture-english-head"><button type="button" className="picture-english-back" onClick={()=>navigate("/learn")} aria-label={labels.back}><Arrow direction="left"/></button><div className="picture-english-head-content"><h1><button type="button" className="picture-english-course-trigger" ref={pickerTrigger} aria-haspopup="dialog" aria-expanded={sheetOpen} onClick={()=>setSheetOpen(true)}><span>{lesson.word}</span><span>{lessonIndex+1}/102 ▾</span></button></h1><div className="picture-english-progress" role="progressbar" aria-label={labels.progress+" "+progress.completed.length+"/102"} aria-valuemin={0} aria-valuemax={102} aria-valuenow={progress.completed.length}><span className="picture-english-progress-track"><span style={{width:Math.min(100,progress.completed.length/102*100)+"%"}}/></span><small>{progress.completed.length}/102</small></div></div></header>
