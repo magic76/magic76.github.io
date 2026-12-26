@@ -13,7 +13,7 @@ test("Notes is a lazy primary tab with the shared photo wall and four translated
  assert.deepEqual([...chrome.split("const NAV_SECTIONS=[")[1].split("] as const")[0].matchAll(/id:"([^"]+)"/g)].map(m=>m[1]),["home","notes","learn","me"]);
  assert.match(nav,/if\(root==="notes"\)return "notes"/);
  assert.match(page,/LearnCollectionWall target=/);assert.match(page,/CollectionWallLoading/);assert.match(page,/native=\{ready\?native:"zh-TW"\}/);
- assert.match(wall,/CollectionWallLoading/);assert.match(loading,/learn-collection-loading/);assert.doesNotMatch(page,/notes-skeleton/);assert.doesNotMatch(learn,/LearnCollectionWall/);assert.match(learn,/crew-learn-friend/);
+ assert.match(wall,/CollectionWallLoading/);assert.match(loading,/learn-collection-loading/);assert.match(loading,/Array\.from\(\{length:6\}/);assert.doesNotMatch(page,/notes-skeleton/);assert.doesNotMatch(learn,/LearnCollectionWall/);assert.match(learn,/crew-learn-friend/);
  assert.match(icon,/"sticky-note":/);assert.match(icon,/strokeLinecap="round" strokeLinejoin="round"/);
  for(const {code} of JSON.parse(read("config/ui-locales.json")).locales){
   const common=JSON.parse(read(`web-spa/src/i18n/locales/${code}/common.json`));
