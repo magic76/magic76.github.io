@@ -7,4 +7,4 @@ export function mountScene(
   select: (card: Card | null) => void,
   status: (value: Status) => void,
   onPick?: (entry: string) => void,
-): { dispose: () => void; reset: () => void; setMarks: (checked: string[], glow: string | null) => void };
+): { dispose: () => void; reset: () => void; setMarks: (checked: string[], glow: string | null) => void; setCallFraming: (on: boolean) => void };

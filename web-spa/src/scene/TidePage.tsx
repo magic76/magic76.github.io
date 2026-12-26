@@ -92,6 +92,9 @@ function World({ place, calling, onStartCall, onPickEntry, registerMarks }: {
       view.dispose();
     };
   }, [place, registerMarks]);
+  useEffect(() => {
+    scene.current?.setCallFraming(calling);
+  }, [calling]);
   const hostName = place ? sceneTopics[place.id].host : "";
   return (
     <main className="tide" lang="zh-Hant" data-state={status} data-calling={calling || undefined}>

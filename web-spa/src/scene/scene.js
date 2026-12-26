@@ -39,14 +39,15 @@ function layout(entries, camera, width, height, face, THREE) {
 
 export function mountScene(host, place, select, status, onPick) {
   let view,
-    closed = false;
+    closed = false,
+    pendingFraming = false;
   const canvas = document.createElement("canvas");
   async function load() {
     const context = canvas.getContext("webgl2", { antialias: true });
     if (!context) throw Error("WebGL2 unavailable");
     const url = "/tide/three.js";
     await import(/* @vite-ignore */ url);
-    if (!closed) view = createView(host, place, select, status, canvas, context, window.THREE, onPick);
+    if (!closed) { view = createView(host, place, select, status, canvas, context, window.THREE, onPick); if (pendingFraming) view.setCallFraming(true); }
   }
   load().catch(() => {
     if (!closed) status("failed");
@@ -61,6 +62,10 @@ export function mountScene(host, place, select, status, onPick) {
     },
     setMarks(checked, glow) {
       view?.setMarks(checked, glow);
+    },
+    setCallFraming(on) {
+      pendingFraming = on;
+      view?.setCallFraming(on);
     },
   };
 }
@@ -77,7 +82,9 @@ function createView(host, place, select, status, canvas, context, THREE, onPick)
       ? new THREE.Vector3(-0.24, 1.84, -0.41)
       : place?.id === "classroom"
         ? new THREE.Vector3(1.19, 1.72, -1.72)
-        : null;
+        : place?.id === "home"
+          ? new THREE.Vector3(1.05, 1.62, -2.45)
+          : null;
   let renderer,
     entries,
     clearPhotos,
@@ -86,6 +93,7 @@ function createView(host, place, select, status, canvas, context, THREE, onPick)
     drag,
     move,
     ready = false;
+  let callFraming = false;
   let yaw = place ? 0 : 0.55,
     pitch = 0,
     zoom = 1,
@@ -162,13 +170,24 @@ function createView(host, place, select, status, canvas, context, THREE, onPick)
     select(null);
     schedule();
   }
+  function applyFraming() {
+    if (!place || !width) return;
+    // Mobile call overlay covers the lower half; shift the scene up so the
+    // host's face stays clear of the topic card. Labels project through the
+    // same camera, so they move with the scene.
+    if (callFraming && width < 1024)
+      camera.setViewOffset(width, height, 0, Math.round(height * 0.14), width, height);
+    else camera.clearViewOffset();
+    camera.updateProjectionMatrix();
+    schedule();
+  }
   function resize() {
     width = host.clientWidth;
     height = host.clientHeight;
     renderer.setSize(width, height);
     if (place) {
       camera.aspect = width / height;
-      camera.updateProjectionMatrix();
+      applyFraming();
     }
     for (const e of entries) e.width = e.button.offsetWidth || e.width;
     schedule();
@@ -300,5 +319,13 @@ function createView(host, place, select, status, canvas, context, THREE, onPick)
     }
     schedule();
   }
-  return { dispose, reset, setMarks };
+  return {
+    dispose,
+    reset,
+    setMarks,
+    setCallFraming(on) {
+      callFraming = on;
+      applyFraming();
+    },
+  };
 }

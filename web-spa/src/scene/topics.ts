@@ -36,13 +36,13 @@ export const sceneTopics: Record<string, { name: string; host: string; topics: T
   },
   home: {
     name: "我的家",
-    host: "朋友",
+    host: "Mia",
     topics: [
       { id: "photos", entry: "照片牆", label: "照片牆", en: "photo wall", chunk: "This was taken when…", example: "This photo was taken last summer.", opener: "Look at the learner's photo wall and ask about one photo. Do not claim you can see details that were not described.", replies: ["This was taken last summer.", "That's my family.", "I took this one myself."] },
       { id: "curtains", entry: "窗簾", label: "窗簾", en: "curtains", chunk: "Let me open the curtains.", example: "Let me open the curtains and let the light in.", opener: "Talk about light, weather and the view outside the window.", replies: ["Let me open the curtains.", "It's sunny today.", "I like the morning light."] },
       { id: "desk", entry: "書桌", label: "書桌與書", en: "desk and books", chunk: "I'm reading…", example: "I'm reading a book about travel.", opener: "Ask what the learner is reading or working on at the desk.", replies: ["I'm reading a novel.", "I work here every day.", "These are my favorite books."] },
       { id: "bed", entry: "床", label: "床", en: "bed", chunk: "I usually go to bed at…", example: "I usually go to bed at eleven.", opener: "Chat about sleep, mornings and daily routines.", replies: ["I usually go to bed at eleven.", "I wake up at seven.", "I need more sleep."] },
-      { id: "lamp", entry: "檯燈", label: "檯燈", en: "lamp", chunk: "Turn on the lamp.", example: "Could you turn on the lamp?", opener: "Talk about evenings at home and winding down.", replies: ["Turn on the lamp, please.", "I read before bed.", "The room feels cozy now."] },
+      { id: "mia", entry: "Mia", label: "Mia 朋友", en: "my friend Mia", chunk: "Make yourself at home.", example: "Come in, make yourself at home.", opener: "You are Mia visiting the learner at home; chat warmly about their day and the room.", replies: ["Make yourself at home.", "Would you like some tea?", "Thanks for coming over."] },
     ],
   },
 };

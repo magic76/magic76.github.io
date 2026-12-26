@@ -201,10 +201,14 @@ export async function room({ scene, signal, schedule, resources, THREE }, { id, 
             ["書桌", 1.8, 1.15, -2.1, [1.4, 1.65, 0.8], "回顧生活紀錄。", "/notes"],
             ["檯燈", 2.5, 1.55, -2.1, [1.4, 1.65, 0.8], "點亮或關閉檯燈。", null, true],
             ["床", -1.9, 0.85, -1.2, [-1.1, 1.65, 1.8], "在自己的房間休息一下。"],
+            ["Mia", 1.05, 1.95, -2.45, [1.4, 1.65, 0.8], "朋友 Mia 來家裡坐坐，聊聊日常。"],
           ];
   entries.push(...decorateRoom(id, mesh, THREE));
 
-  if (file) {
+  {
+    // Host portrait in every room. Home reuses Mia's cutout seated behind
+    // the desk (waist occluded by the desk, same grounding as the cafe
+    // counter) instead of adding a new large asset.
     const teacher = id === "classroom";
     const portrait = new THREE.TextureLoader().load("/tide/" + (teacher ? "Teacher" : "Mia") + ".webp", schedule);
     portrait.colorSpace = THREE.SRGBColorSpace;
@@ -212,7 +216,9 @@ export async function room({ scene, signal, schedule, resources, THREE }, { id, 
       new THREE.PlaneGeometry(teacher ? 1.23 : 0.825, teacher ? 1.88 : 1.1),
       new THREE.MeshBasicMaterial({ map: portrait, transparent: true, alphaTest: 0.15, side: THREE.DoubleSide }),
     );
-    actor.position.set(...(teacher ? [1.19, 0.99, -1.72] : [-0.24, 1.63, -0.41]));
+    actor.position.set(
+      ...(teacher ? [1.19, 0.99, -1.72] : id === "home" ? [1.05, 1.42, -2.45] : [-0.24, 1.63, -0.41]),
+    );
     actor.castShadow = true;
     scene.add(actor);
   }
