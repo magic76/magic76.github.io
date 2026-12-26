@@ -1,6 +1,6 @@
 import {useManualStudyMarks,ManualStudyFilter,ManualStudyStatus} from "./ManualStudyMarks";
-import {useEffect,useRef,useState} from "react";
-import {Link,useParams} from "react-router-dom";
+import {lazy,Suspense,useEffect,useRef,useState} from "react";
+import {Link,useNavigate,useParams,useSearchParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {Arrow} from "../components/Arrow";
 import {ENGLISH_SCENARIOS,englishScenario,type EnglishScenario} from "./englishScenarios";
@@ -13,10 +13,21 @@ import {LessonSpeechButton} from "./LessonSpeechButton";
 import "./learningFlow.css";
 import "./englishScenarios.css";
 
+const ScenarioDuckCatShow=lazy(()=>import("./ScenarioDuckCatShow").then(m=>({default:m.ScenarioDuckCatShow})));
 const root="/teacher/scenarios";
 function ScenarioDetail({scenario,locale}:{scenario:EnglishScenario;locale:string}){
  const zh=locale.startsWith("zh"),ja=locale.startsWith("ja");
+ const navigate=useNavigate(),[params,setParams]=useSearchParams();
  const {t}=useTranslation("teacher",{keyPrefix:"learnStart"}),firstStep=scenario.slug==="cafe-order";
+ const showMode=params.get("mode")==="show";
+ const scenarioIndex=ENGLISH_SCENARIOS.findIndex(item=>item.slug===scenario.slug);
+ const nextScenario=ENGLISH_SCENARIOS[(Math.max(0,scenarioIndex)+1)%ENGLISH_SCENARIOS.length];
+ const setShowMode=(open:boolean)=>{
+  const nextParams=new URLSearchParams(params);
+  if(open)nextParams.set("mode","show");
+  else nextParams.delete("mode");
+  setParams(nextParams);
+ };
  const [translations,setTranslations]=useState(true);
  const [quizComplete,setQuizComplete]=useState(false);
  const [slow,setSlow]=useState(false);
@@ -42,6 +53,8 @@ function ScenarioDetail({scenario,locale}:{scenario:EnglishScenario;locale:strin
  }
  return <article className="crew-course-briefing-card crew-topic-material crew-scenario-detail">
   <span className="kicker">{scenario.level} · {zh?"自主學習":ja?"自主学習":"Self-study"}</span>
+  {showMode?<Suspense fallback={null}><ScenarioDuckCatShow scenario={scenario} scenarioIndex={Math.max(0,scenarioIndex)} totalScenarios={ENGLISH_SCENARIOS.length} locale={locale} onNextScenario={()=>navigate(root+"/"+nextScenario.slug+"?mode=show")} onClose={()=>setShowMode(false)}/></Suspense>:<>
+  <button type="button" className="crew-scenario-theater-btn" onClick={()=>{stop();setShowMode(true)}}>{zh?"🎬 小鴨小貓情境劇場（雙角色自動演繹）":ja?"🎬 アヒルとネコのシーン劇場":"🎬 Duck & Cat Scenario Theater"}</button>
   <h2>{zh?"情境對話":ja?"シーン別会話":"Dialogue"}</h2>
   {firstStep&&<p id="crew-coffee-first-step" className="crew-study-first-step">{t("coffeeFirstStep",{questionCount:scenario.questions.length})}</p>}
   <div className="crew-scenario-controls">
@@ -58,6 +71,7 @@ function ScenarioDetail({scenario,locale}:{scenario:EnglishScenario;locale:strin
   <ol className="crew-scenario-dialogue">{scenario.lines.map(([speaker,en,translation],i)=><li key={i}>
    <div className="crew-scenario-line"><div><small>{(zh?scenario.rolesZh:scenario.roles)[speaker]}</small><p lang="en">{en}</p>{zh&&translations&&<p className="meta">{translation}</p>}</div>{play(en,"line-"+i,(zh?"播放第 ":ja?"再生：":"Play line ")+(i+1))}</div>
   </li>)}</ol>
+  </>}
   <div className="crew-scenario-teacher"><StudyTeacherFollowUp topic={scenario.titleEn} locale={locale} compact/></div>
   <h2>{zh?"實用表達":ja?"役立つ表現":"Useful expressions"}</h2>
   <ul className="crew-scenario-phrases">{scenario.phrases.map(([en,translation],i)=><li key={en}><div><strong lang="en">{en}</strong>{zh&&translations&&<p className="meta">{translation}</p>}</div><div className="actions">{play(en,"phrase-"+i,(zh?"播放 ":ja?"再生：":"Play ")+en)}<SaveStudyItem text={en} translation={translation} language="en" category="phrase"/></div></li>)}</ul>
@@ -74,6 +88,10 @@ export function EnglishScenariosPage(){
   <div><Link className="btn secondary small" to={slug?root:"/learn"}><Arrow direction="left" className="crew-arrow--plain"/> {slug?(zh?"全部情境":ja?"すべてのシーン":"All scenarios"):(zh?"返回學習":ja?"学習に戻る":"Back to learning")}</Link></div>
   <header className="crew-learning-page-heading"><span className="kicker">{zh?"英文自主學習":ja?"英語の自主学習":"English self-study"}</span><h1>{scenario?(zh?scenario.titleZh:scenario.titleEn):t("hub.scenarios")}</h1><p>{zh?"先聽或讀對話，學習實用表達，再做理解測驗。":ja?"会話を聞いたり読んだりして、役立つ表現を学び、理解度クイズに挑戦しましょう。":"Listen or read, study useful expressions, then check your understanding."}</p></header>
   {slug&&!scenario?<section role="status"><p>{zh?"找不到這個情境":ja?"シーンが見つかりません":"Scenario not found"}</p><Link to={root}>{zh?"瀏覽全部情境":ja?"すべてのシーンを見る":"Browse all scenarios"}</Link></section>:scenario?<><ManualStudyStatus marks={marks} id={scenario.slug} locale={locale}/><ScenarioDetail key={scenario.slug} scenario={scenario} locale={locale}/></>:<div className="crew-scenario-groups">
+   <Link className="crew-scenario-theater-entry" to={root+"/cafe-order?mode=show"}>
+    <span><strong>{zh?"🎬 小鴨小貓情境劇場":ja?"🎬 アヒルとネコのシーン劇場":"🎬 Duck & Cat Scenario Theater"}</strong><small>{zh?"30 個旅遊・日常・職場實境對話，粉紫小鴨 × 灰虎斑小貓雙角色自動演繹＋英文語音字幕":ja?"30の旅行・日常・仕事シーンをアヒルとネコが英語音声＆字幕で演じます":"30 travel, daily & work dialogues performed by Duck & Cat with English audio and subtitles"}</small></span>
+    <Arrow/>
+   </Link>
    <ManualStudyFilter marks={marks} locale={locale}/>
    <div className="actions"><Link className="btn secondary small" to="/teacher/workplace-english?view=vocabulary">{zh?"職場詞彙":ja?"職場の単語":"Workplace vocabulary"}</Link><Link className="btn secondary small" to="/teacher/workplace-english?view=reading">{zh?"職場閱讀":ja?"職場の読解":"Workplace reading"}</Link><Link className="btn secondary small" to="/teacher/workplace-english?view=listening">{zh?"職場聽力":ja?"職場のリスニング":"Workplace listening"}</Link></div>
    {!ENGLISH_SCENARIOS.some(item=>marks.visible(item.slug))&&<p role="status" className="meta">{zh?"此篩選沒有教材。":ja?"表示する教材がありません。":"No matching materials."}</p>}

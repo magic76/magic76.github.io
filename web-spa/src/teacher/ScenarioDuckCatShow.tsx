@@ -1,0 +1,584 @@
+import {useCallback,useEffect,useMemo,useRef,useState} from "react";
+import type {EnglishScenario} from "./englishScenarios";
+import {speakLearningText,stopLearningSpeech,type LearningSpeechSpeed} from "./learningSpeech";
+import {playDuckSfx} from "./duckShowSfx";
+import {resolveLineReactions,resolveScenarioStageTheme,type ScenarioPropKey} from "./scenarioTheaterScenes";
+
+interface ActionMeta{
+  file:string;
+  frames:number;
+  cols:number;
+  rows:number;
+  cellW:number;
+  cellH:number;
+  fps:number;
+  loop:boolean;
+  anchorY?:number;
+  webpSha256?:string;
+}
+
+const SPRITE_BASE="/images/picture-english/duck-sprites";
+const PROP_BASE="/images/picture-english/duck-props";
+const NEEDED_DUCK_ACTIONS=["idle","blink","walk","talk","point","aha","celebrate","think"] as const;
+const PROP_FILES:Record<ScenarioPropKey|"cat_student",string>={
+  box:"prop_box.webp",
+  coffee:"prop_coffee.webp",
+  book:"prop_book.webp",
+  key:"prop_key.webp",
+  chalkboard:"prop_chalkboard.webp",
+  pointer:"prop_pointer.webp",
+  apple:"prop_apple.webp",
+  star:"prop_star.webp",
+  cat_student:"prop_cat_student_f6_220x220.webp"
+};
+
+function roundRect(ctx:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,r:number){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+
+export function ScenarioDuckCatShow({
+  scenario,
+  scenarioIndex,
+  totalScenarios,
+  locale,
+  onNextScenario,
+  onClose
+}:{
+  scenario:EnglishScenario;
+  scenarioIndex:number;
+  totalScenarios:number;
+  locale:string;
+  onNextScenario:()=>void;
+  onClose:()=>void;
+}){
+  const zh=locale.startsWith("zh"),ja=locale.startsWith("ja");
+  const theme=useMemo(()=>resolveScenarioStageTheme(scenario),[scenario]);
+  const [lineIdx,setLineIdx]=useState(0);
+  const [playing,setPlaying]=useState(true);
+  const [speed,setSpeed]=useState<LearningSpeechSpeed>("normal");
+  const [muted,setMuted]=useState(false);
+  const [autoNext,setAutoNext]=useState(true);
+  const canvasRef=useRef<HTMLCanvasElement|null>(null);
+  const drawOnceRef=useRef<(()=>void)|null>(null);
+
+  const line=scenario.lines[lineIdx]||scenario.lines[0];
+  const [speaker,lineEn,lineZh]=line;
+  const reactions=useMemo(()=>resolveLineReactions(lineEn,speaker,lineIdx,scenario.lines.length),[lineEn,speaker,lineIdx,scenario.lines.length]);
+
+  const roleDuck=zh?`${scenario.rolesZh[0]} 小鴨`:ja?`${scenario.roles[0]} アヒル`:`${scenario.roles[0]} · Duck`;
+  const roleCat=zh?`${scenario.rolesZh[1]} 小貓`:ja?`${scenario.roles[1]} ネコ`:`${scenario.roles[1]} · Cat`;
+  const speakerBadge=speaker===0?roleDuck:roleCat;
+
+  const stateRef=useRef({
+    scenario,
+    theme,
+    lineIdx,
+    speaker,
+    reactions,
+    playing,
+    muted,
+    roleDuck,
+    roleCat
+  });
+  stateRef.current={scenario,theme,lineIdx,speaker,reactions,playing,muted,roleDuck,roleCat};
+
+  const animRef=useRef({
+    duckX:-0.14,
+    catX:1.14,
+    duckBounce:0,
+    catBounce:0,
+    frameIdx:0,
+    frameTimer:0,
+    time:0,
+    particles:[] as Array<{x:number;y:number;vx:number;vy:number;life:number;maxLife:number;color:string;r:number}>
+  });
+
+  useEffect(()=>{
+    setLineIdx(0);
+    setPlaying(true);
+    animRef.current.duckX=-0.14;
+    animRef.current.catX=1.14;
+  },[scenario.slug]);
+
+  useEffect(()=>{
+    const st=animRef.current;
+    st.frameIdx=0;
+    st.frameTimer=0;
+    if(speaker===0)st.duckBounce=1;
+    else st.catBounce=1;
+
+    if(!stateRef.current.muted&&stateRef.current.playing&&reactions.sfx){
+      playDuckSfx(reactions.sfx);
+    }
+    if(reactions.fx==="star"){
+      const colors=["#e69528","#8e2a63","#3e7c59","#f2c14e","#5b8cc4"];
+      const originX=speaker===0?135:325;
+      for(let i=0;i<12;i++){
+        const ang=-Math.PI*0.85+Math.random()*Math.PI*0.7;
+        const spd=50+Math.random()*85;
+        st.particles.push({
+          x:originX+(Math.random()-0.5)*36,
+          y:190+(Math.random()-0.5)*18,
+          vx:Math.cos(ang)*spd,
+          vy:Math.sin(ang)*spd-24,
+          life:0,
+          maxLife:1.1+Math.random()*0.35,
+          color:colors[i%colors.length],
+          r:2.8+Math.random()*2.5
+        });
+      }
+    }
+    drawOnceRef.current?.();
+  },[lineIdx,speaker,reactions,playing]);
+
+  // English-only speech playback director with automatic line & scenario chaining
+  const runIdRef=useRef(0);
+  const nextScenarioRef=useRef(onNextScenario);
+  nextScenarioRef.current=onNextScenario;
+
+  useEffect(()=>{
+    if(!playing){stopLearningSpeech();return}
+    const myRun=++runIdRef.current;
+    const wait=(ms:number)=>new Promise<void>(resolve=>window.setTimeout(resolve,ms));
+
+    const playLine=async()=>{
+      const current=scenario.lines[lineIdx];
+      if(!current)return;
+      const text=current[1];
+      const fallbackHold=Math.max(2000,Math.min(4200,text.length*65));
+      if(!muted&&text){
+        try{
+          await speakLearningText(text,"en",{speed});
+          if(runIdRef.current!==myRun)return;
+          await wait(speed==="slow"?780:520);
+        }catch{
+          if(runIdRef.current!==myRun)return;
+          await wait(speed==="slow"?Math.round(fallbackHold*1.3):fallbackHold);
+        }
+      }else{
+        await wait(speed==="slow"?Math.round(fallbackHold*1.3):fallbackHold);
+      }
+      if(runIdRef.current!==myRun)return;
+      if(lineIdx+1<scenario.lines.length){
+        setLineIdx(lineIdx+1);
+      }else if(autoNext){
+        await wait(950);
+        if(runIdRef.current!==myRun)return;
+        nextScenarioRef.current();
+      }else{
+        setPlaying(false);
+      }
+    };
+
+    void playLine();
+    return()=>{
+      if(runIdRef.current===myRun)runIdRef.current+=1;
+      stopLearningSpeech();
+    };
+  },[playing,lineIdx,scenario,muted,speed,autoNext]);
+
+  useEffect(()=>()=>stopLearningSpeech(),[]);
+
+  // Canvas 2D dual-character watercolor stage
+  useEffect(()=>{
+    let active=true;
+    let rafId=0;
+    const reducedMotion=typeof window!=="undefined"&&window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const spriteCache=new Map<string,{meta:ActionMeta;img:HTMLImageElement}>();
+    const propCache=new Map<string,HTMLImageElement>();
+
+    const loadImg=(src:string)=>new Promise<HTMLImageElement|null>(resolve=>{
+      const img=new Image();
+      img.decoding="async";
+      img.onload=()=>resolve(img);
+      img.onerror=()=>resolve(null);
+      img.src=src;
+    });
+
+    const start=async()=>{
+      try{
+        const res=await fetch(`${SPRITE_BASE}/manifest.json`,{cache:"no-cache"});
+        if(!res.ok||!active)return;
+        const json=(await res.json()) as {actions:Record<string,ActionMeta>};
+        const actions=json.actions||{};
+        await Promise.all([
+          ...NEEDED_DUCK_ACTIONS.map(async name=>{
+            const meta=actions[name];
+            if(!meta)return;
+            const ver=meta.webpSha256?`?v=${meta.webpSha256.slice(0,8)}`:"";
+            const img=await loadImg(`${SPRITE_BASE}/${meta.file}${ver}`);
+            if(img&&active)spriteCache.set(name,{meta,img});
+          }),
+          ...Object.entries(PROP_FILES).map(async([k,file])=>{
+            const img=await loadImg(`${PROP_BASE}/${file}`);
+            if(img&&active)propCache.set(k,img);
+          })
+        ]);
+      }catch{return}
+      if(!active)return;
+
+      const canvas=canvasRef.current;
+      const ctx=canvas?.getContext("2d");
+      if(!canvas||!ctx)return;
+
+      const W=460,H=340;
+      const dpr=Math.min(window.devicePixelRatio||1,2);
+      canvas.width=Math.round(W*dpr);
+      canvas.height=Math.round(H*dpr);
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+
+      let lastTs=performance.now();
+      const render=(now:number)=>{
+        if(!active)return;
+        const dt=Math.min(0.05,(now-lastTs)/1000);
+        lastTs=now;
+        const st=animRef.current;
+        const cur=stateRef.current;
+        st.time+=dt;
+
+        const targetDuckX=cur.speaker===0?0.30:0.25;
+        const targetCatX=cur.speaker===1?0.70:0.75;
+        const lerp=reducedMotion?1:Math.min(1,dt*6.2);
+        st.duckX+=(targetDuckX-st.duckX)*lerp;
+        st.catX+=(targetCatX-st.catX)*lerp;
+        if(st.duckBounce>0)st.duckBounce=Math.max(0,st.duckBounce-dt*2.8);
+        if(st.catBounce>0)st.catBounce=Math.max(0,st.catBounce-dt*2.8);
+
+        const duckMoving=Math.abs(targetDuckX-st.duckX)>0.04;
+        const effectiveDuckAction=duckMoving?"walk":cur.reactions.duckAction;
+        const sprite=spriteCache.get(effectiveDuckAction)||spriteCache.get("idle");
+        if(sprite&&!reducedMotion){
+          st.frameTimer+=dt;
+          const fps=sprite.meta.fps||6;
+          if(st.frameTimer>=1/fps){
+            st.frameTimer-=1/fps;
+            st.frameIdx=sprite.meta.loop?(st.frameIdx+1)%sprite.meta.frames:Math.min(sprite.meta.frames-1,st.frameIdx+1);
+          }
+        }
+
+        // Background watercolor wall + floor
+        ctx.clearRect(0,0,W,H);
+        const bg=ctx.createLinearGradient(0,0,0,H);
+        bg.addColorStop(0,cur.theme.wallTop);
+        bg.addColorStop(0.70,cur.theme.wallBottom);
+        bg.addColorStop(0.71,cur.theme.floorTop);
+        bg.addColorStop(1,cur.theme.floorBottom);
+        ctx.fillStyle=bg;
+        ctx.fillRect(0,0,W,H);
+
+        // Backdrop architectural details per theme
+        if(cur.theme.backdrop==="cafe"){
+          // Striped warm café awning along the top edge
+          const stripeW=38;
+          for(let x=0;x<W;x+=stripeW){
+            ctx.fillStyle=(Math.floor(x/stripeW)%2===0)?"rgba(156,82,54,0.22)":"rgba(255,248,236,0.55)";
+            ctx.fillRect(x,0,stripeW,22);
+          }
+          // Sunlit café window
+          ctx.save();
+          ctx.fillStyle="rgba(255,252,240,0.72)";
+          ctx.strokeStyle="rgba(148,112,82,0.42)";
+          ctx.lineWidth=2;
+          roundRect(ctx,24,36,88,92,8);
+          ctx.fill();ctx.stroke();
+          ctx.beginPath();ctx.moveTo(68,36);ctx.lineTo(68,128);ctx.moveTo(24,82);ctx.lineTo(112,82);ctx.stroke();
+          ctx.restore();
+        }else if(cur.theme.backdrop==="travel"){
+          // Arched sunlit travel window with soft clouds
+          ctx.save();
+          ctx.fillStyle="rgba(255,255,255,0.68)";
+          ctx.strokeStyle="rgba(82,124,152,0.36)";
+          ctx.lineWidth=2;
+          roundRect(ctx,26,24,104,104,44);
+          ctx.fill();ctx.stroke();
+          ctx.fillStyle="rgba(186,218,238,0.52)";
+          ctx.beginPath();ctx.arc(62,70,15,0,Math.PI*2);ctx.arc(82,66,18,0,Math.PI*2);ctx.arc(98,72,12,0,Math.PI*2);ctx.fill();
+          ctx.restore();
+        }else if(cur.theme.backdrop==="office"){
+          // Clean studio window & subtle wall panel
+          ctx.save();
+          ctx.fillStyle="rgba(255,255,252,0.74)";
+          ctx.strokeStyle="rgba(86,118,100,0.34)";
+          ctx.lineWidth=2;
+          roundRect(ctx,22,22,94,98,8);
+          ctx.fill();ctx.stroke();
+          ctx.beginPath();ctx.moveTo(69,22);ctx.lineTo(69,120);ctx.stroke();
+          ctx.restore();
+        }else{
+          // Cozy sunlit home window
+          ctx.save();
+          ctx.fillStyle="rgba(255,250,235,0.75)";
+          ctx.strokeStyle="rgba(148,118,90,0.42)";
+          ctx.lineWidth=2;
+          roundRect(ctx,22,22,90,98,8);
+          ctx.fill();ctx.stroke();
+          ctx.beginPath();ctx.moveTo(67,22);ctx.lineTo(67,120);ctx.moveTo(22,71);ctx.lineTo(112,71);ctx.stroke();
+          ctx.restore();
+        }
+
+        // Soft sunlight diagonal glow
+        const sun=ctx.createLinearGradient(24,22,W*0.66,H*0.86);
+        sun.addColorStop(0,"rgba(255,248,220,0.36)");
+        sun.addColorStop(1,"rgba(255,248,220,0)");
+        ctx.fillStyle=sun;
+        ctx.beginPath();ctx.moveTo(24,22);ctx.lineTo(114,22);ctx.lineTo(W*0.72,H);ctx.lineTo(W*0.04,H);ctx.closePath();ctx.fill();
+
+        // Top-right subtle scene tag
+        ctx.save();
+        ctx.font="700 11px sans-serif";
+        const tagText=cur.scenario.level+" · "+(locale.startsWith("zh")?cur.theme.tagZh:cur.theme.tagEn);
+        const tagW=ctx.measureText(tagText).width+18;
+        ctx.fillStyle="rgba(255,255,255,0.74)";
+        ctx.strokeStyle="rgba(122,91,66,0.25)";
+        ctx.lineWidth=1;
+        roundRect(ctx,W-tagW-14,14,tagW,24,12);
+        ctx.fill();ctx.stroke();
+        ctx.fillStyle=cur.theme.accentColor;
+        ctx.fillText(tagText,W-tagW-5,30);
+        ctx.restore();
+
+        // Floor/counter divider line
+        ctx.strokeStyle="rgba(122,91,66,0.42)";
+        ctx.lineWidth=2;
+        ctx.beginPath();ctx.moveTo(0,H*0.71);ctx.lineTo(W,H*0.71);ctx.stroke();
+
+        // Center prop (or office chalkboard behind characters)
+        const drawProp=(key:string,px:number,py:number,size:number)=>{
+          const img=propCache.get(key);
+          if(!img)return;
+          ctx.drawImage(img,px-size*0.5,py-size*0.92,size,size);
+        };
+
+        if(cur.theme.centerProp==="chalkboard"){
+          const bw=176,bh=176;
+          const bx=W*0.5-bw*0.5,by=H*0.76-bh*0.86;
+          const boardImg=propCache.get("chalkboard");
+          if(boardImg){
+            ctx.drawImage(boardImg,bx,by,bw,bh);
+            ctx.save();
+            ctx.fillStyle="rgba(247,210,106,0.92)";
+            ctx.font="700 10px sans-serif";
+            ctx.fillText(cur.scenario.level+" AGENDA",bx+30,by+48,bw-60);
+            ctx.fillStyle="#fffdf6";
+            ctx.font="700 13px Georgia, serif";
+            ctx.fillText(cur.scenario.titleEn,bx+30,by+70,bw-60);
+            ctx.restore();
+          }
+          if(cur.theme.accentProp)drawProp(cur.theme.accentProp,W*0.5,H*0.85,54);
+        }else{
+          // Cozy center prop on table/floor between Duck and Cat
+          const centerSize=cur.theme.centerProp==="box"?106:68;
+          drawProp(cur.theme.centerProp,W*0.5,H*0.84,centerSize);
+          if(cur.theme.centerProp==="coffee"&&!reducedMotion){
+            ctx.save();
+            ctx.strokeStyle="rgba(130,112,96,0.48)";
+            ctx.lineWidth=1.8;
+            for(let i=-1;i<=1;i++){
+              const sx=W*0.5+i*7,sy=H*0.84-56;
+              ctx.beginPath();
+              ctx.moveTo(sx,sy);
+              ctx.quadraticCurveTo(sx+Math.sin(st.time*2.8+i)*4,sy-10,sx,sy-20);
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+          if(cur.theme.accentProp)drawProp(cur.theme.accentProp,W*0.10,H*0.85,46);
+        }
+
+        // Active speaker spotlight ring on floor
+        const spotX=(cur.speaker===0?st.duckX:st.catX)*W;
+        ctx.save();
+        ctx.fillStyle=cur.speaker===0?"rgba(142,42,99,0.13)":"rgba(58,111,143,0.14)";
+        ctx.beginPath();
+        ctx.ellipse(spotX,H*0.87,54,13,0,0,Math.PI*2);
+        ctx.fill();
+        ctx.restore();
+
+        // Draw Speaker 0: Koolo Duck (left)
+        const duckActive=cur.speaker===0;
+        const duckTalkBob=duckActive&&cur.playing&&!reducedMotion?-Math.abs(Math.sin(st.time*6.2))*4.5:0;
+        const duckJump=reducedMotion?0:-Math.sin(st.duckBounce*Math.PI)*14;
+        const duckXpx=st.duckX*W,duckYpx=H*0.87+duckJump+duckTalkBob;
+        if(sprite){
+          const sprSize=duckActive?168:156;
+          const idx=reducedMotion?0:st.frameIdx%sprite.meta.frames;
+          const col=idx%sprite.meta.cols,row=Math.floor(idx/sprite.meta.cols);
+          const anchorY=sprite.meta.anchorY||0.9625;
+          ctx.fillStyle="rgba(74,52,36,0.18)";
+          ctx.beginPath();
+          ctx.ellipse(duckXpx,H*0.87-2,sprSize*0.24,sprSize*0.05,0,0,Math.PI*2);
+          ctx.fill();
+          ctx.save();
+          ctx.translate(duckXpx,duckYpx);
+          ctx.drawImage(sprite.img,col*sprite.meta.cellW,row*sprite.meta.cellH,sprite.meta.cellW,sprite.meta.cellH,-sprSize*0.5,-sprSize*anchorY,sprSize,sprSize);
+          ctx.restore();
+        }
+
+        // Draw Speaker 1: Grey Tabby Cat (right)
+        const catImg=propCache.get("cat_student");
+        const catActive=cur.speaker===1;
+        const catTalkBob=catActive&&cur.playing&&!reducedMotion?-Math.abs(Math.sin(st.time*6.5))*5:0;
+        const catJump=reducedMotion?0:-Math.sin(st.catBounce*Math.PI)*14;
+        const catXpx=st.catX*W,catYpx=H*0.88+catJump+catTalkBob;
+        if(catImg){
+          let catFrame=cur.reactions.catFrame;
+          if(!cur.playing){
+            catFrame=5; // sleepy when paused
+          }else if(catActive&&!reducedMotion){
+            // Alternate expressive mouth/paw frames while Cat is speaking
+            const pulse=Math.floor(st.time*4.5)%2;
+            catFrame=pulse===0?cur.reactions.catFrame:(cur.reactions.catFrame===4?3:0);
+          }else if(!catActive&&catFrame===0&&!reducedMotion){
+            catFrame=Math.sin(st.time*1.3)>0.86?1:0;
+          }
+          const col=catFrame%3,row=Math.floor(catFrame/3);
+          const catSize=catActive?126:116;
+          const breathY=reducedMotion?1:1+Math.sin(st.time*2.6)*0.016;
+          ctx.fillStyle="rgba(74,52,36,0.17)";
+          ctx.beginPath();
+          ctx.ellipse(catXpx,H*0.87-2,32,7,0,0,Math.PI*2);
+          ctx.fill();
+          ctx.save();
+          ctx.translate(catXpx,catYpx);
+          ctx.scale(1,breathY);
+          ctx.drawImage(catImg,col*220,row*220,220,220,-catSize*0.5,-catSize*0.94,catSize,catSize);
+          ctx.restore();
+        }
+
+        // Subtle speaking voice-wave arcs near active speaker
+        if(cur.playing&&!cur.muted){
+          const wx=cur.speaker===0?duckXpx+52:catXpx-52;
+          const wy=cur.speaker===0?H*0.52:H*0.56;
+          const dir=cur.speaker===0?1:-1;
+          ctx.save();
+          ctx.strokeStyle=cur.speaker===0?"rgba(142,42,99,0.55)":"rgba(58,111,143,0.55)";
+          ctx.lineWidth=2.2;
+          ctx.lineCap="round";
+          for(let i=0;i<2;i++){
+            const r=9+i*7+(reducedMotion?0:Math.sin(st.time*7-i)*1.8);
+            ctx.beginPath();
+            if(dir===1)ctx.arc(wx,wy,r,-0.55,0.55);
+            else ctx.arc(wx,wy,r,Math.PI-0.55,Math.PI+0.55);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Reaction FX (? / ! / ★)
+        if(cur.reactions.fx!=="none"){
+          const fxX=(cur.speaker===0?duckXpx+34:catXpx-34);
+          const fxY=Math.max(82,(cur.speaker===0?duckYpx-138:catYpx-116)+(reducedMotion?0:Math.sin(st.time*4)*3));
+          ctx.save();
+          ctx.font="800 22px Georgia, serif";
+          if(cur.reactions.fx==="star"){
+            const starImg=propCache.get("star");
+            if(starImg){
+              const sSz=32+(reducedMotion?0:Math.sin(st.time*6)*2.5);
+              ctx.drawImage(starImg,fxX-sSz*0.5,fxY-sSz*0.65,sSz,sSz);
+            }else{
+              ctx.fillStyle="#e69528";ctx.fillText("★",fxX,fxY);
+            }
+          }else if(cur.reactions.fx==="question"){
+            ctx.fillStyle="#8e2a63";ctx.fillText("?",fxX,fxY);
+          }else if(cur.reactions.fx==="aha"){
+            ctx.fillStyle="#d96b27";ctx.fillText("!",fxX,fxY);
+          }
+          ctx.restore();
+        }
+
+        // Role Nameplates under Duck & Cat (clearly indicating who is who)
+        const drawNameplate=(cx:number,label:string,isSpeaking:boolean,activeBg:string)=>{
+          ctx.save();
+          ctx.font="700 12px sans-serif";
+          const padX=11;
+          const maxW=186;
+          const textW=Math.min(maxW-padX*2,ctx.measureText(label).width);
+          const boxW=textW+padX*2;
+          const boxH=24;
+          const bx=Math.max(8,Math.min(W-boxW-8,cx-boxW*0.5));
+          const by=H-30;
+          ctx.fillStyle=isSpeaking?activeBg:"rgba(255,253,247,0.88)";
+          ctx.strokeStyle=isSpeaking?activeBg:"rgba(122,91,66,0.32)";
+          ctx.lineWidth=1.5;
+          roundRect(ctx,bx,by,boxW,boxH,12);
+          ctx.fill();ctx.stroke();
+          ctx.fillStyle=isSpeaking?"#ffffff":"#4e3d32";
+          ctx.textAlign="center";
+          ctx.fillText(label,bx+boxW*0.5,by+16,maxW-padX*2);
+          ctx.restore();
+        };
+        drawNameplate(duckXpx,cur.roleDuck,duckActive,"#6d1f52");
+        drawNameplate(catXpx,cur.roleCat,catActive,"#2f5d7c");
+
+        // Celebration confetti particles
+        for(let i=st.particles.length-1;i>=0;i--){
+          const pt=st.particles[i];
+          pt.life+=dt;
+          if(pt.life>=pt.maxLife){st.particles.splice(i,1);continue}
+          pt.x+=pt.vx*dt;
+          pt.y+=pt.vy*dt;
+          pt.vy+=150*dt;
+          ctx.save();
+          ctx.globalAlpha=1-pt.life/pt.maxLife;
+          ctx.fillStyle=pt.color;
+          ctx.beginPath();
+          ctx.arc(pt.x,pt.y,pt.r,0,Math.PI*2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        if(!reducedMotion)rafId=requestAnimationFrame(render);
+      };
+
+      drawOnceRef.current=()=>{if(reducedMotion)render(performance.now())};
+      render(performance.now());
+    };
+
+    void start();
+    return()=>{active=false;drawOnceRef.current=null;if(rafId)cancelAnimationFrame(rafId)};
+  },[locale]);
+
+  const handleClose=useCallback(()=>{stopLearningSpeech();onClose()},[onClose]);
+  const handlePrevLine=useCallback(()=>{setLineIdx(i=>Math.max(0,i-1))},[]);
+  const handleNextLine=useCallback(()=>{
+    if(lineIdx+1<scenario.lines.length)setLineIdx(lineIdx+1);
+    else onNextScenario();
+  },[lineIdx,scenario.lines.length,onNextScenario]);
+
+  return <section className="scenario-show-shell" role="region" aria-label={zh?"小鴨小貓情境劇場":ja?"アヒルとネコのシーン劇場":"Duck & Cat Scenario Theater"}>
+    <header className="scenario-show-topbar">
+      <div className="scenario-show-ep">
+        <span className="scenario-show-badge">{scenarioIndex+1}/{totalScenarios} · {scenario.level}</span>
+        <strong>{zh?scenario.titleZh:scenario.titleEn}</strong>
+      </div>
+      <button type="button" className="scenario-show-close" onClick={handleClose}>{zh?"回到圖文版":ja?"テキスト版へ":"Reading view"}</button>
+    </header>
+
+    {/* Independent Bilingual Subtitle Strip ABOVE the stage — never overlaps the canvas */}
+    <div className="scenario-show-subtitles" aria-live="polite">
+      <span className={"scenario-show-speaker "+(speaker===0?"is-duck":"is-cat")}>{speakerBadge} · {lineIdx+1}/{scenario.lines.length}</span>
+      <p className="scenario-show-sub-en" lang="en">{lineEn}</p>
+      {zh&&<p className="scenario-show-sub-zh">{lineZh}</p>}
+    </div>
+
+    <div className="scenario-show-stage">
+      <canvas ref={canvasRef} className="scenario-show-canvas" width={460} height={340} onClick={()=>setPlaying(p=>!p)}/>
+      <div className="scenario-show-progress" aria-hidden="true"><span style={{width:`${((lineIdx+1)/Math.max(1,scenario.lines.length))*100}%`}}/></div>
+    </div>
+
+    <div className="scenario-show-controls">
+      <button type="button" onClick={handlePrevLine} disabled={lineIdx===0} aria-label={zh?"上一句":ja?"前のセリフ":"Previous line"}>⏮</button>
+      <button type="button" className="scenario-show-play" onClick={()=>setPlaying(p=>!p)}>{playing?(zh?"⏸ 暫停":ja?"⏸ 一時停止":"⏸ Pause"):(zh?"▶ 播放":ja?"▶ 再生":"▶ Play")}</button>
+      <button type="button" onClick={handleNextLine} aria-label={zh?"下一句":ja?"次のセリフ":"Next line"}>⏭</button>
+      <button type="button" className={autoNext?"is-on":undefined} aria-pressed={autoNext} onClick={()=>setAutoNext(v=>!v)}>{zh?"連播":ja?"連続":"Auto"}</button>
+      <button type="button" className={speed==="slow"?"is-on":undefined} aria-pressed={speed==="slow"} onClick={()=>setSpeed(s=>s==="slow"?"normal":"slow")}>{speed==="slow"?"0.85×":"1×"}</button>
+      <button type="button" className={muted?"is-on":undefined} aria-pressed={muted} onClick={()=>setMuted(m=>!m)} aria-label={muted?(zh?"取消靜音":"Unmute"):(zh?"靜音":"Mute")}>{muted?"🔇":"🔊"}</button>
+    </div>
+  </section>;
+}
