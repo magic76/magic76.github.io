@@ -123,7 +123,7 @@ export function ScenarioDuckCatShow({
     animRef.current.propScale=first.propScale;
     animRef.current.camZoom=1;
     animRef.current.camFocusX=0.5;
-  },[scenario.slug]);
+  },[scenario]);
 
   useEffect(()=>{
     const st=animRef.current;
