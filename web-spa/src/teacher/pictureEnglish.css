@@ -94,3 +94,10 @@
 .duck-show-controls .duck-show-play{flex:1 1 auto;background:#6d1f52;border-color:#6d1f52;color:#fff}
 .duck-show-controls button.is-on{border-color:#8e2a63;background:#f7e8f0;color:#6d1f52}
 .duck-show-teacher-cta{width:100%;min-height:46px;padding:8px 14px;border:1px solid var(--accent);border-radius:13px;background:var(--accent-soft);color:var(--accent);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.duck-show-done-pill{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#18835c;color:#fff;font-size:12px;font-weight:900;flex:none}
+.duck-show-seasons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.duck-show-seasons button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:42px;padding:4px 6px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--muted);font:inherit;font-size:12px;font-weight:750;cursor:pointer}
+.duck-show-seasons button small{font-size:10.5px;font-weight:650;opacity:.82}
+.duck-show-seasons button.is-on{border-color:#8e2a63;background:#f7e8f0;color:#6d1f52}
+.picture-english-entry-group{display:flex;flex-direction:column;gap:6px}
+.picture-english-entry-show{display:flex;align-items:center;justify-content:center;min-height:40px;padding:6px 12px;border:1px solid #8e2a63;border-radius:12px;background:#6d1f52;color:#fff;font-size:13px;font-weight:750;text-decoration:none}

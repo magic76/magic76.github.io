@@ -182,6 +182,12 @@ test("Picture English Cinema Show supports top subtitles, talk/write teacher act
  assert.match(page,/<PictureEnglishDuckShow /);
  assert.match(show,/duck-show-subtitles/);
  assert.match(show,/prop_chalkboard\.webp/);
+ assert.match(show,/duck-show-seasons/);
+ assert.match(show,/playDuckSfx/);
+ const sfx=fs.readFileSync("web-spa/src/teacher/duckShowSfx.ts","utf8");
+ assert.match(sfx,/AudioContext/);
+ const entry=fs.readFileSync("web-spa/src/teacher/PictureEnglishEntryCard.tsx","utf8");
+ assert.match(entry,/&mode=show/);
  const sm=JSON.parse(fs.readFileSync("web-spa/public/images/picture-english/duck-sprites/manifest.json","utf8"));
  for(const a of ["talk","write"]){
   assert.ok(sm.actions[a],a);
