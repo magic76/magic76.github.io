@@ -38,3 +38,10 @@ if(fs.existsSync(web)) {
  assert.match(html,/noindex/);
  for(const file of ['start.js','three.js','LICENSE.txt','cpu.js','room.js','barista.js']) assert(fs.statSync(path.join(web,file)).size>0);
 }
+const readText = file => fs.readFileSync(path.join(__dirname,file),'utf8');
+const settings = readText('ProjectSettings/EditorBuildSettings.asset');
+const sceneGuid = readText('Assets/Tide.unity.meta').match(/^guid: ([a-f0-9]{32})$/m)?.[1];
+assert.ok(sceneGuid);
+assert.ok(settings.replaceAll('\r','').includes('m_Scenes:\n  - enabled: 1\n    path: Assets/Tide.unity\n    guid: '+sceneGuid));
+assert.match(readText('Assets/Tide.unity'),/m_TagString: MainCamera/);
+assert.match(readText('Assets/TideCafe.cs'),/RuntimeInitializeLoadType.AfterSceneLoad/);
