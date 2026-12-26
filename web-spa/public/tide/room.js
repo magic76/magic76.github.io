@@ -3,13 +3,13 @@ const revision=new URL(import.meta.url).search;
 const canvas=document.createElement("canvas");
 const context=canvas.getContext("webgl2",{antialias:true});
 const gpu=!!context;
-const illustrated=new URLSearchParams(revision).has('illustrated');
+const params=new URLSearchParams(revision),illustrated=params.has('illustrated'),classroom=params.has('classroom');
 if(illustrated&&!gpu)throw new Error('Illustrated preview requires WebGL2');
 const [{createMia},fallback]=await Promise.all([
  import('./mia.js'+revision),
  gpu ? null : import('./cpu.js'+revision)
 ]);
-const url="./Sea.jpg",data=await (await fetch("./Cafe.json")).json();
+const url="./Sea.jpg",data=await (await fetch(classroom?"./Classroom.json":"./Cafe.json")).json();
 const scene=new THREE.Scene,cam=new THREE.PerspectiveCamera(56,1,.025,40),renderer=gpu?new THREE.WebGLRenderer({canvas,context}):fallback.software();
 document.body.prepend(renderer.domElement);
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));
@@ -35,7 +35,10 @@ let key=new THREE.DirectionalLight(0xfff4e4,1.42);key.position.set(-3,3,4);scene
 cam.position.set(0,1.72,3.65);cam.rotation.x=-.04;cup.position.set(.1,1.105,.07);
 const $=s=>document.querySelector(s),act=$('#act'),alt=$('#alt'),sound=$('#sound');
 $('#error').remove();
-const lines=[
+const lines=classroom?[
+ ["Welcome back! Ready to practice English?","拖曳環顧教室，點 Mia 走近老師。","走近 Mia"],
+ ["Tell me about your day.","進入現有 AI 老師通話，使用目前選定的老師及學習設定。","開始 AI 老師通話"]
+]:[
  ["Hey, you're back! The usual?","拖曳環顧四周，點 Mia 走近吧台。","走向 Mia"],
  ["A latte? Or something stronger?","想喝拿鐵，還是濃一點的？","My usual latte, please.","A double espresso, please."],
  ["Here you go. Careful, it's hot!","點一下咖啡杯，把它拿起來。","拿起咖啡"],
@@ -54,7 +57,7 @@ function say(){
  speechSynthesis.speak(msg)
 }
 sound.hidden=!('speechSynthesis' in window);
-sound.onclick=()=>{voice=!voice;sound.textContent=voice?'關閉語音':'開啟語音';if(voice)say();else{speechSynthesis.cancel();talking=false}};
+sound.onclick=()=>{voice=!voice;sound.textContent=voice?'關閉裝置朗讀':'開啟裝置朗讀';if(voice)say();else{speechSynthesis.cancel();talking=false}};
 function show(){
  let [a,b,c,d]=lines[step];$('strong').textContent=a;$('span').textContent=b;act.textContent=c;alt.hidden=!d;alt.textContent=d||'';act.disabled=false;say()
 }
@@ -68,6 +71,7 @@ function next(){
 }
 function advance(double=false){
  if(move)return;
+ if(classroom){if(step===0){step=1;walk([front]);}else{location.assign('/teacher/live');}return;}
  if(step===5){step=1;walk([[1.63,1.7,-.2,-.1],[1.63,1.73,2,-.05],front]);return}
  step++;
  if(step===1)return walk([front]);
