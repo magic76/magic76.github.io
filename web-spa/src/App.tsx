@@ -27,7 +27,7 @@ import{GameRouteMonitor,GameRouteReady,VoiceRouteReady}from"./analytics/gameRout
 import{AppChrome}from"./components/AppChrome";
 
 
-const TidePage=lazy(()=>import("./scene/TidePage"));
+const TidePage=lazy(()=>withNamespace(["voice","homePhoto","lesson"],import("./scene/TidePage")));
 const CrewUpdateNotice=lazy(()=>import("./components/CrewUpdateNotice").then(m=>({default:m.CrewUpdateNotice})));
 const CrewInstallNudge=lazy(()=>import("./components/CrewInstallEntry").then(m=>({default:m.CrewInstallNudge})));
 const CyberOrbPage=lazy(()=>import("./pages/CyberOrbPage").then(m=>({default:m.CyberOrbPage})));

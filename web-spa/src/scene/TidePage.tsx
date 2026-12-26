@@ -120,15 +120,10 @@ function World({ place, calling, onStartCall, onPickEntry, registerMarks }: {
       </header>
       {status === "ready" ? (
         <>
-          {!calling && <div className="tide-tip">{place ? "拖曳環顧 · 點擊物件探索" : "拖曳旋轉小鎮 · 點選建築探索"}</div>}
+          {!calling && !place && <div className="tide-tip">拖曳旋轉小鎮 · 點選建築探索</div>}
           {place && !calling && (
             <div className="tide-startbar">
               <button className="tide-primary" onClick={onStartCall}>和{hostName}聊天</button>
-              <nav aria-label="切換場景">
-                {places.filter((p) => p.id !== place.id).map((p) => (
-                  <Link key={p.id} to={p.href}>{p.name}</Link>
-                ))}
-              </nav>
             </div>
           )}
           {card && !calling && (
