@@ -159,8 +159,13 @@ export function ScenarioDuckCatShow({
       const fallbackHold=Math.max(2000,Math.min(4200,text.length*65));
       if(!muted&&text){
         try{
-          // Distinct character voices: Speaker 0 (Duck) bright primary voice; Speaker 1 (Cat) contrasting secondary voice
-          await speakLearningText(text,"en",{speed,voiceIndex:lineSpeaker,pitch:lineSpeaker===0?1.12:0.88});
+          // Distinct character voices: Speaker 0 (Duck) bright & lively; Speaker 1 (Cat) contrasting deeper & calmer voice
+          await speakLearningText(text,"en",{
+            speed,
+            voiceIndex:lineSpeaker,
+            pitch:lineSpeaker===0?1.35:0.72,
+            rateScale:lineSpeaker===0?1.04:0.94
+          });
           if(runIdRef.current!==myRun)return;
           await wait(speed==="slow"?780:520);
         }catch{
