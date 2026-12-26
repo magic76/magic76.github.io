@@ -52,3 +52,14 @@ test("browser waits for playback end, settles interrupted speech and reports syn
  await assert.rejects(failed,/synthesis-failed/);
  await assert.rejects(api.speakLearningText(" ","en"),/EMPTY_SPEECH_TEXT/);
 });
+test("multi-character dialogue selects distinct voice and pitch per speaker",async()=>{
+ const female={lang:"en-US",name:"Samantha",localService:true,default:true};
+ const male={lang:"en-GB",name:"Daniel",localService:true,default:false};
+ const api=load({voices:[female,male]});
+ assert.equal(api.selectLearningVoice([female,male],"en-US",0),female);
+ assert.equal(api.selectLearningVoice([female,male],"en-US",1),male);
+ await api.speakLearningText("Hello","en",{speed:"normal",voiceIndex:0,pitch:1.12});
+ await api.speakLearningText("Hi there","en",{speed:"normal",voiceIndex:1,pitch:0.88});
+ assert.equal(api.said[0].voice,female);assert.equal(api.said[0].pitch,1.12);
+ assert.equal(api.said[1].voice,male);assert.equal(api.said[1].pitch,0.88);
+});
