@@ -1,6 +1,6 @@
 ---
 name: koolo-game-art
-description: Reusable 2D character animation and AI game asset production pipeline for Koolo brand characters (Koolo Duck, Crew Friends, textbook NPCs, and Tide scenes) in magic76/magic76.github.io. Covers identity locking, sprite-sheet generation, Image-to-Video-to-Sprite workflows, chroma/matte processing, atlas packing, JS state machines, mobile performance budgets, and visual QA.
+description: Reusable 2D character animation and AI game asset production pipeline for Koolo brand characters (Koolo Duck, Crew Friends, textbook NPCs) in magic76/magic76.github.io. Covers identity locking, sprite-sheet generation, Image-to-Video-to-Sprite workflows, chroma/matte processing, atlas packing, JS state machines, mobile performance budgets, and visual QA.
 ---
 
 # Koolo Game Art — 2D Animation & Asset Pipeline Skill
@@ -137,9 +137,9 @@ Always record in the character folder (`docs/game-art/<character>/`):
 
 ---
 
-## 10. Reuse for Future Koolo Characters & Tide Scenes
+## 10. Reuse for Future Koolo Characters
 
-To onboard a new character (e.g., a Crew Friend chibi companion or Tide NPC):
+To onboard a new character (e.g., a Crew Friend chibi companion or textbook NPC):
 1. Copy `docs/game-art/koolo-duck/pipeline.config.json` → `docs/game-art/<character>/pipeline.config.json`.
 2. Write `CHARACTER_STYLE_GUIDE.md` anchored to canonical repo artwork.
 3. Choose a chroma-key color absent from the character's palette (`#00FF00` or `#FF00FF`).
