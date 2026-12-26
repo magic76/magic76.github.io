@@ -208,3 +208,32 @@ test("Retired sentence links fall through to Picture English while Duck Show sta
  assert.match(page,/<PictureEnglishDiagram /);
  assert.match(page,/<PictureEnglishDuckTheater /);
 });
+
+test("Duck class pilots keep speech English-only and reserve time before revealing answers",()=>{
+ const file=fs.readFileSync("web-spa/src/teacher/duckClassScripts.ts","utf8");
+ const js=stripTypeScriptTypes(file,{mode:"strip"}).replace(/^export /gm,"");
+ const duckClass=vm.runInNewContext(js+"\n;duckClass");
+ const pilots=["get","in-on-at","pick-up"];
+ for(const {id} of api().PICTURE_ENGLISH_LESSONS){
+  const beats=duckClass(id,"zh-TW");
+  assert.equal(duckClass(id,"ja"),null);
+  assert.equal(duckClass(id,"en"),null);
+  if(!pilots.includes(id)){assert.equal(beats,null);continue}
+  assert.ok(beats.length>=25);
+  assert.equal(beats.at(-1).cue,"recap");
+  assert.ok(beats.filter(x=>x.cue==="cat").length>=5);
+  assert.ok(beats.filter(x=>x.cue==="repeat").length>=3);
+  assert.ok(beats.filter(x=>x.cue==="answer").length>=3);
+  for(const beat of beats){
+   assert.equal(beat.speechLang,"en");
+   assert.equal(beat.speechText,beat.subtitleEn);
+   assert.doesNotMatch(beat.speechText,/[\u3400-\u9fff…]/);
+   assert.match(beat.subtitleZh,/[\u3400-\u9fff]/);
+   assert.ok(beat.holdMs>=beat.pauseMs+2500);
+   if(beat.cue==="repeat")assert.ok(beat.pauseMs>=5000);
+   if(beat.cue==="answer")assert.ok(beat.pauseMs>=7000);
+  }
+ }
+ const box=duckClass("in-on-at","zh-TW");
+ for(const pose of ["in_box","on_box","at_box"])assert.ok(box.some(x=>x.cue==="answer"&&x.pose===pose));
+});
