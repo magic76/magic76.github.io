@@ -2,14 +2,15 @@ const id=new URLSearchParams(location.search).get('room');
 const config={cafe:['咖啡館','/teacher/live?mode=course&lesson=travel_u1_l1','Cafe.json'],classroom:['語言教室','/teacher/live','Classroom.json'],home:['我的家','/notes',null]}[id]||['我的家','/notes',null];
 const $=s=>document.querySelector(s),fallback=$('#fallback'),info=$('#info'),spots=$('#spots');
 $('#title').textContent=config[0];$('#direct').href=config[1];
-let renderer,scene,frame=0,disposed=false;
-function fail(e){console.warn(e);disposed=true;cancelAnimationFrame(frame);renderer?.domElement.remove();renderer?.dispose();spots.hidden=true;info.hidden=true;fallback.firstChild.textContent='3D 場景無法顯示，仍可使用原有功能。';fallback.hidden=false;}
+let renderer,scene,frame=0,disposed=false,clearPhotos=()=>{};
+function fail(e){console.warn(e);disposed=true;clearPhotos();cancelAnimationFrame(frame);renderer?.domElement.remove();renderer?.dispose();spots.hidden=true;info.hidden=true;fallback.firstChild.textContent='3D 場景無法顯示，仍可使用原有功能。';fallback.hidden=false;}
 async function start(){
  const canvas=document.createElement('canvas'),context=canvas.getContext('webgl2',{antialias:true});if(!context)throw Error('WebGL2 unavailable');
  renderer=new THREE.WebGLRenderer({canvas,context});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));document.body.prepend(canvas);
  scene=new THREE.Scene();scene.background=new THREE.Color(0xf4e6d0);
  const cam=new THREE.PerspectiveCamera(62,1,.05,50);cam.position.set(0,1.65,3.6);
  scene.add(new THREE.HemisphereLight(0xfff5df,0xb8a08b,2));const sun=new THREE.DirectionalLight(0xffe4bd,2);sun.position.set(-3,4,3);scene.add(sun);
+ const photoFrames=[];
  const geo={box:new THREE.BoxGeometry(),tube:new THREE.CylinderGeometry(.5,.5,1,24),ball:new THREE.SphereGeometry(.5,20,12)},mats=new Map();
  function mesh(c,x,y,z,w,h,d,kind='box',r=0){if(!mats.has(c))mats.set(c,new THREE.MeshStandardMaterial({color:parseInt(c,16),roughness:.85}));const m=new THREE.Mesh(geo[kind],mats.get(c));m.position.set(x,y,z);m.scale.set(w,h,d);m.rotation.z=r*Math.PI/180;scene.add(m);return m;}
  if(config[2]){const res=await fetch('/tide/'+config[2]);if(!res.ok)throw Error('Room data unavailable');const data=await res.json();for(const p of data.parts){if(p.group!=='room'||!geo[p.kind])continue;const m=mesh(p.c==='bay'?'b3d7df':p.c==='glow'?'fff1ac':p.c,p.x,p.y,-p.z,p.w,p.h,p.d,p.kind,p.r);if(p.c==='bay'){const t=new THREE.TextureLoader().load('/tide/Sea.jpg',()=>schedule());t.colorSpace=THREE.SRGBColorSpace;m.material=new THREE.MeshBasicMaterial({map:t});}}}
@@ -18,7 +19,7 @@ async function start(){
  mesh('b4c9b3',-1.9,.25,-1.2,1.5,.5,2.7);mesh('fff4df',-1.9,.55,-1.2,1.45,.22,2.6);mesh('d4a69b',-1.9,.69,-.8,1.43,.12,1.7);mesh('fffaf0',-1.9,.75,-2.1,1,.2,.55);
  mesh('a77c56',1.8,.85,-2.2,2,.12,.85);for(const x of [.95,2.65])for(const z of [-2.5,-1.9])mesh('89664d',x,.4,z,.1,.8,.1);
  mesh('b5d8e2',-1.8,2.15,-3.42,1.8,1.25,.06);mesh('fff4db',-1.8,2.15,-3.36,.08,1.25,.08);mesh('fff4db',-1.8,2.15,-3.36,1.8,.08,.08);
- mesh('b88e65',1.65,2.05,-3.4,2.3,1.25,.1);for(let i=0;i<3;i++)mesh('fff7df',.95+i*.7,2.05,-3.32,.48,.58,.04,'box',i===1?5:-5);
+ mesh('b88e65',1.65,2.05,-3.4,2.3,1.25,.1);for(let i=0;i<3;i++){const card=mesh('fff7df',.95+i*.7,2.05,-3.32,.48,.58,.04,'box',i===1?5:-5);const photo=mesh('d6c9b4',card.position.x,2.10,-3.29,.39,.39,.01,'box',i===1?5:-5);photo.material=new THREE.MeshBasicMaterial({color:0xd6c9b4});photoFrames.push(photo);}
  mesh('d9b8a0',0,.025,.7,2.6,.05,2.4);
  }
  const lamp=new THREE.PointLight(0xffc778,0,4);lamp.position.set(2.5,1.5,-2.1);scene.add(lamp);if(!config[2]){mesh('84684d',2.5,1.08,-2.1,.35,.08,.35,'tube');mesh('84684d',2.5,1.28,-2.1,.06,.4,.06,'tube');mesh('f0cf89',2.5,1.52,-2.1,.48,.3,.48,'tube');}
@@ -29,6 +30,7 @@ async function start(){
  function schedule(){if(!frame&&!disposed)frame=requestAnimationFrame(t=>{try{draw(t)}catch(e){fail(e)}});}
  function resize(){renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();schedule();}
  canvas.onpointerdown=e=>{move=null;drag=[e.pointerId,e.clientX,e.clientY,yaw,pitch];canvas.setPointerCapture(e.pointerId);};canvas.onpointermove=e=>{if(drag?.[0]!==e.pointerId)return;yaw=drag[3]+(e.clientX-drag[1])*.005;pitch=Math.max(-.65,Math.min(.65,drag[4]+(e.clientY-drag[2])*.004));schedule();};canvas.onpointerup=canvas.onpointercancel=()=>drag=null;
- $('#dismiss').onclick=()=>info.hidden=true;canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail(Error('Context lost'));});addEventListener('resize',resize);addEventListener('pagehide',e=>{if(e.persisted)return;disposed=true;cancelAnimationFrame(frame);removeEventListener('resize',resize);scene.traverse(o=>{if(o.isMesh){o.material.map?.dispose();o.material.dispose();}});Object.values(geo).forEach(g=>g.dispose());renderer.dispose();});resize();
+ $('#dismiss').onclick=()=>info.hidden=true;canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail(Error('Context lost'));});addEventListener('resize',resize);addEventListener('pagehide',e=>{if(e.persisted)return;disposed=true;clearPhotos();cancelAnimationFrame(frame);removeEventListener('resize',resize);scene.traverse(o=>{if(o.isMesh){o.material.map?.dispose();o.material.dispose();}});Object.values(geo).forEach(g=>g.dispose());renderer.dispose();});resize();
+ if(id==='home'){const {attachPhotoWall}=await import('./photo-wall.js?v=1');if(!disposed)clearPhotos=attachPhotoWall(photoFrames,schedule);}
 }
 start().catch(fail);
