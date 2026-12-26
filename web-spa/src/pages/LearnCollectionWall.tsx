@@ -12,6 +12,7 @@ import {WallReview} from "./WallReview";
 import {preparePhotoRemoval,photoFile,readPhotos,isPhotoNoteId,type PagePhoto} from "./photoNoteMedia";
 import {changeNote,readNotes,type VoiceNote} from "./voiceNoteStore";
 import "./learnCollectionWall.css";
+import {CollectionWallLoading} from "./CollectionWallLoading";
 
 const marksKey=(owner:string)=>"koolo_learn_photo_studied_v1:"+encodeURIComponent(owner);
 const pendingKey=(owner:string)=>"koolo_learn_photo_pending_session_v1:"+encodeURIComponent(owner);
@@ -206,7 +207,7 @@ export function LearnCollectionWall({target,native}:{target:string;native:string
    {photos.some(photo=>!marks[photo.id])&&<button type="button" className="learn-collection-edit" onClick={()=>setReviewing(true)}>{t("wallReview")}</button>}
    {photos.length>1&&<button type="button" className="learn-collection-edit" aria-pressed={pile} onClick={togglePile}>{t(pile?"wallGrid":"wallPile")}</button>}
    <button type="button" className="learn-collection-edit" onClick={()=>setEditing(value=>!value)}>{t(editing?"wallDone":"wallEdit")}</button></span>}</header>
-  {!currentLoaded?<div className="learn-collection-pages" aria-busy="true"><div className="learn-collection-grid"><div className="learn-collection-add-skeleton"/><div className="learn-collection-skeleton"/><div className="learn-collection-skeleton"/><div className="learn-collection-skeleton"/></div></div>:<>
+  {!currentLoaded?<CollectionWallLoading/>:<>
   <div ref={pages} className={"learn-collection-pages"+(pile?" is-pile":"")} onScroll={pageChanged}>
    {Array.from({length:pageCount},(_,pageIndex)=><div className="learn-collection-grid" key={pageIndex} aria-label={t("wallPage",{current:pageIndex+1,total:pageCount})}>
     {pageIndex===0&&<button className="learn-collection-add" type="button" onClick={()=>owner?setOpenRequest(value=>value+1):navigate("/account")}><span aria-hidden="true">＋</span><strong>{t("wallAdd")}</strong></button>}

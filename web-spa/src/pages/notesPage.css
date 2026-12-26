@@ -2,10 +2,4 @@
 .crew-section-notes>.crew-section-heading{margin:0}
 .crew-section-notes>.crew-section-heading h1{margin:0}
 
-/* 114 skeleton shimmer while the wall loads */
-.notes-skeleton{padding:10px;background:#fdfaf6;border-radius:var(--koolo-radius)}
-.notes-skeleton-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px}
-.notes-skeleton-card{height:150px;border-radius:var(--koolo-radius-sm);background:linear-gradient(100deg,#e7e0ea 20%,#faf6fc 48%,#e7e0ea 76%);background-size:220% 100%;animation:notes-skeleton-shine 1.3s infinite}
-@keyframes notes-skeleton-shine{to{background-position:-220% 0}}
-@media(max-width:420px){.notes-skeleton-card{height:134px}}
-@media(prefers-reduced-motion:reduce){.notes-skeleton-card{animation:none}}
+.notes-wall-loading-shell{padding:10px;background:#fdfaf6;border-radius:var(--koolo-radius)}
