@@ -146,7 +146,8 @@
         entry.status = "error";
         resolve(null);
       };
-      img.src = `./assets/${meta.file}`;
+      const ver = meta.webpSha256 ? `?v=${meta.webpSha256.slice(0, 8)}` : "";
+      img.src = `./assets/${meta.file}${ver}`;
     });
     spriteCache.set(actionName, entry);
     return entry.promise;

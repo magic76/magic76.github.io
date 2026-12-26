@@ -5,7 +5,7 @@
     "idle",
     "blink"
   ],
-  "totalWebpBytes": 498908,
+  "totalWebpBytes": 495322,
   "actions": {
     "idle": {
       "frames": 6,
@@ -63,9 +63,9 @@
       "cellH": 320,
       "sheetW": 960,
       "sheetH": 640,
-      "pngBytes": 609126,
-      "webpBytes": 99948,
-      "webpSha256": "f0724616f7358ab36804858404aade27f8abaa5a5bbb8b977f232c072b0c57e2",
+      "pngBytes": 591709,
+      "webpBytes": 96362,
+      "webpSha256": "aabdca6c26872f30f2dec56d5f08181d80ccd71e0145964ab50e6e678bc28f70",
       "action": "walk",
       "file": "duck_walk_f6_320x320.webp",
       "fps": 9,
