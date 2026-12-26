@@ -12,11 +12,12 @@ function resize(){renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth
 const group={},geom={box:new THREE.BoxGeometry(),tube:new THREE.CylinderGeometry(.5,.5,1,gpu?32:14),ball:new THREE.SphereGeometry(.5,gpu?24:12,gpu?16:8)},mats={};
 const room=group.room=new THREE.Group(),cup=group.cup=new THREE.Group();
 scene.add(room,cup,cam);
-const actor=createBarista(scene,group);
+const actor=gpu?(await import('./mia.js')).createMia(scene):createBarista(scene,group);
 const latte=[];
 const sea=new THREE.TextureLoader().load(url);sea.colorSpace=THREE.SRGBColorSpace;
 mats.bay=new THREE.MeshBasicMaterial({map:sea});mats.glow=new THREE.MeshBasicMaterial({color:0xfff1ac});
 for(let {group:g,kind,c,x,y,z,w,h,d,r} of data.parts){
+ if(!group[g])continue;
  let mat=mats[c]??=new THREE.MeshStandardMaterial({color:parseInt(c,16),roughness:.72});
  let obj=new THREE.Mesh(geom[kind],mat);obj.position.set(x,y,-z);obj.scale.set(w,h,d);obj.rotation.z=r*Math.PI/180;obj.castShadow=obj.receiveShadow=c!='bay'&&w<6;group[g].add(obj);
  if(g==="cup"&&kind==="ball"&&c==="fff1cf")latte.push(obj);
