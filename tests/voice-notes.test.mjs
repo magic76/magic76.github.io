@@ -61,7 +61,9 @@ test("browser dictation saves a single final result and retains partial text on 
 
 test("notes are lazy and independent of call, quota and audio storage APIs",()=>{
  const read=name=>readFileSync(new URL("../web-spa/src/pages/"+name,import.meta.url),"utf8");
- assert.match(read("LearnSectionPage.tsx"),/lazy\(\(\)=>import\("\.\/VoiceNotes"\)/);
+ const learn=read("LearnSectionPage.tsx");
+ assert.doesNotMatch(learn,/VoiceNotes|lesson:voiceNotes\.(?:photo|title)/);
+ assert.match(read("HomeNoteDialog.tsx"),/<VoiceNotes/);
  const ui=read("VoiceNotes.tsx");
  assert.match(ui,/getAssessmentMemberId\(\)!==owner/);
  assert.match(ui,/listenOnce\(spoken/);
