@@ -54,11 +54,11 @@ function faceZ(x,y){
  +.024*bell(x,.13)*bell(y+.205,.085)+.023*bell(abs(x)-.151,.092)*bell(y+.099,.083)
  -.018*bell(abs(x)-.127,.091)*bell(y-.008,.067);
 }
-function sculpt(head){
+function sculpt(head,compact){
  const freckles=new THREE.InstancedMesh(dot,new THREE.MeshStandardMaterial({color:0xcb7854}),32);
  head.add(freckles);let index=0;
  const colors=[];
- const geo=surface(112,88,(u,v)=>{
+ const geo=surface(compact?56:112,compact?44:88,(u,v)=>{
   const a=2*PI*(u-.5),y=-.395*cos(v*PI),x=jaw(y)*sin(a);
   const z=cos(a)>0?faceZ(x,y):.36*sin(v*PI)*cos(a);
   const blush=bell(abs(x)-.185,.097)*bell(y+.098,.072);
@@ -183,11 +183,16 @@ function outfit(body){
 
  }
 }
-export function createMia(scene){
+export function createMia(scene,compact=false){
  const body=attach(scene,new Group(),0,0,-.73);
  const head=attach(body,new Group(),0,1.985,.136);
- sculpt(head);waves(head);outfit(body);
+ sculpt(head,compact);waves(head);outfit(body);
  const eyes=[eye(head,-1),eye(head,1)],speak=smile(head);
+ // Reuse a coarse ellipsoid for the software path, preserving the same silhouette.
+ if(compact){
+  const coarse=new THREE.SphereGeometry(1,12,9);
+  body.traverse(o=>{if(o.geometry===sphere)o.geometry=coarse});
+ }
  function update(t,cam,talking){
   const angle=Math.atan2(cam.position.x,cam.position.z+.73);
   body.position.y=.005*sin(2*t);

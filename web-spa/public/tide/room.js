@@ -1,10 +1,14 @@
-import {createBarista} from "./barista.js";
-import {software} from "./cpu.js";
+// Carry the HTML release key through every mutable module in this graph.
+const revision=new URL(import.meta.url).search;
 const canvas=document.createElement("canvas");
 const context=canvas.getContext("webgl2",{antialias:true});
 const gpu=!!context;
+const [{createMia},fallback]=await Promise.all([
+ import('./mia.js'+revision),
+ gpu ? null : import('./cpu.js'+revision)
+]);
 const url="./Sea.jpg",data=await (await fetch("./Cafe.json")).json();
-const scene=new THREE.Scene,cam=new THREE.PerspectiveCamera(56,1,.025,40),renderer=gpu?new THREE.WebGLRenderer({canvas,context}):software();
+const scene=new THREE.Scene,cam=new THREE.PerspectiveCamera(56,1,.025,40),renderer=gpu?new THREE.WebGLRenderer({canvas,context}):fallback.software();
 document.body.prepend(renderer.domElement);
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -12,7 +16,7 @@ function resize(){renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth
 const group={},geom={box:new THREE.BoxGeometry(),tube:new THREE.CylinderGeometry(.5,.5,1,gpu?32:14),ball:new THREE.SphereGeometry(.5,gpu?24:12,gpu?16:8)},mats={};
 const room=group.room=new THREE.Group(),cup=group.cup=new THREE.Group();
 scene.add(room,cup,cam);
-const actor=gpu?(await import('./mia.js')).createMia(scene):createBarista(scene,group);
+const actor=createMia(scene,!gpu);
 const latte=[];
 const sea=new THREE.TextureLoader().load(url);sea.colorSpace=THREE.SRGBColorSpace;
 mats.bay=new THREE.MeshBasicMaterial({map:sea});mats.glow=new THREE.MeshBasicMaterial({color:0xfff1ac});
