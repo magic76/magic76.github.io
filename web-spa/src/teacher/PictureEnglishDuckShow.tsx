@@ -1,4 +1,4 @@
-import {useCallback,useEffect,useMemo,useRef,useState} from "react";
+import {use,useCallback,useEffect,useMemo,useRef,useState} from "react";
 import type {DuckAction} from "../components/KooloDuckBuddy";
 import type {PictureEnglishLesson} from "./pictureEnglishTypes";
 import {resolveDuckTheaterScene,type TheaterPoseId,type TheaterPropKind} from "./duckTheaterScenes";
@@ -6,7 +6,20 @@ import {speakLearningText,stopLearningSpeech,type LearningSpeechSpeed} from "./l
 import {playDuckSfx} from "./duckShowSfx";
 import {PICTURE_ENGLISH_WORD_LESSONS,PICTURE_ENGLISH_PREPOSITION_LESSONS,PICTURE_ENGLISH_PHRASAL_VERB_LESSONS,PICTURE_ENGLISH_UNDERSTANDING_LESSONS} from "./pictureEnglishMvp";
 
-import {duckClass} from "./duckClassScripts";
+import {duckClass,type Story} from "./duckClassScripts";
+
+type Series=PictureEnglishLesson["group"];
+type StoryPack=Readonly<Record<string,Story>>;
+const loaders:Record<Series,()=>Promise<StoryPack>>={
+  words:()=>import("./duckWordStories").then(m=>m.wordStories),
+  prepositions:()=>import("./duckPlaceStories").then(m=>m.placeStories),
+  phrasalVerbs:()=>import("./duckPhraseStories").then(m=>m.phraseStories),
+  understanding:()=>import("./duckContrastStories").then(m=>m.contrastStories)
+};
+const packs:Partial<Record<Series,Promise<StoryPack>>>={};
+function loadSeries(group:Series){
+  return packs[group]??=loaders[group]();
+}
 
 interface ShowSceneBeat{
   cue?:"teach"|"cat"|"repeat"|"answer"|"recap";
@@ -253,7 +266,9 @@ export function PictureEnglishDuckShow({
   ],[zh,ja,ko]);
   const completedSet=useMemo(()=>new Set(completedIds),[completedIds]);
   const [justRecorded,setJustRecorded]=useState(false);
-  const script=useMemo(()=>duckClass(lesson.id,locale),[lesson.id,locale]);
+  const pilot=useMemo(()=>duckClass(lesson.id,locale),[lesson.id,locale]);
+  const story=!pilot&&/^zh(?:-|$)/i.test(locale)?use(loadSeries(lesson.group))[lesson.id]:undefined;
+  const script=useMemo(()=>pilot??(story?duckClass(lesson.id,locale,story,lesson):null),[pilot,story,lesson,locale]);
   const beats=useMemo<ShowSceneBeat[]>(()=>script??buildShowBeats(lesson,locale),[script,lesson,locale]);
   const guided=!!script;
   const [replay,setReplay]=useState(0);

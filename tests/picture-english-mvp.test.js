@@ -209,16 +209,33 @@ test("Retired sentence links fall through to Picture English while Duck Show sta
  assert.match(page,/<PictureEnglishDuckTheater /);
 });
 
-test("Duck class pilots keep speech English-only and reserve time before revealing answers",()=>{
+test("All 102 Duck classes keep speech English-only and reserve time before revealing answers",()=>{
  const file=fs.readFileSync("web-spa/src/teacher/duckClassScripts.ts","utf8");
  const js=stripTypeScriptTypes(file,{mode:"strip"}).replace(/^export /gm,"");
  const duckClass=vm.runInNewContext(js+"\n;duckClass");
  const pilots=["get","in-on-at","pick-up"];
- for(const {id} of api().PICTURE_ENGLISH_LESSONS){
-  const beats=duckClass(id,"zh-TW");
-  assert.equal(duckClass(id,"ja"),null);
-  assert.equal(duckClass(id,"en"),null);
-  if(!pilots.includes(id)){assert.equal(beats,null);continue}
+ const lessons=Array.from(api().PICTURE_ENGLISH_LESSONS);
+ assert.equal(lessons.length,102);
+ const packs={};
+ for(const [group,name] of Object.entries({words:"Word",prepositions:"Place",phrasalVerbs:"Phrase",understanding:"Contrast"})){
+  const source=fs.readFileSync('web-spa/src/teacher/duck'+name+'Stories.ts',"utf8");
+  packs[group]=vm.runInNewContext(stripTypeScriptTypes(source,{mode:"strip"}).replace(/^export /gm,"")+"\n;"+name.toLowerCase()+"Stories");
+  assert.deepEqual(Object.keys(packs[group]).sort(),lessons.filter(l=>l.group===group&&!pilots.includes(l.id)).map(l=>l.id).sort());
+ }
+ for(const lesson of lessons){
+  const {id,group}=lesson;
+  const story=packs[group][id];
+  const beats=duckClass(id,"zh-TW",story,lesson);
+  assert.equal(duckClass(id,"ja",story,lesson),null);
+  assert.equal(duckClass(id,"en",story,lesson),null);
+  if(!pilots.includes(id)){
+   assert.equal(story.length,16,id);
+   assert.equal(beats.filter(x=>x.cue==="answer").length,4,id);
+   for(const [i,beat] of beats.entries()){
+    if(beat.cue==="answer")assert.equal(beats[i+1].cue,"cat",id);
+   }
+   assert.deepEqual(Array.from(beats.slice(-5,-1),b=>b.speechText),Array.from(beats.slice(-10,-6),b=>b.speechText));
+  }
   assert.ok(beats.length>=25);
   assert.equal(beats.at(-1).cue,"recap");
   assert.ok(beats.filter(x=>x.cue==="cat").length>=5);
