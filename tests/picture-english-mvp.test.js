@@ -200,55 +200,11 @@ test("Picture English Cinema Show supports top subtitles, talk/write teacher act
  }
 });
 
-test("Duck sentences distinguish word order from valid alternatives in both directions",()=>{
- const file=fs.readFileSync("web-spa/src/teacher/duckSentenceGrammar.ts","utf8");
- const js=stripTypeScriptTypes(file,{mode:"strip"}).replace(/^export /gm,"");
- const {sentence,interpret,rounds,places}=vm.runInNewContext(js+"\n;({sentence,interpret,rounds,places})");
- assert.equal(new Set(rounds.map(pair=>pair.join(":"))).size,10);
- for(const reverse of [true,false]){
-  for(const [place,sleep] of rounds){
-   const words=sentence(place,sleep,reverse);
-   const result=interpret(words,reverse);
-   assert.equal(result.place,place);
-   assert.equal(result.sleep,sleep);
-   assert.equal(interpret(words.slice(1),reverse),null);
-   assert.equal(interpret([...words].reverse(),reverse),null);
-   assert.equal(interpret([...words,"box"],reverse),null);
-   assert.equal(interpret(words,!reverse),null);
-  }
- }
- assert.equal(places[interpret(["Stand","on","the","box"],false).place][1],"on_box");
- assert.equal(places[interpret(["Sleep","in","the","box"],false).place][1],"in_box");
- assert.equal(interpret(["The duck","is","sleeping","in front of","the","box"],true).sleep,true);
- assert.equal(interpret(["Sleep","under","the","box"],false),null);
- assert.equal(interpret(["Stand","in","on","the","box"],false),null);
-});
-
-test("Duck restaurant plays 15 orders and remembers heat, dessert and soda pressure",()=>{
- const src=fs.readFileSync("web-spa/src/teacher/duckDining.ts","utf8");
- const {menu,reactions,freshTable,serve}=vm.runInNewContext(stripTypeScriptTypes(src,{mode:"strip"}).replace(/^export /gm,"")+"\n;({menu,reactions,freshTable,serve})");
- const run=(dish,verb,table=freshTable)=>serve(table,menu.findIndex(x=>x.food===dish),verb);
- const fx=table=>reactions[table.served][0];
- const all=menu.flatMap(({food,verbs})=>verbs.map(v=>fx(run(food,v))));
- assert.equal(new Set(all).size,15);
- assert.equal(run("cake","Open"),freshTable);
- assert.equal(serve(freshTable,-1,"Eat"),freshTable);
- assert.equal(fx(run("milk","Drink")),"sip");
- for(const [food,effect] of [["chili","cool"],["cake","dream"]]){
-  const milk=run("milk","Drink",run(food,"Eat"));
-  assert.equal(fx(milk),effect);
-  assert.equal(fx(run("milk","Drink",milk)),"sip");
- }
- const shake=table=>run("soda","Shake",table);
- assert.equal(fx(run("soda","Open")),"pop");
- assert.equal(fx(run("soda","Open",shake(freshTable))),"spray");
- let table=freshTable;
- for(let n=1;n<=6;n++){
-  table=shake(table);
-  assert.equal(table.pressure,Math.min(5,n));
-  assert.equal(fx(run("soda","Open",table)),n<5?"spray":"rocket");
- }
- const launch=run("soda","Open",table);
- assert.equal(fx(run("soda","Open",launch)),"pop");
- assert.equal(freshTable.pressure,0);
+test("Retired sentence links fall through to Picture English while Duck Show stays available",()=>{
+ const page=fs.readFileSync("web-spa/src/teacher/PictureEnglishPage.tsx","utf8");
+ assert.doesNotMatch(page,/DuckRestaurant|DuckSentences|小鴨組句|["']sentences["']/);
+ assert.match(page,/params.get\("mode"\)==="show"/);
+ assert.match(page,/<PictureEnglishDuckShow /);
+ assert.match(page,/<PictureEnglishDiagram /);
+ assert.match(page,/<PictureEnglishDuckTheater /);
 });
