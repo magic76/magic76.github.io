@@ -1,0 +1,7 @@
+.koolo-duck-buddy{display:flex;align-items:center;gap:10px;min-width:0;margin:0 0 10px;padding:6px 10px;border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--surface) 92%,#fbf6eb)}
+.koolo-duck-avatar{flex:none;width:72px;height:72px;padding:0;border:0;border-radius:14px;background:transparent;cursor:pointer;display:grid;place-items:center}
+.koolo-duck-avatar canvas{display:block;width:72px;height:72px}
+.koolo-duck-bubble{min-width:0;flex:1;padding:8px 11px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.koolo-duck-bubble p{margin:0;font-size:13.5px;line-height:1.45;color:var(--text);overflow-wrap:anywhere}
+.koolo-duck-badge{display:inline-grid;place-items:center;flex:none;border-radius:12px;background:color-mix(in srgb,var(--surface) 80%,#fbf6eb);border:1px solid var(--line);overflow:hidden}
+.koolo-duck-badge canvas{display:block}
