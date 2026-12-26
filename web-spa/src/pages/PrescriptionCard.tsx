@@ -27,13 +27,13 @@ export default function PrescriptionCard(){
  const last=reports[0]?.report;
  const t=zh?{
   title:"我記得的你",sub:"這不是廣告標籤，是老師陪你開口的檔案。點任一項就能改。",
-  empty:"還沒有你的開口處方",emptySub:"四個小問題，我就知道你卡在哪、想怎麼練。",
+  empty:"還沒設定口說練習方式",emptySub:"回答四個小問題，我會依你的卡點和話題陪你練。",
   start:"30 秒找到你的第一句",source:"你選的",unset:"還沒選",
   fields:["卡住場景","你的狀態","想聊的話題","陪練方式","生活階段","提醒時間"],
   seen:"老師實際看到的只有這一句",privacy:"沒有年齡、性別、收入，也沒有你沒說過的推測。",
-  memory:"學習記憶",memoryOn:"開著：處方存在這台裝置，關掉就只留這次瀏覽。",
-  memoryOff:"關著：處方只留這次瀏覽，關掉分頁就沒了。",
-  del:"刪除學習檔案",delAsk:"確定刪除你的開口處方？",delYes:"確定刪除",cancel:"取消",
+  memory:"學習記憶",memoryOn:"開著：練習設定存在這台裝置，關掉就只留這次瀏覽。",
+  memoryOff:"關著：練習設定只留這次瀏覽，關掉分頁就沒了。",
+  del:"刪除學習檔案",delAsk:"確定清除口說練習設定？",delYes:"確定刪除",cancel:"取消",
   redo:"重新回答問卷",trend:"評分趨勢",trendSub:"最近五次通話，跟你自己比。",
   dimNames:["流暢度","詞彙","文法"],noReport:"跟老師聊完一次，這裡會出現你的進步曲線。",
   oneReport:"再聊一次就能看到趨勢。",fromTo:(a:number,b:number,d:number)=>`從 ${a} 到 ${b}，${d>0?`進步 ${d} 分`:d<0?`退了 ${-d} 分`:"持平"}，跟你自己比的。`,
@@ -43,7 +43,7 @@ export default function PrescriptionCard(){
   lastTitle:"上次通話的報告",good:"做得好",fix:"修一個地方就好",focus:"下次重點",
   tomorrow:"明天的下一句",practice:"跟 Zoe 練這一句",
   whyFocus:(f:string)=>`老師上次說下次重點：${f}`,
-  whyScene:"照你的處方，下一句往前一步。",
+  whyScene:"照你的練習偏好，下一句往前一步。",
   changed:(label:string,value:string)=>`好，「${label}」改成「${value}」，之後我就照這樣陪你。`,
   deleted:"刪好了，我不會再記得這些。想重新開始，隨時再答一次。",
  }:{

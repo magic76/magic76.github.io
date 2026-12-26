@@ -45,8 +45,8 @@ function FirstSentenceEntry({zh}:{zh:boolean}){
  const [saved]=useState(readPrescription);
  const chips=summary(zh);
  return <Link className="vp-first" to="/first-sentence">
-  <strong>{saved?(zh?"繼續你的開口處方":"Continue your speaking plan"):(zh?"不知道拍什麼？30 秒找到你的第一句":"No photo? Find your first line in 30s")}</strong>
-  <span>{saved?indices(saved).slice(0,2).map((n,i)=>chips[i][n]).join(" · "):(zh?"四個小問題 · 不用先登入":"Four quick questions · No sign-in")}</span>
+  <strong>{saved?(zh?"繼續練你的第一句":"Continue practicing your first sentence"):(zh?"不知道怎麼開口？":"Not sure what to say?")}</strong>
+  <span>{saved?indices(saved).slice(0,2).map((n,i)=>chips[i][n]).join(" · "):(zh?"回答幾個小問題，找出適合你的第一句":"Answer a few quick questions to find your first line")}</span>
  </Link>;
 }
 
@@ -166,10 +166,16 @@ export default function VoicePortalPage(){
      <Icon name={item.icon}/><span>{item.id==="course"&&preparing?common("loading"):modeLabel(item.id,"label")}</span><svg className="vp-start-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
     </Link>)}
    </div>}
-   {isHome&&<div className="vp-entries"><FirstSentenceEntry zh={locale==="zh-TW"}/><nav className="vp-home-links" aria-label={copy.other}>
-    <Link to={TEACHER} state={{...portalState("free"),startVoice:true}} onClick={()=>trackUsageEvent("home_entry_click","learn")}><TeacherAvatar profile={profile} className="vp-home-link-avatar" decorative/><span>{zh?"Koolo 老師":"Koolo Teacher"}</span></Link>
-    <Link to="/chat" onClick={()=>trackUsageEvent("home_entry_click","friend")}><img className="vp-home-link-avatar" src={zoePortrait} width="24" height="24" alt="" aria-hidden="true"/><span>{zh?"Koolo 朋友":"Koolo Friends"}</span></Link>
-   </nav></div>}
+   {isHome&&<div className="vp-entries">
+    <div className="vp-home-choice">
+     <p className="vp-home-choice-title">{zh?"想直接開口？":"Start a conversation"}</p>
+     <nav className="vp-home-links" aria-label={zh?"選擇練習方式":"Choose how to practice"}>
+      <Link to={TEACHER} state={{...portalState("free"),startVoice:true}} onClick={()=>trackUsageEvent("home_entry_click","learn")}><TeacherAvatar profile={profile} className="vp-home-link-avatar" decorative/><span className="vp-home-link-copy"><strong>{zh?"跟老師練習":"With a teacher"}</strong><small>{zh?"有引導與回饋":"Guided practice"}</small></span></Link>
+      <Link to="/chat" onClick={()=>trackUsageEvent("home_entry_click","friend")}><img className="vp-home-link-avatar" src={zoePortrait} width="24" height="24" alt="" aria-hidden="true"/><span className="vp-home-link-copy"><strong>{zh?"和朋友聊天":"With a friend"}</strong><small>{zh?"自然聊日常":"Casual conversation"}</small></span></Link>
+     </nav>
+    </div>
+    <FirstSentenceEntry zh={zh}/>
+   </div>}
    {!isHome&&<div className="vp-launch-dots" aria-hidden="true">{MODES.map(item=><i key={item.id} data-active={mode===item.id}/>)}</div>}
    {!isHome&&<p className="vp-next-lesson">{mode==="course"&&english&&next?<>{t(next.review?"course.review":"course.nextLesson")} · {next.title}</>:null}</p>}
    <p className="vp-status" role="status">{launching?copy.warp:""}</p>
