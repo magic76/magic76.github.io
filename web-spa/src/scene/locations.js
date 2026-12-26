@@ -201,26 +201,40 @@ export async function room({ scene, signal, schedule, resources, THREE }, { id, 
             ["書桌", 1.8, 1.15, -2.1, [1.4, 1.65, 0.8], "回顧生活紀錄。", "/notes"],
             ["檯燈", 2.5, 1.55, -2.1, [1.4, 1.65, 0.8], "點亮或關閉檯燈。", null, true],
             ["床", -1.9, 0.85, -1.2, [-1.1, 1.65, 1.8], "在自己的房間休息一下。"],
-            ["Mia", 1.05, 1.95, -2.45, [1.4, 1.65, 0.8], "朋友 Mia 來家裡坐坐，聊聊日常。"],
+            ["Mia", -0.72, 2.02, -0.75, [0.2, 1.65, 1.6], "朋友 Mia 來家裡坐坐，聊聊日常。"],
           ];
   entries.push(...decorateRoom(id, mesh, THREE));
 
   {
-    // Host portrait in every room. Home reuses Mia's cutout seated behind
-    // the desk (waist occluded by the desk, same grounding as the cafe
-    // counter) instead of adding a new large asset.
+    // Host portrait in every room. Home uses full-body Mia standing on the
+    // open rug, clear of the desk/photo wall so she never merges with the
+    // furniture; cafe keeps the half-body cutout behind the counter.
     const teacher = id === "classroom";
-    const portrait = new THREE.TextureLoader().load("/tide/" + (teacher ? "Teacher" : "Mia") + ".webp", schedule);
+    const home = id === "home";
+    const portrait = new THREE.TextureLoader().load(
+      "/tide/" + (teacher ? "Teacher" : home ? "MiaFull" : "Mia") + ".webp",
+      schedule,
+    );
     portrait.colorSpace = THREE.SRGBColorSpace;
     const actor = new THREE.Mesh(
-      new THREE.PlaneGeometry(teacher ? 1.23 : 0.825, teacher ? 1.88 : 1.1),
+      new THREE.PlaneGeometry(teacher ? 1.23 : home ? 0.68 : 0.825, teacher ? 1.88 : home ? 1.86 : 1.1),
       new THREE.MeshBasicMaterial({ map: portrait, transparent: true, alphaTest: 0.15, side: THREE.DoubleSide }),
     );
     actor.position.set(
-      ...(teacher ? [1.19, 0.99, -1.72] : id === "home" ? [1.05, 1.42, -2.45] : [-0.24, 1.63, -0.41]),
+      ...(teacher ? [1.19, 0.99, -1.72] : home ? [-0.15, 0.95, -0.75] : [-0.24, 1.63, -0.41]),
     );
     actor.castShadow = true;
     scene.add(actor);
+    if (home) {
+      const shadow = new THREE.Mesh(
+        new THREE.CircleGeometry(0.42, 32),
+        new THREE.MeshBasicMaterial({ color: 0x5b4632, transparent: true, opacity: 0.32, depthWrite: false }),
+      );
+      shadow.rotation.x = -Math.PI / 2;
+      shadow.scale.set(1, 0.45, 1);
+      shadow.position.set(-0.15, 0.06, -0.72);
+      scene.add(shadow);
+    }
   }
   return { entries, photoFrames, lamp };
 }
