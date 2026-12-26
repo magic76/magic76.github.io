@@ -5,8 +5,19 @@ const places=[
 ];
 const fallback=document.querySelector('#fallback'),panel=document.querySelector('#panel'),labels=document.querySelector('#places');
 let renderer;
-try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});}catch(error){console.warn('World WebGL unavailable',error);}
-if(renderer)mount();
+function showFallback(error){
+ console.warn('World rendering unavailable',error);
+ labels.hidden=true;panel.hidden=true;fallback.hidden=false;
+ document.querySelector('#world-status').textContent='3D 地圖暫時無法顯示，仍可直接進入各學習場景。';
+ if(renderer){renderer.domElement.remove();renderer.dispose();}
+}
+try{
+ const canvas=document.createElement('canvas');
+ const context=canvas.getContext('webgl2',{antialias:true,alpha:false});
+ if(!context)throw new Error('WebGL2 unavailable');
+ renderer=new THREE.WebGLRenderer({canvas,context});
+ mount();
+}catch(error){showFallback(error);}
 function mount(){
  const scene=new THREE.Scene();scene.background=new THREE.Color(0xdce9d4);
  const camera=new THREE.OrthographicCamera(-8,8,8,-8,.1,100);
@@ -35,7 +46,7 @@ function mount(){
  let angle=.55,zoom=1,drag=null,frame=0,selected=null;const point=new THREE.Vector3();
  function draw(){frame=0;const aspect=innerWidth/innerHeight,half=Math.max(6.8,6.8/aspect)/zoom;camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;camera.position.set(Math.sin(angle)*15,15,Math.cos(angle)*15);camera.lookAt(0,0,0);camera.updateProjectionMatrix();renderer.render(scene,camera);
   for(const p of places){point.copy(p.anchor).project(camera);p.button.style.left=((point.x+1)*innerWidth/2)+'px';p.button.style.top=((1-point.y)*innerHeight/2)+'px';}}
- function schedule(){if(!frame)frame=requestAnimationFrame(draw);}
+ function schedule(){if(!frame)frame=requestAnimationFrame(()=>{try{draw();fallback.hidden=true;}catch(error){showFallback(error);}});}
  function resize(){renderer.setSize(innerWidth,innerHeight);schedule();}
  function select(p){selected=p;document.querySelector('#name').textContent=p.name;document.querySelector('#description').textContent=p.description;document.querySelector('#enter').href=p.href;panel.hidden=false;}
  document.querySelector('#close').onclick=()=>{panel.hidden=true;selected=null;};
@@ -44,7 +55,7 @@ function mount(){
  el.onpointermove=e=>{if(drag?.id===e.pointerId){angle=drag.angle+(drag.x-e.clientX)*.006;schedule();}};
  el.onpointerup=el.onpointercancel=()=>{drag=null;};
  el.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.8,Math.min(1.6,zoom-e.deltaY*.001));schedule();},{passive:false});
- el.addEventListener('webglcontextlost',e=>{e.preventDefault();labels.hidden=true;panel.hidden=true;fallback.hidden=false;});
+ el.addEventListener('webglcontextlost',e=>{e.preventDefault();showFallback(new Error('WebGL context lost'));});
  addEventListener('resize',resize);addEventListener('pagehide',e=>{if(e.persisted)return;removeEventListener('resize',resize);cancelAnimationFrame(frame);scene.traverse(o=>{if(o.isMesh)o.geometry.dispose();});for(const m of materials.values())m.dispose();renderer.dispose();});
- resize();fallback.hidden=true;
+ resize();
 }
