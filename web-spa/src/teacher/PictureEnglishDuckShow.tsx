@@ -283,6 +283,8 @@ export function PictureEnglishDuckShow({
   },[lesson.id]);
   const completeCbRef=useRef(onEpisodeCompleted);
   completeCbRef.current=onEpisodeCompleted;
+  const playbackRef=useRef({muted,playing});
+  playbackRef.current={muted,playing};
   useEffect(()=>{
     beatRef.current=beat;
     const st=animRef.current;
@@ -293,7 +295,7 @@ export function PictureEnglishDuckShow({
     st.underline=0;
     st.frameIdx=0;
     st.frameTimer=0;
-    if(!muted&&playing){
+    if(!playbackRef.current.muted&&playbackRef.current.playing){
       if(beat.duckAction==="celebrate"||beat.fx==="star")playDuckSfx("ding");
       else if(beat.duckAction==="write")playDuckSfx("chalk");
       else if(isHopPose)playDuckSfx("hop");
@@ -321,7 +323,7 @@ export function PictureEnglishDuckShow({
         });
       }
     }
-  },[beat]);
+  },[beat,lesson.id]);
 
   // Playback director: speaks current beat with subtitles, then advances automatically!
   const runIdRef=useRef(0);
