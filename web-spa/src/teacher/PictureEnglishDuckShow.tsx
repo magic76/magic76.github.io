@@ -51,18 +51,17 @@ const PROP_FILES:Record<string,string>={
 
 function buildShowBeats(lesson:PictureEnglishLesson,locale:string):ShowSceneBeat[]{
   const zh=locale.startsWith("zh"),ja=locale.startsWith("ja"),ko=locale.startsWith("ko");
-  const nativeLang=zh?"zh":ja?"ja":ko?"ko":"en";
   const theater=resolveDuckTheaterScene(lesson);
   const beats:ShowSceneBeat[]=[];
 
-  // Act 1: Intro (Teacher walks in and talks!)
+  // Act 1: Intro — ALWAYS English voice, bilingual subtitles!
   beats.push({
     id:"intro",
     actLabel:zh?"開場":ja?"導入":ko?"도입":"Intro",
     subtitleEn:lesson.word,
     subtitleZh:lesson.core,
-    speechText:lesson.core,
-    speechLang:nativeLang,
+    speechText:`Today's English tip: ${lesson.word}.`,
+    speechLang:"en",
     duckAction:"talk",
     prop:theater.prop,
     pose:theater.beats[0]?.pose||"card_focus",
@@ -71,7 +70,7 @@ function buildShowBeats(lesson:PictureEnglishLesson,locale:string):ShowSceneBeat
     holdMs:2400
   });
 
-  // Act 2: Prop / Box / Card live demonstration beats
+  // Act 2: Prop / Box / Card live demonstration beats (English voice)
   theater.beats.forEach((b,idx)=>{
     beats.push({
       id:`demo-${idx}`,
@@ -89,7 +88,7 @@ function buildShowBeats(lesson:PictureEnglishLesson,locale:string):ShowSceneBeat
     });
   });
 
-  // Act 3: 3 core chunks on classroom easel chalkboard (write -> talk -> point!)
+  // Act 3: 3 core chunks on classroom easel chalkboard (English voice)
   lesson.blocks.forEach((blk,idx)=>{
     const chunkActions:DuckAction[]=["write","talk","point"];
     beats.push({
@@ -108,15 +107,15 @@ function buildShowBeats(lesson:PictureEnglishLesson,locale:string):ShowSceneBeat
     });
   });
 
-  // Act 4: Common snag -> natural phrasing (think/write -> celebrate with gold star!)
+  // Act 4: Common snag -> natural phrasing (English voice)
   if(lesson.incorrect){
     beats.push({
       id:"snag",
       actLabel:zh?"避雷":ja?"注意":ko?"주의":"Snag",
       subtitleEn:`✗ ${lesson.incorrect}`,
       subtitleZh:lesson.tip,
-      speechText:lesson.tip,
-      speechLang:nativeLang,
+      speechText:`Watch out. Don't say: ${lesson.incorrect}.`,
+      speechLang:"en",
       duckAction:"write",
       prop:"card",
       pose:"card_warn",
@@ -130,7 +129,7 @@ function buildShowBeats(lesson:PictureEnglishLesson,locale:string):ShowSceneBeat
     actLabel:zh?"正解":ja?"正解":ko?"정답":"Natural",
     subtitleEn:`✓ ${lesson.correct}`,
     subtitleZh:zh?"這樣說最自然！":ja?"こう言うと自然！":ko?"이렇게 말하면 자연스러워요!":"Say it like this!",
-    speechText:lesson.correct,
+    speechText:`Instead, say: ${lesson.correct}.`,
     speechLang:"en",
     duckAction:"celebrate",
     prop:"card",
@@ -140,14 +139,14 @@ function buildShowBeats(lesson:PictureEnglishLesson,locale:string):ShowSceneBeat
     holdMs:2400
   });
 
-  // Act 5: Next episode teaser
+  // Act 5: Next episode teaser (English voice)
   beats.push({
     id:"next",
     actLabel:zh?"下集":ja?"次回":ko?"다음":"Next",
     subtitleEn:`Next: ${lesson.nextWord}`,
     subtitleZh:lesson.nextHook,
-    speechText:lesson.nextHook,
-    speechLang:nativeLang,
+    speechText:`Great job! Up next: ${lesson.nextWord}.`,
+    speechLang:"en",
     duckAction:"walk",
     prop:theater.prop,
     pose:theater.prop==="box"?"out_of_box":"card_focus",
@@ -411,7 +410,7 @@ export function PictureEnglishDuckShow({
       const ctx=canvas?.getContext("2d");
       if(!canvas||!ctx)return;
 
-      const W=480,H=320;
+      const W=460,H=350;
       const dpr=Math.min(window.devicePixelRatio||1,2);
       canvas.width=Math.round(W*dpr);
       canvas.height=Math.round(H*dpr);
@@ -438,7 +437,7 @@ export function PictureEnglishDuckShow({
         st.underline=Math.min(1,st.underline+dt*1.9);
 
         // Gentle cinematic camera push-in on key teaching / reversal beats
-        const wantZoom=cur.id==="snag"||cur.id==="natural"||cur.duckAction==="aha"||cur.duckAction==="celebrate"?1.08:1.0;
+        const wantZoom=cur.id==="snag"||cur.id==="natural"||cur.duckAction==="aha"||cur.duckAction==="celebrate"?1.06:1.0;
         st.camZoom+=(wantZoom-st.camZoom)*(reducedMotion?1:Math.min(1,dt*3.5));
 
         // Walk sprite automatically while duck is traveling across the stage!
@@ -454,41 +453,68 @@ export function PictureEnglishDuckShow({
           }
         }
 
-        // Cozy warm watercolor stage with gentle camera zoom
+        // Cozy warm watercolor classroom with gentle camera zoom
         ctx.clearRect(0,0,W,H);
         ctx.save();
-        const focusX=W*(0.5+(st.duckX-0.5)*0.25);
-        const focusY=H*0.66;
+        const focusX=W*(0.5+(st.duckX-0.5)*0.22);
+        const focusY=H*0.64;
         ctx.translate(focusX,focusY);
         ctx.scale(st.camZoom,st.camZoom);
         ctx.translate(-focusX,-focusY);
 
         const bg=ctx.createLinearGradient(0,0,0,H);
         bg.addColorStop(0,"#fdf9ef");
-        bg.addColorStop(0.76,"#f3e8d2");
-        bg.addColorStop(0.77,"#e4caa3");
-        bg.addColorStop(1,"#d2b184");
+        bg.addColorStop(0.75,"#f3e7d1");
+        bg.addColorStop(0.76,"#e3c8a0");
+        bg.addColorStop(1,"#cfa97a");
         ctx.fillStyle=bg;
         ctx.fillRect(0,0,W,H);
 
+        // Cozy sunlit classroom window on upper-left wall
+        ctx.save();
+        ctx.fillStyle="rgba(255,250,235,0.75)";
+        ctx.strokeStyle="rgba(148,118,90,0.45)";
+        ctx.lineWidth=2;
+        roundRect(ctx,20,22,92,102,8);
+        ctx.fill();ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(66,22);ctx.lineTo(66,124);
+        ctx.moveTo(20,73);ctx.lineTo(112,73);
+        ctx.stroke();
+        ctx.restore();
+
         // Soft top-left sunlight shaft
-        const sun=ctx.createLinearGradient(0,0,W*0.6,H*0.8);
-        sun.addColorStop(0,"rgba(255,244,205,0.48)");
-        sun.addColorStop(1,"rgba(255,244,205,0)");
+        const sun=ctx.createLinearGradient(20,20,W*0.62,H*0.84);
+        sun.addColorStop(0,"rgba(255,245,208,0.42)");
+        sun.addColorStop(1,"rgba(255,245,208,0)");
         ctx.fillStyle=sun;
-        ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(W*0.42,0);ctx.lineTo(W*0.72,H);ctx.lineTo(W*0.05,H);ctx.closePath();ctx.fill();
+        ctx.beginPath();ctx.moveTo(20,22);ctx.lineTo(112,22);ctx.lineTo(W*0.68,H);ctx.lineTo(W*0.04,H);ctx.closePath();ctx.fill();
 
         // Desk edge
-        ctx.strokeStyle="rgba(122,91,66,0.45)";
+        ctx.strokeStyle="rgba(122,91,66,0.48)";
         ctx.lineWidth=2;
-        ctx.beginPath();ctx.moveTo(0,H*0.77);ctx.lineTo(W,H*0.77);ctx.stroke();
+        ctx.beginPath();ctx.moveTo(0,H*0.76);ctx.lineTo(W,H*0.76);ctx.stroke();
 
-        const jumpHeight=cur.pose==="over_box"||cur.pose==="on_box"||cur.pose==="into_box"||cur.pose==="out_of_box"?34:18;
+        // Cozy ambient desk props (book & coffee on far-left corner when not the hero prop)
+        const drawProp=(k:string,px:number,py:number,sc:number,base:number)=>{
+          const p=propCache.get(k);
+          if(!p)return;
+          const sz=base*sc;
+          ctx.drawImage(p,px*W-sz*0.5,py*H-sz*0.92,sz,sz);
+        };
+        if(cur.prop==="card"){
+          drawProp("book",0.08,0.92,0.75,64);
+          drawProp("apple",0.92,0.93,0.78,56);
+        }else{
+          drawProp("apple",0.92,0.93,0.72,54);
+        }
+
+        const jumpHeight=cur.pose==="over_box"||cur.pose==="on_box"||cur.pose==="into_box"||cur.pose==="out_of_box"?36:18;
         const hopArc=reducedMotion?0:-Math.sin(st.hop*Math.PI)*jumpHeight;
         const drawDuck=()=>{
           if(!sprite)return;
           const dx=st.duckX*W,dy=st.duckY*H+hopArc;
-          const sprSize=156*target.duckScale;
+          const sprSize=172*target.duckScale;
           const idx=reducedMotion?0:st.frameIdx%sprite.meta.frames;
           const col=idx%sprite.meta.cols,row=Math.floor(idx/sprite.meta.cols);
           const anchorY=sprite.meta.anchorY||0.9625;
@@ -507,62 +533,48 @@ export function PictureEnglishDuckShow({
           ctx.restore();
         };
 
-        const drawProp=(k:string,px:number,py:number,sc:number,base:number)=>{
-          const p=propCache.get(k);
-          if(!p)return;
-          const sz=base*sc;
-          ctx.drawImage(p,px*W-sz*0.5,py*H-sz*0.92,sz,sz);
-        };
-
         const drawCard=()=>{
           const boardImg=propCache.get("chalkboard");
           if(boardImg){
-            // Draw the real hand-drawn wooden classroom easel chalkboard!
-            const bw=220,bh=220;
-            const bx=W*0.66-bw*0.5,by=H*0.95-bh*0.94;
+            // BIG, spacious classroom easel chalkboard with clean key English phrase ONLY (no duplicate Chinese!)
+            const bw=268,bh=268;
+            const bx=W*0.64-bw*0.5,by=H*0.95-bh*0.93;
             ctx.drawImage(boardImg,bx,by,bw,bh);
-            // Live chalk text directly inside the dark slate area
-            const slateX=bx+36,slateY=by+52,slateW=bw-72;
+            const slateX=bx+42,slateY=by+68,slateW=bw-84;
             ctx.save();
-            ctx.fillStyle="rgba(242,210,120,0.92)";
-            ctx.font="700 10px sans-serif";
+            ctx.fillStyle="rgba(247,210,106,0.92)";
+            ctx.font="700 11px sans-serif";
             ctx.fillText(cur.actLabel.toUpperCase(),slateX,slateY);
 
             ctx.fillStyle=cur.pose==="card_warn"?"#ffb4bc":cur.pose==="card_ok"?"#b9f5d2":"#fffdf6";
-            ctx.font="700 17px Georgia, serif";
+            ctx.font="700 22px Georgia, serif";
             const mainTxt=cur.cardText||cur.subtitleEn;
-            ctx.fillText(mainTxt,slateX,slateY+32,slateW);
+            ctx.fillText(mainTxt,slateX,slateY+40,slateW);
 
             // Animated chalk underline sweeping across the slate
             const lineW=Math.min(slateW,ctx.measureText(mainTxt).width)*st.underline;
-            ctx.strokeStyle=cur.pose==="card_warn"?"rgba(255,148,162,0.85)":"rgba(247,210,106,0.9)";
-            ctx.lineWidth=3;
+            ctx.strokeStyle=cur.pose==="card_warn"?"rgba(255,148,162,0.88)":"rgba(247,210,106,0.92)";
+            ctx.lineWidth=3.5;
             ctx.lineCap="round";
             ctx.beginPath();
-            ctx.moveTo(slateX,slateY+40);
-            ctx.lineTo(slateX+lineW,slateY+40);
+            ctx.moveTo(slateX,slateY+50);
+            ctx.lineTo(slateX+lineW,slateY+50);
             ctx.stroke();
-
-            ctx.fillStyle="rgba(255,250,238,0.86)";
-            ctx.font="600 11.5px sans-serif";
-            ctx.fillText(cur.subtitleZh,slateX,slateY+62,slateW);
             ctx.restore();
           }else{
-            const cx=W*0.66,cy=H*0.64,cw=W*0.54,ch=102;
+            const cx=W*0.64,cy=H*0.56,cw=W*0.56,ch=116;
             ctx.save();
             ctx.translate(cx,cy);
-            ctx.fillStyle="#fffdf7";
-            ctx.strokeStyle="#7c5d47";
-            ctx.lineWidth=2.2;
-            roundRect(ctx,-cw/2,-ch/2,cw,ch,14);
+            ctx.fillStyle="#35463f";
+            ctx.strokeStyle="#8d6342";
+            ctx.lineWidth=4;
+            roundRect(ctx,-cw/2,-ch/2,cw,ch,12);
             ctx.fill();ctx.stroke();
-            ctx.fillStyle="#2c231f";
-            ctx.font="700 18px Georgia, serif";
-            ctx.fillText(cur.cardText||cur.subtitleEn,-cw/2+14,-ch/2+54,cw-28);
+            ctx.fillStyle="#fffdf6";
+            ctx.font="700 20px Georgia, serif";
+            ctx.fillText(cur.cardText||cur.subtitleEn,-cw/2+16,-ch/2+62,cw-32);
             ctx.restore();
           }
-          // Cozy teacher's apple resting on the desk corner!
-          drawProp("apple",0.91,0.94,0.68,54);
         };
 
         if(cur.prop==="box"){
@@ -666,25 +678,23 @@ export function PictureEnglishDuckShow({
       })}
     </nav>
 
-    <div className="duck-show-stage">
-      {/* Top Cinema Subtitles right above the Duck! */}
-      <div className="duck-show-subtitles" aria-live="polite">
-        <span className="duck-show-act">{beat.actLabel} · {beatIdx+1}/{beats.length}</span>
-        <p className="duck-show-sub-en" lang="en">{beat.subtitleEn}</p>
-        <p className="duck-show-sub-zh">{beat.subtitleZh}</p>
-      </div>
-      <canvas ref={canvasRef} className="duck-show-canvas" width={480} height={320} onClick={()=>setPlaying(p=>!p)}/>
+    {/* Clean Bilingual Subtitle Strip ABOVE the stage — never overlaps the chalkboard! */}
+    <div className="duck-show-subtitles" aria-live="polite">
+      <span className="duck-show-act">{beat.actLabel} · {beatIdx+1}/{beats.length}</span>
+      <p className="duck-show-sub-en" lang="en">{beat.subtitleEn}</p>
+      <p className="duck-show-sub-zh">{beat.subtitleZh}</p>
     </div>
 
-    <div className="duck-show-timeline" role="tablist" aria-label={zh?"章節進度":"Episode beats"}>
-      {beats.map((b,i)=><button key={b.id} type="button" className={i===beatIdx?"is-on":i<beatIdx?"is-done":undefined} onClick={()=>{setBeatIdx(i);setPlaying(true)}}>{b.actLabel}</button>)}
+    <div className="duck-show-stage">
+      <canvas ref={canvasRef} className="duck-show-canvas" width={460} height={350} onClick={()=>setPlaying(p=>!p)}/>
+      <div className="duck-show-progress" aria-hidden="true"><span style={{width:`${((beatIdx+1)/Math.max(1,beats.length))*100}%`}}/></div>
     </div>
 
     <div className="duck-show-controls">
       <button type="button" onClick={onPrevLesson} aria-label={zh?"上一課":"Previous lesson"}>⏮</button>
-      <button type="button" className="duck-show-play" onClick={()=>setPlaying(p=>!p)}>{playing?(zh?"⏸ 暫停":ja?"⏸ 停止":ko?"⏸ 일시정지":"⏸ Pause"):(zh?"▶ 繼續播":ja?"▶ 再生":ko?"▶ 재생":"▶ Play")}</button>
+      <button type="button" className="duck-show-play" onClick={()=>setPlaying(p=>!p)}>{playing?(zh?"⏸ 暫停":ja?"⏸ 停止":ko?"⏸ 일시정지":"⏸ Pause"):(zh?"▶ 繼續":ja?"▶ 再生":ko?"▶ 재생":"▶ Play")}</button>
       <button type="button" onClick={onNextLesson} aria-label={zh?"下一課":"Next lesson"}>⏭</button>
-      <button type="button" className={autoNext?"is-on":undefined} onClick={()=>setAutoNext(v=>!v)}>{zh?"自動下一集":ja?"自動連続":ko?"자동 다음":"Auto-next"}</button>
+      <button type="button" className={autoNext?"is-on":undefined} onClick={()=>setAutoNext(v=>!v)}>{zh?"連播":ja?"連続":ko?"연속":"Auto"}</button>
       <button type="button" className={speed==="slow"?"is-on":undefined} onClick={()=>setSpeed(s=>s==="slow"?"normal":"slow")}>{speed==="slow"?"0.85×":"1×"}</button>
       <button type="button" className={muted?"is-on":undefined} onClick={()=>setMuted(m=>!m)} aria-label={muted?"Unmute":"Mute"}>{muted?"🔇":"🔊"}</button>
     </div>
