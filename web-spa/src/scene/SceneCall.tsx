@@ -62,7 +62,10 @@ export function SceneCall({ roomId, checked, active, qa, onPick, onGlow, onClose
   callbacksRef.current = { onGlow, onPick };
   const activeState = ["requesting-mic", "connecting", "listening", "speaking", "ending", "reporting"].includes(live.state);
   const connected = live.state === "listening" || live.state === "speaking";
-  const composerDock = useCallComposerDock(connected);
+  // QA mock presents the connected dock (incl. the shared camera button)
+  // without a real Live session; production uses the real session state.
+  const dockLive = qa ? { ...live, state: "listening" as const, micEnabled: true } : live;
+  const composerDock = useCallComposerDock(qa || connected);
   const [topicOpen, setTopicOpen] = useState(false);
 
   // Start once on mount (user tapped the character / start button).
@@ -199,9 +202,9 @@ export function SceneCall({ roomId, checked, active, qa, onPick, onGlow, onClose
         <>
           <LiveComposer live={live} {...composerDock.composerProps} />
           <FriendCallControls
-            live={live}
+            live={dockLive}
             onEnd={hangUp}
-            keyboard={friendDock(live, { name: scene.host }, composerDock, sp.available)}
+            keyboard={friendDock(dockLive, { name: scene.host }, composerDock, sp.available)}
             dock={composerDock}
             manualSpeaking={sp.manual}
             speechMode={sp.switcher(live)}

@@ -55,7 +55,7 @@ export function TeacherImageDock({live,composer,showCameraTip,friendMode=false,a
  const galleryFile=useRef<HTMLInputElement>(null);
  const closeShared=useCallback(()=>{setSharing(false)},[]);
  const canShare=supportsLiveCamera(live);
- const stage=sharing?composer.buttonRef.current?.closest(".friend-phone-stage"):null;
+ const stage=sharing?composer.buttonRef.current?.closest(".friend-phone-stage,.tide")??document.querySelector(".tide"):null;
  const label=t(sharing?"textbook.camera.close":!canShare?"live.tools.takePhoto":"textbook.camera.lookTogether");
  const connected=live.state==="listening"||live.state==="speaking";
  useEffect(()=>{
