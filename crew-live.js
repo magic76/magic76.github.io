@@ -453,7 +453,21 @@
         session.modelSpeaking||session.hasPendingPlayback()||attempt.readingToolPending||
         attempt.pendingPhoto||attempt.startVisionSeq!==session.visionSeq||
         socket.readyState!==1||socket.bufferedAmount>0||session._deps.now()-ended>6000){
-        voiceEvent(session,"speech-retry-skipped");return;
+        voiceEvent(session,"speech-retry-skipped");
+        // Record only fixed state labels; never include speech, text or socket data.
+        var reasons=[];
+        if(!session.ready||!session._isActiveAttempt(attempt))reasons.push("session");
+        if(session.micMuted)reasons.push("muted");
+        if(!attempt.readingPending||attempt.readingOpen||!attempt.manualReplyOpen||!attempt.voiceOnlyPending)reasons.push("turn");
+        if(session.voiceInputSeen||session.inputTurn)reasons.push("input");
+        if(session.currentTurnHadValidOutput||session.outputTurn)reasons.push("output");
+        if(session.modelSpeaking||session.hasPendingPlayback())reasons.push("playback");
+        if(attempt.readingToolPending)reasons.push("tool");
+        if(attempt.pendingPhoto||attempt.startVisionSeq!==session.visionSeq)reasons.push("vision");
+        if(socket.readyState!==1)reasons.push("socket");
+        if(socket.bufferedAmount>0)reasons.push("buffered");
+        if(session._deps.now()-ended>6000)reasons.push("expired");
+        voiceEvent(session,"speech-retry-blocked reason="+reasons.join(","));return;
       }
       // Reuse manual interruption's late-output fence. Only beginReading
       // collects frames, so this retry cannot schedule another replay.
@@ -2128,7 +2142,16 @@
 
     var turn=server.modelTurn||server.model_turn;
     var parts=turn&&turn.parts;
-    if((suppressOutput||attempt.loopSuppressed)&&(output?.text||parts?.length))voiceEvent(this,"output-suppressed",true);
+    if((suppressOutput||attempt.loopSuppressed)&&(output?.text||parts?.length)){
+      voiceEvent(this,"output-suppressed",true);
+      var suppressionReasons=[];
+      if(this.interruptPending)suppressionReasons.push("interrupt");
+      if(interrupted)suppressionReasons.push("interrupted");
+      if(silentPassage)suppressionReasons.push("silent-passage");
+      if(manualClosed)suppressionReasons.push("turn-closed");
+      if(attempt.loopSuppressed)suppressionReasons.push("loop");
+      voiceEvent(this,"output-suppress-reason reason="+suppressionReasons.join(","),true);
+    }
     if(!suppressOutput&&!attempt.loopSuppressed&&Array.isArray(parts)){
       parts.forEach(function(part){
         if(self.textOnly&&part&&typeof part.text==="string"&&self.textOutputSource!=="transcript"){

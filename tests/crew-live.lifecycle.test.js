@@ -2892,6 +2892,7 @@ for(const toolOnly of [true,false])test("teacher speech retry accepts fresh audi
   send({outputTranscription:{text:"Still canceled"},modelTurn:audio});
   assert.equal(session.hasPendingPlayback(),false);
   assert.deepEqual(outputs,[]);
+  assert.match(CrewLive.getVoiceLog().split(" start ").pop(),/output-suppress-reason reason=[^\n]*interrupt/);
   send({inputTranscription:{text:"Fresh speech"}});
   send({outputTranscription:{text:"Answer"},modelTurn:audio});
   assert.deepEqual(outputs,["Answer"]);
@@ -2985,7 +2986,12 @@ for(const outcome of ["missing","manual-after-retry","recognized","answered","mu
    now+=outcome==="late"?9000:4000;
    for(const tick of timers.slice()){tick();tick()}
    assert.ok(!attempt.unheard);
-   if(outcome!=="missing"&&outcome!=="manual-after-retry"){assert.equal(socket.sent.length,before);return}
+   if(outcome!=="missing"&&outcome!=="manual-after-retry"){
+    assert.equal(socket.sent.length,before);
+    const reason={busy:"buffered",late:"expired"}[outcome];
+    if(reason)assert.match(CrewLive.getVoiceLog().split(" start ").pop(),new RegExp("speech-retry-blocked reason=[^\\n]*"+reason));
+    return;
+   }
    const replay=socket.sent.slice(before);
    assert.equal(timers.length,1);
    assert.ok(replay[0].realtimeInput.activityStart);
