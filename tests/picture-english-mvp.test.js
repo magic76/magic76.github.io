@@ -68,7 +68,7 @@ test("lesson picker overlays fixed navigation and keeps the final lesson reachab
 test("every lesson image is lazy, descriptive, fixed-ratio and falls back to its SVG scene",()=>{
  const page=fs.readFileSync("web-spa/src/teacher/PictureEnglishPage.tsx","utf8"),diagrams=fs.readFileSync("web-spa/src/teacher/PictureEnglishDiagrams.tsx","utf8");
  assert.ok(page.includes("id={lesson.id}"));assert.ok(diagrams.includes("/images/picture-english/${lessonId}.webp"));
- assert.ok(diagrams.includes('src={`/images/picture-english/${lessonId}.webp`}'));
+ assert.ok(page.includes("image={lesson.anchor?.image}"));assert.ok(diagrams.includes('src={image||`/images/picture-english/${lessonId}.webp`}'));
  assert.match(diagrams,/loading="lazy"/);assert.match(diagrams,/alt=\{alt\}/);assert.match(diagrams,/onError=\{\(\)=>setFailed\(true\)\}/);
  assert.match(diagrams,/Scene\?<svg/);assert.match(diagrams,/picture-english-diagram-placeholder/);assert.match(diagrams,/picture-english-visual-label/);
 });
