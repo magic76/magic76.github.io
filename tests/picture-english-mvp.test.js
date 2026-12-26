@@ -139,3 +139,21 @@ test("Picture English integrates lazy Koolo Duck tutor companion with 8 WebP spr
   assert.ok(fs.existsSync("web-spa/public/images/picture-english/duck-sprites/"+manifest.actions[action].file),action);
  }
 });
+
+test("Picture English Duck Theater wires 2x2 watercolor props, box depth layers, and dynamic card fallback",()=>{
+ const page=fs.readFileSync("web-spa/src/teacher/PictureEnglishPage.tsx","utf8");
+ const theater=fs.readFileSync("web-spa/src/teacher/PictureEnglishDuckTheater.tsx","utf8");
+ const scenes=fs.readFileSync("web-spa/src/teacher/duckTheaterScenes.ts","utf8");
+ assert.match(page,/lazy\(\(\)=>import\("\.\/PictureEnglishDuckTheater"\)/);
+ assert.match(page,/<PictureEnglishDuckTheater /);
+ assert.match(theater,/prop_box_back\.webp/);
+ assert.match(theater,/prop_box_front\.webp/);
+ assert.match(scenes,/resolveDuckTheaterScene/);
+ const propManifestPath="web-spa/public/images/picture-english/duck-props/manifest.json";
+ assert.ok(fs.existsSync(propManifestPath));
+ const propManifest=JSON.parse(fs.readFileSync(propManifestPath,"utf8"));
+ for(const key of ["box","box_back","box_front","coffee","book","key"]){
+  assert.ok(propManifest.props[key],key);
+  assert.ok(fs.existsSync("web-spa/public/images/picture-english/duck-props/"+propManifest.props[key].file),key);
+ }
+});
