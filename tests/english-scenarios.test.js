@@ -198,6 +198,7 @@ test("Duck & Cat Scenario Theater is lazy-loaded, English-voiced, reduced-motion
  assert.match(show,/playDuckSfx\(/);
  assert.match(show,/prefers-reduced-motion: reduce/);
  assert.match(show,/prop_cat_student_f6_220x220\.webp/);
+ assert.match(show,/prop_cat_talk_f4_220x220\.webp/);
  assert.doesNotMatch(show,/CrewAI|ensureCore|useLiveSession|geminiKey|mediaDevices|getUserMedia/);
 
  // Validate theme & reaction helpers across all 30 scenarios
@@ -216,9 +217,16 @@ test("Duck & Cat Scenario Theater is lazy-loaded, English-voiced, reduced-motion
  const cafeTheme=helpers.resolveScenarioStageTheme(bank.englishScenario("cafe-order"));
  assert.equal(cafeTheme.backdrop,"cafe");
  assert.equal(cafeTheme.centerProp,"coffee");
+ assert.equal(cafeTheme.accentProp,"menu_board");
+ const airportTheme=helpers.resolveScenarioStageTheme(bank.englishScenario("airport-check-in"));
+ assert.equal(airportTheme.backdrop,"travel");
+ assert.equal(airportTheme.centerProp,"passport");
  const hotelTheme=helpers.resolveScenarioStageTheme(bank.englishScenario("hotel-check-in"));
  assert.equal(hotelTheme.backdrop,"travel");
- assert.equal(hotelTheme.centerProp,"key");
+ assert.equal(hotelTheme.centerProp,"suitcase");
+ const meetingTheme=helpers.resolveScenarioStageTheme(bank.englishScenario("online-meeting"));
+ assert.equal(meetingTheme.backdrop,"office");
+ assert.equal(meetingTheme.centerProp,"laptop");
  const demoTheme=helpers.resolveScenarioStageTheme(bank.englishScenario("product-demo"));
  assert.equal(demoTheme.backdrop,"office");
  assert.equal(demoTheme.centerProp,"chalkboard");

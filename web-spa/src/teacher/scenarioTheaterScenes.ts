@@ -2,7 +2,7 @@ import type {DuckAction} from "../components/KooloDuckBuddy";
 import type {EnglishScenario} from "./englishScenarios";
 
 export type SceneBackdrop="cafe"|"travel"|"daily"|"office";
-export type ScenarioPropKey="box"|"coffee"|"book"|"key"|"chalkboard"|"pointer"|"apple"|"star";
+export type ScenarioPropKey="box"|"coffee"|"book"|"key"|"chalkboard"|"pointer"|"apple"|"star"|"suitcase"|"passport"|"laptop"|"menu_board";
 
 export interface ScenarioStageTheme{
   backdrop:SceneBackdrop;
@@ -23,7 +23,7 @@ export function resolveScenarioStageTheme(scenario:EnglishScenario):ScenarioStag
     return {
       backdrop:"cafe",
       centerProp:"coffee",
-      accentProp:"apple",
+      accentProp:"menu_board",
       wallTop:"#fdf7ec",
       wallBottom:"#f2e2c8",
       floorTop:"#d9b487",
@@ -35,13 +35,18 @@ export function resolveScenarioStageTheme(scenario:EnglishScenario):ScenarioStag
   }
   if(track==="travel"){
     const centerProp:ScenarioPropKey=
-      slug==="hotel-check-in"||slug==="hotel-checkout"?"key":
-      slug==="shopping-clothes"||slug==="lost-suitcase"?"box":
+      slug==="airport-check-in"||slug==="train-tickets"?"passport":
+      slug==="lost-suitcase"||slug==="hotel-check-in"||slug==="hotel-checkout"?"suitcase":
+      slug==="shopping-clothes"?"box":
       slug==="asking-directions"?"pointer":"book";
+    const accentProp:ScenarioPropKey=
+      centerProp==="passport"?"suitcase":
+      slug==="hotel-check-in"||slug==="hotel-checkout"?"key":
+      centerProp==="suitcase"?"passport":"book";
     return {
       backdrop:"travel",
       centerProp,
-      accentProp:centerProp==="book"?"star":"book",
+      accentProp,
       wallTop:"#f4f9fc",
       wallBottom:"#e1eef5",
       floorTop:"#d6c5ad",
@@ -53,13 +58,15 @@ export function resolveScenarioStageTheme(scenario:EnglishScenario):ScenarioStag
   }
   if(track==="business"){
     const centerProp:ScenarioPropKey=
-      slug==="product-demo"||slug==="online-meeting"||slug==="meeting-feedback"?"chalkboard":
-      slug==="project-update"||slug==="deadline-discussion"?"pointer":
-      slug==="remote-onboarding"?"coffee":"book";
+      slug==="product-demo"||slug==="meeting-feedback"?"chalkboard":
+      slug==="online-meeting"||slug==="project-update"||slug==="remote-onboarding"||slug==="support-followup"||slug==="deadline-discussion"||slug==="invoice-correction"?"laptop":
+      "book";
+    const accentProp:ScenarioPropKey=
+      centerProp==="chalkboard"?"laptop":"coffee";
     return {
       backdrop:"office",
       centerProp,
-      accentProp:centerProp==="coffee"?"book":"coffee",
+      accentProp,
       wallTop:"#f6faf6",
       wallBottom:"#e5efe6",
       floorTop:"#d8c4a6",
