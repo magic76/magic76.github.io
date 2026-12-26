@@ -191,5 +191,37 @@
   .tide-call-captions { max-height: 96px; }
   .tide-call-actions button, .tide-replies button { min-height: 40px; }
   .tide-call .friend-phone-controls { gap: 2px; }
-  .tide-call .friend-phone-button { min-height: 56px; }
 }
+
+/* LY 2026-12-26 phone feedback: less crowded call, host stays put. */
+.tide[data-calling] header { padding: 4px 6px; gap: 6px; }
+.tide[data-calling] header > a { min-width: 44px; padding: 0 6px; }
+.tide header .tide-rooms { position: static; transform: none; flex: 1; justify-content: center; }
+.tide header .tide-rooms a { min-height: 40px; padding: 0 12px; font-size: 13px; }
+.tide-topic { flex-direction: row; align-items: baseline; gap: 8px; width: 100%; border: 0; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.tide-topic b { font-size: 13px; color: #74366b; white-space: nowrap; }
+.tide-topic span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tide-topic small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tide-replies { align-items: center; scrollbar-width: none; }
+.tide-replies::-webkit-scrollbar { display: none; }
+.tide-replies .tide-rescue { background: #f5ecf7; box-shadow: none; }
+.tide-replies .tide-progress { flex: 0 0 auto; padding-right: 2px; }
+@media (max-width: 1023px) {
+  .tide-call { max-height: 46dvh; gap: 5px; }
+  .tide-topic { padding: 7px 12px; min-height: 40px; }
+  .tide-call-captions { max-height: 92px; }
+  .tide-replies button { min-height: 38px; }
+}
+@media (max-height: 740px) and (max-width: 1023px) {
+  .tide-call { max-height: 52dvh; }
+  .tide-call-captions { max-height: 54px; }
+  .tide[data-calling] header { top: calc(8px + env(safe-area-inset-top)); }
+}
+
+/* Hangup top-right, same slot as ordinary teacher/friend call headers. */
+.tide[data-calling] header { padding-right: 58px; }
+.tide-call-end { position: fixed; top: calc(20px + env(safe-area-inset-top)); right: calc(max(16px, (100% - 550px) / 2) + 8px); z-index: 11; }
+.tide-call-end .friend-call-end { width: 44px; height: 44px; min-width: 44px; min-height: 44px; border-radius: 50%; border: 0; cursor: pointer; }
+
+/* Shared in-call camera (TeacherImageDock portal) overlays the scene. */
+.tide > .call-camera-companion { position: fixed; inset: auto 12px calc(12px + env(safe-area-inset-bottom)) 12px; z-index: 12; max-width: 536px; margin: auto; max-height: 72dvh; overflow: auto; border-radius: 20px; background: #fffcf9f7; box-shadow: 0 12px 40px #51224533; }

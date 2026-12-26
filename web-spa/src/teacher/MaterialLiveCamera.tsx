@@ -103,7 +103,7 @@ function CameraSession({live,shared=false,onClose,onGallery,friendMode=false,sta
  const pending=live.pendingImage?.voiceOnly?live.pendingImage:null;
  const [belt,setBelt]=useState<HTMLElement|null>(null);
  useEffect(()=>{
-  setBelt(cameraFrameRef.current?.closest(".friend-phone-stage")?.querySelector<HTMLElement>(".friend-phone-buttons.is-modern")??null);
+  setBelt((cameraFrameRef.current?.closest(".friend-phone-stage")??cameraFrameRef.current?.closest(".tide"))?.querySelector<HTMLElement>(".friend-phone-buttons.is-modern")??null);
  },[connected,active]);
 
  const context=friendMode?"friend":shared?"teacher":"lesson";
