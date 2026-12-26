@@ -47,3 +47,4 @@ main{max-height:min(54vw,712px);align-self:center;margin:auto}
 @media(max-width:800px),(max-aspect-ratio:1/1){main{max-width:min(51dvh,94vw);max-height:min(90dvh,166vw)}}
 article{background:#402216 url(cafe.webp) center/cover;max-width:calc(49dvh - 60px)}
 @media(min-width:801px) and (min-aspect-ratio:1/1){main{max-height:min(54vw,712px,87dvh - 109px)}}
+footer a{color:#16483d;font-weight:650;text-underline-offset:5px;font-size:14px} @media(max-width:365px){footer{gap:7px}footer button{padding:10px 15px}}
