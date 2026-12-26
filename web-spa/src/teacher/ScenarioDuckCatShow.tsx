@@ -2,7 +2,7 @@ import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import type {EnglishScenario} from "./englishScenarios";
 import {speakLearningText,stopLearningSpeech,type LearningSpeechSpeed} from "./learningSpeech";
 import {playDuckSfx} from "./duckShowSfx";
-import {resolveLineReactions,resolveScenarioStageTheme,type ScenarioPropKey} from "./scenarioTheaterScenes";
+import {resolveLineChoreography,resolveLineReactions,resolveScenarioStageTheme,type ScenarioPropKey} from "./scenarioTheaterScenes";
 
 interface ActionMeta{
   file:string;
@@ -19,7 +19,7 @@ interface ActionMeta{
 
 const SPRITE_BASE="/images/picture-english/duck-sprites";
 const PROP_BASE="/images/picture-english/duck-props";
-const NEEDED_DUCK_ACTIONS=["idle","blink","walk","talk","point","aha","celebrate","think"] as const;
+const NEEDED_DUCK_ACTIONS=["idle","blink","walk","talk","point","aha","celebrate","think","write"] as const;
 const PROP_FILES:Record<ScenarioPropKey|"cat_student"|"cat_talk",string>={
   box:"prop_box.webp",
   coffee:"prop_coffee.webp",
@@ -75,6 +75,7 @@ export function ScenarioDuckCatShow({
   const line=scenario.lines[lineIdx]||scenario.lines[0];
   const [speaker,lineEn,lineZh]=line;
   const reactions=useMemo(()=>resolveLineReactions(lineEn,speaker,lineIdx,scenario.lines.length),[lineEn,speaker,lineIdx,scenario.lines.length]);
+  const choreo=useMemo(()=>resolveLineChoreography(scenario,lineIdx),[scenario,lineIdx]);
 
   const roleDuck=zh?`${scenario.rolesZh[0]} 小鴨`:ja?`${scenario.roles[0]} アヒル`:`${scenario.roles[0]} · Duck`;
   const roleCat=zh?`${scenario.rolesZh[1]} 小貓`:ja?`${scenario.roles[1]} ネコ`:`${scenario.roles[1]} · Cat`;
@@ -86,16 +87,23 @@ export function ScenarioDuckCatShow({
     lineIdx,
     speaker,
     reactions,
+    choreo,
     playing,
     muted,
     roleDuck,
     roleCat
   });
-  stateRef.current={scenario,theme,lineIdx,speaker,reactions,playing,muted,roleDuck,roleCat};
+  stateRef.current={scenario,theme,lineIdx,speaker,reactions,choreo,playing,muted,roleDuck,roleCat};
 
   const animRef=useRef({
     duckX:-0.14,
     catX:1.14,
+    propX:0.50,
+    propY:0.82,
+    propScale:0.95,
+    propArc:0,
+    camZoom:1,
+    camFocusX:0.5,
     duckBounce:0,
     catBounce:0,
     frameIdx:0,
@@ -107,9 +115,15 @@ export function ScenarioDuckCatShow({
   useEffect(()=>{
     setLineIdx(0);
     setPlaying(true);
+    const first=resolveLineChoreography(scenario,0);
     animRef.current.duckX=-0.14;
     animRef.current.catX=1.14;
-  },[scenario.slug]);
+    animRef.current.propX=first.propX;
+    animRef.current.propY=first.propY;
+    animRef.current.propScale=first.propScale;
+    animRef.current.camZoom=1;
+    animRef.current.camFocusX=0.5;
+  },[scenario]);
 
   useEffect(()=>{
     const st=animRef.current;
@@ -117,19 +131,22 @@ export function ScenarioDuckCatShow({
     st.frameTimer=0;
     if(speaker===0)st.duckBounce=1;
     else st.catBounce=1;
+    if(Math.abs(choreo.propX-st.propX)>0.06){
+      st.propArc=1;
+    }
 
     if(!stateRef.current.muted&&stateRef.current.playing&&reactions.sfx){
       playDuckSfx(reactions.sfx);
     }
-    if(reactions.fx==="star"){
+    if(reactions.fx==="star"||choreo.emotiveFx==="star"){
       const colors=["#e69528","#8e2a63","#3e7c59","#f2c14e","#5b8cc4"];
-      const originX=speaker===0?135:325;
-      for(let i=0;i<12;i++){
+      const originX=speaker===0?145:315;
+      for(let i=0;i<14;i++){
         const ang=-Math.PI*0.85+Math.random()*Math.PI*0.7;
         const spd=50+Math.random()*85;
         st.particles.push({
-          x:originX+(Math.random()-0.5)*36,
-          y:190+(Math.random()-0.5)*18,
+          x:originX+(Math.random()-0.5)*42,
+          y:186+(Math.random()-0.5)*18,
           vx:Math.cos(ang)*spd,
           vy:Math.sin(ang)*spd-24,
           life:0,
@@ -140,7 +157,7 @@ export function ScenarioDuckCatShow({
       }
     }
     drawOnceRef.current?.();
-  },[lineIdx,speaker,reactions,playing]);
+  },[lineIdx,speaker,reactions,choreo,playing]);
 
   // English-only speech playback director with automatic line & scenario chaining
   const runIdRef=useRef(0);
@@ -253,16 +270,24 @@ export function ScenarioDuckCatShow({
         const cur=stateRef.current;
         st.time+=dt;
 
-        const targetDuckX=cur.speaker===0?0.30:0.25;
-        const targetCatX=cur.speaker===1?0.70:0.75;
-        const lerp=reducedMotion?1:Math.min(1,dt*6.2);
-        st.duckX+=(targetDuckX-st.duckX)*lerp;
-        st.catX+=(targetCatX-st.catX)*lerp;
+        const ch=cur.choreo;
+        const lerp=reducedMotion?1:Math.min(1,dt*5.8);
+        const camLerp=reducedMotion?1:Math.min(1,dt*3.4);
+        st.duckX+=(ch.duckX-st.duckX)*lerp;
+        st.catX+=(ch.catX-st.catX)*lerp;
+        st.propX+=(ch.propX-st.propX)*lerp;
+        st.propY+=(ch.propY-st.propY)*lerp;
+        st.propScale+=(ch.propScale-st.propScale)*lerp;
+        st.camZoom+=((reducedMotion?1:ch.camZoom)-st.camZoom)*camLerp;
+        st.camFocusX+=(ch.camFocusX-st.camFocusX)*camLerp;
         if(st.duckBounce>0)st.duckBounce=Math.max(0,st.duckBounce-dt*2.8);
         if(st.catBounce>0)st.catBounce=Math.max(0,st.catBounce-dt*2.8);
+        if(st.propArc>0)st.propArc=Math.max(0,st.propArc-dt*2.2);
 
-        const duckMoving=Math.abs(targetDuckX-st.duckX)>0.04;
-        const effectiveDuckAction=duckMoving?"walk":cur.reactions.duckAction;
+        const duckMoving=Math.abs(ch.duckX-st.duckX)>0.032;
+        const stagedDuckAction=cur.speaker===0?(ch.duckActionOverride||cur.reactions.duckAction):cur.reactions.duckAction;
+        const effectiveDuckAction=duckMoving?"walk":stagedDuckAction;
+        const duckTravelFacing:1|-1=duckMoving?(ch.duckX>=st.duckX?1:-1):ch.duckFacing;
         const sprite=spriteCache.get(effectiveDuckAction)||spriteCache.get("idle");
         if(sprite&&!reducedMotion){
           st.frameTimer+=dt;
@@ -273,8 +298,14 @@ export function ScenarioDuckCatShow({
           }
         }
 
-        // Background watercolor wall + floor
+        // Background watercolor wall + floor with gentle cinematic camera push-in
         ctx.clearRect(0,0,W,H);
+        ctx.save();
+        const camX=W*st.camFocusX,camY=H*0.64;
+        ctx.translate(camX,camY);
+        ctx.scale(st.camZoom,st.camZoom);
+        ctx.translate(-camX,-camY);
+
         const bg=ctx.createLinearGradient(0,0,0,H);
         bg.addColorStop(0,cur.theme.wallTop);
         bg.addColorStop(0.70,cur.theme.wallBottom);
@@ -340,13 +371,14 @@ export function ScenarioDuckCatShow({
         ctx.fillStyle=sun;
         ctx.beginPath();ctx.moveTo(24,22);ctx.lineTo(114,22);ctx.lineTo(W*0.72,H);ctx.lineTo(W*0.04,H);ctx.closePath();ctx.fill();
 
-        // Top-right subtle scene tag
+        // Top-right subtle scene + live stage-direction cue badge
         ctx.save();
         ctx.font="700 11px sans-serif";
-        const tagText=cur.scenario.level+" · "+(locale.startsWith("zh")?cur.theme.tagZh:cur.theme.tagEn);
+        const stageCue=locale.startsWith("zh")?ch.stageCueZh:ch.stageCueEn;
+        const tagText=cur.scenario.level+" · "+stageCue;
         const tagW=ctx.measureText(tagText).width+18;
-        ctx.fillStyle="rgba(255,255,255,0.74)";
-        ctx.strokeStyle="rgba(122,91,66,0.25)";
+        ctx.fillStyle="rgba(255,255,255,0.82)";
+        ctx.strokeStyle="rgba(122,91,66,0.28)";
         ctx.lineWidth=1;
         roundRect(ctx,W-tagW-14,14,tagW,24,12);
         ctx.fill();ctx.stroke();
@@ -354,18 +386,33 @@ export function ScenarioDuckCatShow({
         ctx.fillText(tagText,W-tagW-5,30);
         ctx.restore();
 
-        // Floor/counter divider line
+        // Floor divider line + cozy wooden counter/table for counter & office scenes
         ctx.strokeStyle="rgba(122,91,66,0.42)";
         ctx.lineWidth=2;
         ctx.beginPath();ctx.moveTo(0,H*0.71);ctx.lineTo(W,H*0.71);ctx.stroke();
+        if(ch.style==="counter"||ch.style==="handoff_to_cat"||ch.style==="meeting"){
+          ctx.save();
+          const cx=W*0.35,cy=H*0.74,cw=W*0.30,chH=42;
+          ctx.fillStyle=cur.theme.backdrop==="office"?"rgba(190,164,132,0.52)":"rgba(176,132,92,0.45)";
+          ctx.strokeStyle="rgba(116,84,58,0.45)";
+          ctx.lineWidth=1.8;
+          roundRect(ctx,cx,cy,cw,chH,8);
+          ctx.fill();ctx.stroke();
+          // Table top highlight
+          ctx.fillStyle="rgba(255,248,236,0.42)";
+          roundRect(ctx,cx+2,cy+2,cw-4,9,5);
+          ctx.fill();
+          ctx.restore();
+        }
 
-        // Center prop (or office chalkboard behind characters)
+        // Center prop (animated handoff across stage!) or office chalkboard behind characters
         const drawProp=(key:string,px:number,py:number,size:number)=>{
           const img=propCache.get(key);
           if(!img)return;
           ctx.drawImage(img,px-size*0.5,py-size*0.92,size,size);
         };
 
+        const propArcLift=reducedMotion?0:-Math.sin(st.propArc*Math.PI)*24;
         if(cur.theme.centerProp==="chalkboard"){
           const bw=176,bh=176;
           const bx=W*0.5-bw*0.5,by=H*0.76-bh*0.86;
@@ -381,31 +428,40 @@ export function ScenarioDuckCatShow({
             ctx.fillText(cur.scenario.titleEn,bx+30,by+70,bw-60);
             ctx.restore();
           }
-          if(cur.theme.accentProp)drawProp(cur.theme.accentProp,W*0.5,H*0.85,54);
-        }else{
-          // Cozy center prop on table/floor between Duck and Cat
-          const centerSize=
-            cur.theme.centerProp==="box"?106:
-            cur.theme.centerProp==="suitcase"?92:
-            cur.theme.centerProp==="laptop"?84:
-            cur.theme.centerProp==="passport"?76:68;
-          drawProp(cur.theme.centerProp,W*0.5,H*0.84,centerSize);
-          if(cur.theme.centerProp==="coffee"&&!reducedMotion){
-            ctx.save();
-            ctx.strokeStyle="rgba(130,112,96,0.48)";
-            ctx.lineWidth=1.8;
-            for(let i=-1;i<=1;i++){
-              const sx=W*0.5+i*7,sy=H*0.84-56;
-              ctx.beginPath();
-              ctx.moveTo(sx,sy);
-              ctx.quadraticCurveTo(sx+Math.sin(st.time*2.8+i)*4,sy-10,sx,sy-20);
-              ctx.stroke();
-            }
-            ctx.restore();
+          if(cur.theme.accentProp&&ch.propVisible){
+            drawProp(cur.theme.accentProp,st.propX*W,st.propY*H+propArcLift,58*st.propScale);
           }
+        }else{
           if(cur.theme.accentProp){
             const accentSize=cur.theme.accentProp==="menu_board"||cur.theme.accentProp==="suitcase"?66:48;
             drawProp(cur.theme.accentProp,W*0.10,H*0.85,accentSize);
+          }
+          if(ch.propVisible){
+            const baseSize=
+              cur.theme.centerProp==="box"?102:
+              cur.theme.centerProp==="suitcase"?88:
+              cur.theme.centerProp==="laptop"?82:
+              cur.theme.centerProp==="passport"?74:66;
+            const px=st.propX*W,py=st.propY*H+propArcLift;
+            // Soft shadow under moving prop
+            ctx.fillStyle="rgba(74,52,36,0.14)";
+            ctx.beginPath();
+            ctx.ellipse(px,st.propY*H-3,baseSize*0.28*st.propScale,5,0,0,Math.PI*2);
+            ctx.fill();
+            drawProp(cur.theme.centerProp,px,py,baseSize*st.propScale);
+            if(cur.theme.centerProp==="coffee"&&!reducedMotion){
+              ctx.save();
+              ctx.strokeStyle="rgba(130,112,96,0.48)";
+              ctx.lineWidth=1.8;
+              for(let i=-1;i<=1;i++){
+                const sx=px+i*7,sy=py-54*st.propScale;
+                ctx.beginPath();
+                ctx.moveTo(sx,sy);
+                ctx.quadraticCurveTo(sx+Math.sin(st.time*2.8+i)*4,sy-10,sx,sy-20);
+                ctx.stroke();
+              }
+              ctx.restore();
+            }
           }
         }
 
@@ -434,6 +490,7 @@ export function ScenarioDuckCatShow({
           ctx.fill();
           ctx.save();
           ctx.translate(duckXpx,duckYpx);
+          ctx.scale(duckTravelFacing,1);
           ctx.drawImage(sprite.img,col*sprite.meta.cellW,row*sprite.meta.cellH,sprite.meta.cellW,sprite.meta.cellH,-sprSize*0.5,-sprSize*anchorY,sprSize,sprSize);
           ctx.restore();
         }
@@ -497,13 +554,14 @@ export function ScenarioDuckCatShow({
           ctx.restore();
         }
 
-        // Reaction FX (? / ! / ★)
-        if(cur.reactions.fx!=="none"){
+        // Reaction & Acting Emotion FX (? / ! / ★ / ♪ / sweat drop)
+        const activeFx=ch.emotiveFx!=="none"?ch.emotiveFx:cur.reactions.fx;
+        if(activeFx!=="none"){
           const fxX=(cur.speaker===0?duckXpx+34:catXpx-34);
           const fxY=Math.max(82,(cur.speaker===0?duckYpx-138:catYpx-116)+(reducedMotion?0:Math.sin(st.time*4)*3));
           ctx.save();
           ctx.font="800 22px Georgia, serif";
-          if(cur.reactions.fx==="star"){
+          if(activeFx==="star"){
             const starImg=propCache.get("star");
             if(starImg){
               const sSz=32+(reducedMotion?0:Math.sin(st.time*6)*2.5);
@@ -511,13 +569,27 @@ export function ScenarioDuckCatShow({
             }else{
               ctx.fillStyle="#e69528";ctx.fillText("★",fxX,fxY);
             }
-          }else if(cur.reactions.fx==="question"){
+          }else if(activeFx==="question"){
             ctx.fillStyle="#8e2a63";ctx.fillText("?",fxX,fxY);
-          }else if(cur.reactions.fx==="aha"){
+          }else if(activeFx==="aha"){
             ctx.fillStyle="#d96b27";ctx.fillText("!",fxX,fxY);
+          }else if(activeFx==="music"){
+            ctx.fillStyle="#3e7c59";ctx.fillText("♪",fxX,fxY);
+          }else if(activeFx==="sweat"){
+            // Two cute watercolor sweat drops for worried acting beats
+            ctx.fillStyle="#5b9bd5";
+            const dropY=fxY+(reducedMotion?0:(st.time*18)%8);
+            ctx.beginPath();
+            ctx.moveTo(fxX,dropY-10);
+            ctx.quadraticCurveTo(fxX+6,dropY,fxX,dropY+4);
+            ctx.quadraticCurveTo(fxX-6,dropY,fxX,dropY-10);
+            ctx.fill();
           }
           ctx.restore();
         }
+
+        // End cinematic camera transform before drawing grounded UI nameplates
+        ctx.restore();
 
         // Role Nameplates under Duck & Cat (clearly indicating who is who)
         const drawNameplate=(cx:number,label:string,isSpeaking:boolean,activeBg:string)=>{

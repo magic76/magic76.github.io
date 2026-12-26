@@ -201,19 +201,30 @@ test("Duck & Cat Scenario Theater is lazy-loaded, English-voiced, reduced-motion
  assert.match(show,/prop_cat_talk_f4_220x220\.webp/);
  assert.doesNotMatch(show,/CrewAI|ensureCore|useLiveSession|geminiKey|mediaDevices|getUserMedia/);
 
- // Validate theme & reaction helpers across all 30 scenarios
- const helpers=load("scenarioTheaterScenes.ts","resolveScenarioStageTheme,resolveLineReactions");
+ // Validate theme, reactions & 6-beat acting choreography across all 30 scenarios
+ const helpers=load("scenarioTheaterScenes.ts","resolveScenarioStageTheme,resolveLineReactions,resolveLineChoreography,resolveScenarioActingStyle");
  for(const s of bank.ENGLISH_SCENARIOS){
   const theme=helpers.resolveScenarioStageTheme(s);
   assert.ok(["cafe","travel","daily","office"].includes(theme.backdrop),s.slug);
   assert.ok(theme.centerProp&&theme.tagEn&&theme.tagZh,s.slug);
+  const duckPositions=new Set();
   for(let i=0;i<s.lines.length;i++){
    const [speaker,en]=s.lines[i];
    const r=helpers.resolveLineReactions(en,speaker,i,s.lines.length);
    assert.ok(r.duckAction,s.slug+"-"+i);
    assert.ok(r.catFrame>=0&&r.catFrame<=5,s.slug+"-"+i);
+   const ch=helpers.resolveLineChoreography(s,i);
+   assert.ok(ch.stageCueZh&&ch.stageCueEn,s.slug+"-cue-"+i);
+   assert.ok(ch.camZoom>=1&&ch.camZoom<=1.15,s.slug+"-zoom-"+i);
+   duckPositions.add(ch.duckX);
   }
+  assert.ok(duckPositions.size>=3,s.slug+" should block multiple stage positions instead of standing still");
  }
+ const cafeCh0=helpers.resolveLineChoreography(bank.englishScenario("cafe-order"),0);
+ const cafeCh3=helpers.resolveLineChoreography(bank.englishScenario("cafe-order"),3);
+ const cafeCh4=helpers.resolveLineChoreography(bank.englishScenario("cafe-order"),4);
+ assert.equal(cafeCh0.style,"counter");
+ assert.ok(cafeCh3.propX<cafeCh0.propX&&cafeCh4.propX<cafeCh3.propX,"coffee should slide across counter to Duck");
  const cafeTheme=helpers.resolveScenarioStageTheme(bank.englishScenario("cafe-order"));
  assert.equal(cafeTheme.backdrop,"cafe");
  assert.equal(cafeTheme.centerProp,"coffee");
