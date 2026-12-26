@@ -1,5 +1,3 @@
-import {getAssessmentMemberId} from "../lib/accountSession";
-import type {Shot} from "./photoNoteMedia";
 import {lazy,Suspense,useRef,useState,type ReactNode} from "react";
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
@@ -23,20 +21,11 @@ import "./learnHub.css";
 
 
 const PictureEnglishEntryCard=lazy(()=>import("../teacher/PictureEnglishEntryCard"));
-const VoiceNotes=lazy(()=>import("./VoiceNotes"));
 const LearnHubDialog=lazy(()=>import("./LearnHubDialog"));
 
 const LearningSnapshot=lazy(()=>import("../teacher/LearningSnapshot").then(m=>({default:m.LearningSnapshot})));
 type Panel="scenario"|"study"|"focus"|"library";
 export function LearnSectionPage({teacherEntry=false,languageGate}:{teacherEntry?:boolean;languageGate?:ReactNode}={}){
- const camera=useRef<HTMLInputElement>(null),captureOwner=useRef<string|null>(null);
- const [shot,setShot]=useState<Shot|null>(null);
- function capture(){
-  captureOwner.current=getAssessmentMemberId();
-  if(captureOwner.current)camera.current?.click();
-  else setNotesOpen(true);
- }
- const [notesOpen,setNotesOpen]=useState(false);
  const [progressOpen,setProgressOpen]=useState(false),[guidesOpen,setGuidesOpen]=useState(false),[panel,setPanel]=useState<Panel|null>(null);
  const panelTrigger=useRef<HTMLButtonElement|null>(null);
  const {t,i18n}=useTranslation("home"),{t:teacher}=useTranslation("teacher");
@@ -69,8 +58,6 @@ export function LearnSectionPage({teacherEntry=false,languageGate}:{teacherEntry
      {shownTarget==="英文"&&<button type="button" onClick={event=>{panelTrigger.current=event.currentTarget;setPanel("focus")}}><Icon name="sparkles"/><span>{teacher("learnHub.focus")}</span><span aria-hidden="true">›</span></button>}
      <button type="button" onClick={()=>setProgressOpen(true)}><Icon name="chart"/><span>{teacher("learnSlim.progress")}</span><span aria-hidden="true">›</span></button>
      <Link to="/teacher/memory"><Icon name="brain"/><span>{teacher("my.memory")}</span><span aria-hidden="true">›</span></Link>
-     <button type="button" onClick={capture}><Icon name="image"/><span>{teacher("lesson:voiceNotes.photo")}</span><span aria-hidden="true">›</span></button>
-     <button type="button" onClick={()=>setNotesOpen(true)}><Icon name="mic"/><span>{teacher("lesson:voiceNotes.title")}</span><span aria-hidden="true">›</span></button>
     </nav>
     {banner&&<div className="learn-slim-assessment"><h3>{teacher("learnSlim.assessment")}</h3>{banner}</div>}
    </div></details>
@@ -80,12 +67,6 @@ export function LearnSectionPage({teacherEntry=false,languageGate}:{teacherEntry
  }
 
  return <SectionFrame section="learn"><header className={teacherEntry?"hero crew-section-heading crew-learn-heading":"crew-section-heading crew-learn-heading"}><div className="crew-learn-heading-row"><h1>{teacherEntry&&market?market.teacherHeading:teacher("learn.title")}</h1>
-   <input hidden ref={camera} type="file" accept="image/*" capture="environment" onChange={event=>{
-    const file=event.currentTarget.files?.[0],owner=captureOwner.current;
-    event.currentTarget.value="";
-    if(!file||!owner||getAssessmentMemberId()!==owner)return;
-    setShot({owner,file,time:Date.now(),token:crypto.randomUUID()});setNotesOpen(true);
-   }}/>
 </div><RolePreferenceSummary role="teacher"/></header>
   {languageGate}
   <section className="learn-say-group" aria-labelledby="learn-say-title"><h2 id="learn-say-title">{teacher("learnSlim.sayGroup")}</h2>
@@ -93,7 +74,6 @@ export function LearnSectionPage({teacherEntry=false,languageGate}:{teacherEntry
   </section>
   {teacherEntry&&<ProductDiscoverability product="teacher"/>}
   <noscript><nav aria-label={teacher("learnHub.library")}><Link to="/teacher/live">{teacher("learnDailyMilestones.start")}</Link><Link to="/learn/plan">{teacher("englishAssessment.reportTitle")}</Link>{shownTarget==="英文"&&<><Link to="/teacher/course/grammar">{teacher("hub.englishGrammar")}</Link><Link to="/teacher/course/writing">{teacher("hub.englishWriting")}</Link></>}<Link to="/teacher/textbook">{teacher("learn.textbook")}</Link><Link to="/teacher/reading-library">{teacher("learn.library")}</Link><Link to="/teacher/confusing-words/">{teacher("learnSlim.vocabulary")}</Link></nav></noscript>
-  {notesOpen&&<QuickDialog title={teacher("lesson:voiceNotes.title")} onClose={()=>{setNotesOpen(false);setShot(null)}}><Suspense fallback={loading}><VoiceNotes shot={shot} changeShot={setShot} native={shownNative} target={shownTarget} nativeName={shownNativeName} targetName={shownTargetName}/></Suspense></QuickDialog>}
   {progressOpen&&<QuickDialog title={teacher("my.kicker")} onClose={()=>setProgressOpen(false)}><div className="crew-learn-progress-content"><Suspense fallback={loading}><LearningSnapshot compact/></Suspense><Link className="btn secondary small" to="/teacher/memory">{teacher("my.memory")}</Link></div></QuickDialog>}
  </SectionFrame>;
 }
