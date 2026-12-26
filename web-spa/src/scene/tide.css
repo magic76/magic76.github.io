@@ -191,7 +191,6 @@
   .tide-call-captions { max-height: 96px; }
   .tide-call-actions button, .tide-replies button { min-height: 40px; }
   .tide-call .friend-phone-controls { gap: 2px; }
-  .tide-call .friend-phone-button { min-height: 56px; }
 }
 
 /* LY 2026-12-26 phone feedback: less crowded call, host stays put. */
@@ -218,3 +217,8 @@
   .tide-call-captions { max-height: 54px; }
   .tide[data-calling] header { top: calc(8px + env(safe-area-inset-top)); }
 }
+
+/* Hangup top-right, same slot as ordinary teacher/friend call headers. */
+.tide[data-calling] header { padding-right: 58px; }
+.tide-call-end { position: fixed; top: calc(20px + env(safe-area-inset-top)); right: calc(max(16px, (100% - 550px) / 2) + 8px); z-index: 11; }
+.tide-call-end .friend-call-end { width: 44px; height: 44px; min-width: 44px; min-height: 44px; border-radius: 50%; border: 0; cursor: pointer; }

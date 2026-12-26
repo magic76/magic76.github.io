@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FriendCallCaptions } from "../friends/FriendCallCaptions";
-import { FriendCallControls } from "../friends/FriendCallControls";
+import { FriendCallControls, FriendCallEnd } from "../friends/FriendCallControls";
 import "../friends/friendCall.css";
 import { GuestLiveStarter } from "../live/GuestLiveStarter";
 import { LiveComposer, useCallComposerDock } from "../live/LiveComposer";
@@ -143,6 +143,15 @@ export function SceneCall({ roomId, checked, active, qa, onPick, onGlow, onClose
     ? [{ id: "qa1", input: "Hi! I'd like a latte, please.", output: "Of course! Would you like it to go, or for here by the window?" }]
     : live.captionTurns;
   return (
+    <>
+      {/* Same as ordinary teacher/friend calls: hangup lives top-right in
+          the header, not inside the bottom mode pill. Outside the
+          transformed overlay so fixed positioning anchors to the viewport. */}
+      {(qa || geminiKey() || granted || activeState) && (
+        <div className="tide-call-end">
+          <FriendCallEnd live={live} onEnd={hangUp} />
+        </div>
+      )}
     <section className="tide-call" aria-label={`和${scene.host}通話中`}>
       {active && (
         <button type="button" className="tide-topic" aria-live="polite" aria-expanded={topicOpen} onClick={() => setTopicOpen((v) => !v)}>
@@ -198,11 +207,13 @@ export function SceneCall({ roomId, checked, active, qa, onPick, onGlow, onClose
             speechMode={sp.switcher(live)}
             statusLabel={sp.status(live) || (connected ? `和${scene.host}聊聊` : "接通中…")}
             interruptLabel="換我說"
+            header
             showVoiceBalance
           />
         </>
       )}
       <span hidden>{profile.name}</span>
     </section>
+    </>
   );
 }
