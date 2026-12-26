@@ -37,7 +37,7 @@ function layout(entries, camera, width, height, face, THREE) {
   }
 }
 
-export function mountScene(host, place, select, status) {
+export function mountScene(host, place, select, status, onPick) {
   let view,
     closed = false;
   const canvas = document.createElement("canvas");
@@ -46,7 +46,7 @@ export function mountScene(host, place, select, status) {
     if (!context) throw Error("WebGL2 unavailable");
     const url = "/tide/three.js";
     await import(/* @vite-ignore */ url);
-    if (!closed) view = createView(host, place, select, status, canvas, context, window.THREE);
+    if (!closed) view = createView(host, place, select, status, canvas, context, window.THREE, onPick);
   }
   load().catch(() => {
     if (!closed) status("failed");
@@ -59,10 +59,13 @@ export function mountScene(host, place, select, status) {
     reset() {
       view?.reset();
     },
+    setMarks(checked, glow) {
+      view?.setMarks(checked, glow);
+    },
   };
 }
 
-function createView(host, place, select, status, canvas, context, THREE) {
+function createView(host, place, select, status, canvas, context, THREE, onPick) {
   const scene = new THREE.Scene(),
     controller = new AbortController(),
     { signal } = controller;
@@ -200,6 +203,7 @@ function createView(host, place, select, status, canvas, context, THREE) {
       const [name, x, y, z, destination, description, href, action] = e;
       const button = document.createElement("button");
       button.textContent = name;
+      button.dataset.entry = name;
       host.append(button);
       e.button = button;
       button.addEventListener(
@@ -225,6 +229,7 @@ function createView(host, place, select, status, canvas, context, THREE) {
             schedule();
           }
           select({ name, description, href });
+          onPick?.(name);
         },
         { signal },
       );
@@ -284,5 +289,16 @@ function createView(host, place, select, status, canvas, context, THREE) {
     }
   }
   start().catch(fail);
-  return { dispose, reset };
+  function setMarks(checked, glow) {
+    if (!entries) return;
+    for (const e of entries) {
+      const done = checked.includes(e[0]);
+      e.button.textContent = done ? e[0] + " ✓" : e[0];
+      e.button.classList.toggle("tide-glow", glow === e[0]);
+      e.button.classList.toggle("tide-done", done);
+      e.width = e.button.offsetWidth || e.width;
+    }
+    schedule();
+  }
+  return { dispose, reset, setMarks };
 }

@@ -6,4 +6,5 @@ export function mountScene(
   place: Place | undefined,
   select: (card: Card | null) => void,
   status: (value: Status) => void,
-): { dispose: () => void; reset: () => void };
+  onPick?: (entry: string) => void,
+): { dispose: () => void; reset: () => void; setMarks: (checked: string[], glow: string | null) => void };
