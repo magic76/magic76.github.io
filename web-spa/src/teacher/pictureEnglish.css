@@ -99,3 +99,10 @@
 .duck-show-seasons button.is-on{border-color:#8e2a63;background:#f7e8f0;color:#6d1f52}
 .picture-english-entry-group{display:flex;flex-direction:column;gap:6px}
 .picture-english-entry-show{display:flex;align-items:center;justify-content:center;min-height:40px;padding:6px 12px;border:1px solid #8e2a63;border-radius:12px;background:#6d1f52;color:#fff;font-size:13px;font-weight:750;text-decoration:none}
+.duck-show-subtitles[data-class]{display:grid;align-content:center;justify-items:center;min-height:128px;box-sizing:border-box;padding:9px 10px}
+.duck-show-subtitles[data-class] .duck-show-sub-en{font-size:clamp(16px,4.4vw,18px);text-wrap:balance}
+.duck-show-subtitles[data-class] .duck-show-sub-zh{font-size:15px;text-wrap:pretty}
+.duck-class-tools{display:flex;gap:8px}
+.duck-class-tools button{flex:1;min-height:44px;background:var(--surface);color:var(--accent);font:inherit;font-size:14px;font-weight:650;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.duck-class-tools button:disabled{opacity:.45;cursor:default}
+@media(max-width:380px){.duck-show-controls{gap:3px;flex-wrap:wrap}.duck-show-controls button{padding-inline:6px;min-height:44px}}

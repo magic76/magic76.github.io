@@ -6,7 +6,11 @@ import {speakLearningText,stopLearningSpeech,type LearningSpeechSpeed} from "./l
 import {playDuckSfx} from "./duckShowSfx";
 import {PICTURE_ENGLISH_WORD_LESSONS,PICTURE_ENGLISH_PREPOSITION_LESSONS,PICTURE_ENGLISH_PHRASAL_VERB_LESSONS,PICTURE_ENGLISH_UNDERSTANDING_LESSONS} from "./pictureEnglishMvp";
 
+import {duckClass} from "./duckClassScripts";
+
 interface ShowSceneBeat{
+  cue?:"teach"|"cat"|"repeat"|"answer"|"recap";
+  pauseMs?:number;
   id:string;
   actLabel:string;
   subtitleEn:string;
@@ -249,12 +253,24 @@ export function PictureEnglishDuckShow({
   ],[zh,ja,ko]);
   const completedSet=useMemo(()=>new Set(completedIds),[completedIds]);
   const [justRecorded,setJustRecorded]=useState(false);
-  const beats=useMemo(()=>buildShowBeats(lesson,locale),[lesson,locale]);
-  const [beatIdx,setBeatIdx]=useState(0);
+  const script=useMemo(()=>duckClass(lesson.id,locale),[lesson.id,locale]);
+  const beats=useMemo<ShowSceneBeat[]>(()=>script??buildShowBeats(lesson,locale),[script,lesson,locale]);
+  const guided=!!script;
+  const [replay,setReplay]=useState(0);
+  const [finished,setFinished]=useState(false);
+  const [responding,setResponding]=useState(false);
+  const speaking=useRef(false);
+  const redraw=useRef<(()=>void)|null>(null);
+  const [position,setPosition]=useState({id:lesson.id,index:0});
+  const beatIdx=position.id===lesson.id?position.index:0;
   const [playing,setPlaying]=useState(true);
-  const [speed,setSpeed]=useState<LearningSpeechSpeed>("normal");
+  const [chosenSpeed,setSpeed]=useState<LearningSpeechSpeed>();
+  const speed=chosenSpeed??(guided?"slow":"normal");
   const [muted,setMuted]=useState(false);
-  const [autoNext,setAutoNext]=useState(true);
+  const [continuous,setAutoNext]=useState<boolean>();
+  const autoNext=continuous??!guided;
+  const continuousRef=useRef(autoNext);
+  continuousRef.current=autoNext;
   const canvasRef=useRef<HTMLCanvasElement|null>(null);
 
   const beat=beats[beatIdx]||beats[0];
@@ -276,7 +292,9 @@ export function PictureEnglishDuckShow({
   });
 
   useEffect(()=>{
-    setBeatIdx(0);
+    setPosition({id:lesson.id,index:0});
+    setFinished(false);
+    setPlaying(true);
     setJustRecorded(false);
     // Start each episode with the duck walking in from off-stage left!
     animRef.current.duckX=-0.14;
@@ -323,7 +341,8 @@ export function PictureEnglishDuckShow({
         });
       }
     }
-  },[beat,lesson.id]);
+    redraw.current?.();
+  },[beat,lesson.id,replay]);
 
   // Playback director: speaks current beat with subtitles, then advances automatically!
   const runIdRef=useRef(0);
@@ -331,43 +350,67 @@ export function PictureEnglishDuckShow({
   nextCbRef.current=onNextLesson;
 
   useEffect(()=>{
+    setResponding(false);
     if(!playing){stopLearningSpeech();return}
     const myRun=++runIdRef.current;
-    const wait=(ms:number)=>new Promise<void>(r=>window.setTimeout(r,ms));
+    let timer:number|undefined;
+    const wait=(ms:number)=>new Promise<void>(r=>{timer=window.setTimeout(r,ms)});
+    const current=()=>runIdRef.current===myRun;
 
     const playCurrent=async()=>{
       const cur=beats[beatIdx];
       if(!cur)return;
+      const cat=cur.cue==="cat";
+      let voiced=false;
       if(!muted&&cur.speechText){
+        speaking.current=true;
         try{
-          await speakLearningText(cur.speechText,cur.speechLang,{speed});
-          if(runIdRef.current!==myRun)return;
-          await wait(speed==="slow"?750:480);
-        }catch{
-          if(runIdRef.current!==myRun)return;
-          await wait(speed==="slow"?Math.round(cur.holdMs*1.35):cur.holdMs);
+          const styled=cur.cue&&window.speechSynthesis?.getVoices?.().some(v=>/^en(-|$)/i.test(v.lang));
+          await speakLearningText(cur.speechText,cur.speechLang,styled?
+            {speed,voiceIndex:cat?1:0,pitch:cat?0.85:1.12}:{speed});
+          voiced=true;
+        }catch{ /* Keep a readable silent lesson if TTS is unavailable. */ }
+        if(!current())return;
+        speaking.current=false;
+      }
+      if(cur.pauseMs){
+        if(!voiced){
+          await wait((cur.holdMs-cur.pauseMs)*(speed==="slow"?1.2:1));
+          if(!current())return;
         }
+        if(cur.cue==="answer"||cur.cue==="repeat")setResponding(true);
+        redraw.current?.();
+        await wait(cur.pauseMs);
       }else{
-        await wait(speed==="slow"?Math.round(cur.holdMs*1.35):cur.holdMs);
+        await wait(voiced?(speed==="slow"?750:480):(speed==="slow"?Math.round(cur.holdMs*1.35):cur.holdMs));
       }
-      if(runIdRef.current!==myRun)return;
+      if(!current())return;
       if(beatIdx+1<beats.length){
-        setBeatIdx(beatIdx+1);
-      }else if(autoNext){
-        await wait(900);
-        if(runIdRef.current!==myRun)return;
-        nextCbRef.current();
-      }else{
-        setPlaying(false);
+        setPosition({id:lesson.id,index:beatIdx+1});
+        return;
       }
+      if(cur.cue==="recap"){
+        setJustRecorded(true);
+        completeCbRef.current(lesson.id);
+      }
+      if(continuousRef.current){
+        await wait(900);
+        if(!current())return;
+        if(continuousRef.current){nextCbRef.current();return}
+      }
+
+      setFinished(!!cur.cue);
+      setPlaying(false);
     };
 
     void playCurrent();
     return()=>{
-      if(runIdRef.current===myRun)runIdRef.current+=1;
+      window.clearTimeout(timer);
+      speaking.current=false;
+      if(current())runIdRef.current+=1;
       stopLearningSpeech();
     };
-  },[playing,beatIdx,beats,muted,speed,autoNext]);
+  },[playing,beatIdx,beats,muted,speed,replay,lesson.id]);
 
   useEffect(()=>()=>stopLearningSpeech(),[]);
 
@@ -395,11 +438,13 @@ export function PictureEnglishDuckShow({
         const actions=json.actions||{};
         await Promise.all([
           ...Object.entries(actions).map(async([name,meta])=>{
+            if(guided&&!["walk","idle","talk","think","celebrate"].includes(name))return;
             const ver=meta.webpSha256?`?v=${meta.webpSha256.slice(0,8)}`:"";
             const img=await loadImg(`${SPRITE_BASE}/${meta.file}${ver}`);
             if(img&&active)spriteCache.set(name,{meta,img});
           }),
-          ...Object.entries(PROP_FILES).map(async([k,file])=>{
+          ...Object.entries(guided?{...PROP_FILES,cat_talk:"prop_cat_talk_f4_220x220.webp"}:PROP_FILES).map(async([k,file])=>{
+            if(guided&&k==="pointer")return;
             const img=await loadImg(`${PROP_BASE}/${file}`);
             if(img&&active)propCache.set(k,img);
           })
@@ -443,7 +488,8 @@ export function PictureEnglishDuckShow({
 
         // Walk sprite automatically while duck is traveling across the stage!
         const movingDist=Math.abs(target.duckX-st.duckX);
-        const effectiveAction=movingDist>0.045?"walk":cur.duckAction;
+        const resting=cur.cue&&cur.duckAction==="talk"&&!speaking.current;
+        const effectiveAction=movingDist>0.045?"walk":resting?"idle":cur.duckAction;
         const sprite=spriteCache.get(effectiveAction)||spriteCache.get(cur.duckAction)||spriteCache.get("idle");
         if(sprite&&!reducedMotion){
           st.frameTimer+=dt;
@@ -513,7 +559,8 @@ export function PictureEnglishDuckShow({
         // Reactive Grey Tabby Cat Student sitting attentively on the right corner!
         // Frames: 0=listen, 1=blink, 2=confused, 3=aha, 4=happy paw raise, 5=sleepy
         const drawCatStudent=()=>{
-          const catImg=propCache.get("cat_student");
+          const talking=cur.cue==="cat"&&playbackRef.current.playing&&speaking.current?propCache.get("cat_talk"):null;
+          const catImg=talking||propCache.get("cat_student");
           if(!catImg)return;
           let catFrame=0;
           if(!playbackRef.current.playing){
@@ -528,7 +575,9 @@ export function PictureEnglishDuckShow({
             // Periodic gentle blink while listening
             catFrame=Math.sin(st.time*1.3)>0.86?1:0;
           }
-          const col=catFrame%3,row=Math.floor(catFrame/3);
+          if(talking)catFrame=reducedMotion?0:[0,3,1,3][Math.floor(st.time*5)%4];
+          const cols=talking?2:3;
+          const col=catFrame%cols,row=Math.floor(catFrame/cols);
           const cx=W*0.87,cy=H*0.97;
           const catSize=96;
           const happyHop=catFrame===4&&!reducedMotion?-Math.abs(Math.sin(st.time*6))*5:0;
@@ -690,13 +739,21 @@ export function PictureEnglishDuckShow({
         ctx.restore(); // end camera zoom transform
         if(!reducedMotion)rafId=requestAnimationFrame(render);
       };
+      if(reducedMotion)redraw.current=()=>render(performance.now());
       render(performance.now());
     };
 
     void start();
-    return()=>{active=false;if(rafId)cancelAnimationFrame(rafId)};
-  },[]);
+    return()=>{active=false;redraw.current=null;if(rafId)cancelAnimationFrame(rafId)};
+  },[guided]);
 
+  function playLine(index:number){
+    setPosition({id:lesson.id,index});
+    setFinished(false);
+    setReplay(v=>v+1);
+    setPlaying(true);
+  }
+  const togglePlayback=()=>finished?playLine(0):setPlaying(p=>!p);
   const handleClose=useCallback(()=>{stopLearningSpeech();onClose()},[onClose]);
 
   return <section className="duck-show-shell" role="region" aria-label={zh?"小鴨教學劇場":"Koolo Duck Cinema Show"}>
@@ -719,26 +776,30 @@ export function PictureEnglishDuckShow({
     </nav>
 
     {/* Clean Bilingual Subtitle Strip ABOVE the stage — never overlaps the chalkboard! */}
-    <div className="duck-show-subtitles" aria-live="polite">
-      <span className="duck-show-act">{beat.actLabel} · {beatIdx+1}/{beats.length}</span>
+    <div className="duck-show-subtitles" data-class={guided||undefined} aria-live="polite">
+      <span className="duck-show-act">{responding?"現在換你開口":beat.actLabel} · {beatIdx+1}/{beats.length}</span>
       <p className="duck-show-sub-en" lang="en">{beat.subtitleEn}</p>
       <p className="duck-show-sub-zh">{beat.subtitleZh}</p>
     </div>
 
     <div className="duck-show-stage">
-      <canvas ref={canvasRef} className="duck-show-canvas" width={460} height={350} onClick={()=>setPlaying(p=>!p)}/>
+      <canvas ref={canvasRef} className="duck-show-canvas" width={460} height={350} onClick={togglePlayback}/>
       <div className="duck-show-progress" aria-hidden="true"><span style={{width:`${((beatIdx+1)/Math.max(1,beats.length))*100}%`}}/></div>
     </div>
 
     <div className="duck-show-controls">
       <button type="button" onClick={onPrevLesson} aria-label={zh?"上一課":"Previous lesson"}>⏮</button>
-      <button type="button" className="duck-show-play" onClick={()=>setPlaying(p=>!p)}>{playing?(zh?"⏸ 暫停":ja?"⏸ 停止":ko?"⏸ 일시정지":"⏸ Pause"):(zh?"▶ 繼續":ja?"▶ 再生":ko?"▶ 재생":"▶ Play")}</button>
+      <button type="button" className="duck-show-play" onClick={togglePlayback}>{finished?"再上一次":playing?(zh?"⏸ 暫停":ja?"⏸ 停止":ko?"⏸ 일시정지":"⏸ Pause"):(zh?"▶ 繼續":ja?"▶ 再生":ko?"▶ 재생":"▶ Play")}</button>
       <button type="button" onClick={onNextLesson} aria-label={zh?"下一課":"Next lesson"}>⏭</button>
-      <button type="button" className={autoNext?"is-on":undefined} onClick={()=>setAutoNext(v=>!v)}>{zh?"連播":ja?"連続":ko?"연속":"Auto"}</button>
-      <button type="button" className={speed==="slow"?"is-on":undefined} onClick={()=>setSpeed(s=>s==="slow"?"normal":"slow")}>{speed==="slow"?"0.85×":"1×"}</button>
+      <button type="button" className={autoNext?"is-on":undefined} aria-pressed={autoNext} onClick={()=>setAutoNext(!autoNext)}>{zh?"連播":ja?"連続":ko?"연속":"Auto"}</button>
+      <button type="button" className={speed==="slow"?"is-on":undefined} onClick={()=>setSpeed(speed==="slow"?"normal":"slow")}>{speed==="slow"?"0.8×":"1×"}</button>
       <button type="button" className={muted?"is-on":undefined} onClick={()=>setMuted(m=>!m)} aria-label={muted?"Unmute":"Mute"}>{muted?"🔇":"🔊"}</button>
     </div>
 
+    {guided&&<div className="duck-class-tools">
+      <button type="button" disabled={beatIdx===0} onClick={()=>playLine(beatIdx-1)}>上一句</button>
+      <button type="button" onClick={()=>playLine(beatIdx)}>重聽這句</button>
+    </div>}
     <button type="button" className="duck-show-teacher-cta" onClick={()=>{stopLearningSpeech();onPracticeTeacher()}}>{zh?"看完這集？跟 AI 老師直接開口練這句 →":ja?"見終わったら先生と練習 →":ko?"보고 나서 선생님과 말하기 연습 →":"Practice this line with your AI teacher →"}</button>
   </section>;
 }
