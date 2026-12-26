@@ -1,0 +1,60 @@
+{
+  "character": "koolo-duck",
+  "version": "1.0.0",
+  "defaultCellSize": 320,
+  "defaultTolerance": 92.0,
+  "initialActions": ["idle", "blink"],
+  "outAssetsDir": "../../../web-spa/public/demos/duck-poc/assets",
+  "archiveDir": "./processed",
+  "qaDir": "./qa",
+  "actions": [
+    {
+      "name": "idle",
+      "input": "./raw/sheet_idle.png",
+      "cols": 3,
+      "rows": 2,
+      "fps": 6,
+      "loop": true
+    },
+    {
+      "name": "blink",
+      "input": "./raw/sheet_blink.png",
+      "cols": 3,
+      "rows": 2,
+      "fps": 6,
+      "loop": false
+    },
+    {
+      "name": "walk",
+      "input": "./raw/sheet_walk.png",
+      "cols": 3,
+      "rows": 2,
+      "fps": 9,
+      "loop": true
+    },
+    {
+      "name": "celebrate",
+      "input": "./raw/sheet_celebrate.png",
+      "cols": 3,
+      "rows": 2,
+      "fps": 9,
+      "loop": true
+    },
+    {
+      "name": "think",
+      "input": "./raw/sheet_think.png",
+      "cols": 3,
+      "rows": 2,
+      "fps": 5,
+      "loop": true
+    },
+    {
+      "name": "sleep",
+      "input": "./raw/sheet_sleep.png",
+      "cols": 3,
+      "rows": 2,
+      "fps": 4,
+      "loop": true
+    }
+  ]
+}

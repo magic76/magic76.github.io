@@ -1,0 +1,131 @@
+{
+  "character": "koolo-duck",
+  "version": "1.0.0",
+  "initialActions": [
+    "idle",
+    "blink"
+  ],
+  "totalWebpBytes": 498908,
+  "actions": {
+    "idle": {
+      "frames": 6,
+      "cols": 3,
+      "rows": 2,
+      "cellW": 320,
+      "cellH": 320,
+      "sheetW": 960,
+      "sheetH": 640,
+      "pngBytes": 571700,
+      "webpBytes": 95438,
+      "webpSha256": "e41b84576e3c5dd55e92745b9d34c88d5b42f0ce498cd6ed04a5334c84037c73",
+      "action": "idle",
+      "file": "duck_idle_f6_320x320.webp",
+      "fps": 6,
+      "loop": true,
+      "anchorX": 0.5,
+      "anchorY": 0.9625,
+      "sourceFile": "sheet_idle.png",
+      "detectedKeyRgb": [
+        0,
+        253,
+        0
+      ]
+    },
+    "blink": {
+      "frames": 6,
+      "cols": 3,
+      "rows": 2,
+      "cellW": 320,
+      "cellH": 320,
+      "sheetW": 960,
+      "sheetH": 640,
+      "pngBytes": 627313,
+      "webpBytes": 103902,
+      "webpSha256": "8f317b67b7d175e12741056397fcca3952eef090fa9a288c81af31ef21b7f1b4",
+      "action": "blink",
+      "file": "duck_blink_f6_320x320.webp",
+      "fps": 6,
+      "loop": false,
+      "anchorX": 0.5,
+      "anchorY": 0.9625,
+      "sourceFile": "sheet_blink.png",
+      "detectedKeyRgb": [
+        0,
+        254,
+        0
+      ]
+    },
+    "walk": {
+      "frames": 6,
+      "cols": 3,
+      "rows": 2,
+      "cellW": 320,
+      "cellH": 320,
+      "sheetW": 960,
+      "sheetH": 640,
+      "pngBytes": 609126,
+      "webpBytes": 99948,
+      "webpSha256": "f0724616f7358ab36804858404aade27f8abaa5a5bbb8b977f232c072b0c57e2",
+      "action": "walk",
+      "file": "duck_walk_f6_320x320.webp",
+      "fps": 9,
+      "loop": true,
+      "anchorX": 0.5,
+      "anchorY": 0.9625,
+      "sourceFile": "sheet_walk.png",
+      "detectedKeyRgb": [
+        0,
+        254,
+        0
+      ]
+    },
+    "celebrate": {
+      "frames": 6,
+      "cols": 3,
+      "rows": 2,
+      "cellW": 320,
+      "cellH": 320,
+      "sheetW": 960,
+      "sheetH": 640,
+      "pngBytes": 612406,
+      "webpBytes": 104844,
+      "webpSha256": "3b6f5eb2b89e80d390dfaefb543a209c1e8475fb68c20655eadf2502b2f20afc",
+      "action": "celebrate",
+      "file": "duck_celebrate_f6_320x320.webp",
+      "fps": 9,
+      "loop": true,
+      "anchorX": 0.5,
+      "anchorY": 0.9625,
+      "sourceFile": "sheet_celebrate.png",
+      "detectedKeyRgb": [
+        0,
+        254,
+        0
+      ]
+    },
+    "think": {
+      "frames": 6,
+      "cols": 3,
+      "rows": 2,
+      "cellW": 320,
+      "cellH": 320,
+      "sheetW": 960,
+      "sheetH": 640,
+      "pngBytes": 565516,
+      "webpBytes": 94776,
+      "webpSha256": "c1d36853cbcf67470a9382aaedc115db4d67b7cd154485118428d20761bef82c",
+      "action": "think",
+      "file": "duck_think_f6_320x320.webp",
+      "fps": 5,
+      "loop": true,
+      "anchorX": 0.5,
+      "anchorY": 0.9625,
+      "sourceFile": "sheet_think.png",
+      "detectedKeyRgb": [
+        2,
+        254,
+        0
+      ]
+    }
+  }
+}
