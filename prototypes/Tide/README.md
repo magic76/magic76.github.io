@@ -12,12 +12,14 @@ Regenerate the mesh layout with node model.cjs after editing the model. Run node
 
 Vite publishes web-spa/public/tide as a standalone noindex page at /tide/. No SPA imports, service changes or preloading. It renders via Three.js r160 (MIT, see LICENSE.txt) or a CPU fallback. It is independent of a Unity WebGL build. The header returns to /learn/.
 
-Change character geometry in barista.cjs. Keep the mia root and head, eyes and mouth groups. Run node prototypes/Tide/model.cjs from this repository to refresh both renderers. Browser actor behavior lives in barista.js. Its target is the clickable object and update receives time, camera and speech activity. Movement, cup actions and dialogue stay in room.js. To change skeletons adapt the two rig bindings without changing the interaction sequence. Keep both copies of Cafe.json and Sea.jpg identical.
+Change Unity character geometry in barista.cjs. Keep the mia root and head, eyes and mouth groups. Run node prototypes/Tide/model.cjs from this repository to refresh both renderers. Browser actor behavior lives in mia.js. Its target is the clickable object and update receives time, camera and speech activity. Movement, cup actions and dialogue stay in room.js. To change skeletons adapt the two rig bindings without changing the interaction sequence. Keep both copies of Cafe.json and Sea.jpg identical.
 
 ## Unity Build Automation
 
 Use the repository subfolder `prototypes/Tide`, auto-detect the editor version and select WebGL. Leave Build Profile and scene overrides empty. The default build list includes Assets/Tide.unity, which supplies the camera. TideCafe starts the room after scene load. The local menu command is optional. Test a manual build before enabling triggers.
 
-### WebGL Mia
+### Browser Mia
 
-The WebGL2 trial now uses a dedicated browser character in web-spa/public/tide/mia.js. It builds the face, hair, clothing and lip morphs locally. The API remains target for taps and update(time, camera, talking) for animation. Speech activity drives an approximate jaw motion rather than phonemes. The original JSON rig remains in the software renderer. Regenerating Cafe.json changes that fallback, not the new character.
+Both browser renderers use a dedicated browser character in web-spa/public/tide/mia.js. It builds the face, hair, clothing and lip morphs locally. The API remains target for taps and update(time, camera, talking) for animation. Speech activity drives an approximate jaw motion rather than phonemes. The software renderer uses fewer face and sphere segments with the same rig. Cafe.json provides browser furniture and props only.
+
+Bump the start.js query in web-spa/public/tide/index.html whenever changing start.js, room.js, mia.js or cpu.js. The loader passes that revision to the other modules to avoid stale browser caches. Test a repeat visit with the previous modules cached and repeat without WebGL2. Both should show the bob, hoop earrings and crossed arms before the first interaction.
