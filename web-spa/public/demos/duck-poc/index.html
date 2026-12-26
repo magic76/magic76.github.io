@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Koolo Duck — 2D Animated Character POC</title>
+  <style>
+    :root {
+      --paper: #fbf6eb;
+      --paper-deep: #f2e8d5;
+      --ink: #2c231f;
+      --ink-soft: #6c5a4f;
+      --plum: #9c5370;
+      --plum-dark: #743951;
+      --plum-soft: #f5e6ec;
+      --amber: #e69528;
+      --slate: #566673;
+      --chalk-bg: #36453f;
+      --chalk-frame: #8f6443;
+      --card-bg: #fffdf8;
+      --card-border: #dfd1ba;
+      --ok: #3e7c59;
+      --ok-bg: #e7f4ec;
+      --warn: #b46331;
+      --warn-bg: #fdf0e6;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", sans-serif;
+      background: radial-gradient(circle at 18% 12%, #fffcf5 0%, var(--paper) 55%, var(--paper-deep) 100%);
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px 12px 24px;
+    }
+
+    .shell {
+      width: 100%;
+      max-width: 860px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      background: rgba(255, 253, 248, 0.9);
+      border: 1.5px solid var(--card-border);
+      border-radius: 16px;
+      box-shadow: 0 4px 16px rgba(60, 40, 25, 0.05);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      background: var(--plum);
+      color: #fff;
+      font-weight: 700;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      padding: 4px 8px;
+      border-radius: 999px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 16px;
+      line-height: 1.25;
+      color: var(--ink);
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--ink-soft);
+    }
+
+    .hud {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud-pill {
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--paper);
+      border: 1px solid var(--card-border);
+      color: var(--ink-soft);
+      font-weight: 600;
+    }
+
+    .hud-pill strong { color: var(--ink); }
+
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      min-height: 310px;
+      max-height: 520px;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 2px solid var(--card-border);
+      box-shadow: 0 12px 32px rgba(64, 44, 28, 0.1);
+      background: var(--paper);
+      touch-action: manipulation;
+      user-select: none;
+    }
+
+    canvas#duckStage {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    .stage-hint {
+      position: absolute;
+      left: 12px;
+      bottom: 10px;
+      font-size: 11px;
+      color: rgba(65, 48, 36, 0.78);
+      background: rgba(255, 252, 245, 0.84);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(205, 187, 160, 0.7);
+      pointer-events: none;
+      backdrop-filter: blur(4px);
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1.5px solid var(--card-border);
+      background: var(--card-bg);
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover { border-color: var(--plum); background: #fff9fb; }
+    .btn:active { transform: scale(0.96); }
+    .btn.active {
+      background: var(--plum);
+      border-color: var(--plum-dark);
+      color: #fff;
+    }
+
+    .cards-section {
+      background: rgba(255, 253, 248, 0.92);
+      border: 1.5px solid var(--card-border);
+      border-radius: 18px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .cards-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .cards-header h2 {
+      margin: 0;
+      font-size: 14.5px;
+      color: var(--ink);
+    }
+
+    .cards-header span {
+      font-size: 12px;
+      color: var(--ink-soft);
+    }
+
+    .flashcards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .flashcard {
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1.5px solid var(--card-border);
+      background: #fff;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+
+    .flashcard:hover {
+      transform: translateY(-2px);
+      border-color: var(--plum);
+      box-shadow: 0 6px 14px rgba(116, 57, 81, 0.1);
+    }
+
+    .flashcard.selected {
+      border-color: var(--plum);
+      background: var(--plum-soft);
+    }
+
+    .flashcard .term {
+      display: block;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .flashcard .zh {
+      display: block;
+      margin-top: 2px;
+      font-size: 12px;
+      color: var(--ink-soft);
+    }
+
+    .quiz-box {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--paper);
+      border: 1px dashed #d3bfa0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .quiz-prompt {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: var(--ink);
+    }
+
+    .quiz-options {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .quiz-opt {
+      appearance: none;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1.5px solid var(--card-border);
+      background: #fff;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .quiz-opt:hover { border-color: var(--plum); }
+    .quiz-opt:active { transform: scale(0.98); }
+    .quiz-opt.correct { background: var(--ok-bg); border-color: var(--ok); color: #215137; }
+    .quiz-opt.wrong { background: var(--warn-bg); border-color: var(--warn); color: #7f3f1b; }
+
+    .quiz-feedback {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--ink-soft);
+      min-height: 18px;
+    }
+
+    @media (max-width: 600px) {
+      .stage-wrap { aspect-ratio: 4 / 3; min-height: 290px; }
+      .flashcards { grid-template-columns: 1fr; }
+      .quiz-options { grid-template-columns: 1fr; }
+      .brand h1 { font-size: 15px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge">KOOLO POC</span>
+        <div>
+          <h1>Koolo 英文小技巧 · 動態鴨子互動桌面</h1>
+          <p>原始粉紫雨衣死魚眼鴨 · 本地狀態機驅動（零 LLM 動畫費用）</p>
+        </div>
+      </div>
+      <div class="hud" aria-label="效能與狀態監控">
+        <span class="hud-pill">狀態: <strong id="hudState">IDLE</strong></span>
+        <span class="hud-pill">FPS: <strong id="hudFps">--</strong></span>
+        <span class="hud-pill">已載入素材: <strong id="hudBytes">0 KiB</strong></span>
+      </div>
+    </header>
+
+    <section class="stage-wrap" aria-label="鴨子互動學習桌面">
+      <canvas id="duckStage"></canvas>
+      <div class="stage-hint" id="stageHint">點鴨子互動 · 點桌面任意處讓鴨子散步 · 18 秒無操作會自主休息</div>
+    </section>
+
+    <div class="controls-row">
+      <div class="action-bar" role="group" aria-label="動作測試切換">
+        <button class="btn active" data-action="idle">待機呼吸</button>
+        <button class="btn" data-action="blink">眨眼環顧</button>
+        <button class="btn" data-action="walk">搖擺散步</button>
+        <button class="btn" data-action="point">指向教學</button>
+        <button class="btn" data-action="aha">原來如此</button>
+        <button class="btn" data-action="celebrate">開心慶祝</button>
+        <button class="btn" data-action="think">歪頭思考</button>
+        <button class="btn" data-action="sleep">坐著休息</button>
+      </div>
+    </div>
+
+    <section class="cards-section" aria-label="英文單字卡與快問快答">
+      <div class="cards-header">
+        <h2>桌面英文單字卡（點卡片讓鴨子看過去並出題）</h2>
+        <span id="scoreBadge">答對 0 題</span>
+      </div>
+      <div class="flashcards" id="flashcards"></div>
+      <div class="quiz-box" id="quizBox">
+        <p class="quiz-prompt" id="quizPrompt">點上面任一張英文單字卡，讓 Koolo 鴨陪你練一句！</p>
+        <div class="quiz-options" id="quizOptions"></div>
+        <p class="quiz-feedback" id="quizFeedback"></p>
+      </div>
+    </section>
+  </main>
+
+  <script src="./duck-engine.js"></script>
+</body>
+</html>
