@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FriendCallCaptions } from "../friends/FriendCallCaptions";
-import { FriendCallControls, FriendCallEnd } from "../friends/FriendCallControls";
+import { CallStatus, FriendCallControls, FriendCallEnd } from "../friends/FriendCallControls";
+import { FriendCallMenu, FriendCallMenuTrigger } from "../friends/FriendCallMenu";
+import { FriendVoiceMute } from "../friends/FriendVoiceMute";
+import { Arrow } from "../components/Arrow";
+import { useTranslation } from "react-i18next";
 import "../friends/friendCall.css";
 import { GuestLiveStarter } from "../live/GuestLiveStarter";
 import { LiveComposer, useCallComposerDock } from "../live/LiveComposer";
@@ -67,6 +71,8 @@ export function SceneCall({ roomId, checked, active, qa, onPick, onGlow, onClose
   const dockLive = qa ? { ...live, state: "listening" as const, micEnabled: true } : live;
   const composerDock = useCallComposerDock(qa || connected);
   const [topicOpen, setTopicOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const { t } = useTranslation("voice");
 
   // Start once on mount (user tapped the character / start button).
   useEffect(() => {
@@ -147,14 +153,34 @@ export function SceneCall({ roomId, checked, active, qa, onPick, onGlow, onClose
     : live.captionTurns;
   return (
     <>
-      {/* Same as ordinary teacher/friend calls: hangup lives top-right in
-          the header, not inside the bottom mode pill. Outside the
-          transformed overlay so fixed positioning anchors to the viewport. */}
-      {(qa || geminiKey() || granted || activeState) && (
-        <div className="tide-call-end">
-          <FriendCallEnd live={live} onEnd={hangUp} />
+      {/* Same nav as ordinary teacher/friend calls: back, host identity,
+          status / volume / menu / hangup in the shared header slots.
+          No scene switching mid-call; hang up to explore another room. */}
+      <header className="app-header tide-call-nav">
+        <div className="shell inner">
+          <div className="app-brand">
+            <button type="button" className="back-btn" onClick={() => void hangUp()} aria-label={t("callCaptions.hangUp")}>
+              <Arrow direction="left" className="crew-arrow--plain" />
+            </button>
+            <div className="app-title">
+              <strong>{scene.host}</strong>
+              <small>{scene.name}</small>
+            </div>
+          </div>
+          <div className="friend-call-header-actions">
+            {!activeState && !qa && <CallStatus live={live} state={live.state} label={`和${scene.host}聊聊`} />}
+            {(qa || connected) && <FriendVoiceMute volume={live.volume} onVolume={live.setVolume} compact />}
+            <FriendCallMenuTrigger active open={menuOpen} label={t("callCaptions.more")} onToggle={() => setMenuOpen((v) => !v)} />
+            {(qa || geminiKey() || granted || activeState) && <FriendCallEnd live={live} onEnd={hangUp} />}
+          </div>
         </div>
-      )}
+      </header>
+      <FriendCallMenu inCall open={menuOpen} onClose={() => setMenuOpen(false)} title={t("callCaptions.more")} closeLabel={t("callCaptions.closeMenu")}>
+        <div className="friend-call-settings tide-call-menu">
+          <p>{scene.name} · {doneTopics.length}/{scene.topics.length}</p>
+          <button type="button" onClick={() => { setMenuOpen(false); rescue(); }}>沒話題了</button>
+        </div>
+      </FriendCallMenu>
     <section className="tide-call" aria-label={`和${scene.host}通話中`}>
       {active && (
         <button type="button" className="tide-topic" aria-live="polite" aria-expanded={topicOpen} onClick={() => setTopicOpen((v) => !v)}>
