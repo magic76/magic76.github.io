@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from "react";
 import "./kooloDuckBuddy.css";
 
-export type DuckAction="idle"|"blink"|"walk"|"point"|"aha"|"celebrate"|"think"|"sleep"|"talk"|"write";
+export type DuckAction="idle"|"blink"|"walk"|"point"|"aha"|"celebrate"|"think"|"sleep"|"talk"|"write"|"wave"|"dance"|"surprised"|"shrug";
 
 interface ActionMeta{
   action:string;

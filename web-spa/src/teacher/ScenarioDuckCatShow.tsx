@@ -19,7 +19,7 @@ interface ActionMeta{
 
 const SPRITE_BASE="/images/picture-english/duck-sprites";
 const PROP_BASE="/images/picture-english/duck-props";
-const NEEDED_DUCK_ACTIONS=["idle","blink","walk","talk","point","aha","celebrate","think","write"] as const;
+const NEEDED_DUCK_ACTIONS=["idle","blink","walk","talk","point","aha","celebrate","think","write","wave","dance","surprised","shrug"] as const;
 const PROP_FILES:Record<ScenarioPropKey|"cat_student"|"cat_talk",string>={
   box:"prop_box.webp",
   coffee:"prop_coffee.webp",
@@ -69,6 +69,7 @@ export function ScenarioDuckCatShow({
   const [speed,setSpeed]=useState<LearningSpeechSpeed>("normal");
   const [muted,setMuted]=useState(false);
   const [autoNext,setAutoNext]=useState(true);
+  const [danceParty,setDanceParty]=useState(false);
   const canvasRef=useRef<HTMLCanvasElement|null>(null);
   const drawOnceRef=useRef<(()=>void)|null>(null);
 
@@ -90,10 +91,11 @@ export function ScenarioDuckCatShow({
     choreo,
     playing,
     muted,
+    danceParty,
     roleDuck,
     roleCat
   });
-  stateRef.current={scenario,theme,lineIdx,speaker,reactions,choreo,playing,muted,roleDuck,roleCat};
+  stateRef.current={scenario,theme,lineIdx,speaker,reactions,choreo,playing,muted,danceParty,roleDuck,roleCat};
 
   const animRef=useRef({
     duckX:-0.14,
@@ -115,6 +117,7 @@ export function ScenarioDuckCatShow({
   useEffect(()=>{
     setLineIdx(0);
     setPlaying(true);
+    setDanceParty(false);
     const first=resolveLineChoreography(scenario,0);
     animRef.current.duckX=-0.14;
     animRef.current.catX=1.14;
@@ -164,8 +167,35 @@ export function ScenarioDuckCatShow({
   const nextScenarioRef=useRef(onNextScenario);
   nextScenarioRef.current=onNextScenario;
 
+  // Dance party trigger: plays upbeat groove & spawns confetti!
   useEffect(()=>{
-    if(!playing){stopLearningSpeech();return}
+    if(!danceParty)return;
+    stopLearningSpeech();
+    if(!stateRef.current.muted)playDuckSfx("dance");
+    const st=animRef.current;
+    const colors=["#e69528","#8e2a63","#3e7c59","#f2c14e","#5b8cc4"];
+    for(let i=0;i<18;i++){
+      const ang=-Math.PI*0.9+Math.random()*Math.PI*0.8;
+      const spd=60+Math.random()*95;
+      st.particles.push({
+        x:230+(Math.random()-0.5)*70,
+        y:180+(Math.random()-0.5)*22,
+        vx:Math.cos(ang)*spd,
+        vy:Math.sin(ang)*spd-28,
+        life:0,
+        maxLife:1.25+Math.random()*0.35,
+        color:colors[i%colors.length],
+        r:3+Math.random()*2.6
+      });
+    }
+    const id=window.setInterval(()=>{
+      if(!stateRef.current.muted)playDuckSfx("dance");
+    },1600);
+    return()=>window.clearInterval(id);
+  },[danceParty]);
+
+  useEffect(()=>{
+    if(!playing||danceParty){stopLearningSpeech();return}
     const myRun=++runIdRef.current;
     const wait=(ms:number)=>new Promise<void>(resolve=>window.setTimeout(resolve,ms));
 
@@ -209,7 +239,7 @@ export function ScenarioDuckCatShow({
       if(runIdRef.current===myRun)runIdRef.current+=1;
       stopLearningSpeech();
     };
-  },[playing,lineIdx,scenario,muted,speed,autoNext]);
+  },[playing,danceParty,lineIdx,scenario,muted,speed,autoNext]);
 
   useEffect(()=>()=>stopLearningSpeech(),[]);
 
@@ -271,23 +301,26 @@ export function ScenarioDuckCatShow({
         st.time+=dt;
 
         const ch=cur.choreo;
+        const isDancing=cur.danceParty;
+        const targetDuckX=isDancing?0.44:ch.duckX;
+        const targetCatX=isDancing?0.74:ch.catX;
         const lerp=reducedMotion?1:Math.min(1,dt*5.8);
         const camLerp=reducedMotion?1:Math.min(1,dt*3.4);
-        st.duckX+=(ch.duckX-st.duckX)*lerp;
-        st.catX+=(ch.catX-st.catX)*lerp;
+        st.duckX+=(targetDuckX-st.duckX)*lerp;
+        st.catX+=(targetCatX-st.catX)*lerp;
         st.propX+=(ch.propX-st.propX)*lerp;
         st.propY+=(ch.propY-st.propY)*lerp;
         st.propScale+=(ch.propScale-st.propScale)*lerp;
-        st.camZoom+=((reducedMotion?1:ch.camZoom)-st.camZoom)*camLerp;
-        st.camFocusX+=(ch.camFocusX-st.camFocusX)*camLerp;
+        st.camZoom+=((reducedMotion?1:(isDancing?1.06:ch.camZoom))-st.camZoom)*camLerp;
+        st.camFocusX+=((isDancing?0.5:ch.camFocusX)-st.camFocusX)*camLerp;
         if(st.duckBounce>0)st.duckBounce=Math.max(0,st.duckBounce-dt*2.8);
         if(st.catBounce>0)st.catBounce=Math.max(0,st.catBounce-dt*2.8);
         if(st.propArc>0)st.propArc=Math.max(0,st.propArc-dt*2.2);
 
-        const duckMoving=Math.abs(ch.duckX-st.duckX)>0.032;
-        const stagedDuckAction=cur.speaker===0?(ch.duckActionOverride||cur.reactions.duckAction):cur.reactions.duckAction;
+        const duckMoving=Math.abs(targetDuckX-st.duckX)>0.032;
+        const stagedDuckAction=isDancing?"dance":cur.speaker===0?(ch.duckActionOverride||cur.reactions.duckAction):cur.reactions.duckAction;
         const effectiveDuckAction=duckMoving?"walk":stagedDuckAction;
-        const duckTravelFacing:1|-1=duckMoving?(ch.duckX>=st.duckX?1:-1):ch.duckFacing;
+        const duckTravelFacing:1|-1=duckMoving?(targetDuckX>=st.duckX?1:-1):ch.duckFacing;
         const sprite=spriteCache.get(effectiveDuckAction)||spriteCache.get("idle");
         if(sprite&&!reducedMotion){
           st.frameTimer+=dt;
@@ -495,15 +528,15 @@ export function ScenarioDuckCatShow({
           ctx.restore();
         }
 
-        // Draw Speaker 1: Grey Tabby Cat (right) — uses dedicated 2x2 cat_talk sheet when speaking!
+        // Draw Speaker 1: Grey Tabby Cat (right) — cheers happily during dance party!
         const catImg=propCache.get("cat_student");
         const catTalkImg=propCache.get("cat_talk");
-        const catActive=cur.speaker===1;
-        const catTalkBob=catActive&&cur.playing&&!reducedMotion?-Math.abs(Math.sin(st.time*6.5))*4.5:0;
+        const catActive=cur.speaker===1&&!isDancing;
+        const catTalkBob=(catActive&&cur.playing||isDancing)&&!reducedMotion?-Math.abs(Math.sin(st.time*6.5))*4.5:0;
         const catJump=reducedMotion?0:-Math.sin(st.catBounce*Math.PI)*14;
         const catXpx=st.catX*W,catYpx=H*0.88+catJump+catTalkBob;
         if(catImg||catTalkImg){
-          const useTalkSheet=Boolean(catTalkImg&&cur.playing&&(catActive||cur.reactions.catFrame===0));
+          const useTalkSheet=Boolean(!isDancing&&catTalkImg&&cur.playing&&(catActive||cur.reactions.catFrame===0));
           const catSize=catActive?128:118;
           const breathY=reducedMotion?1:1+Math.sin(st.time*2.6)*0.016;
           ctx.fillStyle="rgba(74,52,36,0.17)";
@@ -523,8 +556,8 @@ export function ScenarioDuckCatShow({
             const col=talkFrame%2,row=Math.floor(talkFrame/2);
             ctx.drawImage(catTalkImg,col*220,row*220,220,220,-catSize*0.5,-catSize*0.94,catSize,catSize);
           }else if(catImg){
-            let catFrame=cur.reactions.catFrame;
-            if(!cur.playing){
+            let catFrame=isDancing?4:cur.reactions.catFrame;
+            if(!cur.playing&&!isDancing){
               catFrame=5; // sleepy when paused
             }else if(!catActive&&catFrame===0&&!reducedMotion){
               catFrame=Math.sin(st.time*1.3)>0.86?1:0;
@@ -672,9 +705,10 @@ export function ScenarioDuckCatShow({
     </div>
 
     <div className="scenario-show-controls">
-      <button type="button" onClick={handlePrevLine} disabled={lineIdx===0} aria-label={zh?"上一句":ja?"前のセリフ":"Previous line"}>⏮</button>
-      <button type="button" className="scenario-show-play" onClick={()=>setPlaying(p=>!p)}>{playing?(zh?"⏸ 暫停":ja?"⏸ 一時停止":"⏸ Pause"):(zh?"▶ 播放":ja?"▶ 再生":"▶ Play")}</button>
-      <button type="button" onClick={handleNextLine} aria-label={zh?"下一句":ja?"次のセリフ":"Next line"}>⏭</button>
+      <button type="button" onClick={()=>{setDanceParty(false);handlePrevLine()}} disabled={lineIdx===0} aria-label={zh?"上一句":ja?"前のセリフ":"Previous line"}>⏮</button>
+      <button type="button" className="scenario-show-play" onClick={()=>{setDanceParty(false);setPlaying(p=>!p)}}>{playing&&!danceParty?(zh?"⏸ 暫停":ja?"⏸ 一時停止":"⏸ Pause"):(zh?"▶ 播放":ja?"▶ 再生":"▶ Play")}</button>
+      <button type="button" onClick={()=>{setDanceParty(false);handleNextLine()}} aria-label={zh?"下一句":ja?"次のセリフ":"Next line"}>⏭</button>
+      <button type="button" className={danceParty?"is-on":undefined} aria-pressed={danceParty} onClick={()=>setDanceParty(d=>!d)} aria-label={zh?"小鴨跳舞":"Duck dance"}>💃</button>
       <button type="button" className={autoNext?"is-on":undefined} aria-pressed={autoNext} onClick={()=>setAutoNext(v=>!v)}>{zh?"連播":ja?"連続":"Auto"}</button>
       <button type="button" className={speed==="slow"?"is-on":undefined} aria-pressed={speed==="slow"} onClick={()=>setSpeed(s=>s==="slow"?"normal":"slow")}>{speed==="slow"?"0.85×":"1×"}</button>
       <button type="button" className={muted?"is-on":undefined} aria-pressed={muted} onClick={()=>setMuted(m=>!m)} aria-label={muted?(zh?"取消靜音":"Unmute"):(zh?"靜音":"Mute")}>{muted?"🔇":"🔊"}</button>

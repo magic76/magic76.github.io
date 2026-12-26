@@ -99,28 +99,30 @@ export function resolveScenarioStageTheme(scenario:EnglishScenario):ScenarioStag
 export function resolveLineReactions(lineText:string,speaker:0|1,lineIndex:number,totalLines:number):{
   duckAction:DuckAction;
   catFrame:0|1|2|3|4|5;
-  sfx:"hop"|"aha"|"ding"|"hmm"|null;
+  sfx:"hop"|"aha"|"ding"|"hmm"|"dance"|"whoa"|null;
   fx:"none"|"question"|"aha"|"star";
 }{
   const lower=lineText.toLowerCase();
   const isQuestion=lineText.includes("?");
   const isFinal=lineIndex===totalLines-1;
-  const isConcern=/sorry|blocker|leak|wrong|can't|did not|missed|bother|loud|problem/.test(lower);
+  const isGreeting=lineIndex===0&&/hello|excuse me|hi|good|are you free|what time/.test(lower);
+  const isShock=/did not arrive|leaking|loud music|wrong company|blocker|missed the delivery/.test(lower);
+  const isConcern=/sorry|can't|problem|reschedule|bother|more days/.test(lower);
   const isPositive=/great|perfect|thanks|thank you|wonderful|sounds good|of course|certainly|absolutely|welcome/.test(lower);
 
   if(speaker===0){
     // Duck speaks, Cat listens & reacts!
-    const duckAction:DuckAction=isFinal?"celebrate":isConcern?"think":isPositive?"aha":isQuestion?"point":"talk";
-    const catFrame:0|1|2|3|4|5=isFinal?4:isConcern?2:isQuestion?2:isPositive?3:0;
-    const sfx=isFinal?"ding":isConcern?"hmm":isPositive?"aha":"hop";
-    const fx=isFinal?"star":isConcern||isQuestion?"question":isPositive?"aha":"none";
+    const duckAction:DuckAction=isFinal?"dance":isShock?"surprised":isConcern?"shrug":isGreeting?"wave":isPositive?"aha":isQuestion?"point":"talk";
+    const catFrame:0|1|2|3|4|5=isFinal?4:isShock||isConcern?2:isQuestion?2:isPositive?3:0;
+    const sfx=isFinal?"dance":isShock?"whoa":isConcern?"hmm":isPositive?"aha":"hop";
+    const fx=isFinal?"star":isShock||isConcern||isQuestion?"question":isPositive?"aha":"none";
     return {duckAction,catFrame,sfx,fx};
   }
   // Cat speaks, Duck listens & reacts!
-  const duckAction:DuckAction=isFinal?"celebrate":isConcern?"think":isPositive?"aha":isQuestion?"blink":"idle";
-  const catFrame:0|1|2|3|4|5=isFinal?4:isConcern?2:isPositive?4:3;
-  const sfx=isFinal?"ding":isConcern?"hmm":isPositive?"aha":"hop";
-  const fx=isFinal?"star":isConcern?"question":isPositive?"aha":"none";
+  const duckAction:DuckAction=isFinal?"dance":isShock?"surprised":isConcern?"shrug":isPositive?"aha":isQuestion?"blink":"idle";
+  const catFrame:0|1|2|3|4|5=isFinal?4:isShock||isConcern?2:isPositive?4:3;
+  const sfx=isFinal?"dance":isShock?"whoa":isConcern?"hmm":isPositive?"aha":"hop";
+  const fx=isFinal?"star":isShock||isConcern?"question":isPositive?"aha":"none";
   return {duckAction,catFrame,sfx,fx};
 }
 
@@ -157,65 +159,65 @@ export function resolveLineChoreography(scenario:EnglishScenario,lineIndex:numbe
   const idx=Math.max(0,Math.min(5,lineIndex));
 
   if(style==="counter"){
-    // Classic shop/café/hotel counter: Duck walks up -> asks -> Cat prepares prop -> slides across counter -> Duck receives -> happy send-off!
+    // Classic shop/café/hotel counter: Duck walks up & waves -> asks -> Cat prepares prop -> slides across counter -> Duck receives -> happy dance/wave send-off!
     const beats:Omit<LineChoreography,"style">[]=[
-      {duckX:0.24,catX:0.76,duckFacing:1,duckActionOverride:"point",propX:0.66,propY:0.78,propScale:0.72,propVisible:false,camZoom:1.0,camFocusX:0.46,emotiveFx:"none",stageCueZh:"走近櫃檯",stageCueEn:"Approaching counter"},
+      {duckX:0.24,catX:0.76,duckFacing:1,duckActionOverride:"wave",propX:0.66,propY:0.78,propScale:0.72,propVisible:false,camZoom:1.0,camFocusX:0.46,emotiveFx:"none",stageCueZh:"招手走近櫃檯",stageCueEn:"Waving at counter"},
       {duckX:0.32,catX:0.72,duckFacing:1,propX:0.64,propY:0.78,propScale:0.86,propVisible:true,camZoom:1.03,camFocusX:0.56,emotiveFx:"question",stageCueZh:"親切詢問",stageCueEn:"Taking the request"},
       {duckX:0.36,catX:0.72,duckFacing:1,duckActionOverride:"point",propX:0.60,propY:0.78,propScale:0.94,propVisible:true,camZoom:1.05,camFocusX:0.48,emotiveFx:"none",stageCueZh:"挑選細節",stageCueEn:"Picking preferences"},
       {duckX:0.36,catX:0.66,duckFacing:1,propX:0.50,propY:0.78,propScale:1.04,propVisible:true,camZoom:1.07,camFocusX:0.52,emotiveFx:"aha",stageCueZh:"遞出物品",stageCueEn:"Sliding across counter"},
       {duckX:0.40,catX:0.70,duckFacing:1,duckActionOverride:"aha",propX:0.42,propY:0.79,propScale:1.0,propVisible:true,camZoom:1.05,camFocusX:0.44,emotiveFx:"music",stageCueZh:"開心收下",stageCueEn:"Receiving happily"},
-      {duckX:0.28,catX:0.74,duckFacing:1,duckActionOverride:"celebrate",propX:0.36,propY:0.81,propScale:0.96,propVisible:true,camZoom:1.02,camFocusX:0.50,emotiveFx:"star",stageCueZh:"道謝揮別",stageCueEn:"Thanking & waving"}
+      {duckX:0.32,catX:0.74,duckFacing:1,duckActionOverride:"dance",propX:0.44,propY:0.81,propScale:0.96,propVisible:true,camZoom:1.03,camFocusX:0.50,emotiveFx:"star",stageCueZh:"開心跳謝幕舞",stageCueEn:"Victory dance!"}
     ];
     return {style,...beats[idx]};
   }
 
   if(style==="handoff_to_cat"){
-    // Duck brings passport/book/key -> hands to Cat -> Cat checks -> hands back -> Duck leaves happy!
+    // Duck brings passport/book/key -> hands to Cat -> Cat checks -> hands back -> Duck waves/dances happy!
     const beats:Omit<LineChoreography,"style">[]=[
-      {duckX:0.24,catX:0.76,duckFacing:1,duckActionOverride:"talk",propX:0.34,propY:0.80,propScale:0.9,propVisible:true,camZoom:1.0,camFocusX:0.42,emotiveFx:"none",stageCueZh:"帶著物品前來",stageCueEn:"Arriving with item"},
+      {duckX:0.24,catX:0.76,duckFacing:1,duckActionOverride:"wave",propX:0.34,propY:0.80,propScale:0.9,propVisible:true,camZoom:1.0,camFocusX:0.42,emotiveFx:"none",stageCueZh:"招手前來辦理",stageCueEn:"Arriving with item"},
       {duckX:0.30,catX:0.70,duckFacing:1,propX:0.38,propY:0.80,propScale:0.94,propVisible:true,camZoom:1.04,camFocusX:0.54,emotiveFx:"question",stageCueZh:"請出示確認",stageCueEn:"Requesting check"},
       {duckX:0.38,catX:0.68,duckFacing:1,duckActionOverride:"point",propX:0.54,propY:0.78,propScale:1.04,propVisible:true,camZoom:1.07,camFocusX:0.52,emotiveFx:"aha",stageCueZh:"遞交給對方",stageCueEn:"Handing over"},
       {duckX:0.34,catX:0.66,duckFacing:1,propX:0.60,propY:0.78,propScale:0.98,propVisible:true,camZoom:1.05,camFocusX:0.56,emotiveFx:"none",stageCueZh:"核對辦理中",stageCueEn:"Checking details"},
       {duckX:0.38,catX:0.70,duckFacing:1,duckActionOverride:"aha",propX:0.44,propY:0.79,propScale:1.0,propVisible:true,camZoom:1.04,camFocusX:0.46,emotiveFx:"music",stageCueZh:"領回確認",stageCueEn:"All confirmed"},
-      {duckX:0.26,catX:0.74,duckFacing:1,duckActionOverride:"celebrate",propX:0.34,propY:0.81,propScale:0.94,propVisible:true,camZoom:1.01,camFocusX:0.50,emotiveFx:"star",stageCueZh:"順利完成",stageCueEn:"Ready to go"}
+      {duckX:0.30,catX:0.74,duckFacing:1,duckActionOverride:"dance",propX:0.42,propY:0.81,propScale:0.94,propVisible:true,camZoom:1.02,camFocusX:0.50,emotiveFx:"star",stageCueZh:"順利完成跳舞",stageCueEn:"Ready to go!"}
     ];
     return {style,...beats[idx]};
   }
 
   if(style==="problem"){
-    // Worry entrance -> explain issue -> close-up tension -> Cat solves it -> Duck relieved -> celebration!
+    // Surprised entrance -> explain issue with shrug -> close-up tension -> Cat solves it -> Duck relieved -> victory dance!
     const beats:Omit<LineChoreography,"style">[]=[
-      {duckX:0.22,catX:0.76,duckFacing:1,duckActionOverride:"think",propX:0.48,propY:0.83,propScale:0.92,propVisible:true,camZoom:1.02,camFocusX:0.40,emotiveFx:"sweat",stageCueZh:"焦急求助",stageCueEn:"Explaining the issue"},
+      {duckX:0.22,catX:0.76,duckFacing:1,duckActionOverride:"surprised",propX:0.48,propY:0.83,propScale:0.92,propVisible:true,camZoom:1.02,camFocusX:0.40,emotiveFx:"sweat",stageCueZh:"驚訝求助",stageCueEn:"Startled & explaining"},
       {duckX:0.28,catX:0.68,duckFacing:1,propX:0.50,propY:0.83,propScale:0.96,propVisible:true,camZoom:1.05,camFocusX:0.56,emotiveFx:"question",stageCueZh:"傾聽關心",stageCueEn:"Listening closely"},
-      {duckX:0.36,catX:0.68,duckFacing:1,duckActionOverride:"point",propX:0.46,propY:0.82,propScale:1.04,propVisible:true,camZoom:1.08,camFocusX:0.46,emotiveFx:"sweat",stageCueZh:"指出關鍵問題",stageCueEn:"Pointing out details"},
+      {duckX:0.36,catX:0.68,duckFacing:1,duckActionOverride:"shrug",propX:0.46,propY:0.82,propScale:1.04,propVisible:true,camZoom:1.08,camFocusX:0.46,emotiveFx:"sweat",stageCueZh:"攤手說明狀況",stageCueEn:"Shrugging at the issue"},
       {duckX:0.34,catX:0.64,duckFacing:1,propX:0.54,propY:0.81,propScale:1.02,propVisible:true,camZoom:1.07,camFocusX:0.54,emotiveFx:"aha",stageCueZh:"提出解法！",stageCueEn:"Offering a solution!"},
       {duckX:0.38,catX:0.68,duckFacing:1,duckActionOverride:"aha",propX:0.48,propY:0.82,propScale:0.98,propVisible:true,camZoom:1.04,camFocusX:0.48,emotiveFx:"music",stageCueZh:"鬆了一口氣",stageCueEn:"Relieved & grateful"},
-      {duckX:0.34,catX:0.68,duckFacing:1,duckActionOverride:"celebrate",propX:0.50,propY:0.83,propScale:0.96,propVisible:true,camZoom:1.02,camFocusX:0.50,emotiveFx:"star",stageCueZh:"圓滿解決",stageCueEn:"Problem solved"}
+      {duckX:0.34,catX:0.68,duckFacing:1,duckActionOverride:"dance",propX:0.50,propY:0.83,propScale:0.96,propVisible:true,camZoom:1.02,camFocusX:0.50,emotiveFx:"star",stageCueZh:"圓滿解決跳舞",stageCueEn:"Solved — dance!"}
     ];
     return {style,...beats[idx]};
   }
 
   if(style==="meeting"){
-    // Workplace / demo / interview: Duck steps to board/laptop -> writes/presents -> Q&A -> agreement!
+    // Workplace / demo / interview: Duck waves -> Q&A -> writes/presents -> agreement -> dance/wave!
     const beats:Omit<LineChoreography,"style">[]=[
-      {duckX:0.26,catX:0.74,duckFacing:1,duckActionOverride:"talk",propX:0.50,propY:0.82,propScale:0.94,propVisible:true,camZoom:1.0,camFocusX:0.46,emotiveFx:"none",stageCueZh:"開場簡報",stageCueEn:"Opening the topic"},
+      {duckX:0.26,catX:0.74,duckFacing:1,duckActionOverride:"wave",propX:0.50,propY:0.82,propScale:0.94,propVisible:true,camZoom:1.0,camFocusX:0.46,emotiveFx:"none",stageCueZh:"揮手開場",stageCueEn:"Opening the topic"},
       {duckX:0.28,catX:0.70,duckFacing:1,propX:0.52,propY:0.82,propScale:0.96,propVisible:true,camZoom:1.04,camFocusX:0.56,emotiveFx:"question",stageCueZh:"互動提問",stageCueEn:"Checking in"},
       {duckX:0.36,catX:0.72,duckFacing:1,duckActionOverride:"write",propX:0.50,propY:0.81,propScale:1.04,propVisible:true,camZoom:1.07,camFocusX:0.48,emotiveFx:"aha",stageCueZh:"重點說明",stageCueEn:"Presenting key points"},
       {duckX:0.34,catX:0.66,duckFacing:1,propX:0.54,propY:0.81,propScale:1.0,propVisible:true,camZoom:1.06,camFocusX:0.54,emotiveFx:"none",stageCueZh:"討論共識",stageCueEn:"Aligning together"},
       {duckX:0.38,catX:0.70,duckFacing:1,duckActionOverride:"point",propX:0.48,propY:0.82,propScale:0.98,propVisible:true,camZoom:1.04,camFocusX:0.48,emotiveFx:"music",stageCueZh:"確認下一步",stageCueEn:"Confirming next step"},
-      {duckX:0.32,catX:0.70,duckFacing:1,duckActionOverride:"celebrate",propX:0.50,propY:0.82,propScale:0.96,propVisible:true,camZoom:1.02,camFocusX:0.50,emotiveFx:"star",stageCueZh:"達成共識",stageCueEn:"Great teamwork"}
+      {duckX:0.32,catX:0.70,duckFacing:1,duckActionOverride:"dance",propX:0.50,propY:0.82,propScale:0.96,propVisible:true,camZoom:1.02,camFocusX:0.50,emotiveFx:"star",stageCueZh:"達成共識慶祝",stageCueEn:"Great teamwork!"}
     ];
     return {style,...beats[idx]};
   }
 
   // Outing / Directions / Daily chat
   const beats:Omit<LineChoreography,"style">[]=[
-    {duckX:0.22,catX:0.76,duckFacing:1,duckActionOverride:"point",propX:0.52,propY:0.84,propScale:0.86,propVisible:false,camZoom:1.0,camFocusX:0.44,emotiveFx:"question",stageCueZh:"上前搭話",stageCueEn:"Walking over"},
+    {duckX:0.22,catX:0.76,duckFacing:1,duckActionOverride:"wave",propX:0.52,propY:0.84,propScale:0.86,propVisible:false,camZoom:1.0,camFocusX:0.44,emotiveFx:"question",stageCueZh:"揮手上前搭話",stageCueEn:"Waving hello"},
     {duckX:0.30,catX:0.70,duckFacing:1,propX:0.56,propY:0.83,propScale:0.96,propVisible:true,camZoom:1.04,camFocusX:0.56,emotiveFx:"aha",stageCueZh:"熱情回應",stageCueEn:"Pointing the way"},
-    {duckX:0.36,catX:0.70,duckFacing:1,duckActionOverride:"talk",propX:0.50,propY:0.82,propScale:1.02,propVisible:true,camZoom:1.06,camFocusX:0.48,emotiveFx:"music",stageCueZh:"熱烈討論",stageCueEn:"Excited chat"},
+    {duckX:0.36,catX:0.70,duckFacing:1,duckActionOverride:"shrug",propX:0.50,propY:0.82,propScale:1.02,propVisible:true,camZoom:1.06,camFocusX:0.48,emotiveFx:"music",stageCueZh:"熱烈討論",stageCueEn:"Excited chat"},
     {duckX:0.34,catX:0.66,duckFacing:1,propX:0.48,propY:0.82,propScale:1.04,propVisible:true,camZoom:1.06,camFocusX:0.52,emotiveFx:"aha",stageCueZh:"拍板決定",stageCueEn:"Making a plan"},
     {duckX:0.40,catX:0.68,duckFacing:1,duckActionOverride:"aha",propX:0.44,propY:0.83,propScale:1.0,propVisible:true,camZoom:1.04,camFocusX:0.48,emotiveFx:"music",stageCueZh:"開心約定",stageCueEn:"Sounds great!"},
-    {duckX:0.30,catX:0.72,duckFacing:1,duckActionOverride:"celebrate",propX:0.50,propY:0.83,propScale:0.96,propVisible:true,camZoom:1.02,camFocusX:0.50,emotiveFx:"star",stageCueZh:"歡喜道別",stageCueEn:"See you there!"}
+    {duckX:0.34,catX:0.72,duckFacing:1,duckActionOverride:"dance",propX:0.50,propY:0.83,propScale:0.96,propVisible:true,camZoom:1.02,camFocusX:0.50,emotiveFx:"star",stageCueZh:"開心跳舞道別",stageCueEn:"See you there!"}
   ];
   return {style,...beats[idx]};
 }
