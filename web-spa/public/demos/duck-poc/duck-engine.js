@@ -631,7 +631,7 @@
         } else {
           if (duck.frameIdx + 1 < meta.frames) {
             duck.frameIdx += 1;
-          } else if (duck.state === "blink") {
+          } else if (duck.state === "blink" || duck.state === "aha") {
             setDuckState("idle", { silent: true });
           }
         }
@@ -673,6 +673,8 @@
       setDuckState("idle", { silent: true });
     } else if (duck.state === "think" && duck.stateTimer > 3.2) {
       setDuckState("idle", { silent: true });
+    } else if (duck.state === "point" && duck.stateTimer > 3.4) {
+      setDuckState("idle", { silent: true });
     } else if (duck.state === "sleep") {
       if (Math.random() < dt * 1.4) {
         spawnParticles("sleep", duck.x + 0.03, duck.groundYRatio - 0.06);
@@ -696,10 +698,10 @@
   function selectLesson(lesson, idx) {
     activeLesson = lesson;
     renderFlashcards();
-    // Walk or glance toward card position
-    const target = idx === 0 ? 0.33 : idx === 1 ? 0.5 : 0.67;
-    walkTo(target, "blink");
-    setBubble(`來看看 "${lesson.term}" 怎麼用。`, 3400);
+    // Walk over and POINT toward the selected flashcard / chalkboard!
+    const target = idx === 0 ? 0.34 : idx === 1 ? 0.5 : 0.64;
+    walkTo(target, "point");
+    setBubble(`看這裡！"${lesson.term}" 這樣用。`, 3400);
 
     quizPromptEl.textContent = lesson.prompt;
     quizFeedbackEl.textContent = "";

@@ -55,6 +55,22 @@
       "rows": 2,
       "fps": 4,
       "loop": true
+    },
+    {
+      "name": "point",
+      "input": "./raw/sheet_point.png",
+      "cols": 3,
+      "rows": 2,
+      "fps": 6,
+      "loop": true
+    },
+    {
+      "name": "aha",
+      "input": "./raw/sheet_aha.png",
+      "cols": 3,
+      "rows": 2,
+      "fps": 6,
+      "loop": false
     }
   ]
 }
