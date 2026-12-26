@@ -231,3 +231,10 @@ test("Duck & Cat Scenario Theater is lazy-loaded, English-voiced, reduced-motion
  assert.equal(demoTheme.backdrop,"office");
  assert.equal(demoTheme.centerProp,"chalkboard");
 });
+
+
+test("scenario catalog directly loads its shared card stylesheet",()=>{
+ const page=read("teacher/EnglishScenariosPage.tsx");
+ assert.match(page,/import "\.\.\/pages\/crewSections\.css";/);
+ assert.match(page,/className="crew-section-card crew-scenario-card"/);
+});
