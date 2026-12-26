@@ -223,3 +223,32 @@ test("Duck sentences distinguish word order from valid alternatives in both dire
  assert.equal(interpret(["Sleep","under","the","box"],false),null);
  assert.equal(interpret(["Stand","in","on","the","box"],false),null);
 });
+
+test("Duck restaurant plays 15 orders and remembers heat, dessert and soda pressure",()=>{
+ const src=fs.readFileSync("web-spa/src/teacher/duckDining.ts","utf8");
+ const {menu,reactions,freshTable,serve}=vm.runInNewContext(stripTypeScriptTypes(src,{mode:"strip"}).replace(/^export /gm,"")+"\n;({menu,reactions,freshTable,serve})");
+ const run=(dish,verb,table=freshTable)=>serve(table,menu.findIndex(x=>x.food===dish),verb);
+ const fx=table=>reactions[table.served][0];
+ const all=menu.flatMap(({food,verbs})=>verbs.map(v=>fx(run(food,v))));
+ assert.equal(new Set(all).size,15);
+ assert.equal(run("cake","Open"),freshTable);
+ assert.equal(serve(freshTable,-1,"Eat"),freshTable);
+ assert.equal(fx(run("milk","Drink")),"sip");
+ for(const [food,effect] of [["chili","cool"],["cake","dream"]]){
+  const milk=run("milk","Drink",run(food,"Eat"));
+  assert.equal(fx(milk),effect);
+  assert.equal(fx(run("milk","Drink",milk)),"sip");
+ }
+ const shake=table=>run("soda","Shake",table);
+ assert.equal(fx(run("soda","Open")),"pop");
+ assert.equal(fx(run("soda","Open",shake(freshTable))),"spray");
+ let table=freshTable;
+ for(let n=1;n<=6;n++){
+  table=shake(table);
+  assert.equal(table.pressure,Math.min(5,n));
+  assert.equal(fx(run("soda","Open",table)),n<5?"spray":"rocket");
+ }
+ const launch=run("soda","Open",table);
+ assert.equal(fx(run("soda","Open",launch)),"pop");
+ assert.equal(freshTable.pressure,0);
+});
