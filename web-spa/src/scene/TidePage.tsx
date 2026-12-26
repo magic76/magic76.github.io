@@ -101,12 +101,22 @@ function World({ place, calling, onStartCall, onPickEntry, registerMarks }: {
       <title>{place ? place.name + " · Koolo World" : "Koolo World"}</title>
       <div className="tide-stage" ref={host} />
       <header>
-        <Link to={place ? "/tide/" : "/learn/"}>
+        <Link to={place ? "/tide/" : "/learn/"} aria-label={place ? "世界地圖" : "Koolo"}>
           <span aria-hidden="true">‹</span>
-          {place ? "世界地圖" : "Koolo"}
+          {!calling && (place ? "世界地圖" : "Koolo")}
         </Link>
-        <h1>{place?.name ?? "Koolo World"}</h1>
-        {place && status === "ready" && <button onClick={() => scene.current?.reset()}>回到入口</button>}
+        {calling && place ? (
+          <nav className="tide-rooms" aria-label="通話中切換場景">
+            {places.map((p) => (
+              <Link key={p.id} to={p.href} aria-current={p.id === place.id ? "page" : undefined}>{p.name}</Link>
+            ))}
+          </nav>
+        ) : (
+          <>
+            <h1>{place?.name ?? "Koolo World"}</h1>
+            {place && status === "ready" && <button onClick={() => scene.current?.reset()}>回到入口</button>}
+          </>
+        )}
       </header>
       {status === "ready" ? (
         <>
@@ -120,13 +130,6 @@ function World({ place, calling, onStartCall, onPickEntry, registerMarks }: {
                 ))}
               </nav>
             </div>
-          )}
-          {calling && place && (
-            <nav className="tide-rooms" aria-label="通話中切換場景">
-              {places.map((p) => (
-                <Link key={p.id} to={p.href} aria-current={p.id === place.id ? "page" : undefined}>{p.name}</Link>
-              ))}
-            </nav>
           )}
           {card && !calling && (
             <section className="tide-card" aria-live="polite">

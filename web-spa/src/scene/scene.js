@@ -91,7 +91,6 @@ function createView(host, place, select, status, canvas, context, THREE, onPick)
     observer,
     frame = 0,
     drag,
-    move,
     ready = false;
   let callFraming = false;
   let yaw = place ? 0 : 0.55,
@@ -128,7 +127,7 @@ function createView(host, place, select, status, canvas, context, THREE, onPick)
   function schedule() {
     if (entries && !signal.aborted && !frame && !document.hidden) frame = requestAnimationFrame(draw);
   }
-  function draw(now) {
+  function draw() {
     frame = 0;
     if (document.hidden || signal.aborted) return;
     try {
@@ -140,17 +139,6 @@ function createView(host, place, select, status, canvas, context, THREE, onPick)
         camera.lookAt(0, 0, 0);
         camera.updateProjectionMatrix();
       } else {
-        if (move) {
-          const t = matchMedia("(prefers-reduced-motion: reduce)").matches
-              ? 1
-              : THREE.MathUtils.clamp((now - move.start) / 650, 0, 1),
-            u = t * t * (3 - 2 * t);
-          camera.position.lerpVectors(move.from, move.to, u);
-          yaw = move.sy + (move.ey - move.sy) * u;
-          pitch = move.sp + (move.ep - move.sp) * u;
-          if (t === 1) move = null;
-          else schedule();
-        }
         camera.rotation.set(pitch, yaw, 0, "YXZ");
       }
       renderer.render(scene, camera);
@@ -164,7 +152,6 @@ function createView(host, place, select, status, canvas, context, THREE, onPick)
     }
   }
   function reset() {
-    move = null;
     camera.position.set(0, 1.65, 3.6);
     yaw = pitch = 0;
     select(null);
@@ -219,7 +206,7 @@ function createView(host, place, select, status, canvas, context, THREE, onPick)
     if (signal.aborted) return;
     entries = data.entries;
     for (const e of entries) {
-      const [name, x, y, z, destination, description, href, action] = e;
+      const [name, , , , , description, href, action] = e;
       const button = document.createElement("button");
       button.textContent = name;
       button.dataset.entry = name;
@@ -232,21 +219,7 @@ function createView(host, place, select, status, canvas, context, THREE, onPick)
             action();
             invalidateShadows();
           } else if (action) data.lamp.intensity = data.lamp.intensity ? 0 : 8;
-          if (destination) {
-            const to = new THREE.Vector3(...destination),
-              d = new THREE.Vector3(x, y, z).sub(to);
-            const delta = Math.atan2(-d.x, -d.z) - yaw;
-            move = {
-              from: camera.position.clone(),
-              to,
-              sy: yaw,
-              sp: pitch,
-              ey: yaw + Math.atan2(Math.sin(delta), Math.cos(delta)),
-              ep: Math.atan2(d.y, Math.hypot(d.x, d.z)),
-              start: performance.now(),
-            };
-            schedule();
-          }
+          // No camera fly-to: the host stays put, the learner drags to look around.
           select({ name, description, href });
           onPick?.(name);
         },
@@ -256,7 +229,6 @@ function createView(host, place, select, status, canvas, context, THREE, onPick)
     canvas.addEventListener(
       "pointerdown",
       (e) => {
-        move = null;
         drag = [e.pointerId, e.clientX, e.clientY, yaw, pitch];
         canvas.setPointerCapture(e.pointerId);
       },

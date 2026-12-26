@@ -3,6 +3,9 @@ import { FriendCallCaptions } from "../friends/FriendCallCaptions";
 import { FriendCallControls } from "../friends/FriendCallControls";
 import "../friends/friendCall.css";
 import { GuestLiveStarter } from "../live/GuestLiveStarter";
+import { LiveComposer, useCallComposerDock } from "../live/LiveComposer";
+import { useCallSpeechMode } from "../live/useCallSpeechMode";
+import { friendDock } from "../teacher/TeacherLiveTools";
 import { useLiveSession } from "../live/useLiveSession";
 import { geminiKey } from "../lib/runtime";
 import { prescriptionMemoryContext } from "../pages/prescriptionMemory";
@@ -41,7 +44,9 @@ export function SceneCall({ roomId, checked, active, qa, onPick, onGlow, onClose
       prescriptionMemoryContext("teacher"),
     [scene, store.targetLanguage],
   );
+  const sp = useCallSpeechMode(true);
   const live = useLiveSession({
+    ...sp.transport,
     pageKey: "scene-call",
     title: `${scene.name} · ${scene.host}`,
     system,
@@ -57,6 +62,8 @@ export function SceneCall({ roomId, checked, active, qa, onPick, onGlow, onClose
   callbacksRef.current = { onGlow, onPick };
   const activeState = ["requesting-mic", "connecting", "listening", "speaking", "ending", "reporting"].includes(live.state);
   const connected = live.state === "listening" || live.state === "speaking";
+  const composerDock = useCallComposerDock(connected);
+  const [topicOpen, setTopicOpen] = useState(false);
 
   // Start once on mount (user tapped the character / start button).
   useEffect(() => {
@@ -138,13 +145,11 @@ export function SceneCall({ roomId, checked, active, qa, onPick, onGlow, onClose
   return (
     <section className="tide-call" aria-label={`和${scene.host}通話中`}>
       {active && (
-        <div className="tide-topic" aria-live="polite">
-          <b>
-            {active.label} · {active.en}
-          </b>
+        <button type="button" className="tide-topic" aria-live="polite" aria-expanded={topicOpen} onClick={() => setTopicOpen((v) => !v)}>
+          <b>{active.label}</b>
           <span>{active.chunk}</span>
-          <small>{active.example}</small>
-        </div>
+          {topicOpen && <small>{active.example}</small>}
+        </button>
       )}
       <div className="tide-call-captions">
         <FriendCallCaptions
@@ -159,19 +164,15 @@ export function SceneCall({ roomId, checked, active, qa, onPick, onGlow, onClose
           waitingText={`正在和${scene.host}接通…`}
         />
       </div>
-      {active && (
-        <div className="tide-replies" aria-label="回答建議">
-          {active.replies.map((reply) => (
-            <button key={reply} onClick={() => connected && live.sendText(reply, true)}>
-              {reply}
-            </button>
-          ))}
-        </div>
-      )}
-      <div className="tide-call-actions">
-        <button onClick={rescue}>沒話題了</button>
+      <div className="tide-replies" aria-label="回答建議">
+        <button className="tide-rescue" onClick={rescue}>沒話題了</button>
+        {active?.replies.map((reply) => (
+          <button key={reply} onClick={() => connected && live.sendText(reply, true)}>
+            {reply}
+          </button>
+        ))}
         <span className="tide-progress">
-          {doneTopics.length}/{scene.topics.length} 個話題
+          {doneTopics.length}/{scene.topics.length}
         </span>
       </div>
       {!qa && !geminiKey() && !granted && !activeState ? (
@@ -186,7 +187,20 @@ export function SceneCall({ roomId, checked, active, qa, onPick, onGlow, onClose
           }}
         />
       ) : (
-        <FriendCallControls live={live} onEnd={hangUp} statusLabel={connected ? `和${scene.host}聊聊` : "接通中…"} showVoiceBalance />
+        <>
+          <LiveComposer live={live} {...composerDock.composerProps} />
+          <FriendCallControls
+            live={live}
+            onEnd={hangUp}
+            keyboard={friendDock(live, { name: scene.host }, composerDock, sp.available)}
+            dock={composerDock}
+            manualSpeaking={sp.manual}
+            speechMode={sp.switcher(live)}
+            statusLabel={sp.status(live) || (connected ? `和${scene.host}聊聊` : "接通中…")}
+            interruptLabel="換我說"
+            showVoiceBalance
+          />
+        </>
       )}
       <span hidden>{profile.name}</span>
     </section>
