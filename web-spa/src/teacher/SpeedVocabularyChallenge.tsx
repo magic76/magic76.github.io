@@ -22,6 +22,7 @@ export function SpeedVocabularyChallenge(){
  const [phase,setPhase]=useState<"ready"|"playing"|"done">("ready");
  const [round,setRound]=useState<SpeedRound|null>(null),[question,setQuestion]=useState<SpeedQuestion>();
  const [seconds,setSeconds]=useState(SPEED_SECONDS),[wrong,setWrong]=useState("");
+ const [questionStep,setQuestionStep]=useState(0);
  const [notice,setNotice]=useState(false);
  const deadline=useRef(0),lock=useRef(false),pool=useRef<ReturnType<typeof vocabularyCatalog>>([]);
  const active=useRef(false),currentQuestion=useRef<SpeedQuestion|undefined>(undefined);
@@ -39,7 +40,7 @@ export function SpeedVocabularyChallenge(){
   setNotice(!enough&&native!=="zh-TW");
   const next=startSpeedRound(pool.current,placementState("en").score);
   const first=speedQuestion(next,pool.current);
-  setRound(next);currentQuestion.current=first;setQuestion(first);setWrong("");setSeconds(SPEED_SECONDS);
+  setRound(next);currentQuestion.current=first;setQuestion(first);setQuestionStep(0);setWrong("");setSeconds(SPEED_SECONDS);
   if(!first){setPhase("ready");return}
   deadline.current=Date.now()+SPEED_SECONDS*1000;lock.current=false;active.current=true;setPhase("playing");
  }
@@ -47,7 +48,7 @@ export function SpeedVocabularyChallenge(){
   if(!active.current||Date.now()>=deadline.current){finish();return}
   const item=speedQuestion(next,pool.current);
   if(!item){finish();return}
-  currentQuestion.current=item;setQuestion(item);setWrong("");lock.current=false;
+  currentQuestion.current=item;setQuestion(item);setQuestionStep(step=>step+1);setWrong("");lock.current=false;
  }
  function answer(choice:string){
   if(!active.current||lock.current||!round||!question||currentQuestion.current!==question)return;
@@ -63,10 +64,12 @@ export function SpeedVocabularyChallenge(){
   {phase==="ready"?<><p>{labels[1]}</p><button type="button" className="btn primary" onClick={start}>{labels[2]}</button>{round&&!question&&<p role="alert">{labels[13]}</p>}</>:null}
   {phase==="playing"&&round&&question?<><div className="crew-speed-stats"><strong role="timer" aria-live="off">{seconds}s</strong><span>{labels[3]} {round.correct}</span><span>{labels[4]} {round.streak}</span></div>
    <div className="progress-track" role="progressbar" aria-label={labels[0]} aria-valuemin={0} aria-valuemax={SPEED_SECONDS} aria-valuenow={seconds}><div className="progress-fill" style={{width:seconds/SPEED_SECONDS*100+"%"}}/></div>
-   <p>{labels[11]}</p><h2 className="quiz-word" key={question.word[0]}>{question.word[0]}</h2>
+   <div className="crew-speed-question" key={questionStep}>
+   <p>{labels[11]}</p><h2 className="quiz-word">{question.word[0]}</h2>
    {notice&&<p role="status">{t("vocabulary.fallbackNotice")}</p>}
    <div className="quiz-list" role="group" aria-label={labels[11]} key={question.word[0]}>{question.options.map(choice=><button type="button" key={choice} className={"quiz-choice "+(wrong?(choice===question.word[1].trim()?"correct":choice===wrong?"wrong":""):"")} disabled={Boolean(wrong)} onClick={()=>answer(choice)}>{choice}</button>)}</div>
    {wrong&&<div role="status" className="crew-learning-answer-feedback"><strong>{labels[12]}: {question.word[1]}</strong>{question.word[2]&&<p>{question.word[2]}</p>}<button type="button" className="btn primary" onClick={()=>advance(round)}>{labels[5]}</button></div>}
+   </div>
   </>:null}
   {phase==="done"&&round?<div className="crew-learning-complete"><h2>{seconds===0?labels[6]:labels[14]}</h2><p>{labels[3]} {round.correct} / {labels[7]} {round.answered} · {labels[15]} {round.bestStreak}</p>
    {round.missed.length>0&&<><h3>{labels[8]}</h3><ul className="crew-speed-missed">{round.missed.map(w=><li key={w[0]}><strong>{w[0]}</strong> · {w[1]}</li>)}</ul></>}

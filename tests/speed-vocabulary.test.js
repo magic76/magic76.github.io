@@ -29,4 +29,6 @@ test("speed route is discoverable from vocabulary and does not require voice",()
  assert.doesNotMatch(challenge,/CrewAI|geminiKey|useLiveSession|getUserMedia/);
  assert.match(challenge,/Date.now\(\)>=deadline.current/);assert.match(challenge,/clearInterval/);
  assert.match(challenge,/if\(correct\)advance\(next\);else setWrong/);
+ assert.match(challenge,/setQuestionStep\(step=>step\+1\)/);
+ assert.match(challenge,/className="crew-speed-question" key=\{questionStep\}/);
 });
