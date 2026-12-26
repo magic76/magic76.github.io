@@ -5,7 +5,7 @@
     "idle",
     "blink"
   ],
-  "totalWebpBytes": 797648,
+  "totalWebpBytes": 1006580,
   "actions": {
     "idle": {
       "frames": 6,
@@ -198,6 +198,44 @@
         254,
         0
       ]
+    },
+    "talk": {
+      "frames": 6,
+      "cols": 3,
+      "rows": 2,
+      "cellW": 320,
+      "cellH": 320,
+      "sheetW": 960,
+      "sheetH": 640,
+      "pngBytes": 578991,
+      "webpBytes": 101048,
+      "webpSha256": "9761f5d1130ed6b57f6a1adc4c02f27b420920d7bdac224c2b7ab89be3434548",
+      "action": "talk",
+      "file": "duck_talk_f6_320x320.webp",
+      "fps": 7,
+      "loop": true,
+      "anchorX": 0.5,
+      "anchorY": 0.9625,
+      "sourceFile": "sheet_talk.png"
+    },
+    "write": {
+      "frames": 6,
+      "cols": 3,
+      "rows": 2,
+      "cellW": 320,
+      "cellH": 320,
+      "sheetW": 960,
+      "sheetH": 640,
+      "pngBytes": 598100,
+      "webpBytes": 107884,
+      "webpSha256": "0fedc2bad3a9655a8ba86a27dba702ebba367551d186e2946f2728fa7f556416",
+      "action": "write",
+      "file": "duck_write_f6_320x320.webp",
+      "fps": 6,
+      "loop": true,
+      "anchorX": 0.5,
+      "anchorY": 0.9625,
+      "sourceFile": "sheet_write.png"
     }
   }
 }
