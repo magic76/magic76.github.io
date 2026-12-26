@@ -5,7 +5,7 @@
     "idle",
     "blink"
   ],
-  "totalWebpBytes": 1006580,
+  "totalWebpBytes": 1430660,
   "actions": {
     "idle": {
       "frames": 6,
@@ -236,6 +236,102 @@
       "anchorX": 0.5,
       "anchorY": 0.9625,
       "sourceFile": "sheet_write.png"
+    },
+    "wave": {
+      "frames": 6,
+      "cols": 3,
+      "rows": 2,
+      "cellW": 320,
+      "cellH": 320,
+      "sheetW": 960,
+      "sheetH": 640,
+      "pngBytes": 585756,
+      "webpBytes": 104684,
+      "webpSha256": "c2768977fa7c579fbd11cd4cdd8ed601ccdc55382c0226dc12f8fec701033c56",
+      "action": "wave",
+      "file": "duck_wave_f6_320x320.webp",
+      "fps": 7,
+      "loop": true,
+      "anchorX": 0.5,
+      "anchorY": 0.9625,
+      "sourceFile": "sheet_wave.png",
+      "detectedKeyRgb": [
+        3,
+        252,
+        1
+      ]
+    },
+    "dance": {
+      "frames": 6,
+      "cols": 3,
+      "rows": 2,
+      "cellW": 320,
+      "cellH": 320,
+      "sheetW": 960,
+      "sheetH": 640,
+      "pngBytes": 590641,
+      "webpBytes": 104656,
+      "webpSha256": "27ee5c96bffbad5d2cdcd58b4dca75736740bcc7f823e78f727a75d8c894278b",
+      "action": "dance",
+      "file": "duck_dance_f6_320x320.webp",
+      "fps": 8,
+      "loop": true,
+      "anchorX": 0.5,
+      "anchorY": 0.9625,
+      "sourceFile": "sheet_dance.png",
+      "detectedKeyRgb": [
+        3,
+        252,
+        1
+      ]
+    },
+    "surprised": {
+      "frames": 6,
+      "cols": 3,
+      "rows": 2,
+      "cellW": 320,
+      "cellH": 320,
+      "sheetW": 960,
+      "sheetH": 640,
+      "pngBytes": 608976,
+      "webpBytes": 109164,
+      "webpSha256": "d6874c41c68f742986c38342445bd74f06c0349e95cd91d7d93867b83c5b9be2",
+      "action": "surprised",
+      "file": "duck_surprised_f6_320x320.webp",
+      "fps": 7,
+      "loop": false,
+      "anchorX": 0.5,
+      "anchorY": 0.9625,
+      "sourceFile": "sheet_surprised.png",
+      "detectedKeyRgb": [
+        2,
+        253,
+        1
+      ]
+    },
+    "shrug": {
+      "frames": 6,
+      "cols": 3,
+      "rows": 2,
+      "cellW": 320,
+      "cellH": 320,
+      "sheetW": 960,
+      "sheetH": 640,
+      "pngBytes": 596882,
+      "webpBytes": 105576,
+      "webpSha256": "8c1c05e90bd7c8dcbe2d4bc698c919a0a619f330aa56671d2fc17a67c1362d31",
+      "action": "shrug",
+      "file": "duck_shrug_f6_320x320.webp",
+      "fps": 6,
+      "loop": true,
+      "anchorX": 0.5,
+      "anchorY": 0.9625,
+      "sourceFile": "sheet_shrug.png",
+      "detectedKeyRgb": [
+        0,
+        254,
+        0
+      ]
     }
   }
 }

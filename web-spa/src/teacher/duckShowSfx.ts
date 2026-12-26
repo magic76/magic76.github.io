@@ -2,7 +2,7 @@
  * Zero-byte Web Audio API procedural sound effects for Koolo Duck Cinema Show.
  * Safe on mobile & desktop: lazy AudioContext, zero external files, NT$0 cost.
  */
-export type DuckSfxKind="hop"|"chalk"|"ding"|"hmm"|"aha";
+export type DuckSfxKind="hop"|"chalk"|"ding"|"hmm"|"aha"|"dance"|"whoa";
 
 let audioCtx:AudioContext|null=null;
 
@@ -49,6 +49,18 @@ export function playDuckSfx(kind:DuckSfxKind){
       tone(ctx,"sine",440,659.25,now,0.15,0.08);
     }else if(kind==="hmm"){
       tone(ctx,"triangle",329.63,246.94,now,0.2,0.07);
+    }else if(kind==="whoa"){
+      tone(ctx,"sine",293.66,587.33,now,0.14,0.08);
+      tone(ctx,"triangle",587.33,440,now+0.11,0.12,0.06);
+    }else if(kind==="dance"){
+      // Upbeat 6-note playful victory dance groove (C5-E5-G5-A5-G5-C6)
+      const notes:[number,number,number][]=[
+        [523.25,0,0.12],[659.25,0.13,0.12],[783.99,0.26,0.12],
+        [880.0,0.39,0.13],[783.99,0.53,0.11],[1046.5,0.66,0.24]
+      ];
+      for(const [freq,offset,dur] of notes){
+        tone(ctx,"triangle",freq,freq,now+offset,dur,0.075);
+      }
     }else if(kind==="chalk"){
       // Short soft band-pass filtered noise burst resembling chalk on slate
       const len=Math.floor(ctx.sampleRate*0.09);

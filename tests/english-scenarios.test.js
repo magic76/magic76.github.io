@@ -199,6 +199,7 @@ test("Duck & Cat Scenario Theater is lazy-loaded, English-voiced, reduced-motion
  assert.match(show,/prefers-reduced-motion: reduce/);
  assert.match(show,/prop_cat_student_f6_220x220\.webp/);
  assert.match(show,/prop_cat_talk_f4_220x220\.webp/);
+ assert.match(show,/"wave","dance","surprised","shrug"/);
  assert.doesNotMatch(show,/CrewAI|ensureCore|useLiveSession|geminiKey|mediaDevices|getUserMedia/);
 
  // Validate theme, reactions & 6-beat acting choreography across all 30 scenarios
