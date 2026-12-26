@@ -21,7 +21,7 @@ const reducedMotion=()=>window.matchMedia("(prefers-reduced-motion: reduce)").ma
 /* Living demo: typing dots -> the line reveals word by word -> listening
    waveform. Loops only while on screen; static final state under
    prefers-reduced-motion. */
-function StartDemoCard({line,caption,compact=false}:{line:string;caption:string;compact?:boolean}){
+function StartDemoCard({line,caption,compact=false,name="Zoe",face=zoeFace}:{line:string;caption:string;compact?:boolean;name?:string;face?:string}){
  const ref=useRef<HTMLDivElement>(null);
  const [phase,setPhase]=useState<"typing"|"words"|"listen">("words");
  const [visible,setVisible]=useState(false);
@@ -43,7 +43,7 @@ function StartDemoCard({line,caption,compact=false}:{line:string;caption:string;
  const words=line.split(" ");
  return <div className={"start-demo"+(compact?" start-demo-compact":"")} ref={ref} aria-label={caption}>
   {compact
-   ?<p className="start-demo-head"><img src={zoeFace} alt="" width="34" height="34"/><span>Zoe</span></p>
+   ?<p className="start-demo-head"><img src={face} alt="" width="34" height="34"/><span>{name}</span></p>
    :<p className="start-demo-caption">{caption}</p>}
   <div className="start-demo-bubble" lang="en">
    {phase==="typing"
@@ -200,14 +200,6 @@ export default function StartLandingPage(){
      <h1 aria-label={copy.heroTitle}>{copy.heroTitleLines.map((line,i)=>
       <span key={line} className={"start-hero-line"+(i===1?" start-hero-line-accent":"")} style={{animationDelay:(i*140)+"ms"}} aria-hidden="true">{line}</span>)}</h1>
      <p className="start-hero-sub">{copy.heroSub}</p>
-     <div className="start-hero-ctas">
-      <button type="button" className="start-cta-primary" onClick={()=>startQuiz(null)}>{copy.ctaQuiz}<span className="start-cta-arrow" aria-hidden="true">→</span></button>
-      <button type="button" className="start-cta-link" onClick={startPhoto}><Icon name="image"/>{copy.ctaPhoto}</button>
-     </div>
-     <ul className="start-hero-trust">
-      {copy.trust.map(item=><li key={item}>{item}</li>)}
-     </ul>
-     <p className="start-hero-note">{copy.heroNote}</p>
     </div>
     <div className="start-hero-photo">
      <picture className="start-hero-bg" aria-hidden="true">
@@ -215,16 +207,18 @@ export default function StartLandingPage(){
       <img src="/brand/start-hero-bg.webp" alt="" width="1920" height="1080" fetchPriority="high"/>
      </picture>
      <span className="start-hero-glow" aria-hidden="true"/>
-     <figure className="start-hero-polaroid start-hero-polaroid-a" aria-hidden="true"><img src="/brand/start-seen-emma-cafe-v2.webp" alt="" width="1200" height="1088"/></figure>
-     <figure className="start-hero-polaroid start-hero-polaroid-b" aria-hidden="true"><img src="/brand/start-hero-bg-mobile.webp" alt="" width="900" height="1130"/></figure>
-     <figure className="start-hero-polaroid start-hero-polaroid-c" aria-hidden="true"><img src="/brand/start-teacher-cafe.webp" alt="" width="900" height="1130"/></figure>
+     <figure className="start-hero-note" onPointerDown={tiltPolaroid} onPointerMove={tiltPolaroid} onPointerLeave={resetTilt} onPointerUp={resetTilt}>
+      <img src="/brand/start-scenario-onions.webp" alt="" width="960" height="768"/>
+      <figcaption>{copy.polaroidNote}</figcaption>
+     </figure>
      <div className="start-hero-demo" onPointerDown={tiltPolaroid} onPointerMove={tiltPolaroid} onPointerLeave={resetTilt} onPointerUp={resetTilt}>
-      <StartDemoCard line={copy.demoLine} caption={copy.demoCaption} compact/>
+      <StartDemoCard line={copy.polaroidLine} caption={copy.demoCaption} compact name={copy.seenTeacher} face={emma}/>
      </div>
-     <button type="button" className="start-scroll-hint"
-      onClick={()=>document.getElementById("start-how")?.scrollIntoView({behavior:reducedMotion()?"auto":"smooth"})}>
-      {copy.scrollHint}<span aria-hidden="true">↓</span>
-     </button>
+     <div className="start-hero-foot">
+      <button type="button" className="start-cta-primary" onClick={()=>startQuiz(null)}>{copy.ctaQuiz}<span className="start-cta-arrow" aria-hidden="true">→</span></button>
+      <p className="start-hero-note">{copy.heroNote}</p>
+      <button type="button" className="start-cta-link" onClick={startPhoto}><Icon name="image"/>{copy.ctaPhoto}</button>
+     </div>
     </div>
    </section>
 
