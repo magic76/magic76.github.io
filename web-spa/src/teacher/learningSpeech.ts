@@ -33,32 +33,52 @@ export function stopLearningSpeech(){
  try{window.speechSynthesis?.cancel()}catch{}
 }
 
-/** Match the requested accent before considering other voices in the same language. */
-export function selectLearningVoice(voices:SpeechSynthesisVoice[],locale:string){
+/** Match the requested accent before considering other voices in the same language.
+ * Optional voiceIndex (>0) selects a distinct secondary voice in the same language for multi-character dialogues. */
+export function selectLearningVoice(voices:SpeechSynthesisVoice[],locale:string,voiceIndex=0){
  const tag=locale.toLowerCase(),prefix=tag.split("-")[0];
  const exact=voices.filter(voice=>voice.lang.toLowerCase()===tag);
- const matching=exact.length?exact:voices.filter(voice=>voice.lang.toLowerCase().split("-")[0]===prefix);
- return matching.find(voice=>voice.default)||matching.find(voice=>voice.localService)||matching[0];
+ const sameLang=voices.filter(voice=>voice.lang.toLowerCase().split("-")[0]===prefix);
+ const matching=exact.length?exact:sameLang;
+ const primary=matching.find(voice=>voice.default)||matching.find(voice=>voice.localService)||matching[0];
+ if(!voiceIndex||sameLang.length<2)return primary;
+ const pool=sameLang.filter(voice=>voice!==primary);
+ if(!pool.length)return primary;
+ const malePattern=/\b(male|man|daniel|alex|arthur|david|mark|guy|george|james|oliver|ryan|matthew|thomas|fred|aaron)\b/i;
+ const primaryIsMale=Boolean(primary?.name&&malePattern.test(primary.name));
+ const contrasted=pool.filter(voice=>Boolean(voice.name&&malePattern.test(voice.name))!==primaryIsMale);
+ const candidates=contrasted.length?contrasted:pool;
+ const idx=(Math.max(1,voiceIndex)-1)%candidates.length;
+ return candidates[idx]||primary;
 }
 
 /** Native English on the Android shell; standard Web Speech for browser/multilingual use. */
-export async function speakLearningText(text:string,languageValue:string,options:{speed?:LearningSpeechSpeed}={}):Promise<void>{
+export async function speakLearningText(text:string,languageValue:string,options:{speed?:LearningSpeechSpeed;pitch?:number;voiceIndex?:number}={}):Promise<void>{
  const value=text.trim();if(!value)throw Error("EMPTY_SPEECH_TEXT");
  stopLearningSpeech();
  cleanupLegacyKokoroCache();
  const language=/^zh-cn$/i.test(languageValue)?"zh-CN":normalizeLearningLanguage(languageValue),speed=options.speed||"normal";
+ const hasVoiceStyling=typeof options.pitch==="number"||(typeof options.voiceIndex==="number"&&options.voiceIndex>0);
  const mode=getDeviceCapabilities().tts;
- // The existing native bridge accepts text and rate only, not a locale.
- if((language==="en"||language==="en-US")&&(mode==="native-message"||mode==="native-legacy")){
+ // The existing native bridge accepts text and rate only, not locale/voice/pitch.
+ if(!hasVoiceStyling&&(language==="en"||language==="en-US")&&(mode==="native-message"||mode==="native-legacy")){
   await speakText(value,{speed});return;
  }
- if(!("speechSynthesis" in window)||typeof SpeechSynthesisUtterance==="undefined")throw Error("Speech synthesis unavailable");
+ if(!("speechSynthesis" in window)||typeof SpeechSynthesisUtterance==="undefined"){
+  if((language==="en"||language==="en-US")&&(mode==="native-message"||mode==="native-legacy")){
+   await speakText(value,{speed});return;
+  }
+  throw Error("Speech synthesis unavailable");
+ }
  const synth=window.speechSynthesis,locale=LANG_TAG[language]||language;
  const utterance=new SpeechSynthesisUtterance(value);
- const voice=selectLearningVoice(synth.getVoices(),locale);
- utterance.lang=locale;
+ const voice=selectLearningVoice(synth.getVoices(),locale,options.voiceIndex||0);
+ utterance.lang=voice?.lang||locale;
  if(voice)utterance.voice=voice;
  utterance.rate=speed==="slow"?0.8:1;
+ if(typeof options.pitch==="number"&&Number.isFinite(options.pitch)){
+  utterance.pitch=Math.max(0.5,Math.min(2,options.pitch));
+ }
  await new Promise<void>((resolve,reject)=>{
   const finish=(error?:Error)=>{
    if(finishCurrent!==cancel)return;
