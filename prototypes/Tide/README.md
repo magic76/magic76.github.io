@@ -17,3 +17,7 @@ Change character geometry in barista.cjs. Keep the mia root and head, eyes and m
 ## Unity Build Automation
 
 Use the repository subfolder `prototypes/Tide`, auto-detect the editor version and select WebGL. Leave Build Profile and scene overrides empty. The default build list includes Assets/Tide.unity, which supplies the camera. TideCafe starts the room after scene load. The local menu command is optional. Test a manual build before enabling triggers.
+
+### WebGL Mia
+
+The WebGL2 trial now uses a dedicated browser character in web-spa/public/tide/mia.js. It builds the face, hair, clothing and lip morphs locally. The API remains target for taps and update(time, camera, talking) for animation. Speech activity drives an approximate jaw motion rather than phonemes. The original JSON rig remains in the software renderer. Regenerating Cafe.json changes that fallback, not the new character.

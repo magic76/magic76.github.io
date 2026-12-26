@@ -36,7 +36,7 @@ if(fs.existsSync(web)) {
  }
  const html = fs.readFileSync(path.join(web,'index.html'),'utf8');
  assert.match(html,/noindex/);
- for(const file of ['start.js','three.js','LICENSE.txt','cpu.js','room.js','barista.js']) assert(fs.statSync(path.join(web,file)).size>0);
+ for(const file of ['start.js','three.js','LICENSE.txt','cpu.js','room.js','barista.js','mia.js']) assert(fs.statSync(path.join(web,file)).size>0);
 }
 const readText = file => fs.readFileSync(path.join(__dirname,file),'utf8');
 const settings = readText('ProjectSettings/EditorBuildSettings.asset');
