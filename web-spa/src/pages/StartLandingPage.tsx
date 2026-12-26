@@ -215,7 +215,7 @@ export default function StartLandingPage(){
       <img src="/brand/start-hero-bg.webp" alt="" width="1920" height="1080" fetchPriority="high"/>
      </picture>
      <span className="start-hero-glow" aria-hidden="true"/>
-     <figure className="start-hero-polaroid start-hero-polaroid-a" aria-hidden="true"><img src="/brand/start-seen-emma-cafe.webp" alt="" width="1200" height="1088"/></figure>
+     <figure className="start-hero-polaroid start-hero-polaroid-a" aria-hidden="true"><img src="/brand/start-seen-emma-cafe-v2.webp" alt="" width="1200" height="1088"/></figure>
      <figure className="start-hero-polaroid start-hero-polaroid-b" aria-hidden="true"><img src="/brand/start-hero-bg-mobile.webp" alt="" width="900" height="1130"/></figure>
      <figure className="start-hero-polaroid start-hero-polaroid-c" aria-hidden="true"><img src="/brand/start-teacher-cafe.webp" alt="" width="900" height="1130"/></figure>
      <div className="start-hero-demo" onPointerDown={tiltPolaroid} onPointerMove={tiltPolaroid} onPointerLeave={resetTilt} onPointerUp={resetTilt}>
@@ -277,7 +277,7 @@ export default function StartLandingPage(){
     <div className="start-seen-grid">
      <div className="start-seen-visual">
       <figure className="start-seen-photo">
-       <img src="/brand/start-seen-emma-cafe.webp" alt="" width="1200" height="1088" loading="lazy"/>
+       <img src="/brand/start-seen-emma-cafe-v2.webp" alt="" width="1200" height="1088" loading="lazy"/>
       </figure>
       <figure className="start-polaroid-demo" onPointerDown={tiltPolaroid} onPointerMove={tiltPolaroid} onPointerLeave={resetTilt} onPointerUp={resetTilt}>
        <img src="/brand/start-hero-bg-mobile.webp" alt="" width="900" height="1130" loading="lazy"/>
