@@ -5,7 +5,7 @@ import {grammarScroll} from "./grammarExplanation";
 import {TopicCourseMaterial} from "./TopicCourseMaterial";
 import {Arrow} from "../components/Arrow";
 import {useTranslation} from "react-i18next";
-import {lazy,Suspense,useEffect,useLayoutEffect} from "react";
+import {lazy,Suspense,useEffect,useLayoutEffect,useState} from "react";
 import {preloadLiveResources} from "../lib/runtime";
 import {loadUiNamespace} from "../i18n";
 import {Link,useLocation} from "react-router-dom";
@@ -17,6 +17,7 @@ import {localizedNativeName} from "./teacherLocale";
 import "./learningFlow.css";
 
 const CourseChineseExplanation=lazy(()=>import("./CourseChineseExplanation"));
+const CourseWarmupDuckShow=lazy(()=>import("./ScenarioDuckCatShow").then(m=>({default:m.CourseWarmupDuckShow})));
 
 /** UI language never changes the spoken practice target or mission evaluation. */
 export function CourseBriefing({lesson}:{lesson:CourseLesson}){
@@ -45,6 +46,9 @@ export function CourseBriefing({lesson}:{lesson:CourseLesson}){
  const ja=locale.startsWith("ja");
  const optionalTitle=zh?"AI 老師指導":ja?"AI 講師の指導":"AI teacher guidance";
  const ready=useClientReady(),target=useTeacherStore(s=>s.targetLanguage),native=useTeacherStore(s=>s.nativeLanguage);
+ const [warmupFor,setWarmupFor]=useState<string|null>(null);
+ const canShowWarmup=ready&&target==="英文"&&!lesson.specialty&&warmups.length>0;
+ const showWarmup=canShowWarmup&&warmupFor===lesson.id;
  return <div className={"crew-learning-focus crew-course-briefing"+(lesson.specialty==="grammar"?" crew-grammar-page":"")}>
   <div className="crew-course-briefing-top">
    <Link className="btn secondary small" to={"/teacher/course?lesson="+encodeURIComponent(lesson.id)} state={journey} aria-label={t("briefing.back")}><Arrow direction="left" className="crew-arrow--plain"/> {t("briefing.back")}</Link>
@@ -62,6 +66,7 @@ export function CourseBriefing({lesson}:{lesson:CourseLesson}){
    {lesson.specialty&&<Link className={"btn crew-learning-full-cta "+(lesson.specialty==="grammar"?"secondary":"primary")} to={liveCourseHref(lesson.id)} state={startJourney}>{lesson.specialty==="grammar"?(zh?"完整 AI 課程":ja?"AI レッスン":"Full AI lesson"):liveCourseCopy(locale).teacher} <Arrow/></Link>}
    {ready&&target!=="英文"&&<p className="crew-course-language-note" role="note">{t("course.materialNotice",{language:t("friends:languages."+target,{defaultValue:target}),native:localizedNativeName(native,locale)})}</p>}
    {lesson.specialty&&<TopicCourseMaterial lesson={lesson} locale={locale}/>}
+   {canShowWarmup&&(showWarmup?<Suspense fallback={null}><CourseWarmupDuckShow lesson={lesson} locale={locale} onClose={()=>setWarmupFor(null)}/></Suspense>:<button type="button" className="btn secondary crew-learning-full-cta" onClick={()=>setWarmupFor(lesson.id)}>{zh?"🎬 先看小鴨小貓演一次暖身（30 秒預習）":ja?"🎬 アヒルとネコの予習劇場を見る":"🎬 Watch Duck & Cat warmup preview"}</button>)}
    <h2>{t("briefing.goals",{count:lesson.missions.length})}</h2>
    <ol className="crew-course-briefing-missions">
     {lesson.missions.map((mission,index)=><li key={index}>
