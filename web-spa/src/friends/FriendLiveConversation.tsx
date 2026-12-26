@@ -1,5 +1,4 @@
 import{FriendHomePhoto,useFriendHomePhoto}from"./FriendHomePhoto";
-import{usePhotoPreview}from"../live/CallPhotoPreview";
 import{useHomeFriendStarters}from"./useHomeFriendStarters";
 import{ConversationSummary,LanguageModePicker,LivePacePicker,liveSettingLocked}from"../components/ConversationPreferences";
 import{Arrow}from"../components/Arrow";
@@ -197,7 +196,6 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
  const friendVoiceStatus=sp.status(live,t("liveStatus.processing"))||t(friendVoiceStatusKey(live.state,live.voicePhase,needsKey,active,live.micEnabled,live.muted),{name:friend.name});
  const voiceConnected=live.micEnabled&&(live.state==="listening"||live.state==="speaking");
  const composerDock=useCallComposerDock(voiceConnected);
- const photo=usePhotoPreview(voiceConnected&&!shortsPost&&!canvasEnabled,locale.language.startsWith("zh"),setShowCallOptions,"friend",friend);
  const voiceMuteProps=voiceConnected?{volume:live.volume,onVolume:live.setVolume}:null;
  const textStage=useCallStage(live);
  useFriendTextViewport(true,textStage);
@@ -251,7 +249,6 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
     {postUnavailable?<p className="friend-live-post-unavailable" role="status">{t("friendLive.postUnavailable")}</p>:null}
     {shortsPost?<div className="friend-shorts-first-action" aria-label={t("friendLive.stageAria",{name:friend.name})}>{voiceStart}</div>:null}
     <FriendCallMenu inCall={true} open={showCallOptions} onClose={()=>setShowCallOptions(false)} title={t("callCaptions.more")} closeLabel={t("callCaptions.closeMenu")}><div className="friend-call-settings">
-    {photo.button}
     <LanguageModePicker role="friend" mode={friendChatMode} labels={{natural:t("chatModeNatural"),bilingual:t("chatModeBilingual"),immersion:t("chatModeImmersion")}} onChange={changeFriendChatMode} disabled={liveSettingLocked(live)} note={modeNote}/>
     <LivePacePicker role="friend" live={live}/>
     <FriendCallMenuPreferences hintsEnabled={replyHints.enabled} hintsLocked={replyHintsLocked(live.state)} onHintsToggle={replyHints.toggle} translationEnabled={translationEnabled} onTranslationToggle={toggleTranslation}/>
@@ -265,7 +262,6 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
     </div>
     {live.captionTurns.length?<FriendChatHistory turns={live.captionTurns} friendName={friend.name} youLabel={t("friendLive.youLabel")} summary={t("friendLive.historySummary")}/>:null}
     </FriendCallMenu>
-    {!composerDock.expanded&&photo.portrait}
     {!shortsPost&&!homeFirstAction&&(!homePhoto.file||homePhoto.confirmed)?voiceStart:null}
     {live.state==="listening"&&(live.voicePhase==="no-transcript"||live.voicePhase==="no-reply")?
      <div className="live-recovery" role="status">

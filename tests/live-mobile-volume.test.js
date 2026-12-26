@@ -203,33 +203,16 @@ test("shared output envelope never samples retired mouth-shape frequencies and r
  assert.equal(tick,null);
 });
 
-test("remaining call photo previews stay static and admin-only; teacher camera remains",()=>{
- const preview=source("web-spa/src/live/CallPhotoPreview.tsx");
- assert.match(preview,/fetchAdminDisplayAccess\(\)/);
- assert.match(preview,/if\(!allowed\)return null/);
- assert.match(preview,/eligible&&opened===identity/);
- assert.match(preview,/src=\{photo\}/);
- assert.doesNotMatch(preview,/observeOutputLevel|CallPhotoAvatar|photoCalibration|<canvas|<video|setMode\(/);
- assert.match(preview,/photo&&!failed\?<img/);
- assert.match(preview,/onError=\{\(\)=>setFailed\(true\)\}/);
- assert.match(preview,/name\.slice\(0,1\)/);
- assert.match(preview,/const \{id,name,avatar:photo\}=profile/);
- assert.match(preview,/const character=\{role,id,name,photo\}/);
- for(const [file,wiring] of [
-  ["friends/FriendLiveConversation.tsx",'usePhotoPreview(voiceConnected&&!shortsPost&&!canvasEnabled,locale.language.startsWith("zh"),setShowCallOptions,"friend",friend)'],
-  ["souls/CustomFriendCallView.tsx",'usePhotoPreview(connected,!en,setMenu,"custom",{id:soul.id,name:soul.name,avatar:soul.photos[0]?.image||""})']
- ]){
-  const call=source("web-spa/src/"+file);
-  assert.ok(call.includes(wiring),file+" keeps the original character and eligibility");
-  assert.ok(call.includes("photo.button")&&call.includes("photo.portrait"));
- }
+test("retired admin call photo mode stays removed while camera flows remain",()=>{
+ const friend=source("web-spa/src/friends/FriendLiveConversation.tsx");
+ const custom=source("web-spa/src/souls/CustomFriendCallView.tsx");
  const teacher=source("web-spa/src/teacher/LivePage.tsx");
- assert.doesNotMatch(teacher,/usePhotoPreview|photo\.button|photo\.portrait/);
+ for(const call of [friend,custom]) assert.doesNotMatch(call,/CallPhotoPreview|usePhotoPreview|photo\.(?:button|portrait)|照片模式|Photo mode/);
+ assert.equal(fs.existsSync(path.join(root,"web-spa/src/live/CallPhotoPreview.tsx")),false);
+ assert.equal(fs.existsSync(path.join(root,"web-spa/src/live/callPhotoPreview.css")),false);
+ assert.match(friend,/FriendHomePhoto/);
+ assert.match(custom,/className="custom-call-photo"/);
  assert.match(teacher,/inputDock\(/);
- for(const file of ["EmmaAvatar.tsx","EmmaCallPreview.tsx","emmaMesh.ts","emmaMotion.ts","emmaIdle.mp4","emma.webp","CallPhotoAvatar.tsx","callPhotoCalibration.ts","photoMesh.ts","emmaLips.webp"]){
-  assert.equal(fs.existsSync(path.join(root,"web-spa/src/live",file)),false,file);
- }
- assert.match(source("web-spa/src/live/callPhotoPreview.css"),/width:min\(100%,28dvh,300px\)/);
 });
 
 test("local text playback suppression preserves server turn boundaries and captions",async()=>{
