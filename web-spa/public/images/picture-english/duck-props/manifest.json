@@ -1,0 +1,41 @@
+{
+  "totalBytes": 43596,
+  "props": {
+    "box": {
+      "file": "prop_box.webp",
+      "size": 256,
+      "bytes": 12444,
+      "sha256": "7cc6cd9163a43b744acf651406b6e1986e6f223f7e71d81abb063854e1e0f626"
+    },
+    "coffee": {
+      "file": "prop_coffee.webp",
+      "size": 160,
+      "bytes": 6452,
+      "sha256": "78a813cbff4457f98c4b96139641ef8272f9da45e0b994671ceecf879914332a"
+    },
+    "book": {
+      "file": "prop_book.webp",
+      "size": 160,
+      "bytes": 5390,
+      "sha256": "6403494cf540f07873f606ad02264de02e198b884bc3f8cd1df3a6452005bd9f"
+    },
+    "key": {
+      "file": "prop_key.webp",
+      "size": 160,
+      "bytes": 5936,
+      "sha256": "5f50e8dcab832f4cc591e374d31a9b0ce12d94155866f71356024da5f7e06fa4"
+    },
+    "box_back": {
+      "file": "prop_box_back.webp",
+      "size": 256,
+      "bytes": 5442,
+      "sha256": "abd38c9a88d04e7e0f7fa04b96eb99f58bda072e8bf2c1cbae6c34bc47f92b1d"
+    },
+    "box_front": {
+      "file": "prop_box_front.webp",
+      "size": 256,
+      "bytes": 7932,
+      "sha256": "431fd8877712e2d0467256c4d756cc59ccf43e63c1ded492e5e463677314a785"
+    }
+  }
+}

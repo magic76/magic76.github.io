@@ -52,3 +52,13 @@
 .picture-english-duck-check-opts button{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;font-size:14px;font-weight:650;text-align:left;cursor:pointer}
 .picture-english-duck-check-opts button.is-ok{border-color:#18835c;background:#e8f6f0;color:#145c41}
 .picture-english-duck-check-opts button.is-warn{border-color:#bd3448;background:#fdf0f2;color:#8a1f30}
+
+/* Interactive Duck Props & Card Theater (story zone) */
+.picture-english-theater{margin-top:12px;padding:10px;border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--surface) 88%,#fbf6eb)}
+.picture-english-theater-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px;margin-bottom:8px}
+.picture-english-theater-head strong{font-size:13.5px;color:var(--text)}
+.picture-english-theater-head span{font-size:12px;color:var(--muted)}
+.picture-english-theater-canvas{display:block;width:100%;max-width:420px;margin:0 auto;aspect-ratio:340/168;border-radius:12px;border:1px solid var(--line)}
+.picture-english-theater-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.picture-english-theater-btns button{flex:1 1 auto;min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--text);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.picture-english-theater-btns button.is-on{border-color:#8e2a63;background:#f7e8f0;color:#6d1f52}
