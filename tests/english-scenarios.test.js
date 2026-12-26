@@ -194,7 +194,7 @@ test("Duck & Cat Scenario Theater is lazy-loaded, English-voiced, reduced-motion
  assert.match(page,/const ScenarioDuckCatShow=lazy\(\(\)=>import\("\.\/ScenarioDuckCatShow"\)/);
  assert.match(page,/to=\{root\+"\/cafe-order\?mode=show"\}/);
  assert.match(page,/<ScenarioDuckCatShow /);
- assert.match(show,/speakLearningText\(text,"en",\{speed,voiceIndex:lineSpeaker,pitch:lineSpeaker===0\?1\.12:0\.88\}\)/);
+ assert.match(show,/speakLearningText\(text,"en",\{[\s\S]*voiceIndex:lineSpeaker,[\s\S]*pitch:lineSpeaker===0\?1\.35:0\.72,[\s\S]*rateScale:lineSpeaker===0\?1\.04:0\.94/);
  assert.match(show,/playDuckSfx\(/);
  assert.match(show,/prefers-reduced-motion: reduce/);
  assert.match(show,/prop_cat_student_f6_220x220\.webp/);

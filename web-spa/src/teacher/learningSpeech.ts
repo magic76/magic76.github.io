@@ -44,21 +44,25 @@ export function selectLearningVoice(voices:SpeechSynthesisVoice[],locale:string,
  if(!voiceIndex||sameLang.length<2)return primary;
  const pool=sameLang.filter(voice=>voice!==primary);
  if(!pool.length)return primary;
- const malePattern=/\b(male|man|daniel|alex|arthur|david|mark|guy|george|james|oliver|ryan|matthew|thomas|fred|aaron)\b/i;
+ // Recognize both desktop voice names and Android Google TTS male voice IDs (tpd, iom, iol, gbb, gbd, rjs)
+ const malePattern=/\b(male|man|daniel|alex|arthur|david|mark|guy|george|james|oliver|ryan|matthew|thomas|fred|aaron)\b|-x-(tpd|iom|iol|gbb|gbd|rjs)\b/i;
  const primaryIsMale=Boolean(primary?.name&&malePattern.test(primary.name));
- const contrasted=pool.filter(voice=>Boolean(voice.name&&malePattern.test(voice.name))!==primaryIsMale);
- const candidates=contrasted.length?contrasted:pool;
+ const primaryLang=primary?.lang?.toLowerCase()||"";
+ const oppositeGender=pool.filter(voice=>Boolean(voice.name&&malePattern.test(voice.name))!==primaryIsMale);
+ const oppositeGenderAndAccent=oppositeGender.filter(voice=>voice.lang.toLowerCase()!==primaryLang);
+ const otherAccent=pool.filter(voice=>voice.lang.toLowerCase()!==primaryLang);
+ const candidates=oppositeGenderAndAccent.length?oppositeGenderAndAccent:oppositeGender.length?oppositeGender:otherAccent.length?otherAccent:pool;
  const idx=(Math.max(1,voiceIndex)-1)%candidates.length;
  return candidates[idx]||primary;
 }
 
 /** Native English on the Android shell; standard Web Speech for browser/multilingual use. */
-export async function speakLearningText(text:string,languageValue:string,options:{speed?:LearningSpeechSpeed;pitch?:number;voiceIndex?:number}={}):Promise<void>{
+export async function speakLearningText(text:string,languageValue:string,options:{speed?:LearningSpeechSpeed;pitch?:number;voiceIndex?:number;rateScale?:number}={}):Promise<void>{
  const value=text.trim();if(!value)throw Error("EMPTY_SPEECH_TEXT");
  stopLearningSpeech();
  cleanupLegacyKokoroCache();
  const language=/^zh-cn$/i.test(languageValue)?"zh-CN":normalizeLearningLanguage(languageValue),speed=options.speed||"normal";
- const hasVoiceStyling=typeof options.pitch==="number"||(typeof options.voiceIndex==="number"&&options.voiceIndex>0);
+ const hasVoiceStyling=typeof options.pitch==="number"||(typeof options.voiceIndex==="number"&&options.voiceIndex>0)||typeof options.rateScale==="number";
  const mode=getDeviceCapabilities().tts;
  // The existing native bridge accepts text and rate only, not locale/voice/pitch.
  if(!hasVoiceStyling&&(language==="en"||language==="en-US")&&(mode==="native-message"||mode==="native-legacy")){
@@ -71,11 +75,22 @@ export async function speakLearningText(text:string,languageValue:string,options
   throw Error("Speech synthesis unavailable");
  }
  const synth=window.speechSynthesis,locale=LANG_TAG[language]||language;
+ let voices=synth.getVoices();
+ if(!voices.length&&hasVoiceStyling&&typeof synth.addEventListener==="function"){
+  voices=await new Promise<SpeechSynthesisVoice[]>(resolve=>{
+   const done=()=>{synth.removeEventListener("voiceschanged",onReady);resolve(synth.getVoices())};
+   const onReady=()=>{clearTimeout(timer);done()};
+   const timer=setTimeout(done,250);
+   synth.addEventListener("voiceschanged",onReady);
+  });
+ }
  const utterance=new SpeechSynthesisUtterance(value);
- const voice=selectLearningVoice(synth.getVoices(),locale,options.voiceIndex||0);
+ const voice=selectLearningVoice(voices,locale,options.voiceIndex||0);
  utterance.lang=voice?.lang||locale;
  if(voice)utterance.voice=voice;
- utterance.rate=speed==="slow"?0.8:1;
+ const baseRate=speed==="slow"?0.8:1;
+ const scale=typeof options.rateScale==="number"&&Number.isFinite(options.rateScale)?options.rateScale:1;
+ utterance.rate=Math.max(0.5,Math.min(1.6,Number((baseRate*scale).toFixed(2))));
  if(typeof options.pitch==="number"&&Number.isFinite(options.pitch)){
   utterance.pitch=Math.max(0.5,Math.min(2,options.pitch));
  }
