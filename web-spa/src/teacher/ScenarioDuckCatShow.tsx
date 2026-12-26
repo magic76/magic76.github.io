@@ -1,8 +1,10 @@
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import type {EnglishScenario} from "./englishScenarios";
+import type {CourseLesson} from "./courseTypes";
 import {speakLearningText,stopLearningSpeech,type LearningSpeechSpeed} from "./learningSpeech";
 import {playDuckSfx} from "./duckShowSfx";
-import {resolveLineChoreography,resolveLineReactions,resolveScenarioStageTheme,type ScenarioPropKey} from "./scenarioTheaterScenes";
+import {courseLessonToWarmupScenario,resolveLineChoreography,resolveLineReactions,resolveScenarioStageTheme,type ScenarioPropKey} from "./scenarioTheaterScenes";
+import "./englishScenarios.css";
 
 interface ActionMeta{
   file:string;
@@ -53,14 +55,18 @@ export function ScenarioDuckCatShow({
   totalScenarios,
   locale,
   onNextScenario,
-  onClose
+  onClose,
+  closeLabel,
+  badgeLabel
 }:{
   scenario:EnglishScenario;
   scenarioIndex:number;
   totalScenarios:number;
   locale:string;
-  onNextScenario:()=>void;
+  onNextScenario?:()=>void;
   onClose:()=>void;
+  closeLabel?:string;
+  badgeLabel?:string;
 }){
   const zh=locale.startsWith("zh"),ja=locale.startsWith("ja");
   const theme=useMemo(()=>resolveScenarioStageTheme(scenario),[scenario]);
@@ -68,7 +74,7 @@ export function ScenarioDuckCatShow({
   const [playing,setPlaying]=useState(true);
   const [speed,setSpeed]=useState<LearningSpeechSpeed>("normal");
   const [muted,setMuted]=useState(false);
-  const [autoNext,setAutoNext]=useState(true);
+  const [autoNext,setAutoNext]=useState(Boolean(onNextScenario));
   const [danceParty,setDanceParty]=useState(false);
   const canvasRef=useRef<HTMLCanvasElement|null>(null);
   const drawOnceRef=useRef<(()=>void)|null>(null);
@@ -225,7 +231,7 @@ export function ScenarioDuckCatShow({
       if(runIdRef.current!==myRun)return;
       if(lineIdx+1<scenario.lines.length){
         setLineIdx(lineIdx+1);
-      }else if(autoNext){
+      }else if(autoNext&&nextScenarioRef.current){
         await wait(950);
         if(runIdRef.current!==myRun)return;
         nextScenarioRef.current();
@@ -680,16 +686,17 @@ export function ScenarioDuckCatShow({
   const handlePrevLine=useCallback(()=>{setLineIdx(i=>Math.max(0,i-1))},[]);
   const handleNextLine=useCallback(()=>{
     if(lineIdx+1<scenario.lines.length)setLineIdx(lineIdx+1);
-    else onNextScenario();
+    else if(onNextScenario)onNextScenario();
+    else setLineIdx(0);
   },[lineIdx,scenario.lines.length,onNextScenario]);
 
   return <section className="scenario-show-shell" role="region" aria-label={zh?"小鴨小貓情境劇場":ja?"アヒルとネコのシーン劇場":"Duck & Cat Scenario Theater"}>
     <header className="scenario-show-topbar">
       <div className="scenario-show-ep">
-        <span className="scenario-show-badge">{scenarioIndex+1}/{totalScenarios} · {scenario.level}</span>
+        <span className="scenario-show-badge">{badgeLabel||`${scenarioIndex+1}/${totalScenarios} · ${scenario.level}`}</span>
         <strong>{zh?scenario.titleZh:scenario.titleEn}</strong>
       </div>
-      <button type="button" className="scenario-show-close" onClick={handleClose}>{zh?"回到圖文版":ja?"テキスト版へ":"Reading view"}</button>
+      <button type="button" className="scenario-show-close" onClick={handleClose}>{closeLabel||(zh?"回到圖文版":ja?"テキスト版へ":"Reading view")}</button>
     </header>
 
     {/* Independent Bilingual Subtitle Strip ABOVE the stage — never overlaps the canvas */}
@@ -709,9 +716,24 @@ export function ScenarioDuckCatShow({
       <button type="button" className="scenario-show-play" onClick={()=>{setDanceParty(false);setPlaying(p=>!p)}}>{playing&&!danceParty?(zh?"⏸ 暫停":ja?"⏸ 一時停止":"⏸ Pause"):(zh?"▶ 播放":ja?"▶ 再生":"▶ Play")}</button>
       <button type="button" onClick={()=>{setDanceParty(false);handleNextLine()}} aria-label={zh?"下一句":ja?"次のセリフ":"Next line"}>⏭</button>
       <button type="button" className={danceParty?"is-on":undefined} aria-pressed={danceParty} onClick={()=>setDanceParty(d=>!d)} aria-label={zh?"小鴨跳舞":"Duck dance"}>💃</button>
-      <button type="button" className={autoNext?"is-on":undefined} aria-pressed={autoNext} onClick={()=>setAutoNext(v=>!v)}>{zh?"連播":ja?"連続":"Auto"}</button>
+      {onNextScenario&&<button type="button" className={autoNext?"is-on":undefined} aria-pressed={autoNext} onClick={()=>setAutoNext(v=>!v)}>{zh?"連播":ja?"連続":"Auto"}</button>}
       <button type="button" className={speed==="slow"?"is-on":undefined} aria-pressed={speed==="slow"} onClick={()=>setSpeed(s=>s==="slow"?"normal":"slow")}>{speed==="slow"?"0.85×":"1×"}</button>
       <button type="button" className={muted?"is-on":undefined} aria-pressed={muted} onClick={()=>setMuted(m=>!m)} aria-label={muted?(zh?"取消靜音":"Unmute"):(zh?"靜音":"Mute")}>{muted?"🔇":"🔊"}</button>
     </div>
   </section>;
+}
+
+/** Pre-call Duck & Cat warmup theater for roleplay CourseBriefing lessons. */
+export function CourseWarmupDuckShow({lesson,locale,onClose}:{lesson:CourseLesson;locale:string;onClose:()=>void}){
+  const zh=locale.startsWith("zh"),ja=locale.startsWith("ja");
+  const scenario=useMemo(()=>courseLessonToWarmupScenario(lesson),[lesson]);
+  return <ScenarioDuckCatShow
+    scenario={scenario}
+    scenarioIndex={0}
+    totalScenarios={1}
+    locale={locale}
+    onClose={onClose}
+    badgeLabel={zh?"課前暖身劇場":ja?"予習劇場":"Warmup show"}
+    closeLabel={zh?"收合劇場":ja?"閉じる":"Close show"}
+  />;
 }

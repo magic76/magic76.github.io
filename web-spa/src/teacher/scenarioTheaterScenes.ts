@@ -1,5 +1,6 @@
 import type {DuckAction} from "../components/KooloDuckBuddy";
 import type {EnglishScenario} from "./englishScenarios";
+import type {CourseLesson} from "./courseTypes";
 
 export type SceneBackdrop="cafe"|"travel"|"daily"|"office";
 export type ScenarioPropKey="box"|"coffee"|"book"|"key"|"chalkboard"|"pointer"|"apple"|"star"|"suitcase"|"passport"|"laptop"|"menu_board";
@@ -220,4 +221,53 @@ export function resolveLineChoreography(scenario:EnglishScenario,lineIndex:numbe
     {duckX:0.34,catX:0.72,duckFacing:1,duckActionOverride:"dance",propX:0.50,propY:0.83,propScale:0.96,propVisible:true,camZoom:1.02,camFocusX:0.50,emotiveFx:"star",stageCueZh:"開心跳舞道別",stageCueEn:"See you there!"}
   ];
   return {style,...beats[idx]};
+}
+
+function mapCourseSceneSlug(lesson:CourseLesson):string{
+  const hint=`${lesson.scene} ${lesson.titleEn}`.toLowerCase();
+  if(/cafe|coffee|drink|restaurant|food|menu|order/.test(hint))return "cafe-order";
+  if(/airport|flight|boarding|passport|customs/.test(hint))return "airport-check-in";
+  if(/hotel|check.?in|room|stay/.test(hint))return "hotel-check-in";
+  if(/luggage|suitcase|lost|bag/.test(hint))return "lost-suitcase";
+  if(/direction|map|train|transit|subway|taxi/.test(hint))return "asking-directions";
+  if(/shop|cloth|size|buy|return|refund/.test(hint))return "shopping-clothes";
+  if(/meeting|standup|zoom|call|presentation|demo/.test(hint))return "online-meeting";
+  if(/interview|job|career/.test(hint))return "job-interview";
+  if(/project|deadline|status|update|blocker/.test(hint))return "project-update";
+  if(/grocery|market|supermarket/.test(hint))return "grocery-shopping";
+  if(lesson.trackId==="business")return "online-meeting";
+  if(lesson.trackId==="travel")return "airport-check-in";
+  return "weekend-plans";
+}
+
+/** Adapt a roleplay CourseLesson's warmup phrases into a Duck & Cat warmup theater script (NT$0, zero duplication). */
+export function courseLessonToWarmupScenario(lesson:CourseLesson):EnglishScenario{
+  const track:EnglishScenario["track"]=lesson.trackId==="travel"||lesson.trackId==="business"?lesson.trackId:"daily";
+  const slug=mapCourseSceneSlug(lesson);
+  const warmups=lesson.warmupPhrases||[];
+  const lines:EnglishScenario["lines"]=[];
+  warmups.slice(0,5).forEach((phrase,index)=>{
+    const speaker:(0|1)=(index%2===0?0:1);
+    lines.push([speaker,phrase.en,phrase.zh||phrase.note||lesson.titleZh]);
+  });
+  if(!lines.length){
+    lines.push([0,lesson.titleEn,lesson.titleZh]);
+  }
+  lines.push([
+    lines.length%2===0?0:1,
+    "Nice warmup! Now you're ready to practice with your AI teacher!",
+    "暖身完成！現在就能跟 AI 老師實戰開口練囉！"
+  ]);
+  return {
+    slug,
+    track,
+    level:lesson.level==="A1"||lesson.level==="A2"||lesson.level==="B1"?lesson.level:"A2",
+    titleZh:lesson.titleZh,
+    titleEn:lesson.titleEn,
+    roles:["Koolo Duck","Tabby Cat"],
+    rolesZh:["示範","搭檔"],
+    lines,
+    phrases:warmups.slice(0,5).map(p=>[p.en,p.zh]),
+    questions:[]
+  };
 }

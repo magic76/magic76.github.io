@@ -244,6 +244,23 @@ test("Duck & Cat Scenario Theater is lazy-loaded, English-voiced, reduced-motion
  assert.equal(demoTheme.centerProp,"chalkboard");
 });
 
+test("CourseBriefing lazy-loads Duck & Cat warmup theater for roleplay lessons without breaking AI teacher flow",()=>{
+ const briefing=read("teacher/CourseBriefing.tsx");
+ assert.match(briefing,/const CourseWarmupDuckShow=lazy\(\(\)=>import\("\.\/ScenarioDuckCatShow"\)/);
+ assert.match(briefing,/<CourseWarmupDuckShow lesson=\{lesson\} locale=\{locale\}/);
+ const adapter=load("scenarioTheaterScenes.ts","courseLessonToWarmupScenario,resolveScenarioStageTheme");
+ const sample=adapter.courseLessonToWarmupScenario({
+  id:"travel_u1_l1",trackId:"travel",unitId:"travel_u1",
+  titleEn:"Coffee Shop & Drink Customization",titleZh:"咖啡廳點餐與客製化甜度冰塊",
+  descEn:"Order coffee",descZh:"點咖啡",scene:"food_ordering",rolePrompt:"",
+  missions:[],warmupPhrases:[{en:"Could I get an oat latte?",zh:"可以給我一杯燕麥拿鐵嗎？"},{en:"Less ice, please.",zh:"請幫我少冰。"}]
+ });
+ assert.equal(sample.slug,"cafe-order");
+ assert.equal(sample.track,"travel");
+ assert.equal(sample.lines.length,3);
+ assert.equal(adapter.resolveScenarioStageTheme(sample).centerProp,"coffee");
+});
+
 
 test("scenario catalog directly loads its shared card stylesheet",()=>{
  const page=read("teacher/EnglishScenariosPage.tsx");
