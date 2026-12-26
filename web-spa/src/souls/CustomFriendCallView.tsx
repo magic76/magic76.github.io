@@ -1,4 +1,3 @@
-import {usePhotoPreview} from "../live/CallPhotoPreview";
 import {useEffect,useRef,useState,type CSSProperties,type ChangeEvent} from "react";
 import {useTranslation} from "react-i18next";
 import {Arrow} from "../components/Arrow";
@@ -75,7 +74,6 @@ export function CustomFriendCallView({mirror=false,mirrorReplyLanguage,soul,en,l
   if(!text)return;
   try{await navigator.clipboard.writeText(text);setCopyNotice(en?"Copied conversation":"已複製對話紀錄")}catch{setCopyNotice(en?"Copy failed; try again":"複製失敗，請重試")}
  };
- const photo=usePhotoPreview(connected,!en,setMenu,"custom",{id:soul.id,name:soul.name,avatar:soul.photos[0]?.image||""});
  useFriendBodyTheme(false);useFriendVoiceTheme(!active);useFriendTextViewport(true,stage);
  const needsKey=live.state==="error"&&live.errorKind==="key";
  // The slow hint means the transport is already timing a submitted turn, not asking for more speech.
@@ -110,12 +108,10 @@ export function CustomFriendCallView({mirror=false,mirrorReplyLanguage,soul,en,l
      <div className="friend-shorts-controls">{active?<FriendCallControls live={live} onEnd={end} keyboard={mirror?dock.button:friendDock(live,{name:soul.name},dock,sp.available)} dock={dock} textMode={mirror&&textMode} manualSpeaking={sp.manual} speechMode={sp.switcher(live)} statusLabel={mirror&&textMode?(live.state==="speaking"?(en?"AI is replying…":"AI 回覆中…"):(en?"Text mode · Live connected":"文字模式 · Live 已連線")):status} header interruptLabel={t("friendLive.interrupt")} showVoiceBalance/>:<LiveControls live={live} onEnd={end} prominentInterrupt/>}</div>}</ResumeGate>
     <FriendCallMenu inCall open={menu} onClose={()=>setMenu(false)} title={t("callCaptions.more")} closeLabel={t("callCaptions.closeMenu")}>
      <FriendCallMenuPreferences hintsEnabled={replyHints.enabled} hintsLocked={replyHintsLocked(live.state)} onHintsToggle={replyHints.toggle} translationEnabled={translationEnabled} onTranslationToggle={toggleTranslation} showHints={!mirror} showTranslation={!mirror}/>
-     {!textMode&&photo.button}
      {mirror&&<><button type="button" className="mirror-copy-conversation" disabled={!live.captionTurns.length&&!live.input&&!live.output} onClick={()=>void copyConversation()}>{en?"Copy this conversation":"複製本次對話紀錄"}</button>{copyNotice&&<p role="status">{copyNotice}</p>}</>}
      {canAttach&&<label className="custom-call-photo">{en?"Send a photo":"傳送照片給 AI"}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={live.visionSending} onChange={event=>{setMenu(false);void onAttach(event)}}/></label>}
      <FriendChatHistory turns={live.captionTurns} friendName={soul.name} youLabel={t("friendLive.youLabel")} summary={t("friendLive.historySummary")}/>
     </FriendCallMenu>
-    {!textMode&&!dock.expanded&&photo.portrait}
     {active||interrupted?<FriendCallCaptions inlineLearning name={soul.name} guestAuxiliary={Boolean(guestAuxiliaryToken)} turns={live.captionTurns} input={live.input} output={live.output} photo={live.captionMedia.photo} recognizingPending={live.captionMedia.recognizingPending} learnerDraft={live.captionMedia.learnerDraft} recognitionInterrupted={interrupted} learningLanguage={language} nativeLanguage={nativeLanguage} speaking={live.state==="speaking"} speakerAvatar={captionAvatar} captionLanguage={mirrorReplyLanguage} compactSpeaker={!mirror} translationEnabled={!mirror&&translationEnabled} completedAssists={replyHints.assists} suggestionsEnabled={!mirror&&replyHints.enabled}/>:null}
     {(active||interrupted)&&<LiveComposer live={live} {...dock.composerProps} collapsed={textMode?false:dock.composerProps.collapsed} onClose={textMode?undefined:dock.composerProps.onClose} blocked={sp.blocked(live)}/>}
     {error&&<p role="alert">{error}</p>}
