@@ -1,7 +1,7 @@
 const places=[
- {name:'咖啡館',description:'用英文點餐、選擇飲料與客製化需求。',href:'/teacher/live?mode=course&lesson=travel_u1_l1',x:-3,z:-1.6,wall:0xf4d5ad,roof:0xb86e55},
- {name:'語言教室',description:'找 AI 老師練習口說，沿用你的學習設定。',href:'/teacher/live',x:3,z:-1.6,wall:0xf8e7bd,roof:0x608f91},
- {name:'我的家',description:'查看生活便利貼與拍立得收藏。',href:'/notes',x:0,z:2.7,wall:0xf4e1cc,roof:0x9b806e}
+ {name:'咖啡館',description:'用英文點餐、選擇飲料與客製化需求。',href:'/tide/interior.html?room=cafe',x:-3,z:-1.6,wall:0xf4d5ad,roof:0xb86e55},
+ {name:'語言教室',description:'找 AI 老師練習口說，沿用你的學習設定。',href:'/tide/interior.html?room=classroom',x:3,z:-1.6,wall:0xf8e7bd,roof:0x608f91},
+ {name:'我的家',description:'查看生活便利貼與拍立得收藏。',href:'/tide/interior.html?room=home',x:0,z:2.7,wall:0xf4e1cc,roof:0x9b806e}
 ];
 const fallback=document.querySelector('#fallback'),panel=document.querySelector('#panel'),labels=document.querySelector('#places');
 let renderer;
