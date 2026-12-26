@@ -270,6 +270,13 @@ if(!privateShell.includes('name="robots" content="noindex,follow"'))throw Error(
 // /teacher/roles from /teacher/roles.html without changing the URL or ?mode.
 // Keep a clean-URL proxy only for parameterized routes that cannot be emitted.
 writeFileSync(join(out,"_app-noindex.html"),privateShell);
+// Keep /tide/ and Pages' extensionless interior URL (including ?room=).
+const tideShell=privateShell.replace("Koolo · Interactive App","Koolo World").replace('content="noindex,follow"','content="noindex,nofollow"');
+for(const locale of ["","en"]){
+ const folder=join(out,locale,"tide");
+ mkdirSync(folder,{recursive:true});
+ for(const page of ["index","interior"])writeFileSync(join(folder,page+".html"),tideShell);
+}
 // Bots used by LINE and WhatsApp do not execute React. Emit OG tags in the
 // actual /fortune/reading HTML response, without embedding private chart data.
 const readingShareMeta=(en=false)=>[

@@ -1,0 +1,144 @@
+.tide {
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+  background: #fff6e9;
+  color: #462a48;
+  font:
+    15px/1.45 system-ui,
+    sans-serif;
+  overflow: hidden;
+}
+.tide-stage,
+.tide canvas {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+.tide:not([data-state="ready"]) .tide-stage {
+  visibility: hidden;
+}
+.tide header,
+.tide-card,
+.tide-list,
+.tide-tip {
+  position: absolute;
+  background: #fffcf9f5;
+  box-shadow: 0 6px 26px #51224520;
+  border-radius: 20px;
+}
+.tide header {
+  left: 16px;
+  right: 16px;
+  top: calc(16px + env(safe-area-inset-top));
+  margin: auto;
+  max-width: 550px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+}
+.tide h1,
+.tide h2 {
+  margin: 0;
+  font: 750 17px/1.3 system-ui;
+  color: inherit;
+}
+.tide h1 {
+  flex: 1;
+  text-align: center;
+}
+.tide a,
+.tide button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 24px;
+  border: 0;
+  padding: 0 14px;
+  background: #f5ecf7;
+  color: #74366b;
+  font: 650 15px system-ui;
+  cursor: pointer;
+  text-decoration: none;
+}
+.tide header a,
+.tide header button {
+  font-size: 13px;
+  padding: 0 10px;
+}
+.tide header span {
+  font-size: 23px;
+}
+.tide-stage button {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  background: white;
+  box-shadow:
+    0 4px 14px #43273e29,
+    0 1px 2px #4c233729;
+}
+.tide-stage button::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: linear-gradient(140deg, #fd91b9, #9658b5);
+}
+.tide-stage button[hidden] {
+  display: none;
+}
+.tide-tip,
+.tide-card,
+.tide-list {
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  padding: 18px;
+  width: min(400px, 92%);
+  text-align: center;
+}
+.tide-tip {
+  width: max-content;
+  font-size: 13px;
+  padding: 12px 19px;
+  pointer-events: none;
+}
+.tide-card,
+.tide-list {
+  background: white;
+  max-height: 65dvh;
+  overflow: auto;
+}
+.tide-list {
+  bottom: 30%;
+}
+.tide-list a {
+  display: flex;
+  margin: 8px 0;
+}
+.tide-card p {
+  white-space: pre-line;
+  margin: 8px 0 14px;
+}
+.tide-card a {
+  background: #782651;
+  color: white;
+  margin-right: 10px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tide-card {
+    animation: tide-in 0.18s ease-out;
+  }
+  @keyframes tide-in {
+    from {
+      translate: 0 8px;
+      opacity: 0;
+    }
+  }
+}

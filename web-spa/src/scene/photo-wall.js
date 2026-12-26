@@ -1,5 +1,5 @@
 // Read only the latest three photos for a freshly server-confirmed account.
-export function attachPhotoWall(frames,draw){
+export function attachPhotoWall(frames,draw,THREE){
  let generation=0,closed=false,script;
  function clear(){generation++;for(const m of frames){m.material.map?.dispose();m.material.map=null;m.material.color.setHex(0xd6c9b4);m.material.needsUpdate=true;}draw();}
  async function owner(){const r=await fetch('/api/auth/session',{credentials:'same-origin',cache:'no-store'});if(!r.ok)throw Error('Session unavailable');const a=await r.json();return a.enabled===true&&typeof a.user?.id==='string'&&a.user.id?a.user.id:null;}

@@ -76,5 +76,5 @@ const web = path.resolve(__dirname,'../../web-spa/public/tide');
 const model = JSON.stringify({parts},(_,v)=>typeof v==='number'?+v.toFixed(4):v);
 fs.writeFileSync(path.join(resources,'Cafe.json'),model);
 if (fs.existsSync(web)) {
- for (const file of ['Cafe.json','Sea.jpg']) fs.copyFileSync(path.join(resources,file),path.join(web,file));
+ fs.writeFileSync(path.join(web,'Cafe.json'),JSON.stringify({parts:JSON.parse(model).parts.filter(p=>p.group==='room')}));
 }
