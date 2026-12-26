@@ -80,7 +80,8 @@ function ScenarioDetail({scenario,locale}:{scenario:EnglishScenario;locale:strin
  </article>;
 }
 export function EnglishScenariosPage(){
- const {slug}=useParams(),{i18n,t}=useTranslation("teacher");
+ const {slug}=useParams(),{i18n,t}=useTranslation("teacher"),[params]=useSearchParams();
+ const showMode=params.get("mode")==="show";
  const locale=i18n.resolvedLanguage||"en",zh=locale.startsWith("zh"),ja=locale.startsWith("ja"),scenario=slug?englishScenario(slug):undefined;
  const marks=useManualStudyMarks("en-scenarios",scenario?.slug??null);
  useEffect(()=>{window.scrollTo(0,0)},[slug]);
