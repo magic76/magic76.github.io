@@ -314,7 +314,9 @@ test("Learn secondary disclosure keeps only destinations that are not in Study o
  assert.match(page,/<details className="learn-slim-secondary"><summary>[\s\S]*?learn-slim-chevron/);
  assert.match(page,/learnSlim\.specific/);
  for(const route of ["/teacher/course","/teacher/memory"])assert.ok(page.includes(route));
- assert.match(page,/learnHub\.pictures/);assert.match(page,/learnSlim\.progress/);assert.match(page,/lesson:voiceNotes\.photo/);assert.match(page,/lesson:voiceNotes\.title/);
+ assert.match(page,/learnHub\.pictures/);assert.match(page,/learnSlim\.progress/);assert.doesNotMatch(page,/lesson:voiceNotes\.(?:photo|title)/);assert.doesNotMatch(page,/VoiceNotes|captureOwner|camera\.current/);
+ const notes=read("web-spa/src/pages/NotesPage.tsx"),wall=read("web-spa/src/pages/LearnCollectionWall.tsx");
+ assert.match(notes,/LearnCollectionWall target=/);assert.match(wall,/className="learn-collection-add"/);assert.match(wall,/<PhotoNoteClass target=\{target\} native=\{native\} openRequest=\{openRequest\}/);
  const secondary=page.slice(page.indexOf('<details className="learn-slim-secondary"'),page.indexOf('{panel&&'));
  assert.doesNotMatch(secondary,/to="\/teacher\/pronunciation"|to="\/teacher\/scenarios"|to="\/teacher\/vocabulary"/);
  assert.doesNotMatch(page,/learn-tutorial-track|learn-tutorial-card|learnSlim\.tutorials/);
