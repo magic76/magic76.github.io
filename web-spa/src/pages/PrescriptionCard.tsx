@@ -30,7 +30,6 @@ export default function PrescriptionCard(){
   empty:"還沒設定口說練習方式",emptySub:"回答四個小問題，我會依你的卡點和話題陪你練。",
   start:"30 秒找到你的第一句",source:"你選的",unset:"還沒選",
   fields:["卡住場景","你的狀態","想聊的話題","陪練方式","生活階段","提醒時間"],
-  seen:"老師實際看到的只有這一句",privacy:"沒有年齡、性別、收入，也沒有你沒說過的推測。",
   memory:"學習記憶",memoryOn:"開著：練習設定存在這台裝置，關掉就只留這次瀏覽。",
   memoryOff:"關著：練習設定只留這次瀏覽，關掉分頁就沒了。",
   del:"刪除學習檔案",delAsk:"確定清除口說練習設定？",delYes:"確定刪除",cancel:"取消",
@@ -51,7 +50,6 @@ export default function PrescriptionCard(){
   empty:"No speaking plan yet",emptySub:"Four quick questions and I’ll know where you get stuck and how you like to practice.",
   start:"Find your first sentence in 30 seconds",source:"You chose this",unset:"Not chosen yet",
   fields:["Where you freeze","How it feels","Topic","Coaching style","Life stage","Reminder"],
-  seen:"This is the only line your teacher sees",privacy:"No age, gender or income, and nothing you didn’t tell us.",
   memory:"Learning memory",memoryOn:"On: your plan stays on this device. Turn it off to keep it for this visit only.",
   memoryOff:"Off: your plan stays for this visit only.",
   del:"Delete learning profile",delAsk:"Delete your speaking plan?",delYes:"Yes, delete",cancel:"Cancel",
@@ -119,7 +117,6 @@ export default function PrescriptionCard(){
      </div>;
     })}
    </div>
-   <div className="pc-seen"><small>{t.seen}</small><p>{scenario(plan,zh)}</p><small>{t.privacy}</small></div>
   </>}
   <div className="pc-trend">
    <h3>{t.trend}</h3><p>{t.trendSub}</p>
