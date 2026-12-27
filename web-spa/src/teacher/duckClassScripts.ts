@@ -97,7 +97,6 @@ function expand(lesson:PictureEnglishLesson,story:Story){
   const [en,zh]=story[index];
   lines.push([en,zh,board,cue,visuals[lesson.id]?.[index]]);
  }
- say(0);
  say(1);
  const focus:Record<PictureEnglishLesson["group"],[string,string]>={
   words:["Listen for the words that go together.","聽聽看，哪些字常常一起出現？"],
@@ -109,7 +108,6 @@ function expand(lesson:PictureEnglishLesson,story:Story){
  lesson.blocks.forEach(({text},i)=>say(i+2,"teach",text));
  const [repeatEn,repeatZh]=story[2];
  lines.push(["Say it with me. "+repeatEn,"跟我念一次。"+repeatZh,lesson.blocks[0].text,"repeat",visuals[lesson.id]?.[2]]);
- say(5);
  say(6);
  for(const i of [7,9]){
   say(i,"answer","Your turn");
