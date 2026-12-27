@@ -3,6 +3,7 @@ import type {DuckAction} from "../components/KooloDuckBuddy";
 import type {PictureEnglishLesson} from "./pictureEnglishTypes";
 import {resolveDuckTheaterScene,type TheaterPoseId,type TheaterPropKind} from "./duckTheaterScenes";
 import {speakLearningText,stopLearningSpeech,type LearningSpeechSpeed} from "./learningSpeech";
+import {installPiperVoice} from "./learningPiper";
 import {playDuckSfx} from "./duckShowSfx";
 import {PICTURE_ENGLISH_WORD_LESSONS,PICTURE_ENGLISH_PREPOSITION_LESSONS,PICTURE_ENGLISH_PHRASAL_VERB_LESSONS,PICTURE_ENGLISH_UNDERSTANDING_LESSONS} from "./pictureEnglishMvp";
 
@@ -290,7 +291,7 @@ export function PictureEnglishDuckShow({
 
   useEffect(()=>{
     let active=true;
-    void installPiperVoice(()=>{}).catch(error=>{
+    void installPiperVoice(()=>{}).catch((error:unknown)=>{
       if(active)console.warn("Piper Kristin background download failed; device speech remains active",error);
     });
     return()=>{active=false};
