@@ -39,6 +39,7 @@ export function LearnSectionPage({teacherEntry=false,languageGate}:{teacherEntry
  const shownHint=t("teacher:languageHint."+(clientReady&&teachingMode==="immersion"?"immersion":"switchHelp"),{native:shownNativeName,target:shownTargetName});
  const loading=<p role="status">{t("common:loading")}</p>;
  function content(banner:ReactNode,continuation:LearnContinuation|null){
+  if(shownTarget!=="英文"&&shownTarget!=="日文")return null;
   return <>
    <section className="crew-learn-hub-teacher crew-learn-hub-compact crew-learn-friend" aria-label={teacher("learnSlim.aiFriend")}><Link className="learn-avatar-switch" to="/chat" aria-label={t("friends:all")} title={t("friends:all")}><img className="crew-learn-teacher-portrait" src={zoePortrait} width="40" height="40" alt=""/></Link><span className="crew-learn-teacher-copy"><strong>Zoe</strong><small>{teacher("learnSlim.aiFriend")}</small></span><Link className="crew-learn-teacher-start" to="/friend/live?id=zoe">{teacher("learnSlim.chatFriend")}</Link></section>
    <section className="learn-study-group" aria-labelledby="learn-study-title"><h2 id="learn-study-title">{teacher("learnSlim.studyGroup")}</h2><div className="learn-study-list">
