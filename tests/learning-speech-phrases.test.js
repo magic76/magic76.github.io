@@ -20,15 +20,16 @@ test("learning offers a cached Piper Kristin voice while keeping device speech a
  assert.match(worker,/MODEL_CARD/);
  assert.match(worker,/TtsSession\.create/);
  assert.match(duck,/installPiperVoice/);
- assert.match(duck,/Download Kristin/);
- assert.match(duck,/Remove voice/);
+ assert.match(duck,/void installPiperVoice\(\)=>\{\}/);
+ assert.match(worker,/attempt<3/);
+ assert.doesNotMatch(duck,/duck-piper-voice|Download Kristin|Remove voice/);
  for(const path of ["web-spa/src/teacher/PhrasebookPage.tsx","web-spa/src/teacher/VocabularyPage.tsx","web-spa/src/live/TextChatLearning.tsx"]){
   assert.doesNotMatch(read(path),/onModelStatus|modelDownloading/);
  }
 });
 
 test("all supported locales retain phrase, vocabulary and chat learning copy",()=>{
- for(const locale of ["de","en","es","fr","id","ja","ko","pt-BR","th","vi","zh-TW"]){
+ for(const locale of ["de","en","es","fr","id","ja","ko","pt-BR","th","vi","zh-CN","zh-TW"]){
   const teacher=JSON.parse(read("web-spa/src/i18n/locales/"+locale+"/teacher.json"));
   const voice=JSON.parse(read("web-spa/src/i18n/locales/"+locale+"/voice.json"));
   for(const key of ["phrases","phrasesDesc"])assert.ok(teacher.learn[key],locale+" learn."+key);

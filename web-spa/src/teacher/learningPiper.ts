@@ -5,6 +5,7 @@ type PiperWorkerRequest={id:number;type:"status"|"install"|"remove"|"speak";text
 type PiperWorkerReply={id:number;type:"result";value?:unknown}|{id:number;type:"progress";loaded:number;total:number}|{id:number;type:"error";message:string};
 type Pending={resolve:(value:unknown)=>void;reject:(error:Error)=>void;progress?:(loaded:number,total:number)=>void};
 
+let installPromise:Promise<void>|null=null;
 let worker:Worker|null=null;
 let nextRequestId=1;
 let installedCache:boolean|null=null;
@@ -44,10 +45,15 @@ export async function isPiperVoiceInstalled():Promise<boolean>{
  try{installedCache=await request<boolean>("status");return installedCache}catch{return false}
 }
 
-export async function installPiperVoice(onProgress:(loaded:number,total:number)=>void):Promise<void>{
- if(typeof navigator!="undefined"&&navigator.storage?.persist)await navigator.storage.persist().catch(()=>false);
- installedCache=await request<boolean>("install",{progress:onProgress});
- if(!installedCache)throw Error("PIPER_INSTALL_INCOMPLETE");
+export function installPiperVoice(onProgress:(loaded:number,total:number)=>void):Promise<void>{
+ if(installPromise)return installPromise;
+ const task=(async()=>{
+  if(typeof navigator!="undefined"&&navigator.storage?.persist)await navigator.storage.persist().catch(()=>false);
+  installedCache=await request<boolean>("install",{progress:onProgress});
+  if(!installedCache)throw Error("PIPER_INSTALL_INCOMPLETE");
+ })();
+ installPromise=task.finally(()=>{installPromise=null});
+ return installPromise;
 }
 
 export async function removePiperVoice():Promise<void>{

@@ -262,7 +262,7 @@
       "social": "社交"
     },
     "kicker": "单字练习",
-    "neuralVoiceHint": "下载约 64 MB 的 Piper Kristin 语音，即可在本机朗读英文。安装前使用设备语音。",
+    "neuralVoiceHint": "英文 Piper Kristin 语音会在后台自动准备；完成前先使用设备语音。",
     "modelDownloading": "模型下载中",
     "listenExample": "听例句",
     "saved": "✓ 已收藏",

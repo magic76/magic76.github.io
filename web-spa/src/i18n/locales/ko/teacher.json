@@ -262,7 +262,7 @@
       "social": "사교"
     },
     "kicker": "단어 연습",
-    "neuralVoiceHint": "영어 발음을 위해 약 64MB의 Piper Kristin 음성을 다운로드해 기기에 저장할 수 있습니다. 설치 전에는 기기 음성을 사용합니다.",
+    "neuralVoiceHint": "영어 Piper Kristin 음성을 백그라운드에서 준비합니다. 준비되는 동안에는 기기 음성을 사용합니다.",
     "modelDownloading": "모델 다운로드 중",
     "listenExample": "예문 듣기",
     "saved": "✓ 저장됨",
