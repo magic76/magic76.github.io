@@ -338,5 +338,5 @@ test("ordinary teacher camera tip is device-only, passive, one-time and limited 
 });
 
 test("camera tip has room for a short two or three line message",()=>{
- assert.match(style,/\.teacher-camera-tip\{[^}]*width:min\(230px,calc\(100vw - 56px\)\);max-width:none/);
+ assert.match(css,/\.teacher-camera-tip\{[^}]*width:min\(230px,calc\(100vw - 56px\)\);max-width:none/);
 });
