@@ -280,8 +280,7 @@ export function PictureEnglishDuckShow({
   const [position,setPosition]=useState({id:lesson.id,index:0});
   const beatIdx=position.id===lesson.id?position.index:0;
   const [playing,setPlaying]=useState(true);
-  const [chosenSpeed,setSpeed]=useState<LearningSpeechSpeed>();
-  const speed=chosenSpeed??(guided?"slow":"normal");
+  const [speed,setSpeed]=useState<LearningSpeechSpeed>("normal");
   const [muted,setMuted]=useState(false);
   const [continuous,setAutoNext]=useState<boolean>();
   const autoNext=continuous??!guided;
