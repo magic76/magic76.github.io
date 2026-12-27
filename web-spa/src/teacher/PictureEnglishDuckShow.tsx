@@ -5,7 +5,6 @@ import {resolveDuckTheaterScene,type TheaterPoseId,type TheaterPropKind} from ".
 import {speakLearningText,stopLearningSpeech,type LearningSpeechSpeed} from "./learningSpeech";
 import {installPiperVoice} from "./learningPiper";
 import {playDuckSfx} from "./duckShowSfx";
-import {TextChatPanel} from "../live/TextChatPanel";
 import {PICTURE_ENGLISH_WORD_LESSONS,PICTURE_ENGLISH_PREPOSITION_LESSONS,PICTURE_ENGLISH_PHRASAL_VERB_LESSONS,PICTURE_ENGLISH_UNDERSTANDING_LESSONS} from "./pictureEnglishMvp";
 
 import {DUCK_CLASS_PART_BOUNDARIES,duckClass,type Story} from "./duckClassScripts";
@@ -289,7 +288,6 @@ export function PictureEnglishDuckShow({
   const speaking=useRef(false);
   const redraw=useRef<(()=>void)|null>(null);
   const [position,setPosition]=useState({id:lesson.id,index:0});
-  const [duckChatOpen,setDuckChatOpen]=useState(false);
   const beatIdx=position.id===lesson.id?position.index:0;
   const [playing,setPlaying]=useState(true);
   const [speed,setSpeed]=useState<LearningSpeechSpeed>("normal");
@@ -848,12 +846,10 @@ export function PictureEnglishDuckShow({
       <button type="button" className="duck-show-play" onClick={togglePlayback}>{finished?"再上一次":playing?(zh?"⏸ 暫停":ja?"⏸ 停止":ko?"⏸ 일시정지":"⏸ Pause"):(zh?"▶ 繼續":ja?"▶ 再生":ko?"▶ 재생":"▶ Play")}</button>
       <button type="button" onClick={onNextLesson} aria-label={zh?"下一課":"Next lesson"}>⏭</button>
       <button type="button" className={autoNext?"is-on":undefined} aria-pressed={autoNext} onClick={()=>setAutoNext(!autoNext)}>{zh?"連播":ja?"連続":ko?"연속":"Auto"}</button>
-      <button type="button" onClick={()=>{stopLearningSpeech();setPlaying(false);setDuckChatOpen(v=>!v)}}>{zh?"和小鴨練習":ja?"アヒルと練習":ko?"오리와 연습":"Chat with Duck"}</button>
       <button type="button" className={speed==="slow"?"is-on":undefined} onClick={()=>setSpeed(speed==="slow"?"normal":"slow")}>{speed==="slow"?"0.8×":"1×"}</button>
       <button type="button" className={muted?"is-on":undefined} onClick={()=>setMuted(m=>!m)} aria-label={muted?"Unmute":"Mute"}>{muted?"🔇":"🔊"}</button>
     </div>
 
-    {duckChatOpen&&<div className="duck-show-chat-panel" role="dialog" aria-modal="true" aria-label={zh?"和小鴨英文對話":"English chat with Duck"} style={{position:"fixed",inset:"12px",zIndex:2000,overflow:"auto",padding:"16px",background:"var(--surface,#fff)",borderRadius:"18px",boxShadow:"0 16px 50px #0005"}}><button type="button" className="duck-show-chat-close" onClick={()=>setDuckChatOpen(false)} aria-label={zh?"關閉":"Close"} style={{position:"sticky",top:"0",float:"right",zIndex:1}}>×</button><TextChatPanel forceGuest guestEndpoint="/api/guest/duck-text" sessionScope={"duck:"+lesson.id} speaker={zh?"小鴨老師":"Duck"} english system={`You are Duck, a friendly English tutor for a short lesson about “${lesson.word}”. Speak only in simple English. Ask one short follow-up question at a time. Correct the learner gently in one sentence, then keep the conversation going. Stay on this lesson topic. Keep every reply under 45 words.`} /></div>}
     {guided&&responding&&<button type="button" className="duck-show-answer-ready" onClick={()=>wakeWaitRef.current?.()}>{zh?"我說好了，繼續 →":ja?"言い終わったので続ける →":ko?"말했어요, 계속 →":"I’m done speaking →"}</button>}
     {finished&&<button type="button" className="duck-show-next-lesson" onClick={part+1<partCount?continuePart:onNextLesson}>{part+1<partCount?(zh?"繼續第 "+(part+2)+" 段 →":ja?(part+2)+" 部へ進む →":ko?(part+2)+"부 계속하기 →":"Continue to part "+(part+2)+" →"):(zh?"下一堂："+nextLessonTitle+" →":ja?"次のレッスン："+nextLessonTitle+" →":ko?"다음 수업: "+nextLessonTitle+" →":"Next lesson: "+nextLessonTitle+" →")}</button>}
     {guided&&<div className="duck-class-tools">

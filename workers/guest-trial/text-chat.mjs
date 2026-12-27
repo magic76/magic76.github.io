@@ -173,7 +173,7 @@ async function sendText(env,input,deps,visitor,quotaKey=visitor,dailyLimit=DAILY
   return json({code:"TEMP_UNAVAILABLE"},503);
  }
 }
-/** Inject the existing Turnstile validator and server-side Gemini key selector. */
+/** Inject the existing Turnstile validator and provider bindings. */
 export async function onTextRequest(request,env,deps,provider="gemini"){
  const origin=request.headers.get("origin");
  if(!["https://www.3sssi.com","https://koolo.app"].includes(origin)||new URL(request.url).origin!==origin)return json({code:"ORIGIN_REJECTED"},403);
