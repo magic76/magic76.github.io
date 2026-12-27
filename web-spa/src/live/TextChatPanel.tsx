@@ -158,7 +158,7 @@ export function TextChatPanel({guestEndpoint,forceGuest=false,system:baseSystem,
     setGuestPhase(current=>current==="checking"?(getSavedGuestSession()?"active":"ready"):current);
    }).catch(()=>{if(mounted.current&&!controller.signal.aborted){setConfigRetryable(true);setGuestPhase("unavailable")}});
   return()=>controller.abort();
- },[guestMode,configRetry]);
+ },[applyConfig,endpoint,guestMode,configRetry]);
  function invalidateGuestGrant(){
   try{sessionStorage.removeItem(SESSION_STORAGE_KEY)}catch{}
   setGuestToken("");setGuestPhase("ready");setRequestSent(false);
