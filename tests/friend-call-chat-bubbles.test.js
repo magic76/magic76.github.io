@@ -221,3 +221,13 @@ test("friend message bubbles use a readable plum surface over call portraits",()
  assert.match(style,/\.friend-chat-bubbles \.friend-bubble-user\{[^}]*background:rgba\(62,31,78,\.9\)[^}]*color:#fff/);
  assert.match(style,/\.friend-chat-bubbles \.friend-bubble-user\{[^}]*border:1px solid rgba\(220,178,255,\.52\)/);
 });
+
+test("friend call options expose the existing privacy-safe voice log action",()=>{
+ assert.match(page,/import\{CopyVoiceLog\}from"\.\.\/live\/CopyVoiceLog"/);
+ assert.match(page,/<FriendCallMenuPreferences[^>]*\/>\s*<CopyVoiceLog\/>/);
+});
+
+test("natural phrasing dialog keeps readable dark text over its light sheet",()=>{
+ const feedback=read("web-spa/src/live/learningFeedback.css");
+ assert.match(feedback,/\.live-feedback-dialog\{color:#24212a/);
+});
