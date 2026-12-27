@@ -3,7 +3,7 @@
 .friend-chat-bubbles .friend-bubble-turn{display:contents}
 .friend-chat-bubbles .friend-bubble{box-sizing:border-box;max-width:86%;min-width:0;flex:0 0 auto;padding:11px 13px;border-radius:16px;overflow-wrap:anywhere;white-space:pre-wrap}
 .friend-chat-bubbles .friend-bubble-ai{align-self:flex-start;background:#f6f9ff;color:#182640;border-bottom-left-radius:5px}
-.friend-chat-bubbles .friend-bubble-user{align-self:flex-end;background:#c9ddff18;border:1px solid #bed4f038;color:#fff;border-bottom-right-radius:5px}
+.friend-chat-bubbles .friend-bubble-user{align-self:flex-end;background:rgba(62,31,78,.9);border:1px solid rgba(220,178,255,.52);color:#fff;border-bottom-right-radius:5px;box-shadow:0 3px 14px rgba(18,8,25,.16)}
 .friend-chat-bubbles .friend-bubble p{font-size:12px;line-height:1.5;margin:5px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .friend-chat-bubbles .friend-bubble-ai p{font-weight:650}
 .friend-phone-stage .friend-chat-bubbles .friend-bubble:not(.has-visual-reply)>p{font-size:15px;line-height:1.55;font-weight:450;margin:0}

@@ -28,7 +28,7 @@ import{useFriendTextViewport,useFriendBodyTheme,useFriendVoiceTheme}from"./useFr
 import{friendVoiceStatusKey,friendVisualStateKey,isFriendCallActive}from"./friendVoiceStatusKey";
 import{FriendChatHistory}from"./FriendChatHistory";
 import{FriendCallMenu,FriendCallMenuTrigger}from"./FriendCallMenu";
-import{FriendCallMenuPreferences}from"./FriendCallMenuPreferences";
+import{FriendCallMenuPreferences}from"./FriendCallMenuPreferences";import{CopyVoiceLog}from"../live/CopyVoiceLog";
 import{useCallTranslationPreference}from"./useCallTranslationPreference";
 import{GuestLiveStarter}from"../live/GuestLiveStarter";
 import{GuestTrialFinish,usePostCallReturn}from"../live/GuestTrialExperience";
@@ -251,7 +251,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
     <FriendCallMenu inCall={true} open={showCallOptions} onClose={()=>setShowCallOptions(false)} title={t("callCaptions.more")} closeLabel={t("callCaptions.closeMenu")}><div className="friend-call-settings">
     <LanguageModePicker role="friend" mode={friendChatMode} labels={{natural:t("chatModeNatural"),bilingual:t("chatModeBilingual"),immersion:t("chatModeImmersion")}} onChange={changeFriendChatMode} disabled={liveSettingLocked(live)} note={modeNote}/>
     <LivePacePicker role="friend" live={live}/>
-    <FriendCallMenuPreferences hintsEnabled={replyHints.enabled} hintsLocked={replyHintsLocked(live.state)} onHintsToggle={replyHints.toggle} translationEnabled={translationEnabled} onTranslationToggle={toggleTranslation}/>
+    <FriendCallMenuPreferences hintsEnabled={replyHints.enabled} hintsLocked={replyHintsLocked(live.state)} onHintsToggle={replyHints.toggle} translationEnabled={translationEnabled} onTranslationToggle={toggleTranslation}/><CopyVoiceLog/>
     </div>
     <div className="live-presets">
      {active?<><button type="button" onClick={()=>live.sendText(languageDirective+"\nChange to a natural everyday topic and ask one brief question. Do not greet again.")}>{t("friendLive.changeTopic")}</button>{!guestStarted&&<LiveSearchAction live={live} english={english} label={english?"What's new lately?":"聊聊最近發生的事"}

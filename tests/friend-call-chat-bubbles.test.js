@@ -8,7 +8,7 @@ const hints=read("web-spa/src/live/useSuggestedReplies.ts");
 const page=read("web-spa/src/friends/FriendLiveConversation.tsx");
 test("AI bubble is left, learner bubble is right using existing call colors",()=>{
  assert.match(style,/\.friend-bubble-ai\{align-self:flex-start;background:#f6f9ff/);
- assert.match(style,/\.friend-bubble-user\{align-self:flex-end;background:#c9ddff18/);
+ assert.match(style,/\.friend-bubble-user\{align-self:flex-end;background:rgba\(62,31,78,\.9\)/);
  assert.match(list,/friend-bubble-ai/);
  assert.match(list,/friend-bubble-user/);
 });
@@ -215,4 +215,19 @@ test("stream reveals only new words, immediately settles edits and final turns",
  const long=batch("","word ".repeat(150));
  assert.equal(long.length,150);
  assert.ok(long.at(-1).delay+260<=600);
+});
+
+test("friend message bubbles use a readable plum surface over call portraits",()=>{
+ assert.match(style,/\.friend-chat-bubbles \.friend-bubble-user\{[^}]*background:rgba\(62,31,78,\.9\)[^}]*color:#fff/);
+ assert.match(style,/\.friend-chat-bubbles \.friend-bubble-user\{[^}]*border:1px solid rgba\(220,178,255,\.52\)/);
+});
+
+test("friend call options expose the existing privacy-safe voice log action",()=>{
+ assert.match(page,/import\{CopyVoiceLog\}from"\.\.\/live\/CopyVoiceLog"/);
+ assert.match(page,/<FriendCallMenuPreferences[^>]*\/>\s*<CopyVoiceLog\/>/);
+});
+
+test("natural phrasing dialog keeps readable dark text over its light sheet",()=>{
+ const feedback=read("web-spa/src/live/learningFeedback.css");
+ assert.match(feedback,/\.live-feedback-dialog\{color:#24212a/);
 });

@@ -2044,6 +2044,14 @@
       !attempt.readingOpen&&session.voiceInputSeen;
   }
 
+  // Live can occasionally include a function-call example in output transcription
+  // instead of emitting a native toolCall. Keep that protocol text out of captions.
+  function stripAccidentalRenderReply(text){
+    var source=String(text||"");
+    var cleaned=source.replace(/(^|\s)render_reply\s*\(\s*\{[\s\S]*?\}\s*\)/gi,"$1");
+    return cleaned===source?source:cleaned.replace(/[ \t]{2,}/g," ").trim();
+  }
+
   LiveSession.prototype._handleServer=function(server,attempt){
     if(!this._isActiveAttempt(attempt))return;
     if(this.options.rollingCaptionAudio){this._handleRollingCaption(server,attempt);return;}
@@ -2119,6 +2127,10 @@
     }
 
     var output=server.outputTranscription||server.output_transcription;
+    if(output&&typeof output.text==="string"){
+      var cleanedOutput=stripAccidentalRenderReply(output.text);
+      if(cleanedOutput!==output.text){voiceEvent(this,"render-reply-spoken-text-filtered");output=cleanedOutput?Object.assign({},output,{text:cleanedOutput}):null;}
+    }
     if(!suppressOutput&&!attempt.loopSuppressed&&output&&output.text){
       voiceEvent(this,"output-transcript",true);
       // The explicit audio transcript supersedes any inline text fragments.
