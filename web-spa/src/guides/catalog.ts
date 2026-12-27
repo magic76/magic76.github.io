@@ -318,83 +318,172 @@ export const guides:Record<GuideSlug,Record<GuideLocale,GuideContent>>={
 },
  "japanese-learning":{
  "zh": {
-  "title": "日文自學入門｜五十音、基礎文法與旅遊會話｜Koolo",
-  "description": "從平假名、片假名與日文助詞開始，閱讀日文教材，再用 AI 老師練習會話。",
-  "label": "日文自學",
-  "headline": "日文自學怎麼開始？從五十音到會話",
-  "intro": "初學日文不必先背完所有單字。先辨識假名與音拍，再學能用在生活中的句型。Koolo 日文教材包含假名、文法、旅遊、日常表達、單字及閱讀。",
+  "title": "AI 日文口說練習｜日文自學教材與旅遊會話｜Koolo",
+  "description": "從五十音和基礎句型開始，使用 60 堂日文教材銜接 AI 老師口說；練習日常會話與旅遊情境，開口前可先聽、讀、跟說。語音資格與額度依網站顯示。",
+  "label": "日文自學與會話",
+  "headline": "AI 日文老師陪你開口：從教材練到旅遊會話",
+  "intro": "不必等日文準備得很完美才開始說。Koolo 有 60 堂日文自學教材，涵蓋五十音、基礎文法、旅遊會話、日常表達、單字與閱讀；先看例句、聽日文示範，再帶著教材和 AI 老師練習。想出國前準備，也能從機場、電車、飯店、點餐等實用情境開始。即時語音需麥克風權限，登入與可用額度依頁面顯示。",
   "bullets": [
-   "先練五十音與長音、促音。",
-   "學會名詞＋です以及疑問句。",
-   "透過日文教材的例句與 AI 練習銜接實際情境。"
+   "從五十音與基礎句型開始，循序讀教材、聽例句，再用自己的話回答。",
+   "擔心說錯時，先練一個短句；熟悉後再請 AI 日文老師接著聊。",
+   "出國前挑一堂旅遊日文，練習機場、交通、住宿、點餐或求助。"
   ],
   "sections": [
    {
-    "heading": "五十音與音拍",
+    "heading": "AI 日文老師：想練時就開口練習",
     "paragraphs": [
-     "平假名與片假名可表示對應的音，例如 あ 和 ア。先從 あいうえお 開始，注意長音多一拍，小っ也占一拍。",
-     "在教材中聽示範（視裝置語音支援），再讀出例字，例如 あさ（早晨）與 すし（壽司）。"
-    ]
+     "自己讀教材時卡在發音、句型或不知道怎麼接話，可以從一堂日文教材進入 AI 老師練習。先說你目前會的句子，再請老師用簡單日文回應；需要時，也能用熟悉的語言詢問意思。每次集中練一個情境，比要求自己一次說得完整更容易開始。",
+     "即時語音需要麥克風權限；登入要求、每日可用時間及當下資格以 Koolo 頁面顯示為準。"
+    ],
+    "sample": {
+     "label": "從一句話開始",
+     "text": "こんにちは。日本語を勉強しています。ゆっくり話してください。",
+     "note": "你好，我正在學日文。請慢慢說。先照著說，再把最後一句換成你需要的請求。"
+    },
+    "link": {
+     "label": "打開日文教材與課程",
+     "target": "/teacher/japanese"
+    }
    },
    {
-    "heading": "第一個日文句型",
+    "heading": "不敢開口說日文？把第一句縮短",
     "paragraphs": [
-     "名詞加 です 可形成禮貌陳述。私は学生です。意思是我是學生；学生ですか。意思是你是學生嗎？",
-     "使用 は 標示話題，語境明確時可以省略。從自我介紹逐步練到點餐、問路及購物。"
-    ]
+     "害怕說錯時，先從自我介紹、點餐或問路的一句話開始，不必背完整對話。說完後聽 AI 老師怎麼回應，再用同一句重說一次；接著只多加一個資訊，例如人數、時間或想要的東西。",
+     "今天只練三分鐘也可以：先說一句、聽一個回應，再試著接一句。目標是熟悉開口與接話，不是一次消除所有錯誤。"
+    ],
+    "sample": {
+     "label": "點餐時可以先說",
+     "text": "ラーメンを一つお願いします。",
+     "note": "請給我一碗拉麵。先練清楚說出需求，再加上「請問推薦什麼？」"
+    }
+   },
+   {
+    "heading": "從日文自學教材接到實際會話",
+    "paragraphs": [
+     "Koolo 日文教材共 60 堂，分成五十音與發音 10 堂、基礎文法 18 堂、旅遊日文 12 堂、日常表達 8 堂、單字 6 堂及閱讀 6 堂。教材先提供重點、例句和可播放的日文示範；進入教材課程後，可以再跟 AI 老師練習，不用把自學和口說拆成兩套流程。",
+     "學完「です」句型，就試著介紹自己；看過點餐例句，就讓老師扮演店員。把教材裡的句子換成自己的資訊，才會開始變成能用的會話。"
+    ],
+    "sample": {
+     "label": "把課本句型換成自己的回答",
+     "text": "A：お名前は何ですか。 B：山田です。よろしくお願いします。",
+     "note": "先理解問句，再替換姓名並練習自然接話。"
+    }
+   },
+   {
+    "heading": "出國前日文旅遊情境實戰",
+    "paragraphs": [
+     "按預計行程挑一個情境先練：機場與入境、電車轉乘、飯店入住、拉麵店點餐、購物或遺失物求助。先用短句講清楚需求，再練習聽懂對方可能的下一句；如果聽不懂，也把「請再說一次」練熟。",
+     "以下入口會直接打開日文旅遊教材，可先看範例，再按課程中的按鈕和 AI 老師進行語音練習。"
+    ],
+    "link": {
+     "label": "開始機場與入境日文練習",
+     "target": "/teacher/japanese/airport"
+    }
    }
   ],
   "faq": [
    {
-    "question": "如何跟 AI 老師練日文？",
-    "answer": "從日文教材進入一堂課，選擇跟 AI 老師練習；教材提供切換學習語言的入口。語音功能依當下資格與額度。"
+    "question": "Koolo 有 AI 日文老師可以練口說嗎？",
+    "answer": "可以。從日文教材或學習頁進入老師練習，使用日文例句開始對話。需要麥克風權限；登入與語音額度依當下頁面顯示。"
+   },
+   {
+    "question": "日文初學者不敢開口，適合怎麼開始？",
+    "answer": "先選一堂五十音或基礎句型教材，讀一個例句、聽示範，再練一句簡短自我介紹或點餐用語。熟悉後再請 AI 老師用簡單日文接話。"
+   },
+   {
+    "question": "可以練出國旅遊會話嗎？",
+    "answer": "可以從日文旅遊教材選機場、電車、飯店、餐廳、購物及求助情境，閱讀例句後再與 AI 老師練習。實際語音使用資格與額度以產品頁面為準。"
    }
   ],
   "cta": "開始日文教材",
   "target": "/teacher/japanese",
-  "secondary": "認識 AI 朗讀糾音",
-  "secondaryTarget": "/guides/ai-reading-aloud"
+  "secondary": "練習機場與入境日文",
+  "secondaryTarget": "/teacher/japanese/airport"
  },
  "en": {
-  "title": "Learn Japanese for Beginners | Kana, Grammar and Conversation | Koolo",
-  "description": "Study hiragana, katakana and basic Japanese grammar, then practice everyday and travel situations with an AI tutor.",
-  "label": "Japanese study",
-  "headline": "Learn Japanese: from kana to everyday conversation",
-  "intro": "Start with kana and mora timing, then build useful sentence patterns. Koolo offers Japanese lessons in kana, grammar, travel, everyday expressions, vocabulary and reading.",
+  "title": "AI Japanese Speaking Practice | Self-Study Lessons & Travel Japanese | Koolo",
+  "description": "Start with kana and basic Japanese, then practice with an AI tutor across 60 self-study lessons, everyday conversation, and travel scenarios. Read and listen before speaking; voice eligibility and limits appear on the site.",
+  "label": "Japanese self-study and conversation",
+  "headline": "Practice Japanese with an AI tutor, from lessons to travel conversations",
+  "intro": "You do not need to feel perfectly prepared before you start speaking Japanese. Koolo has 60 lessons covering kana, basic grammar, travel conversations, everyday expressions, vocabulary, and reading. Read an example, listen to Japanese, then practice with an AI tutor. Before a trip, start with practical situations such as airports, trains, hotels, and ordering food. Voice practice needs microphone permission; sign-in and available time are shown in the product.",
   "bullets": [
-   "Learn kana, long vowels and small っ.",
-   "Practice noun sentences with です and questions.",
-   "Move from lesson examples to conversation practice."
+   "Start with kana and basic sentence patterns, then read, listen, and answer in your own words.",
+   "If you are nervous about making mistakes, begin with one short sentence and let the AI tutor respond.",
+   "Before traveling, choose a lesson about the airport, transport, hotels, ordering, or asking for help."
   ],
   "sections": [
    {
-    "heading": "Kana and mora timing",
+    "heading": "Practice speaking with an AI Japanese tutor",
     "paragraphs": [
-     "Hiragana あ and katakana ア represent the same basic sound. Start with あいうえお. Long vowels take an extra mora; small っ also takes one mora.",
-     "Listen when device speech is supported and read examples such as あさ (morning) and すし (sushi)."
-    ]
+     "If you get stuck on pronunciation, a sentence pattern, or what to say next, open an AI tutor practice from a Japanese lesson. Start with a sentence you already know and ask the tutor to respond in simple Japanese. When needed, ask about the meaning in a language you are comfortable with.",
+     "Live voice requires microphone permission. Sign-in requirements and the available daily voice allowance depend on what the Koolo page shows."
+    ],
+    "sample": {
+     "label": "Start with one sentence",
+     "text": "こんにちは。日本語を勉強しています。ゆっくり話してください。",
+     "note": "Hello, I am studying Japanese. Please speak slowly. Say it once, then change the last request to something you need."
+    },
+    "link": {
+     "label": "Open Japanese lessons",
+     "target": "/teacher/japanese"
+    }
    },
    {
-    "heading": "Your first Japanese sentence pattern",
+    "heading": "Nervous about speaking Japanese? Make the first sentence shorter",
     "paragraphs": [
-     "A noun followed by です forms a polite statement. 私は学生です。 means I am a student; 学生ですか。 asks whether someone is a student.",
-     "The particle は introduces a topic; omit it when the topic is clear. Build from introductions to ordering food and asking directions."
-    ]
+     "You do not need to memorize a full dialogue. Begin with one sentence for introducing yourself, ordering, or asking for directions. Listen to the AI tutor's reply and try the same sentence again; then add just one detail, such as a number, time, or item.",
+     "A three-minute practice is enough to get started: say one sentence, listen to one reply, and try one follow-up. The goal is to get used to speaking and responding, not to eliminate every mistake at once."
+    ],
+    "sample": {
+     "label": "A first sentence for ordering",
+     "text": "ラーメンを一つお願いします。",
+     "note": "One bowl of ramen, please. First make the request clear, then practice asking what the shop recommends."
+    }
+   },
+   {
+    "heading": "Move from Japanese self-study lessons into real conversation",
+    "paragraphs": [
+     "Koolo has 60 Japanese lessons: 10 for kana and pronunciation, 18 for basic grammar, 12 for travel Japanese, 8 for everyday expressions, 6 for vocabulary, and 6 for reading. Lessons provide explanations, examples, and playable Japanese speech. Open a lesson to continue with an AI tutor, so self-study and speaking practice connect in one learning flow.",
+     "After a lesson on です sentences, introduce yourself. After reading an ordering example, let the tutor play the shop clerk. Replace the textbook details with your own to turn the example into a conversation you can use."
+    ],
+    "sample": {
+     "label": "Use a sentence pattern for your own answer",
+     "text": "A: お名前は何ですか。 B: 山田です。よろしくお願いします。",
+     "note": "Understand the question, then replace the name and practice a natural reply."
+    }
+   },
+   {
+    "heading": "Practice Japanese travel situations before your trip",
+    "paragraphs": [
+     "Choose one situation from your itinerary: airport and immigration, trains, hotel check-in, ordering ramen, shopping, or asking for help with a lost item. Start with a short request, then practice listening for a likely reply. Learn how to ask someone to repeat themselves if you get stuck.",
+     "Open the travel lesson to read an example first, then use its lesson button to practice speaking with an AI tutor."
+    ],
+    "link": {
+     "label": "Practice Japanese for the airport",
+     "target": "/teacher/japanese/airport"
+    }
    }
   ],
   "faq": [
    {
-    "question": "How do I practice speaking Japanese with AI?",
-    "answer": "Open a Japanese lesson and choose to practice with the AI tutor. The lesson offers a way to switch the learning language. Voice access depends on current eligibility and allowance."
+    "question": "Can I practice Japanese speaking with an AI tutor on Koolo?",
+    "answer": "Yes. Open Japanese lessons or enter tutor practice from the learning page, then start with a Japanese example. Microphone permission is required for voice; sign-in and voice limits are shown in the product."
+   },
+   {
+    "question": "How can a beginner who is nervous about speaking get started?",
+    "answer": "Choose a kana or basic grammar lesson, read and listen to one example, then practice a short introduction or ordering phrase. After that, ask the AI tutor to continue in simple Japanese."
+   },
+   {
+    "question": "Can I practice Japanese for a trip?",
+    "answer": "Yes. Choose a Japanese travel lesson for the airport, trains, hotels, restaurants, shopping, or asking for help. Read the examples and continue speaking practice with an AI tutor."
    }
   ],
-  "cta": "Open Japanese lessons",
+  "cta": "Start Japanese lessons",
   "target": "/teacher/japanese",
-  "secondary": "Explore AI reading aloud",
-  "secondaryTarget": "/guides/ai-reading-aloud"
+  "secondary": "Practice airport Japanese",
+  "secondaryTarget": "/teacher/japanese/airport"
  }
 },
-
  "english-phrasal-verbs":{
   zh:{
    title:"英文片語動詞怎麼用？pick up 例句與情境練習｜Koolo",

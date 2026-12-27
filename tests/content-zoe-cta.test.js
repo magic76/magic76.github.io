@@ -50,8 +50,12 @@ test("guide and research voice cards show a real sentence, preserve secondary li
  const guide=src("guides/GuidePage.tsx"),research=src("briefing/BriefingDetailPage.tsx"),live=src("friends/FriendLiveConversation.tsx"),hook=src("friends/useFriendContentTopic.tsx");
  const guideEnd=guide.slice(guide.indexOf('className="crew-guide-end"'),guide.indexOf('className="crew-guide-aside"'));
  assert.match(guideEnd,/practice\.phrase/);
- assert.match(guideEnd,/to=\{practiceTarget\} onClick=\{trackPractice\}/);
- assert.match(guideEnd,/to="\/fortune\?daily=1"/);
+ assert.match(guideEnd,/to=\{japaneseGuide\?guide\.target:practiceTarget\} onClick=\{trackPractice\}/);
+ assert.match(guideEnd,/japaneseGuide\?guide\.secondaryTarget:"\/fortune\?daily=1"/);
+ assert.match(guide,/japaneseGuide=slug==="japanese-learning"/);
+ const japanese=src("guides/catalog.ts");
+ for(const phrase of ["AI 日文口說練習","AI 日文老師陪你開口","不敢開口說日文","日文自學教材接到實際會話","出國前日文旅遊情境","/teacher/japanese/airport"])assert.ok(japanese.includes(phrase),"Japanese guide is missing "+phrase);
+ assert.match(japanese,/target": "\/teacher\/japanese"/);
  assert.match(guideEnd,/to=\{guide.target\}/,"keep original guide CTA");
  assert.match(guideEnd,/articlePractice\.help/);
  const researchEnd=research.slice(research.indexOf('className="briefing-section briefing-content-chat"'),research.indexOf('<ResearchDiscovery'));
