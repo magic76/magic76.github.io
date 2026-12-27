@@ -3,12 +3,25 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const read=file=>fs.readFileSync(file,"utf8");
 
-test("learning uses device speech without a neural worker or download UI",()=>{
+test("learning offers a cached Piper Kristin voice while keeping device speech as fallback",()=>{
  const speech=read("web-spa/src/teacher/learningSpeech.ts");
  assert.match(speech,/new SpeechSynthesisUtterance\(value\)/);
  assert.match(speech,/await speakText\(value,\{speed\}\)/);
- assert.doesNotMatch(speech,/new Worker|fetch\(|onnxruntime|uccharan|generateTiny/);
- assert.equal(fs.existsSync("web-spa/src/teacher/learningSpeech.worker.ts"),false);
+ assert.match(speech,/await isPiperVoiceInstalled\(\)/);
+ assert.match(speech,/await speakWithPiper\(value,speed,scale\)/);
+ const piper=read("web-spa/src/teacher/learningPiper.ts");
+ const worker=read("web-spa/src/teacher/learningPiper.worker.ts");
+ const duck=read("web-spa/src/teacher/PictureEnglishDuckShow.tsx");
+ assert.match(piper,/en_US-kristin-medium/);
+ assert.match(piper,/new Worker\(new URL\("\.\/learningPiper\.worker\.ts",import\.meta\.url\)/);
+ assert.match(piper,/navigator\.storage\?\.persist/);
+ assert.match(worker,/navigator\.storage\.getDirectory\(\)/);
+ assert.match(worker,/rhasspy\/piper-voices\/resolve\/v1\.0\.0/);
+ assert.match(worker,/MODEL_CARD/);
+ assert.match(worker,/TtsSession\.create/);
+ assert.match(duck,/installPiperVoice/);
+ assert.match(duck,/Download Kristin/);
+ assert.match(duck,/Remove voice/);
  for(const path of ["web-spa/src/teacher/PhrasebookPage.tsx","web-spa/src/teacher/VocabularyPage.tsx","web-spa/src/live/TextChatLearning.tsx"]){
   assert.doesNotMatch(read(path),/onModelStatus|modelDownloading/);
  }
@@ -20,6 +33,7 @@ test("all supported locales retain phrase, vocabulary and chat learning copy",()
   const voice=JSON.parse(read("web-spa/src/i18n/locales/"+locale+"/voice.json"));
   for(const key of ["phrases","phrasesDesc"])assert.ok(teacher.learn[key],locale+" learn."+key);
   for(const key of ["neuralVoiceHint","modelDownloading","listenExample","saved","saveExample","fromWord"])assert.ok(teacher.vocabulary[key],locale+" vocabulary."+key);
+  assert.match(teacher.vocabulary.neuralVoiceHint,/Piper[- ]Kristin/);
   for(const key of ["title","todayTitle","listeningTitle","listen","save","modelDownloading","delete","shadow","reviewed","recordStart","recordStop","recordPlayback","recordPrivacy","recordError","recordTeacher","recordClose","recordIntro"])assert.ok(teacher.phrasebook[key],locale+" phrasebook."+key);
   for(const key of ["listen","saved","savePhrase","save","originalPrefix","savedNote","modelDownloading"])assert.ok(voice.textChat.learning[key],locale+" textChat.learning."+key);
   assert.equal(teacher.phrasebook.modelDownloading,teacher.vocabulary.modelDownloading);

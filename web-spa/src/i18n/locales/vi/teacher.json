@@ -262,7 +262,7 @@
       "social": "Giao tiếp xã hội"
     },
     "kicker": "Từ vựng",
-    "neuralVoiceHint": "Phát âm tiếng Anh dùng Kokoro trên thiết bị; các ngôn ngữ được hỗ trợ khác dùng Kitten Pico. Hệ thống sẽ đọc cho đến khi mô hình sẵn sàng.",
+    "neuralVoiceHint": "Tải giọng Piper Kristin khoảng 64 MB để phát âm tiếng Anh ngay trên thiết bị. Trước khi cài đặt, Koolo dùng giọng của thiết bị.",
     "modelDownloading": "Đang tải mô hình",
     "listenExample": "Nghe câu ví dụ",
     "saved": "✓ Đã lưu",

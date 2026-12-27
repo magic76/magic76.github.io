@@ -262,7 +262,7 @@
       "social": "Vie sociale"
     },
     "kicker": "Vocabulaire",
-    "neuralVoiceHint": "La prononciation anglaise utilise Kokoro sur l’appareil ; les autres langues compatibles utilisent Kitten Pico. La voix système reste disponible pendant le chargement.",
+    "neuralVoiceHint": "Téléchargez la voix Piper Kristin d’environ 64 Mo pour la prononciation anglaise locale. La voix de l’appareil est utilisée avant son installation.",
     "modelDownloading": "Téléchargement du modèle",
     "listenExample": "Écouter l’exemple",
     "saved": "✓ Enregistré",

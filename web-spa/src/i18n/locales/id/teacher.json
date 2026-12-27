@@ -262,7 +262,7 @@
       "social": "Sosial"
     },
     "kicker": "Kosakata",
-    "neuralVoiceHint": "Pelafalan bahasa Inggris memakai Kokoro di perangkat; bahasa lain yang didukung memakai Kitten Pico. Suara sistem digunakan sampai model siap.",
+    "neuralVoiceHint": "Unduh suara Piper Kristin sekitar 64 MB untuk pelafalan bahasa Inggris secara lokal. Suara perangkat digunakan sebelum terpasang.",
     "modelDownloading": "Mengunduh model",
     "listenExample": "Dengarkan contoh",
     "saved": "✓ Tersimpan",

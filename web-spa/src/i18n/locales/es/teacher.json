@@ -262,7 +262,7 @@
       "social": "Vida social"
     },
     "kicker": "Vocabulario",
-    "neuralVoiceHint": "La pronunciación en inglés usa Kokoro en el dispositivo; otros idiomas compatibles usan Kitten Pico. Hasta que esté listo, se usa la voz del sistema.",
+    "neuralVoiceHint": "Descarga la voz Piper Kristin de unos 64 MB para pronunciar inglés localmente. Se usa la voz del dispositivo hasta instalarla.",
     "modelDownloading": "Descargando modelo",
     "listenExample": "Escuchar ejemplo",
     "saved": "✓ Guardado",
