@@ -28,6 +28,7 @@ test("Japanese materials are lazy, explicitly scoped and reuse Japanese speech a
  assert.match(dialog,/learnStartOption\(target,"scenario",continuation\)/);
  assert.match(dialog,/learnStartOption\(target,"study",continuation\)/);
  assert.match(dialog,/target==="日文"&&item\("\/teacher\/japanese\/restaurant"/);
+ assert.match(dialog,/target==="日文"&&item\("\/teacher\/japanese\/travel",t\("hub\.japaneseTravel"\)/);
  assert.match(read("teacher/coursePlacement.ts"),/export const isEnglishPlacement=.*?\/\^\(英文\|英語\|英语\|english\|en\(\?:\[-_\]\(\?:us\|gb\)\)\?\)\$\/i\.test\(language\.trim\(\)\)/);
  assert.match(hub,/const japaneseSelfStudy=clientReady&&target==="日文";/);
  assert.match(hub,/\{japaneseSelfStudy&&\[\{to:"\/teacher\/japanese\/kana"/);
