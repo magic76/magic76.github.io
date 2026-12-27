@@ -15,7 +15,7 @@ const PictureEnglishDiagram=lazy(()=>import("./PictureEnglishDiagrams").then(mod
 const PictureEnglishDuckBuddy=lazy(()=>import("./PictureEnglishDuckBuddy").then(module=>({default:module.PictureEnglishDuckBuddy})));
 const PictureEnglishDuckTheater=lazy(()=>import("./PictureEnglishDuckTheater").then(module=>({default:module.PictureEnglishDuckTheater})));
 const PictureEnglishDuckShow=lazy(()=>import("./PictureEnglishDuckShow").then(module=>({default:module.PictureEnglishDuckShow})));
-const DuckWorkersAiChat=lazy(()=>import("./DuckWorkersAiChat").then(module=>({default:module.DuckWorkersAiChat})));
+
 const zones=["story","chunks","dialogue","stuck","tomorrow"] as const;
 function renderIntro(text:string,english:boolean){return splitPictureEnglishIntro(text,english).map((part,index)=>part.kind==="bubble"?<span key={index} className={"picture-english-intro-bubble is-"+part.side} lang="en">{part.text}</span>:<span key={index} className="picture-english-intro-narration">{part.text}</span>)}
 export default function PictureEnglishPage(){
