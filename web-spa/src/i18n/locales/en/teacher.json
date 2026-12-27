@@ -262,7 +262,7 @@
       "social": "Social"
     },
     "kicker": "Vocabulary",
-    "neuralVoiceHint": "English pronunciation uses on-device Kokoro; other supported languages use Kitten Pico. System speech plays until the model is ready.",
+    "neuralVoiceHint": "Download the ~64 MB Piper Kristin voice for local English pronunciation. Device speech is used until it is installed.",
     "modelDownloading": "Downloading model",
     "listenExample": "Listen to example",
     "saved": "✓ Saved",

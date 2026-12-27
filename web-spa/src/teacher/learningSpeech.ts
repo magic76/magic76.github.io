@@ -1,5 +1,6 @@
 import {TARGET_LANGUAGES} from "./targetLanguages";
 import {getDeviceCapabilities,speakText} from "../lib/deviceCapabilities";
+import {isPiperVoiceInstalled,speakWithPiper,stopPiperSpeech} from "./learningPiper";
 
 export type LearningSpeechSpeed="normal"|"slow";
 const LANG_TAG:Record<string,string>={en:"en-US",es:"es-ES",fr:"fr-FR",de:"de-DE",it:"it-IT",pt:"pt-BR",ja:"ja-JP",ko:"ko-KR",vi:"vi-VN",th:"th-TH",zh:"zh-TW",id:"id-ID",ru:"ru-RU",hi:"hi-IN"};
@@ -28,7 +29,10 @@ export function normalizeLearningLanguage(value:string):string{
 }
 
 let finishCurrent:(()=>void)|null=null;
+let speechRequestId=0;
 export function stopLearningSpeech(){
+ speechRequestId+=1;
+ stopPiperSpeech();
  const finish=finishCurrent;finishCurrent=null;finish?.();
  try{window.speechSynthesis?.cancel()}catch{}
 }
@@ -56,14 +60,26 @@ export function selectLearningVoice(voices:SpeechSynthesisVoice[],locale:string,
  return candidates[idx]||primary;
 }
 
-/** Native English on the Android shell; standard Web Speech for browser/multilingual use. */
+/** Installed Piper Kristin for English learning; otherwise native/browser speech remains the zero-download fallback. */
 export async function speakLearningText(text:string,languageValue:string,options:{speed?:LearningSpeechSpeed;pitch?:number;voiceIndex?:number;rateScale?:number}={}):Promise<void>{
  const value=text.trim();if(!value)throw Error("EMPTY_SPEECH_TEXT");
  stopLearningSpeech();
+ const requestId=++speechRequestId;
  cleanupLegacyKokoroCache();
  const language=/^zh-cn$/i.test(languageValue)?"zh-CN":normalizeLearningLanguage(languageValue),speed=options.speed||"normal";
  const hasVoiceStyling=typeof options.pitch==="number"||(typeof options.voiceIndex==="number"&&options.voiceIndex>0)||typeof options.rateScale==="number";
  const mode=getDeviceCapabilities().tts;
+ if((language==="en"||language==="en-US")&&await isPiperVoiceInstalled()){
+  if(requestId!==speechRequestId)return;
+  try{
+   const scale=typeof options.rateScale==="number"&&Number.isFinite(options.rateScale)?options.rateScale:1;
+   await speakWithPiper(value,speed,scale);
+   return;
+  }catch(error){
+   if(!(error instanceof Error)||!error.message.includes("cancel"))console.warn("Piper learning voice playback failed; using device speech",error);
+  }
+ }
+ if(requestId!==speechRequestId)return;
  // The existing native bridge accepts text and rate only, not locale/voice/pitch.
  if(!hasVoiceStyling&&(language==="en"||language==="en-US")&&(mode==="native-message"||mode==="native-legacy")){
   await speakText(value,{speed});return;

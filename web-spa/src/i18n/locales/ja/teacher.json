@@ -262,7 +262,7 @@
       "social": "人付き合い"
     },
     "kicker": "単語練習",
-    "neuralVoiceHint": "英語の発音には端末内の Kokoro、その他の対応言語には Kitten Pico を使います。モデルの準備ができるまではシステム音声で再生します。",
+    "neuralVoiceHint": "英語の発音には約64 MBのPiper Kristin音声をダウンロードして端末内に保存できます。インストール前は端末の音声を使います。",
     "modelDownloading": "モデルをダウンロード中",
     "listenExample": "例文を聞く",
     "saved": "✓ 保存済み",

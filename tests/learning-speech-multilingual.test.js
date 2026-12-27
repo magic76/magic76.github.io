@@ -6,14 +6,15 @@ const {stripTypeScriptTypes}=require("node:module");
 const source=fs.readFileSync("web-spa/src/teacher/learningSpeech.ts","utf8");
 const code=stripTypeScriptTypes(source.replace(/^import .*;$/gm,"").replace(/\bexport\s+/g,""),{mode:"strip"});
 const voice=(lang,localService=true,isDefault=false)=>({lang,localService,default:isDefault});
-function load({mode="browser",voices=[],autoEnd=true}={}){
- const said=[],native=[];
+function load({mode="browser",voices=[],autoEnd=true,piperInstalled=false}={}){
+ const said=[],native=[],piper=[];
  const synth={getVoices:()=>voices,cancel(){},speak(u){said.push(u);if(autoEnd)u.onend()}};
  class Utterance{constructor(text){this.text=text}}
  const context={TARGET_LANGUAGES:[{code:"ja",value:"日文",spoken:"Japanese"}],window:{speechSynthesis:synth},SpeechSynthesisUtterance:Utterance,
-  getDeviceCapabilities:()=>({tts:mode}),speakText:async(text,options)=>native.push([text,options.speed])};
+  getDeviceCapabilities:()=>({tts:mode}),speakText:async(text,options)=>native.push([text,options.speed]),
+  isPiperVoiceInstalled:async()=>piperInstalled,speakWithPiper:async(text,speed,scale)=>piper.push([text,speed,scale]),stopPiperSpeech(){}};
  const api=vm.runInNewContext(code+";({normalizeLearningLanguage,selectLearningVoice,speakLearningText,stopLearningSpeech})",context);
- return {...api,said,native};
+ return {...api,said,native,piper};
 }
 test("all learning languages use explicit locale and matching device voice, never an unrelated voice",async()=>{
  const us=voice("en-US"),gb=voice("en-GB"),ja=voice("ja-JP"),de=voice("de-DE"),zh=voice("zh-TW");
@@ -40,14 +41,21 @@ test("native Android English preserves rate; other languages keep browser locale
   assert.equal(api.said[0].lang,"fr-FR");assert.equal(api.said[0].rate,0.8);
  }
 });
+test("installed Piper Kristin handles English learning speech before native or browser TTS",async()=>{
+ const api=load({mode:"native-message",piperInstalled:true});
+ await api.speakLearningText("Could I get a latte, please?","en",{speed:"slow",rateScale:1.1});
+ assert.deepEqual(api.piper,[["Could I get a latte, please?","slow",1.1]]);
+ assert.equal(api.native.length,0);assert.equal(api.said.length,0);
+});
 test("browser waits for playback end, settles interrupted speech and reports synthesis failures",async()=>{
  const api=load({autoEnd:false});
  let ended=false;const first=api.speakLearningText("first","en").then(()=>{ended=true});
- await Promise.resolve();assert.equal(ended,false);
+ await new Promise(resolve=>setImmediate(resolve));assert.equal(ended,false);
  const second=api.speakLearningText("second","en");
  await first;assert.equal(ended,true);
  api.said[1].onend();await second;
  const failed=api.speakLearningText("third","en");
+ await new Promise(resolve=>setImmediate(resolve));
  api.said[2].onerror({error:"synthesis-failed"});
  await assert.rejects(failed,/synthesis-failed/);
  await assert.rejects(api.speakLearningText(" ","en"),/EMPTY_SPEECH_TEXT/);

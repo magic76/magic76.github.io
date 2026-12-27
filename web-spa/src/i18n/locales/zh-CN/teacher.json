@@ -262,7 +262,7 @@
       "social": "社交"
     },
     "kicker": "单字练习",
-    "neuralVoiceHint": "英文发音使用本机 Kokoro，其他支持语言使用 Kitten Pico。模型尚未就绪前先用系统语音。",
+    "neuralVoiceHint": "下载约 64 MB 的 Piper Kristin 语音，即可在本机朗读英文。安装前使用设备语音。",
     "modelDownloading": "模型下载中",
     "listenExample": "听例句",
     "saved": "✓ 已收藏",

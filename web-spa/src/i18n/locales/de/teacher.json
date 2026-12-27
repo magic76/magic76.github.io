@@ -262,7 +262,7 @@
       "social": "Soziales"
     },
     "kicker": "Vokabeln",
-    "neuralVoiceHint": "Englische Aussprache nutzt Kokoro auf dem Gerät; weitere unterstützte Sprachen nutzen Kitten Pico. Bis das Modell bereit ist, wird die Systemstimme verwendet.",
+    "neuralVoiceHint": "Für englische Aussprache kannst du die etwa 64 MB große Piper-Kristin-Stimme herunterladen und lokal speichern. Bis dahin wird die Gerätestimme verwendet.",
     "modelDownloading": "Modell wird heruntergeladen",
     "listenExample": "Beispiel anhören",
     "saved": "✓ Gespeichert",
