@@ -65,7 +65,7 @@ async function issueTextSession(env,visitor,quotaKey,dailyLimit,v2,lifetime=SESS
 // Internal Worker-only handoff after the voice endpoint has verified Turnstile,
  // account proof and both Live grants. No second CAPTCHA or extra text allowance.
 export async function issueDiscussionTextSession(request,env,member){
- if(!quotaV2(env)||!configured(env,provider))return undefined;
+ if(!quotaV2(env)||!configured(env))return undefined;
  const visitor=await visitorHash(request,env);
  if(!visitor)return undefined;
  const quotaKey=member?memberTextQuotaKey(member.userId):visitor;
