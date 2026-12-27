@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState,type FormEvent} from "react";
+import {createPortal} from "react-dom";
 import type {PictureEnglishLesson} from "./pictureEnglishTypes";
 import {GUEST_TOKEN_ENDPOINT} from "../lib/guestTrial";
 import {useGuestTextChallenge} from "../live/guestTextChallenge";
@@ -64,12 +65,17 @@ export function DuckWorkersAiChat({lesson}:{lesson:PictureEnglishLesson}){
   finally{setBusy(false)}
  }
  return <>{!open&&<button type="button" className="duck-show-teacher-cta" style={{display:"block",width:"100%"}} onClick={()=>setOpen(true)}>🦆 {lesson.word} · 跟小鴨英文聊兩句</button>}
- {open&&<div role="dialog" aria-modal="true" aria-label="English chat with Duck" style={{position:"fixed",inset:"12px",zIndex:2000,display:"flex",flexDirection:"column",padding:"16px",background:"var(--surface,#fff)",borderRadius:"18px",boxShadow:"0 16px 50px #0005"}}>
-  <header style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}><strong>🦆 Chat about {lesson.word}</strong><button type="button" onClick={()=>setOpen(false)} aria-label="Close">×</button></header>
-  <div aria-live="polite" style={{flex:1,overflow:"auto",padding:"12px 0"}}>{messages.map((message,index)=><p key={index} style={{textAlign:message.role==="user"?"right":"left"}}><span>{message.text}</span></p>)}
-   {phase==="checking"&&<p>Connecting…</p>}{phase==="starting"&&<p>Verifying…</p>}{phase==="unavailable"&&<p>Chat is temporarily unavailable.</p>}{phase==="exhausted"&&<p>Today's free practice is used up.</p>}{error&&<p role="alert">{error}</p>}
-   {challenge.requested&&phase==="ready"&&<div ref={challenge.host} aria-label="Human verification"/>}
+ {open&&createPortal(<div style={{position:"fixed",inset:0,zIndex:2147483000,display:"grid",placeItems:"center",padding:"12px",background:"#15132666"}}>
+  <div role="dialog" aria-modal="true" aria-label="English chat with Duck" style={{boxSizing:"border-box",width:"min(100%,600px)",height:"min(760px,100%)",minHeight:0,display:"flex",flexDirection:"column",padding:"16px",background:"var(--surface,#fff)",borderRadius:"18px",boxShadow:"0 16px 50px #0005"}}>
+   <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:"12px",flex:"none"}}><strong>🦆 Chat about {lesson.word}</strong><button type="button" onClick={()=>setOpen(false)} aria-label="Close" style={{width:"44px",height:"44px",flex:"none"}}>×</button></header>
+   <div aria-live="polite" style={{flex:1,minHeight:0,overflow:"auto",padding:"12px 0"}}>
+    {messages.length===0&&<p style={{padding:"12px",borderRadius:"12px",background:"var(--accent-soft,#f1edff)"}}>Hi! I’m Duck. Try making a sentence with “{lesson.word}”, and I’ll help you make it sound natural.</p>}
+    {messages.map((message,index)=><p key={index} style={{textAlign:message.role==="user"?"right":"left"}}><span>{message.text}</span></p>)}
+    {phase==="checking"&&<p>Connecting…</p>}{phase==="starting"&&<p>Verifying…</p>}{phase==="unavailable"&&<p role="status">Chat is temporarily unavailable. Please try again later.</p>}{phase==="exhausted"&&<p role="status">Today's free practice is used up.</p>}{error&&<p role="alert">{error}</p>}
+    {challenge.requested&&phase==="ready"&&<div ref={challenge.host} aria-label="Human verification"/>}
+   </div>
+   <form onSubmit={event=>void send(event)} style={{display:"flex",flex:"none",gap:"8px",paddingTop:"10px",borderTop:"1px solid var(--line,#e5e2ed)"}}><input value={draft} onChange={event=>setDraft(event.target.value)} disabled={busy||["checking","starting","unavailable","exhausted"].includes(phase)} placeholder="Say something in English" style={{boxSizing:"border-box",flex:1,minWidth:0,minHeight:"46px",padding:"0 12px"}}/><button type="submit" disabled={busy||!draft.trim()} style={{minWidth:"64px",minHeight:"46px"}}>Send</button></form>
   </div>
-  <form onSubmit={event=>void send(event)} style={{display:"flex",gap:"8px"}}><input value={draft} onChange={event=>setDraft(event.target.value)} disabled={busy||["checking","starting","unavailable","exhausted"].includes(phase)} placeholder="Say something in English" style={{flex:1,minWidth:0}}/><button type="submit" disabled={busy||!draft.trim()}>Send</button></form>
- </div>}</>;
+ </div>,document.body)}
+ </>;
 }
