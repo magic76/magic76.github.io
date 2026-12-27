@@ -216,3 +216,8 @@ test("stream reveals only new words, immediately settles edits and final turns",
  assert.equal(long.length,150);
  assert.ok(long.at(-1).delay+260<=600);
 });
+
+test("friend message bubbles use a readable plum surface over call portraits",()=>{
+ assert.match(style,/\.friend-chat-bubbles \.friend-bubble-user\{[^}]*background:rgba\(62,31,78,\.9\)[^}]*color:#fff/);
+ assert.match(style,/\.friend-chat-bubbles \.friend-bubble-user\{[^}]*border:1px solid rgba\(220,178,255,\.52\)/);
+});
