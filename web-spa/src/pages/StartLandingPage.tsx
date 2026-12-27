@@ -62,6 +62,9 @@ import "./startLanding.css";
 // visitor actually taps the photo CTA; the landing itself stays light.
 const PhotoNoteClass=lazy(()=>Promise.all([import("./PhotoNoteClass"),loadUiNamespace("photoNoteClass")])
  .then(([m])=>({default:m.PhotoNoteClass})));
+// Install card sits below the FAQ; its PWA logic loads on demand, not with
+// the hero. It renders nothing when install is unavailable or already done.
+const CrewInstallInline=lazy(()=>import("../components/CrewInstallEntry").then(m=>({default:m.CrewInstallInline})));
 
 const awkwardScenes=[0,1,3];
 
@@ -321,6 +324,10 @@ export default function StartLandingPage(){
       <details key={question}><summary>{question}</summary><p>{answer}</p></details>)}
     </div>
    </section>
+
+   <Suspense fallback={null}>
+    <CrewInstallInline source="start" title={copy.installTitle} desc={copy.installDesc}/>
+   </Suspense>
 
    <section className="start-end start-reveal">
     <h2>{copy.endTitle}</h2>

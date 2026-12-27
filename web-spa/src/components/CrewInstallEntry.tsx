@@ -10,7 +10,7 @@ import {
 import {getCrewInstallCopy} from "./crewInstallCopy";
 import "./crewInstallEntry.css";
 
-type InstallSource="footer"|"menu"|"nudge"|"fortune";
+type InstallSource="footer"|"menu"|"nudge"|"fortune"|"start";
 const NUDGE_KEY="crew_pwa_install_nudge_v1";
 const ENGAGED_KEY="crew_pwa_engaged_v1";
 const DAY=24*60*60*1000;
@@ -75,12 +75,19 @@ export function CrewInstallEntry(){
  </div>;
 }
 
-/** Contextual non-modal CTA in the lazy fortune route. */
-export function CrewInstallInline(){
- const {supported,prompt,guide,setGuide,copy,action}=useInstallAction("fortune");
+/** Contextual non-modal CTA in lazy routes; with title/desc it renders as a
+    quiet card (e.g. /start bottom), otherwise a bare button (fortune). */
+export function CrewInstallInline({source="fortune",title,desc}:{source?:InstallSource;title?:string;desc?:string}={}){
+ const {supported,prompt,guide,setGuide,copy,action}=useInstallAction(source);
  if(!supported||(!prompt&&!isCrewIosSafari()&&!isCrewIosDevice()&&!isCrewEmbeddedBrowser()&&!/Android/i.test(navigator.userAgent)))return null;
- return <div className="crew-install-inline">
+ if(!title)return <div className="crew-install-inline">
   <button type="button" className="crew-install-action" onClick={action}>{copy.add}</button>
+  {guide&&<InstallGuide message={getGuide(copy)} closeLabel={copy.close} onClose={()=>setGuide(false)}/>}
+ </div>;
+ return <div className="crew-install-card">
+  <img className="crew-install-card-icon" src="/icons/koolo-source-v5.png" alt="" width={56} height={56} loading="lazy" decoding="async"/>
+  <span className="crew-install-card-copy"><strong>{title}</strong>{desc&&<small>{desc}</small>}</span>
+  <button type="button" className="crew-install-card-action" onClick={action}>{prompt?copy.install:copy.add}</button>
   {guide&&<InstallGuide message={getGuide(copy)} closeLabel={copy.close} onClose={()=>setGuide(false)}/>}
  </div>;
 }

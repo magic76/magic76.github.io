@@ -57,9 +57,11 @@ const tw={
  faq:[
   ["英文很差，可以嗎？","可以。我們不問程度，先從你卡住的那一刻給你一句，說得出口最重要。"],
   ["一定要拍照嗎？","不用。答四個小問題一樣能拿到第一句；拍照只是讓老師看著你的情境陪你聊。"],
-  ["要下載或先登入嗎？","不用下載，瀏覽器打開就能試第一句。想保存進度、明天接著練，再登入就好。"],
+  ["要下載或先登入嗎？","不用下載，瀏覽器打開就能試第一句。想保存進度、明天接著練，再登入就好；也可以把 Koolo 加入主畫面，下次直接開啟。"],
   ["照片會被拿去做什麼？","照片會存進你的便利貼，通話時老師看著它陪你聊這個情境、練那一句話，之後也能回來複習。"]
  ],
+ installTitle:"把 Koolo 放到主畫面",
+ installDesc:"明天直接打開接著練，不用再找網址。第一句不用等裝好，現在就能試。",
  endTitle:"今天，就把那一句說出口。",
  endSub:"拍一張，或答四個小問題。第一句不用完美，開口就好。",
  footerHome:"進入 Koolo",
@@ -113,9 +115,11 @@ const en:typeof tw={
  faq:[
   ["My English is really weak. Is this for me?","Yes. We don’t ask your level. We start from the moment you freeze and give you one line you can say."],
   ["Do I have to take a photo?","No. Four quick questions get you a first line too. A photo just lets your tutor chat through your actual situation."],
-  ["Do I need to download or sign in first?","No download — open it in your browser and try your first line. Sign in later if you want to save progress."],
+  ["Do I need to download or sign in first?","No download — open it in your browser and try your first line. Sign in later to save progress, or add Koolo to your home screen to open it directly next time."],
   ["What happens to my photo?","It’s saved to your notes so your tutor can look at it during the call, chat through that situation, and you can revisit it later."]
  ],
+ installTitle:"Keep Koolo on your home screen",
+ installDesc:"Open it tomorrow and pick up right where you left off — no hunting for the link. Your first line doesn’t wait for this.",
  endTitle:"Say that one line out loud today.",
  endSub:"Snap a photo, or answer four quick questions. The first line doesn’t need to be perfect. Just open your mouth.",
  footerHome:"Enter Koolo",
