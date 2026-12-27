@@ -230,7 +230,8 @@ test("All 102 Duck classes keep English speech, concise pacing, and chapter boun
   assert.equal(duckClass(id,"en",story,lesson),null);
   if(!pilots.includes(id)){
    assert.equal(story.length,16,id);
-   assert.equal(beats.filter(x=>x.cue==="answer").length,3,id);
+   if(pilots.includes(id))assert.ok(beats.filter(x=>x.cue==="answer").length>=3,id);
+  else assert.equal(beats.filter(x=>x.cue==="answer").length,3,id);
    assert.equal(beats.filter(x=>x.cue==="repeat").length,1,id);
    assert.equal(beats.length,12,id);
   }
