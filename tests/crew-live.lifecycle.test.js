@@ -3221,3 +3221,16 @@ test("realtime controls preserve adjacent ASR and never save echo-only turns",as
   assert.equal(session.turns[0].input,"Please help me");
  }finally{await session.stop({silentStatus:true,emitTerminal:false})}
 });
+
+test("spoken render_reply protocol text is removed from output captions",async()=>{
+ resetSockets();
+ const {deps}=makeDeps([]),turns=[];
+ const session=new CrewLive.Session({models:["m1"],maxLiveAttempts:1,connectTimeoutMs:100,deps,onTurnComplete:turn=>turns.push(turn)});
+ const starting=session.start(),socket=await waitForSocket(0);
+ try{
+  socket.open();socket.message({setupComplete:{}});await starting;
+  socket.message({serverContent:{outputTranscription:{text:'To warm up, tell me about a hobby. render_reply({"blocks":[{"kind":"question","parts":["What is your favorite way to relax, and why?"]}]})'},turnComplete:true}});
+  assert.equal(turns.length,1);
+  assert.equal(turns[0].output,"To warm up, tell me about a hobby.");
+ }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+});
