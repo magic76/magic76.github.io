@@ -26,7 +26,7 @@ export default function PrescriptionCard(){
  const recent=reports.slice(0,5).reverse();
  const last=reports[0]?.report;
  const t=zh?{
-  title:"我記得的你",sub:"這不是廣告標籤，是老師陪你開口的檔案。點任一項就能改。",
+  title:"我記得的你",
   empty:"還沒設定口說練習方式",emptySub:"回答四個小問題，我會依你的卡點和話題陪你練。",
   start:"30 秒找到你的第一句",source:"你選的",unset:"還沒選",
   fields:["卡住場景","你的狀態","想聊的話題","陪練方式","生活階段","提醒時間"],
@@ -46,7 +46,7 @@ export default function PrescriptionCard(){
   changed:(label:string,value:string)=>`好，「${label}」改成「${value}」，之後我就照這樣陪你。`,
   deleted:"刪好了，我不會再記得這些。想重新開始，隨時再答一次。",
  }:{
-  title:"What I remember about you",sub:"Not ad labels. This is how your teacher coaches you. Tap anything to change it.",
+  title:"What I remember about you",
   empty:"No speaking plan yet",emptySub:"Four quick questions and I’ll know where you get stuck and how you like to practice.",
   start:"Find your first sentence in 30 seconds",source:"You chose this",unset:"Not chosen yet",
   fields:["Where you freeze","How it feels","Topic","Coaching style","Life stage","Reminder"],
@@ -97,7 +97,7 @@ export default function PrescriptionCard(){
  }
  return <section className="pc-card" aria-label={t.title}>
   <div className="pc-head"><img src={zoe} width="48" height="48" alt="Zoe"/>
-   <div><h2>{plan?t.title:t.empty}</h2><p>{plan?t.sub:t.emptySub}</p></div></div>
+   <div><h2>{plan?t.title:t.empty}</h2>{!plan&&<p>{t.emptySub}</p>}</div></div>
   {reply&&<div className="pc-reply"><img src={zoe} width="36" height="36" alt=""/><p>{reply}</p></div>}
   {!plan&&<Link className="pc-main" to="/first-sentence">{t.start}</Link>}
   {plan&&<>
