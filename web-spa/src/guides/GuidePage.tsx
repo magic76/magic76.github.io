@@ -27,6 +27,7 @@ export function GuidePage(){
  useEffect(()=>{if(guide)document.title=guide.title},[guide]);
  if(!guide||!slug)return <section className="guide-error section"><h1>{english?"Guide not found":"找不到這篇指南"}</h1><Link to="/teacher">{english?"Back to Koolo Teacher":"返回 Koolo Teacher"}</Link></section>;
  const workplaceCta=slug==="employee-english-training"&&!english;
+ const japaneseGuide=slug==="japanese-learning";
  const related=guideSlugs.filter(other=>other!==slug).slice(0,4);
  const practice=guidePractice(slug),practiceTarget=guidePracticeHref(slug);
  const trackPractice=()=>trackUsageEvent("guide_cta_click",slug==="english-phrasal-verbs"?"":slug);
@@ -44,7 +45,7 @@ export function GuidePage(){
    {!isGemini&&<p className="crew-guide-practice-phrase" lang={practice.language}>{practice.phrase}</p>}
    <div className="crew-guide-actions">
     {slug==="gemini-key-for-ai-practice"&&<a className="btn" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">{ui?.google??(english?"Create a free key with Google":"前往 Google 免費申請")} <Arrow direction="up-right"/></a>}
-    {isGemini?<Link className="btn secondary" to={guide.target} onClick={trackPractice}>{guide.cta} <Arrow direction="right"/></Link>:<Link className="btn" to={practiceTarget} onClick={trackPractice}>{t("articlePractice.start")} <Arrow direction="right"/></Link>}
+    {isGemini?<Link className="btn secondary" to={guide.target} onClick={trackPractice}>{guide.cta} <Arrow direction="right"/></Link>:japaneseGuide?<Link className="btn" to={guide.target} onClick={trackPractice}>{guide.cta} <Arrow direction="right"/></Link>:<Link className="btn" to={practiceTarget} onClick={trackPractice}>{t("articlePractice.start")} <Arrow direction="right"/></Link>}
     {slug!=="gemini-key-for-ai-practice"&&<Link className="btn secondary" to={canonicalGuideTarget(guide.secondaryTarget)}>{guide.secondary}</Link>}
    </div>
    <small className="crew-guide-requirement">{isGemini?ui?.requirement??t("articlePractice.help"):t("articlePractice.help")}</small>
@@ -101,10 +102,10 @@ export function GuidePage(){
      <blockquote className="crew-guide-practice-phrase" lang={practice.language}>{practice.phrase}</blockquote>
      <p>{t("articlePractice.help")}</p>
      <div className="crew-guide-chat-actions">
-      <Link className="crew-guide-chat-primary" to={practiceTarget} onClick={trackPractice}>{t("articlePractice.start")}</Link>
-      <Link className="crew-guide-chat-secondary" to="/fortune?daily=1">{t("contentChat.todayFortune")}</Link>
+      <Link className="crew-guide-chat-primary" to={japaneseGuide?guide.target:practiceTarget} onClick={trackPractice}>{japaneseGuide?guide.cta:t("articlePractice.start")}</Link>
+      <Link className="crew-guide-chat-secondary" to={japaneseGuide?guide.secondaryTarget:"/fortune?daily=1"}>{japaneseGuide?guide.secondary:t("contentChat.todayFortune")}</Link>
      </div>
-     {!isGemini&&<Link className="btn secondary" to={guide.target} onClick={trackPractice}>{guide.cta} <Arrow/></Link>}</>}
+     {!isGemini&&!japaneseGuide&&<Link className="btn secondary" to={guide.target} onClick={trackPractice}>{guide.cta} <Arrow/></Link>}</>}
     </section>
    </div>
    <aside className="crew-guide-aside" aria-label={ui?.asideAria??(english?"Other useful guides":"其他指南")}>
