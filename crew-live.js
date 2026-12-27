@@ -2044,6 +2044,12 @@
       !attempt.readingOpen&&session.voiceInputSeen;
   }
 
+  // Live can occasionally include a function-call example in output transcription
+  // instead of emitting a native toolCall. Keep that protocol text out of captions.
+  function stripAccidentalRenderReply(text){
+    return String(text||"").replace(/(^|\s)render_reply\s*\(\s*\{[\s\S]*?\}\s*\)/gi,"$1").replace(/[ \t]{2,}/g," ").trim();
+  }
+
   LiveSession.prototype._handleServer=function(server,attempt){
     if(!this._isActiveAttempt(attempt))return;
     if(this.options.rollingCaptionAudio){this._handleRollingCaption(server,attempt);return;}
