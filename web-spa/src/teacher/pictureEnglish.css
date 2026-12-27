@@ -91,11 +91,6 @@
 .duck-show-controls button{min-height:42px;padding:6px 9px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--text);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap}
 .duck-show-controls .duck-show-play{flex:1 1 auto;background:#6d1f52;border-color:#6d1f52;color:#fff;font-size:13.5px}
 .duck-show-controls button.is-on{border-color:#8e2a63;background:#f7e8f0;color:#6d1f52}
-.duck-piper-voice{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border:1px solid color-mix(in srgb,var(--accent) 24%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--accent-soft) 55%,var(--surface));color:var(--muted);font-size:11.5px;line-height:1.35}
-.duck-piper-voice span{flex:1 1 160px}
-.duck-piper-voice button{min-height:36px;padding:5px 10px;border:1px solid var(--accent);border-radius:10px;background:var(--surface);color:var(--accent);font:inherit;font-size:11.5px;font-weight:750;cursor:pointer}
-.duck-piper-voice button:disabled{opacity:.65;cursor:wait}
-.duck-piper-voice a{color:var(--accent);font-weight:650;text-decoration:underline;text-underline-offset:2px}
 .duck-show-teacher-cta{width:100%;min-height:44px;padding:8px 14px;border:1px solid var(--accent);border-radius:12px;background:var(--accent-soft);color:var(--accent);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
 .duck-show-done-pill{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#18835c;color:#fff;font-size:12px;font-weight:900;flex:none}
 .duck-show-seasons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}

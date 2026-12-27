@@ -27,8 +27,8 @@ function progress(id:number,loaded:number,total:number){scope.postMessage({id,ty
 async function installFile(id:number,name:string,url:string,offset:number){
  const dir=await piperDirectory(true),partial=`${name}.partial`;
  await dir.removeEntry(partial).catch(()=>{});
- const response=await fetch(url,{mode:"cors",cache:"force-cache"});
- if(!response.ok||!response.body)throw Error(`Piper model download failed (${response.status})`);
+ const response=await fetch(url,{mode:"cors",cache:"no-store"});
+ if(!response.ok||!response.body){const error=Error(`PIPER_HTTP_${response.status}`);if(response.status<500)error.name="PIPER_FATAL";throw error}
  const advertisedBytes=Number(response.headers.get("content-length"));
  const source=response.body.getReader(),temp=await dir.getFileHandle(partial,{create:true}),target=await temp.createWritable();
  let loaded=0;
@@ -42,6 +42,19 @@ async function installFile(id:number,name:string,url:string,offset:number){
  }catch(error){await target.abort().catch(()=>{});await dir.removeEntry(partial).catch(()=>{});throw error}
 }
 
+async function installFileWithRetry(id:number,name:string,url:string,offset:number){
+ let lastError:unknown;
+ for(let attempt=0;attempt<3;attempt++){
+  try{return await installFile(id,name,url,offset)}
+  catch(error){
+   lastError=error;
+   if(error instanceof Error&&error.name==="PIPER_FATAL")throw error;
+   if(attempt<2)await new Promise(resolve=>setTimeout(resolve,800*(attempt+1)));
+  }
+ }
+ throw lastError instanceof Error?lastError:Error(String(lastError));
+}
+
 async function install(id:number){
  if(await hasModel())return true;
  const root=`${MODEL_BASE}/`;
@@ -52,8 +65,8 @@ async function install(id:number){
  const dir=await piperDirectory(true),cardHandle=await dir.getFileHandle(`${LICENSE_FILE}.partial`,{create:true}),cardWriter=await cardHandle.createWritable();
  await cardWriter.write(card);await cardWriter.close();
  const cardFile=await cardHandle.getFile(),cardFinal=await dir.getFileHandle(LICENSE_FILE,{create:true}),cardOut=await cardFinal.createWritable();await cardOut.write(cardFile);await cardOut.close();await dir.removeEntry(`${LICENSE_FILE}.partial`).catch(()=>{});
- const modelBytes=await installFile(id,MODEL_FILE,root+MODEL_FILE,0);
- await installFile(id,CONFIG_FILE,root+CONFIG_FILE,modelBytes);
+ const modelBytes=await installFileWithRetry(id,MODEL_FILE,root+MODEL_FILE,0);
+ await installFileWithRetry(id,CONFIG_FILE,root+CONFIG_FILE,modelBytes);
  progress(id,PIPER_MODEL_BYTES+30_000,PIPER_MODEL_BYTES+30_000);
  return hasModel();
 }

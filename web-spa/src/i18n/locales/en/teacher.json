@@ -262,7 +262,7 @@
       "social": "Social"
     },
     "kicker": "Vocabulary",
-    "neuralVoiceHint": "Download the ~64 MB Piper Kristin voice for local English pronunciation. Device speech is used until it is installed.",
+    "neuralVoiceHint": "Piper Kristin English voice prepares in the background. Device speech is used until it's ready.",
     "modelDownloading": "Downloading model",
     "listenExample": "Listen to example",
     "saved": "✓ Saved",

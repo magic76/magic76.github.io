@@ -3,7 +3,7 @@ import type {DuckAction} from "../components/KooloDuckBuddy";
 import type {PictureEnglishLesson} from "./pictureEnglishTypes";
 import {resolveDuckTheaterScene,type TheaterPoseId,type TheaterPropKind} from "./duckTheaterScenes";
 import {speakLearningText,stopLearningSpeech,type LearningSpeechSpeed} from "./learningSpeech";
-import {installPiperVoice,isPiperVoiceInstalled,removePiperVoice} from "./learningPiper";
+import {installPiperVoice} from "./learningPiper";
 import {playDuckSfx} from "./duckShowSfx";
 import {PICTURE_ENGLISH_WORD_LESSONS,PICTURE_ENGLISH_PREPOSITION_LESSONS,PICTURE_ENGLISH_PHRASAL_VERB_LESSONS,PICTURE_ENGLISH_UNDERSTANDING_LESSONS} from "./pictureEnglishMvp";
 
@@ -259,7 +259,6 @@ export function PictureEnglishDuckShow({
   onClose:()=>void;
 }){
   const zh=locale.startsWith("zh"),ja=locale.startsWith("ja"),ko=locale.startsWith("ko");
-  const piperText=zh?{downloading:"正在下載 Kristin 語音",saved:"Kristin 語音已儲存在此瀏覽器",ready:"下載約 64 MB，儲存在此瀏覽器",failed:"語音下載失敗，請再試一次",download:"下載 Kristin",remove:"移除語音",license:"音色授權"}:ja?{downloading:"Kristin 音声をダウンロード中",saved:"Kristin 音声をこのブラウザーに保存済み",ready:"約 64 MB をダウンロードして保存",failed:"ダウンロードに失敗しました。再試行してください",download:"Kristin をダウンロード",remove:"音声を削除",license:"音声ライセンス"}:ko?{downloading:"Kristin 음성 다운로드 중",saved:"Kristin 음성이 이 브라우저에 저장됨",ready:"약 64MB를 다운로드해 저장",failed:"다운로드에 실패했습니다. 다시 시도하세요",download:"Kristin 다운로드",remove:"음성 삭제",license:"음성 라이선스"}:{downloading:"Downloading Kristin voice",saved:"Kristin voice is saved in this browser",ready:"Download ~64 MB to save in this browser",failed:"Voice download failed. Try again",download:"Download Kristin",remove:"Remove voice",license:"Voice license"};
   const seasons=useMemo(()=>[
     {id:"prep",label:zh?"介系詞":ja?"前置詞":ko?"전치사":"Prepositions",items:PICTURE_ENGLISH_PREPOSITION_LESSONS},
     {id:"words",label:zh?"萬用詞":ja?"基本の単語":ko?"기본 단어":"Power words",items:PICTURE_ENGLISH_WORD_LESSONS},
@@ -284,28 +283,19 @@ export function PictureEnglishDuckShow({
   const [chosenSpeed,setSpeed]=useState<LearningSpeechSpeed>();
   const speed=chosenSpeed??(guided?"slow":"normal");
   const [muted,setMuted]=useState(false);
-  const [piperInstalled,setPiperInstalled]=useState(false);
-  const [piperDownloading,setPiperDownloading]=useState(false);
-  const [piperProgress,setPiperProgress]=useState(0);
-  const [piperError,setPiperError]=useState(false);
   const [continuous,setAutoNext]=useState<boolean>();
   const autoNext=continuous??!guided;
   const continuousRef=useRef(autoNext);
   continuousRef.current=autoNext;
   const canvasRef=useRef<HTMLCanvasElement|null>(null);
 
-  useEffect(()=>{let active=true;void isPiperVoiceInstalled().then(installed=>{if(active)setPiperInstalled(installed)});return()=>{active=false}},[]);
-
-  async function handlePiperVoice(){
-    setPiperError(false);
-    if(piperInstalled){try{await removePiperVoice();setPiperInstalled(false);setPiperProgress(0)}catch{setPiperError(true)}return}
-    if(piperDownloading)return;
-    setPiperDownloading(true);setPiperProgress(0);
-    try{
-      await installPiperVoice((loaded,total)=>setPiperProgress(total?Math.min(100,Math.round(loaded/total*100)):0));
-      setPiperInstalled(true);setPiperProgress(100);
-    }catch{setPiperError(true)}finally{setPiperDownloading(false)}
-  }
+  useEffect(()=>{
+    let active=true;
+    void installPiperVoice(()=>{}).catch((error:unknown)=>{
+      if(active)console.warn("Piper Kristin background download failed; device speech remains active",error);
+    });
+    return()=>{active=false};
+  },[]);
 
   const beat=beats[beatIdx]||beats[0];
   const beatRef=useRef(beat);
@@ -828,12 +818,6 @@ export function PictureEnglishDuckShow({
       <button type="button" className={autoNext?"is-on":undefined} aria-pressed={autoNext} onClick={()=>setAutoNext(!autoNext)}>{zh?"連播":ja?"連続":ko?"연속":"Auto"}</button>
       <button type="button" className={speed==="slow"?"is-on":undefined} onClick={()=>setSpeed(speed==="slow"?"normal":"slow")}>{speed==="slow"?"0.8×":"1×"}</button>
       <button type="button" className={muted?"is-on":undefined} onClick={()=>setMuted(m=>!m)} aria-label={muted?"Unmute":"Mute"}>{muted?"🔇":"🔊"}</button>
-    </div>
-
-    <div className="duck-piper-voice" aria-live="polite">
-      <span>{piperDownloading?`${piperText.downloading} · ${piperProgress}%`:piperError?piperText.failed:piperInstalled?piperText.saved:piperText.ready}</span>
-      <button type="button" disabled={piperDownloading} onClick={()=>void handlePiperVoice()}>{piperDownloading?piperText.downloading:piperInstalled?piperText.remove:piperText.download}</button>
-      <a href="https://huggingface.co/rhasspy/piper-voices/blob/v1.0.0/en/en_US/kristin/medium/MODEL_CARD" target="_blank" rel="noreferrer">{piperText.license}</a>
     </div>
 
     {guided&&<div className="duck-class-tools">
