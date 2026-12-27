@@ -61,7 +61,7 @@ export function selectLearningVoice(voices:SpeechSynthesisVoice[],locale:string,
 }
 
 /** Installed Piper Kristin for English learning; otherwise native/browser speech remains the zero-download fallback. */
-export async function speakLearningText(text:string,languageValue:string,options:{speed?:LearningSpeechSpeed;pitch?:number;voiceIndex?:number;rateScale?:number;useDeviceVoice?:boolean}={}):Promise<void>{
+export async function speakLearningText(text:string,languageValue:string,options:{speed?:LearningSpeechSpeed;pitch?:number;voiceIndex?:number;rateScale?:number;piperPitchScale?:number}={}):Promise<void>{
  const value=text.trim();if(!value)throw Error("EMPTY_SPEECH_TEXT");
  stopLearningSpeech();
  const requestId=++speechRequestId;
@@ -69,11 +69,11 @@ export async function speakLearningText(text:string,languageValue:string,options
  const language=/^zh-cn$/i.test(languageValue)?"zh-CN":normalizeLearningLanguage(languageValue),speed=options.speed||"normal";
  const hasVoiceStyling=typeof options.pitch==="number"||(typeof options.voiceIndex==="number"&&options.voiceIndex>0)||typeof options.rateScale==="number";
  const mode=getDeviceCapabilities().tts;
- if(!options.useDeviceVoice&&(language==="en"||language==="en-US")&&await isPiperVoiceInstalled()){
+ if((language==="en"||language==="en-US")&&await isPiperVoiceInstalled()){
   if(requestId!==speechRequestId)return;
   try{
    const scale=typeof options.rateScale==="number"&&Number.isFinite(options.rateScale)?options.rateScale:1;
-   await speakWithPiper(value,speed,scale);
+   await speakWithPiper(value,speed,scale,options.piperPitchScale);
    return;
   }catch(error){
    if(!(error instanceof Error)||!error.message.includes("cancel"))console.warn("Piper learning voice playback failed; using device speech",error);

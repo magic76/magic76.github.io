@@ -227,7 +227,7 @@ export function ScenarioDuckCatShow({
             voiceIndex:lineSpeaker,
             pitch:lineSpeaker===0?1.35:0.72,
             rateScale:lineSpeaker===0?1.04:0.94,
-            useDeviceVoice:lineSpeaker===1
+            piperPitchScale:lineSpeaker===1?0.9:1
           });
           if(runIdRef.current!==myRun)return;
           await wait(speed==="slow"?780:520);
