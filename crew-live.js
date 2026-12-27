@@ -2125,6 +2125,10 @@
     }
 
     var output=server.outputTranscription||server.output_transcription;
+    if(output&&typeof output.text==="string"){
+      var cleanedOutput=stripAccidentalRenderReply(output.text);
+      if(cleanedOutput!==output.text){voiceEvent(this,"render-reply-spoken-text-filtered");output=cleanedOutput?Object.assign({},output,{text:cleanedOutput}):null;}
+    }
     if(!suppressOutput&&!attempt.loopSuppressed&&output&&output.text){
       voiceEvent(this,"output-transcript",true);
       // The explicit audio transcript supersedes any inline text fragments.
