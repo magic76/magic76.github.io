@@ -32,6 +32,7 @@ export function LearnSectionPage({teacherEntry=false,languageGate}:{teacherEntry
  const clientReady=useClientReady(),targetLanguage=useTeacherStore(s=>s.targetLanguage),nativeLanguage=useTeacherStore(s=>s.nativeLanguage),teachingMode=useTeacherStore(s=>s.teachingMode);
  // Keep the hydration render aligned with the SSG default preferences.
  const shownTarget=clientReady?targetLanguage:"英文",shownNative=clientReady?nativeLanguage:"zh-TW";
+ const fullLearning=shownTarget==="英文"||shownTarget==="日文";
  const uiLanguage=i18n.resolvedLanguage||i18n.language;
  const market=internationalLearningCopy(uiLanguage);
  const shownTargetName=t("friends:languages."+shownTarget,{defaultValue:friendSpokenLanguage(shownTarget)});
@@ -39,6 +40,7 @@ export function LearnSectionPage({teacherEntry=false,languageGate}:{teacherEntry
  const shownHint=t("teacher:languageHint."+(clientReady&&teachingMode==="immersion"?"immersion":"switchHelp"),{native:shownNativeName,target:shownTargetName});
  const loading=<p role="status">{t("common:loading")}</p>;
  function content(banner:ReactNode,continuation:LearnContinuation|null){
+  if(!fullLearning)return null;
   return <>
    <section className="crew-learn-hub-teacher crew-learn-hub-compact crew-learn-friend" aria-label={teacher("learnSlim.aiFriend")}><Link className="learn-avatar-switch" to="/chat" aria-label={t("friends:all")} title={t("friends:all")}><img className="crew-learn-teacher-portrait" src={zoePortrait} width="40" height="40" alt=""/></Link><span className="crew-learn-teacher-copy"><strong>Zoe</strong><small>{teacher("learnSlim.aiFriend")}</small></span><Link className="crew-learn-teacher-start" to="/friend/live?id=zoe">{teacher("learnSlim.chatFriend")}</Link></section>
    <section className="learn-study-group" aria-labelledby="learn-study-title"><h2 id="learn-study-title">{teacher("learnSlim.studyGroup")}</h2><div className="learn-study-list">
@@ -70,7 +72,7 @@ export function LearnSectionPage({teacherEntry=false,languageGate}:{teacherEntry
 </div><RolePreferenceSummary role="teacher"/></header>
   {languageGate}
   <section className="learn-say-group" aria-labelledby="learn-say-title"><h2 id="learn-say-title">{teacher("learnSlim.sayGroup")}</h2>
-  <LearningPlanEntry withTeacher learnHubHint={shownHint} afterTeacher={content} hubActions={(href,state,continuation,personalized,hasAssessment,pending)=><div className="learn-slim-session"><LearnSlimPrimaryAction target={shownTarget} personalized={personalized} hasAssessment={hasAssessment} pending={pending}/></div>}/>
+  <LearningPlanEntry withTeacher learnHubHint={shownHint} afterTeacher={content} hubActions={fullLearning?(href,state,continuation,personalized,hasAssessment,pending)=><div className="learn-slim-session"><LearnSlimPrimaryAction target={shownTarget} personalized={personalized} hasAssessment={hasAssessment} pending={pending}/></div>:undefined}/>
   </section>
   {teacherEntry&&<ProductDiscoverability product="teacher"/>}
   <noscript><nav aria-label={teacher("learnHub.library")}><Link to="/teacher/live">{teacher("learnDailyMilestones.start")}</Link><Link to="/learn/plan">{teacher("englishAssessment.reportTitle")}</Link>{shownTarget==="英文"&&<><Link to="/teacher/course/grammar">{teacher("hub.englishGrammar")}</Link><Link to="/teacher/course/writing">{teacher("hub.englishWriting")}</Link></>}<Link to="/teacher/textbook">{teacher("learn.textbook")}</Link><Link to="/teacher/reading-library">{teacher("learn.library")}</Link><Link to="/teacher/confusing-words/">{teacher("learnSlim.vocabulary")}</Link></nav></noscript>
