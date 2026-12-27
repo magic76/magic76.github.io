@@ -20,7 +20,7 @@ test("learning offers a cached Piper Kristin voice while keeping device speech a
  assert.match(worker,/MODEL_CARD/);
  assert.match(worker,/TtsSession\.create/);
  assert.match(duck,/installPiperVoice/);
- assert.match(duck,/void installPiperVoice\(\)=>\{\}/);
+ assert.match(duck,/void installPiperVoice\(\(\)=>\{\}\)/);
  assert.match(worker,/attempt<3/);
  assert.doesNotMatch(duck,/duck-piper-voice|Download Kristin|Remove voice/);
  for(const path of ["web-spa/src/teacher/PhrasebookPage.tsx","web-spa/src/teacher/VocabularyPage.tsx","web-spa/src/live/TextChatLearning.tsx"]){
