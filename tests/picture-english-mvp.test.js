@@ -252,7 +252,7 @@ test("All 102 Duck classes keep English speech, concise pacing, and chapter boun
    if(beat.cue==="answer")assert.equal(beat.pauseMs,4500);
   }
  }
- assert.deepEqual(DUCK_CLASS_PART_BOUNDARIES,{get:[0,10,17,29],"in-on-at":[0,9,18,30],"pick-up":[0,11,21,32]});
+ assert.deepEqual(JSON.parse(JSON.stringify(DUCK_CLASS_PART_BOUNDARIES)),{get:[0,10,17,29],"in-on-at":[0,9,18,30],"pick-up":[0,11,21,32]});
  for(const [id,boundaries] of Object.entries(DUCK_CLASS_PART_BOUNDARIES)){
   assert.equal(boundaries[0],0,id);
   assert.equal(boundaries.at(-1),({get:29,"in-on-at":30,"pick-up":32})[id],id);
