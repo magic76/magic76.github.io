@@ -9,8 +9,8 @@ test("learning offers a cached Piper Kristin voice while keeping device speech a
  assert.match(speech,/await speakText\(value,\{speed\}\)/);
  assert.match(speech,/await isPiperVoiceInstalled\(\)/);
  assert.match(speech,/await speakWithPiper\(value,speed,scale\)/);
- assert.match(speech,/useDeviceVoice\?:boolean/);
- assert.match(speech,/!options\.useDeviceVoice&&\(language==="en"\|\|language==="en-US"\)&&await isPiperVoiceInstalled\(\)/);
+ assert.match(speech,/piperPitchScale\?:number/);
+ assert.match(speech,/await speakWithPiper\(value,speed,scale,options\.piperPitchScale\)/);
  const piper=read("web-spa/src/teacher/learningPiper.ts");
  const worker=read("web-spa/src/teacher/learningPiper.worker.ts");
  const duck=read("web-spa/src/teacher/PictureEnglishDuckShow.tsx");
