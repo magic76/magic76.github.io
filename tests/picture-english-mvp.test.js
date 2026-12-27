@@ -209,10 +209,10 @@ test("Retired sentence links fall through to Picture English while Duck Show sta
  assert.match(page,/<PictureEnglishDuckTheater /);
 });
 
-test("All 102 Duck classes keep speech English-only and reserve time before revealing answers",()=>{
+test("All 102 Duck classes keep English speech, concise pacing, and chapter boundaries",()=>{
  const file=fs.readFileSync("web-spa/src/teacher/duckClassScripts.ts","utf8");
  const js=stripTypeScriptTypes(file,{mode:"strip"}).replace(/^export /gm,"");
- const duckClass=vm.runInNewContext(js+"\n;duckClass");
+ const {duckClass,DUCK_CLASS_PART_BOUNDARIES}=vm.runInNewContext(js+"\n;({duckClass,DUCK_CLASS_PART_BOUNDARIES})");
  const pilots=["get","in-on-at","pick-up"];
  const lessons=Array.from(api().PICTURE_ENGLISH_LESSONS);
  assert.equal(lessons.length,102);
@@ -230,16 +230,17 @@ test("All 102 Duck classes keep speech English-only and reserve time before reve
   assert.equal(duckClass(id,"en",story,lesson),null);
   if(!pilots.includes(id)){
    assert.equal(story.length,16,id);
-   assert.equal(beats.filter(x=>x.cue==="answer").length,4,id);
+   assert.equal(beats.filter(x=>x.cue==="answer").length,3,id);
    for(const [i,beat] of beats.entries()){
     if(beat.cue==="answer")assert.equal(beats[i+1].cue,"cat",id);
    }
-   assert.deepEqual(Array.from(beats.slice(-5,-1),b=>b.speechText),Array.from(beats.slice(-10,-6),b=>b.speechText));
+   assert.equal(beats.filter(x=>x.cue==="repeat").length,1,id);
+   assert.equal(beats.length,18,id);
   }
-  assert.ok(beats.length>=25);
+  if(pilots.includes(id))assert.equal(beats.length,({get:29,"in-on-at":30,"pick-up":32})[id],id);
+  else assert.equal(beats.length,18,id);
   assert.equal(beats.at(-1).cue,"recap");
-  assert.ok(beats.filter(x=>x.cue==="cat").length>=5);
-  assert.ok(beats.filter(x=>x.cue==="repeat").length>=3);
+  assert.ok(beats.filter(x=>x.cue==="cat").length>=3);
   assert.ok(beats.filter(x=>x.cue==="answer").length>=3);
   for(const beat of beats){
    assert.equal(beat.speechLang,"en");
@@ -247,10 +248,23 @@ test("All 102 Duck classes keep speech English-only and reserve time before reve
    assert.doesNotMatch(beat.speechText,/[\u3400-\u9fff…]/);
    assert.match(beat.subtitleZh,/[\u3400-\u9fff]/);
    assert.ok(beat.holdMs>=beat.pauseMs+2500);
-   if(beat.cue==="repeat")assert.ok(beat.pauseMs>=5000);
-   if(beat.cue==="answer")assert.ok(beat.pauseMs>=7000);
+   if(beat.cue==="repeat")assert.equal(beat.pauseMs,3000);
+   if(beat.cue==="answer")assert.equal(beat.pauseMs,4500);
   }
  }
+ assert.deepEqual(JSON.parse(JSON.stringify(DUCK_CLASS_PART_BOUNDARIES)),{get:[0,10,17,29],"in-on-at":[0,9,18,30],"pick-up":[0,11,21,32]});
+ for(const [id,boundaries] of Object.entries(DUCK_CLASS_PART_BOUNDARIES)){
+  assert.equal(boundaries[0],0,id);
+  assert.equal(boundaries.at(-1),({get:29,"in-on-at":30,"pick-up":32})[id],id);
+  assert.equal(boundaries.length,4,id);
+  for(let i=0;i<boundaries.length-1;i++)assert.ok(boundaries[i+1]-boundaries[i]<=12,id);
+ }
+ const show=fs.readFileSync("web-spa/src/teacher/PictureEnglishDuckShow.tsx","utf8");
+ assert.match(show,/wakeWaitRef\.current\?\.\(\)/);
+ assert.match(show,/className="duck-show-next-lesson"/);
+ assert.match(show,/continuous\?\?false/);
+ const page=fs.readFileSync("web-spa/src/teacher/PictureEnglishPage.tsx","utf8");
+ assert.match(page,/nextLessonTitle=\{following\.word\}/);
  const box=duckClass("in-on-at","zh-TW");
  for(const pose of ["in_box","on_box","at_box"])assert.ok(box.some(x=>x.cue==="answer"&&x.pose===pose));
 });

@@ -120,8 +120,7 @@ const visuals:Record<string,Record<number,Shot>>={
  between:{1:"between",7:"between",8:"between",11:"between"}
 };
 
-// Story order: hook, explanation, three examples, misconception and repair,
-// two prompt/model pairs, recap, then four lines of dialogue.
+// One short pass through the hook, useful examples, two tries, and recap.
 function expand(lesson:PictureEnglishLesson,story:Story){
  const lines:Line[]=[];
  function say(index:number,cue:Cue="teach",board=lesson.word){
@@ -137,32 +136,28 @@ function expand(lesson:PictureEnglishLesson,story:Story){
   understanding:["Listen for clues. How does the meaning change?","仔細聽線索，意思有什麼變化？"]
  };
  lines.push([...focus[lesson.group],lesson.word]);
- const prompts=[["Say it with me.","跟我念。"],["Your turn.","換你念。"],["One more.","再來一句。"]];
- lesson.blocks.forEach(({text},i)=>{
-  say(i+2,"teach",text);
-  const [en,zh]=story[i+2];
-  lines.push([prompts[i][0]+" "+en,prompts[i][1]+zh,text,"repeat",visuals[lesson.id]?.[i+2]]);
- });
+ lesson.blocks.forEach(({text},i)=>say(i+2,"teach",text));
+ const [repeatEn,repeatZh]=story[2];
+ lines.push(["Say it with me. "+repeatEn,"跟我念一次。"+repeatZh,lesson.blocks[0].text,"repeat",visuals[lesson.id]?.[2]]);
  say(5,"cat");
  say(6);
- lines.push(["Try two on your own. I'll give you time.","自己試兩題，我會等你說完。","Your turn"]);
  for(const i of [7,9]){
   say(i,"answer","Your turn");
   say(i+1,"cat");
  }
- lines.push(["Listen to us first. You'll get to play the cat.","先聽我們示範，等一下換你演小貓。","Listen"]);
- for(const i of [12,14]){
-  say(i);
-  say(i+1,"cat");
- }
- lines.push(["Now you're the cat. Say your lines before you hear them.","現在你是小貓。聽到示範前，先試著自己接話。","Your turn"]);
- for(const i of [12,14]){
-  say(i,"answer","Your turn");
-  say(i+1,"cat");
- }
+ say(12);
+ say(13,"cat");
+ say(14,"answer","Your turn");
+ say(15,"cat");
  say(11,"recap");
  return lines;
 }
+
+export const DUCK_CLASS_PART_BOUNDARIES:Record<string,readonly number[]>={
+ get:[0,10,17,29],
+ "in-on-at":[0,9,18,30],
+ "pick-up":[0,11,21,32]
+};
 
 export function duckClass(id:string,locale:string,story?:Story,lesson?:PictureEnglishLesson){
  if(!/^zh(?:-|$)/i.test(locale))return null;
@@ -170,7 +165,7 @@ export function duckClass(id:string,locale:string,story?:Story,lesson?:PictureEn
  if(!lines)return null;
  return lines.map(([en,zh,cardText,cue="teach",shot],index)=>{
   const [prop,pose]=shot?shots[shot]:["card","card_focus"] as const;
-  const pauseMs=cue==="answer"?7000:cue==="repeat"?5000:cue==="recap"?3000:1600;
+  const pauseMs=cue==="answer"?4500:cue==="repeat"?3000:cue==="recap"?2000:1000;
   const holdMs=Math.max(2500,en.split(/\s+/).length*480,zh.length*145)+pauseMs;
   return {
    id:"class-"+index,subtitleEn:en,subtitleZh:zh,speechText:en,speechLang:"en",cardText,prop,pose,
