@@ -52,8 +52,9 @@ export function installPiperVoice(onProgress:(loaded:number,total:number)=>void)
   installedCache=await request<boolean>("install",{progress:onProgress});
   if(!installedCache)throw Error("PIPER_INSTALL_INCOMPLETE");
  })();
- installPromise=task.finally(()=>{installPromise=null});
- return installPromise;
+ const pending=task.finally(()=>{installPromise=null});
+ installPromise=pending;
+ return pending;
 }
 
 export async function removePiperVoice():Promise<void>{
