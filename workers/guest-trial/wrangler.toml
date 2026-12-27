@@ -68,8 +68,6 @@ crons = []
 # This is an upload/packaging preview only: the Worker accepts production
 # hostnames, and no staging D1/KV or Gemini/Turnstile credentials are configured.
 # Never copy the production auth/quota database or KV into a Preview.
-[ai]
-binding = "AI"
 
 [previews.vars]
 GUEST_TRIAL_ENABLED = "0"
