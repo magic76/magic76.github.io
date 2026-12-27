@@ -71,13 +71,14 @@ export function stopPiperSpeech(){
  try{window.speechSynthesis?.cancel()}catch{}
 }
 
-export async function speakWithPiper(text:string,speed:"normal"|"slow"="normal",rateScale=1):Promise<void>{
+export async function speakWithPiper(text:string,speed:"normal"|"slow"="normal",_rateScale=1):Promise<void>{
  stopPiperSpeech();
  const id=playbackId,blob=await request<Blob>("speak",{text});
  if(id!==playbackId)return;
  const audio=new Audio(URL.createObjectURL(blob));
  currentAudio=audio;currentAudioUrl=audio.src;
- audio.playbackRate=Math.max(0.5,Math.min(1.6,(speed==="slow"?0.8:1)*rateScale));
+ void _rateScale;
+ audio.playbackRate=speed==="slow"?0.8:1;
  await new Promise<void>((resolve,reject)=>{
   let done=false;
   const finish=(error?:Error)=>{if(done)return;done=true;if(finishAudio===cancel)finishAudio=null;audio.onended=null;audio.onerror=null;if(error)reject(error);else resolve()};
