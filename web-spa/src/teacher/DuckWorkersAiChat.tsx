@@ -59,7 +59,7 @@ export function DuckWorkersAiChat({lesson}:{lesson:PictureEnglishLesson}){
    const response=await fetch(ENDPOINT,{method:"POST",cache:"no-store",headers:{"content-type":"application/json"},body:JSON.stringify({action:"send",sessionToken:grant.token,authTicket:grant.authTicket||undefined,system:`You are Duck, a friendly English tutor teaching “${lesson.word}”. Speak only in simple English. Ask one short follow-up question at a time. Correct the learner gently in one sentence, then continue. Stay on this lesson topic. Keep every reply under 45 words.`,messages:next.slice(-10)})});
    const data=await response.json() as {reply?:string;remaining?:number;code?:string};
    if(!response.ok||!data.reply)throw Error(data.code||"Reply unavailable");
-   quota.setRemaining(data.remaining??null);setMessages(current=>[...current,{role:"assistant",text:data.reply!}].slice(-20));
+   quota.setRemaining(data.remaining??null);setMessages(current=>[...current,{role:"assistant" as const,text:data.reply!}].slice(-20));
   }catch(reason){setError(reason instanceof Error?reason.message:"Please try again.");setMessages(current=>current.filter((_,index)=>index!==current.length-1))}
   finally{setBusy(false)}
  }
