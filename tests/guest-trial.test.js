@@ -996,6 +996,14 @@ test("guest teacher visual completion is opt-in without enabling history or arbi
  assert.match(hook,/memoryConfig\.teacherVisual\.fallbackPolicy/);
 });
 
+test("Duck AI trial endpoint is removed",async()=>{
+ const {createGuestTrialWorker}=await import("../workers/guest-trial/worker.mjs");
+ const worker=createGuestTrialWorker();
+ const response=await worker.fetch(new Request("https://crew-guest-trial.shanliyoung.workers.dev/api/guest/duck-text",{headers:{origin:"https://koolo.app"}}),{});
+ assert.equal(response.status,404);
+ assert.equal(fs.existsSync(path.join(root,"web-spa/src/teacher/DuckWorkersAiChat.tsx")),false);
+});
+
 test("Worker upload previews do not inherit production data bindings or accept preview-host requests",async()=>{
  const config=fs.readFileSync(path.join(root,"workers/guest-trial/wrangler.toml"),"utf8");
  const preview=config.slice(config.indexOf("[previews.vars]"));
