@@ -318,189 +318,172 @@ export const guides:Record<GuideSlug,Record<GuideLocale,GuideContent>>={
 },
  "japanese-learning":{
  "zh": {
-  "title": "日文自學入門｜五十音、基礎文法與旅遊會話｜Koolo",
-  "description": "從平假名、片假名與日文助詞開始，閱讀日文教材，再用 AI 老師練習會話。",
-  "label": "日文自學",
-  "headline": "日文自學怎麼開始？從五十音到會話",
-  "intro": "初學日文不必先背完所有單字。先辨識假名與音拍，再學能用在生活中的句型。Koolo 日文教材包含假名、文法、旅遊、日常表達、單字及閱讀。",
+  "title": "AI 日文口說練習｜日文自學教材與旅遊會話｜Koolo",
+  "description": "從五十音和基礎句型開始，使用 60 堂日文教材銜接 AI 老師口說；練習日常會話與旅遊情境，開口前可先聽、讀、跟說。語音資格與額度依網站顯示。",
+  "label": "日文自學與會話",
+  "headline": "AI 日文老師陪你開口：從教材練到旅遊會話",
+  "intro": "不必等日文準備得很完美才開始說。Koolo 有 60 堂日文自學教材，涵蓋五十音、基礎文法、旅遊會話、日常表達、單字與閱讀；先看例句、聽日文示範，再帶著教材和 AI 老師練習。想出國前準備，也能從機場、電車、飯店、點餐等實用情境開始。即時語音需麥克風權限，登入與可用額度依頁面顯示。",
   "bullets": [
-   "先練五十音與長音、促音。",
-   "學會名詞＋です以及疑問句。",
-   "透過日文教材的例句與 AI 練習銜接實際情境。"
+   "從五十音與基礎句型開始，循序讀教材、聽例句，再用自己的話回答。",
+   "擔心說錯時，先練一個短句；熟悉後再請 AI 日文老師接著聊。",
+   "出國前挑一堂旅遊日文，練習機場、交通、住宿、點餐或求助。"
   ],
   "sections": [
    {
-    "heading": "五十音與音拍",
+    "heading": "AI 日文老師：想練時就開口練習",
     "paragraphs": [
-     "平假名與片假名可表示對應的音，例如 あ 和 ア。先從 あいうえお 開始，注意長音多一拍，小っ也占一拍。",
-     "在教材中聽示範（視裝置語音支援），再讀出例字，例如 あさ（早晨）與 すし（壽司）。"
-    ]
+     "自己讀教材時卡在發音、句型或不知道怎麼接話，可以從一堂日文教材進入 AI 老師練習。先說你目前會的句子，再請老師用簡單日文回應；需要時，也能用熟悉的語言詢問意思。每次集中練一個情境，比要求自己一次說得完整更容易開始。",
+     "即時語音需要麥克風權限；登入要求、每日可用時間及當下資格以 Koolo 頁面顯示為準。"
+    ],
+    "sample": {
+     "label": "從一句話開始",
+     "text": "こんにちは。日本語を勉強しています。ゆっくり話してください。",
+     "note": "你好，我正在學日文。請慢慢說。先照著說，再把最後一句換成你需要的請求。"
+    },
+    "link": {
+     "label": "打開日文教材與課程",
+     "target": "/teacher/japanese"
+    }
    },
    {
-    "heading": "第一個日文句型",
+    "heading": "不敢開口說日文？把第一句縮短",
     "paragraphs": [
-     "名詞加 です 可形成禮貌陳述。私は学生です。意思是我是學生；学生ですか。意思是你是學生嗎？",
-     "使用 は 標示話題，語境明確時可以省略。從自我介紹逐步練到點餐、問路及購物。"
-    ]
+     "害怕說錯時，先從自我介紹、點餐或問路的一句話開始，不必背完整對話。說完後聽 AI 老師怎麼回應，再用同一句重說一次；接著只多加一個資訊，例如人數、時間或想要的東西。",
+     "今天只練三分鐘也可以：先說一句、聽一個回應，再試著接一句。目標是熟悉開口與接話，不是一次消除所有錯誤。"
+    ],
+    "sample": {
+     "label": "點餐時可以先說",
+     "text": "ラーメンを一つお願いします。",
+     "note": "請給我一碗拉麵。先練清楚說出需求，再加上「請問推薦什麼？」"
+    }
+   },
+   {
+    "heading": "從日文自學教材接到實際會話",
+    "paragraphs": [
+     "Koolo 日文教材共 60 堂，分成五十音與發音 10 堂、基礎文法 18 堂、旅遊日文 12 堂、日常表達 8 堂、單字 6 堂及閱讀 6 堂。教材先提供重點、例句和可播放的日文示範；進入教材課程後，可以再跟 AI 老師練習，不用把自學和口說拆成兩套流程。",
+     "學完「です」句型，就試著介紹自己；看過點餐例句，就讓老師扮演店員。把教材裡的句子換成自己的資訊，才會開始變成能用的會話。"
+    ],
+    "sample": {
+     "label": "把課本句型換成自己的回答",
+     "text": "A：お名前は何ですか。 B：山田です。よろしくお願いします。",
+     "note": "先理解問句，再替換姓名並練習自然接話。"
+    }
+   },
+   {
+    "heading": "出國前日文旅遊情境實戰",
+    "paragraphs": [
+     "按預計行程挑一個情境先練：機場與入境、電車轉乘、飯店入住、拉麵店點餐、購物或遺失物求助。先用短句講清楚需求，再練習聽懂對方可能的下一句；如果聽不懂，也把「請再說一次」練熟。",
+     "以下入口會直接打開日文旅遊教材，可先看範例，再按課程中的按鈕和 AI 老師進行語音練習。"
+    ],
+    "link": {
+     "label": "開始機場與入境日文練習",
+     "target": "/teacher/japanese/airport"
+    }
    }
   ],
   "faq": [
    {
-    "question": "如何跟 AI 老師練日文？",
-    "answer": "從日文教材進入一堂課，選擇跟 AI 老師練習；教材提供切換學習語言的入口。語音功能依當下資格與額度。"
+    "question": "Koolo 有 AI 日文老師可以練口說嗎？",
+    "answer": "可以。從日文教材或學習頁進入老師練習，使用日文例句開始對話。需要麥克風權限；登入與語音額度依當下頁面顯示。"
+   },
+   {
+    "question": "日文初學者不敢開口，適合怎麼開始？",
+    "answer": "先選一堂五十音或基礎句型教材，讀一個例句、聽示範，再練一句簡短自我介紹或點餐用語。熟悉後再請 AI 老師用簡單日文接話。"
+   },
+   {
+    "question": "可以練出國旅遊會話嗎？",
+    "answer": "可以從日文旅遊教材選機場、電車、飯店、餐廳、購物及求助情境，閱讀例句後再與 AI 老師練習。實際語音使用資格與額度以產品頁面為準。"
    }
   ],
   "cta": "開始日文教材",
   "target": "/teacher/japanese",
-  "secondary": "認識 AI 朗讀糾音",
-  "secondaryTarget": "/guides/ai-reading-aloud"
+  "secondary": "練習機場與入境日文",
+  "secondaryTarget": "/teacher/japanese/airport"
  },
  "en": {
-  "title": "Learn Japanese for Beginners | Kana, Grammar and Conversation | Koolo",
-  "description": "Study hiragana, katakana and basic Japanese grammar, then practice everyday and travel situations with an AI tutor.",
-  "label": "Japanese study",
-  "headline": "Learn Japanese: from kana to everyday conversation",
-  "intro": "Start with kana and mora timing, then build useful sentence patterns. Koolo offers Japanese lessons in kana, grammar, travel, everyday expressions, vocabulary and reading.",
+  "title": "AI Japanese Speaking Practice | Self-Study Lessons & Travel Japanese | Koolo",
+  "description": "Start with kana and basic Japanese, then practice with an AI tutor across 60 self-study lessons, everyday conversation, and travel scenarios. Read and listen before speaking; voice eligibility and limits appear on the site.",
+  "label": "Japanese self-study and conversation",
+  "headline": "Practice Japanese with an AI tutor, from lessons to travel conversations",
+  "intro": "You do not need to feel perfectly prepared before you start speaking Japanese. Koolo has 60 lessons covering kana, basic grammar, travel conversations, everyday expressions, vocabulary, and reading. Read an example, listen to Japanese, then practice with an AI tutor. Before a trip, start with practical situations such as airports, trains, hotels, and ordering food. Voice practice needs microphone permission; sign-in and available time are shown in the product.",
   "bullets": [
-   "Learn kana, long vowels and small っ.",
-   "Practice noun sentences with です and questions.",
-   "Move from lesson examples to conversation practice."
+   "Start with kana and basic sentence patterns, then read, listen, and answer in your own words.",
+   "If you are nervous about making mistakes, begin with one short sentence and let the AI tutor respond.",
+   "Before traveling, choose a lesson about the airport, transport, hotels, ordering, or asking for help."
   ],
   "sections": [
    {
-    "heading": "Kana and mora timing",
+    "heading": "Practice speaking with an AI Japanese tutor",
     "paragraphs": [
-     "Hiragana あ and katakana ア represent the same basic sound. Start with あいうえお. Long vowels take an extra mora; small っ also takes one mora.",
-     "Listen when device speech is supported and read examples such as あさ (morning) and すし (sushi)."
-    ]
+     "If you get stuck on pronunciation, a sentence pattern, or what to say next, open an AI tutor practice from a Japanese lesson. Start with a sentence you already know and ask the tutor to respond in simple Japanese. When needed, ask about the meaning in a language you are comfortable with.",
+     "Live voice requires microphone permission. Sign-in requirements and the available daily voice allowance depend on what the Koolo page shows."
+    ],
+    "sample": {
+     "label": "Start with one sentence",
+     "text": "こんにちは。日本語を勉強しています。ゆっくり話してください。",
+     "note": "Hello, I am studying Japanese. Please speak slowly. Say it once, then change the last request to something you need."
+    },
+    "link": {
+     "label": "Open Japanese lessons",
+     "target": "/teacher/japanese"
+    }
    },
    {
-    "heading": "Your first Japanese sentence pattern",
+    "heading": "Nervous about speaking Japanese? Make the first sentence shorter",
     "paragraphs": [
-     "A noun followed by です forms a polite statement. 私は学生です。 means I am a student; 学生ですか。 asks whether someone is a student.",
-     "The particle は introduces a topic; omit it when the topic is clear. Build from introductions to ordering food and asking directions."
-    ]
+     "You do not need to memorize a full dialogue. Begin with one sentence for introducing yourself, ordering, or asking for directions. Listen to the AI tutor's reply and try the same sentence again; then add just one detail, such as a number, time, or item.",
+     "A three-minute practice is enough to get started: say one sentence, listen to one reply, and try one follow-up. The goal is to get used to speaking and responding, not to eliminate every mistake at once."
+    ],
+    "sample": {
+     "label": "A first sentence for ordering",
+     "text": "ラーメンを一つお願いします。",
+     "note": "One bowl of ramen, please. First make the request clear, then practice asking what the shop recommends."
+    }
+   },
+   {
+    "heading": "Move from Japanese self-study lessons into real conversation",
+    "paragraphs": [
+     "Koolo has 60 Japanese lessons: 10 for kana and pronunciation, 18 for basic grammar, 12 for travel Japanese, 8 for everyday expressions, 6 for vocabulary, and 6 for reading. Lessons provide explanations, examples, and playable Japanese speech. Open a lesson to continue with an AI tutor, so self-study and speaking practice connect in one learning flow.",
+     "After a lesson on です sentences, introduce yourself. After reading an ordering example, let the tutor play the shop clerk. Replace the textbook details with your own to turn the example into a conversation you can use."
+    ],
+    "sample": {
+     "label": "Use a sentence pattern for your own answer",
+     "text": "A: お名前は何ですか。 B: 山田です。よろしくお願いします。",
+     "note": "Understand the question, then replace the name and practice a natural reply."
+    }
+   },
+   {
+    "heading": "Practice Japanese travel situations before your trip",
+    "paragraphs": [
+     "Choose one situation from your itinerary: airport and immigration, trains, hotel check-in, ordering ramen, shopping, or asking for help with a lost item. Start with a short request, then practice listening for a likely reply. Learn how to ask someone to repeat themselves if you get stuck.",
+     "Open the travel lesson to read an example first, then use its lesson button to practice speaking with an AI tutor."
+    ],
+    "link": {
+     "label": "Practice Japanese for the airport",
+     "target": "/teacher/japanese/airport"
+    }
    }
   ],
   "faq": [
    {
-    "question": "How do I practice speaking Japanese with AI?",
-    "answer": "Open a Japanese lesson and choose to practice with the AI tutor. The lesson offers a way to switch the learning language. Voice access depends on current eligibility and allowance."
+    "question": "Can I practice Japanese speaking with an AI tutor on Koolo?",
+    "answer": "Yes. Open Japanese lessons or enter tutor practice from the learning page, then start with a Japanese example. Microphone permission is required for voice; sign-in and voice limits are shown in the product."
+   },
+   {
+    "question": "How can a beginner who is nervous about speaking get started?",
+    "answer": "Choose a kana or basic grammar lesson, read and listen to one example, then practice a short introduction or ordering phrase. After that, ask the AI tutor to continue in simple Japanese."
+   },
+   {
+    "question": "Can I practice Japanese for a trip?",
+    "answer": "Yes. Choose a Japanese travel lesson for the airport, trains, hotels, restaurants, shopping, or asking for help. Read the examples and continue speaking practice with an AI tutor."
    }
   ],
-  "cta": "Open Japanese lessons",
+  "cta": "Start Japanese lessons",
   "target": "/teacher/japanese",
-  "secondary": "Explore AI reading aloud",
-  "secondaryTarget": "/guides/ai-reading-aloud"
+  "secondary": "Practice airport Japanese",
+  "secondaryTarget": "/teacher/japanese/airport"
  }
 },
-
- "english-phrasal-verbs":{
-  zh:{
-   title:"英文片語動詞怎麼用？pick up 例句與情境練習｜Koolo",
-   description:"用 pick up 練英文片語動詞：看順路買東西、接人、學會新說法等情境差異，掌握代名詞位置，讀對話並接續 AI 老師練習。",
-   label:"英文片語動詞",
-   headline:"英文片語動詞怎麼用？用 pick up 看懂意思與句型",
-   intro:"片語動詞由動詞和小品詞組成，意思要看搭配與情境。Koolo 英文小技巧的片語動詞系列共有 30 堂；這篇用 pick up 示範常見用法與受詞位置，最後可開啟對應互動課，再請 AI 老師陪你練同一個片語。",
-   bullets:[
-    "先從例句看 pick up 在不同生活情境中的意思。",
-    "比較名詞與代名詞受詞的位置，避免說成 pick up it。",
-    "挑一個情境改成自己的句子，再接續互動課與 AI 老師練習。"
-   ],
-   sections:[
-    {
-     heading:"從生活情境理解 pick up",
-     paragraphs:["片語動詞通常不能只靠逐字翻譯理解。看受詞和前後文，才能判斷 pick up 是拿起、順路買來、去接某人，或逐漸學會一種說法。"],
-     table:{
-      headers:["情境","例句","句意"],
-      rows:[
-       ["拿起物品","Please pick up the keys.","請把鑰匙拿起來。"],
-       ["順路買來","Could you pick up some milk on your way home?","你回家路上可以順便買牛奶嗎？"],
-       ["去接某人","Could you pick me up at seven?","你可以七點來接我嗎？"],
-       ["逐漸學會","She picked up a few phrases from the show.","她從那部影集中學會幾個說法。"]
-      ],
-      note:"pick up 的確切意思依受詞和情境改變；遇到不確定的用法，請用完整句子查證。"
-     }
-    },
-    {
-     heading:"pick up 的受詞位置：名詞可以移動，代名詞放中間",
-     paragraphs:["這裡的 pick up 可以分開放受詞：pick up the keys 和 pick the keys up 都可以。若受詞是 it、them 這類代名詞，放在動詞和 up 中間：pick them up。"],
-     sample:{label:"位置對照",text:"pick up the keys / pick the keys up\npick them up（正確）\npick up them（不正確）",note:"這條規則以本頁示範的 pick up 用法為例；不同片語動詞的受詞位置不一定相同。"}
-    },
-    {
-     heading:"把片語放進一段短對話",
-     paragraphs:["先看問句中的 pick up 指的是順路購買，還是接送。注意第二句的 me 放在動詞與 up 之間。"],
-     sample:{label:"順路買東西與接人",text:"A: Could you pick up some milk on your way home?\nB: Sure. Do we need anything else?\nA: Could you pick me up at seven, too?\nB: Of course.",note:"聽見 pick up 後，從後面的受詞判斷說話者要買東西，還是接某人。"}
-    },
-    {
-     heading:"換成自己的情境，然後開口練習",
-     paragraphs:["把 milk 換成你真的會順路買的東西，或把 me 和 seven 換成你要接的人與時間。先大聲說出改寫後的句子，再開啟 pick up 互動課，從例句和情境對話練習；在最後一區可請 AI 老師依這堂課的教材內容繼續對話。"],
-     sample:{label:"替換練習",text:"Could you pick up ___ on your way home?\nCould you pick ___ up at ___?",note:"先自己填入內容並說出來，再與 AI 老師練習追問和回答。"}
-    }
-   ],
-   faq:[
-    {question:"什麼是英文片語動詞？",answer:"片語動詞通常由動詞和一個小品詞搭配而成，整體意思要放回句子情境理解。不同片語的意思與受詞位置可能不同。"},
-    {question:"pick up 只有「拿起來」的意思嗎？",answer:"不是。依照受詞和情境，pick up 也可以指順路買來、去接某人，或從接觸中逐漸學會某種說法。"},
-    {question:"可以說 pick up it 嗎？",answer:"本頁介紹的可分開用法中，代名詞放在中間，說 pick it up；名詞受詞則可放在 pick up 後面或 pick 和 up 中間。"}
-   ],
-   cta:"開啟 pick up 互動課",
-   target:"/teacher/course/picture-english?lesson=pick-up",
-   secondary:"看更多英文口說練習方式",
-   secondaryTarget:"/guides/ai-english-speaking"
-  },
-  en:{
-   title:"English Phrasal Verbs: Pick Up Meaning, Examples & Practice | Koolo",
-   description:"Learn how pick up changes by context, from buying something on the way to collecting someone and learning a phrase. See object placement and continue with an interactive lesson and AI tutor.",
-   label:"English phrasal verbs",
-   headline:"How to use the phrasal verb pick up: meanings and examples",
-   intro:"A phrasal verb combines a verb with a particle, and its meaning depends on context. Koolo’s English Tips phrasal-verb series has 30 lessons. This guide uses pick up to show common meanings and object placement, then links to its interactive lesson and a related AI tutor conversation.",
-   bullets:[
-    "Use the context to understand several everyday meanings of pick up.",
-    "Compare noun and pronoun placement, including why pick up it is incorrect here.",
-    "Adapt an example to your own situation, then continue with the lesson and AI tutor."
-   ],
-   sections:[
-    {
-     heading:"Understand pick up through everyday situations",
-     paragraphs:["A phrasal verb cannot always be understood by translating each word separately. Look at the object and surrounding context to tell whether pick up means lift, buy something on the way, collect a person, or learn an expression informally."],
-     table:{
-      headers:["Situation","Example","Meaning"],
-      rows:[
-       ["Lift an object","Please pick up the keys.","Lift the keys."],
-       ["Buy on the way","Could you pick up some milk on your way home?","Buy and bring some milk."],
-       ["Collect someone","Could you pick me up at seven?","Come and get me at seven."],
-       ["Learn informally","She picked up a few phrases from the show.","She learned a few phrases from the show."]
-      ],
-      note:"The exact meaning of pick up depends on the object and context. Check a complete sentence when you are unsure."
-     }
-    },
-    {
-     heading:"Where does the object go? Nouns can move; pronouns go in the middle",
-     paragraphs:["In the uses shown here, pick up can be separated by a noun object: pick up the keys and pick the keys up are both possible. A pronoun such as it or them goes between the verb and up: pick them up."],
-     sample:{label:"Compare the positions",text:"pick up the keys / pick the keys up\npick them up (correct)\npick up them (incorrect)",note:"This rule is for the pick up uses shown here. Object placement differs across phrasal verbs."}
-    },
-    {
-     heading:"Put it in a short conversation",
-     paragraphs:["Use the object and context to tell whether pick up means buying something or collecting a person. Notice that me sits between the verb and up in the second request."],
-     sample:{label:"Buying something and collecting someone",text:"A: Could you pick up some milk on your way home?\nB: Sure. Do we need anything else?\nA: Could you pick me up at seven, too?\nB: Of course.",note:"Listen for the object after pick up to understand the request."}
-    },
-    {
-     heading:"Make the example your own, then speak it",
-     paragraphs:["Replace milk with something you might actually buy, or change me and seven to the person and time you need. Say your version aloud, then open the pick up lesson to practice with examples and a situational dialogue. Its final panel lets you continue with the AI tutor using that lesson’s material."],
-     sample:{label:"Try a substitution",text:"Could you pick up ___ on your way home?\nCould you pick ___ up at ___?",note:"Fill in the blanks and say the sentences before continuing with the AI tutor."}
-    }
-   ],
-   faq:[
-    {question:"What is an English phrasal verb?",answer:"A phrasal verb combines a verb with a particle. Its meaning depends on how it is used in context, and object placement can differ from one phrasal verb to another."},
-    {question:"Does pick up only mean to lift something?",answer:"No. Depending on the object and context, it can also mean to buy something on the way, collect someone, or learn an expression through exposure."},
-    {question:"Can I say pick up it?",answer:"For the separable uses shown here, put a pronoun between the verb and particle: pick it up. A noun object can follow pick up or appear between pick and up."}
-   ],
-   cta:"Open the pick up lesson",
-   target:"/teacher/course/picture-english?lesson=pick-up",
-   secondary:"See how to practice English speaking",
-   secondaryTarget:"/guides/ai-english-speaking"
-  }
- },
  "english-prefix-re":{
  "zh": {
   "title": "英文字首 re- 是什麼意思？例字與練習｜Koolo",
