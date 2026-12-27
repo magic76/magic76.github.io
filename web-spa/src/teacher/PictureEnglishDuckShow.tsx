@@ -23,7 +23,7 @@ function loadSeries(group:Series){
 }
 
 interface ShowSceneBeat{
-  cue?:"teach"|"cat"|"repeat"|"answer"|"recap";
+  cue?:"teach"|"repeat"|"answer"|"recap";
   pauseMs?:number;
   id:string;
   actLabel:string;
@@ -405,14 +405,11 @@ export function PictureEnglishDuckShow({
     const playCurrent=async()=>{
       const cur=beats[beatIdx];
       if(!cur)return;
-      const cat=cur.cue==="cat";
       let voiced=false;
       if(!muted&&cur.speechText){
         speaking.current=true;
         try{
-          const styled=cur.cue&&window.speechSynthesis?.getVoices?.().some(v=>/^en(-|$)/i.test(v.lang));
-          await speakLearningText(cur.speechText,cur.speechLang,styled?
-            {speed,voiceIndex:cat?1:0,pitch:cat?0.85:1.12}:{speed});
+          await speakLearningText(cur.speechText,cur.speechLang,{speed});
           voiced=true;
         }catch{ /* Keep a readable silent lesson if TTS is unavailable. */ }
         if(!current())return;
@@ -494,7 +491,7 @@ export function PictureEnglishDuckShow({
             const img=await loadImg(`${SPRITE_BASE}/${meta.file}${ver}`);
             if(img&&active)spriteCache.set(name,{meta,img});
           }),
-          ...Object.entries(guided?{...PROP_FILES,cat_talk:"prop_cat_talk_f4_220x220.webp"}:PROP_FILES).map(async([k,file])=>{
+          ...Object.entries(PROP_FILES).map(async([k,file])=>{
             if(guided&&k==="pointer")return;
             const img=await loadImg(`${PROP_BASE}/${file}`);
             if(img&&active)propCache.set(k,img);
@@ -610,8 +607,7 @@ export function PictureEnglishDuckShow({
         // Reactive Grey Tabby Cat Student sitting attentively on the right corner!
         // Frames: 0=listen, 1=blink, 2=confused, 3=aha, 4=happy paw raise, 5=sleepy
         const drawCatStudent=()=>{
-          const talking=cur.cue==="cat"&&playbackRef.current.playing&&speaking.current?propCache.get("cat_talk"):null;
-          const catImg=talking||propCache.get("cat_student");
+          const catImg=propCache.get("cat_student");
           if(!catImg)return;
           let catFrame=0;
           if(!playbackRef.current.playing){
@@ -626,9 +622,7 @@ export function PictureEnglishDuckShow({
             // Periodic gentle blink while listening
             catFrame=Math.sin(st.time*1.3)>0.86?1:0;
           }
-          if(talking)catFrame=reducedMotion?0:[0,3,1,3][Math.floor(st.time*5)%4];
-          const cols=talking?2:3;
-          const col=catFrame%cols,row=Math.floor(catFrame/cols);
+          const col=catFrame%3,row=Math.floor(catFrame/3);
           const cx=W*0.87,cy=H*0.97;
           const catSize=96;
           const happyHop=catFrame===4&&!reducedMotion?-Math.abs(Math.sin(st.time*6))*5:0;

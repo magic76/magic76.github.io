@@ -230,18 +230,16 @@ test("All 102 Duck classes keep English speech, concise pacing, and chapter boun
   assert.equal(duckClass(id,"en",story,lesson),null);
   if(!pilots.includes(id)){
    assert.equal(story.length,16,id);
-   assert.equal(beats.filter(x=>x.cue==="answer").length,3,id);
-   for(const [i,beat] of beats.entries()){
-    if(beat.cue==="answer")assert.equal(beats[i+1].cue,"cat",id);
-   }
+   if(pilots.includes(id))assert.ok(beats.filter(x=>x.cue==="answer").length>=3,id);
+  else assert.equal(beats.filter(x=>x.cue==="answer").length,3,id);
    assert.equal(beats.filter(x=>x.cue==="repeat").length,1,id);
-   assert.equal(beats.length,18,id);
+   assert.equal(beats.length,12,id);
   }
-  if(pilots.includes(id))assert.equal(beats.length,({get:29,"in-on-at":30,"pick-up":32})[id],id);
-  else assert.equal(beats.length,18,id);
+  if(pilots.includes(id))assert.equal(beats.length,({get:20,"in-on-at":20,"pick-up":21})[id],id);
+  else assert.equal(beats.length,12,id);
   assert.equal(beats.at(-1).cue,"recap");
-  assert.ok(beats.filter(x=>x.cue==="cat").length>=3);
-  assert.ok(beats.filter(x=>x.cue==="answer").length>=3);
+  assert.equal(beats.filter(x=>x.cue==="cat").length,0,id);
+  assert.ok(beats.filter(x=>x.cue==="answer").length>=3,id);
   for(const beat of beats){
    assert.equal(beat.speechLang,"en");
    assert.equal(beat.speechText,beat.subtitleEn);
@@ -252,10 +250,10 @@ test("All 102 Duck classes keep English speech, concise pacing, and chapter boun
    if(beat.cue==="answer")assert.equal(beat.pauseMs,4500);
   }
  }
- assert.deepEqual(JSON.parse(JSON.stringify(DUCK_CLASS_PART_BOUNDARIES)),{get:[0,10,17,29],"in-on-at":[0,9,18,30],"pick-up":[0,11,21,32]});
+ assert.deepEqual(JSON.parse(JSON.stringify(DUCK_CLASS_PART_BOUNDARIES)),{get:[0,7,14,20],"in-on-at":[0,7,14,20],"pick-up":[0,7,14,21]});
  for(const [id,boundaries] of Object.entries(DUCK_CLASS_PART_BOUNDARIES)){
   assert.equal(boundaries[0],0,id);
-  assert.equal(boundaries.at(-1),({get:29,"in-on-at":30,"pick-up":32})[id],id);
+  assert.equal(boundaries.at(-1),({get:20,"in-on-at":20,"pick-up":21})[id],id);
   assert.equal(boundaries.length,4,id);
   for(let i=0;i<boundaries.length-1;i++)assert.ok(boundaries[i+1]-boundaries[i]<=12,id);
  }
@@ -263,6 +261,8 @@ test("All 102 Duck classes keep English speech, concise pacing, and chapter boun
  assert.match(show,/wakeWaitRef\.current\?\.\(\)/);
  assert.match(show,/className="duck-show-next-lesson"/);
  assert.match(show,/continuous\?\?false/);
+ assert.doesNotMatch(show,/cat_talk|cue==="cat"/);
+ assert.match(show,/cat_student/);
  const page=fs.readFileSync("web-spa/src/teacher/PictureEnglishPage.tsx","utf8");
  assert.match(page,/nextLessonTitle=\{following\.word\}/);
  const box=duckClass("in-on-at","zh-TW");
