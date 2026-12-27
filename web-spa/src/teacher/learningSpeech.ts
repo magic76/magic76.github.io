@@ -61,7 +61,7 @@ export function selectLearningVoice(voices:SpeechSynthesisVoice[],locale:string,
 }
 
 /** Installed Piper Kristin for English learning; otherwise native/browser speech remains the zero-download fallback. */
-export async function speakLearningText(text:string,languageValue:string,options:{speed?:LearningSpeechSpeed;pitch?:number;voiceIndex?:number;rateScale?:number}={}):Promise<void>{
+export async function speakLearningText(text:string,languageValue:string,options:{speed?:LearningSpeechSpeed;pitch?:number;voiceIndex?:number;rateScale?:number;useDeviceVoice?:boolean}={}):Promise<void>{
  const value=text.trim();if(!value)throw Error("EMPTY_SPEECH_TEXT");
  stopLearningSpeech();
  const requestId=++speechRequestId;
@@ -69,7 +69,7 @@ export async function speakLearningText(text:string,languageValue:string,options
  const language=/^zh-cn$/i.test(languageValue)?"zh-CN":normalizeLearningLanguage(languageValue),speed=options.speed||"normal";
  const hasVoiceStyling=typeof options.pitch==="number"||(typeof options.voiceIndex==="number"&&options.voiceIndex>0)||typeof options.rateScale==="number";
  const mode=getDeviceCapabilities().tts;
- if((language==="en"||language==="en-US")&&await isPiperVoiceInstalled()){
+ if(!options.useDeviceVoice&&(language==="en"||language==="en-US")&&await isPiperVoiceInstalled()){
   if(requestId!==speechRequestId)return;
   try{
    const scale=typeof options.rateScale==="number"&&Number.isFinite(options.rateScale)?options.rateScale:1;
