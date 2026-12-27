@@ -8,7 +8,7 @@ const hints=read("web-spa/src/live/useSuggestedReplies.ts");
 const page=read("web-spa/src/friends/FriendLiveConversation.tsx");
 test("AI bubble is left, learner bubble is right using existing call colors",()=>{
  assert.match(style,/\.friend-bubble-ai\{align-self:flex-start;background:#f6f9ff/);
- assert.match(style,/\.friend-bubble-user\{align-self:flex-end;background:#c9ddff18/);
+ assert.match(style,/\.friend-bubble-user\{align-self:flex-end;background:rgba\(62,31,78,\.9\)/);
  assert.match(list,/friend-bubble-ai/);
  assert.match(list,/friend-bubble-user/);
 });
