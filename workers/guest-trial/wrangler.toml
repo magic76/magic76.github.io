@@ -3,8 +3,6 @@
 name = "crew-guest-trial"
 main = "./worker.mjs"
 
-[ai]
-binding = "AI"
 compatibility_date = "2026-10-28"
 workers_dev = true
 keep_vars = true
@@ -74,3 +72,6 @@ crons = []
 GUEST_TRIAL_ENABLED = "0"
 GUEST_DAILY_QUOTAS_V2 = "0"
 CREW_VIDEO_TTS_ENABLED = "0"
+
+[ai]
+binding = "AI"
