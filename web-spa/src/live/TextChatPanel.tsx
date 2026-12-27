@@ -32,7 +32,7 @@ import type {FriendChatLanguageMode} from "../friends/friendLanguage";
 import "./TextChatPanel.css";
 
 type Message={role:"user"|"assistant";text:string;sources?:GroundingSource[];searchSuggestions?:string};
-type Props={system:string;speaker:string;sessionScope?:string;friendMode?:FriendChatLanguageMode;english?:boolean;searchEnabled?:boolean;hint?:string;targetLanguage?:string;pinyinMode?:PinyinAidMode;teachingMode?:TeachingMode;firstStarter?:string;starters?:string[];showStarterWithHistory?:boolean;autoStarter?:string;replyFallback?:string[];shortsContext?:string;onExchange?:()=>void;completionFeedback?:ReactNode};
+type Props={guestEndpoint?:string;forceGuest?:boolean;system:string;speaker:string;sessionScope?:string;friendMode?:FriendChatLanguageMode;english?:boolean;searchEnabled?:boolean;hint?:string;targetLanguage?:string;pinyinMode?:PinyinAidMode;teachingMode?:TeachingMode;firstStarter?:string;starters?:string[];showStarterWithHistory?:boolean;autoStarter?:string;replyFallback?:string[];shortsContext?:string;onExchange?:()=>void;completionFeedback?:ReactNode};
 type GuestPhase="checking"|"ready"|"starting"|"active"|"unavailable"|"error"|"exhausted"|"paused";
 const GUEST_TEXT_ENDPOINT=GUEST_TOKEN_ENDPOINT.replace(/\/token$/,"/text");
 const SESSION_STORAGE_KEY="crew_guest_text_session_v1";
@@ -45,9 +45,10 @@ function getSavedGuestSession(){
  try{sessionStorage.removeItem(SESSION_STORAGE_KEY)}catch{}
  return "";
 }
-export function TextChatPanel({system:baseSystem,speaker,sessionScope="",friendMode,english=false,searchEnabled=false,hint,targetLanguage="",pinyinMode="auto",teachingMode="bilingual",firstStarter,starters,showStarterWithHistory=false,autoStarter,replyFallback,shortsContext,onExchange,completionFeedback}:Props){
+export function TextChatPanel({guestEndpoint,forceGuest=false,system:baseSystem,speaker,sessionScope="",friendMode,english=false,searchEnabled=false,hint,targetLanguage="",pinyinMode="auto",teachingMode="bilingual",firstStarter,starters,showStarterWithHistory=false,autoStarter,replyFallback,shortsContext,onExchange,completionFeedback}:Props){
  const shortsSystems=shortsContext?buildShortsTextSystems(baseSystem,shortsContext):null;
  const system=gameRoundContext(shortsSystems?.live||baseSystem,sessionScope);
+ const endpoint=guestEndpoint||GUEST_TEXT_ENDPOINT;
  const [messages,setMessages]=useState<Message[]>([]);
  const [draft,setDraft]=useState("");
  const [historyReady,setHistoryReady]=useState(false);
@@ -69,7 +70,7 @@ export function TextChatPanel({system:baseSystem,speaker,sessionScope="",friendM
  const [liveStatus,setLiveStatus]=useState("");
  const liveChat=useRef<LiveTextConversation|null>(null);
  const typingRef=useRef<ReturnType<typeof createTypingReveal>|null>(null);
- const [useGuest,setUseGuest]=useState(()=>!geminiKey()||!geminiVerified());
+ const [useGuest,setUseGuest]=useState(()=>forceGuest||!geminiKey()||!geminiVerified());
  const [guestPhase,setGuestPhase]=useState<GuestPhase>("checking");
  const [configRetry,setConfigRetry]=useState(0);
  const [configRetryable,setConfigRetryable]=useState(false);
@@ -85,7 +86,7 @@ export function TextChatPanel({system:baseSystem,speaker,sessionScope="",friendM
  const guestBox=useRef<HTMLDivElement>(null);
  const bottom=useRef<HTMLDivElement>(null);
  const hasKey=Boolean(geminiKey());
- const guestMode=useGuest||!hasKey;
+ const guestMode=forceGuest||useGuest||!hasKey;
  const {host,requested:challengeRequested,waitForChallenge}=useGuestTextChallenge(guestMode,guestPhase,siteKey);
  const phaseRef=useRef(guestPhase);phaseRef.current=guestPhase;
  const autoSent=useRef("");
@@ -145,7 +146,7 @@ export function TextChatPanel({system:baseSystem,speaker,sessionScope="",friendM
   if(!guestMode)return;
   const controller=new AbortController();
   setConfigRetryable(false);
-  void fetch(GUEST_TEXT_ENDPOINT,{cache:"no-store",signal:controller.signal})
+  void fetch(endpoint,{cache:"no-store",signal:controller.signal})
    .then(async response=>{
     if(!response.ok)throw Error("Unavailable");
     const config=await response.json() as {enabled?:boolean;siteKey?:string;dailyLimit?:number;memberDailyLimit?:number;remaining?:number};
@@ -171,7 +172,7 @@ export function TextChatPanel({system:baseSystem,speaker,sessionScope="",friendM
    setGuestPhase("starting");
    setGuestStatus(t("guestText.connecting"));
    const authTicket=await textAuthTicket();
-   const response=await fetch(GUEST_TEXT_ENDPOINT,{method:"POST",cache:"no-store",
+   const response=await fetch(endpoint,{method:"POST",cache:"no-store",
     headers:{"content-type":"application/json"},
     body:JSON.stringify({action:"start",challengeToken,...(authTicket?{authTicket}:{})})});
    const data=await response.json() as {sessionToken?:string;expiresAt?:number;remaining?:number;dailyLimit?:number;code?:string};
@@ -251,7 +252,7 @@ export function TextChatPanel({system:baseSystem,speaker,sessionScope="",friendM
       const authTicket=await textAuthTicket();
       markDispatched();setRequestSent(true);
       setGuestStatus(t("guestText.sending"));
-      const response=await fetch(GUEST_TEXT_ENDPOINT,{method:"POST",cache:"no-store",
+      const response=await fetch(endpoint,{method:"POST",cache:"no-store",
        headers:{"content-type":"application/json"},
        body:JSON.stringify({action:"send",sessionToken:token,system:guestSystem,...(authTicket?{authTicket}:{}),
         messages:next.slice(-10).map(m=>({role:m.role,text:m.text}))})});
@@ -325,7 +326,7 @@ export function TextChatPanel({system:baseSystem,speaker,sessionScope="",friendM
   autoSent.current=sessionScope;void sendMessage(autoStarter);
  },[historyReady,sessionScope,autoStarter,messages.length,draft]);
  return <section ref={chatRoot} className={"crew-text-chat"+(messages.length||busy||guestPhase==="active"?" is-chatting":"")} aria-label={t("textChat.ui.textChat")}>
-  {hasKey&&<div className="crew-text-mode-choice">
+  {!forceGuest&&hasKey&&<div className="crew-text-mode-choice">
    <span>{guestMode?t("textChat.ui.freePractice"):t("textChat.ui.usingKey")}</span>
    <button type="button" className="btn secondary small" disabled={busy} onClick={()=>{
     clearPendingTextDraft(sessionScope);pendingSend.current=null;

@@ -2,6 +2,9 @@
 # Configure secrets separately in Cloudflare, NEVER here.
 name = "crew-guest-trial"
 main = "./worker.mjs"
+
+[ai]
+binding = "AI"
 compatibility_date = "2026-10-28"
 workers_dev = true
 keep_vars = true
