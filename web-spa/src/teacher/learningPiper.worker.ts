@@ -3,6 +3,8 @@ import {TtsSession} from "@mintplex-labs/piper-tts-web";
 const PIPER_VOICE_ID="en_US-kristin-medium";
 const PIPER_MODEL_BYTES=63_531_379;
 const MODEL_BASE="https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/en/en_US/kristin/medium";
+const ORT_WASM_BASE="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.24.3/dist/";
+const PIPER_WASM_BASE="https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize";
 const MODEL_FILE="en_US-kristin-medium.onnx";
 const CONFIG_FILE=MODEL_FILE+".json";
 const LICENSE_FILE="MODEL_CARD";
@@ -84,7 +86,10 @@ scope.onmessage=async(event:MessageEvent<RequestMessage>)=>{
   if(type==="speak"){
    if(!text?.trim())throw Error("EMPTY_SPEECH_TEXT");
    if(!await hasModel())throw Error("PIPER_MODEL_NOT_INSTALLED");
-   session??=await TtsSession.create({voiceId:PIPER_VOICE_ID});
+   session??=await TtsSession.create({
+    voiceId:PIPER_VOICE_ID,
+    wasmPaths:{onnxWasm:ORT_WASM_BASE,piperData:`${PIPER_WASM_BASE}.data`,piperWasm:`${PIPER_WASM_BASE}.wasm`}
+   });
    const audio=await session.predict(text.trim());
    scope.postMessage({id,type:"result",value:audio});return;
   }

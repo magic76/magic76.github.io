@@ -2,6 +2,7 @@ import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import type {EnglishScenario} from "./englishScenarios";
 import type {CourseLesson} from "./courseTypes";
 import {speakLearningText,stopLearningSpeech,type LearningSpeechSpeed} from "./learningSpeech";
+import {installPiperVoice} from "./learningPiper";
 import {playDuckSfx} from "./duckShowSfx";
 import {courseLessonToWarmupScenario,resolveLineChoreography,resolveLineReactions,resolveScenarioStageTheme,type ScenarioPropKey} from "./scenarioTheaterScenes";
 import "./englishScenarios.css";
@@ -77,6 +78,14 @@ export function ScenarioDuckCatShow({
   const [autoNext,setAutoNext]=useState(Boolean(onNextScenario));
   const [danceParty,setDanceParty]=useState(false);
   const canvasRef=useRef<HTMLCanvasElement|null>(null);
+
+  useEffect(()=>{
+    let active=true;
+    void installPiperVoice(()=>{}).catch((error:unknown)=>{
+      if(active)console.warn("Piper Kristin background download failed; device speech remains active",error);
+    });
+    return()=>{active=false};
+  },[]);
   const drawOnceRef=useRef<(()=>void)|null>(null);
 
   const line=scenario.lines[lineIdx]||scenario.lines[0];
