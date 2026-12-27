@@ -23,6 +23,7 @@ export default function LearnHubDialog({panel,onClose,target,locale,continuation
    {target==="英文"&&scenario.title&&scenario.href!=="/teacher/course/travel?briefing=travel_u1_l1"&&item("/teacher/course/travel?briefing=travel_u1_l1",t("learnStart.coffee"),t("learnHub.roleplay"))}
    {target==="英文"&&item("/teacher/course/travel?briefing=travel_u1_l2",t("learnStart.steakhouse"),t("learnHub.roleplay"))}
    {target==="日文"&&item("/teacher/japanese/restaurant",t("learnStart.izakaya"),t("learnHub.roleplay"))}
+   {target==="日文"&&item("/teacher/japanese/travel",t("hub.japaneseTravel"),t("learnHub.roleplay"))}
    {target==="英文"&&<><button type="button" ref={pictureRef} className="learn-hub-row" onClick={()=>{switched.current=true;setPictures(true)}}><span><strong>{t("learnHub.pictures")}</strong><small>{t("learnHub.picturesDesc")}</small></span><span aria-hidden="true">›</span></button>{item("/teacher/live?scene=Bedroom",t("learnHub.bedroom"),t("learnHub.bedroomDesc"))}</>}
   </div>)}
   {panel==="study"&&<div className="learn-hub-rows">
