@@ -7,7 +7,7 @@ import {installPiperVoice} from "./learningPiper";
 import {playDuckSfx} from "./duckShowSfx";
 import {PICTURE_ENGLISH_WORD_LESSONS,PICTURE_ENGLISH_PREPOSITION_LESSONS,PICTURE_ENGLISH_PHRASAL_VERB_LESSONS,PICTURE_ENGLISH_UNDERSTANDING_LESSONS} from "./pictureEnglishMvp";
 
-import {duckClass,type Story} from "./duckClassScripts";
+import {DUCK_CLASS_PART_BOUNDARIES,duckClass,type Story} from "./duckClassScripts";
 
 type Series=PictureEnglishLesson["group"];
 type StoryPack=Readonly<Record<string,Story>>;
@@ -243,6 +243,7 @@ export function PictureEnglishDuckShow({
   onEpisodeCompleted,
   onPrevLesson,
   onNextLesson,
+  nextLessonTitle,
   onPracticeTeacher,
   onClose
 }:{
@@ -255,6 +256,7 @@ export function PictureEnglishDuckShow({
   onEpisodeCompleted:(lessonId:string)=>void;
   onPrevLesson:()=>void;
   onNextLesson:()=>void;
+  nextLessonTitle:string;
   onPracticeTeacher:()=>void;
   onClose:()=>void;
 }){
@@ -270,11 +272,19 @@ export function PictureEnglishDuckShow({
   const pilot=useMemo(()=>duckClass(lesson.id,locale),[lesson.id,locale]);
   const story=!pilot&&/^zh(?:-|$)/i.test(locale)?use(loadSeries(lesson.group))[lesson.id]:undefined;
   const script=useMemo(()=>pilot??(story?duckClass(lesson.id,locale,story,lesson):null),[pilot,story,lesson,locale]);
-  const beats=useMemo<ShowSceneBeat[]>(()=>script??buildShowBeats(lesson,locale),[script,lesson,locale]);
+  const allBeats=useMemo<ShowSceneBeat[]>(()=>script??buildShowBeats(lesson,locale),[script,lesson,locale]);
+  const partBoundaries=script?DUCK_CLASS_PART_BOUNDARIES[lesson.id]:undefined;
+  const partCount=partBoundaries?partBoundaries.length-1:1;
+  const [partState,setPartState]=useState({lessonId:lesson.id,index:0});
+  const part=partState.lessonId===lesson.id?partState.index:0;
+  const partStart=partBoundaries?.[part]??0;
+  const partEnd=partBoundaries?.[part+1]??allBeats.length;
+  const beats=useMemo(()=>allBeats.slice(partStart,partEnd),[allBeats,partStart,partEnd]);
   const guided=!!script;
   const [replay,setReplay]=useState(0);
   const [finished,setFinished]=useState(false);
   const [responding,setResponding]=useState(false);
+  const wakeWaitRef=useRef<(()=>void)|null>(null);
   const speaking=useRef(false);
   const redraw=useRef<(()=>void)|null>(null);
   const [position,setPosition]=useState({id:lesson.id,index:0});
@@ -283,7 +293,7 @@ export function PictureEnglishDuckShow({
   const [speed,setSpeed]=useState<LearningSpeechSpeed>("normal");
   const [muted,setMuted]=useState(false);
   const [continuous,setAutoNext]=useState<boolean>();
-  const autoNext=continuous??!guided;
+  const autoNext=continuous??false;
   const continuousRef=useRef(autoNext);
   continuousRef.current=autoNext;
   const canvasRef=useRef<HTMLCanvasElement|null>(null);
@@ -316,6 +326,7 @@ export function PictureEnglishDuckShow({
 
   useEffect(()=>{
     setPosition({id:lesson.id,index:0});
+    setPartState({lessonId:lesson.id,index:0});
     setFinished(false);
     setPlaying(true);
     setJustRecorded(false);
@@ -377,7 +388,18 @@ export function PictureEnglishDuckShow({
     if(!playing){stopLearningSpeech();return}
     const myRun=++runIdRef.current;
     let timer:number|undefined;
-    const wait=(ms:number)=>new Promise<void>(r=>{timer=window.setTimeout(r,ms)});
+    const wait=(ms:number)=>new Promise<void>(resolve=>{
+      let done=false;
+      const finish=()=>{
+        if(done)return;
+        done=true;
+        window.clearTimeout(timer);
+        if(wakeWaitRef.current===finish)wakeWaitRef.current=null;
+        resolve();
+      };
+      timer=window.setTimeout(finish,ms);
+      wakeWaitRef.current=finish;
+    });
     const current=()=>runIdRef.current===myRun;
 
     const playCurrent=async()=>{
@@ -416,6 +438,11 @@ export function PictureEnglishDuckShow({
         setJustRecorded(true);
         completeCbRef.current(lesson.id);
       }
+      if(part+1<partCount){
+        setFinished(true);
+        setPlaying(false);
+        return;
+      }
       if(continuousRef.current){
         await wait(900);
         if(!current())return;
@@ -429,11 +456,12 @@ export function PictureEnglishDuckShow({
     void playCurrent();
     return()=>{
       window.clearTimeout(timer);
+      if(wakeWaitRef.current){wakeWaitRef.current();wakeWaitRef.current=null}
       speaking.current=false;
       if(current())runIdRef.current+=1;
       stopLearningSpeech();
     };
-  },[playing,beatIdx,beats,muted,speed,replay,lesson.id]);
+  },[playing,beatIdx,beats,muted,speed,replay,lesson.id,part,partCount]);
 
   useEffect(()=>()=>stopLearningSpeech(),[]);
 
@@ -777,6 +805,14 @@ export function PictureEnglishDuckShow({
     setPlaying(true);
   }
   const togglePlayback=()=>finished?playLine(0):setPlaying(p=>!p);
+  const continuePart=()=>{
+    if(part+1>=partCount)return;
+    setPosition({id:lesson.id,index:0});
+    setPartState({lessonId:lesson.id,index:part+1});
+    setFinished(false);
+    setReplay(value=>value+1);
+    setPlaying(true);
+  };
   const handleClose=useCallback(()=>{stopLearningSpeech();onClose()},[onClose]);
 
   return <section className="duck-show-shell" role="region" aria-label={zh?"小鴨教學劇場":"Koolo Duck Cinema Show"}>
@@ -800,7 +836,8 @@ export function PictureEnglishDuckShow({
 
     {/* Clean Bilingual Subtitle Strip ABOVE the stage — never overlaps the chalkboard! */}
     <div className="duck-show-subtitles" data-class={guided||undefined} aria-live="polite">
-      <span className="duck-show-act">{responding?"現在換你開口":beat.actLabel} · {beatIdx+1}/{beats.length}</span>
+      {partCount>1&&<span className="duck-show-part-label">{zh?"第 "+(part+1)+" 段／共 "+partCount+" 段":ja?(part+1)+" / "+partCount+" 部":ko?(part+1)+" / "+partCount+"부":"Part "+(part+1)+" of "+partCount}</span>}
+      <span className="duck-show-act">{responding?(zh?"現在換你開口":ja?"今度はあなた":ko?"이제 말해 보세요":"Your turn"):beat.actLabel} · {beatIdx+1}/{beats.length}</span>
       <p className="duck-show-sub-en" lang="en">{beat.subtitleEn}</p>
       <p className="duck-show-sub-zh">{beat.subtitleZh}</p>
     </div>
@@ -819,6 +856,8 @@ export function PictureEnglishDuckShow({
       <button type="button" className={muted?"is-on":undefined} onClick={()=>setMuted(m=>!m)} aria-label={muted?"Unmute":"Mute"}>{muted?"🔇":"🔊"}</button>
     </div>
 
+    {guided&&responding&&<button type="button" className="duck-show-answer-ready" onClick={()=>wakeWaitRef.current?.()}>{zh?"我說好了，繼續 →":ja?"言い終わったので続ける →":ko?"말했어요, 계속 →":"I’m done speaking →"}</button>}
+    {finished&&<button type="button" className="duck-show-next-lesson" onClick={part+1<partCount?continuePart:onNextLesson}>{part+1<partCount?(zh?"繼續第 "+(part+2)+" 段 →":ja?(part+2)+" 部へ進む →":ko?(part+2)+"부 계속하기 →":"Continue to part "+(part+2)+" →"):(zh?"下一堂："+nextLessonTitle+" →":ja?"次のレッスン："+nextLessonTitle+" →":ko?"다음 수업: "+nextLessonTitle+" →":"Next lesson: "+nextLessonTitle+" →")}</button>}
     {guided&&<div className="duck-class-tools">
       <button type="button" disabled={beatIdx===0} onClick={()=>playLine(beatIdx-1)}>上一句</button>
       <button type="button" onClick={()=>playLine(beatIdx)}>重聽這句</button>
