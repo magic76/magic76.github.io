@@ -13,10 +13,10 @@ const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:
 const hex=bytes=>Array.from(bytes,x=>x.toString(16).padStart(2,"0")).join("");
 const sha256=async text=>hex(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text))));
 const taipeiDay=now=>new Date(now+8*3600000).toISOString().slice(0,10);
-function configured(env){
+function configured(env,provider="gemini"){
  return env.GUEST_TRIAL_ENABLED==="1"&&Boolean(env.CREW_AUTH_DB?.prepare)&&
   Boolean(env.GUEST_TURNSTILE_SITE_KEY)&&Boolean(env.GUEST_TURNSTILE_SECRET)&&
-  Boolean(env.GEMINI_GUEST_API_KEYS||env.GEMINI_GUEST_API_KEY);
+  (provider==="workers-ai"?Boolean(env.AI?.run):Boolean(env.GEMINI_GUEST_API_KEYS||env.GEMINI_GUEST_API_KEY));
 }
 async function visitorHash(request,env){
  const ip=request.headers.get("cf-connecting-ip"),agent=request.headers.get("user-agent");
@@ -92,7 +92,7 @@ async function refund(db,visitor,day){
  try{await db.prepare("UPDATE crew_guest_text_usage SET used=MAX(0,used-1) WHERE visitor_hash=? AND day=?").bind(visitor,day).run()}catch{}
  try{await db.prepare("UPDATE crew_guest_text_daily SET used=MAX(0,used-1) WHERE day=?").bind(day).run()}catch{}
 }
-async function sendText(env,input,deps,visitor,quotaKey=visitor,dailyLimit=DAILY_TURNS,globalLimit=GLOBAL_DAILY_TURNS,v2=false,ipKey=null){
+async function sendText(env,input,deps,visitor,quotaKey=visitor,dailyLimit=DAILY_TURNS,globalLimit=GLOBAL_DAILY_TURNS,v2=false,ipKey=null,provider="gemini"){
  const messages=cleanMessages(input.messages);
  if(!messages||typeof input.system!=="string"||input.system.length>6000||
     typeof input.sessionToken!=="string"||!/^[0-9a-f]{64}$/.test(input.sessionToken))
@@ -138,17 +138,27 @@ async function sendText(env,input,deps,visitor,quotaKey=visitor,dailyLimit=DAILY
    return json({code:"CAPACITY"},429);
   }
   reservedGlobal=true;
-  const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+MODEL+":generateContent",{
-   method:"POST",headers:{"content-type":"application/json","x-goog-api-key":deps.selectGuestGeminiKey(env)},
-   body:JSON.stringify({
-    systemInstruction:{parts:[{text:"You are a friendly, accurate language-learning conversation partner. Follow the teacher or friend persona, speaking language, correction style, and scenario below. Respond only in text, not audio. Keep replies concise and interactive.\n"+input.system}]},
-    contents:messages,generationConfig:{temperature:0.7,maxOutputTokens:520}
-   }),signal:AbortSignal.timeout(25000)
-  });
-  if(!response.ok)throw Error("upstream unavailable");
-  const body=await response.json();
-  const reply=(body?.candidates?.[0]?.content?.parts||[])
-   .map(part=>typeof part?.text==="string"?part.text:"").join("").trim().slice(0,2800);
+  const system="You are a friendly, accurate language-learning conversation partner. Follow the teacher persona and scenario below. Respond only in text, not audio. Keep replies concise and interactive.\n"+input.system;
+  let reply="";
+  if(provider==="workers-ai"){
+   const result=await env.AI.run("@cf/google/gemma-4-26b-a4b-it",{
+    messages:[{role:"system",content:system},...messages.map(item=>({role:item.role==="model"?"assistant":"user",content:item.parts.map(part=>part.text).join("")}))],
+    temperature:0.7,max_tokens:220
+   },{rejectIfBusy:true});
+   reply=typeof result?.response==="string"?result.response.trim().slice(0,1600):"";
+  }else{
+   const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+MODEL+":generateContent",{
+    method:"POST",headers:{"content-type":"application/json","x-goog-api-key":deps.selectGuestGeminiKey(env)},
+    body:JSON.stringify({
+     systemInstruction:{parts:[{text:system}]},contents:messages,
+     generationConfig:{temperature:0.7,maxOutputTokens:520}
+    }),signal:AbortSignal.timeout(25000)
+   });
+   if(!response.ok)throw Error("upstream unavailable");
+   const body=await response.json();
+   reply=(body?.candidates?.[0]?.content?.parts||[])
+    .map(part=>typeof part?.text==="string"?part.text:"").join("").trim().slice(0,2800);
+  }
   if(!reply)throw Error("empty upstream reply");
   const quota=await db.prepare("SELECT used FROM crew_guest_text_usage WHERE visitor_hash=? AND day=?").bind(quotaKey,day).first();
   return json({reply,remaining:Math.max(0,dailyLimit-Number(quota?.used??dailyLimit)),...(v2?{dailyLimit}:{})});
@@ -163,13 +173,13 @@ async function sendText(env,input,deps,visitor,quotaKey=visitor,dailyLimit=DAILY
   return json({code:"TEMP_UNAVAILABLE"},503);
  }
 }
-/** Inject the existing Turnstile validator and server-side Gemini key selector. */
-export async function onTextRequest(request,env,deps){
+/** Inject the existing Turnstile validator and provider bindings. */
+export async function onTextRequest(request,env,deps,provider="gemini"){
  const origin=request.headers.get("origin");
  if(!["https://www.3sssi.com","https://koolo.app"].includes(origin)||new URL(request.url).origin!==origin)return json({code:"ORIGIN_REJECTED"},403);
  const v2=quotaV2(env);
  let policy;
- if(v2&&configured(env)){
+ if(v2&&configured(env,provider)){
   try{
    if(typeof env.CREW_GUEST_TICKET_SECRET!=="string"||env.CREW_GUEST_TICKET_SECRET.length<32)throw Error("Signer unavailable");
    policy=await readFreeQuotaPolicy(env);
@@ -177,7 +187,7 @@ export async function onTextRequest(request,env,deps){
   if(!policy.enabled)return request.method==="GET"?json({enabled:false}):json({code:"TEMP_UNAVAILABLE"},503);
  }
  if(request.method==="GET"){
-  if(!configured(env))return json({enabled:false});
+  if(!configured(env,provider))return json({enabled:false});
   const config={enabled:true,siteKey:env.GUEST_TURNSTILE_SITE_KEY,dailyLimit:DAILY_TURNS};
   if(!v2)return json(config);
   try{
@@ -187,7 +197,7 @@ export async function onTextRequest(request,env,deps){
   }catch{return json({enabled:false})}
  }
  if(request.method!=="POST")return json({code:"METHOD_NOT_ALLOWED"},405);
- if(!configured(env))return json({code:"TEMP_UNAVAILABLE"},503);
+ if(!configured(env,provider))return json({code:"TEMP_UNAVAILABLE"},503);
  const visitor=await visitorHash(request,env);
  if(!visitor)return json({code:"VERIFY_REQUIRED"},403);
  const parsed=await parseInput(request);
@@ -205,6 +215,11 @@ export async function onTextRequest(request,env,deps){
   ipKey=await ipQuotaHash(request,env);
  }
  if(input.action==="start")return createSession(request,env,input,deps,sessionVisitor,quotaKey,dailyLimit,v2);
- if(input.action==="send")return sendText(env,input,deps,sessionVisitor,quotaKey,dailyLimit,policy?.textCap??GLOBAL_DAILY_TURNS,v2,ipKey);
+ if(input.action==="send")return sendText(env,input,deps,sessionVisitor,quotaKey,dailyLimit,policy?.textCap??GLOBAL_DAILY_TURNS,v2,ipKey,provider);
  return json({code:"BAD_REQUEST"},400);
+}
+
+/** Duck Cinema-only provider trial; shares the existing Turnstile session and text quota. */
+export async function onDuckTextRequest(request,env,deps){
+ return onTextRequest(request,env,deps,"workers-ai");
 }
