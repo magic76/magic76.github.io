@@ -8,7 +8,9 @@ test("languages without matching course material keep speaking and hide the full
  const page=read("web-spa/src/pages/LearnSectionPage.tsx");
  const entry=read("web-spa/src/teacher/LearningPlanEntry.tsx");
  const notes=read("web-spa/src/pages/NotesPage.tsx");
- assert.match(page,/if\(shownTarget!=="英文"&&shownTarget!=="日文"\)return null/);
+ assert.match(page,/const fullLearning=shownTarget==="英文"\|\|shownTarget==="日文"/);
+ assert.match(page,/if\(!fullLearning\)return null/);
+ assert.match(page,/hubActions=\{fullLearning\?/);
  assert.match(page,/<LearningPlanEntry withTeacher learnHubHint=\{shownHint\} afterTeacher=\{content\}/);
  assert.match(entry,/withTeacher\?<><CurrentTeacherCard[^;]*afterTeacher\?\.\(null,null\)/);
  assert.match(notes,/<SectionFrame section="notes">/);
