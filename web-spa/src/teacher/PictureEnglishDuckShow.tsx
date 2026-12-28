@@ -292,6 +292,7 @@ export function PictureEnglishDuckShow({
   const [playing,setPlaying]=useState(true);
   const [speed,setSpeed]=useState<LearningSpeechSpeed>("normal");
   const [muted,setMuted]=useState(false);
+  const [showSubtitles,setShowSubtitles]=useState(false);
   const [continuous,setAutoNext]=useState<boolean>();
   const autoNext=continuous??false;
   const continuousRef=useRef(autoNext);
@@ -667,7 +668,7 @@ export function PictureEnglishDuckShow({
         const drawCard=()=>{
           const boardImg=propCache.get("chalkboard");
           if(boardImg){
-            // BIG, spacious classroom easel chalkboard with clean key English phrase ONLY (no duplicate Chinese!)
+            // Keep the spoken English and its learner-language meaning together on the board.
             const bw=268,bh=268;
             const bx=W*0.64-bw*0.5,by=H*0.95-bh*0.93;
             ctx.drawImage(boardImg,bx,by,bw,bh);
@@ -677,20 +678,43 @@ export function PictureEnglishDuckShow({
             ctx.font="700 11px sans-serif";
             ctx.fillText(cur.actLabel.toUpperCase(),slateX,slateY);
 
-            ctx.fillStyle=cur.pose==="card_warn"?"#ffb4bc":cur.pose==="card_ok"?"#b9f5d2":"#fffdf6";
-            ctx.font="700 22px Georgia, serif";
-            const mainTxt=cur.cardText||cur.subtitleEn;
-            ctx.fillText(mainTxt,slateX,slateY+40,slateW);
+            const drawWrappedLines=(text:string,x:number,y:number,maxWidth:number,lineHeight:number,maxLines:number)=>{
+              const cjk=Array.from(text).some(char=>((char.charCodeAt(0)>=0x3400&&char.charCodeAt(0)<=0x9fff)||(char.charCodeAt(0)>=0x3040&&char.charCodeAt(0)<=0x30ff)));
+              const tokens=cjk?Array.from(text):text.trim().split(" ").filter(Boolean);
+              const lines:string[]=[];
+              let line="";
+              for(const token of tokens){
+                const candidate=line?(cjk?line+token:line+" "+token):token;
+                if(line&&ctx.measureText(candidate).width>maxWidth){
+                  lines.push(line);
+                  line=token;
+                }else line=candidate;
+              }
+              if(line)lines.push(line);
+              const visible=lines.slice(0,maxLines);
+              visible.forEach((value,index)=>ctx.fillText(value,x,y+index*lineHeight,maxWidth));
+              return visible.length;
+            };
 
-            // Animated chalk underline sweeping across the slate
+            ctx.fillStyle=cur.pose==="card_warn"?"#ffb4bc":cur.pose==="card_ok"?"#b9f5d2":"#fffdf6";
+            ctx.font="700 17px Georgia, serif";
+            const mainTxt=cur.subtitleEn||cur.cardText||"";
+            const englishLines=drawWrappedLines(mainTxt,slateX,slateY+29,slateW,20,2);
+
+            // Animated chalk underline keeps attention on the English line.
+            const underlineY=slateY+34+englishLines*20;
             const lineW=Math.min(slateW,ctx.measureText(mainTxt).width)*st.underline;
             ctx.strokeStyle=cur.pose==="card_warn"?"rgba(255,148,162,0.88)":"rgba(247,210,106,0.92)";
-            ctx.lineWidth=3.5;
+            ctx.lineWidth=3;
             ctx.lineCap="round";
             ctx.beginPath();
-            ctx.moveTo(slateX,slateY+50);
-            ctx.lineTo(slateX+lineW,slateY+50);
+            ctx.moveTo(slateX,underlineY);
+            ctx.lineTo(slateX+lineW,underlineY);
             ctx.stroke();
+
+            ctx.fillStyle="rgba(255,250,238,0.92)";
+            ctx.font="600 12px sans-serif";
+            drawWrappedLines(cur.subtitleZh||"",slateX,underlineY+23,slateW,15,2);
             ctx.restore();
           }else{
             const cx=W*0.64,cy=H*0.56,cw=W*0.56,ch=116;
@@ -703,7 +727,9 @@ export function PictureEnglishDuckShow({
             ctx.fill();ctx.stroke();
             ctx.fillStyle="#fffdf6";
             ctx.font="700 20px Georgia, serif";
-            ctx.fillText(cur.cardText||cur.subtitleEn,-cw/2+16,-ch/2+62,cw-32);
+            ctx.fillText(cur.subtitleEn||cur.cardText||"", -cw/2+16,-ch/2+49,cw-32);
+            ctx.font="600 13px sans-serif";
+            ctx.fillText(cur.subtitleZh||"", -cw/2+16,-ch/2+78,cw-32);
             ctx.restore();
           }
         };
@@ -828,16 +854,18 @@ export function PictureEnglishDuckShow({
       })}
     </nav>
 
-    {/* Clean Bilingual Subtitle Strip ABOVE the stage — never overlaps the chalkboard! */}
-    <div className="duck-show-subtitles" data-class={guided||undefined} aria-live="polite">
+    <button type="button" className="duck-show-subtitle-toggle" aria-pressed={showSubtitles} onClick={()=>setShowSubtitles(value=>!value)}>
+      {showSubtitles?(zh?"收起字幕":ja?"字幕を隠す":ko?"자막 숨기기":"Hide subtitles"):(zh?"字幕／翻譯":ja?"字幕／翻訳":ko?"자막／번역":"Subtitles / translation")}
+    </button>
+    {showSubtitles&&<div className="duck-show-subtitles" data-class={guided||undefined} aria-live="polite">
       {partCount>1&&<span className="duck-show-part-label">{zh?"第 "+(part+1)+" 段／共 "+partCount+" 段":ja?(part+1)+" / "+partCount+" 部":ko?(part+1)+" / "+partCount+"부":"Part "+(part+1)+" of "+partCount}</span>}
       <span className="duck-show-act">{responding?(zh?"現在換你開口":ja?"今度はあなた":ko?"이제 말해 보세요":"Your turn"):beat.actLabel} · {beatIdx+1}/{beats.length}</span>
       <p className="duck-show-sub-en" lang="en">{beat.subtitleEn}</p>
       <p className="duck-show-sub-zh">{beat.subtitleZh}</p>
-    </div>
+    </div>}
 
     <div className="duck-show-stage">
-      <canvas ref={canvasRef} className="duck-show-canvas" width={460} height={350} onClick={togglePlayback}/>
+      <canvas ref={canvasRef} className="duck-show-canvas" width={460} height={350} aria-label={beat.subtitleEn+" — "+beat.subtitleZh} onClick={togglePlayback}/>
       <div className="duck-show-progress" aria-hidden="true"><span style={{width:`${((beatIdx+1)/Math.max(1,beats.length))*100}%`}}/></div>
     </div>
 
