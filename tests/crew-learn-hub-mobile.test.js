@@ -356,3 +356,18 @@ test("Study and Practice icons have outlined styles and direct destinations",()=
  assert.match(css,/learn-study-icon svg,\.crew-section-learn \.learn-practice-icon svg\{[^}]*fill:none;stroke:currentColor;stroke-width:1\.8;stroke-linecap:round;stroke-linejoin:round/);
  assert.doesNotMatch(page,/learn-tutorial-track|learn-tutorial-card/);assert.doesNotMatch(css,/learn-tutorial-track/);
 });
+
+test("Learn discovery shows the story first and both tips links play the same course",()=>{
+ const src=name=>read("web-spa/src/"+name+".tsx");
+ const hub=src("pages/LearnSectionPage");
+ assert.ok(hub.indexOf("<PictureEnglishEntryCard compactRow")<hub.indexOf("<LearningPlanEntry withTeacher"));
+ for(const view of [src("pages/LearnSlimPrimaryAction"),src("teacher/PictureEnglishEntryCard")]){
+  assert.match(view,/pictureCourse\(/);
+  assert.match(view,/picture-english\?lesson="\+\w+\.id\+"&mode=show"/);
+ }
+ const shelf=src("teacher/TheaterShelf");
+ assert.match(shelf,/theaterPosition\(scenes\)/);
+ assert.match(shelf,/scene.slug\+"\?mode=show"/);
+ assert.match(shelf,/resolveScenarioStageTheme\(scene\)/);
+ assert.match(shelf,/to="\/teacher\/scenarios"/);
+});
