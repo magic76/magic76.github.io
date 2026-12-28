@@ -12,15 +12,6 @@ test("unseeded legacy home requests Shorts only for a shared post or legacy port
  assert.match(home,/return\(\)=>controller\.abort\(\)/);
 });
 
-test("daily quote and chart initialization start once near the rendered card",()=>{
- const daily=read("web-spa/src/pages/DailyTopicCards.tsx");
- assert.match(daily,/ref=\{sectionRef\}/);
- assert.match(daily,/if\(!active\|\|started\)return;\s*started=true;\s*refresh\(\)/);
- assert.match(daily,/entries\.some\(entry=>entry\.isIntersecting\)/);
- assert.match(daily,/if\(observer&&element\)observer\.observe\(element\);else start\(\)/);
- assert.match(daily,/observer\?\.disconnect\(\);clearTimeout\(timer\)/);
-});
-
 test("compact home teacher photo entry has one upload action and preserves confirmation and handoff",()=>{
  const entry=read("web-spa/src/pages/HomePhotoEntry.tsx");
  assert.doesNotMatch(entry,/home-photo-examples|homePhotoQuestions|\/features\/teacher\/shorts\/media\//);

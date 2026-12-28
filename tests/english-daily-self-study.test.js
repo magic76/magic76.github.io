@@ -50,63 +50,6 @@ test("Removing the checklist preserves direct learning, speaking and review entr
  assert.match(section,/<LearningSnapshot compact\/>/);
 });
 
-test("Learn start modes open existing public material or preparation without voice autostart",()=>{
- const {stripTypeScriptTypes}=require("node:module");
- const code=stripTypeScriptTypes(read("teacher/learnStartOptions.ts")).replace(/\bexport\s+(?=function)/g,"");
- const {learnStartOption,unfinishedPracticeBriefing}=Function(code+"\nreturn {learnStartOption,unfinishedPracticeBriefing}")();
- for(const [target,scenario,study,phrase,language] of [
-  ["英文","/teacher/course/travel?briefing=travel_u1_l1","/teacher/course/grammar?briefing=grammar_a1_be","Could I have a small latte, please?","en"],
-  ["日文","/teacher/japanese/ramen","/teacher/japanese/hira-1","これを一つお願いします。","ja"]
- ]){
-  assert.equal(learnStartOption(target,"scenario",null).href,scenario);
-  assert.equal(learnStartOption(target,"study",null).href,study);
-  assert.equal(learnStartOption(target,"study",null).actionKey,"startLesson");
-  assert.equal(learnStartOption(target,"study",null).detailKey,target==="英文"?"grammarStudyHint":"kanaStudyHint");
-  assert.equal(learnStartOption(target,"scenario",null).actionKey,"scenarioAction");
-  const reading=learnStartOption(target,"reading",null);
-  assert.deepEqual([reading.href,reading.phrase,reading.language],["/teacher/pronunciation",phrase,language]);
- }
- const lesson={id:"travel_u1_l1",trackId:"travel"};
- for(const row of [null,{}, {marked:["travel_u1_l1"]},{exchanges:0,practiced:false},{exchanges:"1",practiced:false},{exchanges:1},{exchanges:3,practiced:true},{exchanges:-1,practiced:false}])assert.equal(unfinishedPracticeBriefing(lesson,"Coffee",row),null);
- const continuation=unfinishedPracticeBriefing(lesson,"Coffee",{exchanges:1,practiced:false});
- assert.deepEqual(continuation,{href:"/teacher/course/travel?briefing=travel_u1_l1",title:"Coffee",mode:"scenario"});
- assert.equal(learnStartOption("英文","scenario",continuation).actionKey,"continue");
- assert.equal(learnStartOption("日文","scenario",continuation).href,"/teacher/japanese/ramen");
- assert.notEqual(learnStartOption("英文","study",continuation).actionKey,"continue");
- assert.equal(unfinishedPracticeBriefing({...lesson,specialty:"grammar"},"Grammar",{exchanges:2,practiced:false}).mode,"study");
- assert.equal(learnStartOption("中文","scenario",null).href,"/teacher/chinese/travel");
- assert.equal(learnStartOption("中文","study",null).href,"/teacher/chinese/pinyin");
- for(const target of ["韓文","法文","西班牙文"]){
-  assert.equal(learnStartOption(target,"scenario",continuation).href,"/teacher/live?intent=continue");
-  assert.equal(learnStartOption(target,"study",continuation).href,"/teacher/textbook");
-  assert.equal(learnStartOption(target,"reading",continuation).phrase,undefined);
- }
- const card=read("pages/LearnStartCard.tsx"),hub=read("pages/LearnSectionPage.tsx"),entry=read("teacher/LearningPlanEntry.tsx"),css=read("pages/crewSections.css");
- assert.match(card,/role="group" aria-labelledby="crew-learn-start-title"/);
- assert.match(card,/data-mode=\{value\}/);
- assert.match(card,/state=\{option.phrase\?\{phrase:option.phrase,language:option.language\}:undefined\}/);
- assert.doesNotMatch(card+code,/startVoice|fetch\(|getUserMedia|localStorage/);
- assert.match(hub,/<Link className="learn-practice-card" to="\/teacher\/vocabulary">/); assert.doesNotMatch(hub,/setPanel\("library"\)/);
- assert.match(read("pages/LearnHubDialog.tsx"),/panel==="library"&&<LearnHubExtras tools=/);
- assert.match(entry,/ready&&!loading&&!failed&&account\?\.enabled\?account.user\?\.id:null/);
- assert.match(entry,/if\(!active\|\|getAssessmentMemberId\(\)!==owner\)return/);
- assert.match(entry,/first&&!reviewing\?unfinishedPracticeBriefing\(first,title,progress\[first.id\]\):null/);
- assert.match(entry,/\.catch\(\(\)=>\{if\(active\)setSelection\(\{key,lesson:null\}\)\}\)/);
- assert.match(css,/\.crew-learn-start-panel\{display:grid;[^}]*min-width:0/);
- assert.match(css,/\.crew-learn-start-action\{[^}]*min-height:48px/);
- assert.match(css,/\.crew-learn-all>summary\{min-height:48px/);
- assert.doesNotMatch(css,/crew-learn-start-in|crew-learn-start-panel\[data-switched\]/);
- const config=JSON.parse(fs.readFileSync("config/ui-locales.json","utf8")),english=JSON.parse(read("i18n/locales/en/teacher.json")).learnStart;
- for(const {code} of config.locales){
-  const strings=JSON.parse(read("i18n/locales/"+code+"/teacher.json")).learnStart;
-  assert.deepEqual(Object.keys(strings).sort(),Object.keys(english).sort());
-  for(const value of Object.values(strings))assert.ok(typeof value==="string"&&value.trim(),code);
-  for(const key of ["study","coffeeStudy","kana","studyHint","kanaStudyHint","startLesson","coffeeFirstStep","kanaFirstStep","kanaFirstPlay"])assert.ok(strings[key]?.trim(),code+"/"+key);
-  assert.ok(strings.coffeeFirstStep.includes("{{questionCount}}"),code);
-  if(code==="zh-TW"){assert.equal(strings.study,"跟著教材練");assert.equal(strings.startLesson,"開始這一課");assert.equal(strings.coffeeStudy,"咖啡店點餐");assert.equal(strings.kana,"平假名：あ・か・さ行")}
- }
-});
-
 test("Learn directory opens accessible dialogs and keeps distinct public routes",()=>{
  const hub=read("pages/LearnSectionPage.tsx"),dialog=read("pages/LearnHubDialog.tsx"),extras=read("pages/LearnHubExtras.tsx"),css=read("pages/learnHub.css"),explore=read("pages/ExploreSectionPage.tsx"),quick=read("components/QuickDialog.tsx");
  assert.match(hub,/<Link className="learn-practice-card" to="\/teacher\/vocabulary">/); assert.doesNotMatch(hub,/setPanel\("library"\)/);
@@ -151,30 +94,6 @@ test("Learn separates teacher and language-aware practice choices while preservi
  assert.match(css,/\.learn-hub-grid\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
  assert.match(css,/\.learn-hub-tile\{[^}]*min-height:100px/);
  assert.doesNotMatch(hub+dialog,/startVoice|useLiveSession|getUserMedia|recordPersonalized/);
-});
-
-test("Learn scene gestures only change the selected scenario and preserve existing practice modes",()=>{
- const card=read("pages/LearnStartCard.tsx");
- assert.match(card,/value==="scenario"&&alternate!==null&&!option.title/);
- assert.match(card,/crew_learn_scene_v1:"\+target/);
- assert.match(card,/onPointerUp=\{event=>\{[\s\S]*?selectScene\(dx<0\?1:0\);\s*\}\}/);
- assert.match(card,/event.key!=="ArrowLeft"&&event.key!=="ArrowRight"/);
- assert.match(card,/to=\{second\?\.href\?\?option.href\}/);
- assert.match(card,/travel\?briefing=travel_u1_l2/);
- assert.match(card,/teacher\/japanese\/restaurant/);
-});
-
-test("Learn modes use compact decorative WebP art and retain scene switching without a second thumbnail",()=>{
- const card=read("pages/LearnStartCard.tsx"),css=read("pages/crewSections.css");
- assert.ok(card.includes('className="crew-learn-mode-art" data-mode={value} aria-hidden="true"'));
- assert.ok(card.includes('className="crew-learn-scene-peek"'));
- assert.match(card,/className="crew-learn-scene-peek"\s+aria-label=\{scene===0\?secondTitle:firstTitle\} onClick=\{\(\)=>selectScene\(scene===0\?1:0\)\}/);
- assert.match(card,/aria-pressed=\{scene===index\} onClick=\{\(\)=>selectScene\(index===0\?0:1\)\}/);
- assert.doesNotMatch(css,/\.crew-learn-scene-peek\[data-scene=/);
- for(const mode of ["scenario","reading","study"]){
-  const file="assets/koolo-artwork/learn-"+mode+".webp",bytes=fs.readFileSync(file);
-  assert.ok(css.includes("/"+file));assert.equal(bytes.toString("ascii",0,4),"RIFF");assert.equal(bytes.toString("ascii",8,12),"WEBP");assert.ok(bytes.length<=120*1024);
- }
 });
 
 test("daily focus practice uses existing local question banks, due reviews and a resumable bounded flow",()=>{

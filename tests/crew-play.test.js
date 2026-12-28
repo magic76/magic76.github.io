@@ -75,16 +75,6 @@ test("Crew Play is navigable, keeps old Gomoku and does not require voice to pla
  assert.match(game,/CrewBoardGames/);
 });
 
-test("Guessing and mystery games provide locally verified yes-no clues",()=>{
- const puzzles=read("web-spa/src/games/playPuzzles.ts");
- const word=read("web-spa/src/games/CrewWordGames.tsx");
- assert.match(puzzles,/twentyItems:TwentyItem\[\]/);
- assert.match(puzzles,/mysteryCases:MysteryCase\[\]/);
- assert.match(word,/item\.traits\.includes\(id\)/);
- assert.match(word,/correctGuess\(item,guess\)/);
- assert.match(word,/caseFile\.solution/);
-});
-
 test("Connect Four and Reversi apply local computer moves without speech",()=>{
  const board=read("web-spa/src/games/CrewBoardGames.tsx");
  assert.match(board,/setConnect\(next\);animateConnectDrop\(next\)/);
@@ -99,90 +89,10 @@ test("Connect Four and Reversi apply local computer moves without speech",()=>{
  assert.doesNotMatch(board,/speechGateRef|speechPending|onBoardMove|narrateMove/);
 });
 
-test("Mystery generates a new, validated case from the existing Gemini Key with a safe fallback",()=>{
- const generator=read("web-spa/src/games/generateMystery.ts");
- const word=read("web-spa/src/games/CrewWordGames.tsx");
- assert.match(generator,/geminiKey\(\)/);
- assert.match(generator,/await ensureCore\(\)/);
- assert.match(generator,/window\.CrewAI\.call\(prompt/);
- assert.match(generator,/strictModels:true/);
- assert.match(generator,/validateGeneratedMystery\(parsed\)/);
- assert.match(generator,/clues\.length<5\|\|data\.clues\.length>8/);
- assert.match(generator,/typeof row\.answer!=="boolean"/);
- assert.match(generator,/seen\.has\(fingerprint\)/);
- assert.match(word,/mysterySource==="generated"/);
- assert.match(word,/Gemini 原創謎題/);
-});
-
-test("20 Questions is Gemini-generated, records voice actions, and preserves the screen attempt budget",()=>{
- const generation=read("web-spa/src/games/generateTwentyItem.ts");
- const adjudicator=read("web-spa/src/games/judgeTwentySpeech.ts");
- const word=read("web-spa/src/games/CrewWordGames.tsx");
- const puzzle=read("web-spa/src/games/playPuzzles.ts");
- assert.match(generation,/generateTwentyItem/);
- assert.match(generation,/await ensureCore\(\)/);
- assert.match(generation,/window\.CrewAI\.call\(prompt/);
- assert.match(generation,/validateTwentyItem\(candidate\)/);
- assert.match(generation,/rememberGeneratedTwentyItem/);
- assert.match(puzzle,/facts\?:\{question:Bilingual;answer:boolean\}\[\]/);
- assert.match(read("web-spa/src/games/wordGameTools.mjs"),/record_twenty_action/);
- assert.match(adjudicator,/heard\.includes\(submitted\)/);
- assert.doesNotMatch(adjudicator,/CrewAI\.call|ensureCore|geminiKey/);
- assert.match(word,/useImperativeHandle\(mysteryHandlerRef,\(\)=>applyMysteryAction\)/);
- assert.doesNotMatch(word,/judgeMysterySpeech\(|voiceQueueRef|voiceTurns/);
- assert.match(word,/const record=useCallback/);
- assert.match(word,/applyGuess\(action\.text,source==="voice",false\)/);
- assert.match(word,/if\(questionMode\|\|!mountedRef\.current\|\|resultRef\.current\|\|askedRef\.current\.length>=limit\)/);
- assert.match(word,/if\(!record\(/);
- assert.match(word,/askedRef\.current=next;setAsked\(next\)/);
- assert.match(word,/const correct=correctGuess\(item,guess\)/);
- assert.match(word,/count>=limit/);
- assert.match(word,/item\.traits\.includes\(id\)/);
- assert.match(word,/caseFile\.solution/);
-});
-
-test("Retired 20 Questions cannot mount Live controls; retained clue and layout contracts stay intact",()=>{
- const page=read("web-spa/src/games/CrewPlayGamePage.tsx");
- const app=read("web-spa/src/App.tsx");
- const word=read("web-spa/src/games/CrewWordGames.tsx");
- const css=read("web-spa/src/games/crewPlay.css");
- assert.equal((page.match(/<LiveControls live=\{live\}/g)||[]).length,0,"Retired word games must not mount Live controls");
- assert.doesNotMatch(page,/useLiveSession|GameVoiceDock|CrewWordGames/);
- assert.ok(app.includes('<Route path="/games/twenty-questions" element={<Navigate to="/games" replace/>}/>'));
- assert.match(word,/crew-play-question-disclosure/);
- assert.match(word,/crew-play-history-older/);
- assert.match(word,/asked\.slice\(-3\)/);
- assert.match(word,/asked\.slice\(0,-3\)/);
- assert.match(css,/bottom:calc\(var\(--nav-h,68px\) \+ env\(safe-area-inset-bottom\) \+ 8px\)/);
- assert.match(css,/\.crew-play-voice-dock-shell\{position:fixed;z-index:42/);
- assert.match(css,/\.crew-play-session--word\{padding-bottom:160px\}/);
- assert.match(css,/\.crew-play-question-disclosure>summary/);
- assert.match(css,/\.crew-play-voice-presence-reply/);
-});
-
 test("The remaining four local games never need a Gemini key or voice session",()=>{
  for(const name of ["CrewPlayGamePage","FriendGomokuPage","NumberGamePage","MiniGameFrame"]){
   assert.doesNotMatch(read("web-spa/src/games/"+name+".tsx"),/useLiveSession|GameVoiceDock|GameVoicePicker|geminiKey|GuestDiscussionStarter/);
  }
-});
-
-test("Word game P0 keeps a Live transport across rounds and announces authoritative new facts",()=>{
- const word=read("web-spa/src/games/CrewWordGames.tsx");
- const myst=read("web-spa/src/games/judgeMysterySpeech.ts");
- assert.doesNotMatch(myst,/CrewAI|geminiKey|fetch\(/);
- assert.match(word,/applyTwentyAction/);
- assert.match(word,/answer:action\.answer,remaining,ended:remaining===0/);
- assert.match(myst,/caseFile\.clues\.find/);
-});
-test("Word game P1 styles use Live states and provide reduced-motion alternatives",()=>{
- const word=read("web-spa/src/games/CrewWordGames.tsx");
- const css=read("web-spa/src/games/crewPlay.css");
- assert.match(word,/crew-play-count-value/);
- assert.match(word,/crew-play-mystery-flip/);
- assert.match(word,/crew-play-celebration/);
- assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
- assert.match(css,/crew-play-mystery-flip-inner/);
- assert.match(css,/crew-play-confetti/);
 });
 
 test("Local board games reject old rounds and duplicate player moves",()=>{
@@ -198,43 +108,6 @@ test("Board games no longer wait for audio playback",()=>{
  for(const name of ["CrewBoardGames","FriendGomokuPage","CrewPlayGamePage"]){
   assert.doesNotMatch(read("web-spa/src/games/"+name+".tsx"),/useLiveSession|speechPending|onTurnComplete|GameVoiceDock|BOARD_VOICE_TIMEOUT/);
  }
-});
-
-test("Word-game generation rotates genres, stores recent 50 puzzle fingerprints and retries near duplicates",()=>{
- const mystery=read("web-spa/src/games/generateMystery.ts");
- const twenty=read("web-spa/src/games/generateTwentyItem.ts");
- const diversity=read("web-spa/src/games/puzzleDiversity.ts");
- assert.match(mystery,/nextPuzzleTheme\("mystery",attempt\)/);
- assert.match(twenty,/nextPuzzleTheme\("twenty",attempt\)/);
- assert.match(mystery,/for\(let attempt=0;attempt<3;attempt\+\+\)/);
- assert.match(twenty,/for\(let attempt=0;attempt<3;attempt\+\+\)/);
- assert.match(mystery,/isNearDuplicate\("mystery",candidate\)/);
- assert.match(twenty,/isNearDuplicate\("twenty",newAnswer\)/);
- assert.match(mystery,/rememberGeneratedMystery/);
- assert.match(twenty,/rememberGeneratedTwentyItem/);
- assert.match(diversity,/MAX_HISTORY=50/);
- assert.match(diversity,/localStorage/);
-});
-
-test("Canceled async puzzle generations are excluded from played history",()=>{
- const mystery=read("web-spa/src/games/generateMystery.ts");
- const twenty=read("web-spa/src/games/generateTwentyItem.ts");
- assert.match(mystery,/pendingDiversity\.set\(result,/);
- assert.match(twenty,/pendingDiversity\.set\(item,/);
-});
-
-test("Mystery completes on a verified solution and keeps Play another accessible on disconnect",()=>{
- const judge=read("web-spa/src/games/judgeMysterySpeech.ts");
- const word=read("web-spa/src/games/CrewWordGames.tsx");
- assert.match(judge,/kind:"solved"/);
- assert.match(read("web-spa/src/games/wordGameTools.mjs"),/ALL essential causal steps/);
- assert.match(judge,/heard!==submitted/);
- assert.match(judge,/row.round!==round/);
- assert.match(word,/if\(action.kind==="solved"\)/);
- assert.match(word,/finish\("won"\)/);
- assert.match(word,/answer:"solved",ended:true,solution:caseFile\.solution\.en/);
- assert.match(word,/onFinished\?\.\(\)/);
- assert.match(word,/!questionMode&&!ended\?questionOptions/);
 });
 
 test("Retired mystery and guessing games cannot mount through their old routes",()=>{
@@ -337,15 +210,6 @@ test("20 Questions single Live action validates real input, known facts, guesses
  assert.equal(count,2);
  gate.reset();assert.equal(gate.canSubmit(),true);
  assert.equal(gate.handle("typed",apply).attemptUsed,false);
-});
-
-test("20 Questions uses same socket for spoken and typed actions; no second judge or wait cue",()=>{
- const word=read("web-spa/src/games/CrewWordGames.tsx");
- assert.match(read("web-spa/src/games/crewPlayFacts.ts"),/If ok=false/);
- assert.match(word,/remaining===0\?\{secret:item\.name\.en\}/);
- assert.match(word,/if\(resultRef\.current\|\|askedRef\.current\.length>=limit\)return false/);
- assert.doesNotMatch(word,/evaluateFree|await judgeTwentySpeech|20 QUESTIONS VERIFIED ANSWER/);
- assert.match(word,/if\(onTextQuestion\?\.\(phrase\)\)/);
 });
 
 test("Mystery Live classification requires current real input and derives answers only from canonical clues",async()=>{

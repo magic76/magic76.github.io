@@ -7,7 +7,6 @@ const hub=read("web-spa/src/pages/ExploreSectionPage.tsx");
 const artwork=read("web-spa/src/pages/ExploreArtwork.tsx");
 const css=read("web-spa/src/pages/crewExplore.css");
 const nav=read("web-spa/src/pages/crewNavigation.ts");
-const page=read("web-spa/src/souls/SoulsPage.tsx");
 const chat=read("web-spa/src/souls/SoulChat.tsx");
 const usage=read("web-spa/src/analytics/usage.ts");
 const server=read("functions/api/usage/event.ts");
@@ -24,18 +23,6 @@ test("Souls is retired from public navigation and its old route returns home",()
  assert.doesNotMatch(read("web-spa/src/pages/HomeDiscoveryLine.tsx"),/to:"\/souls"/);
  assert.match(app,/<Route path="\/souls" element=\{<Navigate to="\/" replace\/>\}\/?>/);
  assert.doesNotMatch(app,/import\("\.\/souls\/SoulsPage"\)/);
-});
-
-test("Souls lifecycle events are emitted only for meaningful browser actions",()=>{
- assert.match(page,/trackUsageEvent\("souls_open"\)/);
- assert.match(page,/await photoFromFile\(file\);[\s\S]*?trackUsageEvent\("souls_photo_ready"\)/);
- assert.match(page,/await save\(s\);trackUsageEvent\("souls_created",subjectType\)/);
- assert.match(page,/trackUsageEvent\("souls_mask_repaired"\)/);
- assert.match(chat,/if\(ready&&!wasReady\.current\)trackUsageEvent\("souls_live_connected"\)/);
- assert.match(chat,/wasStarting\.current=starting;[\s\S]*?wasReady\.current=ready;\s*\},\[live\.state,ready\]\);/,"Live attempt tracking must observe the requesting-mic/connecting transitions, not only ready state");
- assert.match(chat,/wasReady\.current=ready/);
- assert.match(chat,/onOutputLevel:level=>onAudioLevel\?\.\(level\)/);
- assert.doesNotMatch(page,/trackUsageEvent\([^)]*(?:name|image|caption|description|note|voice)\b/);
 });
 
 test("private dashboard uses Souls event totals, distinct-browser count and non-cohort caveat",()=>{

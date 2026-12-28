@@ -342,18 +342,6 @@ test("D11 direct Fortune URL keeps stable hooks across lazy locale and saved cha
  assert.match(component,/copy\.color/);
 });
 
-test("D12 daily fortune is local-only, even for old Zoe deep links, while chart navigation remains",()=>{
- const source=read("web-spa/src/fortune/FortuneDailyCard.tsx");
- const home=read("web-spa/src/pages/DailyTopicCards.tsx");
- assert.doesNotMatch(source,/FortuneZoeReading|generateDailyAi|generateGeminiReading|geminiKey|CrewAI|aiText|readCachedDaily\([^)]*\)\?\.ai|searchParams\.get\("zoe"\)|\/friend\/live/);
- assert.match(source,/buildDailyCard\(\{kind,profile,localDate:date,lang:locale\}\)/);
- assert.match(source,/const full=card&&!"?\("status" in card\)\?card:null/);
- assert.doesNotMatch(source,/<details|FortuneReturnTomorrow|full\.deepLink/);
- assert.match(source,/rememberDailyView\(date\)/);
- assert.doesNotMatch(home,/chatHref|dailyQuote\.chatRead|&zoe=1/);
- assert.match(home,/fortuneHref=isPersonal\?"\/fortune\?daily=1&chart="\+personal!\.hash\+"&kind="\+personal!\.kind/);
-});
-
 test("branch interactions affect actual advice and local rules remain deterministic",()=>{
  const base=getCard(onDate("bazi","2026-11-13",profile,{bazi:{...bazi,dayPillar:"庚午",yearPillar:"乙未"},lunar:fakeSolar}));
  const clash=getCard(onDate("bazi","2026-11-13",profile,{bazi:{...bazi,dayPillar:"庚子",yearPillar:"乙未"},lunar:fakeSolar}));

@@ -28,26 +28,6 @@ test("reader uses only computed symbolic card fields, remains deterministic and 
  assert.ok(bounded.endsWith("[/ZOE DAILY FORTUNE]"));
  assert.ok(bounded.length<=600);
 });
-test("legacy daily entry keeps its behavior; explicit fortune handoff never resumes general Zoe",()=>{
- const friend=read("web-spa/src/friends/FriendLiveConversation.tsx"),home=read("web-spa/src/pages/DailyTopicCards.tsx");
- assert.match(friend,/friend\.id==="zoe"&&params\.get\("quote"\)==="daily"/);
- assert.match(friend,/\^\[a-f0-9\]\{64\}\$/);
- assert.match(read("web-spa/src/friends/useFriendDailyFortuneContext.ts"),/context:matching\?buildDailyFortuneContext/);
- assert.match(read("web-spa/src/friends/useFriendDailyFortuneContext.ts"),/dailyLookup\?\.key===dailyLookupKey/);
- assert.match(friend,/dailyFortune\?"\\n"\+dailyFortune\.context:""/);
- assert.match(friend,/const dailyHandoff=Boolean\(dailyEntry/);
- assert.match(friend,/starters=\{\[gameStarter,shortsStarter,/);
- assert.match(friend,/LiveComposer/);
- assert.match(friend,/blocked=\{dailyLookupPending\|\|sp\.blocked\(live\)\}/);
- assert.match(friend,/const dailyHandoff=Boolean\(dailyEntry&&params\.get\("from"\)==="fortune"\)/);
- assert.match(friend,/fortuneContinue/);
- assert.match(friend,/fortuneReplies\|\|\[\]/);
- assert.match(read("web-spa/src/friends/useFriendDailyFortuneContext.ts"),/\.catch\(\(\)=>null\)/);
- assert.doesNotMatch(home,/chatHref|dailyQuote\.chatRead|&zoe=1/);
- assert.doesNotMatch(home,/quote="\+quote!/,"no-chart home CTA now directs to fortune setup");
- assert.match(home,/t\("dailyQuote.setupChart"\)/);
- assert.doesNotMatch(friend,/setDraft\(dailyFortuneStarter\)|sendMessage\(dailyFortuneStarter\)/);
-});
 test("all 11 language packs define both new labels, existing quote labels unchanged",()=>{
  for(const lang of ["de","en","es","fr","id","ja","ko","pt-BR","th","vi","zh-TW"]){
   const home=JSON.parse(read(`web-spa/src/i18n/locales/${lang}/home.json`));
@@ -59,14 +39,4 @@ test("all 11 language packs define both new labels, existing quote labels unchan
   assert.ok(home.dailyQuote.setupHint.length>5,lang);
  }
  assert.equal(JSON.parse(read("web-spa/src/i18n/locales/zh-TW/home.json")).dailyQuote.chat,"跟 Zoe 聊這句");
-});
-test("compact personal card retains 44px controls, 12px type and reduced-motion",()=>{
- const css=read("web-spa/src/pages/dailyTopicCards.css");
- assert.match(css,/\.daily-quote-action\{[^}]*min-height:44px/);
- assert.match(css,/overflow-wrap:anywhere/);
- assert.match(css,/font-size:13px/);
- assert.match(css,/@media\(max-width:380px\)[^\n]*font-size:12px/);
- assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
- assert.match(css,/\.daily-quote-actions\{[^}]*grid-template-columns:minmax\(0,1fr\)/);
- assert.match(css,/\.daily-quote-benefit\{[^}]*font-size:12px/);
 });

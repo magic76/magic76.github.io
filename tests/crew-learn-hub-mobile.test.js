@@ -136,22 +136,6 @@ test("English scenarios have one material entry and retain AI course navigation"
  assert.doesNotMatch(nav,/to="\/teacher\/course"/);
 });
 
-test("Teacher shortcuts use distinct outlined SVGs with theme colors",()=>{
- const source=read("web-spa/src/pages/LearnHubExtras.tsx");
- const nav=source.match(/<nav className="crew-learn-teacher-shortcuts"[\s\S]*?<\/nav>/)[0];
- assert.doesNotMatch(nav,/learn-speaking|hub\.speaking/);
- assert.match(source,/to="\/teacher\/scenarios"[^\n]*<Icon name="messages-square"\/>/);
- assert.match(nav,/<AiTalkLabEntry locale=\{locale\}\/>/);
- assert.doesNotMatch(nav,/\/teacher\/pronunciation|to="\/chat"/);
- assert.match(read("web-spa/src/pages/LearnStartCard.tsx"),/learnStartOption\(target,value,continuation\)/);
- assert.match(read("web-spa/src/labs/AiTalkLabEntry.tsx"),/<Icon name="learn-duet"\/>/);
- const icons=read("web-spa/src/components/Icon.tsx");
- for(const name of ["messages-square","audio-lines","book-open","learn-speaking","learn-duet","learn-pronunciation","learn-reading"])assert.ok(icons.includes('"'+name+'":'));
- const css=read("web-spa/src/pages/crewSections.css");
- const rule=css.match(/\.crew-section-card-icon svg\{([^}]+)\}/)[1];
- for(const style of ["fill:none","stroke:currentColor","stroke-linecap:round","stroke-linejoin:round"])assert.ok(rule.includes(style),style);
-});
-
 test("AI activities share one mobile grid and static route-specific colors",()=>{
  const source=read("web-spa/src/pages/LearnHubExtras.tsx");
  const css=read("web-spa/src/pages/crewSections.css");

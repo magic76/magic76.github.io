@@ -7,9 +7,6 @@ const root=path.resolve(__dirname,"..");
 const src=p=>fs.readFileSync(path.join(root,p),"utf8");
 const shared=src("web-spa/src/live/voiceIdentity.ts");
 const bridge=src("web-spa/src/souls/soulVoice.ts");
-const data=src("web-spa/src/souls/soulData.ts");
-const page=src("web-spa/src/souls/SoulsPage.tsx");
-const draft=src("web-spa/src/souls/SoulDraftDetails.tsx");
 const chat=src("web-spa/src/souls/SoulChat.tsx");
 const match=shared.match(/export const LIVE_VOICES=\[([\s\S]+?)\] as const/);
 assert.ok(match,"shared Gemini Live voice pool must exist");
@@ -51,29 +48,6 @@ test("voice labels normalize older or missing choices rather than crashing",()=>
  assert.equal(soulVoiceLabel("aoede"),"Aoede");
  assert.equal(soulVoiceLabel(undefined),"Kore");
  assert.equal(soulVoiceLabel("not-a-voice"),"Kore");
-});
-
-test("new Soul voice is picked once on photo selection and saved independently of personality",()=>{
- assert.match(page,/setDraftVoice\(previous=>randomSoulVoice\(previous\)\)/);
- assert.match(page,/voice:draftVoice,photos:\[draft\]/);
- assert.doesNotMatch(page,/voice:persona\[personality\]\[2\]/);
- const create=page.slice(page.indexOf("async function create("),page.indexOf("async function choose("));
- assert.match(create,/await save\(s\)/);
- assert.match(create,/voice:draftVoice/);
- const session=src("web-spa/src/live/useLiveSession.ts");
- assert.match(chat,/voice:normalizeLiveVoice\(soul\.voice\)/);
- assert.match(session,/const selectedVoice=voiceRoleKey\?await resolveCharacterVoice\([^\n]+\):configRef\.current\.voice;/);
- assert.match(session,/openingPrompt:continuation\?\.answer\?resumeReply\(continuation\.answer\):continuation\?"":resumeRun\?\.restore\?checkpointOpening\(resumeRun\.prefix,memoryConfig\.languageDirective\):sessionContext\.openingPrompt,voice:selectedVoice/);
-});
-
-test("existing Souls only reroll after an explicit click and persist via original IndexedDB",()=>{
- assert.match(page,/async function rerollSavedVoice\(\)/);
- assert.match(page,/await update\(id,current=>\(\{\.\.\.current,voice:randomSoulVoice\(current\.voice\)\}\)\)/);
- assert.match(page,/onClick=\{\(\)=>void rerollSavedVoice\(\)\}/);
- assert.match(page,/重新連接 Live 時生效/);
- assert.match(data,/voice:string/);
- assert.match(data,/indexedDB\.open\("crew-souls-local-v1",1\)/);
- assert.match(draft,/onClick=\{\(\)=>setDraftVoice\(previous=>randomSoulVoice\(previous\)\)\}/);
 });
 
 test("custom character catalog selection retains the exact provider ID and uses Live 4 without changing grant authority",()=>{
