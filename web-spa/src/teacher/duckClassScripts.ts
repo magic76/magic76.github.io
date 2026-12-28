@@ -118,7 +118,16 @@ const visuals:Record<string,Record<number,Shot>>={
 function expand(lesson:PictureEnglishLesson,story:Story){
  const lines:Line[]=[];
  const answerBeats=new Set([0,7,9,12]);
+ const [first,second]=lesson.blocks;
  story.forEach(([en,zh],index)=>{
+  if(index===1&&first&&second){
+   const isPair=/(?:\\bvs\\b|\\/)/i.test(lesson.word);
+   const lead=isPair?"Compare these two:":"Same word, two moments:";
+   const english=lead+" "+first.text+" / "+second.text+". What changed?";
+   const chinese="對照看看："+first.cue+"／"+second.cue+"。差在哪？";
+   lines.push([english,chinese,first.text+" ↔ "+second.text,"teach"]);
+   return;
+  }
   const cue:Cue=answerBeats.has(index)?"answer":index===2?"repeat":index===story.length-1?"recap":"teach";
   const block=lesson.blocks.find(item=>en.toLowerCase().includes(item.text.toLowerCase()));
   const board=block?.text??lesson.word;
