@@ -273,7 +273,7 @@ export function PictureEnglishDuckShow({
   const story=!pilot&&/^zh(?:-|$)/i.test(locale)?use(loadSeries(lesson.group))[lesson.id]:undefined;
   const script=useMemo(()=>pilot??(story?duckClass(lesson.id,locale,story,lesson):null),[pilot,story,lesson,locale]);
   const allBeats=useMemo<ShowSceneBeat[]>(()=>script??buildShowBeats(lesson,locale),[script,lesson,locale]);
-  const partBoundaries=script?(DUCK_CLASS_PART_BOUNDARIES[lesson.id]??[0,3,7,allBeats.length]):undefined;
+  const partBoundaries=script?(DUCK_CLASS_PART_BOUNDARIES[lesson.id]??[0,5,11,allBeats.length]):undefined;
   const partCount=partBoundaries?partBoundaries.length-1:1;
   const [partState,setPartState]=useState({lessonId:lesson.id,index:0});
   const part=partState.lessonId===lesson.id?partState.index:0;
