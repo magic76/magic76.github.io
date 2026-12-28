@@ -86,3 +86,24 @@
 .crew-settings-data-management>section{margin-top:12px}
 .crew-settings-footer{font-size:13px;color:var(--muted,#657084);text-align:center;margin:8px 0 20px}
 .crew-settings-footer .crew-build-section{margin-top:18px;padding-top:12px;border-top:1px solid var(--line,#d6dbe5)}
+
+/* Keep memory controls behind one clear entry and present them in a focused dialog. */
+.crew-settings-memory-entry{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;min-height:74px;padding:14px 16px;border:1px solid var(--line,#e2e6ed);border-radius:15px;background:var(--surface,#fff);color:var(--text,#253044);font:inherit;text-align:left;cursor:pointer}
+.crew-settings-memory-entry:hover,.crew-settings-memory-entry:focus-visible{border-color:var(--accent,#725bc4);background:var(--surface-alt,#f7f5fd);outline-offset:2px}
+.crew-settings-memory-copy{display:grid;gap:4px;min-width:0}
+.crew-settings-memory-copy strong{font-size:15px}
+.crew-settings-memory-copy small{font-size:12px;line-height:1.5;color:var(--muted,#657084)}
+.crew-settings-memory-entry>svg{flex:none;color:var(--accent,#725bc4)}
+.crew-settings-memory-backdrop{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:16px;background:rgba(20,22,31,.48)}
+.crew-settings-memory-dialog{width:min(100%,560px);max-height:min(85dvh,760px);overflow:auto;padding:20px;border:1px solid var(--line,#e2e6ed);border-radius:20px;background:var(--surface,#fff);color:var(--text,#253044);box-shadow:0 18px 60px #17132640}
+.crew-settings-memory-dialog>header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px}
+.crew-settings-memory-dialog>header h2{margin:0 0 8px;font-size:20px}
+.crew-settings-memory-dialog>header p{margin:0;color:var(--muted,#657084);font-size:13px;line-height:1.6}
+.crew-settings-memory-close{flex:none;width:40px;height:40px;border:0;border-radius:50%;background:var(--surface-alt,#f7f5fd);color:var(--text,#253044);font-size:25px;line-height:1;cursor:pointer}
+.crew-settings-memory-toggle{align-items:flex-start;gap:12px;margin:0;padding:14px 0;border-top:1px solid var(--line,#e2e6ed)}
+.crew-settings-memory-toggle input{flex:none;margin-top:4px}
+.crew-settings-memory-toggle span{display:grid;gap:5px}
+.crew-settings-memory-toggle small{color:var(--muted,#657084);font-size:12px;line-height:1.55}
+.crew-settings-memory-footnote{margin:14px 0 0;font-size:12px;line-height:1.6}
+.crew-settings-memory-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}
+@media(max-width:520px){.crew-settings-memory-backdrop{padding:10px}.crew-settings-memory-dialog{padding:16px;border-radius:17px;max-height:88dvh}.crew-settings-memory-actions{align-items:stretch;flex-direction:column-reverse}.crew-settings-memory-actions .btn{width:100%}}
