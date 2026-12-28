@@ -1,22 +1,4 @@
 export const phraseStories={
-  "get-up":[
-    ["Does opening one eye count as getting up?","睜開一隻眼算起床嗎？"],
-    ["You get up when you leave your bed.","你離開床鋪才算起床。"],
-    ["I get up early to catch the train.","我早起趕火車。"],
-    ["It's hard to get up and leave my warm bed.","要起床離開溫暖的被窩真難。"],
-    ["The train leaves soon. Let's get up and go!","火車快開了。起來出發吧！"],
-    ["But didn't I wake up an hour ago?","可是我一小時前不就醒了嗎？"],
-    ["You woke up, but you're still in bed.","你醒了，卻還躺在床上。"],
-    ["When do you actually leave your bed?","你幾點真的起床？"],
-    ["I get up at six thirty.","我六點半起床。"],
-    ["What changes on Sundays?","星期天有什麼不同？"],
-    ["I get up late on Sundays.","我星期天晚起。"],
-    ["Wake up first, then get up.","先醒來，再起床。"],
-    ["What time do you get up?","你幾點起床？"],
-    ["I get up at six thirty.","我六點半起床。"],
-    ["That's early!","好早！"],
-    ["I know. It's hard in winter.","對啊，冬天特別難。"]
-  ],
   "wake-up":[
     ["Who keeps ringing that little bell?","誰一直搖那個小鈴鐺？"],
     ["It's my alarm. It wakes me up.","是我的鬧鐘。它會叫醒我。"],
