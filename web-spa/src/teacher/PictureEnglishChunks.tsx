@@ -1,3 +1,4 @@
+import {pictureStory} from "./pictureStoryCourse";
 import {useState} from "react";
 import type {PictureEnglishLesson} from "./pictureEnglishTypes";
 
@@ -36,7 +37,7 @@ export function PictureEnglishChunks({lesson,locale,en,title,onChunkInteract,ext
      <strong lang="en">{block.text}</strong>
      <p>{block.cue}</p>
      <blockquote lang="en">{block.example}</blockquote>
-     <small>{en?"Swap: ":"換詞： "}<span lang="en">{block.swap}</span></small>
+     <small>{pictureStory(lesson.id,locale)?(en?"Compare with ":"對照看看 "):en?"Swap: ":"換詞： "}<span lang="en">{block.swap}</span></small>
     </div>
    </article>;
   })}</div>

@@ -10,7 +10,7 @@ import {readCustomScenario} from "./customScenario";
 
 type CourseApi=typeof import("./courseCatalog")&typeof import("./courseProgress")&typeof import("./courseLocale")&typeof import("./liveCourseGuide");
 type GrammarApi=typeof import("./grammarExplanation");
-type PictureApi=typeof import("./pictureEnglishMvp");
+type PictureApi=typeof import("./pictureStoryCourse");
 type ReadingMaterial={titleEn:string;titleZh:string;opening:string;policy:string;returnHref:string;picture?:boolean};
 type ReadingLookup=(id:string)=>ReadingMaterial|null;
 let japanesePending:Promise<ReadingLookup>|undefined;
@@ -29,7 +29,7 @@ function loadChineseReading(){
  return chinesePending??=import("./chineseLessons.mjs").then(({CHINESE_LESSONS})=>(id:string)=>{const lesson=CHINESE_LESSONS.find(item=>item.id===id);return lesson?readingMaterial("zh",lesson):null}).catch(error=>{chinesePending=undefined;throw error});
 }
 function loadPictureEnglish(){
- return picturePending??=import("./pictureEnglishMvp").catch(error=>{picturePending=undefined;throw error});
+ return picturePending??=import("./pictureStoryCourse").catch(error=>{picturePending=undefined;throw error});
 }
 let coursePending:Promise<CourseApi>|undefined;
 let grammarPending:Promise<GrammarApi>|undefined;

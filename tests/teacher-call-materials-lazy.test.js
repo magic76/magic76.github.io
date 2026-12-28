@@ -31,8 +31,8 @@ test("reading links select only authored language-scoped material without loadin
 
 test("ordinary teacher live entry avoids static imports of picture English, course guide, fortune report, friend memory, and placement bank",()=>{
  const page=read("LivePage.tsx"),loader=read("teacherCallMaterials.ts"),memory=read("useTeacherMemory.ts"),opening=read("teacherCallOpening.ts");
- assert.doesNotMatch(loader,/from\s*["']\.\/pictureEnglishMvp["']/);
- assert.match(loader,/import\("\.\/pictureEnglishMvp"\)/);
+ assert.doesNotMatch(loader,/from\s*["']\.\/(?:pictureEnglishMvp|pictureStoryCourse)["']/);
+ assert.match(loader,/import\("\.\/pictureStoryCourse"\)/);
  assert.match(loader,/import\("\.\/liveCourseGuide"\)/);
  for(const source of [page,opening,read("LiveCourseProgress.tsx"),read("TeacherLiveResults.tsx")])
   assert.doesNotMatch(source,/from\s*["']\.\/liveCourseGuide["']/);
