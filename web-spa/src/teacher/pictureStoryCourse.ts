@@ -12,6 +12,30 @@ export function pictureStory(id:string){
 export function storyIntro(row:PictureStory,zh:boolean){
  return [zh?row.hookZh:row.hook,...row.examples.map(([,en,translation])=>zh?translation+" “"+en+"”":en)].join(" ");
 }
+// Use device calendar days, including on 23- and 25-hour days.
+function storyDay(now:Date,offset:number){
+ const date=new Date(now.getFullYear(),now.getMonth(),now.getDate()+offset,12);
+ return [date.getFullYear(),date.getMonth()+1,date.getDate()].join("-");
+}
+type StoryProgress=PictureEnglishProgress&{daily?:Record<string,string>};
+export function dailyStories(prior:StoryProgress["daily"],completedId?:string,now=new Date()){
+ const daily:Record<string,string>={};
+ for(const offset of [-1,0]){
+  const day=storyDay(now,offset);
+  const id=offset===0&&completedId?completedId:prior?.[day];
+  const story=id&&pictureStory(id);
+  if(story)daily[day]=story.id;
+ }
+ return daily;
+}
+export function recallStory(progress:StoryProgress,now=new Date()){
+ const {completed,daily}=progress;
+ const yesterday=daily?.[storyDay(now,-1)];
+ if(yesterday&&completed.includes(yesterday))return {id:yesterday,yesterday:true};
+ const today=daily?.[storyDay(now,0)];
+ return {id:today&&completed.includes(today)?today:completed[completed.length-1],yesterday:false};
+}
+
 function buildCourse(zh:boolean){
  const PICTURE_ENGLISH_LESSONS=pictureStories.map((row,i):PictureEnglishLesson=>{
   const next=pictureStories[(i+1)%pictureStories.length];
@@ -31,7 +55,7 @@ function buildCourse(zh:boolean){
    teacherPoint:tip,anchor:anchor&&{...anchor,story:row.hookZh,storyEn:row.hook}
   };
  });
- function readPictureEnglishProgress():PictureEnglishProgress{
+ function readPictureEnglishProgress():StoryProgress{
   try{
    const data=JSON.parse(localStorage.getItem(original.PICTURE_ENGLISH_PROGRESS_KEY)||"{}");
    const ids=new Set<string>();
@@ -39,7 +63,7 @@ function buildCourse(zh:boolean){
     const row=stories.get(key);
     if(row)ids.add(row.id);
    }
-   return {completed:Array.from(ids),last:stories.get(data.last)?.id||pictureStories[0].id};
+   return {daily:dailyStories(data.daily),completed:Array.from(ids),last:stories.get(data.last)?.id||pictureStories[0].id};
   }catch{return {completed:[],last:pictureStories[0].id}}
  }
  function getNextPictureEnglishLesson(progress:PictureEnglishProgress){

@@ -436,3 +436,41 @@ test("manual recall and speaking prompts wait for the learner without a timer",a
  assert.match(card,/correct&&<span lang="en">/);
  assert.doesNotMatch(card,/setTimeout|navigate\(|localStorage.setItem/);
 });
+
+test("manual recall prefers yesterday's last completed story without dating navigation or legacy records",()=>{
+ const read=name=>fs.readFileSync("web-spa/src/teacher/"+name,"utf8");
+ const strip=code=>stripTypeScriptTypes(code,{mode:"strip"}).replace(/^import[^\n]*\n/gm,"").replace(/^export /gm,"");
+ const page=read("PictureEnglishPage.tsx");
+ const save=page.slice(page.indexOf("const saveProgress="),page.indexOf("const choose="));
+ let clock=new Date(2026,11,31,23,55);
+ class Clock extends Date{constructor(...args){super(...(args.length?args:[clock.getTime()]))}}
+ let stored=JSON.stringify({completed:["get"],last:"get"});
+ const original=api();
+ const env=vm.createContext({Date:Clock,original,PICTURE_ENGLISH_PROGRESS_KEY:original.PICTURE_ENGLISH_PROGRESS_KEY,
+  localStorage:{getItem:()=>stored,setItem:(_,value)=>{stored=value}},setProgress(){}});
+ vm.runInContext(strip(read("pictureStoryData.ts"))+"\n"+strip(read("pictureStoryCourse.ts"))+"\n"+strip(save)+"\nObject.assign(globalThis,{saveProgress,recallStory,pictureCourse})",env);
+ const readProgress=env.pictureCourse("zh-TW").readPictureEnglishProgress;
+ const recall=()=>JSON.parse(JSON.stringify(env.recallStory(readProgress())));
+ const complete=id=>env.saveProgress({completed:[id],last:id},id);
+ assert.deepEqual(recall(),{id:"get",yesterday:false});
+ complete("get");
+ complete("take");
+ clock=new Date(2027,0,1,0,5);
+ env.saveProgress({completed:[],last:"get"});
+ assert.deepEqual(recall(),{id:"take",yesterday:true});
+ complete("get");
+ assert.deepEqual(recall(),{id:"take",yesterday:true});
+ assert.equal(readProgress().completed.length,2);
+ clock=new Date(2027,0,2,0,5);
+ assert.deepEqual(recall(),{id:"get",yesterday:true});
+ complete("take");
+ assert.equal(Object.keys(JSON.parse(stored).daily).length,2);
+ clock=new Date(2027,0,5);
+ assert.equal(recall().yesterday,false);
+ stored=JSON.stringify({completed:["get"],daily:{"2027-1-4":"missing"}});
+ assert.deepEqual(recall(),{id:"get",yesterday:false});
+ stored="{";
+ assert.equal(recall().yesterday,false);
+ assert.match(page,/onEpisodeCompleted=\{id=>saveProgress\(.*?last:id\},id\)/);
+ assert.match(page,/last:lesson.id\},lesson.id\);triggerDuck/);
+});
