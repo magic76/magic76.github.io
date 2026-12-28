@@ -149,7 +149,9 @@ const PROP_FILES:Record<string,string>={
   pointer:"prop_pointer.webp",
   apple:"prop_apple.webp",
   star:"prop_star.webp",
-  cat_student:"prop_cat_student_f6_220x220.webp"
+  cat_student:"prop_cat_student_f6_220x220.webp",
+  cat_act:"prop_cat_act_f6_220x220.webp",
+  bg_classroom:"bg_classroom.webp"
 };
 
 function buildShowBeats(lesson:PictureEnglishLesson,locale:string):ShowSceneBeat[]{
@@ -387,6 +389,7 @@ export function PictureEnglishDuckShow({
   const pickedStateRef=useRef<"none"|"correct"|"incorrect">("none");
   pickedStateRef.current=pickedChoice===null?"none":beat.answerChoices?.[pickedChoice]?.correct?"correct":"incorrect";
   const pokeRef=useRef<{until:number;action:DuckAction}>({until:0,action:"wave"});
+  const catPokeRef=useRef<{until:number}>({until:0});
   const writing=useRef({start:Infinity,duration:1,fraction:0,audio:null as HTMLAudioElement|null});
   const [revealed,setRevealed]=useState<ShowSceneBeat|null>(null);
   const animRef=useRef({
@@ -692,30 +695,40 @@ export function PictureEnglishDuckShow({
         ctx.scale(st.camZoom,st.camZoom);
         ctx.translate(-focusX,-focusY);
 
-        const bg=ctx.createLinearGradient(0,0,0,H);
-        bg.addColorStop(0,"#fdf9ef");
-        bg.addColorStop(0.75,"#f3e7d1");
-        bg.addColorStop(0.76,"#e3c8a0");
-        bg.addColorStop(1,"#cfa97a");
-        ctx.fillStyle=bg;
-        ctx.fillRect(0,0,W,H);
+        const classroomBg=propCache.get("bg_classroom");
+        if(classroomBg){
+          ctx.drawImage(classroomBg,0,0,W,H);
+        }else{
+          const bg=ctx.createLinearGradient(0,0,0,H);
+          bg.addColorStop(0,"#fdf9ef");
+          bg.addColorStop(0.75,"#f3e7d1");
+          bg.addColorStop(0.76,"#e3c8a0");
+          bg.addColorStop(1,"#cfa97a");
+          ctx.fillStyle=bg;
+          ctx.fillRect(0,0,W,H);
 
-        // Cozy sunlit classroom window on upper-left wall
-        ctx.save();
-        ctx.fillStyle="rgba(255,250,235,0.75)";
-        ctx.strokeStyle="rgba(148,118,90,0.45)";
-        ctx.lineWidth=2;
-        roundRect(ctx,20,22,92,102,8);
-        ctx.fill();ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(66,22);ctx.lineTo(66,124);
-        ctx.moveTo(20,73);ctx.lineTo(112,73);
-        ctx.stroke();
-        ctx.restore();
+          // Cozy sunlit classroom window fallback before watercolor image loads
+          ctx.save();
+          ctx.fillStyle="rgba(255,250,235,0.75)";
+          ctx.strokeStyle="rgba(148,118,90,0.45)";
+          ctx.lineWidth=2;
+          roundRect(ctx,20,22,92,102,8);
+          ctx.fill();ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(66,22);ctx.lineTo(66,124);
+          ctx.moveTo(20,73);ctx.lineTo(112,73);
+          ctx.stroke();
+          ctx.restore();
+
+          // Desk edge fallback
+          ctx.strokeStyle="rgba(122,91,66,0.48)";
+          ctx.lineWidth=2;
+          ctx.beginPath();ctx.moveTo(0,H*0.76);ctx.lineTo(W,H*0.76);ctx.stroke();
+        }
 
         // Soft top-left sunlight shaft + drifting golden dust motes
         const sun=ctx.createLinearGradient(20,20,W*0.62,H*0.84);
-        sun.addColorStop(0,"rgba(255,245,208,0.42)");
+        sun.addColorStop(0,"rgba(255,245,208,0.28)");
         sun.addColorStop(1,"rgba(255,245,208,0)");
         ctx.fillStyle=sun;
         ctx.beginPath();ctx.moveTo(20,22);ctx.lineTo(112,22);ctx.lineTo(W*0.68,H);ctx.lineTo(W*0.04,H);ctx.closePath();ctx.fill();
@@ -730,11 +743,6 @@ export function PictureEnglishDuckShow({
           }
           ctx.restore();
         }
-
-        // Desk edge
-        ctx.strokeStyle="rgba(122,91,66,0.48)";
-        ctx.lineWidth=2;
-        ctx.beginPath();ctx.moveTo(0,H*0.76);ctx.lineTo(W,H*0.76);ctx.stroke();
 
         // Cozy ambient desk props (book & coffee on far-left corner when not the hero prop)
         const drawProp=(k:string,px:number,py:number,sc:number,base:number)=>{
@@ -751,27 +759,18 @@ export function PictureEnglishDuckShow({
         }
 
         // Reactive Grey Tabby Cat Student sitting attentively on the right corner!
-        // Frames: 0=listen, 1=blink, 2=confused, 3=aha, 4=happy paw raise, 5=sleepy
+        // Uses cat_act (dance/wave/surprised/think) when reacting and cat_student for listening/sleepy/aha.
         const drawCatStudent=()=>{
           const catImg=propCache.get("cat_student");
-          if(!catImg)return;
-          let catFrame=0;
-          if(!playbackRef.current.playing&&!finishedRef.current){
-            catFrame=5; // sleepy when paused!
-          }else if(effectiveAction==="dance"||cur.duckAction==="celebrate"||cur.pose==="card_ok"||cur.cue==="recap"||pickedState==="correct"){
-            catFrame=4; // happy paw raise!
-          }else if(cur.id==="snag"||effectiveAction==="shrug"||cur.duckAction==="think"||cur.pose==="card_warn"||cur.cue==="answer"){
-            catFrame=2; // confused/curious head tilt!
-          }else if(effectiveAction==="surprised"||cur.duckAction==="aha"||cur.fx==="aha"||cur.cue==="repeat"){
-            catFrame=3; // wide-eyed "O!" realization!
-          }else{
-            // Periodic gentle blink while listening
-            catFrame=Math.sin(st.time*1.3)>0.86?1:0;
-          }
-          const col=catFrame%3,row=Math.floor(catFrame/3);
+          const catActImg=propCache.get("cat_act");
+          if(!catImg&&!catActImg)return;
+          const catPoked=now<catPokeRef.current.until;
+          const isHappy=effectiveAction==="dance"||cur.duckAction==="celebrate"||cur.pose==="card_ok"||cur.cue==="recap"||pickedState==="correct";
+          const isConfused=cur.id==="snag"||effectiveAction==="shrug"||cur.duckAction==="think"||cur.pose==="card_warn"||cur.cue==="answer";
+          const isSurprised=effectiveAction==="surprised"||pickedState==="incorrect";
           const cx=W*0.86,cy=H*0.96;
           const catSize=96;
-          const happyHop=catFrame===4&&!reducedMotion?-Math.abs(Math.sin(st.time*6))*5:0;
+          const happyHop=(isHappy||catPoked)&&!reducedMotion?-Math.abs(Math.sin(st.time*6))*6:0;
           const breathY=reducedMotion?1:1+Math.sin(st.time*2.6)*0.015;
 
           ctx.fillStyle="rgba(74,52,36,0.16)";
@@ -782,7 +781,30 @@ export function PictureEnglishDuckShow({
           ctx.save();
           ctx.translate(cx,cy+happyHop);
           ctx.scale(1,breathY);
-          ctx.drawImage(catImg,col*220,row*220,220,220,-catSize*0.5,-catSize*0.95,catSize,catSize);
+          if(catPoked&&catActImg){
+            // Friendly high paw wave when poked!
+            ctx.drawImage(catActImg,2*220,1*220,220,220,-catSize*0.5,-catSize*0.95,catSize,catSize);
+          }else if(isHappy&&catActImg){
+            // Alternating 2-frame celebration dance!
+            const danceFrame=reducedMotion?3:(Math.floor(st.time*4.5)%2===0?3:4);
+            const col=danceFrame%3,row=Math.floor(danceFrame/3);
+            ctx.drawImage(catActImg,col*220,row*220,220,220,-catSize*0.5,-catSize*0.95,catSize,catSize);
+          }else if(isSurprised&&catActImg){
+            ctx.drawImage(catActImg,1*220,0,220,220,-catSize*0.5,-catSize*0.95,catSize,catSize);
+          }else if(isConfused&&catActImg){
+            ctx.drawImage(catActImg,2*220,0,220,220,-catSize*0.5,-catSize*0.95,catSize,catSize);
+          }else if(catImg){
+            let catFrame=0;
+            if(!playbackRef.current.playing&&!finishedRef.current){
+              catFrame=5; // sleepy when paused!
+            }else if(cur.duckAction==="aha"||cur.fx==="aha"||cur.cue==="repeat"){
+              catFrame=3; // wide-eyed "O!" realization!
+            }else{
+              catFrame=Math.sin(st.time*1.3)>0.86?1:0;
+            }
+            const col=catFrame%3,row=Math.floor(catFrame/3);
+            ctx.drawImage(catImg,col*220,row*220,220,220,-catSize*0.5,-catSize*0.95,catSize,catSize);
+          }
           ctx.restore();
         };
 
@@ -1059,6 +1081,19 @@ export function PictureEnglishDuckShow({
         st.squashY=1.14;
         pokeRef.current={until:performance.now()+1100,action:pokeRef.current.action==="wave"?"aha":"wave"};
         if(!muted)playDuckSfx("hop");
+        redraw.current?.();
+        return;
+      }
+      // Direct tap on the Cat Student triggers a friendly wave + confetti sparkle without pausing!
+      if(Math.abs(x-0.86)<0.13&&y>0.64&&y<0.98){
+        catPokeRef.current={until:performance.now()+1050};
+        const colors=["#f2c14e","#5b8cc4","#8e2a63"];
+        for(let i=0;i<6;i++){
+          const ang=-Math.PI*0.85+Math.random()*Math.PI*0.7;
+          const spd=45+Math.random()*65;
+          st.particles.push({x:460*0.86,y:350*0.82,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd-20,life:0,maxLife:0.9,color:colors[i%colors.length],r:2.5});
+        }
+        if(!muted)playDuckSfx("aha");
         redraw.current?.();
         return;
       }

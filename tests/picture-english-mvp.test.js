@@ -212,6 +212,9 @@ test("Picture English Cinema Show puts bilingual lesson text on the board and ke
  assert.ok(show.includes('last+"…"'));
  assert.match(show,/aria-label=\{beat\.subtitleEn\+" — "\+beat\.subtitleZh\}/);
  assert.match(show,/prop_chalkboard\.webp/);
+ assert.match(show,/bg_classroom\.webp/);
+ assert.match(show,/prop_cat_act_f6_220x220\.webp/);
+ assert.match(show,/catPokeRef/);
  assert.doesNotMatch(show,/duck-show-seasons|duck-show-topbar|duck-class-tools/);
  assert.ok(page.includes("showMode&&courseProgress")&&page.includes("!showMode&&courseProgress"));
  assert.ok(page.includes('className="picture-english-read"')&&page.includes('mode:"show"'));
