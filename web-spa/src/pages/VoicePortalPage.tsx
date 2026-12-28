@@ -1,4 +1,3 @@
-import {readPrescription,indices,summary} from "./prescription";
 import {lazy,Suspense,useEffect,useLayoutEffect,useRef,useState,type MouseEvent} from "react";
 import {Link,useLocation,useNavigate} from "react-router-dom";
 import {useTranslation} from "react-i18next";
@@ -39,15 +38,6 @@ function Chevron(){
 
 function motionRestricted(){
  return typeof window!=="undefined"&&(window.matchMedia("(prefers-reduced-motion: reduce)").matches||Boolean((navigator as Navigator&{connection?:{saveData?:boolean}}).connection?.saveData));
-}
-
-function FirstSentenceEntry({zh}:{zh:boolean}){
- const [saved]=useState(readPrescription);
- const chips=summary(zh);
- return <Link className="vp-first" to="/first-sentence">
-  <strong>{saved?(zh?"繼續練你的第一句":"Continue practicing your first sentence"):(zh?"不知道怎麼開口？":"Not sure what to say?")}</strong>
-  <span>{saved?indices(saved).slice(0,2).map((n,i)=>chips[i][n]).join(" · "):(zh?"回答幾個小問題，找出適合你的第一句":"Answer a few quick questions to find your first line")}</span>
- </Link>;
 }
 
 export default function VoicePortalPage(){
@@ -174,7 +164,6 @@ export default function VoicePortalPage(){
       <Link to="/chat" onClick={()=>trackUsageEvent("home_entry_click","friend")}><img className="vp-home-link-avatar" src={zoePortrait} width="24" height="24" alt="" aria-hidden="true"/><span className="vp-home-link-copy"><strong>{zh?"和朋友聊天":"With a friend"}</strong><small>{zh?"自然聊日常":"Casual conversation"}</small></span></Link>
      </nav>
     </div>
-    <FirstSentenceEntry zh={zh}/>
    </div>}
    {!isHome&&<div className="vp-launch-dots" aria-hidden="true">{MODES.map(item=><i key={item.id} data-active={mode===item.id}/>)}</div>}
    {!isHome&&<p className="vp-next-lesson">{mode==="course"&&english&&next?<>{t(next.review?"course.review":"course.nextLesson")} · {next.title}</>:null}</p>}
