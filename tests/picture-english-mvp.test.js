@@ -198,7 +198,7 @@ test("Picture English Cinema Show puts bilingual lesson text on the board and ke
  assert.ok(show.includes("items:[...PICTURE_ENGLISH_WORD_LESSONS,...PICTURE_ENGLISH_PREPOSITION_LESSONS]"));
  assert.ok(show.includes("answerChoices.map"));
  assert.ok(show.includes("Correct. Say the full sentence"));
- assert.ok(show.includes("DUCK_CLASS_PART_BOUNDARIES[lesson.id]??[0,3,7,allBeats.length]"));
+ assert.ok(show.includes("DUCK_CLASS_PART_BOUNDARIES[lesson.id]??[0,5,11,allBeats.length]"));
  assert.match(show,/playDuckSfx/);
  const sfx=fs.readFileSync("web-spa/src/teacher/duckShowSfx.ts","utf8");
  assert.match(sfx,/AudioContext/);
@@ -249,10 +249,10 @@ test("All 102 Duck classes keep English speech, concise pacing, and chapter boun
    if(pilots.includes(id))assert.ok(beats.filter(x=>x.cue==="answer").length>=3,id);
   else assert.equal(beats.filter(x=>x.cue==="answer").length,4,id);
    assert.equal(beats.filter(x=>x.cue==="repeat").length,1,id);
-   assert.equal(beats.length,12,id);
+   assert.equal(beats.length,16,id);
   }
   if(pilots.includes(id))assert.equal(beats.length,({get:20,"in-on-at":20,"pick-up":21,"wake-up":20})[id],id);
-  else assert.equal(beats.length,12,id);
+  else assert.equal(beats.length,16,id);
   assert.equal(beats.at(-1).cue,"recap");
   assert.equal(beats.filter(x=>x.cue==="cat").length,0,id);
   assert.ok(beats.filter(x=>x.cue==="answer").length>=3,id);
@@ -276,6 +276,12 @@ test("All 102 Duck classes keep English speech, concise pacing, and chapter boun
  assert.deepEqual(Array.from(wakeUp[8].answerChoices,x=>x.correct),[false,true]);
  assert.deepEqual(wakeUp[0].subtitleEn.split("\n"),["wake up = eyes open","get up = feet on floor"]);
  assert.deepEqual(wakeUp[0].subtitleZh.split("\n"),["wake up：醒來，眼睛睜開","get up：起床，腳踩地板"]);
+ assert.match(wakeUp[3].subtitleEn,/still in bed/);
+ assert.match(wakeUp[5].subtitleEn,/get up.*leave the bed/);
+ assert.match(wakeUp[7].subtitleEn,/wake up at six.*get up at six ten/);
+ assert.match(wakeUp[13].subtitleEn,/wake you up/);
+ assert.match(wakeUp[16].subtitleEn,/person goes in the middle/);
+ assert.match(wakeUp[18].subtitleEn,/still in bed/);
  assert.match(wakeUp[0].speechText,/Wake up.*Get up/);
  assert.ok(wakeUp.every(x=>x.subtitleEn.length<=80&&x.subtitleZh.length<=44));
  assert.ok(wakeUp[0].subtitleEn.length>30,"the opening hook keeps enough detail to explain both phrases");
