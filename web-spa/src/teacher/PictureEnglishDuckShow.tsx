@@ -722,7 +722,7 @@ export function PictureEnglishDuckShow({
 
             const mainTxt=cur.subtitleEn||cur.cardText||"";
             ctx.fillStyle=cur.pose==="card_warn"?"#ffb4bc":cur.pose==="card_ok"?"#b9f5d2":"#fffdf6";
-            const english=fitWrappedLines(mainTxt,slateX,slateY+26,slateW,22,14,3,700,"Georgia, serif");
+            const english=fitWrappedLines(mainTxt,slateX,slateY+26,slateW,20,14,3,700,"Georgia, serif");
 
             // Keep the underline and translation inside the board even for long lesson lines.
             const underlineY=slateY+10+english.count*english.lineHeight;
@@ -736,7 +736,7 @@ export function PictureEnglishDuckShow({
             ctx.stroke();
 
             ctx.fillStyle="rgba(255,250,238,0.92)";
-            fitWrappedLines(cur.subtitleZh||"",slateX,underlineY+19,slateW,16,12,3,600,"sans-serif");
+            fitWrappedLines(cur.subtitleZh||"",slateX,underlineY+19,slateW,14,12,3,600,"sans-serif");
             ctx.restore();
           }else{
             const cx=W*0.61,cy=H*0.56,cw=360,ch=160;

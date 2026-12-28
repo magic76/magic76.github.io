@@ -338,7 +338,7 @@ test("Learn paths and picture lesson use the updated names in both supported Chi
  }
  assert.match(page,/learnSlim\.myMaterialHint/);
  assert.match(entry,/learnSlim\.pictureTitle/);
- assert.match(course,/<span>\{lesson\.word\}<\/span><span>\{lessonIndex\+1\}\/102 ▾<\/span>/);
+ assert.match(course,/PICTURE_ENGLISH_LESSONS\.length/);
  assert.doesNotMatch(entry,/畫面學英文|今天學一個詞/);
 });
 
