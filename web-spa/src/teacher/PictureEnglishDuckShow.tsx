@@ -327,6 +327,7 @@ export function PictureEnglishDuckShow({
   onNextLesson,
   nextLessonTitle,
   onPracticeTeacher,
+  onDone,
 }:{
   lesson:PictureEnglishLesson;
   locale:string;
@@ -335,6 +336,7 @@ export function PictureEnglishDuckShow({
   onNextLesson:()=>void;
   nextLessonTitle:string;
   onPracticeTeacher:()=>void;
+  onDone:()=>void;
 }){
   const zh=locale.startsWith("zh"),ja=locale.startsWith("ja"),ko=locale.startsWith("ko");
   const row=pictureStory(lesson.id);
@@ -365,10 +367,6 @@ export function PictureEnglishDuckShow({
   const [speed,setSpeed]=useState<LearningSpeechSpeed>("normal");
   const [muted,setMuted]=useState(false);
   const [showSubtitles,setShowSubtitles]=useState(false);
-  const [continuous,setAutoNext]=useState<boolean>();
-  const autoNext=continuous??false;
-  const continuousRef=useRef(autoNext);
-  continuousRef.current=autoNext;
   const canvasRef=useRef<HTMLCanvasElement|null>(null);
 
   useEffect(()=>{
@@ -465,15 +463,13 @@ export function PictureEnglishDuckShow({
 
   // Playback director: speaks current beat with subtitles, then advances automatically!
   const runIdRef=useRef(0);
-  const nextCbRef=useRef(onNextLesson);
-  nextCbRef.current=onNextLesson;
 
   useEffect(()=>{
     setResponding(false);
     if(!playing){stopLearningSpeech();return}
     const myRun=++runIdRef.current;
     let timer:number|undefined;
-    const wait=(ms:number)=>new Promise<void>(resolve=>{
+    const wait=(ms:number|null)=>new Promise<void>(resolve=>{
       let done=false;
       const finish=()=>{
         if(done)return;
@@ -482,7 +478,7 @@ export function PictureEnglishDuckShow({
         if(wakeWaitRef.current===finish)wakeWaitRef.current=null;
         resolve();
       };
-      timer=window.setTimeout(finish,ms);
+      if(ms!==null)timer=window.setTimeout(finish,ms);
       wakeWaitRef.current=finish;
     });
     const current=()=>runIdRef.current===myRun;
@@ -524,9 +520,10 @@ export function PictureEnglishDuckShow({
           if(!current())return;
         }
         if(!voiced)reveal();
-        if(cur.cue==="answer"||cur.cue==="repeat")setResponding(true);
+        const needsButton=guided&&(cur.cue==="answer"||cur.cue==="repeat");
+        if(needsButton)setResponding(true);
         redraw.current?.();
-        await wait(cur.pauseMs);
+        await wait(needsButton?null:cur.pauseMs);
       }else{
         await wait(voiced?(speed==="slow"?750:480):(speed==="slow"?Math.round(cur.holdMs*1.35):cur.holdMs));
       }
@@ -538,18 +535,7 @@ export function PictureEnglishDuckShow({
       if(cur.cue==="recap"){
         completeCbRef.current(lesson.id);
       }
-      if(part+1<partCount){
-        setFinished(true);
-        setPlaying(false);
-        return;
-      }
-      if(continuousRef.current){
-        await wait(900);
-        if(!current())return;
-        if(continuousRef.current){nextCbRef.current();return}
-      }
-
-      setFinished(!!cur.cue);
+      setFinished(true);
       setPlaying(false);
     };
 
@@ -561,7 +547,7 @@ export function PictureEnglishDuckShow({
       if(current())runIdRef.current+=1;
       stopLearningSpeech();
     };
-  },[playing,beatIdx,beats,muted,speed,replay,lesson.id,part,partCount]);
+  },[playing,beatIdx,beats,muted,speed,replay,lesson.id,guided]);
 
   useEffect(()=>()=>stopLearningSpeech(),[]);
 
@@ -1118,7 +1104,6 @@ export function PictureEnglishDuckShow({
     </div>
     {more&&<div className="duck-more">
       <button type="button" aria-pressed={muted} onClick={()=>setMuted(m=>!m)}>{label("靜音","ミュート","음소거","Mute")}</button>
-      <button type="button" aria-pressed={autoNext} onClick={()=>setAutoNext(!autoNext)}>{label("連播","連続再生","연속 재생","Auto play")}</button>
       <button type="button" onClick={()=>{setMore(false);onPrevLesson()}}>{label("上一堂","前のレッスン","이전 수업","Previous lesson")}</button>
       <button type="button" onClick={()=>{setMore(false);onNextLesson()}}>{label("下一堂","次のレッスン","다음 수업","Next lesson")}</button>
     </div>}
@@ -1149,7 +1134,8 @@ export function PictureEnglishDuckShow({
     {guided&&responding&&(!beat.answerChoices||pickedChoice!==null)&&<button type="button" className="duck-show-answer-ready" onClick={()=>wakeWaitRef.current?.()}>{pickedChoice!==null?(zh?"繼續 →":ja?"続ける →":ko?"계속 →":"Continue →"):(zh?"我說好了，繼續 →":ja?"言い終わったので続ける →":ko?"말했어요, 계속 →":"I’m done speaking →")}</button>}
     {finished&&<div className="duck-recap" lang="en">{lesson.blocks.map(block=><span key={block.text}>{block.text}</span>)}</div>}
     {finished&&<button type="button" className="duck-show-next-lesson" onClick={part+1<partCount?continuePart:onNextLesson}>{part+1<partCount?(zh?"繼續第 "+(part+2)+" 段 →":ja?(part+2)+" 部へ進む →":ko?(part+2)+"부 계속하기 →":"Continue to part "+(part+2)+" →"):(zh?"下一堂："+nextLessonTitle+" →":ja?"次のレッスン："+nextLessonTitle+" →":ko?"다음 수업: "+nextLessonTitle+" →":"Next lesson: "+nextLessonTitle+" →")}</button>}
-    {finished&&<button type="button" className="duck-show-teacher-cta" onClick={()=>{stopLearningSpeech();onPracticeTeacher()}}>{label("跟 AI 老師練習","AI 講師と練習","AI 선생님과 연습","Practice with your AI teacher")}</button>}
+    {finished&&<button type="button" className="duck-show-teacher-cta" onClick={()=>{stopLearningSpeech();onPracticeTeacher()}}>{label("跟 AI 老師練這一課","このレッスンを先生と練習","이 수업을 선생님과 연습","Practice this lesson with your AI teacher")}</button>}
+    {finished&&<button type="button" className="duck-show-done" onClick={onDone}>{label("今天先到這裡","今日はここまで","오늘은 여기까지","Finish for today")}</button>}
     {showSubtitles&&<div className="duck-show-subtitles" data-class={guided||undefined} aria-live="polite">
       {partCount>1&&<span className="duck-show-part-label">{zh?"第 "+(part+1)+" 段 · "+["先猜","看懂","換你用"][part]:ja?["予想","気づく","使ってみる"][part]:ko?["먼저 추측","이해하기","직접 써보기"][part]:["Guess","Get it","Use it"][part]}</span>}
       <span className="duck-show-act">{responding?(zh?"現在換你開口":ja?"今度はあなた":ko?"이제 말해 보세요":"Your turn"):beat.actLabel} · {beatIdx+1}/{beats.length}</span>

@@ -180,7 +180,7 @@ test("Picture English Duck Theater wires 2x2 watercolor props, box depth layers,
  }
 });
 
-test("Picture English supports hands-free Duck Auto-Class with 3-lesson chaining and TTS fallback",()=>{
+test("Picture English supports hands-free Duck Auto-Class with a manual lesson boundary and TTS fallback",()=>{
  const page=fs.readFileSync("web-spa/src/teacher/PictureEnglishPage.tsx","utf8");
  const hook=fs.readFileSync("web-spa/src/teacher/useDuckAutoClass.ts","utf8");
  assert.match(page,/useDuckAutoClass/);
@@ -188,7 +188,9 @@ test("Picture English supports hands-free Duck Auto-Class with 3-lesson chaining
  assert.match(page,/externalBeatIndex=\{autoClass\.theaterBeat\}/);
  assert.match(page,/externalActiveIndex=\{autoClass\.chunkIndex\}/);
  assert.match(hook,/buildLessonAutoClassSteps/);
- assert.match(hook,/MAX_CHAIN_LESSONS=3/);
+ assert.doesNotMatch(hook,/onAdvanceLesson|autoChain|MAX_CHAIN_LESSONS/);
+ assert.match(hook,/stop\(\);\s*callbacksRef.current.onDuckCue\("celebrate"/);
+ assert.match(page,/onClick=\{\(\)=>choose\(following\)\}/);
  assert.match(hook,/speakLearningText/);
  assert.match(hook,/stopLearningSpeech/);
 });
@@ -326,7 +328,12 @@ test("All 101 Duck classes keep English speech, concise pacing, and chapter boun
  const show=fs.readFileSync("web-spa/src/teacher/PictureEnglishDuckShow.tsx","utf8");
  assert.match(show,/wakeWaitRef\.current\?\.\(\)/);
  assert.match(show,/className="duck-show-next-lesson"/);
- assert.match(show,/continuous\?\?false/);
+ assert.doesNotMatch(show,/nextCbRef|continuousRef|autoNext|setAutoNext/);
+ assert.match(show,/onClick=\{part\+1<partCount\?continuePart:onNextLesson\}/);
+ assert.match(show,/onClick=\{onDone\}/);
+ assert.match(show,/onClick=\{\(\)=>\{stopLearningSpeech\(\);onPracticeTeacher\(\)\}\}/);
+ assert.match(show,/await wait\(needsButton\?null:cur.pauseMs\)/);
+ assert.match(show,/if\(ms!==null\)timer=window.setTimeout/);
  assert.doesNotMatch(show,/cat_talk|cue==="cat"/);
  assert.match(show,/cat_student/);
  const page=fs.readFileSync("web-spa/src/teacher/PictureEnglishPage.tsx","utf8");
@@ -354,6 +361,7 @@ test("55 story lessons cover all previous links, bilingual scenes and quizzes",(
    assert.ok(row.question.endsWith("?")&&row.questionZh.includes("？"),row.id);
    assert.equal(lesson.correct,row.examples[row.answer][1]);
    assert.ok(context.pictureEnglishMaterial(row.id,locale).policy.includes(row.hook));
+   assert.ok(context.pictureEnglishMaterial(row.id,locale).opening.endsWith(row.question));
    for(const alias of row.aliases)assert.equal(context.pictureStory(alias),row);
   }
  }
@@ -407,4 +415,24 @@ test("board types English before showing the translation, with timed and audio p
  assert.ok(show.includes("if(written)fitWrappedLines(cur.subtitleZh"));
  assert.ok(show.includes("if(written)ctx.fillText(cur.subtitleZh"));
  assert.ok(show.includes("revealed===beat"));
+});
+
+test("manual recall and speaking prompts wait for the learner without a timer",async()=>{
+ const show=fs.readFileSync("web-spa/src/teacher/PictureEnglishDuckShow.tsx","utf8");
+ const piece=show.slice(show.indexOf("let timer:number|undefined;"),show.indexOf("const current=()=>runIdRef"));
+ const wakeWaitRef={current:null};
+ const wait=vm.runInNewContext(stripTypeScriptTypes(piece,{mode:"strip"})+"\n;wait",{wakeWaitRef,window:{clearTimeout(){},setTimeout(){throw Error("unexpected timer")}}});
+ let advanced=false;
+ const waiting=wait(null).then(()=>{advanced=true});
+ await Promise.resolve();
+ assert.equal(advanced,false);
+ wakeWaitRef.current();
+ await waiting;
+ assert.equal(advanced,true);
+ assert.equal(wakeWaitRef.current,null);
+ const card=fs.readFileSync("web-spa/src/teacher/PictureEnglishEntryCard.tsx","utf8");
+ assert.match(card,/const \[open,setOpen\]=useState\(false\)/);
+ assert.match(card,/open&&<fieldset>/);
+ assert.match(card,/correct&&<span lang="en">/);
+ assert.doesNotMatch(card,/setTimeout|navigate\(|localStorage.setItem/);
 });

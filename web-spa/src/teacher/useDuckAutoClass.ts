@@ -21,15 +21,12 @@ export interface AutoClassState{
   playing:boolean;
   speed:LearningSpeechSpeed;
   muted:boolean;
-  autoChain:boolean;
-  chainCount:number;
   theaterBeat:number|undefined;
   chunkIndex:number|undefined;
   dialogueIndex:number|undefined;
   statusText:string;
 }
 
-const MAX_CHAIN_LESSONS=3;
 
 export function buildLessonAutoClassSteps(
   lesson:PictureEnglishLesson,
@@ -135,27 +132,23 @@ export function useDuckAutoClass({
   locale,
   onSelectZone,
   onDuckCue,
-  onAdvanceLesson
 }:{
   lesson:PictureEnglishLesson;
   locale:string;
   onSelectZone:(zone:number)=>void;
   onDuckCue:(action:DuckAction,note?:string)=>void;
-  onAdvanceLesson:()=>void;
 }){
   const [playing,setPlaying]=useState(false);
   const [speed,setSpeed]=useState<LearningSpeechSpeed>("normal");
   const [muted,setMuted]=useState(false);
-  const [autoChain,setAutoChain]=useState(true);
-  const [chainCount,setChainCount]=useState(0);
   const [theaterBeat,setTheaterBeat]=useState<number|undefined>(undefined);
   const [chunkIndex,setChunkIndex]=useState<number|undefined>(undefined);
   const [dialogueIndex,setDialogueIndex]=useState<number|undefined>(undefined);
   const [statusText,setStatusText]=useState("");
 
   const runIdRef=useRef(0);
-  const callbacksRef=useRef({onSelectZone,onDuckCue,onAdvanceLesson});
-  callbacksRef.current={onSelectZone,onDuckCue,onAdvanceLesson};
+  const callbacksRef=useRef({onSelectZone,onDuckCue});
+  callbacksRef.current={onSelectZone,onDuckCue};
 
   const stop=useCallback(()=>{
     runIdRef.current+=1;
@@ -168,7 +161,6 @@ export function useDuckAutoClass({
   },[]);
 
   const start=useCallback(()=>{
-    setChainCount(0);
     setPlaying(true);
   },[]);
 
@@ -214,29 +206,8 @@ export function useDuckAutoClass({
       }
 
       if(runIdRef.current!==myRun)return;
-      const completedInSession=chainCount+1;
-      if(autoChain&&completedInSession<MAX_CHAIN_LESSONS){
-        setChainCount(completedInSession);
-        setStatusText(zh?"準備進下一課…":ja?"次のレッスンへ…":ko?"다음 수업으로…":"Next lesson…");
-        await wait(1200);
-        if(runIdRef.current!==myRun)return;
-        callbacksRef.current.onAdvanceLesson();
-      }else{
-        stopLearningSpeech();
-        setPlaying(false);
-        setTheaterBeat(undefined);
-        setChunkIndex(undefined);
-        setDialogueIndex(undefined);
-        setStatusText("");
-        const restMsg=zh
-          ?`已連上 ${completedInSession} 課！休息一下，或點下方找 AI 老師開口練。`
-          :ja
-          ?`${completedInSession}レッスン完了！ひと休みするか、先生と話してみよう。`
-          :ko
-          ?`${completedInSession}개 수업 완료! 잠깐 쉬거나 선생님과 연습해 보세요.`
-          :`Finished ${completedInSession} lesson${completedInSession>1?"s":""}! Take a breather or practice with your teacher.`;
-        callbacksRef.current.onDuckCue(completedInSession>=MAX_CHAIN_LESSONS?"sleep":"celebrate",restMsg);
-      }
+      stop();
+      callbacksRef.current.onDuckCue("celebrate",zh?"這課完成了！":ja?"レッスン完了！":ko?"수업 완료!":"Lesson complete!");
     };
 
     void run();
@@ -244,7 +215,7 @@ export function useDuckAutoClass({
       if(runIdRef.current===myRun)runIdRef.current+=1;
       stopLearningSpeech();
     };
-  },[playing,lesson,locale,speed,muted,autoChain,chainCount]);
+  },[playing,lesson,locale,speed,muted,stop]);
 
   useEffect(()=>()=>stopLearningSpeech(),[]);
 
@@ -254,9 +225,6 @@ export function useDuckAutoClass({
     setSpeed,
     muted,
     setMuted,
-    autoChain,
-    setAutoChain,
-    chainCount,
     theaterBeat,
     chunkIndex,
     dialogueIndex,

@@ -94,3 +94,9 @@
 .picture-english-read svg{fill:none;stroke:currentColor}
 .picture-english-sheet>.picture-english-progress{flex:none;margin:0 2px 12px}
 .picture-english-sheet>.picture-english-progress small{font-size:12px}
+
+.picture-english-page .duck-deck :is(.duck-show-next-lesson,.duck-show-teacher-cta,.duck-show-done){
+ min-height:46px;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-weight:700;overflow-wrap:anywhere;cursor:pointer
+}
+.picture-english-page .duck-deck .duck-show-teacher-cta{background:var(--accent);color:white}
+.picture-english-page .duck-deck .duck-show-done{border:0;background:transparent}
