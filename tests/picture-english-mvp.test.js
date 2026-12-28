@@ -15,6 +15,23 @@ test("Picture English includes 89 lessons in sequence with 22/12/25/30 groups",(
  assert.deepEqual(Array.from(lessons,x=>x.id),ids);assert.equal(words.length,22);assert.equal(prepositions.length,12);assert.equal(api().PICTURE_ENGLISH_PHRASAL_VERB_LESSONS.length,25);assert.equal(api().PICTURE_ENGLISH_UNDERSTANDING_LESSONS.length,30);assert.deepEqual(Array.from(api().PICTURE_ENGLISH_UNDERSTANDING_LESSONS,x=>x.id),season3Ids);for(const id of [...season2Ids,...season3Ids])assert.ok(fs.existsSync("web-spa/public/images/picture-english/"+id+".webp"),id);
  for(const lesson of lessons){assert.ok(lesson.core.length>2,lesson.id);assert.ok(lesson.firstQuestion.endsWith("?"),lesson.id);assert.ok(lesson.starter.length>2,lesson.id);assert.equal(lesson.blocks.length,3,lesson.id);assert.equal(lesson.dialogue.length,4,lesson.id);assert.ok(lesson.tip.length>3,lesson.id);assert.ok(lesson.correct.length>2,lesson.id);assert.ok(lesson.nextWord.length>1&&lesson.nextHook.length>2,lesson.id);assert.ok(lesson.teacherPoint.length>3,lesson.id);for(const block of lesson.blocks)assert.ok(block.text&&block.cue&&block.example&&block.swap,lesson.id)}
 });
+test("merged Picture English pairs appear as one contrasting lesson",()=>{
+ const {PICTURE_ENGLISH_LESSONS:lessons,readPictureEnglishProgress}=api({["koolo.picture-english.progress.v1"]:JSON.stringify({last:"go",completed:["go"]})});
+ const byId=Object.fromEntries(lessons.map(item=>[item.id,item]));
+ for(const [id,word,first,second] of [
+  ["put-on","put on vs take off","put on a jacket","take off your shoes"],
+  ["turn-on","turn on vs turn off","turn on the light","turn off the light"],
+  ["come-back","come back vs go back","come back home","go back home"],
+  ["go-out","go out vs come in","go out for dinner","come in"]
+ ]){
+  assert.equal(byId[id].word,word,id);
+  assert.equal(byId[id].blocks[0].text,first,id);
+  assert.equal(byId[id].blocks[1].text,second,id);
+ }
+ assert.equal(lessons.length,89);
+ assert.equal(readPictureEnglishProgress().last,"come-vs-go");
+ assert.deepEqual(Array.from(readPictureEnglishProgress().completed),[]);
+});
 test("the reading flow keeps Chinese scaffolding, English examples and repair before self-check",()=>{
  const page=fs.readFileSync("web-spa/src/teacher/PictureEnglishPage.tsx","utf8"),css=fs.readFileSync("web-spa/src/teacher/pictureEnglish.css","utf8");
  const chunksComponent=fs.readFileSync("web-spa/src/teacher/PictureEnglishChunks.tsx","utf8");
