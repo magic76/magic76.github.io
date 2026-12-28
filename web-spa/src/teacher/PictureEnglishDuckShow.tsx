@@ -1,4 +1,6 @@
 import {useDuckFocus} from "./duckFocus";
+import {DuckPlayerIcon} from "./duckPlayerIcons";
+import "./duckShowPlayer.css";
 import {use,useEffect,useMemo,useRef,useState} from "react";
 import type {DuckAction} from "../components/KooloDuckBuddy";
 import type {PictureEnglishLesson} from "./pictureEnglishTypes";
@@ -313,19 +315,6 @@ function roundRect(ctx:CanvasRenderingContext2D,x:number,y:number,w:number,h:num
   ctx.arcTo(x,y+h,x,y,r);
   ctx.arcTo(x,y,x+w,y,r);
   ctx.closePath();
-}
-
-const playerPaths={
- previous:"M5 5v14 M19 5 8 12l11 7z",
- next:"M19 5v14 M5 5l11 7-11 7z",
- replay:"M4 10a8 8 0 1 1 1 7 M4 4v6h6",
- play:"M7 4l12 8-12 8z",pause:"M8 5v14 M16 5v14",
- expand:"M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5",
- shrink:"M9 4v5H4 M20 9h-5V4 M15 20v-5h5 M4 15h5v5",
- more:"M5 12h.1 M12 12h.1 M19 12h.1"
-};
-function PlayerIcon({name}:{name:keyof typeof playerPaths}){
- return <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill={name==="play"?"currentColor":"none"} stroke="currentColor" strokeWidth={name==="more"||name==="pause"?3.5:2} strokeLinecap="round" strokeLinejoin="round"><path d={playerPaths[name]}/></svg>;
 }
 
 export function PictureEnglishDuckShow({
@@ -1080,17 +1069,17 @@ export function PictureEnglishDuckShow({
     <div className="duck-show-stage">
       <canvas ref={canvasRef} className="duck-show-canvas" width={460} height={350} aria-label={beat.subtitleEn+" — "+beat.subtitleZh} onClick={handleStageClick}/>
       <div className="duck-show-progress" aria-hidden="true"><span style={{width:`${((beatIdx+1)/Math.max(1,beats.length))*100}%`}}/></div>
-      <button type="button" className="duck-expand" onClick={toggleFullscreen} aria-label={fullscreen?label("退出全螢幕","全画面を終了","전체 화면 종료","Exit fullscreen"):label("全螢幕","全画面","전체 화면","Fullscreen")}><PlayerIcon name={fullscreen?"shrink":"expand"}/></button>
+      <button type="button" className="duck-expand" onClick={toggleFullscreen} aria-label={fullscreen?label("退出全螢幕","全画面を終了","전체 화면 종료","Exit fullscreen"):label("全螢幕","全画面","전체 화면","Fullscreen")}><DuckPlayerIcon name={fullscreen?"shrink":"expand"}/></button>
     </div>
     <div className="duck-deck" onPointerDown={wakeControls} onFocus={wakeControls}>
     <div className="duck-show-controls">
-      <button type="button" onClick={()=>playLine(beatIdx-1)} disabled={!beatIdx} aria-label={label("上一句","前の文","이전 문장","Previous line")}><PlayerIcon name="previous"/></button>
-      <button type="button" onClick={()=>playLine(beatIdx)} aria-label={label("重聽這句","もう一度聞く","다시 듣기","Replay line")}><PlayerIcon name="replay"/></button>
-      <button type="button" className="duck-show-play" onClick={togglePlayback} aria-label={finished?label("再上一次","もう一度","다시 보기","Replay lesson"):playing?label("暫停","一時停止","일시정지","Pause"):label("播放","再生","재생","Play")}><PlayerIcon name={finished?"replay":playing?"pause":"play"}/></button>
-      <button type="button" onClick={nextLine} disabled={beatIdx+1===beats.length} aria-label={label("下一句","次の文","다음 문장","Next line")}><PlayerIcon name="next"/></button>
+      <button type="button" onClick={()=>playLine(beatIdx-1)} disabled={!beatIdx} aria-label={label("上一句","前の文","이전 문장","Previous line")}><DuckPlayerIcon name="previous"/></button>
+      <button type="button" onClick={()=>playLine(beatIdx)} aria-label={label("重聽這句","もう一度聞く","다시 듣기","Replay line")}><DuckPlayerIcon name="replay"/></button>
+      <button type="button" className="duck-show-play" onClick={togglePlayback} aria-label={finished?label("再上一次","もう一度","다시 보기","Replay lesson"):playing?label("暫停","一時停止","일시정지","Pause"):label("播放","再生","재생","Play")}><DuckPlayerIcon name={finished?"replay":playing?"pause":"play"}/></button>
+      <button type="button" onClick={nextLine} disabled={beatIdx+1===beats.length} aria-label={label("下一句","次の文","다음 문장","Next line")}><DuckPlayerIcon name="next"/></button>
       <button type="button" aria-label={label("播放速度","再生速度","재생 속도","Playback speed")} aria-pressed={speed==="slow"} onClick={()=>setSpeed(speed==="slow"?"normal":"slow")}>{speed==="slow"?"0.8×":"1×"}</button>
       <button type="button" className="duck-show-subtitle-toggle" aria-label={label("字幕與翻譯","字幕と翻訳","자막 및 번역","Subtitles and translation")} aria-pressed={showSubtitles} onClick={()=>setShowSubtitles(value=>!value)}>CC</button>
-      <button type="button" aria-expanded={more} onClick={()=>setMore(v=>!v)} aria-label={label("更多播放選項","その他","더 보기","More controls")}><PlayerIcon name="more"/></button>
+      <button type="button" aria-expanded={more} onClick={()=>setMore(v=>!v)} aria-label={label("更多播放選項","その他","더 보기","More controls")}><DuckPlayerIcon name="more"/></button>
     </div>
     {more&&<div className="duck-more">
       <button type="button" aria-pressed={muted} onClick={()=>setMuted(m=>!m)}>{label("靜音","ミュート","음소거","Mute")}</button>
