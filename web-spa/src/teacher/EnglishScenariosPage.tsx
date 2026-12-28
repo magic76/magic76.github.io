@@ -1,3 +1,4 @@
+import {theaterPosition,rememberTheater} from "./theaterPosition";
 import {useManualStudyMarks,ManualStudyFilter,ManualStudyStatus} from "./ManualStudyMarks";
 import {lazy,Suspense,useEffect,useRef,useState} from "react";
 import {createPortal} from "react-dom";
@@ -115,6 +116,11 @@ export function EnglishScenariosPage(){
    <Suspense fallback={null}>
     <ScenarioDuckCatShow
      key={scenario.slug}
+     initialLine={()=>{
+      const position=theaterPosition(ENGLISH_SCENARIOS);
+      return position?.index===scenarioIndex?position.line:0;
+     }}
+     onPosition={(line,finished)=>rememberTheater(finished?nextScenario.slug:scenario.slug,finished?0:line)}
      scenario={scenario}
      scenarioIndex={scenarioIndex}
      totalScenarios={ENGLISH_SCENARIOS.length}

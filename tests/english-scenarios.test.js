@@ -294,3 +294,29 @@ test("scenario catalog directly loads its shared card stylesheet",()=>{
  assert.match(page,/import "\.\.\/pages\/crewSections\.css";/);
  assert.match(page,/className="crew-section-card crew-scenario-card"/);
 });
+
+test("theater resume accepts only existing scenes and valid lines, with optional session storage",()=>{
+ const source=stripTypeScriptTypes(read("teacher/theaterPosition.ts"),{mode:"strip"}).replace(/^import.*;$/gm,"").replace(/export function/g,"function");
+ let value=null;
+ const context={sessionStorage:{getItem:()=>value,setItem:(_,v)=>{value=v}}};
+ vm.runInNewContext(source,context);
+ const readPosition=()=>context.theaterPosition(bank.ENGLISH_SCENARIOS);
+ assert.equal(readPosition(),null);
+ context.rememberTheater("airport-check-in",2);
+ assert.equal(readPosition().index,1);
+ assert.equal(readPosition().line,2);
+ for(const line of [-1,1.2,"2",bank.ENGLISH_SCENARIOS[0].lines.length]){
+  context.rememberTheater("cafe-order",line);
+  assert.equal(readPosition(),null);
+ }
+ context.rememberTheater("removed",0);
+ assert.equal(readPosition(),null);
+ value="{";
+ assert.equal(readPosition(),null);
+ delete context.sessionStorage;
+ assert.doesNotThrow(()=>context.rememberTheater("cafe-order",1));
+ assert.equal(readPosition(),null);
+ const page=read("teacher/EnglishScenariosPage.tsx");
+ assert.match(page,/finished\?nextScenario.slug:scenario.slug,finished\?0:line/);
+ assert.match(read("teacher/ScenarioDuckCatShow.tsx"),/onPosition\?\.\(lineIdx,finished\)/);
+});

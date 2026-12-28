@@ -100,6 +100,8 @@ function wrapBubbleLines(ctx:CanvasRenderingContext2D,text:string,maxWidth:numbe
 }
 
 export function ScenarioDuckCatShow({
+  initialLine,
+  onPosition,
   scenario,
   scenarioIndex,
   totalScenarios,
@@ -112,6 +114,8 @@ export function ScenarioDuckCatShow({
   closeLabel,
   badgeLabel
 }:{
+  initialLine?:()=>number;
+  onPosition?:(line:number,finished:boolean)=>void;
   scenario:EnglishScenario;
   scenarioIndex:number;
   totalScenarios:number;
@@ -127,7 +131,8 @@ export function ScenarioDuckCatShow({
   const zh=locale.startsWith("zh"),ja=locale.startsWith("ja"),ko=locale.startsWith("ko");
   const label=(tw:string,jp:string,kr:string,english:string)=>zh?tw:ja?jp:ko?kr:english;
   const theme=useMemo(()=>resolveScenarioStageTheme(scenario),[scenario]);
-  const [lineIdx,setLineIdx]=useState(0);
+  const [startLine]=useState(initialLine??0);
+  const [lineIdx,setLineIdx]=useState(startLine);
   const [replay,setReplay]=useState(0);
   const [finished,setFinished]=useState(false);
   const [playing,setPlaying]=useState(true);
@@ -202,11 +207,15 @@ export function ScenarioDuckCatShow({
   });
 
   useEffect(()=>{
-    setLineIdx(0);
+    onPosition?.(lineIdx,finished);
+  },[lineIdx,finished,onPosition]);
+
+  useEffect(()=>{
+    setLineIdx(startLine);
     setFinished(false);
     setPlaying(true);
     setDanceParty(false);
-    const first=resolveLineChoreography(scenario,0);
+    const first=resolveLineChoreography(scenario,startLine);
     animRef.current.duckX=-0.14;
     animRef.current.catX=1.14;
     animRef.current.propX=first.propX;
@@ -214,7 +223,7 @@ export function ScenarioDuckCatShow({
     animRef.current.propScale=first.propScale;
     animRef.current.camZoom=1;
     animRef.current.camFocusX=0.5;
-  },[scenario]);
+  },[scenario,startLine]);
 
   useEffect(()=>{
     const st=animRef.current;

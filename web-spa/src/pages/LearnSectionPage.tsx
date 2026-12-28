@@ -21,6 +21,7 @@ import "./learnHub.css";
 
 
 const PictureEnglishEntryCard=lazy(()=>import("../teacher/PictureEnglishEntryCard"));
+const TheaterShelf=lazy(()=>import("../teacher/TheaterShelf"));
 const LearnHubDialog=lazy(()=>import("./LearnHubDialog"));
 
 const LearningSnapshot=lazy(()=>import("../teacher/LearningSnapshot").then(m=>({default:m.LearningSnapshot})));
@@ -40,14 +41,13 @@ export function LearnSectionPage({teacherEntry=false,languageGate}:{teacherEntry
  const shownHint=t("teacher:languageHint."+(clientReady&&teachingMode==="immersion"?"immersion":"switchHelp"),{native:shownNativeName,target:shownTargetName});
  const zh=uiLanguage.startsWith("zh"),ja=uiLanguage.startsWith("ja"),ko=uiLanguage.startsWith("ko");
  const theaterTitle=zh?"小鴨小貓情境劇場":ja?"アヒルとネコのシーン劇場":ko?"오리와 고양이 상황 극장":"Duck & Cat Scenario Theater";
- const theaterDesc=zh?"30 個旅遊・日常・職場實境，雙角色水彩動畫直看":ja?"30の旅行・日常・仕事シーンをアニメでそのまま視聴":ko?"30개 여행·일상·직장 대화를 애니메이션으로 바로 보기":"30 travel, daily & work scenes played live in watercolor";
  const loading=<p role="status">{t("common:loading")}</p>;
  function content(banner:ReactNode,continuation:LearnContinuation|null){
   if(!fullLearning)return null;
   return <>
    <section className="crew-learn-hub-teacher crew-learn-hub-compact crew-learn-friend" aria-label={teacher("learnSlim.aiFriend")}><Link className="learn-avatar-switch" to="/chat" aria-label={t("friends:all")} title={t("friends:all")}><img className="crew-learn-teacher-portrait" src={zoePortrait} width="40" height="40" alt=""/></Link><span className="crew-learn-teacher-copy"><strong>Zoe</strong><small>{teacher("learnSlim.aiFriend")}</small></span><Link className="crew-learn-teacher-start" to="/friend/live?id=zoe">{teacher("learnSlim.chatFriend")}</Link></section>
    <section className="learn-study-group" aria-labelledby="learn-study-title"><h2 id="learn-study-title">{teacher("learnSlim.studyGroup")}</h2><div className="learn-study-list">
-    {shownTarget==="英文"?<><Suspense fallback={loading}><PictureEnglishEntryCard compactRow/></Suspense><Link className="learn-study-card learn-duck-theater-card" to="/teacher/scenarios/cafe-order?mode=show"><span className="learn-duck-theater-avatar" aria-hidden="true"/><span><strong>{theaterTitle}</strong><small>{theaterDesc}</small></span><span className="learn-practice-arrow" aria-hidden="true">›</span></Link></>:<Link className="learn-study-card" to={shownTarget==="日文"?"/teacher/japanese":shownTarget==="中文"?"/teacher/chinese":"/teacher/textbook"}><span className="learn-study-icon"><Icon name="scene"/></span><span><strong>{teacher("learnSlim.noMaterial")}</strong><small>{teacher("learnStart.studyHint")}</small></span><span className="learn-practice-arrow" aria-hidden="true">›</span></Link>}
+    {shownTarget==="英文"?<Suspense fallback={loading}><TheaterShelf title={theaterTitle} locale={uiLanguage}/></Suspense>:<Link className="learn-study-card" to={shownTarget==="日文"?"/teacher/japanese":shownTarget==="中文"?"/teacher/chinese":"/teacher/textbook"}><span className="learn-study-icon"><Icon name="scene"/></span><span><strong>{teacher("learnSlim.noMaterial")}</strong><small>{teacher("learnStart.studyHint")}</small></span><span className="learn-practice-arrow" aria-hidden="true">›</span></Link>}
     <Link className="learn-study-card" to="/teacher/textbook?entry=camera"><span className="learn-study-icon"><Icon name="book-open"/></span><span><strong>{teacher("learnSlim.myMaterial")}</strong><small>{teacher("learnSlim.myMaterialHint")}</small></span><span className="learn-practice-arrow" aria-hidden="true">›</span></Link>
    </div></section>
    <section className="learn-practice-group" aria-labelledby="learn-practice-title"><h2 id="learn-practice-title">{teacher("learnSlim.practiceGroup")}</h2><div className="learn-practice-grid">
@@ -74,6 +74,7 @@ export function LearnSectionPage({teacherEntry=false,languageGate}:{teacherEntry
  return <SectionFrame section="learn"><header className={teacherEntry?"hero crew-section-heading crew-learn-heading":"crew-section-heading crew-learn-heading"}><div className="crew-learn-heading-row"><h1>{teacherEntry&&market?market.teacherHeading:teacher("learn.title")}</h1>
 </div><RolePreferenceSummary role="teacher"/></header>
   {languageGate}
+  {shownTarget==="英文"&&<div className="learn-discovery"><Suspense fallback={loading}><PictureEnglishEntryCard compactRow/></Suspense></div>}
   <section className="learn-say-group" aria-labelledby="learn-say-title"><h2 id="learn-say-title">{teacher("learnSlim.sayGroup")}</h2>
   <LearningPlanEntry withTeacher learnHubHint={shownHint} afterTeacher={content} hubActions={fullLearning?(href,state,continuation,personalized,hasAssessment,pending)=><div className="learn-slim-session"><LearnSlimPrimaryAction target={shownTarget} personalized={personalized} hasAssessment={hasAssessment} pending={pending}/></div>:undefined}/>
   </section>
