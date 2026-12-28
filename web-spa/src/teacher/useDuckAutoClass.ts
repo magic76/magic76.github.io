@@ -37,7 +37,7 @@ export function buildLessonAutoClassSteps(
 ):AutoClassStep[]{
   const zh=locale.startsWith("zh"),ja=locale.startsWith("ja"),ko=locale.startsWith("ko");
   const nativeLang=zh?"zh":ja?"ja":ko?"ko":"en";
-  const story=pictureStory(lesson.id,locale);
+  const story=pictureStory(lesson.id);
   const steps:AutoClassStep[]=[];
 
   // 1. Story core
@@ -45,8 +45,8 @@ export function buildLessonAutoClassSteps(
     zone:0,
     duckAction:"point",
     note:lesson.core,
-    speechText:lesson.core,
-    speechLang:nativeLang,
+    speechText:story?.hook||lesson.core,
+    speechLang:story?"en":nativeLang,
     theaterBeat:0,
     holdMs:2200
   });
@@ -123,7 +123,7 @@ export function buildLessonAutoClassSteps(
     duckAction:"celebrate",
     note:bridgeNote,
     speechText:lesson.nextHook,
-    speechLang:nativeLang,
+    speechLang:story&&!zh?"en":nativeLang,
     holdMs:2600
   });
 

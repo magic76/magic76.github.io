@@ -334,18 +334,20 @@ test("55 story lessons cover all previous links, bilingual scenes and quizzes",(
  const context=vm.createContext({original:api(),localStorage:{getItem:()=>JSON.stringify({last:"find-out",completed:[...oldIds,"missing"]})}});
  vm.runInContext(strip("pictureStoryData.ts")+"\n"+strip("pictureStoryCourse.ts")+"\nObject.assign(globalThis,{pictureStories,pictureCourse,pictureStory,pictureEnglishMaterial})",context);
  assert.deepEqual(context.pictureStories.flatMap(row=>[row.id,...row.aliases]).sort().join(","),oldIds.sort().join(","));
- for(const locale of ["zh-TW","en"]){
+ const baseline=context.pictureCourse("en").PICTURE_ENGLISH_LESSONS;
+ for(const locale of ["zh-TW","zh-CN","en","ja","ko","fr","es","de","it","pt","vi","id","th","ar","ru","hi","tr","ms","und"]){
   const course=context.pictureCourse(locale);
   assert.equal(course.PICTURE_ENGLISH_LESSONS.length,55);
+  assert.deepEqual(course.PICTURE_ENGLISH_LESSONS.map(l=>[l.id,l.blocks.map(b=>b.example),l.firstQuestion,l.correct]),baseline.map(l=>[l.id,l.blocks.map(b=>b.example),l.firstQuestion,l.correct]),locale);
   assert.equal(course.readPictureEnglishProgress().last,"find");
   assert.equal(course.readPictureEnglishProgress().completed.length,55);
   for(const lesson of course.PICTURE_ENGLISH_LESSONS){
-   const row=context.pictureStory(lesson.id,locale);
+   const row=context.pictureStory(lesson.id);
    assert.equal(new Set(row.examples.map(e=>e[0])).size,3,row.id);
    assert.ok(row.question.endsWith("?")&&row.questionZh.includes("？"),row.id);
    assert.equal(lesson.correct,row.examples[row.answer][1]);
    assert.ok(context.pictureEnglishMaterial(row.id,locale).policy.includes(row.hook));
-   for(const alias of row.aliases)assert.equal(context.pictureStory(alias,locale),row);
+   for(const alias of row.aliases)assert.equal(context.pictureStory(alias),row);
   }
  }
 });

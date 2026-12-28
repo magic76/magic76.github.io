@@ -296,7 +296,7 @@ export function PictureEnglishDuckShow({
   ],[zh,ja,ko,PICTURE_ENGLISH_WORD_LESSONS,PICTURE_ENGLISH_PREPOSITION_LESSONS,PICTURE_ENGLISH_PHRASAL_VERB_LESSONS,PICTURE_ENGLISH_UNDERSTANDING_LESSONS]);
   const completedSet=useMemo(()=>new Set(completedIds),[completedIds]);
   const [justRecorded,setJustRecorded]=useState(false);
-  const row=pictureStory(lesson.id,locale);
+  const row=pictureStory(lesson.id);
   const pilot=useMemo(()=>row?storyBeats(row,zh):duckClass(lesson.id,locale),[lesson.id,locale,row,zh]);
   const story=!pilot&&/^zh(?:-|$)/i.test(locale)?use(loadSeries(lesson.group))[lesson.id]:undefined;
   const script=useMemo(()=>pilot??(story?duckClass(lesson.id,locale,story,lesson):null),[pilot,story,lesson,locale]);
@@ -929,7 +929,7 @@ export function PictureEnglishDuckShow({
 
     <div className="duck-show-controls">
       <button type="button" onClick={onPrevLesson} aria-label={zh?"上一課":"Previous lesson"}>⏮</button>
-      <button type="button" className="duck-show-play" onClick={togglePlayback}>{finished?"再上一次":playing?(zh?"⏸ 暫停":ja?"⏸ 停止":ko?"⏸ 일시정지":"⏸ Pause"):(zh?"▶ 繼續":ja?"▶ 再生":ko?"▶ 재생":"▶ Play")}</button>
+      <button type="button" className="duck-show-play" onClick={togglePlayback}>{finished?(zh?"再上一次":ja?"もう一度":ko?"다시 보기":"Replay"):playing?(zh?"⏸ 暫停":ja?"⏸ 停止":ko?"⏸ 일시정지":"⏸ Pause"):(zh?"▶ 繼續":ja?"▶ 再生":ko?"▶ 재생":"▶ Play")}</button>
       <button type="button" onClick={onNextLesson} aria-label={zh?"下一課":"Next lesson"}>⏭</button>
       <button type="button" className={autoNext?"is-on":undefined} aria-pressed={autoNext} onClick={()=>setAutoNext(!autoNext)}>{zh?"連播":ja?"連続":ko?"연속":"Auto"}</button>
       <button type="button" className={speed==="slow"?"is-on":undefined} onClick={()=>setSpeed(speed==="slow"?"normal":"slow")}>{speed==="slow"?"0.8×":"1×"}</button>
