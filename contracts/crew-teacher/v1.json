@@ -84,6 +84,7 @@
       "freeChatRulesDoNotOverrideLessons": true,
       "webNaturalTeacherCorrectsClearErrorsAloud": false,
       "guidedCourseFreeTeachingWithoutStages": true,
+      "pictureEnglishContrastFirstHooks": true,
       "guidedCoursePracticeIsNotMastery": true,
       "guidedCoursePersonalizedPracticeRequiresThreeDistinctExchanges": true,
       "webFocusedPracticeCorrectsClearErrorsAloud": true,
