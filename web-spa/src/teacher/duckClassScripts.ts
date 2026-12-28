@@ -94,7 +94,7 @@ const wakeUp:Line[]=[
  ["At six ten, my feet touch the floor. Which phrase fits?","六點十分，我的腳踩到地板。該用哪個片語？","wake up / get up","answer"],
  ["Exactly. Eyes open = wake up; leaving bed = get up.","沒錯。眼睛醒來是 wake up；離開床是 get up。","eyes open / feet down","teach"],
  ["Those two moments can be minutes apart.","醒來和起床之間，可以隔幾分鐘。","There can be a gap","teach"],
- ["Use your own times: I wake up at …, then get up at …","換成你的時間說：我……醒來，然後……起床。","I wake up at …, then get up at …","answer"],
+ ["Your turn: say when you wake up, then when you get up.","換你說說：你幾點醒來，接著幾點起床？","I wake up at …, then get up at …","answer"],
  ["Which happened first for you today: waking up or getting up?","你今天先發生哪件事：醒來，還是起床？","Which came first?","answer"],
  ["Now ask someone to wake you up at seven tomorrow.","現在請別人明天七點叫你醒來。","wake me up","teach"],
  ["Can you wake me up at seven tomorrow?","你明天可以七點叫我醒來嗎？","Can you wake me up?","teach"],
@@ -117,28 +117,13 @@ const visuals:Record<string,Record<number,Shot>>={
 // One short pass through the hook, useful examples, two tries, and recap.
 function expand(lesson:PictureEnglishLesson,story:Story){
  const lines:Line[]=[];
- function say(index:number,cue:Cue="teach",board=lesson.word){
-  const [en,zh]=story[index];
+ const answerBeats=new Set([0,7,9,12]);
+ story.forEach(([en,zh],index)=>{
+  const cue:Cue=answerBeats.has(index)?"answer":index===2?"repeat":index===story.length-1?"recap":"teach";
+  const block=lesson.blocks.find(item=>en.toLowerCase().includes(item.text.toLowerCase()));
+  const board=block?.text??lesson.word;
   lines.push([en,zh,board,cue,visuals[lesson.id]?.[index]]);
- }
- say(0,"answer","Your guess");
- say(1);
- const focus:Record<PictureEnglishLesson["group"],[string,string]>={
-  words:["Listen for the words that go together.","聽聽看，哪些字常常一起出現？"],
-  prepositions:["Picture each scene as you listen.","邊聽邊想像每個場景。"],
-  phrasalVerbs:["Listen to the whole phrase. What does it mean here?","聽完整個片語。它在這裡是什麼意思？"],
-  understanding:["Listen for clues. How does the meaning change?","仔細聽線索，意思有什麼變化？"]
- };
- lines.push([...focus[lesson.group],lesson.word]);
- lesson.blocks.forEach(({text},i)=>say(i+2,"teach",text));
- const [repeatEn,repeatZh]=story[2];
- lines.push(["Say it with me. "+repeatEn,"跟我念一次。"+repeatZh,lesson.blocks[0].text,"repeat",visuals[lesson.id]?.[2]]);
- for(const i of [7,9]){
-  say(i,"answer","Your turn");
- }
- say(12);
- say(14,"answer","Your turn");
- say(11,"recap");
+ });
  return lines;
 }
 
