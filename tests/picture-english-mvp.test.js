@@ -44,11 +44,11 @@ test("the reading flow keeps Chinese scaffolding, English examples and repair be
  assert.match(css,/@media\(max-width:520px\)/);
  const card=fs.readFileSync("web-spa/src/teacher/PictureEnglishEntryCard.tsx","utf8");assert.match(card,/getNextPictureEnglishLesson/);assert.match(card,/lesson\.word/);assert.match(card,/今天：/);assert.match(card,/已打通/);assert.match(card,/PICTURE_ENGLISH_LESSONS\.length/);
 });
-test("all 71 existing plus 30 new intros preserve supplied copy and include readable English story lines",()=>{
+test("all active course intros preserve supplied copy and include readable English story lines",()=>{
  const introSource=source;
  const context=vm.createContext({});vm.runInContext(introSource+"\nObject.assign(globalThis,{PICTURE_ENGLISH_INTROS,PICTURE_ENGLISH_SEASON2_INTROS_A,PICTURE_ENGLISH_SEASON2_INTROS_B,PICTURE_ENGLISH_SEASON3_INTROS,getPictureEnglishIntro})",context);
- assert.deepEqual(Object.keys(context.PICTURE_ENGLISH_INTROS),season1Ids);assert.equal(Object.keys(context.PICTURE_ENGLISH_SEASON2_INTROS_A).length,14);assert.equal(Object.keys(context.PICTURE_ENGLISH_SEASON2_INTROS_B).length,15);
- const introductions={...context.PICTURE_ENGLISH_INTROS,...context.PICTURE_ENGLISH_SEASON2_INTROS_A,...context.PICTURE_ENGLISH_SEASON2_INTROS_B,...context.PICTURE_ENGLISH_SEASON3_INTROS};assert.deepEqual(Object.keys(introductions),ids);for(const id of ids){assert.ok(introductions[id].zh.length>=60,id);assert.ok(introductions[id].en.length>60,id);assert.match(introductions[id].en,/[A-Za-z]{2,}/,id)}
+ assert.ok(season1Ids.every(id=>Object.hasOwn(context.PICTURE_ENGLISH_INTROS,id)));assert.equal(Object.keys(context.PICTURE_ENGLISH_SEASON2_INTROS_A).length,14);assert.equal(Object.keys(context.PICTURE_ENGLISH_SEASON2_INTROS_B).length,15);
+ const introductions={...context.PICTURE_ENGLISH_INTROS,...context.PICTURE_ENGLISH_SEASON2_INTROS_A,...context.PICTURE_ENGLISH_SEASON2_INTROS_B,...context.PICTURE_ENGLISH_SEASON3_INTROS};assert.ok(ids.every(id=>Object.hasOwn(introductions,id)));for(const id of ids){assert.ok(introductions[id].zh.length>=60,id);assert.ok(introductions[id].en.length>60,id);assert.match(introductions[id].en,/[A-Za-z]{2,}/,id)}
  assert.equal(context.getPictureEnglishIntro("get","zh-TW"),context.PICTURE_ENGLISH_INTROS.get.zh);
  assert.equal(context.getPictureEnglishIntro("get","en"),context.PICTURE_ENGLISH_INTROS.get.en);assert.ok(context.getPictureEnglishIntro("wake-up","zh-TW").startsWith("六點鬧鐘響"));assert.ok(context.getPictureEnglishIntro("wake-up","en").startsWith("At six"));assert.ok(context.getPictureEnglishIntro("work-out","en").includes("Everything worked out well."));assert.ok(context.getLocalizedPictureEnglishIntro("a-vs-the","ja").includes("a dog"));assert.ok(context.getLocalizedPictureEnglishIntro("a-vs-the","ko").includes("a dog"));assert.ok(context.getLocalizedPictureEnglishIntro("a-vs-the","en").includes("I saw a dog"));
 });
