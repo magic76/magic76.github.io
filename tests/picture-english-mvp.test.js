@@ -351,3 +351,35 @@ test("55 story lessons cover all previous links, bilingual scenes and quizzes",(
   }
  }
 });
+
+test("Duck board and subtitles translate every story beat without changing spoken English",()=>{
+ const read=file=>fs.readFileSync("web-spa/src/teacher/"+file,"utf8");
+ const strip=code=>stripTypeScriptTypes(code,{mode:"strip"}).replace(/^export /gm,"");
+ const show=read("PictureEnglishDuckShow.tsx");
+ const script=show.slice(show.indexOf("function storyBeats("),show.indexOf("type Series="));
+ const {pictureStories,storyBeats}=vm.runInNewContext(strip(read("pictureStoryData.ts")+"\n"+script)+"\n;({pictureStories,storyBeats})");
+ const locales=JSON.parse(fs.readFileSync("config/ui-locales.json","utf8")).locales;
+ const loader=read("pictureStorySubtitles.ts");
+ assert.ok(show.includes("use(subtitles)[lesson.id]"));
+ assert.ok(show.includes("storyBeats(row,zh,lines)"));
+ for(const {code} of locales){
+  if(code==="en"||code==="zh-TW")continue;
+  assert.ok(loader.includes('import("./storySubtitles/'+code+'.json")'),code);
+  const pack=JSON.parse(read("storySubtitles/"+code+".json"));
+  assert.equal(Object.keys(pack).length,55,code);
+  for(const row of pictureStories){
+   const lines=pack[row.id],key=code+"/"+row.id;
+   assert.equal(lines.length,row.id==="wake-up"?8:6,key);
+   assert.ok(lines.every(s=>typeof s==="string"&&s.trim()),key);
+   const beats=storyBeats(row,code==="zh-CN",lines);
+   const expected=[0,...(row.id==="wake-up"?[6,7]:[]),1,2,3,4,1+row.answer,5];
+   assert.deepEqual(Array.from(beats,b=>b.subtitleZh),expected.map(i=>lines[i]),key);
+   assert.deepEqual(beats.map(b=>b.speechText),storyBeats(row,true).map(b=>b.subtitleEn),key);
+   for(const beat of beats){
+    assert.equal(beat.speechLang,"en",key);
+    assert.notEqual(beat.subtitleZh,beat.cardText,key);
+   }
+   if(code==="ja"&&row.id==="get")assert.match(beats[3].subtitleZh,/ピザの耳/);
+  }
+ }
+});

@@ -6,32 +6,33 @@ import {speakLearningText,stopLearningSpeech,type LearningSpeechSpeed} from "./l
 import {installPiperVoice} from "./learningPiper";
 import {playDuckSfx} from "./duckShowSfx";
 import {pictureCourse,pictureStory} from "./pictureStoryCourse";
+import {loadStorySubtitles} from "./pictureStorySubtitles";
 import type {PictureStory} from "./pictureStoryData";
 
 import {DUCK_CLASS_PART_BOUNDARIES,duckClass,type Story} from "./duckClassScripts";
 
-function storyBeats(row:PictureStory,zh:boolean):ShowSceneBeat[]{
+function storyBeats(row:PictureStory,zh:boolean,lines?:string[]):ShowSceneBeat[]{
  const beats:ShowSceneBeat[]=[];
- function add(en:string,translation:string,cue:ShowSceneBeat["cue"]="teach",cardText=en){
+ function add(index:number,en:string,translation:string,cue:ShowSceneBeat["cue"]="teach",cardText=en){
   const pauseMs=cue==="answer"?10000:cue==="repeat"?3500:1200;
-  beats.push({id:row.id+"-"+beats.length,subtitleEn:en,subtitleZh:zh?translation:cardText===en?"":cardText,
+  beats.push({id:row.id+"-"+beats.length,subtitleEn:en,subtitleZh:lines?.[index]??(zh?translation:cardText===en?"":cardText),
    actLabel:zh?"小鴨老師":"Duck tutor",speechText:en,speechLang:"en",cue,cardText,
    duckAction:cue==="answer"?"think":cue==="recap"?"celebrate":"talk",
    pose:"card_focus",prop:"card",pauseMs,holdMs:Math.max(2500,en.split(/\s+/).length*480)+pauseMs});
  }
- add(row.hook,row.hookZh);
+ add(0,row.hook,row.hookZh);
  if(row.id==="wake-up"){
-  add("My eyes just opened. What did I do?","眼睛剛睜開，發生了哪個動作？","answer");
+  add(6,"My eyes just opened. What did I do?","眼睛剛睜開，發生了哪個動作？","answer");
   beats[beats.length-1].answerChoices=row.examples.map(([label],i)=>({label,correct:i===0}));
-  add("One more video under the blanket. What do I do next?","還窩在被子裡滑手機，我繼續做什麼？","answer");
+  add(7,"One more video under the blanket. What do I do next?","還窩在被子裡滑手機，我繼續做什麼？","answer");
   beats[beats.length-1].answerChoices=row.examples.map(([label],i)=>({label,correct:i===1}));
  }
- for(const [phrase,en,translation] of row.examples)add(en,translation,"teach",phrase);
- add(row.question,row.questionZh,"answer");
+ row.examples.forEach(([phrase,en,translation],i)=>add(1+i,en,translation,"teach",phrase));
+ add(4,row.question,row.questionZh,"answer");
  beats[beats.length-1].answerChoices=row.examples.map(([label],i)=>({label,correct:i===row.answer}));
  const [phrase,en,translation]=row.examples[row.answer];
- add(en,translation,"repeat",phrase);
- add(row.recap,row.recapZh,"recap");
+ add(1+row.answer,en,translation,"repeat",phrase);
+ add(5,row.recap,row.recapZh,"recap");
  return beats;
 }
 
@@ -297,7 +298,9 @@ export function PictureEnglishDuckShow({
   const completedSet=useMemo(()=>new Set(completedIds),[completedIds]);
   const [justRecorded,setJustRecorded]=useState(false);
   const row=pictureStory(lesson.id);
-  const pilot=useMemo(()=>row?storyBeats(row,zh):duckClass(lesson.id,locale),[lesson.id,locale,row,zh]);
+  const subtitles=row?loadStorySubtitles(locale):null;
+  const lines=subtitles?use(subtitles)[lesson.id]:undefined;
+  const pilot=useMemo(()=>row?storyBeats(row,zh,lines):duckClass(lesson.id,locale),[lesson.id,locale,row,zh,lines]);
   const story=!pilot&&/^zh(?:-|$)/i.test(locale)?use(loadSeries(lesson.group))[lesson.id]:undefined;
   const script=useMemo(()=>pilot??(story?duckClass(lesson.id,locale,story,lesson):null),[pilot,story,lesson,locale]);
   const allBeats=useMemo<ShowSceneBeat[]>(()=>script??buildShowBeats(lesson,locale),[script,lesson,locale]);
@@ -716,7 +719,7 @@ export function PictureEnglishDuckShow({
                 ctx.font=`${weight} ${size}px ${fontFamily}`;
                 const lines:string[]=[];
                 for(const paragraph of paragraphs){
-                  const cjk=Array.from(paragraph).some(char=>((char.charCodeAt(0)>=0x3400&&char.charCodeAt(0)<=0x9fff)||(char.charCodeAt(0)>=0x3040&&char.charCodeAt(0)<=0x30ff)));
+                  const cjk=Array.from(paragraph).some(char=>((char.charCodeAt(0)>=0x3400&&char.charCodeAt(0)<=0x9fff)||(char.charCodeAt(0)>=0x3040&&char.charCodeAt(0)<=0x30ff)||(char.charCodeAt(0)>=0x0e00&&char.charCodeAt(0)<=0x0e7f)));
                   const tokens=cjk?Array.from(paragraph):paragraph.trim().split(" ").filter(Boolean);
                   let line="";
                   for(const token of tokens){
@@ -764,7 +767,7 @@ export function PictureEnglishDuckShow({
             ctx.stroke();
 
             ctx.fillStyle="rgba(255,250,238,0.92)";
-            fitWrappedLines(cur.subtitleZh||"",slateX,underlineY+19,slateW,14,12,3,600,"sans-serif");
+            fitWrappedLines(cur.subtitleZh||"",slateX,underlineY+19,slateW,14,11,5,600,"sans-serif");
             ctx.restore();
           }else{
             const cx=W*0.61,cy=H*0.56,cw=360,ch=160;
@@ -939,8 +942,8 @@ export function PictureEnglishDuckShow({
     {guided&&responding&&(!beat.answerChoices||pickedChoice!==null)&&<button type="button" className="duck-show-answer-ready" onClick={()=>wakeWaitRef.current?.()}>{pickedChoice!==null?(zh?"繼續 →":ja?"続ける →":ko?"계속 →":"Continue →"):(zh?"我說好了，繼續 →":ja?"言い終わったので続ける →":ko?"말했어요, 계속 →":"I’m done speaking →")}</button>}
     {finished&&<button type="button" className="duck-show-next-lesson" onClick={part+1<partCount?continuePart:onNextLesson}>{part+1<partCount?(zh?"繼續第 "+(part+2)+" 段 →":ja?(part+2)+" 部へ進む →":ko?(part+2)+"부 계속하기 →":"Continue to part "+(part+2)+" →"):(zh?"下一堂："+nextLessonTitle+" →":ja?"次のレッスン："+nextLessonTitle+" →":ko?"다음 수업: "+nextLessonTitle+" →":"Next lesson: "+nextLessonTitle+" →")}</button>}
     {guided&&<div className="duck-class-tools">
-      <button type="button" disabled={beatIdx===0} onClick={()=>playLine(beatIdx-1)}>{zh?"上一句":"Previous"}</button>
-      <button type="button" onClick={()=>playLine(beatIdx)}>{zh?"重聽這句":"Replay"}</button>
+      <button type="button" disabled={beatIdx===0} onClick={()=>playLine(beatIdx-1)}>{zh?"上一句":ja?"前の文":ko?"이전 문장":"Previous"}</button>
+      <button type="button" onClick={()=>playLine(beatIdx)}>{zh?"重聽這句":ja?"もう一度聞く":ko?"다시 듣기":"Replay"}</button>
     </div>}
     <button type="button" className="duck-show-teacher-cta" onClick={()=>{stopLearningSpeech();onPracticeTeacher()}}>{zh?"看完這集？跟 AI 老師直接開口練這句 →":ja?"見終わったら先生と練習 →":ko?"보고 나서 선생님과 말하기 연습 →":"Practice this line with your AI teacher →"}</button>
   </section>;
