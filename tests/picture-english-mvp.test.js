@@ -48,7 +48,7 @@ test("mobile lessons switch through five swipeable sections and expose an access
  assert.match(page,/role="tablist"/);assert.match(page,/aria-selected=\{active===index\}/);assert.match(page,/aria-controls=\{"picture-english-panel-"\+index\}/);
  assert.match(page,/onPointerDown=\{onPointerDown\}/);assert.match(page,/onPointerMove=\{onPointerMove\}/);assert.match(page,/event\.currentTarget\.setPointerCapture/);assert.match(page,/Math\.round\(-projected\)/);assert.match(page,/Math\.abs\(start\.velocity\)>.65/);assert.match(css,/\.picture-english-zone-shell\{[^}]*min-height:420px[^}]*touch-action:pan-y/);assert.match(css,/touch-action:pan-y/);assert.match(css,/picture-english-zone-track\.is-dragging\{transition:none;/);
  assert.doesNotMatch(page,/picture-english-zone-controls|picture-english-dots/);assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{\.picture-english-zone-track\{transition:none\}\}/);
- assert.match(page,/aria-haspopup="dialog"/);assert.match(page,/role="dialog" aria-modal="true"/);assert.match(page,/PICTURE_ENGLISH_WORD_LESSONS\.map\(drawLesson\)/);assert.match(page,/PICTURE_ENGLISH_PREPOSITION_LESSONS\.map\(drawLesson\)/);assert.match(page,/PICTURE_ENGLISH_PHRASAL_VERB_LESSONS\.map\(drawLesson\)/);assert.match(page,/PICTURE_ENGLISH_UNDERSTANDING_LESSONS\.map\(drawLesson\)/);assert.match(page,/phrasalVerbs:"Phrasal verbs"/);assert.match(page,/season2:"Season 2 · Phrasal verbs"/);assert.match(page,/season2:"第二季 · 片語動詞"/);assert.match(page,/season3:"第三季 · 原來如此"/);assert.match(page,/season3:"シーズン3・なるほど"/);assert.match(page,/season3:"시즌 3 · 아하!"/);assert.match(page,/lessonIndex\+1}\/102/);assert.match(page,/role="progressbar"/);assert.doesNotMatch(page,/learnSlim\.pictureTitle|labels\.words\} \{wordCount\}/);assert.match(page,/PICTURE_ENGLISH_LESSONS\.find\(item=>item\.id===requested\)/);
+ assert.match(page,/aria-haspopup="dialog"/);assert.match(page,/role="dialog" aria-modal="true"/);assert.match(page,/labels\.foundations/);assert.match(page,/labels\.everyday/);assert.match(page,/labels\.aha/);assert.ok(page.includes("wordCount+prepCount}/42"));assert.match(page,/PICTURE_ENGLISH_WORD_LESSONS\.map\(drawLesson\)/);assert.match(page,/PICTURE_ENGLISH_PREPOSITION_LESSONS\.map\(drawLesson\)/);assert.match(page,/PICTURE_ENGLISH_PHRASAL_VERB_LESSONS\.map\(drawLesson\)/);assert.match(page,/PICTURE_ENGLISH_UNDERSTANDING_LESSONS\.map\(drawLesson\)/);assert.match(page,/foundations:"Picture the meaning"/);assert.match(page,/everyday:"Everyday phrases"/);assert.match(page,/everyday:"生活裡會用"/);assert.match(page,/aha:"一聽就懂"/);assert.match(page,/aha:"なるほど"/);assert.match(page,/aha:"아하!"/);assert.match(page,/lessonIndex\+1}\/102/);assert.match(page,/role="progressbar"/);assert.doesNotMatch(page,/learnSlim\.pictureTitle|labels\.words\} \{wordCount\}/);assert.match(page,/PICTURE_ENGLISH_LESSONS\.find\(item=>item\.id===requested\)/);
  assert.match(page,/setActive\(0\);setSheetOpen\(false\)/);assert.match(page,/aria-current=\{item\.id===lesson\.id\?"true":undefined\}/);assert.match(page,/item\.id===next\.id/);assert.match(page,/localStorage\.setItem\(PICTURE_ENGLISH_PROGRESS_KEY/);assert.match(page,/completed:\[\.\.\.new Set/);
  assert.match(page,/picture-english-preview-line/);assert.match(page,/role="progressbar"/);const tomorrowStart=page.indexOf('{index===4&&<section className="picture-english-card picture-english-tomorrow">'),teaching=page.indexOf('<aside className="picture-english-teaching"'),nextLesson=page.indexOf('className="picture-english-next-lesson"'),tomorrowEnd=page.indexOf('</section>}',tomorrowStart);assert.ok(tomorrowStart>=0&&tomorrowStart<teaching&&teaching<nextLesson&&nextLesson<tomorrowEnd,"teacher and next lesson actions belong only to the Tomorrow section");assert.match(css,/picture-english-checks\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);assert.match(css,/picture-english-checks label\{[^}]*min-height:44px/);
  assert.doesNotMatch(page,/<select|跟老師說|picture-english-sticky/);assert.match(page,/picture-english-teaching-cta/);assert.match(page,/practiceWithTeacher:"跟老師練這課"/);assert.match(page,/state:\{pictureEnglishId:lesson\.id\}/);assert.match(page,/Ask the learner to use/);assert.match(page,/lesson\.teacherPoint/);assert.match(css,/picture-english-save\{[^}]*margin:8px 0 10px/);assert.match(css,/picture-english-teaching/);
@@ -178,18 +178,27 @@ test("Picture English supports hands-free Duck Auto-Class with 3-lesson chaining
 test("Picture English Cinema Show puts bilingual lesson text on the board and keeps subtitles optional",()=>{
  const page=fs.readFileSync("web-spa/src/teacher/PictureEnglishPage.tsx","utf8");
  const show=fs.readFileSync("web-spa/src/teacher/PictureEnglishDuckShow.tsx","utf8");
+ const css=fs.readFileSync("web-spa/src/teacher/pictureEnglish.css","utf8");
  assert.match(page,/lazy\(\(\)=>import\("\.\/PictureEnglishDuckShow"\)/);
  assert.match(page,/<PictureEnglishDuckShow /);
  assert.match(show,/showSubtitles&&/);
  assert.match(show,/duck-show-subtitle-toggle/);
  assert.match(show,/cur\.subtitleZh/);
  assert.match(show,/const bw=360,bh=350/);
+ assert.ok(show.includes("fontSize*1.08"));
+ assert.ok(show.includes("underlineY+22"));
+ assert.ok(css.includes(".duck-show-shell{display:flex;flex-direction:column;gap:5px;padding:8px"));
+ assert.ok(css.includes(".duck-show-seasons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))"));
  assert.match(show,/fitWrappedLines/);
  assert.match(show,/minSize:number/);
  assert.ok(show.includes('last+"…"'));
  assert.match(show,/aria-label=\{beat\.subtitleEn\+" — "\+beat\.subtitleZh\}/);
  assert.match(show,/prop_chalkboard\.webp/);
  assert.match(show,/duck-show-seasons/);
+ assert.ok(show.includes("items:[...PICTURE_ENGLISH_WORD_LESSONS,...PICTURE_ENGLISH_PREPOSITION_LESSONS]"));
+ assert.ok(show.includes("answerChoices.map"));
+ assert.ok(show.includes("Correct. Say the full sentence"));
+ assert.ok(show.includes("DUCK_CLASS_PART_BOUNDARIES[lesson.id]??[0,3,7,allBeats.length]"));
  assert.match(show,/playDuckSfx/);
  const sfx=fs.readFileSync("web-spa/src/teacher/duckShowSfx.ts","utf8");
  assert.match(sfx,/AudioContext/);
@@ -238,7 +247,7 @@ test("All 102 Duck classes keep English speech, concise pacing, and chapter boun
   if(!pilots.includes(id)){
    assert.equal(story.length,16,id);
    if(pilots.includes(id))assert.ok(beats.filter(x=>x.cue==="answer").length>=3,id);
-  else assert.equal(beats.filter(x=>x.cue==="answer").length,3,id);
+  else assert.equal(beats.filter(x=>x.cue==="answer").length,4,id);
    assert.equal(beats.filter(x=>x.cue==="repeat").length,1,id);
    assert.equal(beats.length,12,id);
   }
@@ -254,7 +263,7 @@ test("All 102 Duck classes keep English speech, concise pacing, and chapter boun
    assert.match(beat.subtitleZh,/[\u3400-\u9fff]/);
    assert.ok(beat.holdMs>=beat.pauseMs+2500);
    if(beat.cue==="repeat")assert.equal(beat.pauseMs,3000);
-   if(beat.cue==="answer")assert.equal(beat.pauseMs,4500);
+   if(beat.cue==="answer")assert.equal(beat.pauseMs,beat.answerChoices?8000:4500);
   }
  }
  const wakeUp=duckClass("wake-up","zh-TW");
@@ -262,6 +271,9 @@ test("All 102 Duck classes keep English speech, concise pacing, and chapter boun
  assert.ok(wakeUp.filter(x=>x.cue==="answer").length>=3);
  assert.ok(wakeUp.some(x=>x.subtitleEn.includes("wake me up")));
  assert.ok(wakeUp.some(x=>x.subtitleEn.includes("get up")));
+ assert.equal(wakeUp.filter(x=>x.answerChoices).length,3);
+ assert.deepEqual(Array.from(wakeUp[2].answerChoices,x=>x.correct),[true,false]);
+ assert.deepEqual(Array.from(wakeUp[8].answerChoices,x=>x.correct),[false,true]);
  assert.ok(wakeUp[0].subtitleEn.includes("wake up")&&wakeUp[0].subtitleEn.includes("get up"));
  assert.ok(wakeUp[0].subtitleZh.includes("wake up")&&wakeUp[0].subtitleZh.includes("get up"));
  assert.match(wakeUp[0].speechText,/wake up.*get up/);
