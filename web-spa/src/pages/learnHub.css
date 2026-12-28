@@ -178,7 +178,5 @@
 .crew-section-learn .learn-slim-secondary{margin-top:2px}
 @media(max-width:380px){.crew-section-learn .crew-learn-hub-compact .crew-learn-teacher-portrait{width:36px;height:36px}}
 @media(prefers-reduced-motion:reduce){.crew-section-learn .picture-english-entry-progress>span{transition:none}}
-.picture-english-entry-group{display:flex;flex-direction:column;gap:2px;min-width:0}
-.picture-english-entry-show{display:flex;align-items:center;justify-content:center;min-height:44px;margin:0 10px 10px;padding:6px 12px;border:0;border-radius:12px;background:var(--accent-soft);color:var(--accent);font-size:13px;font-weight:750;text-decoration:none}
-.crew-section-learn .learn-study-card.learn-duck-theater-card{grid-template-columns:46px minmax(0,1fr) 16px;padding:10px;gap:8px}
-.learn-duck-theater-thumb{display:block;width:46px;height:46px;border-radius:12px;object-fit:cover;border:1px solid #dccbb1;background:#fdf9ef}
+.crew-section-learn .learn-study-card.learn-duck-theater-card{grid-template-columns:46px minmax(0,1fr) 16px;padding:8px 10px;gap:8px}
+.learn-duck-theater-avatar{display:block;width:46px;height:46px;border-radius:12px;background:url("/images/picture-english/duck-props/prop_cat_talk_f4_220x220.webp") 0 0/200% 200% no-repeat #fdf9ef;border:1px solid #dccbb1}
