@@ -683,7 +683,7 @@ export function PictureEnglishDuckShow({
             ctx.fillText(cur.actLabel.toUpperCase(),slateX,slateY);
 
             const fitWrappedLines=(text:string,x:number,y:number,maxWidth:number,preferredSize:number,minSize:number,maxLines:number,weight:number,fontFamily:string)=>{
-              const paragraphs=text.split(/\\r?\\n/);
+              const paragraphs=text.split(/\r?\n/);
               const wrap=(size:number)=>{
                 ctx.font=`${weight} ${size}px ${fontFamily}`;
                 const lines:string[]=[];
