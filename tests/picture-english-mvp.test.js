@@ -274,9 +274,9 @@ test("All 102 Duck classes keep English speech, concise pacing, and chapter boun
  assert.equal(wakeUp.filter(x=>x.answerChoices).length,3);
  assert.deepEqual(Array.from(wakeUp[2].answerChoices,x=>x.correct),[true,false]);
  assert.deepEqual(Array.from(wakeUp[8].answerChoices,x=>x.correct),[false,true]);
- assert.ok(wakeUp[0].subtitleEn.includes("wake up")&&wakeUp[0].subtitleEn.includes("get up"));assert.match(wakeUp[0].subtitleEn,/wake up = eyes open\\nget up = feet on floor/);assert.match(wakeUp[0].subtitleZh,/wake up：.*\\nget up：/);
- assert.ok(wakeUp[0].subtitleZh.includes("wake up")&&wakeUp[0].subtitleZh.includes("get up"));
- assert.match(wakeUp[0].speechText,/wake up.*get up/);
+ assert.deepEqual(wakeUp[0].subtitleEn.split("\\n"),["wake up = eyes open","get up = feet on floor"]);
+ assert.deepEqual(wakeUp[0].subtitleZh.split("\\n"),["wake up：醒來，眼睛睜開","get up：起床，腳踩地板"]);
+ assert.match(wakeUp[0].speechText,/Wake up.*Get up/);
  assert.ok(wakeUp.every(x=>x.subtitleEn.length<=80&&x.subtitleZh.length<=44));
  assert.ok(wakeUp[0].subtitleEn.length>30,"the opening hook keeps enough detail to explain both phrases");
  assert.equal(wakeUp[0].speechText,"Wake up: your eyes open. Get up: your feet hit the floor.");assert.ok(wakeUp.slice(1).every(x=>x.speechText===x.subtitleEn));
