@@ -178,13 +178,19 @@
 .crew-section-learn .learn-slim-secondary{margin-top:2px}
 @media(max-width:380px){.crew-section-learn .crew-learn-hub-compact .crew-learn-teacher-portrait{width:36px;height:36px}}
 @media(prefers-reduced-motion:reduce){.crew-section-learn .picture-english-entry-progress>span{transition:none}}
-.crew-section-learn .learn-study-card.learn-duck-theater-card{grid-template-columns:46px minmax(0,1fr) 16px;padding:8px 10px;gap:8px}
-.learn-duck-theater-avatar{display:block;width:46px;height:46px;border-radius:12px;background:url("/images/picture-english/duck-props/prop_cat_talk_f4_220x220.webp") 0 0/200% 200% no-repeat #fdf9ef;border:1px solid #dccbb1}
 
 .tips-recall button{border:0;background:transparent;color:var(--text);font:inherit;cursor:pointer;min-height:44px;overflow-wrap:anywhere}
-.tips-recall>button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;text-align:start;padding:8px 12px;color:var(--accent);font-weight:650}
+.tips-recall>button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;text-align:start;padding:8px 12px;color:var(--muted);font-size:var(--koolo-text-sm);font-weight:500}
 .tips-recall fieldset{min-width:0;margin:0;padding:8px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
 .tips-recall fieldset div{display:flex;flex-wrap:wrap;gap:6px}
 .tips-recall fieldset button{flex:1 1 72px;border:1px solid var(--line);border-radius:12px}
 .tips-recall button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft)}
 .tips-recall p{margin:6px 0 0}
+
+.learn-discovery{min-width:0;border:1px solid var(--line);border-radius:18px;background:var(--surface)}
+.learn-discovery .picture-english-entry{grid-template-columns:68px minmax(0,1fr) 32px;gap:10px;padding:12px 14px 12px 8px;border:0;border-radius:inherit;background:linear-gradient(110deg,var(--accent-soft),transparent 80%)}
+.learn-discovery .learn-slim-path-card-copy{display:grid;gap:5px}
+.learn-discovery .learn-slim-path-card-arrow{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--accent);color:white;font-size:14px;text-indent:2px}
+.learn-discovery .tips-recall{margin:0 12px;border-top:1px solid var(--line)}
+.learn-discovery .tips-recall>button{padding-inline:0}
+.tips-recall>button span{color:var(--accent);font-size:18px}
