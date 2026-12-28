@@ -61,7 +61,7 @@ export function selectLearningVoice(voices:SpeechSynthesisVoice[],locale:string,
 }
 
 /** Installed Piper Kristin for English learning; otherwise native/browser speech remains the zero-download fallback. */
-export async function speakLearningText(text:string,languageValue:string,options:{speed?:LearningSpeechSpeed;pitch?:number;voiceIndex?:number;rateScale?:number;piperPitchScale?:number}={}):Promise<void>{
+export async function speakLearningText(text:string,languageValue:string,options:{speed?:LearningSpeechSpeed;pitch?:number;voiceIndex?:number;rateScale?:number;piperPitchScale?:number;onPlayback?:(audio?:HTMLAudioElement)=>void}={}):Promise<void>{
  const value=text.trim();if(!value)throw Error("EMPTY_SPEECH_TEXT");
  stopLearningSpeech();
  const requestId=++speechRequestId;
@@ -73,7 +73,7 @@ export async function speakLearningText(text:string,languageValue:string,options
   if(requestId!==speechRequestId)return;
   try{
    const scale=typeof options.rateScale==="number"&&Number.isFinite(options.rateScale)?options.rateScale:1;
-   await speakWithPiper(value,speed,scale,options.piperPitchScale);
+   await speakWithPiper(value,speed,scale,options.piperPitchScale,options.onPlayback);
    return;
   }catch(error){
    if(!(error instanceof Error)||!error.message.includes("cancel"))console.warn("Piper learning voice playback failed; using device speech",error);
@@ -82,11 +82,11 @@ export async function speakLearningText(text:string,languageValue:string,options
  if(requestId!==speechRequestId)return;
  // The existing native bridge accepts text and rate only, not locale/voice/pitch.
  if(!hasVoiceStyling&&(language==="en"||language==="en-US")&&(mode==="native-message"||mode==="native-legacy")){
-  await speakText(value,{speed});return;
+  options.onPlayback?.();await speakText(value,{speed});return;
  }
  if(!("speechSynthesis" in window)||typeof SpeechSynthesisUtterance==="undefined"){
   if((language==="en"||language==="en-US")&&(mode==="native-message"||mode==="native-legacy")){
-   await speakText(value,{speed});return;
+   options.onPlayback?.();await speakText(value,{speed});return;
   }
   throw Error("Speech synthesis unavailable");
  }
@@ -118,6 +118,7 @@ export async function speakLearningText(text:string,languageValue:string,options
   };
   const cancel=()=>{utterance.onend=null;utterance.onerror=null;resolve()};
   finishCurrent=cancel;
+  utterance.onstart=()=>{if(requestId===speechRequestId)options.onPlayback?.()};
   utterance.onend=()=>finish();
   utterance.onerror=event=>finish(event.error==="canceled"||event.error==="interrupted"?undefined:Error("Speech synthesis failed: "+event.error));
   try{synth.speak(utterance)}catch(error){finish(error instanceof Error?error:Error(String(error)))}

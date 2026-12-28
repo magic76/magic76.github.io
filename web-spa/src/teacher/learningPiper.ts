@@ -71,7 +71,7 @@ export function stopPiperSpeech(){
  try{window.speechSynthesis?.cancel()}catch{}
 }
 
-export async function speakWithPiper(text:string,speed:"normal"|"slow"="normal",_rateScale=1,pitchScale=1):Promise<void>{
+export async function speakWithPiper(text:string,speed:"normal"|"slow"="normal",_rateScale=1,pitchScale=1,onPlayback?:(audio:HTMLAudioElement)=>void):Promise<void>{
  stopPiperSpeech();
  const id=playbackId,blob=await request<Blob>("speak",{text});
  if(id!==playbackId)return;
@@ -83,8 +83,9 @@ export async function speakWithPiper(text:string,speed:"normal"|"slow"="normal",
  if(pitch!==1){audio.preservesPitch=false;audio.playbackRate*=pitch}
  await new Promise<void>((resolve,reject)=>{
   let done=false;
-  const finish=(error?:Error)=>{if(done)return;done=true;if(finishAudio===cancel)finishAudio=null;audio.onended=null;audio.onerror=null;if(error)reject(error);else resolve()};
+  const finish=(error?:Error)=>{if(done)return;done=true;if(finishAudio===cancel)finishAudio=null;audio.onplaying=null;audio.onended=null;audio.onerror=null;if(error)reject(error);else resolve()};
   const cancel=()=>finish();finishAudio=cancel;
+  if(onPlayback)audio.onplaying=()=>onPlayback(audio);
   audio.onended=()=>finish();audio.onerror=()=>finish(Error("Piper audio playback failed"));
   void audio.play().catch(error=>finish(error instanceof Error?error:Error(String(error))));
  });
