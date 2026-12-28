@@ -101,7 +101,7 @@ const wakeUp:Line[]=[
  ["Your turn","請人明天叫醒我","Your turn","answer",undefined,"Ask someone to wake you up tomorrow. Use me."],
  ["Your turn","你幾點醒來？","Your turn","answer",undefined,"Now make it yours: What time do you wake up?"],
  ["wake up, then get up","六點醒，六點十分起","wake up → get up","teach",undefined,"If you leave the bed too, add get up: I wake up at six and get up at six ten."],
- ["Eyes open, still in bed","醒了，還沒起床","Your turn","answer",undefined,"Quick check: your eyes are open, but you stayed in bed. Which phrase?"],
+ ["Eyes open, in bed","醒了，還沒起床","Your turn","answer",undefined,"Quick check: your eyes are open, but you stayed in bed. Which phrase?"],
  ["wake up → get up","先醒來，再離床","wake up → get up","recap",undefined,"Right: wake up. Feet on the floor: get up. Your turn tomorrow morning!"]
 ];
 
