@@ -3,7 +3,7 @@ import type {TheaterPoseId,TheaterPropKind} from "./duckTheaterScenes";
 
 type Cue="teach"|"repeat"|"answer"|"recap";
 type Shot="cup"|"keys"|"lift"|"in"|"on"|"at"|"into"|"out"|"behind"|"front"|"over"|"under"|"between";
-type Line=[english:string,translation:string,board:string,cue?:Cue,shot?:Shot];
+type Line=[english:string,translation:string,board:string,cue?:Cue,shot?:Shot,speech?:string];
 const shots:Record<Shot,[TheaterPropKind,TheaterPoseId]>={
  cup:["coffee","hold_prop"],keys:["key","drop_prop"],lift:["key","pick_prop"],
  in:["box","in_box"],on:["box","on_box"],at:["box","at_box"],
@@ -83,26 +83,26 @@ const pickup:Line[]=[
 
 
 const wakeUp:Line[]=[
- ["Your alarm rings. Your eyes open, but you're still under the blanket.","鬧鐘響了。你睜開眼，卻還躺在被子裡。","Eyes open","teach"],
- ["Quick guess: are you awake, or are you out of bed?","先猜猜：你醒了，還是已經起床了？","Awake or up?"],
- ["Say it: I wake up at six.","試著說：我六點醒來。","I wake up at six.","answer"],
- ["That's wake up. Your mind wakes before your feet move.","這就是 wake up。意識先醒，腳還沒動。","wake up = 醒來","teach"],
- ["The alarm woke me up. I opened my eyes.","鬧鐘把我叫醒了。我睜開眼睛。","woke me up","teach"],
- ["Notice the tiny twist: wake me up, not wake up me.","注意這個小轉彎：wake me up，不說 wake up me。","wake ME up","teach"],
- ["Try it with your own time. I wake up at ___.","換成你自己的時間：我 ___ 點醒來。","I wake up at …","answer"],
- ["Now the alarm rings again. This time, I throw off the blanket.","鬧鐘又響了。這次我把被子掀開。","Blanket off","teach"],
- ["My feet touch the floor. Did I wake up, or get up?","我的腳踩到地板了。這是 wake up，還是 get up？","wake up / get up","answer"],
- ["Exactly: get up. Wake up is eyes open; get up is out of bed.","沒錯，是 get up。wake up 是醒來；get up 是離開床。","eyes open → wake up","teach"],
- ["First I wake up. Then I get up.","我先醒來，然後起床。","wake up → get up","teach"],
- ["Say the pair with me: wake up, get up.","跟我把這一對說一遍：wake up、get up。","wake up / get up","repeat"],
- ["Which happened first today: waking up or getting up?","今天先發生哪一件：醒來，還是起床？","First: …","answer"],
- ["One more useful line: Can you wake me up at seven?","再學一句實用的：你可以七點叫醒我嗎？","wake me up","teach"],
- ["The person goes in the middle: wake + me + up.","被叫醒的人放中間：wake + me + up。","wake + me + up","teach"],
- ["Ask someone to wake you up tomorrow. Use me.","請別人明天叫醒你。記得用 me。","Can you wake me up …?","answer"],
- ["Now make it yours: What time do you wake up?","換成你的答案：你幾點醒來？","I wake up at …","answer"],
- ["If you leave the bed too, add get up: I wake up at six and get up at six ten.","如果你也離開床，就加上 get up：我六點醒來，六點十分起床。","wake up, then get up","teach"],
- ["Quick check: your eyes are open, but you stayed in bed. Which phrase?","快速確認：還躺在被子裡、眼睛睜開，代表什麼？","Eyes open = …","answer"],
- ["Right: wake up. Feet on the floor: get up. Your turn tomorrow morning!","對：wake up。腳踩地板：get up。明天早上就用看看！","wake up → get up","recap"]
+ ["wake up ≠ get up","醒來 ≠ 起床","wake up / get up","teach",undefined,"Eyes open? That's wake up. Feet on the floor? That's get up."],
+ ["Eyes open","睜開眼，還在床上","Eyes open","teach",undefined,"Your alarm rings. Your eyes open, but you're still under the blanket."],
+ ["Your turn","醒來，還是起床？","Your turn","answer",undefined,"Quick guess: are you awake, or are you out of bed?"],
+ ["wake up","醒來","wake up","teach",undefined,"That's wake up. Your mind wakes before your feet move."],
+ ["woke me up","鬧鐘叫醒我","woke me up","teach",undefined,"The alarm woke me up. I opened my eyes."],
+ ["wake me up","me 放中間","wake me up","teach",undefined,"Notice the tiny twist: wake me up, not wake up me."],
+ ["Your turn","我 ___ 點醒來","Your turn","answer",undefined,"Try it with your own time. I wake up at six."],
+ ["Blanket off","掀開被子","Blanket off","teach",undefined,"Now the alarm rings again. This time, I throw off the blanket."],
+ ["Your turn","腳踩地，是哪個？","Your turn","answer",undefined,"My feet touch the floor. Did I wake up, or get up?"],
+ ["eyes open / feet down","醒來 / 離床","get up","teach",undefined,"Exactly: get up. Wake up is eyes open; get up is out of bed."],
+ ["wake up → get up","先醒來，再起床","wake up → get up","teach",undefined,"First I wake up. Then I get up."],
+ ["wake up / get up","醒來 / 起床","wake up / get up","repeat",undefined,"Say the pair with me: wake up, get up."],
+ ["Your turn","今天先發生哪個？","Your turn","answer",undefined,"Which happened first today: waking up or getting up?"],
+ ["wake me up at seven","七點叫醒我","wake me up","teach",undefined,"One more useful line: Can you wake me up at seven?"],
+ ["wake + me + up","me 放中間","wake + me + up","teach",undefined,"The person goes in the middle: wake, me, up."],
+ ["Your turn","請人明天叫醒我","Your turn","answer",undefined,"Ask someone to wake you up tomorrow. Use me."],
+ ["Your turn","你幾點醒來？","Your turn","answer",undefined,"Now make it yours: What time do you wake up?"],
+ ["wake up, then get up","六點醒，六點十分起","wake up → get up","teach",undefined,"If you leave the bed too, add get up: I wake up at six and get up at six ten."],
+ ["Eyes open, in bed","醒了，還沒起床","Your turn","answer",undefined,"Quick check: your eyes are open, but you stayed in bed. Which phrase?"],
+ ["wake up → get up","先醒來，再離床","wake up → get up","recap",undefined,"Right: wake up. Feet on the floor: get up. Your turn tomorrow morning!"]
 ];
 
 const lessons:Record<string,Line[]>={get,"in-on-at":places,"pick-up":pickup,"wake-up":wakeUp};
@@ -153,12 +153,12 @@ export function duckClass(id:string,locale:string,story?:Story,lesson?:PictureEn
  if(!/^zh(?:-|$)/i.test(locale))return null;
  const lines=Object.hasOwn(lessons,id)?lessons[id]:story&&lesson?expand(lesson,story):null;
  if(!lines)return null;
- return lines.map(([en,zh,cardText,cue="teach",shot],index)=>{
+ return lines.map(([en,zh,cardText,cue="teach",shot,speech],index)=>{
   const [prop,pose]=shot?shots[shot]:["card","card_focus"] as const;
   const pauseMs=cue==="answer"?4500:cue==="repeat"?3000:cue==="recap"?2000:1000;
   const holdMs=Math.max(2500,en.split(/\s+/).length*480,zh.length*145)+pauseMs;
   return {
-   id:"class-"+index,subtitleEn:en,subtitleZh:zh,speechText:en,speechLang:"en",cardText,prop,pose,
+   id:"class-"+index,subtitleEn:en,subtitleZh:zh,speechText:speech||en,speechLang:"en",cardText,prop,pose,
    actLabel:({teach:"小鴨老師",repeat:"跟著念",answer:"換你說",recap:"本課重點"})[cue],
    duckAction:cue==="recap"?"celebrate" as const:cue==="answer"?"think" as const:"talk" as const,
    cue,pauseMs,holdMs
