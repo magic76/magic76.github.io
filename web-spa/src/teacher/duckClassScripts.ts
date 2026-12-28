@@ -83,26 +83,26 @@ const pickup:Line[]=[
 
 
 const wakeUp:Line[]=[
- ["wake up ≠ get up","醒來 ≠ 起床","wake up / get up","teach",undefined,"Eyes open? That's wake up. Feet on the floor? That's get up."],
- ["Eyes open","睜開眼，還在床上","Eyes open","teach",undefined,"Your alarm rings. Your eyes open, but you're still under the blanket."],
- ["Your turn","醒來，還是起床？","Your turn","answer",undefined,"Quick guess: are you awake, or are you out of bed?"],
- ["wake up","醒來","wake up","teach",undefined,"That's wake up. Your mind wakes before your feet move."],
- ["woke me up","鬧鐘叫醒我","woke me up","teach",undefined,"The alarm woke me up. I opened my eyes."],
- ["wake me up","me 放中間","wake me up","teach",undefined,"Notice the tiny twist: wake me up, not wake up me."],
- ["Your turn","我 ___ 點醒來","Your turn","answer",undefined,"Try it with your own time. I wake up at six."],
- ["Blanket off","掀開被子","Blanket off","teach",undefined,"Now the alarm rings again. This time, I throw off the blanket."],
- ["Your turn","腳踩地，是哪個？","Your turn","answer",undefined,"My feet touch the floor. Did I wake up, or get up?"],
- ["eyes open / feet down","醒來 / 離床","get up","teach",undefined,"Exactly: get up. Wake up is eyes open; get up is out of bed."],
- ["wake up → get up","先醒來，再起床","wake up → get up","teach",undefined,"First I wake up. Then I get up."],
- ["wake up / get up","醒來 / 起床","wake up / get up","repeat",undefined,"Say the pair with me: wake up, get up."],
- ["Your turn","今天先發生哪個？","Your turn","answer",undefined,"Which happened first today: waking up or getting up?"],
- ["wake me up at seven","七點叫醒我","wake me up","teach",undefined,"One more useful line: Can you wake me up at seven?"],
- ["wake + me + up","me 放中間","wake + me + up","teach",undefined,"The person goes in the middle: wake, me, up."],
- ["Your turn","請人明天叫醒我","Your turn","answer",undefined,"Ask someone to wake you up tomorrow. Use me."],
- ["Your turn","你幾點醒來？","Your turn","answer",undefined,"Now make it yours: What time do you wake up?"],
- ["wake up, then get up","六點醒，六點十分起","wake up → get up","teach",undefined,"If you leave the bed too, add get up: I wake up at six and get up at six ten."],
- ["Eyes open, in bed","醒了，還沒起床","Your turn","answer",undefined,"Quick check: your eyes are open, but you stayed in bed. Which phrase?"],
- ["wake up → get up","先醒來，再離床","wake up → get up","recap",undefined,"Right: wake up. Feet on the floor: get up. Your turn tomorrow morning!"]
+ ["Eyes open? That's wake up. Feet down? That's get up.","睜開眼是 wake up；腳踩地才是 get up。","wake up / get up","teach"],
+ ["An alarm rings. You're still lying in bed. What happened?","鬧鐘響了，你還躺在床上。你覺得發生什麼事？","Eyes open","teach"],
+ ["Quick guess: are you awake, or out of bed?","先猜猜：你只是醒來了，還是已經離開床了？","wake up / get up","answer"],
+ ["That's wake up. Your mind is awake before your feet move.","這就是 wake up。意識醒來了，腳卻還沒動。","wake up = 醒來","teach"],
+ ["The alarm woke me up, but I stayed under the blanket.","鬧鐘把我叫醒了，但我還縮在被子裡。","woke me up","teach"],
+ ["Say wake me up, not wake up me. The person goes in the middle.","說 wake me up，不說 wake up me。被叫醒的人放中間。","wake me up","teach"],
+ ["I wake up at six. Try it with your own time.","我六點醒來。換成你自己的時間說說看。","I wake up at …","answer"],
+ ["Then I throw off the blanket and sit up.","接著我掀開被子，坐了起來。","Blanket off","teach"],
+ ["My feet touch the floor. Which phrase fits now?","我的腳踩到地板了。現在該用哪個片語？","wake up / get up","answer"],
+ ["Exactly: get up. Wake up means your eyes open; get up means you leave bed.","沒錯，是 get up。wake up 是醒來；get up 是離開床、起身。","eyes open → wake up","teach"],
+ ["First I wake up. Then I get up and start my day.","我先醒來，接著起床，開始新的一天。","wake up → get up","teach"],
+ ["Say the pair with me: wake up, then get up.","跟我把這一對說一遍：先 wake up，再 get up。","wake up / get up","repeat"],
+ ["Which happened first today: waking up or getting up?","今天先發生哪一件事：醒來，還是起床？","Which came first?","answer"],
+ ["Can you wake me up at seven tomorrow?","你明天可以七點叫醒我嗎？","wake me up at seven","teach"],
+ ["Put the person in the middle: wake + me + up.","把被叫醒的人放在中間：wake + me + up。","wake + me + up","teach"],
+ ["Ask someone to wake you up tomorrow. Use me in your sentence.","請別人明天叫醒你。用 me 說出完整句子。","Can you wake me up?","answer"],
+ ["What time do you wake up? Answer with your real time.","你平常幾點醒來？用自己的時間回答。","I wake up at …","answer"],
+ ["I wake up at six, then get up at six ten. There's a gap.","我六點醒來，六點十分才起床。醒來和起床中間可以隔一會兒。","wake up, then get up","teach"],
+ ["Your eyes are open, but you're still in bed. Which phrase is that?","眼睛睜開了，但人還在床上。這是哪個片語？","Eyes open, still in bed","answer"],
+ ["Right: wake up. Feet on the floor and out of bed: get up.","對，是 wake up。腳踩到地上、離開床，就是 get up。","wake up → get up","recap"]
 ];
 
 const lessons:Record<string,Line[]>={get,"in-on-at":places,"pick-up":pickup,"wake-up":wakeUp};
