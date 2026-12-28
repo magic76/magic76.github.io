@@ -2,6 +2,7 @@ import {Link} from "react-router-dom";
 import {ENGLISH_SCENARIOS as scenes} from "./englishScenarios";
 import {resolveScenarioStageTheme} from "./scenarioTheaterScenes";
 import {theaterPosition} from "./theaterPosition";
+import "./theaterShelf.css";
 
 export default function TheaterShelf({title,locale}:{title:string;locale:string}){
  const zh=locale.startsWith("zh"),ja=locale.startsWith("ja"),ko=locale.startsWith("ko");
@@ -20,7 +21,6 @@ export default function TheaterShelf({title,locale}:{title:string;locale:string}
     return <Link key={scene.slug} to={"/teacher/scenarios/"+scene.slug+"?mode=show"}>
      <span className="theater-still" aria-hidden="true">
       <img loading="lazy" alt="" src={"/images/picture-english/duck-props/bg_"+theme.backdrop+".webp"}/>
-      <span className="learn-duck-theater-avatar"/>
      </span>
      <strong>{zh?scene.titleZh:scene.titleEn}</strong>
      <small>{current?resume+" · "+(position.line+1)+"/"+scene.lines.length:line[zh?2:1]}</small>
