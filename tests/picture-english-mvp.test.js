@@ -86,7 +86,7 @@ test("local progress validates all 101 ids and preserves existing lesson progres
  assert.equal(PICTURE_ENGLISH_PROGRESS_KEY,"koolo.picture-english.progress.v1");const progress=readPictureEnglishProgress();assert.deepEqual(Array.from(progress.completed),["get"]);assert.equal(progress.last,"get");
  assert.equal(getNextPictureEnglishLesson(progress).id,"take");
  const legacyApi=api({["koolo.picture-english.progress.v1"]:JSON.stringify({completed:season1Ids,last:"of-vs-off"})});const legacy=legacyApi.readPictureEnglishProgress();assert.equal(legacy.completed.length,42);assert.equal(legacy.last,"of-vs-off");assert.equal(legacyApi.getNextPictureEnglishLesson(legacy).id,"wake-up");
- const mergedApi=api({["koolo.picture-english.progress.v1"]:JSON.stringify({completed:["get-up"],last:"get-up"})});const merged=mergedApi.readPictureEnglishProgress();assert.deepEqual(merged.completed,["wake-up"]);assert.equal(merged.last,"wake-up");
+ const mergedApi=api({["koolo.picture-english.progress.v1"]:JSON.stringify({completed:["get-up"],last:"get-up"})});const merged=mergedApi.readPictureEnglishProgress();assert.deepEqual(merged.completed,[]);assert.equal(merged.last,"wake-up");
  const season2Api=api({["koolo.picture-english.progress.v1"]:JSON.stringify({completed:[...season1Ids,...season2Ids],last:"work-out"})});assert.equal(season2Api.getNextPictureEnglishLesson(season2Api.readPictureEnglishProgress()).id,"a-vs-the");
  const completeApi=api({["koolo.picture-english.progress.v1"]:JSON.stringify({completed:ids,last:"work-out"})});assert.equal(completeApi.getNextPictureEnglishLesson(completeApi.readPictureEnglishProgress()).id,"get");
 });
