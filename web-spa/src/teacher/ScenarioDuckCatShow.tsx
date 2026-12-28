@@ -5,6 +5,9 @@ import {speakLearningText,stopLearningSpeech,type LearningSpeechSpeed} from "./l
 import {installPiperVoice} from "./learningPiper";
 import {playDuckSfx} from "./duckShowSfx";
 import {courseLessonToWarmupScenario,resolveLineChoreography,resolveLineReactions,resolveScenarioStageTheme,type ScenarioPropKey} from "./scenarioTheaterScenes";
+import {useDuckFocus} from "./duckFocus";
+import {DuckPlayerIcon} from "./duckPlayerIcons";
+import "./duckShowPlayer.css";
 import "./englishScenarios.css";
 
 interface ActionMeta{
@@ -55,7 +58,10 @@ export function ScenarioDuckCatShow({
   scenarioIndex,
   totalScenarios,
   locale,
+  onPrevScenario,
   onNextScenario,
+  nextScenarioTitle,
+  onPracticeTeacher,
   onClose,
   closeLabel,
   badgeLabel
@@ -64,20 +70,30 @@ export function ScenarioDuckCatShow({
   scenarioIndex:number;
   totalScenarios:number;
   locale:string;
+  onPrevScenario?:()=>void;
   onNextScenario?:()=>void;
-  onClose:()=>void;
+  nextScenarioTitle?:string;
+  onPracticeTeacher?:()=>void;
+  onClose?:()=>void;
   closeLabel?:string;
   badgeLabel?:string;
 }){
-  const zh=locale.startsWith("zh"),ja=locale.startsWith("ja");
+  const zh=locale.startsWith("zh"),ja=locale.startsWith("ja"),ko=locale.startsWith("ko");
+  const label=(tw:string,jp:string,kr:string,english:string)=>zh?tw:ja?jp:ko?kr:english;
   const theme=useMemo(()=>resolveScenarioStageTheme(scenario),[scenario]);
   const [lineIdx,setLineIdx]=useState(0);
+  const [replay,setReplay]=useState(0);
+  const [finished,setFinished]=useState(false);
   const [playing,setPlaying]=useState(true);
   const [speed,setSpeed]=useState<LearningSpeechSpeed>("normal");
   const [muted,setMuted]=useState(false);
-  const [autoNext,setAutoNext]=useState(Boolean(onNextScenario));
+  const [showSubtitles,setShowSubtitles]=useState(true);
+  const [autoNext,setAutoNext]=useState(false);
   const [danceParty,setDanceParty]=useState(false);
+  const [more,setMore]=useState(false);
   const canvasRef=useRef<HTMLCanvasElement|null>(null);
+  const pokeRef=useRef<{until:number;action:"wave"|"aha"}>({until:0,action:"wave"});
+  const {rootRef,fullscreen,toggleFullscreen,controlsVisible,wakeControls,toggleControls}=useDuckFocus(playing&&!danceParty,finished||more);
 
   useEffect(()=>{
     let active=true;
@@ -131,6 +147,7 @@ export function ScenarioDuckCatShow({
 
   useEffect(()=>{
     setLineIdx(0);
+    setFinished(false);
     setPlaying(true);
     setDanceParty(false);
     const first=resolveLineChoreography(scenario,0);
@@ -246,6 +263,7 @@ export function ScenarioDuckCatShow({
         if(runIdRef.current!==myRun)return;
         nextScenarioRef.current();
       }else{
+        setFinished(true);
         setPlaying(false);
       }
     };
@@ -255,7 +273,7 @@ export function ScenarioDuckCatShow({
       if(runIdRef.current===myRun)runIdRef.current+=1;
       stopLearningSpeech();
     };
-  },[playing,danceParty,lineIdx,scenario,muted,speed,autoNext]);
+  },[playing,danceParty,lineIdx,replay,scenario,muted,speed,autoNext]);
 
   useEffect(()=>()=>stopLearningSpeech(),[]);
 
@@ -301,7 +319,7 @@ export function ScenarioDuckCatShow({
       const ctx=canvas?.getContext("2d");
       if(!canvas||!ctx)return;
 
-      const W=460,H=340;
+      const W=460,H=350;
       const dpr=Math.min(window.devicePixelRatio||1,2);
       canvas.width=Math.round(W*dpr);
       canvas.height=Math.round(H*dpr);
@@ -334,7 +352,8 @@ export function ScenarioDuckCatShow({
         if(st.propArc>0)st.propArc=Math.max(0,st.propArc-dt*2.2);
 
         const duckMoving=Math.abs(targetDuckX-st.duckX)>0.032;
-        const stagedDuckAction=isDancing?"dance":cur.speaker===0?(ch.duckActionOverride||cur.reactions.duckAction):cur.reactions.duckAction;
+        const poked=now<pokeRef.current.until;
+        const stagedDuckAction=poked?pokeRef.current.action:isDancing?"dance":cur.speaker===0?(ch.duckActionOverride||cur.reactions.duckAction):cur.reactions.duckAction;
         const effectiveDuckAction=duckMoving?"walk":stagedDuckAction;
         const duckTravelFacing:1|-1=duckMoving?(targetDuckX>=st.duckX?1:-1):ch.duckFacing;
         const sprite=spriteCache.get(effectiveDuckAction)||spriteCache.get("idle");
@@ -692,43 +711,79 @@ export function ScenarioDuckCatShow({
     return()=>{active=false;drawOnceRef.current=null;if(rafId)cancelAnimationFrame(rafId)};
   },[locale]);
 
-  const handleClose=useCallback(()=>{stopLearningSpeech();onClose()},[onClose]);
-  const handlePrevLine=useCallback(()=>{setLineIdx(i=>Math.max(0,i-1))},[]);
-  const handleNextLine=useCallback(()=>{
-    if(lineIdx+1<scenario.lines.length)setLineIdx(lineIdx+1);
-    else if(onNextScenario)onNextScenario();
-    else setLineIdx(0);
-  },[lineIdx,scenario.lines.length,onNextScenario]);
+  const handleClose=useCallback(()=>{stopLearningSpeech();onClose?.()},[onClose]);
+  const playLine=useCallback((index:number)=>{
+    setDanceParty(false);
+    setLineIdx(Math.max(0,Math.min(scenario.lines.length-1,index)));
+    setFinished(false);
+    setReplay(v=>v+1);
+    setPlaying(true);
+  },[scenario.lines.length]);
+  const togglePlayback=useCallback(()=>{
+    if(danceParty){setDanceParty(false);setPlaying(true);return}
+    if(finished){playLine(0);return}
+    setPlaying(p=>!p);
+  },[danceParty,finished,playLine]);
+  const handleStageClick=(event:React.MouseEvent<HTMLCanvasElement>)=>{
+    const rect=event.currentTarget.getBoundingClientRect();
+    if(rect.width>0&&rect.height>0){
+      const x=(event.clientX-rect.left)/rect.width;
+      const y=(event.clientY-rect.top)/rect.height;
+      const st=animRef.current;
+      if(Math.abs(x-st.duckX)<0.16&&y>0.42&&y<0.96){
+        st.duckBounce=1;
+        pokeRef.current={until:performance.now()+1050,action:pokeRef.current.action==="wave"?"aha":"wave"};
+        if(!muted)playDuckSfx("hop");
+        drawOnceRef.current?.();
+        return;
+      }
+    }
+    (fullscreen?toggleControls:togglePlayback)();
+  };
 
-  return <section className="scenario-show-shell" role="region" aria-label={zh?"小鴨小貓情境劇場":ja?"アヒルとネコのシーン劇場":"Duck & Cat Scenario Theater"}>
-    <header className="scenario-show-topbar">
-      <div className="scenario-show-ep">
-        <span className="scenario-show-badge">{badgeLabel||`${scenarioIndex+1}/${totalScenarios} · ${scenario.level}`}</span>
+  return <section ref={rootRef} className="duck-show-shell" data-focus={fullscreen||undefined} data-hidden={!controlsVisible||undefined} role="region" aria-label={label("小鴨小貓情境劇場","アヒルとネコのシーン劇場","오리와 고양이 상황 극장","Duck & Cat Scenario Theater")} onKeyDown={event=>{if(event.key==="Escape")setMore(false);wakeControls()}}>
+    {badgeLabel&&!fullscreen&&<header className="scenario-warmup-bar">
+      <div className="scenario-warmup-ep">
+        <span className="scenario-warmup-badge">{badgeLabel||`${scenarioIndex+1}/${totalScenarios} · ${scenario.level}`}</span>
         <strong>{zh?scenario.titleZh:scenario.titleEn}</strong>
       </div>
-      <button type="button" className="scenario-show-close" onClick={handleClose}>{closeLabel||(zh?"回到圖文版":ja?"テキスト版へ":"Reading view")}</button>
-    </header>
+      {onClose&&<button type="button" className="scenario-warmup-close" onClick={handleClose}>{closeLabel||label("收合劇場","閉じる","닫기","Close show")}</button>}
+    </header>}
 
-    {/* Independent Bilingual Subtitle Strip ABOVE the stage — never overlaps the canvas */}
-    <div className="scenario-show-subtitles" aria-live="polite">
-      <span className={"scenario-show-speaker "+(speaker===0?"is-duck":"is-cat")}>{speakerBadge} · {lineIdx+1}/{scenario.lines.length}</span>
-      <p className="scenario-show-sub-en" lang="en">{lineEn}</p>
-      {zh&&<p className="scenario-show-sub-zh">{lineZh}</p>}
+    <div className="duck-show-stage">
+      <canvas ref={canvasRef} className="duck-show-canvas" width={460} height={350} aria-label={lineEn+(zh&&lineZh?" — "+lineZh:"")} onClick={handleStageClick}/>
+      <div className="duck-show-progress" aria-hidden="true"><span style={{width:`${((lineIdx+1)/Math.max(1,scenario.lines.length))*100}%`}}/></div>
+      <button type="button" className="duck-expand" onClick={toggleFullscreen} aria-label={fullscreen?label("退出全螢幕","全画面を終了","전체 화면 종료","Exit fullscreen"):label("全螢幕","全画面","전체 화면","Fullscreen")}><DuckPlayerIcon name={fullscreen?"shrink":"expand"}/></button>
     </div>
 
-    <div className="scenario-show-stage">
-      <canvas ref={canvasRef} className="scenario-show-canvas" width={460} height={340} onClick={()=>setPlaying(p=>!p)}/>
-      <div className="scenario-show-progress" aria-hidden="true"><span style={{width:`${((lineIdx+1)/Math.max(1,scenario.lines.length))*100}%`}}/></div>
-    </div>
+    <div className="duck-deck" onPointerDown={wakeControls} onFocus={wakeControls}>
+      <div className="duck-show-controls">
+        <button type="button" onClick={()=>playLine(lineIdx-1)} disabled={lineIdx===0} aria-label={label("上一句","前のセリフ","이전 대사","Previous line")}><DuckPlayerIcon name="previous"/></button>
+        <button type="button" onClick={()=>playLine(lineIdx)} aria-label={label("重聽這句","もう一度聞く","다시 듣기","Replay line")}><DuckPlayerIcon name="replay"/></button>
+        <button type="button" className="duck-show-play" onClick={togglePlayback} aria-label={finished?label("再看一次","もう一度","다시 보기","Replay scenario"):playing&&!danceParty?label("暫停","一時停止","일시정지","Pause"):label("播放","再生","재생","Play")}><DuckPlayerIcon name={finished?"replay":playing&&!danceParty?"pause":"play"}/></button>
+        <button type="button" onClick={()=>playLine(lineIdx+1)} disabled={lineIdx+1>=scenario.lines.length} aria-label={label("下一句","次のセリフ","다음 대사","Next line")}><DuckPlayerIcon name="next"/></button>
+        <button type="button" aria-label={label("播放速度","再生速度","재생 속도","Playback speed")} aria-pressed={speed==="slow"} onClick={()=>setSpeed(s=>s==="slow"?"normal":"slow")}>{speed==="slow"?"0.85×":"1×"}</button>
+        <button type="button" className="duck-show-subtitle-toggle" aria-label={label("字幕與翻譯","字幕と翻訳","자막 및 번역","Subtitles and translation")} aria-pressed={showSubtitles} onClick={()=>setShowSubtitles(v=>!v)}>CC</button>
+        <button type="button" aria-expanded={more} onClick={()=>setMore(v=>!v)} aria-label={label("更多播放選項","その他","더 보기","More controls")}><DuckPlayerIcon name="more"/></button>
+      </div>
 
-    <div className="scenario-show-controls">
-      <button type="button" onClick={()=>{setDanceParty(false);handlePrevLine()}} disabled={lineIdx===0} aria-label={zh?"上一句":ja?"前のセリフ":"Previous line"}>⏮</button>
-      <button type="button" className="scenario-show-play" onClick={()=>{setDanceParty(false);setPlaying(p=>!p)}}>{playing&&!danceParty?(zh?"⏸ 暫停":ja?"⏸ 一時停止":"⏸ Pause"):(zh?"▶ 播放":ja?"▶ 再生":"▶ Play")}</button>
-      <button type="button" onClick={()=>{setDanceParty(false);handleNextLine()}} aria-label={zh?"下一句":ja?"次のセリフ":"Next line"}>⏭</button>
-      <button type="button" className={danceParty?"is-on":undefined} aria-pressed={danceParty} onClick={()=>setDanceParty(d=>!d)} aria-label={zh?"小鴨跳舞":"Duck dance"}>💃</button>
-      {onNextScenario&&<button type="button" className={autoNext?"is-on":undefined} aria-pressed={autoNext} onClick={()=>setAutoNext(v=>!v)}>{zh?"連播":ja?"連続":"Auto"}</button>}
-      <button type="button" className={speed==="slow"?"is-on":undefined} aria-pressed={speed==="slow"} onClick={()=>setSpeed(s=>s==="slow"?"normal":"slow")}>{speed==="slow"?"0.85×":"1×"}</button>
-      <button type="button" className={muted?"is-on":undefined} aria-pressed={muted} onClick={()=>setMuted(m=>!m)} aria-label={muted?(zh?"取消靜音":"Unmute"):(zh?"靜音":"Mute")}>{muted?"🔇":"🔊"}</button>
+      {more&&<div className="duck-more">
+        <button type="button" aria-pressed={muted} onClick={()=>setMuted(m=>!m)}>{label("靜音","ミュート","음소거","Mute")}</button>
+        {onNextScenario&&<button type="button" aria-pressed={autoNext} onClick={()=>setAutoNext(v=>!v)}>{label("連播","連続再生","연속 재생","Auto play")}</button>}
+        <button type="button" aria-pressed={danceParty} onClick={()=>setDanceParty(d=>!d)}>{label("小鴨跳舞","ダンス","댄스","Dance")}</button>
+        {onPrevScenario&&<button type="button" onClick={()=>{setMore(false);onPrevScenario()}}>{label("上一情境","前のシーン","이전 상황","Previous")}</button>}
+        {onNextScenario&&<button type="button" onClick={()=>{setMore(false);onNextScenario()}}>{label("下一情境","次のシーン","다음 상황","Next")}</button>}
+      </div>}
+
+      {finished&&scenario.phrases.length>0&&<div className="duck-recap" lang="en">{scenario.phrases.slice(0,4).map(([phrase])=><span key={phrase}>{phrase}</span>)}</div>}
+      {finished&&onNextScenario&&<button type="button" className="duck-show-next-lesson" onClick={onNextScenario}>{label("下一情境：","次のシーン：","다음 상황: ","Next scenario: ")}{nextScenarioTitle||label("下一個","次へ","다음","Next")} →</button>}
+      {finished&&onPracticeTeacher&&<button type="button" className="duck-show-teacher-cta" onClick={()=>{stopLearningSpeech();onPracticeTeacher()}}>{label("跟 AI 老師練習","AI 講師と練習","AI 선생님과 연습","Practice with your AI teacher")}</button>}
+
+      {showSubtitles&&<div className="duck-show-subtitles" aria-live="polite">
+        <span className={"duck-show-act"+(speaker===1?" is-cat":"")}>{speakerBadge} · {lineIdx+1}/{scenario.lines.length}</span>
+        <p className="duck-show-sub-en" lang="en">{lineEn}</p>
+        {zh&&<p className="duck-show-sub-zh">{lineZh}</p>}
+      </div>}
     </div>
   </section>;
 }

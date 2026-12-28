@@ -134,7 +134,7 @@ test("duck contrast anchors cover all 101 lessons",()=>{
  assert.match(component,/Hide the words, recall from the picture/);
  const page=fs.readFileSync("web-spa/src/teacher/PictureEnglishPage.tsx","utf8");
  assert.match(page,/PictureEnglishChunks key=\{lesson\.id\}/);
- const css=fs.readFileSync("web-spa/src/teacher/pictureEnglish.css","utf8");
+ const css=fs.readFileSync("web-spa/src/teacher/pictureEnglish.css","utf8")+fs.readFileSync("web-spa/src/teacher/duckShowPlayer.css","utf8");
  assert.match(css,/\.picture-english-anchor-dot\{[^}]*width:44px;height:44px/);
  assert.match(css,/\.picture-english-chunks article\.is-hidden[^{]*\{[^}]*filter:blur\(7px\)/);
 });
@@ -144,7 +144,7 @@ test("Picture English integrates lazy Koolo Duck tutor companion with 8 WebP spr
  const buddy=fs.readFileSync("web-spa/src/components/KooloDuckBuddy.tsx","utf8");
  const entry=fs.readFileSync("web-spa/src/teacher/PictureEnglishEntryCard.tsx","utf8");
  const quiz=fs.readFileSync("web-spa/src/teacher/SelfStudyQuiz.tsx","utf8");
- const css=fs.readFileSync("web-spa/src/teacher/pictureEnglish.css","utf8");
+ const css=fs.readFileSync("web-spa/src/teacher/pictureEnglish.css","utf8")+fs.readFileSync("web-spa/src/teacher/duckShowPlayer.css","utf8");
  assert.match(page,/lazy\(\(\)=>import\("\.\/PictureEnglishDuckBuddy"\)/);
  assert.match(page,/<PictureEnglishDuckBuddy /);
  assert.match(page,/picture-english-duck-check/);
@@ -196,7 +196,7 @@ test("Picture English supports hands-free Duck Auto-Class with 3-lesson chaining
 test("Picture English Cinema Show puts bilingual lesson text on the board and keeps subtitles optional",()=>{
  const page=fs.readFileSync("web-spa/src/teacher/PictureEnglishPage.tsx","utf8");
  const show=fs.readFileSync("web-spa/src/teacher/PictureEnglishDuckShow.tsx","utf8");
- const css=fs.readFileSync("web-spa/src/teacher/pictureEnglish.css","utf8");
+ const css=fs.readFileSync("web-spa/src/teacher/pictureEnglish.css","utf8")+fs.readFileSync("web-spa/src/teacher/duckShowPlayer.css","utf8");
  assert.match(page,/lazy\(\(\)=>import\("\.\/PictureEnglishDuckShow"\)/);
  assert.match(page,/<PictureEnglishDuckShow /);
  assert.match(show,/showSubtitles&&/);

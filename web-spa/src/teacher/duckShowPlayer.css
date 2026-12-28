@@ -1,0 +1,37 @@
+/* Shared full-focus Koolo Duck Cinema Show player styles */
+.duck-show-shell{display:flex;flex-direction:column;gap:8px;min-width:0}
+.duck-show-subtitles{padding:10px 14px;border-radius:14px;background:#2f2520;color:#fffdf7;text-align:center}
+.duck-show-act{display:inline-block;margin-bottom:3px;padding:1px 8px;border-radius:999px;background:rgba(242,193,78,.22);color:#f7d26a;font-size:11px;font-weight:800;letter-spacing:.04em}
+.duck-show-act.is-cat{background:rgba(130,196,236,.24);color:#b7e3ff}
+.duck-show-sub-en{margin:0;font-size:18px;line-height:1.3;font-weight:800;color:#fffdf7}
+.duck-show-sub-zh{margin:4px 0 0;font-size:13.5px;line-height:1.4;color:rgba(255,250,238,.9)}
+.duck-show-stage{position:relative;width:100%;border-radius:16px;overflow:hidden;border:1.5px solid #dccbb1;background:#fdf9ef}
+.duck-show-canvas{display:block;width:100%;aspect-ratio:460/350;cursor:pointer}
+.duck-show-progress{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(109,31,82,.16)}
+.duck-show-progress span{display:block;height:100%;background:#8e2a63;transition:width .28s ease}
+.duck-show-next-lesson{width:100%;min-height:56px;padding:12px 16px;border:0;border-radius:14px;background:#6d1f52;color:#fff;font:inherit;font-size:16px;font-weight:850;cursor:pointer;box-shadow:0 5px 16px rgba(68,27,54,.22)}
+.duck-show-teacher-cta{width:100%;min-height:44px;padding:8px 14px;border:1px solid var(--accent);border-radius:12px;background:var(--accent-soft);color:var(--accent);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+
+.duck-deck{display:grid;gap:8px;min-width:0;padding:0 5px 10px}
+.duck-show-controls,.duck-more,.duck-recap{display:flex;align-items:center;justify-content:space-evenly;gap:2px}
+.duck-show-controls button,.duck-more button,.duck-expand{display:grid;place-items:center;min-width:0;flex:1;min-height:44px;padding:0;border:0;background:transparent;color:inherit;cursor:pointer;font:inherit;font-size:14px;font-weight:750;border-radius:14px;touch-action:manipulation}
+.duck-show-controls button:disabled{opacity:.3;cursor:default}
+.duck-show-controls .duck-show-play{flex:0 0 48px;height:48px;border-radius:50%;background:#752354;color:white;box-shadow:0 4px 10px #69214c29}
+.duck-deck button[aria-pressed=true]:not(.is-incorrect):not(.is-correct){background:#fae8f3;color:#752354}
+.duck-expand{position:absolute;top:6px;right:6px;width:44px;background:#fffaf0e6;color:#54372f;box-shadow:0 1px 5px #35220c24}
+.duck-more{background:var(--surface);color:var(--text);border-radius:14px;flex-wrap:wrap}
+.duck-more button{flex:1 1 70px;font-size:13px}
+.duck-recap{justify-content:center;flex-wrap:wrap;gap:6px;padding-block:6px;font-weight:700}
+.duck-recap span+span:before{content:"→";margin-right:6px;opacity:.6}
+
+.duck-show-shell[data-focus]{position:fixed;inset:0;z-index:2147483646;box-sizing:border-box;width:100%;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:#211d21;color:white;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:0;overscroll-behavior:contain}
+.duck-show-shell[data-focus] .duck-show-stage{align-self:center;width:min(100%,131dvh);height:100%;display:grid;place-items:center;background:none;border:0;border-radius:0;container-type:size}
+.duck-show-shell[data-focus] .duck-show-canvas{width:min(100%,131.42cqh);height:auto;max-height:100%;object-fit:contain}
+.duck-show-shell[data-focus] .duck-deck{box-sizing:border-box;width:min(100%,630px);max-height:48dvh;overflow:auto;padding:8px 12px}
+.duck-show-shell[data-focus] .duck-show-choice-panel{color:var(--text);background:var(--surface)}
+.duck-show-shell[data-hidden] :is(.duck-deck,.duck-expand){display:none}
+.duck-show-shell[data-hidden]{grid-template-rows:minmax(0,1fr)}
+@media(orientation:landscape){
+ .duck-show-shell[data-focus]:not([data-hidden]){grid-template-columns:minmax(0,1fr) clamp(284px,38vw,440px);grid-template-rows:minmax(0,1fr)}
+ .duck-show-shell[data-focus] .duck-deck{max-height:100%;align-self:center;padding:8px}
+}
