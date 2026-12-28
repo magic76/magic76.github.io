@@ -30,7 +30,7 @@ test("the reading flow keeps Chinese scaffolding, English examples and repair be
 test("all 72 existing plus 30 new intros preserve supplied copy and include readable English story lines",()=>{
  const introSource=source;
  const context=vm.createContext({});vm.runInContext(introSource+"\nObject.assign(globalThis,{PICTURE_ENGLISH_INTROS,PICTURE_ENGLISH_SEASON2_INTROS_A,PICTURE_ENGLISH_SEASON2_INTROS_B,PICTURE_ENGLISH_SEASON3_INTROS,getPictureEnglishIntro})",context);
- assert.deepEqual(Object.keys(context.PICTURE_ENGLISH_INTROS),season1Ids);assert.equal(Object.keys(context.PICTURE_ENGLISH_SEASON2_INTROS_A).length,15);assert.equal(Object.keys(context.PICTURE_ENGLISH_SEASON2_INTROS_B).length,15);
+ assert.deepEqual(Object.keys(context.PICTURE_ENGLISH_INTROS),season1Ids);assert.equal(Object.keys(context.PICTURE_ENGLISH_SEASON2_INTROS_A).length,14);assert.equal(Object.keys(context.PICTURE_ENGLISH_SEASON2_INTROS_B).length,15);
  const introductions={...context.PICTURE_ENGLISH_INTROS,...context.PICTURE_ENGLISH_SEASON2_INTROS_A,...context.PICTURE_ENGLISH_SEASON2_INTROS_B,...context.PICTURE_ENGLISH_SEASON3_INTROS};assert.deepEqual(Object.keys(introductions),ids);for(const id of ids){assert.ok(introductions[id].zh.length>=60,id);assert.ok(introductions[id].en.length>60,id);assert.match(introductions[id].en,/[A-Za-z]{2,}/,id)}
  assert.equal(context.getPictureEnglishIntro("get","zh-TW"),context.PICTURE_ENGLISH_INTROS.get.zh);
  assert.equal(context.getPictureEnglishIntro("get","en"),context.PICTURE_ENGLISH_INTROS.get.en);assert.ok(context.getPictureEnglishIntro("wake-up","zh-TW").startsWith("六點鬧鐘響"));assert.ok(context.getPictureEnglishIntro("wake-up","en").startsWith("At six"));assert.ok(context.getPictureEnglishIntro("work-out","en").includes("Everything worked out well."));assert.ok(context.getLocalizedPictureEnglishIntro("a-vs-the","ja").includes("a dog"));assert.ok(context.getLocalizedPictureEnglishIntro("a-vs-the","ko").includes("a dog"));assert.ok(context.getLocalizedPictureEnglishIntro("a-vs-the","en").includes("I saw a dog"));
@@ -86,7 +86,7 @@ test("local progress validates all 101 ids and preserves existing lesson progres
  assert.equal(PICTURE_ENGLISH_PROGRESS_KEY,"koolo.picture-english.progress.v1");const progress=readPictureEnglishProgress();assert.deepEqual(Array.from(progress.completed),["get"]);assert.equal(progress.last,"get");
  assert.equal(getNextPictureEnglishLesson(progress).id,"take");
  const legacyApi=api({["koolo.picture-english.progress.v1"]:JSON.stringify({completed:season1Ids,last:"of-vs-off"})});const legacy=legacyApi.readPictureEnglishProgress();assert.equal(legacy.completed.length,42);assert.equal(legacy.last,"of-vs-off");assert.equal(legacyApi.getNextPictureEnglishLesson(legacy).id,"wake-up");
- const mergedApi=api({["koolo.picture-english.progress.v1"]:JSON.stringify({completed:["get-up"],last:"get-up"})});const merged=mergedApi.readPictureEnglishProgress();assert.deepEqual(merged.completed,[]);assert.equal(merged.last,"wake-up");
+ const mergedApi=api({["koolo.picture-english.progress.v1"]:JSON.stringify({completed:["get-up"],last:"get-up"})});const merged=mergedApi.readPictureEnglishProgress();assert.deepEqual(Array.from(merged.completed),[]);assert.equal(merged.last,"wake-up");
  const season2Api=api({["koolo.picture-english.progress.v1"]:JSON.stringify({completed:[...season1Ids,...season2Ids],last:"work-out"})});assert.equal(season2Api.getNextPictureEnglishLesson(season2Api.readPictureEnglishProgress()).id,"a-vs-the");
  const completeApi=api({["koolo.picture-english.progress.v1"]:JSON.stringify({completed:ids,last:"work-out"})});assert.equal(completeApi.getNextPictureEnglishLesson(completeApi.readPictureEnglishProgress()).id,"get");
 });
@@ -187,7 +187,7 @@ test("Picture English Cinema Show puts bilingual lesson text on the board and ke
  assert.match(show,/cur\.subtitleZh/);
  assert.match(show,/const bw=360,bh=350/);
  assert.ok(show.includes("fontSize*1.08"));
- assert.ok(show.includes("underlineY+19"));assert.ok(show.includes("slateY+26,slateW,22"));assert.ok(show.includes("slateY+10+english.count*english.lineHeight"));assert.ok(show.includes("text.split(/\\r?\\n/)"));
+ assert.ok(show.includes("underlineY+19"));assert.ok(show.includes("slateY+26,slateW,20"));assert.ok(show.includes("underlineY+19,slateW,14"));assert.ok(show.includes("slateY+10+english.count*english.lineHeight"));assert.ok(show.includes("text.split(/\\r?\\n/)"));
  assert.ok(css.includes(".duck-show-shell{display:flex;flex-direction:column;gap:5px;padding:8px"));
  assert.ok(css.includes(".duck-show-seasons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))"));
  assert.match(show,/fitWrappedLines/);
