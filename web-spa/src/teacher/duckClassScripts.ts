@@ -83,7 +83,7 @@ const pickup:Line[]=[
 
 
 const wakeUp:Line[]=[
- ["Eyes open? That's wake up. Feet down? That's get up.","睜開眼是 wake up；腳踩地才是 get up。","wake up / get up","teach"],
+ ["wake up = eyes open\nget up = feet on floor","wake up：醒來，眼睛睜開\nget up：起床，腳踩地板","wake up / get up","teach",undefined,"Wake up: your eyes open. Get up: your feet hit the floor."],
  ["An alarm rings. You're still lying in bed. What happened?","鬧鐘響了，你還躺在床上。你覺得發生什麼事？","Eyes open","teach"],
  ["Quick guess: are you awake, or out of bed?","先猜猜：你只是醒來了，還是已經離開床了？","wake up / get up","answer"],
  ["That's wake up. Your mind is awake before your feet move.","這就是 wake up。意識醒來了，腳卻還沒動。","wake up = 醒來","teach"],

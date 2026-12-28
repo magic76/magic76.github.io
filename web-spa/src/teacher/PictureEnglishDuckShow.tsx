@@ -683,20 +683,23 @@ export function PictureEnglishDuckShow({
             ctx.fillText(cur.actLabel.toUpperCase(),slateX,slateY);
 
             const fitWrappedLines=(text:string,x:number,y:number,maxWidth:number,preferredSize:number,minSize:number,maxLines:number,weight:number,fontFamily:string)=>{
-              const cjk=Array.from(text).some(char=>((char.charCodeAt(0)>=0x3400&&char.charCodeAt(0)<=0x9fff)||(char.charCodeAt(0)>=0x3040&&char.charCodeAt(0)<=0x30ff)));
-              const tokens=cjk?Array.from(text):text.trim().split(" ").filter(Boolean);
+              const paragraphs=text.split(/\r?\n/);
               const wrap=(size:number)=>{
                 ctx.font=`${weight} ${size}px ${fontFamily}`;
                 const lines:string[]=[];
-                let line="";
-                for(const token of tokens){
-                  const candidate=line?(cjk?line+token:line+" "+token):token;
-                  if(line&&ctx.measureText(candidate).width>maxWidth){
-                    lines.push(line);
-                    line=token;
-                  }else line=candidate;
+                for(const paragraph of paragraphs){
+                  const cjk=Array.from(paragraph).some(char=>((char.charCodeAt(0)>=0x3400&&char.charCodeAt(0)<=0x9fff)||(char.charCodeAt(0)>=0x3040&&char.charCodeAt(0)<=0x30ff)));
+                  const tokens=cjk?Array.from(paragraph):paragraph.trim().split(" ").filter(Boolean);
+                  let line="";
+                  for(const token of tokens){
+                    const candidate=line?(cjk?line+token:line+" "+token):token;
+                    if(line&&ctx.measureText(candidate).width>maxWidth){
+                      lines.push(line);
+                      line=token;
+                    }else line=candidate;
+                  }
+                  if(line)lines.push(line);
                 }
-                if(line)lines.push(line);
                 return lines;
               };
               let fontSize=preferredSize;
@@ -719,10 +722,10 @@ export function PictureEnglishDuckShow({
 
             const mainTxt=cur.subtitleEn||cur.cardText||"";
             ctx.fillStyle=cur.pose==="card_warn"?"#ffb4bc":cur.pose==="card_ok"?"#b9f5d2":"#fffdf6";
-            const english=fitWrappedLines(mainTxt,slateX,slateY+38,slateW,22,14,3,700,"Georgia, serif");
+            const english=fitWrappedLines(mainTxt,slateX,slateY+26,slateW,22,14,3,700,"Georgia, serif");
 
             // Keep the underline and translation inside the board even for long lesson lines.
-            const underlineY=slateY+38+english.count*english.lineHeight;
+            const underlineY=slateY+10+english.count*english.lineHeight;
             const lineW=Math.min(slateW,ctx.measureText(mainTxt).width)*st.underline;
             ctx.strokeStyle=cur.pose==="card_warn"?"rgba(255,148,162,0.88)":"rgba(247,210,106,0.92)";
             ctx.lineWidth=4;
@@ -733,7 +736,7 @@ export function PictureEnglishDuckShow({
             ctx.stroke();
 
             ctx.fillStyle="rgba(255,250,238,0.92)";
-            fitWrappedLines(cur.subtitleZh||"",slateX,underlineY+22,slateW,16,12,3,600,"sans-serif");
+            fitWrappedLines(cur.subtitleZh||"",slateX,underlineY+19,slateW,16,12,3,600,"sans-serif");
             ctx.restore();
           }else{
             const cx=W*0.61,cy=H*0.56,cw=360,ch=160;
