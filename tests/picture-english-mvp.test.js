@@ -7,12 +7,12 @@ const sourceFiles=["web-spa/src/teacher/pictureEnglishTypes.ts","web-spa/src/tea
 const source=sourceFiles.map(file=>stripTypeScriptTypes(fs.readFileSync(file,"utf8"),{mode:"strip"}).replace(/^import[^\n]*\n/gm,"").replace(/^export /gm,"")).join("\n");
 function api(storage={}){const context=vm.createContext({localStorage:{getItem:key=>storage[key]??null}});vm.runInContext(source+"\nObject.assign(globalThis,{PICTURE_ENGLISH_LESSONS,PICTURE_ENGLISH_WORD_LESSONS,PICTURE_ENGLISH_PREPOSITION_LESSONS,PICTURE_ENGLISH_PROGRESS_KEY,readPictureEnglishProgress,getNextPictureEnglishLesson,pictureEnglishMaterial,PICTURE_ENGLISH_PHRASAL_VERB_LESSONS,PICTURE_ENGLISH_UNDERSTANDING_LESSONS,localizePictureEnglishLesson,getLocalizedPictureEnglishIntro})",context);return context}
 const season1Ids=["get","take","make","by-with","to-for","in-on-at","give","go","come","put","keep","let","see","look","want","need","know","think","feel","say","tell","ask","try","use","find","bring","hold","turn","run","move","work","play","help","from","into-vs-out-of","over-vs-under","behind-vs-in-front-of","between","through","about","before-vs-after","of-vs-off"];
-const season2Ids=["get-up","wake-up","put-on","take-off","try-on","pay-for","pick-up","put-off","turn-on","turn-off","look-for","look-after","take-care-of","come-back","go-back","go-out","come-in","sit-down","stand-up","get-out","get-over","give-up","find-out","run-out-of","bring-back","keep-going","hang-out","cheer-up","calm-down","work-out"];
+const season2Ids=["wake-up","put-on","take-off","try-on","pay-for","pick-up","put-off","turn-on","turn-off","look-for","look-after","take-care-of","come-back","go-back","go-out","come-in","sit-down","stand-up","get-out","get-over","give-up","find-out","run-out-of","bring-back","keep-going","hang-out","cheer-up","calm-down","work-out"];
 const season3Ids=["a-vs-the","ed-vs-ing","hard-vs-hardly","some-vs-any","say-vs-tell","borrow-vs-lend","fun-vs-funny","house-vs-home","job-vs-work","see-watch-look","listen-vs-hear","make-vs-do","will-vs-going-to","actually","bring-vs-take","come-vs-go","win-vs-beat","miss","right","mean","fine","free","light","check","point","match","present","date","cool","price-vs-cost"];
 const ids=[...season1Ids,...season2Ids,...season3Ids];
-test("Picture English includes all 102 lessons in sequence with four 30/12/30/30 groups",()=>{
+test("Picture English includes all 101 lessons in sequence with four 30/12/29/30 groups",()=>{
  const {PICTURE_ENGLISH_LESSONS:lessons,PICTURE_ENGLISH_WORD_LESSONS:words,PICTURE_ENGLISH_PREPOSITION_LESSONS:prepositions}=api();
- assert.deepEqual(Array.from(lessons,x=>x.id),ids);assert.equal(words.length,30);assert.equal(prepositions.length,12);assert.equal(api().PICTURE_ENGLISH_PHRASAL_VERB_LESSONS.length,30);assert.equal(api().PICTURE_ENGLISH_UNDERSTANDING_LESSONS.length,30);assert.deepEqual(Array.from(api().PICTURE_ENGLISH_UNDERSTANDING_LESSONS,x=>x.id),season3Ids);for(const id of [...season2Ids,...season3Ids])assert.ok(fs.existsSync("web-spa/public/images/picture-english/"+id+".webp"),id);
+ assert.deepEqual(Array.from(lessons,x=>x.id),ids);assert.equal(words.length,30);assert.equal(prepositions.length,12);assert.equal(api().PICTURE_ENGLISH_PHRASAL_VERB_LESSONS.length,29);assert.equal(api().PICTURE_ENGLISH_UNDERSTANDING_LESSONS.length,30);assert.deepEqual(Array.from(api().PICTURE_ENGLISH_UNDERSTANDING_LESSONS,x=>x.id),season3Ids);for(const id of [...season2Ids,...season3Ids])assert.ok(fs.existsSync("web-spa/public/images/picture-english/"+id+".webp"),id);
  for(const lesson of lessons){assert.ok(lesson.core.length>2,lesson.id);assert.ok(lesson.firstQuestion.endsWith("?"),lesson.id);assert.ok(lesson.starter.length>2,lesson.id);assert.equal(lesson.blocks.length,3,lesson.id);assert.equal(lesson.dialogue.length,4,lesson.id);assert.ok(lesson.tip.length>3,lesson.id);assert.ok(lesson.correct.length>2,lesson.id);assert.ok(lesson.nextWord.length>1&&lesson.nextHook.length>2,lesson.id);assert.ok(lesson.teacherPoint.length>3,lesson.id);for(const block of lesson.blocks)assert.ok(block.text&&block.cue&&block.example&&block.swap,lesson.id)}
 });
 test("the reading flow keeps Chinese scaffolding, English examples and repair before self-check",()=>{
@@ -25,7 +25,7 @@ test("the reading flow keeps Chinese scaffolding, English examples and repair be
  assert.match(page,/getLocalizedPictureEnglishIntro/);assert.match(page,/renderIntro\(getLocalizedPictureEnglishIntro\(lesson\.id,locale\),en\)/);assert.match(page,/picture-english-intro-bubble is-/);assert.match(page,/picture-english-intro-narration/);assert.match(css,/\.picture-english-intro-bubble\.is-left\{[^}]*background:var\(--accent-soft\)/);assert.match(css,/\.picture-english-intro-bubble\.is-right\{[^}]*background:#fff/);assert.match(css,/\.picture-english-intro-narration\{[^}]*color:var\(--muted\);font-size:14px/);assert.match(css,/picture-english-intro-bubble\{[^}]*max-width:88%[^}]*overflow-wrap:anywhere/);assert.match(page,/picture-english-sheet-grid/);assert.match(page,/PICTURE_ENGLISH_WORD_LESSONS/);assert.match(page,/PICTURE_ENGLISH_PREPOSITION_LESSONS/);
  for(const rule of ["min-width:0","aspect-ratio:16/9","overflow-wrap:anywhere","font-size:18px","font-size:22px"])assert.ok(css.includes(rule),rule);
  assert.match(css,/@media\(max-width:520px\)/);
- const card=fs.readFileSync("web-spa/src/teacher/PictureEnglishEntryCard.tsx","utf8");assert.match(card,/getNextPictureEnglishLesson/);assert.match(card,/lesson\.word/);assert.match(card,/今天：/);assert.match(card,/已打通/);assert.match(card,/\/102/);
+ const card=fs.readFileSync("web-spa/src/teacher/PictureEnglishEntryCard.tsx","utf8");assert.match(card,/getNextPictureEnglishLesson/);assert.match(card,/lesson\.word/);assert.match(card,/今天：/);assert.match(card,/已打通/);assert.match(card,/PICTURE_ENGLISH_LESSONS\.length/);
 });
 test("all 72 existing plus 30 new intros preserve supplied copy and include readable English story lines",()=>{
  const introSource=source;
@@ -33,9 +33,9 @@ test("all 72 existing plus 30 new intros preserve supplied copy and include read
  assert.deepEqual(Object.keys(context.PICTURE_ENGLISH_INTROS),season1Ids);assert.equal(Object.keys(context.PICTURE_ENGLISH_SEASON2_INTROS_A).length,15);assert.equal(Object.keys(context.PICTURE_ENGLISH_SEASON2_INTROS_B).length,15);
  const introductions={...context.PICTURE_ENGLISH_INTROS,...context.PICTURE_ENGLISH_SEASON2_INTROS_A,...context.PICTURE_ENGLISH_SEASON2_INTROS_B,...context.PICTURE_ENGLISH_SEASON3_INTROS};assert.deepEqual(Object.keys(introductions),ids);for(const id of ids){assert.ok(introductions[id].zh.length>=60,id);assert.ok(introductions[id].en.length>60,id);assert.match(introductions[id].en,/[A-Za-z]{2,}/,id)}
  assert.equal(context.getPictureEnglishIntro("get","zh-TW"),context.PICTURE_ENGLISH_INTROS.get.zh);
- assert.equal(context.getPictureEnglishIntro("get","en"),context.PICTURE_ENGLISH_INTROS.get.en);assert.ok(context.getPictureEnglishIntro("get-up","zh-TW").startsWith("冬天早上"));assert.ok(context.getPictureEnglishIntro("get-up","en").startsWith("At 6:30"));assert.ok(context.getPictureEnglishIntro("work-out","en").includes("Everything worked out well."));assert.ok(context.getLocalizedPictureEnglishIntro("a-vs-the","ja").includes("a dog"));assert.ok(context.getLocalizedPictureEnglishIntro("a-vs-the","ko").includes("a dog"));assert.ok(context.getLocalizedPictureEnglishIntro("a-vs-the","en").includes("I saw a dog"));
+ assert.equal(context.getPictureEnglishIntro("get","en"),context.PICTURE_ENGLISH_INTROS.get.en);assert.ok(context.getPictureEnglishIntro("wake-up","zh-TW").startsWith("六點鬧鐘響"));assert.ok(context.getPictureEnglishIntro("wake-up","en").startsWith("At six"));assert.ok(context.getPictureEnglishIntro("work-out","en").includes("Everything worked out well."));assert.ok(context.getLocalizedPictureEnglishIntro("a-vs-the","ja").includes("a dog"));assert.ok(context.getLocalizedPictureEnglishIntro("a-vs-the","ko").includes("a dog"));assert.ok(context.getLocalizedPictureEnglishIntro("a-vs-the","en").includes("I saw a dog"));
 });
-test("all 102 stories across Chinese, English, Japanese and Korean preserve copy and render English speech as bubbles",()=>{
+test("all 101 stories across Chinese, English, Japanese and Korean preserve copy and render English speech as bubbles",()=>{
  const introFiles=["web-spa/src/teacher/pictureEnglishIntroPresentation.ts"];
  const introSource=source+"\n"+introFiles.map(file=>stripTypeScriptTypes(fs.readFileSync(file,"utf8"),{mode:"strip"}).replace(/^import[^\n]*\n/gm,"").replace(/^export /gm,"")).join("\n");
  const context=vm.createContext({});vm.runInContext(introSource+"\nObject.assign(globalThis,{splitPictureEnglishIntro,PICTURE_ENGLISH_LESSONS})",context);
@@ -48,7 +48,7 @@ test("mobile lessons switch through five swipeable sections and expose an access
  assert.match(page,/role="tablist"/);assert.match(page,/aria-selected=\{active===index\}/);assert.match(page,/aria-controls=\{"picture-english-panel-"\+index\}/);
  assert.match(page,/onPointerDown=\{onPointerDown\}/);assert.match(page,/onPointerMove=\{onPointerMove\}/);assert.match(page,/event\.currentTarget\.setPointerCapture/);assert.match(page,/Math\.round\(-projected\)/);assert.match(page,/Math\.abs\(start\.velocity\)>.65/);assert.match(css,/\.picture-english-zone-shell\{[^}]*min-height:420px[^}]*touch-action:pan-y/);assert.match(css,/touch-action:pan-y/);assert.match(css,/picture-english-zone-track\.is-dragging\{transition:none;/);
  assert.doesNotMatch(page,/picture-english-zone-controls|picture-english-dots/);assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{\.picture-english-zone-track\{transition:none\}\}/);
- assert.match(page,/aria-haspopup="dialog"/);assert.match(page,/role="dialog" aria-modal="true"/);assert.match(page,/labels\.foundations/);assert.match(page,/labels\.everyday/);assert.match(page,/labels\.aha/);assert.ok(page.includes("wordCount+prepCount}/42"));assert.match(page,/PICTURE_ENGLISH_WORD_LESSONS\.map\(drawLesson\)/);assert.match(page,/PICTURE_ENGLISH_PREPOSITION_LESSONS\.map\(drawLesson\)/);assert.match(page,/PICTURE_ENGLISH_PHRASAL_VERB_LESSONS\.map\(drawLesson\)/);assert.match(page,/PICTURE_ENGLISH_UNDERSTANDING_LESSONS\.map\(drawLesson\)/);assert.match(page,/foundations:"Picture the meaning"/);assert.match(page,/everyday:"Everyday phrases"/);assert.match(page,/everyday:"生活裡會用"/);assert.match(page,/aha:"一聽就懂"/);assert.match(page,/aha:"なるほど"/);assert.match(page,/aha:"아하!"/);assert.match(page,/lessonIndex\+1}\/102/);assert.match(page,/role="progressbar"/);assert.doesNotMatch(page,/learnSlim\.pictureTitle|labels\.words\} \{wordCount\}/);assert.match(page,/PICTURE_ENGLISH_LESSONS\.find\(item=>item\.id===requested\)/);
+ assert.match(page,/aria-haspopup="dialog"/);assert.match(page,/role="dialog" aria-modal="true"/);assert.match(page,/labels\.foundations/);assert.match(page,/labels\.everyday/);assert.match(page,/labels\.aha/);assert.ok(page.includes("wordCount+prepCount}/42"));assert.match(page,/PICTURE_ENGLISH_WORD_LESSONS\.map\(drawLesson\)/);assert.match(page,/PICTURE_ENGLISH_PREPOSITION_LESSONS\.map\(drawLesson\)/);assert.match(page,/PICTURE_ENGLISH_PHRASAL_VERB_LESSONS\.map\(drawLesson\)/);assert.match(page,/PICTURE_ENGLISH_UNDERSTANDING_LESSONS\.map\(drawLesson\)/);assert.match(page,/foundations:"Picture the meaning"/);assert.match(page,/everyday:"Everyday phrases"/);assert.match(page,/everyday:"生活裡會用"/);assert.match(page,/aha:"一聽就懂"/);assert.match(page,/aha:"なるほど"/);assert.match(page,/aha:"아하!"/);assert.ok(page.includes("lessonIndex+1}/{PICTURE_ENGLISH_LESSONS.length}"));assert.match(page,/role="progressbar"/);assert.doesNotMatch(page,/learnSlim\.pictureTitle|labels\.words\} \{wordCount\}/);assert.match(page,/PICTURE_ENGLISH_LESSONS\.find\(item=>item\.id===requested\)/);
  assert.match(page,/setActive\(0\);setSheetOpen\(false\)/);assert.match(page,/aria-current=\{item\.id===lesson\.id\?"true":undefined\}/);assert.match(page,/item\.id===next\.id/);assert.match(page,/localStorage\.setItem\(PICTURE_ENGLISH_PROGRESS_KEY/);assert.match(page,/completed:\[\.\.\.new Set/);
  assert.match(page,/picture-english-preview-line/);assert.match(page,/role="progressbar"/);const tomorrowStart=page.indexOf('{index===4&&<section className="picture-english-card picture-english-tomorrow">'),teaching=page.indexOf('<aside className="picture-english-teaching"'),nextLesson=page.indexOf('className="picture-english-next-lesson"'),tomorrowEnd=page.indexOf('</section>}',tomorrowStart);assert.ok(tomorrowStart>=0&&tomorrowStart<teaching&&teaching<nextLesson&&nextLesson<tomorrowEnd,"teacher and next lesson actions belong only to the Tomorrow section");assert.match(css,/picture-english-checks\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);assert.match(css,/picture-english-checks label\{[^}]*min-height:44px/);
  assert.doesNotMatch(page,/<select|跟老師說|picture-english-sticky/);assert.match(page,/picture-english-teaching-cta/);assert.match(page,/practiceWithTeacher:"跟老師練這課"/);assert.match(page,/state:\{pictureEnglishId:lesson\.id\}/);assert.match(page,/Ask the learner to use/);assert.match(page,/lesson\.teacherPoint/);assert.match(css,/picture-english-save\{[^}]*margin:8px 0 10px/);assert.match(css,/picture-english-teaching/);
@@ -81,11 +81,12 @@ test("direct links receive private noindex HTML shells and route coverage includ
  const prepare=fs.readFileSync("scripts/prepare-cloudflare.mjs","utf8"),contract=fs.readFileSync("tests/cloudflare-deployment.test.js","utf8");
  assert.ok(prepare.includes('"/teacher/course/picture-english"'));assert.ok(contract.includes('"/teacher/course/picture-english"'));
 });
-test("local progress validates all 102 ids and preserves existing lesson progress",()=>{
+test("local progress validates all 101 ids and preserves existing lesson progress",()=>{
  const {PICTURE_ENGLISH_PROGRESS_KEY,readPictureEnglishProgress,getNextPictureEnglishLesson}=api({["koolo.picture-english.progress.v1"]:JSON.stringify({completed:["get","bad"],last:"get"})});
  assert.equal(PICTURE_ENGLISH_PROGRESS_KEY,"koolo.picture-english.progress.v1");const progress=readPictureEnglishProgress();assert.deepEqual(Array.from(progress.completed),["get"]);assert.equal(progress.last,"get");
  assert.equal(getNextPictureEnglishLesson(progress).id,"take");
- const legacyApi=api({["koolo.picture-english.progress.v1"]:JSON.stringify({completed:season1Ids,last:"of-vs-off"})});const legacy=legacyApi.readPictureEnglishProgress();assert.equal(legacy.completed.length,42);assert.equal(legacy.last,"of-vs-off");assert.equal(legacyApi.getNextPictureEnglishLesson(legacy).id,"get-up");
+ const legacyApi=api({["koolo.picture-english.progress.v1"]:JSON.stringify({completed:season1Ids,last:"of-vs-off"})});const legacy=legacyApi.readPictureEnglishProgress();assert.equal(legacy.completed.length,42);assert.equal(legacy.last,"of-vs-off");assert.equal(legacyApi.getNextPictureEnglishLesson(legacy).id,"wake-up");
+ const mergedApi=api({["koolo.picture-english.progress.v1"]:JSON.stringify({completed:["get-up"],last:"get-up"})});const merged=mergedApi.readPictureEnglishProgress();assert.deepEqual(merged.completed,["wake-up"]);assert.equal(merged.last,"wake-up");
  const season2Api=api({["koolo.picture-english.progress.v1"]:JSON.stringify({completed:[...season1Ids,...season2Ids],last:"work-out"})});assert.equal(season2Api.getNextPictureEnglishLesson(season2Api.readPictureEnglishProgress()).id,"a-vs-the");
  const completeApi=api({["koolo.picture-english.progress.v1"]:JSON.stringify({completed:ids,last:"work-out"})});assert.equal(completeApi.getNextPictureEnglishLesson(completeApi.readPictureEnglishProgress()).id,"get");
 });
@@ -96,10 +97,10 @@ test("picture English hides only the shared contact footer",()=>{
  assert.match(chrome,/fortuneHome\?<footer className="fortune-home-footer"[^]*:hideContactFooter\?null:<footer className="crew-contact-footer shell"/);
 });
 
-test("duck contrast anchors cover all 102 lessons",()=>{
+test("duck contrast anchors cover all 101 lessons",()=>{
  const {PICTURE_ENGLISH_LESSONS:lessons}=api();
  const anchored=lessons.filter(lesson=>lesson.anchor);
- assert.equal(anchored.length,102);
+ assert.equal(anchored.length,101);
  for(const id of["get","take","make","give","go"])assert.ok(anchored.some(lesson=>lesson.id===id),id);
  for(const lesson of anchored){
   assert.equal(lesson.anchor.image,"/images/picture-english/duck/"+lesson.id+".webp",lesson.id);
@@ -225,13 +226,13 @@ test("Retired sentence links fall through to Picture English while Duck Show sta
  assert.match(page,/<PictureEnglishDuckTheater /);
 });
 
-test("All 102 Duck classes keep English speech, concise pacing, and chapter boundaries",()=>{
+test("All 101 Duck classes keep English speech, concise pacing, and chapter boundaries",()=>{
  const file=fs.readFileSync("web-spa/src/teacher/duckClassScripts.ts","utf8");
  const js=stripTypeScriptTypes(file,{mode:"strip"}).replace(/^export /gm,"");
  const {duckClass,DUCK_CLASS_PART_BOUNDARIES}=vm.runInNewContext(js+"\n;({duckClass,DUCK_CLASS_PART_BOUNDARIES})");
  const pilots=["get","in-on-at","pick-up","wake-up"];
  const lessons=Array.from(api().PICTURE_ENGLISH_LESSONS);
- assert.equal(lessons.length,102);
+ assert.equal(lessons.length,101);
  const packs={};
  for(const [group,name] of Object.entries({words:"Word",prepositions:"Place",phrasalVerbs:"Phrase",understanding:"Contrast"})){
   const source=fs.readFileSync('web-spa/src/teacher/duck'+name+'Stories.ts',"utf8");
