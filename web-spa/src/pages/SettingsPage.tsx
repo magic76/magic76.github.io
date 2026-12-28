@@ -47,6 +47,8 @@ export function SettingsPage(){
  const canChooseModel=ready&&(admin||Boolean(geminiKey()));
  const[backupBusy,setBackupBusy]=useState(false),[backupStatus,setBackupStatus]=useState("");
  const[recordCleared,setRecordCleared]=useState(false);
+ const[memoryDialogOpen,setMemoryDialogOpen]=useState(false);
+ useEffect(()=>{if(!memoryDialogOpen)return;const close=(event:KeyboardEvent)=>{if(event.key==="Escape")setMemoryDialogOpen(false)};window.addEventListener("keydown",close);return()=>window.removeEventListener("keydown",close)},[memoryDialogOpen]);
  const {loading:memoryAccountLoading}=useAssessmentAccount();
  const[personalMemory,setPersonalMemory]=useState(personalMemoryEnabled),[friendTopicsMemory,setFriendTopicsMemory]=useState(friendMemoryEnabled);
  const[orbAvailable,setOrbAvailable]=useState(false);
@@ -104,18 +106,24 @@ export function SettingsPage(){
    <p>{t("group.memoryIntro")}</p>
   </header>
  <section id="memory-settings" className="section panel settings-memory-panel">
-  <div className="section-head"><h2>{t("memory.title")}</h2><small>{t("memory.tagline")}</small></div>
-  <p className="meta">{t("memory.intro")}</p>
-  <label className="row" style={{gap:12,alignItems:"flex-start",marginTop:16}}>
-   <input type="checkbox" checked={personalMemory} disabled={memoryAccountLoading} onChange={e=>{const value=e.target.checked;setPersonalMemoryEnabled(value);setPersonalMemory(value)}}/>
-   <span><strong>{t("memory.personal")}</strong><small className="meta" style={{display:"block",marginTop:4}}>{t("memory.personalDesc")}</small></span>
-  </label>
-  <label className="row" style={{gap:12,alignItems:"flex-start",marginTop:14}}>
-   <input type="checkbox" checked={friendTopicsMemory} onChange={e=>{const value=e.target.checked;setFriendMemoryEnabled(value);setFriendTopicsMemory(value)}}/>
-   <span><strong>{t("memory.friend")}</strong><small className="meta" style={{display:"block",marginTop:4}}>{t("memory.friendDesc")}</small></span>
-  </label>
-  <p className="meta" style={{marginTop:14}}>{t("memory.footnote")}</p>
-  <Link className="crew-settings-quick-link" to="/teacher/memory">{t("home:sectionHubs.me.items.memory.title")} <Arrow/></Link>
+  <button type="button" className="crew-settings-memory-entry" aria-haspopup="dialog" aria-expanded={memoryDialogOpen} onClick={()=>setMemoryDialogOpen(true)}>
+   <span className="crew-settings-memory-copy"><strong>{english?"What I remember about you":"我記得的你"}</strong><small>{english?"Review what Koolo remembers and choose how it is used.":"查看 Koolo 記得的內容，並調整記憶使用方式。"}</small></span><Arrow direction="chevron-right"/>
+  </button>
+  {memoryDialogOpen&&<div className="crew-settings-memory-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setMemoryDialogOpen(false)}}>
+   <section className="crew-settings-memory-dialog" role="dialog" aria-modal="true" aria-labelledby="crew-settings-memory-title">
+    <header><div><h2 id="crew-settings-memory-title">{t("memory.title")}</h2><p>{t("memory.intro")}</p></div><button type="button" className="crew-settings-memory-close" aria-label={english?"Close":"關閉"} onClick={()=>setMemoryDialogOpen(false)}>×</button></header>
+    <label className="row crew-settings-memory-toggle">
+     <input type="checkbox" checked={personalMemory} disabled={memoryAccountLoading} onChange={e=>{const value=e.target.checked;setPersonalMemoryEnabled(value);setPersonalMemory(value)}}/>
+     <span><strong>{t("memory.personal")}</strong><small>{t("memory.personalDesc")}</small></span>
+    </label>
+    <label className="row crew-settings-memory-toggle">
+     <input type="checkbox" checked={friendTopicsMemory} onChange={e=>{const value=e.target.checked;setFriendMemoryEnabled(value);setFriendTopicsMemory(value)}}/>
+     <span><strong>{t("memory.friend")}</strong><small>{t("memory.friendDesc")}</small></span>
+    </label>
+    <p className="meta crew-settings-memory-footnote">{t("memory.footnote")}</p>
+    <div className="crew-settings-memory-actions"><Link className="crew-settings-quick-link" to="/teacher/memory" onClick={()=>setMemoryDialogOpen(false)}>{t("home:sectionHubs.me.items.memory.title")} <Arrow/></Link><button type="button" className="btn secondary small" onClick={()=>setMemoryDialogOpen(false)}>{english?"Done":"完成"}</button></div>
+   </section>
+  </div>}
  </section>
  <details className="section panel crew-settings-data-management">
  <summary>{t("group.dataManagement")}</summary>
