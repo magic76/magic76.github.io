@@ -1,3 +1,4 @@
+import {pictureStory} from "./pictureStoryCourse";
 import {useCallback,useEffect,useRef,useState} from "react";
 import type {DuckAction} from "../components/KooloDuckBuddy";
 import type {PictureEnglishLesson} from "./pictureEnglishTypes";
@@ -36,7 +37,7 @@ export function buildLessonAutoClassSteps(
 ):AutoClassStep[]{
   const zh=locale.startsWith("zh"),ja=locale.startsWith("ja"),ko=locale.startsWith("ko");
   const nativeLang=zh?"zh":ja?"ja":ko?"ko":"en";
-  const scene=resolveDuckTheaterScene(lesson);
+  const story=pictureStory(lesson.id,locale);
   const steps:AutoClassStep[]=[];
 
   // 1. Story core
@@ -51,7 +52,7 @@ export function buildLessonAutoClassSteps(
   });
 
   // 2. Interactive Duck Theater beats (box / coffee / book / key / card)
-  scene.beats.forEach((beat,idx)=>{
+  if(!story)resolveDuckTheaterScene(lesson).beats.forEach((beat,idx)=>{
     steps.push({
       zone:0,
       duckAction:beat.duckAction,
@@ -77,7 +78,7 @@ export function buildLessonAutoClassSteps(
   });
 
   // 4. Dialogue lines 1 -> 4
-  lesson.dialogue.forEach((line,idx)=>{
+  if(!story)lesson.dialogue.forEach((line,idx)=>{
     steps.push({
       zone:2,
       duckAction:"blink",
@@ -93,10 +94,10 @@ export function buildLessonAutoClassSteps(
   steps.push({
     zone:3,
     duckAction:"think",
-    note:lesson.tip,
-    speechText:lesson.tip,
-    speechLang:nativeLang,
-    holdMs:2200
+    note:story?(zh?story.questionZh:story.question):lesson.tip,
+    speechText:story?.question||lesson.tip,
+    speechLang:story?"en":nativeLang,
+    holdMs:story?8000:2200
   });
   steps.push({
     zone:3,
@@ -106,6 +107,8 @@ export function buildLessonAutoClassSteps(
     speechLang:"en",
     holdMs:2200
   });
+
+  if(story)steps.push({zone:3,duckAction:"celebrate",note:lesson.tip,speechText:story.recap,speechLang:"en",holdMs:2500});
 
   // 6. Bridge to next lesson using built-in nextWord + nextHook!
   const bridgeNote=zh
