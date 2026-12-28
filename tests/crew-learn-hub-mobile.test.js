@@ -371,3 +371,15 @@ test("Learn discovery shows the story first and both tips links play the same co
  assert.match(shelf,/resolveScenarioStageTheme\(scene\)/);
  assert.match(shelf,/to="\/teacher\/scenarios"/);
 });
+
+test("The lazy theater shelf owns its horizontal layout and reserves scene space",()=>{
+ const shelf=read("web-spa/src/teacher/TheaterShelf.tsx");
+ const css=read("web-spa/src/teacher/theaterShelf.css");
+ assert.match(shelf,/import "\.\/theaterShelf\.css"/);
+ assert.match(css,/\.theater-strip\{[^}]*display:flex[^}]*overflow-x:auto/);
+ assert.match(css,/\.theater-strip>a\{[^}]*flex:0 0 /);
+ assert.match(css,/\.theater-still\{[^}]*position:relative[^}]*aspect-ratio:/);
+ for(const [,asset] of css.matchAll(/url\("(\/images\/[^"]+)"\)/g)){
+  assert.ok(fs.existsSync(path.join(__dirname,"../web-spa/public",asset)),asset);
+ }
+});
