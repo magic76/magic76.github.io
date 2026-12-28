@@ -159,6 +159,9 @@
 .crew-section-learn .learn-study-card small,.crew-section-learn .learn-study-list>.picture-english-entry small{font-size:var(--koolo-text-sm);line-height:1.3;color:var(--muted);overflow-wrap:anywhere}
 .crew-section-learn .learn-study-icon,.crew-section-learn .learn-practice-icon{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:var(--koolo-radius-sm);background:#f2eff7;color:#696276}
 .crew-section-learn .learn-study-icon svg,.crew-section-learn .learn-practice-icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.crew-section-learn .learn-study-list .picture-english-entry-row{grid-template-columns:46px minmax(0,1fr) 16px;min-height:68px;padding:8px 10px;gap:8px;border:none;background:transparent}
+.picture-english-entry-row .learn-slim-path-card-copy{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 8px}
+.picture-english-entry-row .picture-english-entry-progress{flex:1 0 100%}
 .picture-english-entry-row .learn-slim-path-card-copy small{font-size:var(--koolo-text-sm)}
 .picture-english-entry-row .koolo-duck-badge{border:none;background:none}
 .crew-section-learn .learn-study-list .picture-english-entry-row .learn-study-icon{display:grid}
@@ -175,23 +178,13 @@
 .crew-section-learn .learn-slim-secondary{margin-top:2px}
 @media(max-width:380px){.crew-section-learn .crew-learn-hub-compact .crew-learn-teacher-portrait{width:36px;height:36px}}
 @media(prefers-reduced-motion:reduce){.crew-section-learn .picture-english-entry-progress>span{transition:none}}
+.crew-section-learn .learn-study-card.learn-duck-theater-card{grid-template-columns:46px minmax(0,1fr) 16px;padding:8px 10px;gap:8px}
 .learn-duck-theater-avatar{display:block;width:46px;height:46px;border-radius:12px;background:url("/images/picture-english/duck-props/prop_cat_talk_f4_220x220.webp") 0 0/200% 200% no-repeat #fdf9ef;border:1px solid #dccbb1}
 
-.learn-discovery{min-width:0}
-.learn-discovery .picture-english-entry-row{
- grid-template-columns:78px minmax(0,1fr) 22px;gap:clamp(6px,2vw,16px);
- padding:16px 12px;border-radius:20px;border:1px solid var(--line);
- background:linear-gradient(110deg,#ffbf4526,transparent 80%),var(--surface)
-}
-.learn-discovery .learn-slim-path-card-copy strong{font-size:clamp(18px,4.6vw,23px);line-height:1.35;text-wrap:balance}
-.learn-discovery .learn-slim-path-card-arrow{color:var(--accent)}
-.theater-shelf{min-width:0;max-width:100%;padding:4px 0 10px}
-.theater-shelf>header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-inline:10px}
-.theater-shelf>header a{display:flex;align-items:center;min-height:44px;white-space:nowrap;color:var(--accent)}
-.theater-strip{display:flex;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:8px;gap:12px;padding:4px 8px 8px;scrollbar-width:thin}
-.theater-strip>a{flex:0 0 clamp(146px,46%,212px);min-width:0;scroll-snap-align:start;text-decoration:none;color:var(--text);overflow-wrap:anywhere}
-.theater-strip small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--muted);line-height:1.35}
-.theater-still{display:block;position:relative;aspect-ratio:2/1;overflow:hidden;border-radius:14px;background:var(--surface);margin-bottom:6px}
-.theater-still img{width:100%;height:100%;object-fit:cover}
-.theater-still .learn-duck-theater-avatar{position:absolute;bottom:5px;right:8px;background-color:transparent;border:0}
-.theater-shelf a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tips-recall button{border:0;background:transparent;color:var(--text);font:inherit;cursor:pointer;min-height:44px;overflow-wrap:anywhere}
+.tips-recall>button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;text-align:start;padding:8px 12px;color:var(--accent);font-weight:650}
+.tips-recall fieldset{min-width:0;margin:0;padding:8px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.tips-recall fieldset div{display:flex;flex-wrap:wrap;gap:6px}
+.tips-recall fieldset button{flex:1 1 72px;border:1px solid var(--line);border-radius:12px}
+.tips-recall button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft)}
+.tips-recall p{margin:6px 0 0}

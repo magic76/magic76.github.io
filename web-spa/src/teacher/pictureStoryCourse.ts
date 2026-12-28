@@ -66,6 +66,6 @@ export function pictureEnglishMaterial(id:string,_locale="zh-TW"){
  if(!row)return null;
  return {picture:true,titleEn:"English tips: "+row.titleEn,titleZh:"英文小技巧："+row.titleZh,
   returnHref:"/teacher/course/picture-english?lesson="+row.id,
-  opening:"[PICTURE ENGLISH OPENING] Set this scene, then wait for their guess: "+row.hook+(row.hook.endsWith("?")?"":" What might happen next?"),
-  policy:original.PICTURE_ENGLISH_TEACHING_RULES+" Reveal the following story one moment at a time. Ask the quiz before revealing the answer. Then invite a personal example. Private notes: "+JSON.stringify(row)};
+  opening:"[PICTURE ENGLISH OPENING] The learner just studied this contrast. Ask only this question in English and wait for their answer: "+row.question,
+  policy:original.PICTURE_ENGLISH_TEACHING_RULES+" Use the same scene. If they need a hint, give the situation without supplying the phrase. After their answer, change one detail and invite one short personal reply using a contrasting phrase. Do not restart the lesson. Private notes: "+JSON.stringify(row)};
 }
