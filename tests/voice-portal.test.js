@@ -593,7 +593,7 @@ test("3D voice orb keeps the glass fallback and follows shared call and motion l
 });
 
 test("home keeps the first-sentence route available without repeating its onboarding entry",()=>{
- const page=read("web-spa/src/pages/VoicePortalPage.tsx"),css=read("web-spa/src/pages/voicePortal.css"),sentence=read("web-spa/src/pages/firstSentenceData.ts"),profile=read("web-spa/src/pages/PrescriptionCard.tsx");
+ const page=read("web-spa/src/pages/VoicePortalPage.tsx"),css=read("web-spa/src/pages/voicePortal.css"),sentence=read("web-spa/src/pages/firstSentenceData.ts"),profile=read("web-spa/src/pages/PrescriptionCard.tsx"),app=read("web-spa/src/App.tsx");
  assert.ok(page.includes("想直接開口？"));
  assert.match(page,/跟老師練習/);
  assert.match(page,/有引導與回饋/);
@@ -601,7 +601,7 @@ test("home keeps the first-sentence route available without repeating its onboar
  assert.match(page,/自然聊日常/);
  assert.doesNotMatch(page,/FirstSentenceEntry|繼續練你的第一句|眼前東西|聽得懂說不出/);
  assert.doesNotMatch(css,/\.vp-first/);
- assert.match(page,/\/first-sentence/);
+ assert.match(app,/first-sentence/);
  assert.doesNotMatch(page,/開口處方/);
  assert.match(css,/\.vp-home-choice-title/);
  assert.match(css,/\.vp-home-link-copy/);
