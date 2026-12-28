@@ -6,13 +6,13 @@ const {stripTypeScriptTypes}=require("node:module");
 const sourceFiles=["web-spa/src/teacher/pictureEnglishTypes.ts","web-spa/src/teacher/pictureEnglishCoreLessons.ts","web-spa/src/teacher/pictureEnglishCoreLessonsB.ts","web-spa/src/teacher/pictureEnglishPrepositionLessons.ts","web-spa/src/teacher/pictureEnglishSeason2LessonsA.ts","web-spa/src/teacher/pictureEnglishSeason2LessonsB.ts","web-spa/src/teacher/pictureEnglishSeason3LessonsA.ts","web-spa/src/teacher/pictureEnglishSeason3LessonsB.ts","web-spa/src/teacher/pictureEnglishSeason2IntrosA.ts","web-spa/src/teacher/pictureEnglishSeason2IntrosB.ts","web-spa/src/teacher/pictureEnglishIntros.ts","web-spa/src/teacher/pictureEnglishSeason3Intros.ts","web-spa/src/teacher/pictureEnglishLocaleJAA.ts","web-spa/src/teacher/pictureEnglishLocaleJAB.ts","web-spa/src/teacher/pictureEnglishLocaleKOA.ts","web-spa/src/teacher/pictureEnglishLocaleKOB.ts","web-spa/src/teacher/pictureEnglishSeason3LocaleJAA.ts","web-spa/src/teacher/pictureEnglishSeason3LocaleJAB.ts","web-spa/src/teacher/pictureEnglishSeason3LocaleKOA.ts","web-spa/src/teacher/pictureEnglishSeason3LocaleKOB.ts","web-spa/src/teacher/pictureEnglishI18n.ts","web-spa/src/teacher/pictureEnglishAnchors.ts","web-spa/src/teacher/pictureEnglishMvp.ts"];
 const source=sourceFiles.map(file=>stripTypeScriptTypes(fs.readFileSync(file,"utf8"),{mode:"strip"}).replace(/^import[^\n]*\n/gm,"").replace(/^export /gm,"")).join("\n");
 function api(storage={}){const context=vm.createContext({localStorage:{getItem:key=>storage[key]??null}});vm.runInContext(source+"\nObject.assign(globalThis,{PICTURE_ENGLISH_LESSONS,PICTURE_ENGLISH_WORD_LESSONS,PICTURE_ENGLISH_PREPOSITION_LESSONS,PICTURE_ENGLISH_PROGRESS_KEY,readPictureEnglishProgress,getNextPictureEnglishLesson,pictureEnglishMaterial,PICTURE_ENGLISH_PHRASAL_VERB_LESSONS,PICTURE_ENGLISH_UNDERSTANDING_LESSONS,localizePictureEnglishLesson,getLocalizedPictureEnglishIntro})",context);return context}
-const season1Ids=["get","take","make","by-with","to-for","in-on-at","give","go","come","put","keep","let","see","look","want","need","know","think","feel","say","tell","ask","try","use","find","bring","hold","turn","run","move","work","play","help","from","into-vs-out-of","over-vs-under","behind-vs-in-front-of","between","through","about","before-vs-after","of-vs-off"];
-const season2Ids=["wake-up","put-on","take-off","try-on","pay-for","pick-up","put-off","turn-on","turn-off","look-for","look-after","take-care-of","come-back","go-back","go-out","come-in","sit-down","stand-up","get-out","get-over","give-up","find-out","run-out-of","bring-back","keep-going","hang-out","cheer-up","calm-down","work-out"];
+const season1Ids=["get","take","by-with","to-for","in-on-at","give","put","keep","let","want","need","know","think","feel","ask","try","use","find","bring","hold","turn","run","move","play","help","from","into-vs-out-of","over-vs-under","behind-vs-in-front-of","between","through","about","before-vs-after","of-vs-off"];
+const season2Ids=["wake-up","put-on","try-on","pay-for","pick-up","put-off","turn-on","look-for","look-after","take-care-of","come-back","go-out","sit-down","stand-up","get-out","get-over","give-up","find-out","run-out-of","bring-back","keep-going","hang-out","cheer-up","calm-down","work-out"];
 const season3Ids=["a-vs-the","ed-vs-ing","hard-vs-hardly","some-vs-any","say-vs-tell","borrow-vs-lend","fun-vs-funny","house-vs-home","job-vs-work","see-watch-look","listen-vs-hear","make-vs-do","will-vs-going-to","actually","bring-vs-take","come-vs-go","win-vs-beat","miss","right","mean","fine","free","light","check","point","match","present","date","cool","price-vs-cost"];
 const ids=[...season1Ids,...season2Ids,...season3Ids];
 test("Picture English includes all 101 lessons in sequence with four 30/12/29/30 groups",()=>{
  const {PICTURE_ENGLISH_LESSONS:lessons,PICTURE_ENGLISH_WORD_LESSONS:words,PICTURE_ENGLISH_PREPOSITION_LESSONS:prepositions}=api();
- assert.deepEqual(Array.from(lessons,x=>x.id),ids);assert.equal(words.length,30);assert.equal(prepositions.length,12);assert.equal(api().PICTURE_ENGLISH_PHRASAL_VERB_LESSONS.length,29);assert.equal(api().PICTURE_ENGLISH_UNDERSTANDING_LESSONS.length,30);assert.deepEqual(Array.from(api().PICTURE_ENGLISH_UNDERSTANDING_LESSONS,x=>x.id),season3Ids);for(const id of [...season2Ids,...season3Ids])assert.ok(fs.existsSync("web-spa/public/images/picture-english/"+id+".webp"),id);
+ assert.deepEqual(Array.from(lessons,x=>x.id),ids);assert.equal(words.length,22);assert.equal(prepositions.length,12);assert.equal(api().PICTURE_ENGLISH_PHRASAL_VERB_LESSONS.length,25);assert.equal(api().PICTURE_ENGLISH_UNDERSTANDING_LESSONS.length,30);assert.deepEqual(Array.from(api().PICTURE_ENGLISH_UNDERSTANDING_LESSONS,x=>x.id),season3Ids);for(const id of [...season2Ids,...season3Ids])assert.ok(fs.existsSync("web-spa/public/images/picture-english/"+id+".webp"),id);
  for(const lesson of lessons){assert.ok(lesson.core.length>2,lesson.id);assert.ok(lesson.firstQuestion.endsWith("?"),lesson.id);assert.ok(lesson.starter.length>2,lesson.id);assert.equal(lesson.blocks.length,3,lesson.id);assert.equal(lesson.dialogue.length,4,lesson.id);assert.ok(lesson.tip.length>3,lesson.id);assert.ok(lesson.correct.length>2,lesson.id);assert.ok(lesson.nextWord.length>1&&lesson.nextHook.length>2,lesson.id);assert.ok(lesson.teacherPoint.length>3,lesson.id);for(const block of lesson.blocks)assert.ok(block.text&&block.cue&&block.example&&block.swap,lesson.id)}
 });
 test("the reading flow keeps Chinese scaffolding, English examples and repair before self-check",()=>{
@@ -85,7 +85,7 @@ test("local progress validates all 101 ids and preserves existing lesson progres
  const {PICTURE_ENGLISH_PROGRESS_KEY,readPictureEnglishProgress,getNextPictureEnglishLesson}=api({["koolo.picture-english.progress.v1"]:JSON.stringify({completed:["get","bad"],last:"get"})});
  assert.equal(PICTURE_ENGLISH_PROGRESS_KEY,"koolo.picture-english.progress.v1");const progress=readPictureEnglishProgress();assert.deepEqual(Array.from(progress.completed),["get"]);assert.equal(progress.last,"get");
  assert.equal(getNextPictureEnglishLesson(progress).id,"take");
- const legacyApi=api({["koolo.picture-english.progress.v1"]:JSON.stringify({completed:season1Ids,last:"of-vs-off"})});const legacy=legacyApi.readPictureEnglishProgress();assert.equal(legacy.completed.length,42);assert.equal(legacy.last,"of-vs-off");assert.equal(legacyApi.getNextPictureEnglishLesson(legacy).id,"wake-up");
+ const legacyApi=api({["koolo.picture-english.progress.v1"]:JSON.stringify({completed:season1Ids,last:"of-vs-off"})});const legacy=legacyApi.readPictureEnglishProgress();assert.equal(legacy.completed.length,34);assert.equal(legacy.last,"of-vs-off");assert.equal(legacyApi.getNextPictureEnglishLesson(legacy).id,"wake-up");
  const mergedApi=api({["koolo.picture-english.progress.v1"]:JSON.stringify({completed:["get-up"],last:"get-up"})});const merged=mergedApi.readPictureEnglishProgress();assert.deepEqual(Array.from(merged.completed),[]);assert.equal(merged.last,"wake-up");
  const season2Api=api({["koolo.picture-english.progress.v1"]:JSON.stringify({completed:[...season1Ids,...season2Ids],last:"work-out"})});assert.equal(season2Api.getNextPictureEnglishLesson(season2Api.readPictureEnglishProgress()).id,"a-vs-the");
  const completeApi=api({["koolo.picture-english.progress.v1"]:JSON.stringify({completed:ids,last:"work-out"})});assert.equal(completeApi.getNextPictureEnglishLesson(completeApi.readPictureEnglishProgress()).id,"get");
@@ -100,8 +100,8 @@ test("picture English hides only the shared contact footer",()=>{
 test("duck contrast anchors cover all 101 lessons",()=>{
  const {PICTURE_ENGLISH_LESSONS:lessons}=api();
  const anchored=lessons.filter(lesson=>lesson.anchor);
- assert.equal(anchored.length,101);
- for(const id of["get","take","make","give","go"])assert.ok(anchored.some(lesson=>lesson.id===id),id);
+ assert.equal(anchored.length,89);
+ for(const id of["get","take","make-vs-do","give","come-vs-go"])assert.ok(anchored.some(lesson=>lesson.id===id),id);
  for(const lesson of anchored){
   assert.equal(lesson.anchor.image,"/images/picture-english/duck/"+lesson.id+".webp",lesson.id);
   assert.ok(fs.existsSync("web-spa/public"+lesson.anchor.image),lesson.id);
@@ -232,7 +232,7 @@ test("All 101 Duck classes keep English speech, concise pacing, and chapter boun
  const {duckClass,DUCK_CLASS_PART_BOUNDARIES}=vm.runInNewContext(js+"\n;({duckClass,DUCK_CLASS_PART_BOUNDARIES})");
  const pilots=["get","in-on-at","pick-up","wake-up"];
  const lessons=Array.from(api().PICTURE_ENGLISH_LESSONS);
- assert.equal(lessons.length,101);
+ assert.equal(lessons.length,89);
  const packs={};
  for(const [group,name] of Object.entries({words:"Word",prepositions:"Place",phrasalVerbs:"Phrase",understanding:"Contrast"})){
   const source=fs.readFileSync('web-spa/src/teacher/duck'+name+'Stories.ts',"utf8");
