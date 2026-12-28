@@ -186,7 +186,7 @@ test("Picture English Cinema Show puts bilingual lesson text on the board and ke
  assert.match(show,/const bw=360,bh=350/);
  assert.match(show,/fitWrappedLines/);
  assert.match(show,/minSize:number/);
- assert.match(show,/last+"…"/);
+ assert.ok(show.includes('last+"…"'));
  assert.match(show,/aria-label=\{beat\.subtitleEn\+" — "\+beat\.subtitleZh\}/);
  assert.match(show,/prop_chalkboard\.webp/);
  assert.match(show,/duck-show-seasons/);
