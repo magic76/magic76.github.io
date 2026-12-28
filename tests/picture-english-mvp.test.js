@@ -220,14 +220,14 @@ test("All 102 Duck classes keep English speech, concise pacing, and chapter boun
  const file=fs.readFileSync("web-spa/src/teacher/duckClassScripts.ts","utf8");
  const js=stripTypeScriptTypes(file,{mode:"strip"}).replace(/^export /gm,"");
  const {duckClass,DUCK_CLASS_PART_BOUNDARIES}=vm.runInNewContext(js+"\n;({duckClass,DUCK_CLASS_PART_BOUNDARIES})");
- const pilots=["get","in-on-at","pick-up"];
+ const pilots=["get","in-on-at","pick-up","wake-up"];
  const lessons=Array.from(api().PICTURE_ENGLISH_LESSONS);
  assert.equal(lessons.length,102);
  const packs={};
  for(const [group,name] of Object.entries({words:"Word",prepositions:"Place",phrasalVerbs:"Phrase",understanding:"Contrast"})){
   const source=fs.readFileSync('web-spa/src/teacher/duck'+name+'Stories.ts',"utf8");
   packs[group]=vm.runInNewContext(stripTypeScriptTypes(source,{mode:"strip"}).replace(/^export /gm,"")+"\n;"+name.toLowerCase()+"Stories");
-  assert.deepEqual(Object.keys(packs[group]).sort(),lessons.filter(l=>l.group===group&&!pilots.includes(l.id)).map(l=>l.id).sort());
+  assert.deepEqual(Object.keys(packs[group]).sort(),lessons.filter(l=>l.group===group&&!(["get","in-on-at","pick-up"].includes(l.id))).map(l=>l.id).sort());
  }
  for(const lesson of lessons){
   const {id,group}=lesson;
@@ -242,7 +242,7 @@ test("All 102 Duck classes keep English speech, concise pacing, and chapter boun
    assert.equal(beats.filter(x=>x.cue==="repeat").length,1,id);
    assert.equal(beats.length,12,id);
   }
-  if(pilots.includes(id))assert.equal(beats.length,({get:20,"in-on-at":20,"pick-up":21})[id],id);
+  if(pilots.includes(id))assert.equal(beats.length,({get:20,"in-on-at":20,"pick-up":21,"wake-up":20})[id],id);
   else assert.equal(beats.length,12,id);
   assert.equal(beats.at(-1).cue,"recap");
   assert.equal(beats.filter(x=>x.cue==="cat").length,0,id);
@@ -257,10 +257,15 @@ test("All 102 Duck classes keep English speech, concise pacing, and chapter boun
    if(beat.cue==="answer")assert.equal(beat.pauseMs,4500);
   }
  }
- assert.deepEqual(JSON.parse(JSON.stringify(DUCK_CLASS_PART_BOUNDARIES)),{get:[0,7,14,20],"in-on-at":[0,7,14,20],"pick-up":[0,7,14,21]});
+ const wakeUp=duckClass("wake-up","zh-TW");
+ assert.equal(wakeUp.length,20);
+ assert.ok(wakeUp.filter(x=>x.cue==="answer").length>=3);
+ assert.ok(wakeUp.some(x=>x.subtitleEn.includes("wake me up")));
+ assert.ok(wakeUp.some(x=>x.subtitleEn.includes("get up")));
+ assert.deepEqual(JSON.parse(JSON.stringify(DUCK_CLASS_PART_BOUNDARIES)),{get:[0,7,14,20],"in-on-at":[0,7,14,20],"pick-up":[0,7,14,21],"wake-up":[0,7,14,20]});
  for(const [id,boundaries] of Object.entries(DUCK_CLASS_PART_BOUNDARIES)){
   assert.equal(boundaries[0],0,id);
-  assert.equal(boundaries.at(-1),({get:20,"in-on-at":20,"pick-up":21})[id],id);
+  assert.equal(boundaries.at(-1),({get:20,"in-on-at":20,"pick-up":21,"wake-up":20})[id],id);
   assert.equal(boundaries.length,4,id);
   for(let i=0;i<boundaries.length-1;i++)assert.ok(boundaries[i+1]-boundaries[i]<=12,id);
  }

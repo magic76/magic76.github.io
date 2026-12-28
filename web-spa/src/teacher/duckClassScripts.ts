@@ -81,7 +81,31 @@ const pickup:Line[]=[
  ["Pick up your keys, pick up a friend, pick up some milk.","撿起鑰匙、去接朋友、順路買牛奶。","pick up","recap"]
 ];
 
-const lessons:Record<string,Line[]>={get,"in-on-at":places,"pick-up":pickup};
+
+const wakeUp:Line[]=[
+ ["Your alarm rings. Your eyes open, but you're still under the blanket.","鬧鐘響了。你睜開眼，卻還躺在被子裡。","Eyes open","teach"],
+ ["Quick guess: are you awake, or are you out of bed?","先猜猜：你醒了，還是已經起床了？","Awake or up?"],
+ ["Say it: I wake up at six.","試著說：我六點醒來。","I wake up at six.","answer"],
+ ["That's wake up. Your mind wakes before your feet move.","這就是 wake up。意識先醒，腳還沒動。","wake up = 醒來","teach"],
+ ["The alarm woke me up. I opened my eyes.","鬧鐘把我叫醒了。我睜開眼睛。","woke me up","teach"],
+ ["Notice the tiny twist: wake me up, not wake up me.","注意這個小轉彎：wake me up，不說 wake up me。","wake ME up","teach"],
+ ["Try it with your own time. I wake up at ___.","換成你自己的時間：我 ___ 點醒來。","I wake up at …","answer"],
+ ["Now the alarm rings again. This time, I throw off the blanket.","鬧鐘又響了。這次我把被子掀開。","Blanket off","teach"],
+ ["My feet touch the floor. Did I wake up, or get up?","我的腳踩到地板了。這是 wake up，還是 get up？","wake up / get up","answer"],
+ ["Exactly: get up. Wake up is eyes open; get up is out of bed.","沒錯，是 get up。wake up 是醒來；get up 是離開床。","eyes open → wake up","teach"],
+ ["First I wake up. Then I get up.","我先醒來，然後起床。","wake up → get up","teach"],
+ ["Say the pair with me: wake up, get up.","跟我把這一對說一遍：wake up、get up。","wake up / get up","repeat"],
+ ["Which happened first today: waking up or getting up?","今天先發生哪一件：醒來，還是起床？","First: …","answer"],
+ ["One more useful line: Can you wake me up at seven?","再學一句實用的：你可以七點叫醒我嗎？","wake me up","teach"],
+ ["The person goes in the middle: wake + me + up.","被叫醒的人放中間：wake + me + up。","wake + me + up","teach"],
+ ["Ask someone to wake you up tomorrow. Use me.","請別人明天叫醒你。記得用 me。","Can you wake me up …?","answer"],
+ ["Now make it yours: What time do you wake up?","換成你的答案：你幾點醒來？","I wake up at …","answer"],
+ ["If you leave the bed too, add get up: I wake up at six and get up at six ten.","如果你也離開床，就加上 get up：我六點醒來，六點十分起床。","wake up, then get up","teach"],
+ ["Quick check: your eyes are open, but you stayed in bed. Which phrase?","快速確認：還躺在被子裡、眼睛睜開，代表什麼？","Eyes open = …","answer"],
+ ["Right: wake up. Feet on the floor: get up. Your turn tomorrow morning!","對：wake up。腳踩地板：get up。明天早上就用看看！","wake up → get up","recap"]
+];
+
+const lessons:Record<string,Line[]>={get,"in-on-at":places,"pick-up":pickup,"wake-up":wakeUp};
 export type Story=readonly (readonly [string,string])[];
 const visuals:Record<string,Record<number,Shot>>={
  "into-vs-out-of":{1:"at",2:"into",3:"out",6:"in",7:"at",8:"into",9:"in",10:"out"},
@@ -121,7 +145,8 @@ function expand(lesson:PictureEnglishLesson,story:Story){
 export const DUCK_CLASS_PART_BOUNDARIES:Record<string,readonly number[]>={
  get:[0,7,14,20],
  "in-on-at":[0,7,14,20],
- "pick-up":[0,7,14,21]
+ "pick-up":[0,7,14,21],
+ "wake-up":[0,7,14,20]
 };
 
 export function duckClass(id:string,locale:string,story?:Story,lesson?:PictureEnglishLesson){
