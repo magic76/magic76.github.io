@@ -11,6 +11,16 @@ import type {PictureStory} from "./pictureStoryData";
 
 import {DUCK_CLASS_PART_BOUNDARIES,duckClass,type Story} from "./duckClassScripts";
 
+function boardProgress(previous:number,elapsed:number,duration:number,audio:HTMLAudioElement|null){
+ const progress=audio&&Number.isFinite(audio.duration)&&audio.duration>0
+  ?audio.currentTime/audio.duration:elapsed/duration;
+ return Math.max(previous,Math.min(1,progress));
+}
+
+function boardLetterCount(length:number,fraction:number){
+ return Math.max(0,Math.min(length,Math.floor(length*fraction)));
+}
+
 function storyBeats(row:PictureStory,zh:boolean,lines?:string[]):ShowSceneBeat[]{
  const beats:ShowSceneBeat[]=[];
  function add(index:number,en:string,translation:string,cue:ShowSceneBeat["cue"]="teach",cardText=en){
@@ -342,6 +352,8 @@ export function PictureEnglishDuckShow({
   const beat=beats[beatIdx]||beats[0];
   const pickedChoice=answerPick?.beatId===beat?.id?answerPick.index:null;
   const beatRef=useRef(beat);
+  const writing=useRef({start:Infinity,duration:1,fraction:0,audio:null as HTMLAudioElement|null});
+  const [revealed,setRevealed]=useState<ShowSceneBeat|null>(null);
   const animRef=useRef({
     duckX:-0.14,
     duckY:0.94,
@@ -373,6 +385,8 @@ export function PictureEnglishDuckShow({
   playbackRef.current={muted,playing};
   useEffect(()=>{
     beatRef.current=beat;
+    writing.current={start:Infinity,duration:1,fraction:0,audio:null};
+    setRevealed(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches?beat:null);
     setAnswerPick(null);
     const st=animRef.current;
     const isHopPose=beat.pose==="in_box"||beat.pose==="into_box"||beat.pose==="on_box"||beat.pose==="over_box"||beat.pose==="out_of_box";
@@ -440,21 +454,38 @@ export function PictureEnglishDuckShow({
     const playCurrent=async()=>{
       const cur=beats[beatIdx];
       if(!cur)return;
+      const type=writing.current;
+      const duration=Math.max(450,Math.min(cur.subtitleEn.length*52,(cur.holdMs-(cur.pauseMs||0))*0.85))*(speed==="slow"?1.25:1);
+      const begin=(audio?:HTMLAudioElement)=>{
+        if(!current())return;
+        type.start=performance.now();
+        type.duration=duration;
+        type.audio=audio??null;
+      };
+      const reveal=()=>{
+        type.fraction=1;
+        type.audio=null;
+        setRevealed(cur);
+        redraw.current?.();
+      };
       let voiced=false;
       if(!muted&&cur.speechText){
         speaking.current=true;
         try{
-          await speakLearningText(cur.speechText,cur.speechLang,{speed});
+          await speakLearningText(cur.speechText,cur.speechLang,{speed,onPlayback:begin});
           voiced=true;
         }catch{ /* Keep a readable silent lesson if TTS is unavailable. */ }
         if(!current())return;
         speaking.current=false;
       }
+      if(!voiced)begin();
+      if(voiced)reveal();
       if(cur.pauseMs){
         if(!voiced){
           await wait((cur.holdMs-cur.pauseMs)*(speed==="slow"?1.2:1));
           if(!current())return;
         }
+        if(!voiced)reveal();
         if(cur.cue==="answer"||cur.cue==="repeat")setResponding(true);
         redraw.current?.();
         await wait(cur.pauseMs);
@@ -554,6 +585,13 @@ export function PictureEnglishDuckShow({
         st.time+=dt;
 
         const cur=beatRef.current;
+        const type=writing.current;
+        if(reducedMotion||!guided)type.fraction=1;
+        if(playbackRef.current.playing&&type.fraction<1){
+          type.fraction=boardProgress(type.fraction,now-type.start,type.duration,type.audio);
+          if(type.fraction===1)setRevealed(cur);
+        }
+        const written=type.fraction===1;
         const target=layoutForShow(cur.pose);
         if(cur.prop==="card")target.duckX=Math.min(target.duckX,0.14);
         const lerp=reducedMotion?1:Math.min(1,dt*6.5);
@@ -701,6 +739,8 @@ export function PictureEnglishDuckShow({
         };
 
         const drawCard=()=>{
+          const mainTxt=cur.subtitleEn||cur.cardText||"";
+          const count=boardLetterCount(mainTxt.length,type.fraction);
           const boardImg=propCache.get("chalkboard");
           if(boardImg){
             // Keep the spoken English and its learner-language meaning together on the board.
@@ -713,7 +753,7 @@ export function PictureEnglishDuckShow({
             ctx.font="700 14px sans-serif";
             ctx.fillText(cur.actLabel.toUpperCase(),slateX,slateY);
 
-            const fitWrappedLines=(text:string,x:number,y:number,maxWidth:number,preferredSize:number,minSize:number,maxLines:number,weight:number,fontFamily:string)=>{
+            const fitWrappedLines=(text:string,x:number,y:number,maxWidth:number,preferredSize:number,minSize:number,maxLines:number,weight:number,fontFamily:string,limit=text.length)=>{
               const paragraphs=text.split(/\r?\n/);
               const wrap=(size:number)=>{
                 ctx.font=`${weight} ${size}px ${fontFamily}`;
@@ -747,17 +787,23 @@ export function PictureEnglishDuckShow({
                 visible[visible.length-1]=last+"…";
               }
               const lineHeight=Math.round(fontSize*1.08);
-              visible.forEach((value,index)=>ctx.fillText(value,x,y+index*lineHeight,maxWidth));
+              // Wrap the complete sentence once per layout pass so words never jump mid-typing.
+              let offset=0;
+              visible.forEach((value,index)=>{
+                while(offset<text.length&&/\s/.test(text[offset])&&!/^\s/.test(value))offset++;
+                const shown=limit===text.length?value:value.slice(0,Math.max(0,limit-offset));
+                if(shown)ctx.fillText(shown,x,y+index*lineHeight,maxWidth);
+                offset+=value.length;
+              });
               return {count:visible.length,lineHeight};
             };
 
-            const mainTxt=cur.subtitleEn||cur.cardText||"";
             ctx.fillStyle=cur.pose==="card_warn"?"#ffb4bc":cur.pose==="card_ok"?"#b9f5d2":"#fffdf6";
-            const english=fitWrappedLines(mainTxt,slateX,slateY+26,slateW,20,14,3,700,"Georgia, serif");
+            const english=fitWrappedLines(mainTxt,slateX,slateY+26,slateW,20,14,3,700,"Georgia, serif",count);
 
             // Keep the underline and translation inside the board even for long lesson lines.
             const underlineY=slateY+10+english.count*english.lineHeight;
-            const lineW=Math.min(slateW,ctx.measureText(mainTxt).width)*st.underline;
+            const lineW=Math.min(slateW,ctx.measureText(mainTxt).width)*st.underline*type.fraction;
             ctx.strokeStyle=cur.pose==="card_warn"?"rgba(255,148,162,0.88)":"rgba(247,210,106,0.92)";
             ctx.lineWidth=4;
             ctx.lineCap="round";
@@ -767,7 +813,7 @@ export function PictureEnglishDuckShow({
             ctx.stroke();
 
             ctx.fillStyle="rgba(255,250,238,0.92)";
-            fitWrappedLines(cur.subtitleZh||"",slateX,underlineY+19,slateW,14,11,5,600,"sans-serif");
+            if(written)fitWrappedLines(cur.subtitleZh||"",slateX,underlineY+19,slateW,14,11,5,600,"sans-serif");
             ctx.restore();
           }else{
             const cx=W*0.61,cy=H*0.56,cw=360,ch=160;
@@ -780,9 +826,9 @@ export function PictureEnglishDuckShow({
             ctx.fill();ctx.stroke();
             ctx.fillStyle="#fffdf6";
             ctx.font="700 20px Georgia, serif";
-            ctx.fillText(cur.subtitleEn||cur.cardText||"", -cw/2+22,-ch/2+68,cw-44);
+            ctx.fillText(mainTxt.slice(0,count), -cw/2+22,-ch/2+68,cw-44);
             ctx.font="600 13px sans-serif";
-            ctx.fillText(cur.subtitleZh||"", -cw/2+22,-ch/2+98,cw-44);
+            if(written)ctx.fillText(cur.subtitleZh||"", -cw/2+22,-ch/2+98,cw-44);
             ctx.restore();
           }
         };
@@ -914,7 +960,7 @@ export function PictureEnglishDuckShow({
       {partCount>1&&<span className="duck-show-part-label">{zh?"第 "+(part+1)+" 段 · "+["先猜","看懂","換你用"][part]:ja?["予想","気づく","使ってみる"][part]:ko?["먼저 추측","이해하기","직접 써보기"][part]:["Guess","Get it","Use it"][part]}</span>}
       <span className="duck-show-act">{responding?(zh?"現在換你開口":ja?"今度はあなた":ko?"이제 말해 보세요":"Your turn"):beat.actLabel} · {beatIdx+1}/{beats.length}</span>
       <p className="duck-show-sub-en" lang="en">{beat.subtitleEn}</p>
-      <p className="duck-show-sub-zh">{beat.subtitleZh}</p>
+      <p className="duck-show-sub-zh" style={{visibility:!guided||revealed===beat?"visible":"hidden"}}>{beat.subtitleZh}</p>
     </div>}
 
     <div className="duck-show-stage">

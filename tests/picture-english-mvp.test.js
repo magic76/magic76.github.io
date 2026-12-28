@@ -383,3 +383,18 @@ test("Duck board and subtitles translate every story beat without changing spoke
   }
  }
 });
+
+test("board types English before showing the translation, with timed and audio playback",()=>{
+ const show=fs.readFileSync("web-spa/src/teacher/PictureEnglishDuckShow.tsx","utf8");
+ const helpers=show.slice(show.indexOf("function boardProgress("),show.indexOf("function storyBeats("));
+ const {boardLetterCount,boardProgress}=vm.runInNewContext(stripTypeScriptTypes(helpers,{mode:"strip"})+"\n;({boardLetterCount,boardProgress})");
+ assert.equal(boardLetterCount(10,boardProgress(0,-Infinity,500,null)),0);
+ assert.equal(boardLetterCount(10,boardProgress(0,250,500,null)),5);
+ assert.equal(boardLetterCount(10,boardProgress(0,999,500,{duration:4,currentTime:1})),2);
+ assert.equal(boardProgress(.5,10,500,null),.5);
+ assert.equal(boardLetterCount(10,.999),9);
+ assert.equal(boardLetterCount(10,boardProgress(0,501,500,null)),10);
+ assert.ok(show.includes("if(written)fitWrappedLines(cur.subtitleZh"));
+ assert.ok(show.includes("if(written)ctx.fillText(cur.subtitleZh"));
+ assert.ok(show.includes("revealed===beat"));
+});
