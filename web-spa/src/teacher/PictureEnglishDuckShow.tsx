@@ -679,31 +679,47 @@ export function PictureEnglishDuckShow({
             ctx.font="700 14px sans-serif";
             ctx.fillText(cur.actLabel.toUpperCase(),slateX,slateY);
 
-            const drawWrappedLines=(text:string,x:number,y:number,maxWidth:number,lineHeight:number,maxLines:number)=>{
+            const fitWrappedLines=(text:string,x:number,y:number,maxWidth:number,preferredSize:number,minSize:number,maxLines:number,weight:number,fontFamily:string)=>{
               const cjk=Array.from(text).some(char=>((char.charCodeAt(0)>=0x3400&&char.charCodeAt(0)<=0x9fff)||(char.charCodeAt(0)>=0x3040&&char.charCodeAt(0)<=0x30ff)));
               const tokens=cjk?Array.from(text):text.trim().split(" ").filter(Boolean);
-              const lines:string[]=[];
-              let line="";
-              for(const token of tokens){
-                const candidate=line?(cjk?line+token:line+" "+token):token;
-                if(line&&ctx.measureText(candidate).width>maxWidth){
-                  lines.push(line);
-                  line=token;
-                }else line=candidate;
+              const wrap=(size:number)=>{
+                ctx.font=`${weight} ${size}px ${fontFamily}`;
+                const lines:string[]=[];
+                let line="";
+                for(const token of tokens){
+                  const candidate=line?(cjk?line+token:line+" "+token):token;
+                  if(line&&ctx.measureText(candidate).width>maxWidth){
+                    lines.push(line);
+                    line=token;
+                  }else line=candidate;
+                }
+                if(line)lines.push(line);
+                return lines;
+              };
+              let fontSize=preferredSize;
+              let lines=wrap(fontSize);
+              for(;lines.length>maxLines&&fontSize>minSize;){
+                fontSize--;
+                lines=wrap(fontSize);
               }
-              if(line)lines.push(line);
+              const overflow=lines.length>maxLines;
               const visible=lines.slice(0,maxLines);
+              if(overflow&&visible.length){
+                let last=visible[visible.length-1];
+                while(last&&ctx.measureText(last+"…").width>maxWidth)last=Array.from(last).slice(0,-1).join("");
+                visible[visible.length-1]=last+"…";
+              }
+              const lineHeight=Math.round(fontSize*1.18);
               visible.forEach((value,index)=>ctx.fillText(value,x,y+index*lineHeight,maxWidth));
-              return visible.length;
+              return {count:visible.length,lineHeight};
             };
 
-            ctx.fillStyle=cur.pose==="card_warn"?"#ffb4bc":cur.pose==="card_ok"?"#b9f5d2":"#fffdf6";
-            ctx.font="700 22px Georgia, serif";
             const mainTxt=cur.subtitleEn||cur.cardText||"";
-            const englishLines=drawWrappedLines(mainTxt,slateX,slateY+38,slateW,26,2);
+            ctx.fillStyle=cur.pose==="card_warn"?"#ffb4bc":cur.pose==="card_ok"?"#b9f5d2":"#fffdf6";
+            const english=fitWrappedLines(mainTxt,slateX,slateY+38,slateW,22,14,2,700,"Georgia, serif");
 
-            // Animated chalk underline keeps attention on the English line.
-            const underlineY=slateY+44+englishLines*26;
+            // Keep the underline and translation inside the board even for long lesson lines.
+            const underlineY=slateY+44+english.count*english.lineHeight;
             const lineW=Math.min(slateW,ctx.measureText(mainTxt).width)*st.underline;
             ctx.strokeStyle=cur.pose==="card_warn"?"rgba(255,148,162,0.88)":"rgba(247,210,106,0.92)";
             ctx.lineWidth=4;
@@ -714,8 +730,7 @@ export function PictureEnglishDuckShow({
             ctx.stroke();
 
             ctx.fillStyle="rgba(255,250,238,0.92)";
-            ctx.font="600 16px sans-serif";
-            drawWrappedLines(cur.subtitleZh||"",slateX,underlineY+30,slateW,19,2);
+            fitWrappedLines(cur.subtitleZh||"",slateX,underlineY+30,slateW,16,12,2,600,"sans-serif");
             ctx.restore();
           }else{
             const cx=W*0.61,cy=H*0.56,cw=360,ch=160;
