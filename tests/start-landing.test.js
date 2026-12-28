@@ -103,3 +103,24 @@ test("start scene shells are published for the finite scene catalog in both loca
  assert.ok(prepare.includes('["restaurant","smalltalk","directions","photo"]'));
  assert.ok(prepare.includes('join(out,prefix+"start",scene,"index.html")'));
 });
+
+test("start install card pushes Google Play first on Android, PWA stays secondary, iOS path unchanged",()=>{
+ const entry=read("web-spa/src/components/CrewInstallEntry.tsx");
+ const platform=read("web-spa/src/lib/platform.ts");
+ const playLink=read("web-spa/src/components/PlayStoreLink.tsx");
+ // One shared listing URL, no second hardcoded copy.
+ assert.ok(platform.includes('KOOLO_ANDROID_PLAY_URL="https://play.google.com/store/apps/details?id=com.crewpocket.teacher"'));
+ assert.ok(playLink.includes("url:KOOLO_ANDROID_PLAY_URL"));
+ assert.ok(!playLink.includes("com.crewpocket.teacher"));
+ // Android card: Play primary with install referrer + tracked detail already
+ // whitelisted in usage types and the Pages ingest.
+ assert.ok(entry.includes("KOOLO_ANDROID_PLAY_URL+\"&referrer=\""));
+ assert.ok(entry.includes('trackUsageEvent("pwa_install_click","android_app_google_play")'));
+ assert.ok(entry.includes("copy.orAdd"));
+ assert.ok(read("web-spa/src/analytics/usage.ts").includes('"android_app_google_play"'));
+ assert.ok(read("functions/api/usage/event.ts").includes('"android_app_google_play"'));
+ // Non-Android card keeps the original title/button rendering.
+ assert.ok(entry.includes("<strong>{title}</strong>"));
+ const copy=read("web-spa/src/components/crewInstallCopy.ts");
+ assert.equal((copy.match(/play:"/g)||[]).length,12);
+});
