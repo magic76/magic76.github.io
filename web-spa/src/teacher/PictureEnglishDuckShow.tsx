@@ -391,6 +391,13 @@ export function PictureEnglishDuckShow({
   const beat=beats[beatIdx]||beats[0];
   const pickedChoice=answerPick?.beatId===beat?.id?answerPick.index:null;
   const beatRef=useRef(beat);
+  const beatIdxRef=useRef(beatIdx);
+  beatIdxRef.current=beatIdx;
+  const finishedRef=useRef(finished);
+  finishedRef.current=finished;
+  const pickedStateRef=useRef<"none"|"correct"|"incorrect">("none");
+  pickedStateRef.current=pickedChoice===null?"none":beat.answerChoices?.[pickedChoice]?.correct?"correct":"incorrect";
+  const pokeRef=useRef<{until:number;action:DuckAction}>({until:0,action:"wave"});
   const writing=useRef({start:Infinity,duration:1,fraction:0,audio:null as HTMLAudioElement|null});
   const [revealed,setRevealed]=useState<ShowSceneBeat|null>(null);
   const animRef=useRef({
@@ -399,6 +406,7 @@ export function PictureEnglishDuckShow({
     propX:0.6,
     propY:0.94,
     hop:0,
+    prevHop:0,
     squashX:1,
     squashY:1,
     camZoom:1,
@@ -433,7 +441,8 @@ export function PictureEnglishDuckShow({
     st.frameIdx=0;
     st.frameTimer=0;
     if(!playbackRef.current.muted&&playbackRef.current.playing){
-      if(beat.duckAction==="celebrate"||beat.fx==="star")playDuckSfx("ding");
+      if(beat.cue==="recap")playDuckSfx("dance");
+      else if(beat.duckAction==="celebrate"||beat.fx==="star")playDuckSfx("ding");
       else if(beat.duckAction==="write")playDuckSfx("chalk");
       else if(isHopPose)playDuckSfx("hop");
       else if(beat.duckAction==="think"||beat.pose==="card_warn")playDuckSfx("hmm");
@@ -442,7 +451,7 @@ export function PictureEnglishDuckShow({
     if(beat.id==="natural"){
       completeCbRef.current(lesson.id);
     }
-    if(beat.duckAction==="celebrate"||beat.fx==="star"){
+    if(beat.duckAction==="celebrate"||beat.cue==="recap"||beat.fx==="star"){
       const colors=["#e69528","#8e2a63","#3e7c59","#f2c14e","#5b8cc4"];
       for(let i=0;i<14;i++){
         const ang=-Math.PI*0.85+Math.random()*Math.PI*0.7;
@@ -506,9 +515,11 @@ export function PictureEnglishDuckShow({
       let voiced=false;
       if(!muted&&cur.speechText){
         speaking.current=true;
+        const speechStarted=performance.now();
         try{
           await speakLearningText(cur.speechText,cur.speechLang,{speed,onPlayback:begin});
-          voiced=true;
+          // Guard against native bridge dispatch or blocked autoplay resolving instantly (<400ms)
+          if(performance.now()-speechStarted>=400)voiced=true;
         }catch{ /* Keep a readable silent lesson if TTS is unavailable. */ }
         if(!current())return;
         speaking.current=false;
@@ -586,7 +597,7 @@ export function PictureEnglishDuckShow({
         const actions=json.actions||{};
         await Promise.all([
           ...Object.entries(actions).map(async([name,meta])=>{
-            if(guided&&!["walk","idle","talk","think","celebrate"].includes(name))return;
+            if(guided&&!["walk","idle","blink","talk","think","celebrate","wave","point","write","aha","surprised","shrug","dance"].includes(name))return;
             const ver=meta.webpSha256?`?v=${meta.webpSha256.slice(0,8)}`:"";
             const img=await loadImg(`${SPRITE_BASE}/${meta.file}${ver}`);
             if(img&&active)spriteCache.set(name,{meta,img});
@@ -629,24 +640,50 @@ export function PictureEnglishDuckShow({
         }
         const written=type.fraction===1;
         const target=layoutForShow(cur.pose);
-        if(cur.prop==="card")target.duckX=Math.min(target.duckX,0.14);
+        if(cur.prop==="card")target.duckX=speaking.current?0.135:0.12;
         const lerp=reducedMotion?1:Math.min(1,dt*6.5);
         st.duckX+=(target.duckX-st.duckX)*lerp;
         st.duckY+=(target.duckY-st.duckY)*lerp;
         st.propX+=(target.propX-st.propX)*lerp;
         st.propY+=(target.propY-st.propY)*lerp;
-        if(st.hop>0)st.hop=Math.max(0,st.hop-dt*2.4);
+        st.prevHop=st.hop;
+        if(st.hop>0){
+          st.hop=Math.max(0,st.hop-dt*2.4);
+          if(st.prevHop>0&&st.hop===0&&!reducedMotion){st.squashX=1.09;st.squashY=0.92}
+        }
         st.squashX+=(1-st.squashX)*Math.min(1,dt*10);
         st.squashY+=(1-st.squashY)*Math.min(1,dt*10);
 
         // Gentle cinematic camera push-in on key teaching / reversal beats
-        const wantZoom=cur.prop==="card"?1:cur.id==="snag"||cur.id==="natural"||cur.duckAction==="aha"||cur.duckAction==="celebrate"?1.06:1.0;
+        const wantZoom=cur.prop==="card"?1:cur.id==="snag"||cur.id==="natural"||cur.duckAction==="aha"||cur.duckAction==="celebrate"||cur.cue==="recap"?1.06:1.0;
         st.camZoom+=(wantZoom-st.camZoom)*(reducedMotion?1:Math.min(1,dt*3.5));
 
-        // Walk sprite automatically while duck is traveling across the stage!
+        // Expressive multi-action classroom choreography using all 13 loaded Duck sprites!
         const movingDist=Math.abs(target.duckX-st.duckX);
-        const resting=cur.cue&&cur.duckAction==="talk"&&!speaking.current;
-        const effectiveAction=movingDist>0.045?"walk":resting?"idle":cur.duckAction;
+        const isSurpriseLine=/\b(surprise|wait!|no!|alarm|dropped|whoa)\b/i.test(cur.subtitleEn);
+        const poked=now<pokeRef.current.until;
+        const pickedState=pickedStateRef.current;
+        let expressiveAction:DuckAction=cur.duckAction;
+        if(poked){
+          expressiveAction=pokeRef.current.action;
+        }else if(finishedRef.current||pickedState==="correct"||cur.cue==="recap"){
+          expressiveAction="dance";
+        }else if(pickedState==="incorrect"){
+          expressiveAction="surprised";
+        }else if(beatIdxRef.current===0&&cur.cue==="teach"){
+          expressiveAction="wave";
+        }else if(isSurpriseLine){
+          expressiveAction="surprised";
+        }else if(cur.cue==="repeat"){
+          expressiveAction=speaking.current?"point":"wave";
+        }else if(cur.cue==="answer"){
+          expressiveAction="shrug";
+        }else if(cur.prop==="card"&&!written&&speaking.current){
+          expressiveAction="write";
+        }else if(cur.cue&&cur.duckAction==="talk"&&!speaking.current){
+          expressiveAction=Math.sin(st.time*1.4)>0.86?"blink":"idle";
+        }
+        const effectiveAction=movingDist>0.045?"walk":expressiveAction;
         const sprite=spriteCache.get(effectiveAction)||spriteCache.get(cur.duckAction)||spriteCache.get("idle");
         if(sprite&&!reducedMotion){
           st.frameTimer+=dt;
@@ -687,12 +724,23 @@ export function PictureEnglishDuckShow({
         ctx.stroke();
         ctx.restore();
 
-        // Soft top-left sunlight shaft
+        // Soft top-left sunlight shaft + drifting golden dust motes
         const sun=ctx.createLinearGradient(20,20,W*0.62,H*0.84);
         sun.addColorStop(0,"rgba(255,245,208,0.42)");
         sun.addColorStop(1,"rgba(255,245,208,0)");
         ctx.fillStyle=sun;
         ctx.beginPath();ctx.moveTo(20,22);ctx.lineTo(112,22);ctx.lineTo(W*0.68,H);ctx.lineTo(W*0.04,H);ctx.closePath();ctx.fill();
+        if(!reducedMotion){
+          ctx.save();
+          for(let i=0;i<6;i++){
+            const mx=34+((i*47+st.time*(7+i*1.5))%170);
+            const my=36+((i*39+st.time*(5+i*1.2))%185);
+            const alpha=0.22+0.22*Math.sin(st.time*2.2+i*1.7);
+            ctx.fillStyle=`rgba(255,244,196,${alpha.toFixed(2)})`;
+            ctx.beginPath();ctx.arc(mx,my,1.8+(i%2)*0.9,0,Math.PI*2);ctx.fill();
+          }
+          ctx.restore();
+        }
 
         // Desk edge
         ctx.strokeStyle="rgba(122,91,66,0.48)";
@@ -719,13 +767,13 @@ export function PictureEnglishDuckShow({
           const catImg=propCache.get("cat_student");
           if(!catImg)return;
           let catFrame=0;
-          if(!playbackRef.current.playing){
+          if(!playbackRef.current.playing&&!finishedRef.current){
             catFrame=5; // sleepy when paused!
-          }else if(cur.duckAction==="celebrate"||cur.pose==="card_ok"){
+          }else if(effectiveAction==="dance"||cur.duckAction==="celebrate"||cur.pose==="card_ok"||cur.cue==="recap"||pickedState==="correct"){
             catFrame=4; // happy paw raise!
-          }else if(cur.id==="snag"||cur.duckAction==="think"||cur.pose==="card_warn"){
-            catFrame=2; // confused head tilt!
-          }else if(cur.duckAction==="aha"||cur.fx==="aha"){
+          }else if(cur.id==="snag"||effectiveAction==="shrug"||cur.duckAction==="think"||cur.pose==="card_warn"||cur.cue==="answer"){
+            catFrame=2; // confused/curious head tilt!
+          }else if(effectiveAction==="surprised"||cur.duckAction==="aha"||cur.fx==="aha"||cur.cue==="repeat"){
             catFrame=3; // wide-eyed "O!" realization!
           }else{
             // Periodic gentle blink while listening
@@ -753,14 +801,19 @@ export function PictureEnglishDuckShow({
         const hopArc=reducedMotion?0:-Math.sin(st.hop*Math.PI)*jumpHeight;
         const drawDuck=()=>{
           if(!sprite)return;
-          const sprSize=cur.prop==="card"?104:172*target.duckScale;
-          const dx=cur.prop==="card"?55:st.duckX*W,dy=st.duckY*H+hopArc;
+          const sprSize=cur.prop==="card"?108:172*target.duckScale;
+          const dx=st.duckX*W;
+          const talkBob=speaking.current&&!reducedMotion?-Math.abs(Math.sin(st.time*6.4))*3.2:0;
+          const danceBob=effectiveAction==="dance"&&!reducedMotion?-Math.abs(Math.sin(st.time*7.2))*5:0;
+          const dy=st.duckY*H+hopArc+talkBob+danceBob;
           const idx=reducedMotion?0:st.frameIdx%sprite.meta.frames;
           const col=idx%sprite.meta.cols,row=Math.floor(idx/sprite.meta.cols);
           const anchorY=sprite.meta.anchorY||0.9625;
           const travelFacing=movingDist>0.045?(target.duckX>=st.duckX?1:-1):target.facing;
+          const breathY=reducedMotion?1:1+Math.sin(st.time*2.5)*0.018;
+          const breathX=reducedMotion?1:1/breathY;
 
-          const shScale=Math.max(0.55,1+hopArc/90);
+          const shScale=Math.max(0.55,1+(hopArc+danceBob)/90);
           ctx.fillStyle="rgba(74,52,36,0.18)";
           ctx.beginPath();
           ctx.ellipse(dx,Math.min(H*0.95,st.duckY*H-3),sprSize*0.26*shScale,sprSize*0.055*shScale,0,0,Math.PI*2);
@@ -768,9 +821,27 @@ export function PictureEnglishDuckShow({
 
           ctx.save();
           ctx.translate(dx,dy);
-          ctx.scale(travelFacing*st.squashX,st.squashY);
+          ctx.scale(travelFacing*st.squashX*breathX,st.squashY*breathY);
           ctx.drawImage(sprite.img,col*sprite.meta.cellW,row*sprite.meta.cellH,sprite.meta.cellW,sprite.meta.cellH,-sprSize*0.5,-sprSize*anchorY,sprSize,sprSize);
           ctx.restore();
+
+          // Subtle speaking sound-wave arcs near Duck's beak while talking
+          if(speaking.current&&!playbackRef.current.muted&&!reducedMotion){
+            const wx=dx+travelFacing*(sprSize*0.36);
+            const wy=dy-sprSize*0.58;
+            ctx.save();
+            ctx.strokeStyle="rgba(142,42,99,0.48)";
+            ctx.lineWidth=2;
+            ctx.lineCap="round";
+            for(let i=0;i<2;i++){
+              const r=7+i*6+Math.sin(st.time*7-i)*1.6;
+              ctx.beginPath();
+              if(travelFacing===1)ctx.arc(wx,wy,r,-0.55,0.55);
+              else ctx.arc(wx,wy,r,Math.PI-0.55,Math.PI+0.55);
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
         };
 
         const drawCard=()=>{
@@ -986,9 +1057,28 @@ export function PictureEnglishDuckShow({
   const {rootRef,fullscreen,toggleFullscreen,controlsVisible,wakeControls,toggleControls}=useDuckFocus(playing,responding||finished||more);
   const label=(tw:string,jp:string,kr:string,english:string)=>zh?tw:ja?jp:ko?kr:english;
   const nextLine=()=>playLine(beatIdx+1);
+  const handleStageClick=(event:React.MouseEvent<HTMLCanvasElement>)=>{
+    const rect=event.currentTarget.getBoundingClientRect();
+    if(rect.width>0&&rect.height>0){
+      const x=(event.clientX-rect.left)/rect.width;
+      const y=(event.clientY-rect.top)/rect.height;
+      const st=animRef.current;
+      // Direct tap on Koolo Duck triggers a playful hop + wave/aha reaction without pausing class!
+      if(Math.abs(x-st.duckX)<0.15&&y>0.46&&y<0.98){
+        st.hop=0.95;
+        st.squashX=0.88;
+        st.squashY=1.14;
+        pokeRef.current={until:performance.now()+1100,action:pokeRef.current.action==="wave"?"aha":"wave"};
+        if(!muted)playDuckSfx("hop");
+        redraw.current?.();
+        return;
+      }
+    }
+    (fullscreen?toggleControls:togglePlayback)();
+  };
   return <section ref={rootRef} className="duck-show-shell" data-focus={fullscreen||undefined} data-hidden={!controlsVisible||undefined} role="region" aria-label={label("小鴨教學劇場","アヒル劇場","오리 극장","Koolo Duck Cinema Show")} onKeyDown={event=>{if(event.key==="Escape")setMore(false);wakeControls()}}>
     <div className="duck-show-stage">
-      <canvas ref={canvasRef} className="duck-show-canvas" width={460} height={350} aria-label={beat.subtitleEn+" — "+beat.subtitleZh} onClick={fullscreen?toggleControls:togglePlayback}/>
+      <canvas ref={canvasRef} className="duck-show-canvas" width={460} height={350} aria-label={beat.subtitleEn+" — "+beat.subtitleZh} onClick={handleStageClick}/>
       <div className="duck-show-progress" aria-hidden="true"><span style={{width:`${((beatIdx+1)/Math.max(1,beats.length))*100}%`}}/></div>
       <button type="button" className="duck-expand" onClick={toggleFullscreen} aria-label={fullscreen?label("退出全螢幕","全画面を終了","전체 화면 종료","Exit fullscreen"):label("全螢幕","全画面","전체 화면","Fullscreen")}><PlayerIcon name={fullscreen?"shrink":"expand"}/></button>
     </div>
@@ -1011,7 +1101,23 @@ export function PictureEnglishDuckShow({
     {guided&&responding&&beat.answerChoices&&<div className="duck-show-choice-panel" role="group" aria-label={zh?"選擇答案":ja?"答えを選ぶ":ko?"답 고르기":"Choose an answer"}>
       <p>{zh?"先選答案，再試著把句子說出來":ja?"答えを選んで、文を声に出しましょう":ko?"답을 고른 뒤 문장으로 말해 보세요":"Choose first, then say the full sentence."}</p>
       <div className="duck-show-choice-options">
-        {beat.answerChoices.map((choice,index)=><button key={choice.label} type="button" aria-pressed={pickedChoice===index} className={pickedChoice===index?(choice.correct?"is-correct":"is-incorrect"):undefined} onClick={()=>setAnswerPick({beatId:beat.id,index})}>{choice.label}</button>)}
+        {beat.answerChoices.map((choice,index)=><button key={choice.label} type="button" aria-pressed={pickedChoice===index} className={pickedChoice===index?(choice.correct?"is-correct":"is-incorrect"):undefined} onClick={()=>{
+          setAnswerPick({beatId:beat.id,index});
+          const st=animRef.current;
+          st.hop=1;
+          st.squashX=0.9;
+          st.squashY=1.12;
+          if(!muted)playDuckSfx(choice.correct?"dance":"whoa");
+          if(choice.correct){
+            const colors=["#e69528","#8e2a63","#3e7c59","#f2c14e","#5b8cc4"];
+            for(let i=0;i<14;i++){
+              const ang=-Math.PI*0.85+Math.random()*Math.PI*0.7;
+              const spd=55+Math.random()*95;
+              st.particles.push({x:st.duckX*460+(Math.random()-0.5)*36,y:st.duckY*350-88,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd-24,life:0,maxLife:1.15,color:colors[i%colors.length],r:3+Math.random()*2.4});
+            }
+          }
+          redraw.current?.();
+        }}>{choice.label}</button>)}
       </div>
       {pickedChoice!==null&&<p className="duck-show-choice-feedback" role="status">{beat.answerChoices[pickedChoice]?.correct?(zh?"答對了！把完整句子說一遍，再繼續。":ja?"正解です。文を言ってから続けましょう。":ko?"맞아요! 문장으로 말한 뒤 계속하세요.":"Correct. Say the full sentence, then continue."):(zh?"再想想剛才的情境，換一個答案試試。":ja?"もう一度考えてみましょう。":ko?"한 번 더 생각해 보세요.":"Think back to the story and try again.")}</p>}
     </div>}
