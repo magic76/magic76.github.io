@@ -121,6 +121,7 @@ function expand(lesson:PictureEnglishLesson,story:Story){
   const [en,zh]=story[index];
   lines.push([en,zh,board,cue,visuals[lesson.id]?.[index]]);
  }
+ say(0,"answer","Your guess");
  say(1);
  const focus:Record<PictureEnglishLesson["group"],[string,string]>={
   words:["Listen for the words that go together.","聽聽看，哪些字常常一起出現？"],
@@ -132,7 +133,6 @@ function expand(lesson:PictureEnglishLesson,story:Story){
  lesson.blocks.forEach(({text},i)=>say(i+2,"teach",text));
  const [repeatEn,repeatZh]=story[2];
  lines.push(["Say it with me. "+repeatEn,"跟我念一次。"+repeatZh,lesson.blocks[0].text,"repeat",visuals[lesson.id]?.[2]]);
- say(6);
  for(const i of [7,9]){
   say(i,"answer","Your turn");
  }
@@ -155,13 +155,15 @@ export function duckClass(id:string,locale:string,story?:Story,lesson?:PictureEn
  if(!lines)return null;
  return lines.map(([en,zh,cardText,cue="teach",shot,speech],index)=>{
   const [prop,pose]=shot?shots[shot]:["card","card_focus"] as const;
-  const pauseMs=cue==="answer"?4500:cue==="repeat"?3000:cue==="recap"?2000:1000;
+  const hasChoice=id==="wake-up"&&[2,8,18].includes(index);
+  const pauseMs=cue==="answer"?(hasChoice?8000:4500):cue==="repeat"?3000:cue==="recap"?2000:1000;
   const holdMs=Math.max(2500,en.split(/\s+/).length*480,zh.length*145)+pauseMs;
   return {
    id:"class-"+index,subtitleEn:en,subtitleZh:zh,speechText:speech||en,speechLang:"en",cardText,prop,pose,
    actLabel:({teach:"小鴨老師",repeat:"跟著念",answer:"換你說",recap:"本課重點"})[cue],
    duckAction:cue==="recap"?"celebrate" as const:cue==="answer"?"think" as const:"talk" as const,
-   cue,pauseMs,holdMs
+   cue,pauseMs,holdMs,
+   answerChoices:hasChoice?[{label:"wake up",correct:index!==8},{label:"get up",correct:index===8}]:undefined
   };
  });
 }
