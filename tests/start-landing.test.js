@@ -32,6 +32,9 @@ test("start landing copy is complete in both languages without invented proof",(
  }
  assert.ok(startCopy(true).heroTitle.includes("英文怎麼說"));
  assert.ok(startCopy(false).ctaQuiz.includes("30 seconds"));
+ const zhCopy=JSON.stringify(startCopy(true)),enCopy=JSON.stringify(startCopy(false));
+ assert.ok(!zhCopy.includes("登入")&&zhCopy.includes("免費試第一句 · 不用下載"));
+ assert.ok(!/sign[- ]in/i.test(enCopy)&&enCopy.includes("Try your first line free · No download"));
 });
 
 test("start route is a no-nav landing reusing the real questionnaire and photo flow",()=>{

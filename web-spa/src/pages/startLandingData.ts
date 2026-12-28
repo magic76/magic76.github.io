@@ -23,8 +23,8 @@ const tw={
  ctaQuiz:"30 秒找到我的第一句",
  ctaPhoto:"拍一張試試",
  photoCaption:"拍下你眼前的東西",
- heroNote:"免費試第一句 · 不用下載 · 不用先登入",
- trust:["免費試第一句","不用下載","不用先登入"],
+ heroNote:"免費試第一句 · 不用下載",
+ trust:["免費試第一句","不用下載","免費開始"],
  trustTeachers:"16 位 AI 老師與朋友陪你開口",
  polaroidNote:"不要洋蔥，怎麼說？",
  polaroidLine:"Could I get this without onions, please?",
@@ -57,7 +57,7 @@ const tw={
  faq:[
   ["英文很差，可以嗎？","可以。我們不問程度，先從你卡住的那一刻給你一句，說得出口最重要。"],
   ["一定要拍照嗎？","不用。答四個小問題一樣能拿到第一句；拍照只是讓老師看著你的情境陪你聊。"],
-  ["要下載或先登入嗎？","不用下載，瀏覽器打開就能試第一句。想保存進度、明天接著練，再登入就好；Android 可以到 Google Play 下載 App，iPhone 可以把 Koolo 加入主畫面，下次直接開啟。"],
+  ["要下載嗎？","不用下載，瀏覽器打開就能免費試第一句。Android 可以到 Google Play 下載 App，iPhone 可以把 Koolo 加入主畫面，下次直接開啟。"],
   ["照片會被拿去做什麼？","照片會存進你的便利貼，通話時老師看著它陪你聊這個情境、練那一句話，之後也能回來複習。"]
  ],
  installTitle:"把 Koolo 放到主畫面",
@@ -81,8 +81,8 @@ const en:typeof tw={
  ctaQuiz:"Find my first line in 30 seconds",
  ctaPhoto:"Try snapping a photo",
  photoCaption:"Snap what is right in front of you",
- heroNote:"First line free · No download · No sign-in first",
- trust:["First line free","No download","No sign-in first"],
+ heroNote:"Try your first line free · No download",
+ trust:["First line free","No download","Free to start"],
  trustTeachers:"16 AI tutors and friends to talk with",
  polaroidNote:"No onions — how do I say that?",
  polaroidLine:"Could I get this without onions, please?",
@@ -115,7 +115,7 @@ const en:typeof tw={
  faq:[
   ["My English is really weak. Is this for me?","Yes. We don’t ask your level. We start from the moment you freeze and give you one line you can say."],
   ["Do I have to take a photo?","No. Four quick questions get you a first line too. A photo just lets your tutor chat through your actual situation."],
-  ["Do I need to download or sign in first?","No download — open it in your browser and try your first line. Sign in later to save progress, Android can get the app on Google Play; iPhone can add Koolo to the home screen to open it directly next time."],
+  ["Do I need to download?","No download — open it in your browser and try your first line free. Android can get the app on Google Play; iPhone can add Koolo to the home screen to open it directly next time."],
   ["What happens to my photo?","It’s saved to your notes so your tutor can look at it during the call, chat through that situation, and you can revisit it later."]
  ],
  installTitle:"Keep Koolo on your home screen",
