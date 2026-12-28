@@ -219,6 +219,13 @@ test("Duck & Cat Scenario Theater is lazy-loaded, English-voiced, reduced-motion
  assert.match(show,/prefers-reduced-motion: reduce/);
  assert.match(show,/prop_cat_student_f6_220x220\.webp/);
  assert.match(show,/prop_cat_talk_f4_220x220\.webp/);
+ assert.match(show,/prop_cat_walk_f6_220x220\.webp/);
+ assert.match(show,/prop_cat_act_f6_220x220\.webp/);
+ assert.match(show,/prop_cat_hats_f4_160x160\.webp/);
+ assert.match(show,/bg_cafe\.webp/);
+ assert.match(show,/bg_travel\.webp/);
+ assert.match(show,/bg_office\.webp/);
+ assert.match(show,/bg_daily\.webp/);
  assert.match(show,/"wave","dance","surprised","shrug"/);
  assert.doesNotMatch(show,/CrewAI|ensureCore|useLiveSession|geminiKey|mediaDevices|getUserMedia/);
 

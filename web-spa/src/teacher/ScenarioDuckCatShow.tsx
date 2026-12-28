@@ -26,7 +26,7 @@ interface ActionMeta{
 const SPRITE_BASE="/images/picture-english/duck-sprites";
 const PROP_BASE="/images/picture-english/duck-props";
 const NEEDED_DUCK_ACTIONS=["idle","blink","walk","talk","point","aha","celebrate","think","write","wave","dance","surprised","shrug"] as const;
-const PROP_FILES:Record<ScenarioPropKey|"cat_student"|"cat_talk",string>={
+const PROP_FILES:Record<ScenarioPropKey|"cat_student"|"cat_talk"|"cat_walk"|"cat_act"|"cat_hats"|"bg_cafe"|"bg_travel"|"bg_office"|"bg_daily",string>={
   box:"prop_box.webp",
   coffee:"prop_coffee.webp",
   book:"prop_book.webp",
@@ -40,7 +40,14 @@ const PROP_FILES:Record<ScenarioPropKey|"cat_student"|"cat_talk",string>={
   laptop:"prop_laptop.webp",
   menu_board:"prop_menu_board.webp",
   cat_student:"prop_cat_student_f6_220x220.webp",
-  cat_talk:"prop_cat_talk_f4_220x220.webp"
+  cat_talk:"prop_cat_talk_f4_220x220.webp",
+  cat_walk:"prop_cat_walk_f6_220x220.webp",
+  cat_act:"prop_cat_act_f6_220x220.webp",
+  cat_hats:"prop_cat_hats_f4_160x160.webp",
+  bg_cafe:"bg_cafe.webp",
+  bg_travel:"bg_travel.webp",
+  bg_office:"bg_office.webp",
+  bg_daily:"bg_daily.webp"
 };
 
 function roundRect(ctx:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,r:number){
@@ -457,109 +464,35 @@ export function ScenarioDuckCatShow({
         ctx.scale(st.camZoom,st.camZoom);
         ctx.translate(-camX,-camY);
 
-        const bg=ctx.createLinearGradient(0,0,0,H);
-        bg.addColorStop(0,cur.theme.wallTop);
-        bg.addColorStop(0.70,cur.theme.wallBottom);
-        bg.addColorStop(0.71,cur.theme.floorTop);
-        bg.addColorStop(1,cur.theme.floorBottom);
-        ctx.fillStyle=bg;
-        ctx.fillRect(0,0,W,H);
-
-        // Backdrop architectural details per theme with living ambient motion
-        if(cur.theme.backdrop==="cafe"){
-          // Striped warm café awning along the top edge
-          const stripeW=38;
-          for(let x=0;x<W;x+=stripeW){
-            ctx.fillStyle=(Math.floor(x/stripeW)%2===0)?"rgba(156,82,54,0.22)":"rgba(255,248,236,0.55)";
-            ctx.fillRect(x,0,stripeW,22);
-          }
-          // Swaying warm café pendant lamps
-          const sway=reducedMotion?0:Math.sin(st.time*1.35)*3;
-          for(const lx of [166,296]){
-            ctx.save();
-            ctx.strokeStyle="rgba(122,86,62,0.55)";
-            ctx.lineWidth=1.5;
-            ctx.beginPath();ctx.moveTo(lx,22);ctx.lineTo(lx+sway,54);ctx.stroke();
-            const glow=ctx.createRadialGradient(lx+sway,60,2,lx+sway,60,26);
-            glow.addColorStop(0,"rgba(255,232,168,0.42)");
-            glow.addColorStop(1,"rgba(255,232,168,0)");
-            ctx.fillStyle=glow;
-            ctx.beginPath();ctx.arc(lx+sway,60,26,0,Math.PI*2);ctx.fill();
-            ctx.fillStyle="#c9804e";
-            ctx.beginPath();ctx.arc(lx+sway,56,9,Math.PI,0);ctx.closePath();ctx.fill();
-            ctx.restore();
-          }
-          // Sunlit café window with slowly drifting cloud
-          ctx.save();
-          ctx.fillStyle="rgba(255,252,240,0.76)";
-          ctx.strokeStyle="rgba(148,112,82,0.42)";
-          ctx.lineWidth=2;
-          roundRect(ctx,24,36,88,92,8);
-          ctx.fill();
-          ctx.save();ctx.clip();
-          const cxCloud=28+((st.time*6)%110)-16;
-          ctx.fillStyle="rgba(222,238,248,0.6)";
-          ctx.beginPath();ctx.arc(cxCloud,64,12,0,Math.PI*2);ctx.arc(cxCloud+12,61,14,0,Math.PI*2);ctx.arc(cxCloud+24,65,10,0,Math.PI*2);ctx.fill();
-          ctx.restore();
-          roundRect(ctx,24,36,88,92,8);ctx.stroke();
-          ctx.beginPath();ctx.moveTo(68,36);ctx.lineTo(68,128);ctx.moveTo(24,82);ctx.lineTo(112,82);ctx.stroke();
-          ctx.restore();
-        }else if(cur.theme.backdrop==="travel"){
-          // Arched sunlit travel window with drifting clouds & tiny passing plane
-          ctx.save();
-          ctx.fillStyle="rgba(255,255,255,0.72)";
-          ctx.strokeStyle="rgba(82,124,152,0.36)";
-          ctx.lineWidth=2;
-          roundRect(ctx,26,24,104,104,44);
-          ctx.fill();
-          ctx.save();ctx.clip();
-          const cloudDrift=reducedMotion?0:((st.time*7)%130)-22;
-          ctx.fillStyle="rgba(186,218,238,0.52)";
-          ctx.beginPath();ctx.arc(46+cloudDrift,72,15,0,Math.PI*2);ctx.arc(66+cloudDrift,68,18,0,Math.PI*2);ctx.arc(82+cloudDrift,74,12,0,Math.PI*2);ctx.fill();
-          // Tiny airplane silhouette gliding across the sky window
-          const px=reducedMotion?76:20+((st.time*14)%128);
-          const py=54-Math.sin((px-20)/128*Math.PI)*10;
-          ctx.fillStyle="rgba(90,130,158,0.55)";
-          ctx.beginPath();ctx.moveTo(px+8,py);ctx.lineTo(px-6,py-4);ctx.lineTo(px-3,py);ctx.lineTo(px-6,py+4);ctx.closePath();ctx.fill();
-          ctx.restore();
-          roundRect(ctx,26,24,104,104,44);ctx.stroke();
-          ctx.restore();
-        }else if(cur.theme.backdrop==="office"){
-          // Clean studio window with soft skyline & subtle daylight
-          ctx.save();
-          ctx.fillStyle="rgba(255,255,252,0.76)";
-          ctx.strokeStyle="rgba(86,118,100,0.34)";
-          ctx.lineWidth=2;
-          roundRect(ctx,22,22,94,98,8);
-          ctx.fill();
-          ctx.save();ctx.clip();
-          ctx.fillStyle="rgba(176,200,188,0.34)";
-          ctx.fillRect(30,86,16,34);ctx.fillRect(50,74,20,46);ctx.fillRect(74,82,18,38);ctx.fillRect(96,90,14,30);
-          ctx.restore();
-          roundRect(ctx,22,22,94,98,8);ctx.stroke();
-          ctx.beginPath();ctx.moveTo(69,22);ctx.lineTo(69,120);ctx.stroke();
-          ctx.restore();
+        // Hand-painted watercolor stage backdrop (falls back to procedural wall + window before load)
+        const bgImg=propCache.get("bg_"+cur.theme.backdrop);
+        if(bgImg){
+          ctx.drawImage(bgImg,0,0,W,H);
         }else{
-          // Cozy sunlit home window with gently swaying leaves outside
-          ctx.save();
-          ctx.fillStyle="rgba(255,250,235,0.76)";
-          ctx.strokeStyle="rgba(148,118,90,0.42)";
+          const bg=ctx.createLinearGradient(0,0,0,H);
+          bg.addColorStop(0,cur.theme.wallTop);
+          bg.addColorStop(0.70,cur.theme.wallBottom);
+          bg.addColorStop(0.71,cur.theme.floorTop);
+          bg.addColorStop(1,cur.theme.floorBottom);
+          ctx.fillStyle=bg;
+          ctx.fillRect(0,0,W,H);
+
+          // Procedural fallback backdrop details before watercolor image loads
+          if(cur.theme.backdrop==="cafe"){
+            const stripeW=38;
+            for(let x=0;x<W;x+=stripeW){
+              ctx.fillStyle=(Math.floor(x/stripeW)%2===0)?"rgba(156,82,54,0.22)":"rgba(255,248,236,0.55)";
+              ctx.fillRect(x,0,stripeW,22);
+            }
+          }
+          ctx.strokeStyle="rgba(122,91,66,0.42)";
           ctx.lineWidth=2;
-          roundRect(ctx,22,22,90,98,8);
-          ctx.fill();
-          ctx.save();ctx.clip();
-          const leafSway=reducedMotion?0:Math.sin(st.time*1.8)*3;
-          ctx.fillStyle="rgba(124,174,116,0.38)";
-          ctx.beginPath();ctx.ellipse(36+leafSway,38,14,7,-0.3,0,Math.PI*2);ctx.ellipse(52+leafSway*0.8,32,12,6,0.2,0,Math.PI*2);ctx.fill();
-          ctx.restore();
-          roundRect(ctx,22,22,90,98,8);ctx.stroke();
-          ctx.beginPath();ctx.moveTo(67,22);ctx.lineTo(67,120);ctx.moveTo(22,71);ctx.lineTo(112,71);ctx.stroke();
-          ctx.restore();
+          ctx.beginPath();ctx.moveTo(0,H*0.71);ctx.lineTo(W,H*0.71);ctx.stroke();
         }
 
-        // Soft sunlight diagonal glow + drifting warm dust motes
+        // Soft sunlight diagonal glow + drifting warm dust motes over the watercolor stage
         const sun=ctx.createLinearGradient(24,22,W*0.66,H*0.86);
-        sun.addColorStop(0,"rgba(255,248,220,0.38)");
+        sun.addColorStop(0,"rgba(255,248,220,0.28)");
         sun.addColorStop(1,"rgba(255,248,220,0)");
         ctx.fillStyle=sun;
         ctx.beginPath();ctx.moveTo(24,22);ctx.lineTo(114,22);ctx.lineTo(W*0.72,H);ctx.lineTo(W*0.04,H);ctx.closePath();ctx.fill();
@@ -568,7 +501,7 @@ export function ScenarioDuckCatShow({
           for(let i=0;i<6;i++){
             const mx=34+((i*47+st.time*(7+i*1.4))%180);
             const my=36+((i*39+st.time*(5+i*1.1))%185);
-            const alpha=0.2+0.2*Math.sin(st.time*2.1+i*1.7);
+            const alpha=0.22+0.2*Math.sin(st.time*2.1+i*1.7);
             ctx.fillStyle=`rgba(255,244,196,${alpha.toFixed(2)})`;
             ctx.beginPath();ctx.arc(mx,my,1.7+(i%2)*0.9,0,Math.PI*2);ctx.fill();
           }
@@ -590,11 +523,8 @@ export function ScenarioDuckCatShow({
         ctx.fillText(tagText,W-tagW-5,30);
         ctx.restore();
 
-        // Floor divider line + cozy wooden counter/table for counter & office scenes
-        ctx.strokeStyle="rgba(122,91,66,0.42)";
-        ctx.lineWidth=2;
-        ctx.beginPath();ctx.moveTo(0,H*0.71);ctx.lineTo(W,H*0.71);ctx.stroke();
-        if(ch.style==="counter"||ch.style==="handoff_to_cat"||ch.style==="meeting"){
+        // Cozy wooden counter only when fallback background is active
+        if(!bgImg&&(ch.style==="counter"||ch.style==="handoff_to_cat"||ch.style==="meeting")){
           ctx.save();
           const cx=W*0.35,cy=H*0.74,cw=W*0.30,chH=42;
           ctx.fillStyle=cur.theme.backdrop==="office"?"rgba(190,164,132,0.52)":"rgba(176,132,92,0.45)";
@@ -602,7 +532,6 @@ export function ScenarioDuckCatShow({
           ctx.lineWidth=1.8;
           roundRect(ctx,cx,cy,cw,chH,8);
           ctx.fill();ctx.stroke();
-          // Table top highlight
           ctx.fillStyle="rgba(255,248,236,0.42)";
           roundRect(ctx,cx+2,cy+2,cw-4,9,5);
           ctx.fill();
@@ -713,20 +642,23 @@ export function ScenarioDuckCatShow({
           ctx.restore();
         }
 
-        // Draw Speaker 1: Grey Tabby Cat (right) with walk bounce, squash-stretch, listening nod & poke reaction
+        // Draw Speaker 1: Grey Tabby Cat (right) with walk cycle, acting poses, scenario accessory & poke reaction
         const catImg=propCache.get("cat_student");
         const catTalkImg=propCache.get("cat_talk");
+        const catWalkImg=propCache.get("cat_walk");
+        const catActImg=propCache.get("cat_act");
+        const catHatsImg=propCache.get("cat_hats");
         const catActive=cur.speaker===1&&!isDancing;
         const catMoving=Math.abs(targetCatX-st.catX)>0.025;
         const catPoked=now<catPokeRef.current.until;
-        const catWalkBob=catMoving&&!reducedMotion?-Math.abs(Math.sin(st.time*10))*5:0;
+        const catWalkFacing:1|-1=catMoving?(targetCatX<=st.catX?1:-1):1;
+        const catWalkBob=catMoving&&!reducedMotion?-Math.abs(Math.sin(st.time*10))*4:0;
         const catTalkBob=(catActive&&cur.playing||isDancing)&&!reducedMotion?-Math.abs(Math.sin(st.time*6.5))*4.5:0;
         const catListenNod=!catActive&&!isDancing&&cur.playing&&!reducedMotion?Math.max(0,Math.sin(st.time*3.0+1.1))*2.4:0;
         const catJump=reducedMotion?0:-Math.sin(st.catBounce*Math.PI)*16;
         const catLean=catActive&&cur.playing&&!reducedMotion?-2.5:0;
         const catXpx=st.catX*W+catLean,catYpx=H*0.88+catJump+catWalkBob+catTalkBob+catListenNod;
-        if(catImg||catTalkImg){
-          const useTalkSheet=Boolean(!isDancing&&!catPoked&&catTalkImg&&cur.playing&&(catActive||cur.reactions.catFrame===0));
+        if(catImg||catTalkImg||catWalkImg||catActImg){
           const catSize=catActive?128:118;
           const breathY=reducedMotion?1:1+Math.sin(st.time*2.6+0.7)*0.017;
           const breathX=reducedMotion?1:1/breathY;
@@ -737,8 +669,31 @@ export function ScenarioDuckCatShow({
           ctx.fill();
           ctx.save();
           ctx.translate(catXpx,catYpx);
-          ctx.scale(st.catSquashX*breathX,st.catSquashY*breathY);
-          if(useTalkSheet&&catTalkImg){
+          ctx.scale(catWalkFacing*st.catSquashX*breathX,st.catSquashY*breathY);
+
+          // Priority: walk -> dance/final -> poked -> acting beats (handoff/surprised/think) -> talk -> student idle
+          const isFinalCelebrate=cur.lineIdx===cur.scenario.lines.length-1&&cur.playing;
+          const isOffering=st.propArc>0.15&&cur.speaker===1;
+          const isSurprised=cur.reactions.sfx==="whoa";
+          const isThinking=cur.reactions.catFrame===2&&!catActive;
+
+          if(catMoving&&catWalkImg){
+            const walkFrame=reducedMotion?0:Math.floor(st.time*7.5)%6;
+            const col=walkFrame%3,row=Math.floor(walkFrame/3);
+            ctx.drawImage(catWalkImg,col*220,row*220,220,220,-catSize*0.5,-catSize*0.94,catSize,catSize);
+          }else if((isDancing||isFinalCelebrate)&&catActImg){
+            // cat_act 3,4 = alternating joyful dance poses
+            const danceFrame=reducedMotion?3:(Math.floor(st.time*4.5)%2===0?3:4);
+            const col=danceFrame%3,row=Math.floor(danceFrame/3);
+            ctx.drawImage(catActImg,col*220,row*220,220,220,-catSize*0.5,-catSize*0.94,catSize,catSize);
+          }else if(catPoked&&catActImg){
+            // cat_act 5 = friendly high paw wave
+            ctx.drawImage(catActImg,2*220,1*220,220,220,-catSize*0.5,-catSize*0.94,catSize,catSize);
+          }else if((isOffering||isSurprised||isThinking)&&catActImg){
+            const actFrame=isOffering?0:isSurprised?1:2;
+            const col=actFrame%3,row=Math.floor(actFrame/3);
+            ctx.drawImage(catActImg,col*220,row*220,220,220,-catSize*0.5,-catSize*0.94,catSize,catSize);
+          }else if(!isDancing&&catTalkImg&&cur.playing&&(catActive||cur.reactions.catFrame===0)){
             // cat_talk 2x2: 0=gentle talk, 1=enthusiastic talk, 2=warm wave smile, 3=attentive listening smile
             let talkFrame=3;
             if(catActive){
@@ -756,6 +711,17 @@ export function ScenarioDuckCatShow({
             }
             const col=catFrame%3,row=Math.floor(catFrame/3);
             ctx.drawImage(catImg,col*220,row*220,220,220,-catSize*0.5,-catSize*0.94,catSize,catSize);
+          }
+
+          // Scenario-themed watercolor accessory on Cat (0=cafe beret, 1=travel cap, 2=office glasses, 3=daily scarf)
+          if(catHatsImg){
+            const acc=
+              cur.theme.backdrop==="cafe"?{idx:0,dx:-catSize*0.03,dy:-catSize*0.96,sz:catSize*0.44}:
+              cur.theme.backdrop==="travel"?{idx:1,dx:-catSize*0.03,dy:-catSize*0.98,sz:catSize*0.46}:
+              cur.theme.backdrop==="office"?{idx:2,dx:-catSize*0.05,dy:-catSize*0.64,sz:catSize*0.42}:
+              {idx:3,dx:-catSize*0.02,dy:-catSize*0.46,sz:catSize*0.36};
+            const hc=acc.idx%2,hr=Math.floor(acc.idx/2);
+            ctx.drawImage(catHatsImg,hc*160,hr*160,160,160,acc.dx-acc.sz*0.5,acc.dy-acc.sz*0.5,acc.sz,acc.sz);
           }
           ctx.restore();
         }
