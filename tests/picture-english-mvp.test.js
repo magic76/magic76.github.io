@@ -27,7 +27,7 @@ test("the reading flow keeps Chinese scaffolding, English examples and repair be
  assert.match(css,/@media\(max-width:520px\)/);
  const card=fs.readFileSync("web-spa/src/teacher/PictureEnglishEntryCard.tsx","utf8");assert.match(card,/getNextPictureEnglishLesson/);assert.match(card,/lesson\.word/);assert.match(card,/今天：/);assert.match(card,/已打通/);assert.match(card,/PICTURE_ENGLISH_LESSONS\.length/);
 });
-test("all 72 existing plus 30 new intros preserve supplied copy and include readable English story lines",()=>{
+test("all 71 existing plus 30 new intros preserve supplied copy and include readable English story lines",()=>{
  const introSource=source;
  const context=vm.createContext({});vm.runInContext(introSource+"\nObject.assign(globalThis,{PICTURE_ENGLISH_INTROS,PICTURE_ENGLISH_SEASON2_INTROS_A,PICTURE_ENGLISH_SEASON2_INTROS_B,PICTURE_ENGLISH_SEASON3_INTROS,getPictureEnglishIntro})",context);
  assert.deepEqual(Object.keys(context.PICTURE_ENGLISH_INTROS),season1Ids);assert.equal(Object.keys(context.PICTURE_ENGLISH_SEASON2_INTROS_A).length,14);assert.equal(Object.keys(context.PICTURE_ENGLISH_SEASON2_INTROS_B).length,15);
