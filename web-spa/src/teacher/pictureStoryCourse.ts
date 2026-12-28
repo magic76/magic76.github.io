@@ -6,8 +6,8 @@ const stories=new Map<string,PictureStory>();
 for(const row of pictureStories){
  for(const key of [row.id,...row.aliases])stories.set(key,row);
 }
-export function pictureStory(id:string,locale:string){
- return /^(zh|en)(-|$)/i.test(locale)?stories.get(id):undefined;
+export function pictureStory(id:string){
+ return stories.get(id);
 }
 export function storyIntro(row:PictureStory,zh:boolean){
  return [zh?row.hookZh:row.hook,...row.examples.map(([,en,translation])=>zh?translation+" “"+en+"”":en)].join(" ");
@@ -54,7 +54,6 @@ function buildCourse(zh:boolean){
 }
 const courses=new Map<boolean,ReturnType<typeof buildCourse>>();
 export function pictureCourse(locale:string){
- if(!/^(zh|en)(-|$)/i.test(locale))return original;
  const zh=locale.startsWith("zh");
  const cached=courses.get(zh);
  if(cached)return cached;
@@ -62,9 +61,9 @@ export function pictureCourse(locale:string){
  courses.set(zh,course);
  return course;
 }
-export function pictureEnglishMaterial(id:string,locale="zh-TW"){
- const row=pictureStory(id,locale);
- if(!row)return original.pictureEnglishMaterial(id,locale);
+export function pictureEnglishMaterial(id:string,_locale="zh-TW"){
+ const row=pictureStory(id);
+ if(!row)return null;
  return {picture:true,titleEn:"English tips: "+row.titleEn,titleZh:"英文小技巧："+row.titleZh,
   returnHref:"/teacher/course/picture-english?lesson="+row.id,
   opening:"[PICTURE ENGLISH OPENING] Set this scene, then wait for their guess: "+row.hook+(row.hook.endsWith("?")?"":" What might happen next?"),

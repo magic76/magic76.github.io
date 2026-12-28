@@ -17,7 +17,7 @@ export function PictureEnglishChunks({lesson,locale,en,title,onChunkInteract,ext
  const [revealed,setRevealed]=useState<ReadonlySet<number>>(new Set());
  const currentActive=externalActiveIndex!==undefined?externalActiveIndex:active;
  const labels=recallLabels(locale);
- const story=anchor?(locale.startsWith("ja")?anchor.storyJa:locale.startsWith("ko")?anchor.storyKo:en?anchor.storyEn:anchor.story)||anchor.story:"";
+ const story=pictureStory(lesson.id)?lesson.core:anchor?(locale.startsWith("ja")?anchor.storyJa:locale.startsWith("ko")?anchor.storyKo:en?anchor.storyEn:anchor.story)||anchor.story:"";
  const pick=(index:number)=>{setActive(index);if(quiz)setRevealed(current=>new Set(current).add(index));onChunkInteract?.(index,quiz);};
  const toggleQuiz=()=>{const nextQuiz=!quiz;setQuiz(nextQuiz);setRevealed(new Set());onChunkInteract?.(currentActive,nextQuiz);};
  return <section className="picture-english-card picture-english-secondary" aria-labelledby="picture-english-chunks">
@@ -37,7 +37,7 @@ export function PictureEnglishChunks({lesson,locale,en,title,onChunkInteract,ext
      <strong lang="en">{block.text}</strong>
      <p>{block.cue}</p>
      <blockquote lang="en">{block.example}</blockquote>
-     <small>{pictureStory(lesson.id,locale)?(en?"Compare with ":"對照看看 "):en?"Swap: ":"換詞： "}<span lang="en">{block.swap}</span></small>
+     <small>{pictureStory(lesson.id)?(locale.startsWith("zh")?"對照看看 ":locale.startsWith("ja")?"比べてみよう ":locale.startsWith("ko")?"비교해 보세요 ":"Compare with "):en?"Swap: ":"換詞： "}<span lang="en">{block.swap}</span></small>
     </div>
    </article>;
   })}</div>
