@@ -521,6 +521,7 @@ export function PictureEnglishDuckShow({
 
         const cur=beatRef.current;
         const target=layoutForShow(cur.pose);
+        if(cur.prop==="card")target.duckX=Math.min(target.duckX,0.14);
         const lerp=reducedMotion?1:Math.min(1,dt*6.5);
         st.duckX+=(target.duckX-st.duckX)*lerp;
         st.duckY+=(target.duckY-st.duckY)*lerp;
@@ -669,13 +670,13 @@ export function PictureEnglishDuckShow({
           const boardImg=propCache.get("chalkboard");
           if(boardImg){
             // Keep the spoken English and its learner-language meaning together on the board.
-            const bw=268,bh=268;
-            const bx=W*0.64-bw*0.5,by=H*0.95-bh*0.93;
+            const bw=360,bh=350;
+            const bx=W*0.609-bw*0.5,by=H-bh;
             ctx.drawImage(boardImg,bx,by,bw,bh);
-            const slateX=bx+42,slateY=by+68,slateW=bw-84;
+            const slateX=bx+56,slateY=by+89,slateW=bw-112;
             ctx.save();
             ctx.fillStyle="rgba(247,210,106,0.92)";
-            ctx.font="700 11px sans-serif";
+            ctx.font="700 14px sans-serif";
             ctx.fillText(cur.actLabel.toUpperCase(),slateX,slateY);
 
             const drawWrappedLines=(text:string,x:number,y:number,maxWidth:number,lineHeight:number,maxLines:number)=>{
@@ -697,15 +698,15 @@ export function PictureEnglishDuckShow({
             };
 
             ctx.fillStyle=cur.pose==="card_warn"?"#ffb4bc":cur.pose==="card_ok"?"#b9f5d2":"#fffdf6";
-            ctx.font="700 17px Georgia, serif";
+            ctx.font="700 22px Georgia, serif";
             const mainTxt=cur.subtitleEn||cur.cardText||"";
-            const englishLines=drawWrappedLines(mainTxt,slateX,slateY+29,slateW,20,2);
+            const englishLines=drawWrappedLines(mainTxt,slateX,slateY+38,slateW,26,2);
 
             // Animated chalk underline keeps attention on the English line.
-            const underlineY=slateY+34+englishLines*20;
+            const underlineY=slateY+44+englishLines*26;
             const lineW=Math.min(slateW,ctx.measureText(mainTxt).width)*st.underline;
             ctx.strokeStyle=cur.pose==="card_warn"?"rgba(255,148,162,0.88)":"rgba(247,210,106,0.92)";
-            ctx.lineWidth=3;
+            ctx.lineWidth=4;
             ctx.lineCap="round";
             ctx.beginPath();
             ctx.moveTo(slateX,underlineY);
@@ -713,11 +714,11 @@ export function PictureEnglishDuckShow({
             ctx.stroke();
 
             ctx.fillStyle="rgba(255,250,238,0.92)";
-            ctx.font="600 12px sans-serif";
-            drawWrappedLines(cur.subtitleZh||"",slateX,underlineY+23,slateW,15,2);
+            ctx.font="600 16px sans-serif";
+            drawWrappedLines(cur.subtitleZh||"",slateX,underlineY+30,slateW,19,2);
             ctx.restore();
           }else{
-            const cx=W*0.64,cy=H*0.56,cw=W*0.56,ch=116;
+            const cx=W*0.61,cy=H*0.56,cw=360,ch=160;
             ctx.save();
             ctx.translate(cx,cy);
             ctx.fillStyle="#35463f";
@@ -727,9 +728,9 @@ export function PictureEnglishDuckShow({
             ctx.fill();ctx.stroke();
             ctx.fillStyle="#fffdf6";
             ctx.font="700 20px Georgia, serif";
-            ctx.fillText(cur.subtitleEn||cur.cardText||"", -cw/2+16,-ch/2+49,cw-32);
+            ctx.fillText(cur.subtitleEn||cur.cardText||"", -cw/2+22,-ch/2+68,cw-44);
             ctx.font="600 13px sans-serif";
-            ctx.fillText(cur.subtitleZh||"", -cw/2+16,-ch/2+78,cw-32);
+            ctx.fillText(cur.subtitleZh||"", -cw/2+22,-ch/2+98,cw-44);
             ctx.restore();
           }
         };
