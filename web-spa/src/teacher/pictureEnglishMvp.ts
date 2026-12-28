@@ -20,7 +20,7 @@ const MERGED_PHRASE_PAIRS:Record<string,{other:string;word:string;core:string;qu
  "come-back":{other:"go-back",word:"come back vs go back",core:"come back＝回到說話者這邊；go back＝回到別處。先看回去的方向相對於誰。",question:"Are you coming back here or going back home?",tip:"回到我這裡用 come back；回到別處用 go back。"},
  "go-out":{other:"come-in",word:"go out vs come in",core:"go out＝從裡面往外；come in＝從外面往裡。站在門口看方向。",question:"I'm inside. Do you go out or come in?",tip:"離開裡面用 go out；朝說話者進來用 come in。"}
 };
-const PICTURE_ENGLISH_LESSONS:PictureEnglishLesson[] = ALL_COURSE_SOURCE.filter(lesson=>!MERGED_AWAY_LESSON_IDS.has(lesson.id)).map(lesson=>{
+export const PICTURE_ENGLISH_LESSONS:PictureEnglishLesson[] = ALL_COURSE_SOURCE.filter(lesson=>!MERGED_AWAY_LESSON_IDS.has(lesson.id)).map(lesson=>{
  const pair=MERGED_PHRASE_PAIRS[lesson.id],other=pair&&ALL_COURSE_SOURCE.find(item=>item.id===pair.other);
  const blocks=pair&&other?[lesson.blocks[0],other.blocks[0],lesson.blocks[1]]:lesson.blocks;
  const dialogue=pair&&other?[lesson.dialogue[0],lesson.dialogue[1],other.dialogue[0],other.dialogue[1]]:lesson.dialogue;
