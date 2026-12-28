@@ -186,7 +186,7 @@ test("Picture English Cinema Show puts bilingual lesson text on the board and ke
  assert.match(show,/cur\.subtitleZh/);
  assert.match(show,/const bw=360,bh=350/);
  assert.ok(show.includes("fontSize*1.08"));
- assert.ok(show.includes("underlineY+22"));
+ assert.ok(show.includes("underlineY+19"));assert.ok(show.includes("slateY+26,slateW,22"));assert.ok(show.includes("slateY+10+english.count*english.lineHeight"));assert.ok(show.includes("text.split(/\\r?\\n/)"));
  assert.ok(css.includes(".duck-show-shell{display:flex;flex-direction:column;gap:5px;padding:8px"));
  assert.ok(css.includes(".duck-show-seasons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))"));
  assert.match(show,/fitWrappedLines/);
@@ -274,12 +274,12 @@ test("All 102 Duck classes keep English speech, concise pacing, and chapter boun
  assert.equal(wakeUp.filter(x=>x.answerChoices).length,3);
  assert.deepEqual(Array.from(wakeUp[2].answerChoices,x=>x.correct),[true,false]);
  assert.deepEqual(Array.from(wakeUp[8].answerChoices,x=>x.correct),[false,true]);
- assert.ok(wakeUp[0].subtitleEn.includes("wake up")&&wakeUp[0].subtitleEn.includes("get up"));
+ assert.ok(wakeUp[0].subtitleEn.includes("wake up")&&wakeUp[0].subtitleEn.includes("get up"));assert.match(wakeUp[0].subtitleEn,/wake up = eyes open\\nget up = feet on floor/);assert.match(wakeUp[0].subtitleZh,/wake up：.*\\nget up：/);
  assert.ok(wakeUp[0].subtitleZh.includes("wake up")&&wakeUp[0].subtitleZh.includes("get up"));
  assert.match(wakeUp[0].speechText,/wake up.*get up/);
  assert.ok(wakeUp.every(x=>x.subtitleEn.length<=80&&x.subtitleZh.length<=44));
  assert.ok(wakeUp[0].subtitleEn.length>30,"the opening hook keeps enough detail to explain both phrases");
- assert.ok(wakeUp.every(x=>x.speechText===x.subtitleEn));
+ assert.equal(wakeUp[0].speechText,"Wake up: your eyes open. Get up: your feet hit the floor.");assert.ok(wakeUp.slice(1).every(x=>x.speechText===x.subtitleEn));
  assert.deepEqual(JSON.parse(JSON.stringify(DUCK_CLASS_PART_BOUNDARIES)),{get:[0,7,14,20],"in-on-at":[0,7,14,20],"pick-up":[0,7,14,21],"wake-up":[0,7,14,20]});
  for(const [id,boundaries] of Object.entries(DUCK_CLASS_PART_BOUNDARIES)){
   assert.equal(boundaries[0],0,id);
