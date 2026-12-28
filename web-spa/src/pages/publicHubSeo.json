@@ -53,12 +53,12 @@
     "path": "/start",
     "locale": "zh-TW",
     "title": "拍一張，AI 老師陪你用英文說出來｜Koolo",
-    "description": "看到眼前的東西卻不知道英文怎麼說？拍下來，老師看著照片陪你把那一句說出口。30 秒找到你的第一句，免費試、不用下載、不用先登入。"
+    "description": "看到眼前的東西卻不知道英文怎麼說？拍下來，老師看著照片陪你把那一句說出口。30 秒找到你的第一句，登入後免費試、不用下載。"
   },
   {
     "path": "/start",
     "locale": "en",
     "title": "Snap It, Say It in English with Your AI Tutor | Koolo",
-    "description": "You can see it right there, but how do you say it in English? Snap a photo and your tutor helps you say that one sentence out loud. Find your first line in 30 seconds, free, no download."
+    "description": "You can see it right there, but how do you say it in English? Snap a photo and your tutor helps you say that one sentence out loud. Find your first line in 30 seconds — free after sign-in, no download."
   }
 ]
