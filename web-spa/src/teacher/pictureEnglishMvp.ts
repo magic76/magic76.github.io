@@ -13,8 +13,20 @@ const lessonOrder=["get","take","make","by-with","to-for","in-on-at","give","go"
 const byId=Object.fromEntries([...PICTURE_ENGLISH_WORDS_A,...PICTURE_ENGLISH_WORDS_B,...PICTURE_ENGLISH_PREPOSITIONS].map(lesson=>[lesson.id,lesson])) as Record<string,PictureEnglishLesson>;
 export const PICTURE_ENGLISH_SEASON3_LESSONS=[...PICTURE_ENGLISH_SEASON3_A,...PICTURE_ENGLISH_SEASON3_B];
 const MERGED_AWAY_LESSON_IDS=new Set(["go","come","see","look","say","tell","make","work","take-off","turn-off","go-back","come-in"]);
-const MERGED_LESSON_WORDS:Record<string,string>={"put-on":"put on / take off","turn-on":"turn on / turn off","come-back":"come back / go back","go-out":"go out / come in"};
-export const PICTURE_ENGLISH_LESSONS:PictureEnglishLesson[]=[...lessonOrder.map(id=>byId[id]).filter(Boolean),...PICTURE_ENGLISH_SEASON2_A,...PICTURE_ENGLISH_SEASON2_B,...PICTURE_ENGLISH_SEASON3_LESSONS].filter(lesson=>!MERGED_AWAY_LESSON_IDS.has(lesson.id)).map(lesson=>{const mergedWord=MERGED_LESSON_WORDS[lesson.id];const combined=mergedWord?{...lesson,word:mergedWord}:lesson;return PICTURE_ENGLISH_ANCHORS[lesson.id]?{...combined,anchor:PICTURE_ENGLISH_ANCHORS[lesson.id]}:combined});
+const ALL_COURSE_SOURCE=[...lessonOrder.map(id=>byId[id]).filter(Boolean),...PICTURE_ENGLISH_SEASON2_A,...PICTURE_ENGLISH_SEASON2_B,...PICTURE_ENGLISH_SEASON3_LESSONS];
+const MERGED_PHRASE_PAIRS:Record<string,{other:string;word:string;core:string;question:string;tip:string}>={
+ "put-on":{other:"take-off",word:"put on vs take off",core:"put on＝穿上；take off＝脫下。同一件衣服，動作方向相反。",question:"It's cold outside. Put on or take off your jacket?",tip:"穿上 put on；脫下 take off。飛機起飛和休假也是 take off 的其他用法。"},
+ "turn-on":{other:"turn-off",word:"turn on vs turn off",core:"turn on＝打開；turn off＝關掉。同一個開關，狀態相反。",question:"Before bed, what do you turn off?",tip:"開啟用 turn on；關閉用 turn off。代名詞放中間：turn it on / turn it off。"},
+ "come-back":{other:"go-back",word:"come back vs go back",core:"come back＝回到說話者這邊；go back＝回到別處。先看回去的方向相對於誰。",question:"Are you coming back here or going back home?",tip:"回到我這裡用 come back；回到別處用 go back。"},
+ "go-out":{other:"come-in",word:"go out vs come in",core:"go out＝從裡面往外；come in＝從外面往裡。站在門口看方向。",question:"I'm inside. Do you go out or come in?",tip:"離開裡面用 go out；朝說話者進來用 come in。"}
+};
+const PICTURE_ENGLISH_LESSONS:PictureEnglishLesson[] = ALL_COURSE_SOURCE.filter(lesson=>!MERGED_AWAY_LESSON_IDS.has(lesson.id)).map(lesson=>{
+ const pair=MERGED_PHRASE_PAIRS[lesson.id],other=pair&&ALL_COURSE_SOURCE.find(item=>item.id===pair.other);
+ const blocks=pair&&other?[lesson.blocks[0],other.blocks[0],lesson.blocks[1]]:lesson.blocks;
+ const dialogue=pair&&other?[lesson.dialogue[0],lesson.dialogue[1],other.dialogue[0],other.dialogue[1]]:lesson.dialogue;
+ const combined=pair?{...lesson,word:pair.word,core:pair.core,firstQuestion:pair.question,blocks,dialogue,tip:pair.tip,correct:blocks[0].example+" / "+blocks[1].example,incorrect:null}:lesson;
+ return PICTURE_ENGLISH_ANCHORS[lesson.id]?{...combined,anchor:PICTURE_ENGLISH_ANCHORS[lesson.id]}:combined;
+});
 export const PICTURE_ENGLISH_WORD_LESSONS=PICTURE_ENGLISH_LESSONS.filter(lesson=>lesson.group==="words");
 export const PICTURE_ENGLISH_PREPOSITION_LESSONS=PICTURE_ENGLISH_LESSONS.filter(lesson=>lesson.group==="prepositions");
 export const PICTURE_ENGLISH_PHRASAL_VERB_LESSONS=PICTURE_ENGLISH_LESSONS.filter(lesson=>lesson.group==="phrasalVerbs");
