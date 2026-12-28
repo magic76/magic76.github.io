@@ -251,6 +251,11 @@ test("All 101 Duck classes keep English speech, concise pacing, and chapter boun
   else assert.equal(beats.filter(x=>x.cue==="answer").length,4,id);
    assert.equal(beats.filter(x=>x.cue==="repeat").length,1,id);
    assert.equal(beats.length,16,id);
+   const [first,second]=lesson.blocks;
+   assert.equal(beats[1].cue,"teach",id);
+   assert.equal(beats[1].cardText,first.text+" ↔ "+second.text,id);
+   assert.ok(beats[1].subtitleEn.includes(first.text)&&beats[1].subtitleEn.includes(second.text),id);
+   assert.ok(beats[1].subtitleZh.includes(first.cue)&&beats[1].subtitleZh.includes(second.cue),id);
   }
   if(pilots.includes(id))assert.equal(beats.length,({get:20,"in-on-at":20,"pick-up":21,"wake-up":20})[id],id);
   else assert.equal(beats.length,16,id);
