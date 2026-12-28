@@ -276,6 +276,12 @@ test("All 102 Duck classes keep English speech, concise pacing, and chapter boun
  assert.deepEqual(Array.from(wakeUp[8].answerChoices,x=>x.correct),[false,true]);
  assert.deepEqual(wakeUp[0].subtitleEn.split("\n"),["wake up = eyes open","get up = feet on floor"]);
  assert.deepEqual(wakeUp[0].subtitleZh.split("\n"),["wake up：醒來，眼睛睜開","get up：起床，腳踩地板"]);
+ assert.match(wakeUp[3].subtitleEn,/still in bed/);
+ assert.match(wakeUp[5].subtitleEn,/get up.*leave the bed/);
+ assert.match(wakeUp[7].subtitleEn,/wake up at six.*get up at six ten/);
+ assert.match(wakeUp[13].subtitleEn,/wake you up/);
+ assert.match(wakeUp[16].subtitleEn,/person goes in the middle/);
+ assert.match(wakeUp[18].subtitleEn,/still in bed/);
  assert.match(wakeUp[0].speechText,/Wake up.*Get up/);
  assert.ok(wakeUp.every(x=>x.subtitleEn.length<=80&&x.subtitleZh.length<=44));
  assert.ok(wakeUp[0].subtitleEn.length>30,"the opening hook keeps enough detail to explain both phrases");
