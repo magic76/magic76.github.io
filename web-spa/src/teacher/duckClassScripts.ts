@@ -121,7 +121,7 @@ function expand(lesson:PictureEnglishLesson,story:Story){
  const [first,second]=lesson.blocks;
  story.forEach(([en,zh],index)=>{
   if(index===1&&first&&second){
-   const isPair=/(?:\\bvs\\b|\\/)/i.test(lesson.word);
+   const isPair=lesson.word.toLowerCase().includes(" vs ")||lesson.word.includes("/");
    const lead=isPair?"Compare these two:":"Same word, two moments:";
    const english=lead+" "+first.text+" / "+second.text+". What changed?";
    const chinese="對照看看："+first.cue+"／"+second.cue+"。差在哪？";
