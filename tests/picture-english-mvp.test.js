@@ -249,7 +249,7 @@ test("All 102 Duck classes keep English speech, concise pacing, and chapter boun
   assert.ok(beats.filter(x=>x.cue==="answer").length>=3,id);
   for(const beat of beats){
    assert.equal(beat.speechLang,"en");
-   if(id!=="wake-up")assert.equal(beat.speechText,beat.subtitleEn);
+   assert.equal(beat.speechText,beat.subtitleEn);
    assert.doesNotMatch(beat.speechText,/[\u3400-\u9fff…]/);
    assert.match(beat.subtitleZh,/[\u3400-\u9fff]/);
    assert.ok(beat.holdMs>=beat.pauseMs+2500);
@@ -262,11 +262,12 @@ test("All 102 Duck classes keep English speech, concise pacing, and chapter boun
  assert.ok(wakeUp.filter(x=>x.cue==="answer").length>=3);
  assert.ok(wakeUp.some(x=>x.subtitleEn.includes("wake me up")));
  assert.ok(wakeUp.some(x=>x.subtitleEn.includes("get up")));
- assert.equal(wakeUp[0].subtitleEn,"wake up ≠ get up");
- assert.equal(wakeUp[0].subtitleZh,"醒來 ≠ 起床");
+ assert.ok(wakeUp[0].subtitleEn.includes("wake up")&&wakeUp[0].subtitleEn.includes("get up"));
+ assert.ok(wakeUp[0].subtitleZh.includes("wake up")&&wakeUp[0].subtitleZh.includes("get up"));
  assert.match(wakeUp[0].speechText,/wake up.*get up/);
- assert.ok(wakeUp.every(x=>x.subtitleEn.length<=22&&x.subtitleZh.length<=16));
- assert.ok(wakeUp.some(x=>x.speechText.length>x.subtitleEn.length));
+ assert.ok(wakeUp.every(x=>x.subtitleEn.length<=80&&x.subtitleZh.length<=44));
+ assert.ok(wakeUp[0].subtitleEn.length>30,"the opening hook keeps enough detail to explain both phrases");
+ assert.ok(wakeUp.every(x=>x.speechText===x.subtitleEn));
  assert.deepEqual(JSON.parse(JSON.stringify(DUCK_CLASS_PART_BOUNDARIES)),{get:[0,7,14,20],"in-on-at":[0,7,14,20],"pick-up":[0,7,14,21],"wake-up":[0,7,14,20]});
  for(const [id,boundaries] of Object.entries(DUCK_CLASS_PART_BOUNDARIES)){
   assert.equal(boundaries[0],0,id);
