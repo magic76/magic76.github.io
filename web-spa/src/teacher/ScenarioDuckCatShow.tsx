@@ -53,6 +53,45 @@ function roundRect(ctx:CanvasRenderingContext2D,x:number,y:number,w:number,h:num
   ctx.closePath();
 }
 
+function findPhraseSpans(text:string,phrases:readonly (readonly [string,string])[]){
+  const lower=text.toLowerCase();
+  const spans:{start:number;end:number}[]=[];
+  const sorted=[...phrases].map(([p])=>p.trim()).filter(p=>p.length>=3).sort((a,b)=>b.length-a.length);
+  for(const phrase of sorted){
+    const needle=phrase.toLowerCase().replace(/[?.!,]+$/,"");
+    if(needle.length<3)continue;
+    let pos=lower.indexOf(needle);
+    while(pos!==-1){
+      const end=pos+needle.length;
+      if(!spans.some(s=>pos<s.end&&end>s.start))spans.push({start:pos,end});
+      pos=lower.indexOf(needle,end);
+    }
+  }
+  return spans.sort((a,b)=>a.start-b.start);
+}
+
+function wrapBubbleLines(ctx:CanvasRenderingContext2D,text:string,maxWidth:number,maxLines:number){
+  const words=text.split(/(\s+)/);
+  const lines:string[]=[];
+  let current="";
+  for(const token of words){
+    if(!token)continue;
+    if(current.trim()&&ctx.measureText(current+token).width>maxWidth){
+      lines.push(current.trimEnd());
+      current=token.trimStart();
+    }else{
+      current+=token;
+    }
+  }
+  if(current.trim())lines.push(current.trimEnd());
+  if(lines.length<=maxLines)return lines;
+  const trimmed=lines.slice(0,maxLines);
+  let last=trimmed[maxLines-1];
+  while(last&&ctx.measureText(last+"…").width>maxWidth)last=last.slice(0,-1);
+  trimmed[maxLines-1]=last.trimEnd()+"…";
+  return trimmed;
+}
+
 export function ScenarioDuckCatShow({
   scenario,
   scenarioIndex,
@@ -93,6 +132,7 @@ export function ScenarioDuckCatShow({
   const [more,setMore]=useState(false);
   const canvasRef=useRef<HTMLCanvasElement|null>(null);
   const pokeRef=useRef<{until:number;action:"wave"|"aha"}>({until:0,action:"wave"});
+  const catPokeRef=useRef<{until:number}>({until:0});
   const {rootRef,fullscreen,toggleFullscreen,controlsVisible,wakeControls,toggleControls}=useDuckFocus(playing&&!danceParty,finished||more);
 
   useEffect(()=>{
@@ -118,6 +158,7 @@ export function ScenarioDuckCatShow({
     theme,
     lineIdx,
     speaker,
+    lineEn,
     reactions,
     choreo,
     playing,
@@ -126,7 +167,7 @@ export function ScenarioDuckCatShow({
     roleDuck,
     roleCat
   });
-  stateRef.current={scenario,theme,lineIdx,speaker,reactions,choreo,playing,muted,danceParty,roleDuck,roleCat};
+  stateRef.current={scenario,theme,lineIdx,speaker,lineEn,reactions,choreo,playing,muted,danceParty,roleDuck,roleCat};
 
   const animRef=useRef({
     duckX:-0.14,
@@ -138,7 +179,15 @@ export function ScenarioDuckCatShow({
     camZoom:1,
     camFocusX:0.5,
     duckBounce:0,
+    prevDuckBounce:0,
     catBounce:0,
+    prevCatBounce:0,
+    duckSquashX:1,
+    duckSquashY:1,
+    catSquashX:1,
+    catSquashY:1,
+    bubblePop:0,
+    lineStartAt:0,
     frameIdx:0,
     frameTimer:0,
     time:0,
@@ -164,14 +213,33 @@ export function ScenarioDuckCatShow({
     const st=animRef.current;
     st.frameIdx=0;
     st.frameTimer=0;
-    if(speaker===0)st.duckBounce=1;
-    else st.catBounce=1;
-    if(Math.abs(choreo.propX-st.propX)>0.06){
+    st.bubblePop=1;
+    st.lineStartAt=performance.now();
+    if(speaker===0){
+      st.duckBounce=1;
+      st.duckSquashX=0.92;
+      st.duckSquashY=1.09;
+    }else{
+      st.catBounce=1;
+      st.catSquashX=0.92;
+      st.catSquashY=1.09;
+    }
+    const propSliding=Math.abs(choreo.propX-st.propX)>0.06;
+    if(propSliding){
       st.propArc=1;
     }
 
-    if(!stateRef.current.muted&&stateRef.current.playing&&reactions.sfx){
-      playDuckSfx(reactions.sfx);
+    if(!stateRef.current.muted&&stateRef.current.playing){
+      if(lineIdx===0){
+        if(theme.backdrop==="cafe")playDuckSfx("bell");
+        else if(theme.backdrop==="travel")playDuckSfx("chime");
+        else if(theme.backdrop==="office")playDuckSfx("ding");
+        else if(reactions.sfx)playDuckSfx(reactions.sfx);
+      }else if(propSliding){
+        playDuckSfx("whoosh");
+      }else if(reactions.sfx){
+        playDuckSfx(reactions.sfx);
+      }
     }
     if(reactions.fx==="star"||choreo.emotiveFx==="star"){
       const colors=["#e69528","#8e2a63","#3e7c59","#f2c14e","#5b8cc4"];
@@ -192,7 +260,7 @@ export function ScenarioDuckCatShow({
       }
     }
     drawOnceRef.current?.();
-  },[lineIdx,speaker,reactions,choreo,playing]);
+  },[lineIdx,speaker,reactions,choreo,playing,theme.backdrop]);
 
   // English-only speech playback director with automatic line & scenario chaining
   const runIdRef=useRef(0);
@@ -247,7 +315,9 @@ export function ScenarioDuckCatShow({
             piperPitchScale:lineSpeaker===1?0.9:1
           });
           if(runIdRef.current!==myRun)return;
-          await wait(speed==="slow"?780:520);
+          const dramaticBeat=text.includes("?")||text.includes("!");
+          const basePause=speed==="slow"?780:500;
+          await wait(dramaticBeat?basePause+180:basePause);
         }catch{
           if(runIdRef.current!==myRun)return;
           await wait(speed==="slow"?Math.round(fallbackHold*1.3):fallbackHold);
@@ -347,8 +417,21 @@ export function ScenarioDuckCatShow({
         st.propScale+=(ch.propScale-st.propScale)*lerp;
         st.camZoom+=((reducedMotion?1:(isDancing?1.06:ch.camZoom))-st.camZoom)*camLerp;
         st.camFocusX+=((isDancing?0.5:ch.camFocusX)-st.camFocusX)*camLerp;
-        if(st.duckBounce>0)st.duckBounce=Math.max(0,st.duckBounce-dt*2.8);
-        if(st.catBounce>0)st.catBounce=Math.max(0,st.catBounce-dt*2.8);
+        st.prevDuckBounce=st.duckBounce;
+        st.prevCatBounce=st.catBounce;
+        if(st.duckBounce>0){
+          st.duckBounce=Math.max(0,st.duckBounce-dt*2.8);
+          if(st.prevDuckBounce>0&&st.duckBounce===0&&!reducedMotion){st.duckSquashX=1.09;st.duckSquashY=0.92}
+        }
+        if(st.catBounce>0){
+          st.catBounce=Math.max(0,st.catBounce-dt*2.8);
+          if(st.prevCatBounce>0&&st.catBounce===0&&!reducedMotion){st.catSquashX=1.09;st.catSquashY=0.92}
+        }
+        st.duckSquashX+=(1-st.duckSquashX)*Math.min(1,dt*10);
+        st.duckSquashY+=(1-st.duckSquashY)*Math.min(1,dt*10);
+        st.catSquashX+=(1-st.catSquashX)*Math.min(1,dt*10);
+        st.catSquashY+=(1-st.catSquashY)*Math.min(1,dt*10);
+        if(st.bubblePop>0)st.bubblePop=Math.max(0,st.bubblePop-dt*4.5);
         if(st.propArc>0)st.propArc=Math.max(0,st.propArc-dt*2.2);
 
         const duckMoving=Math.abs(targetDuckX-st.duckX)>0.032;
@@ -382,7 +465,7 @@ export function ScenarioDuckCatShow({
         ctx.fillStyle=bg;
         ctx.fillRect(0,0,W,H);
 
-        // Backdrop architectural details per theme
+        // Backdrop architectural details per theme with living ambient motion
         if(cur.theme.backdrop==="cafe"){
           // Striped warm café awning along the top edge
           const stripeW=38;
@@ -390,54 +473,107 @@ export function ScenarioDuckCatShow({
             ctx.fillStyle=(Math.floor(x/stripeW)%2===0)?"rgba(156,82,54,0.22)":"rgba(255,248,236,0.55)";
             ctx.fillRect(x,0,stripeW,22);
           }
-          // Sunlit café window
+          // Swaying warm café pendant lamps
+          const sway=reducedMotion?0:Math.sin(st.time*1.35)*3;
+          for(const lx of [166,296]){
+            ctx.save();
+            ctx.strokeStyle="rgba(122,86,62,0.55)";
+            ctx.lineWidth=1.5;
+            ctx.beginPath();ctx.moveTo(lx,22);ctx.lineTo(lx+sway,54);ctx.stroke();
+            const glow=ctx.createRadialGradient(lx+sway,60,2,lx+sway,60,26);
+            glow.addColorStop(0,"rgba(255,232,168,0.42)");
+            glow.addColorStop(1,"rgba(255,232,168,0)");
+            ctx.fillStyle=glow;
+            ctx.beginPath();ctx.arc(lx+sway,60,26,0,Math.PI*2);ctx.fill();
+            ctx.fillStyle="#c9804e";
+            ctx.beginPath();ctx.arc(lx+sway,56,9,Math.PI,0);ctx.closePath();ctx.fill();
+            ctx.restore();
+          }
+          // Sunlit café window with slowly drifting cloud
           ctx.save();
-          ctx.fillStyle="rgba(255,252,240,0.72)";
+          ctx.fillStyle="rgba(255,252,240,0.76)";
           ctx.strokeStyle="rgba(148,112,82,0.42)";
           ctx.lineWidth=2;
           roundRect(ctx,24,36,88,92,8);
-          ctx.fill();ctx.stroke();
+          ctx.fill();
+          ctx.save();ctx.clip();
+          const cxCloud=28+((st.time*6)%110)-16;
+          ctx.fillStyle="rgba(222,238,248,0.6)";
+          ctx.beginPath();ctx.arc(cxCloud,64,12,0,Math.PI*2);ctx.arc(cxCloud+12,61,14,0,Math.PI*2);ctx.arc(cxCloud+24,65,10,0,Math.PI*2);ctx.fill();
+          ctx.restore();
+          roundRect(ctx,24,36,88,92,8);ctx.stroke();
           ctx.beginPath();ctx.moveTo(68,36);ctx.lineTo(68,128);ctx.moveTo(24,82);ctx.lineTo(112,82);ctx.stroke();
           ctx.restore();
         }else if(cur.theme.backdrop==="travel"){
-          // Arched sunlit travel window with soft clouds
+          // Arched sunlit travel window with drifting clouds & tiny passing plane
           ctx.save();
-          ctx.fillStyle="rgba(255,255,255,0.68)";
+          ctx.fillStyle="rgba(255,255,255,0.72)";
           ctx.strokeStyle="rgba(82,124,152,0.36)";
           ctx.lineWidth=2;
           roundRect(ctx,26,24,104,104,44);
-          ctx.fill();ctx.stroke();
+          ctx.fill();
+          ctx.save();ctx.clip();
+          const cloudDrift=reducedMotion?0:((st.time*7)%130)-22;
           ctx.fillStyle="rgba(186,218,238,0.52)";
-          ctx.beginPath();ctx.arc(62,70,15,0,Math.PI*2);ctx.arc(82,66,18,0,Math.PI*2);ctx.arc(98,72,12,0,Math.PI*2);ctx.fill();
+          ctx.beginPath();ctx.arc(46+cloudDrift,72,15,0,Math.PI*2);ctx.arc(66+cloudDrift,68,18,0,Math.PI*2);ctx.arc(82+cloudDrift,74,12,0,Math.PI*2);ctx.fill();
+          // Tiny airplane silhouette gliding across the sky window
+          const px=reducedMotion?76:20+((st.time*14)%128);
+          const py=54-Math.sin((px-20)/128*Math.PI)*10;
+          ctx.fillStyle="rgba(90,130,158,0.55)";
+          ctx.beginPath();ctx.moveTo(px+8,py);ctx.lineTo(px-6,py-4);ctx.lineTo(px-3,py);ctx.lineTo(px-6,py+4);ctx.closePath();ctx.fill();
+          ctx.restore();
+          roundRect(ctx,26,24,104,104,44);ctx.stroke();
           ctx.restore();
         }else if(cur.theme.backdrop==="office"){
-          // Clean studio window & subtle wall panel
+          // Clean studio window with soft skyline & subtle daylight
           ctx.save();
-          ctx.fillStyle="rgba(255,255,252,0.74)";
+          ctx.fillStyle="rgba(255,255,252,0.76)";
           ctx.strokeStyle="rgba(86,118,100,0.34)";
           ctx.lineWidth=2;
           roundRect(ctx,22,22,94,98,8);
-          ctx.fill();ctx.stroke();
+          ctx.fill();
+          ctx.save();ctx.clip();
+          ctx.fillStyle="rgba(176,200,188,0.34)";
+          ctx.fillRect(30,86,16,34);ctx.fillRect(50,74,20,46);ctx.fillRect(74,82,18,38);ctx.fillRect(96,90,14,30);
+          ctx.restore();
+          roundRect(ctx,22,22,94,98,8);ctx.stroke();
           ctx.beginPath();ctx.moveTo(69,22);ctx.lineTo(69,120);ctx.stroke();
           ctx.restore();
         }else{
-          // Cozy sunlit home window
+          // Cozy sunlit home window with gently swaying leaves outside
           ctx.save();
-          ctx.fillStyle="rgba(255,250,235,0.75)";
+          ctx.fillStyle="rgba(255,250,235,0.76)";
           ctx.strokeStyle="rgba(148,118,90,0.42)";
           ctx.lineWidth=2;
           roundRect(ctx,22,22,90,98,8);
-          ctx.fill();ctx.stroke();
+          ctx.fill();
+          ctx.save();ctx.clip();
+          const leafSway=reducedMotion?0:Math.sin(st.time*1.8)*3;
+          ctx.fillStyle="rgba(124,174,116,0.38)";
+          ctx.beginPath();ctx.ellipse(36+leafSway,38,14,7,-0.3,0,Math.PI*2);ctx.ellipse(52+leafSway*0.8,32,12,6,0.2,0,Math.PI*2);ctx.fill();
+          ctx.restore();
+          roundRect(ctx,22,22,90,98,8);ctx.stroke();
           ctx.beginPath();ctx.moveTo(67,22);ctx.lineTo(67,120);ctx.moveTo(22,71);ctx.lineTo(112,71);ctx.stroke();
           ctx.restore();
         }
 
-        // Soft sunlight diagonal glow
+        // Soft sunlight diagonal glow + drifting warm dust motes
         const sun=ctx.createLinearGradient(24,22,W*0.66,H*0.86);
-        sun.addColorStop(0,"rgba(255,248,220,0.36)");
+        sun.addColorStop(0,"rgba(255,248,220,0.38)");
         sun.addColorStop(1,"rgba(255,248,220,0)");
         ctx.fillStyle=sun;
         ctx.beginPath();ctx.moveTo(24,22);ctx.lineTo(114,22);ctx.lineTo(W*0.72,H);ctx.lineTo(W*0.04,H);ctx.closePath();ctx.fill();
+        if(!reducedMotion){
+          ctx.save();
+          for(let i=0;i<6;i++){
+            const mx=34+((i*47+st.time*(7+i*1.4))%180);
+            const my=36+((i*39+st.time*(5+i*1.1))%185);
+            const alpha=0.2+0.2*Math.sin(st.time*2.1+i*1.7);
+            ctx.fillStyle=`rgba(255,244,196,${alpha.toFixed(2)})`;
+            ctx.beginPath();ctx.arc(mx,my,1.7+(i%2)*0.9,0,Math.PI*2);ctx.fill();
+          }
+          ctx.restore();
+        }
 
         // Top-right subtle scene + live stage-direction cue badge
         ctx.save();
@@ -517,6 +653,15 @@ export function ScenarioDuckCatShow({
             ctx.ellipse(px,st.propY*H-3,baseSize*0.28*st.propScale,5,0,0,Math.PI*2);
             ctx.fill();
             drawProp(cur.theme.centerProp,px,py,baseSize*st.propScale);
+            if(cur.theme.centerProp==="laptop"&&!reducedMotion){
+              // Subtle breathing screen glow on office laptop
+              const glowAlpha=0.14+0.08*Math.sin(st.time*2.6);
+              const lg=ctx.createRadialGradient(px,py-34*st.propScale,4,px,py-34*st.propScale,32);
+              lg.addColorStop(0,`rgba(164,226,255,${glowAlpha.toFixed(2)})`);
+              lg.addColorStop(1,"rgba(164,226,255,0)");
+              ctx.fillStyle=lg;
+              ctx.beginPath();ctx.arc(px,py-34*st.propScale,32,0,Math.PI*2);ctx.fill();
+            }
             if(cur.theme.centerProp==="coffee"&&!reducedMotion){
               ctx.save();
               ctx.strokeStyle="rgba(130,112,96,0.48)";
@@ -542,45 +687,57 @@ export function ScenarioDuckCatShow({
         ctx.fill();
         ctx.restore();
 
-        // Draw Speaker 0: Koolo Duck (left)
+        // Draw Speaker 0: Koolo Duck (left) with breathing, squash-stretch & listening nod
         const duckActive=cur.speaker===0;
         const duckTalkBob=duckActive&&cur.playing&&!reducedMotion?-Math.abs(Math.sin(st.time*6.2))*4.5:0;
-        const duckJump=reducedMotion?0:-Math.sin(st.duckBounce*Math.PI)*14;
-        const duckXpx=st.duckX*W,duckYpx=H*0.87+duckJump+duckTalkBob;
+        const duckListenNod=!duckActive&&cur.playing&&!reducedMotion?Math.max(0,Math.sin(st.time*3.2))*2.4:0;
+        const duckJump=reducedMotion?0:-Math.sin(st.duckBounce*Math.PI)*16;
+        const duckLean=duckActive&&cur.playing&&!reducedMotion?2.5:0;
+        const duckXpx=st.duckX*W+duckLean,duckYpx=H*0.87+duckJump+duckTalkBob+duckListenNod;
         if(sprite){
           const sprSize=duckActive?168:156;
           const idx=reducedMotion?0:st.frameIdx%sprite.meta.frames;
           const col=idx%sprite.meta.cols,row=Math.floor(idx/sprite.meta.cols);
           const anchorY=sprite.meta.anchorY||0.9625;
+          const breathY=reducedMotion?1:1+Math.sin(st.time*2.5)*0.018;
+          const breathX=reducedMotion?1:1/breathY;
+          const shScale=Math.max(0.6,1+duckJump/80);
           ctx.fillStyle="rgba(74,52,36,0.18)";
           ctx.beginPath();
-          ctx.ellipse(duckXpx,H*0.87-2,sprSize*0.24,sprSize*0.05,0,0,Math.PI*2);
+          ctx.ellipse(duckXpx,H*0.87-2,sprSize*0.24*shScale,sprSize*0.05*shScale,0,0,Math.PI*2);
           ctx.fill();
           ctx.save();
           ctx.translate(duckXpx,duckYpx);
-          ctx.scale(duckTravelFacing,1);
+          ctx.scale(duckTravelFacing*st.duckSquashX*breathX,st.duckSquashY*breathY);
           ctx.drawImage(sprite.img,col*sprite.meta.cellW,row*sprite.meta.cellH,sprite.meta.cellW,sprite.meta.cellH,-sprSize*0.5,-sprSize*anchorY,sprSize,sprSize);
           ctx.restore();
         }
 
-        // Draw Speaker 1: Grey Tabby Cat (right) — cheers happily during dance party!
+        // Draw Speaker 1: Grey Tabby Cat (right) with walk bounce, squash-stretch, listening nod & poke reaction
         const catImg=propCache.get("cat_student");
         const catTalkImg=propCache.get("cat_talk");
         const catActive=cur.speaker===1&&!isDancing;
+        const catMoving=Math.abs(targetCatX-st.catX)>0.025;
+        const catPoked=now<catPokeRef.current.until;
+        const catWalkBob=catMoving&&!reducedMotion?-Math.abs(Math.sin(st.time*10))*5:0;
         const catTalkBob=(catActive&&cur.playing||isDancing)&&!reducedMotion?-Math.abs(Math.sin(st.time*6.5))*4.5:0;
-        const catJump=reducedMotion?0:-Math.sin(st.catBounce*Math.PI)*14;
-        const catXpx=st.catX*W,catYpx=H*0.88+catJump+catTalkBob;
+        const catListenNod=!catActive&&!isDancing&&cur.playing&&!reducedMotion?Math.max(0,Math.sin(st.time*3.0+1.1))*2.4:0;
+        const catJump=reducedMotion?0:-Math.sin(st.catBounce*Math.PI)*16;
+        const catLean=catActive&&cur.playing&&!reducedMotion?-2.5:0;
+        const catXpx=st.catX*W+catLean,catYpx=H*0.88+catJump+catWalkBob+catTalkBob+catListenNod;
         if(catImg||catTalkImg){
-          const useTalkSheet=Boolean(!isDancing&&catTalkImg&&cur.playing&&(catActive||cur.reactions.catFrame===0));
+          const useTalkSheet=Boolean(!isDancing&&!catPoked&&catTalkImg&&cur.playing&&(catActive||cur.reactions.catFrame===0));
           const catSize=catActive?128:118;
-          const breathY=reducedMotion?1:1+Math.sin(st.time*2.6)*0.016;
+          const breathY=reducedMotion?1:1+Math.sin(st.time*2.6+0.7)*0.017;
+          const breathX=reducedMotion?1:1/breathY;
+          const catShScale=Math.max(0.6,1+(catJump+catWalkBob)/80);
           ctx.fillStyle="rgba(74,52,36,0.17)";
           ctx.beginPath();
-          ctx.ellipse(catXpx,H*0.87-2,32,7,0,0,Math.PI*2);
+          ctx.ellipse(catXpx,H*0.87-2,32*catShScale,7*catShScale,0,0,Math.PI*2);
           ctx.fill();
           ctx.save();
           ctx.translate(catXpx,catYpx);
-          ctx.scale(1,breathY);
+          ctx.scale(st.catSquashX*breathX,st.catSquashY*breathY);
           if(useTalkSheet&&catTalkImg){
             // cat_talk 2x2: 0=gentle talk, 1=enthusiastic talk, 2=warm wave smile, 3=attentive listening smile
             let talkFrame=3;
@@ -591,8 +748,8 @@ export function ScenarioDuckCatShow({
             const col=talkFrame%2,row=Math.floor(talkFrame/2);
             ctx.drawImage(catTalkImg,col*220,row*220,220,220,-catSize*0.5,-catSize*0.94,catSize,catSize);
           }else if(catImg){
-            let catFrame=isDancing?4:cur.reactions.catFrame;
-            if(!cur.playing&&!isDancing){
+            let catFrame=isDancing||catPoked?4:cur.reactions.catFrame;
+            if(!cur.playing&&!isDancing&&!catPoked){
               catFrame=5; // sleepy when paused
             }else if(!catActive&&catFrame===0&&!reducedMotion){
               catFrame=Math.sin(st.time*1.3)>0.86?1:0;
@@ -656,8 +813,83 @@ export function ScenarioDuckCatShow({
           ctx.restore();
         }
 
-        // End cinematic camera transform before drawing grounded UI nameplates
+        // End cinematic camera transform before drawing grounded UI nameplates & comic bubble
         ctx.restore();
+
+        // Storybook comic speech bubble above the active speaker with key-phrase highlight
+        if(!isDancing&&cur.lineEn){
+          const speakerX=cur.speaker===0?duckXpx:catXpx;
+          const bubbleBorder=cur.speaker===0?"#8e2a63":"#2f5d7c";
+          const maxBubbleW=296;
+          const padX=13,padY=9,lineH=18;
+          ctx.save();
+          ctx.font="700 13.5px Georgia, serif";
+          const wrapped=wrapBubbleLines(ctx,cur.lineEn,maxBubbleW-padX*2,3);
+          const contentW=Math.max(76,...wrapped.map(l=>ctx.measureText(l).width));
+          const bw=Math.min(maxBubbleW,contentW+padX*2);
+          const bh=wrapped.length*lineH+padY*2;
+          const bx=Math.max(12,Math.min(W-bw-12,speakerX-bw*0.5));
+          const by=44;
+          const popScale=reducedMotion?1:1+Math.sin(st.bubblePop*Math.PI)*0.07;
+          const tailTipX=Math.max(bx+18,Math.min(bx+bw-18,speakerX));
+
+          ctx.translate(bx+bw*0.5,by+bh*0.5);
+          ctx.scale(popScale,popScale);
+          ctx.translate(-(bx+bw*0.5),-(by+bh*0.5));
+
+          // Soft drop shadow + creamy comic bubble body
+          ctx.shadowColor="rgba(54,36,24,0.14)";
+          ctx.shadowBlur=10;
+          ctx.shadowOffsetY=3;
+          ctx.fillStyle="rgba(255,253,247,0.96)";
+          ctx.strokeStyle=bubbleBorder;
+          ctx.lineWidth=2;
+          roundRect(ctx,bx,by,bw,bh,14);
+          ctx.fill();
+          ctx.shadowColor="transparent";
+          ctx.stroke();
+
+          // Speech bubble tail pointing toward the speaking character
+          ctx.beginPath();
+          ctx.moveTo(tailTipX-7,by+bh-1);
+          ctx.lineTo(tailTipX+(cur.speaker===0?-3:3),by+bh+10);
+          ctx.lineTo(tailTipX+7,by+bh-1);
+          ctx.closePath();
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(tailTipX-7,by+bh);
+          ctx.lineTo(tailTipX+(cur.speaker===0?-3:3),by+bh+10);
+          ctx.lineTo(tailTipX+7,by+bh);
+          ctx.stroke();
+
+          // Typewriter reveal synced with elapsed line time + key-phrase highlight
+          const elapsed=Math.max(0,now-st.lineStartAt);
+          const charBudget=reducedMotion?cur.lineEn.length:Math.min(cur.lineEn.length,Math.max(1,Math.floor(elapsed/34)));
+          const spans=findPhraseSpans(cur.lineEn,cur.scenario.phrases);
+          let cursor=0;
+          wrapped.forEach((lineText,idx)=>{
+            while(cursor<cur.lineEn.length&&/\s/.test(cur.lineEn[cursor])&&!/^\s/.test(lineText))cursor++;
+            const shownCount=Math.max(0,Math.min(lineText.length,charBudget-cursor));
+            const shown=lineText.slice(0,shownCount);
+            const ly=by+padY+13+idx*lineH;
+            if(shown){
+              // Highlight matching key phrases in warm amber pill behind text
+              for(const sp of spans){
+                const from=Math.max(0,sp.start-cursor),to=Math.min(shown.length,sp.end-cursor);
+                if(to<=from)continue;
+                const left=bx+padX+ctx.measureText(shown.slice(0,from)).width;
+                const width=ctx.measureText(shown.slice(from,to)).width;
+                ctx.fillStyle="rgba(247,210,106,0.42)";
+                roundRect(ctx,left-2,ly-12,width+4,15,4);
+                ctx.fill();
+              }
+              ctx.fillStyle="#2f231e";
+              ctx.fillText(shown,bx+padX,ly,bw-padX*2);
+            }
+            cursor+=lineText.length;
+          });
+          ctx.restore();
+        }
 
         // Role Nameplates under Duck & Cat (clearly indicating who is who)
         const drawNameplate=(cx:number,label:string,isSpeaking:boolean,activeBg:string)=>{
@@ -732,8 +964,25 @@ export function ScenarioDuckCatShow({
       const st=animRef.current;
       if(Math.abs(x-st.duckX)<0.16&&y>0.42&&y<0.96){
         st.duckBounce=1;
+        st.duckSquashX=0.88;
+        st.duckSquashY=1.14;
         pokeRef.current={until:performance.now()+1050,action:pokeRef.current.action==="wave"?"aha":"wave"};
         if(!muted)playDuckSfx("hop");
+        drawOnceRef.current?.();
+        return;
+      }
+      if(Math.abs(x-st.catX)<0.16&&y>0.44&&y<0.96){
+        st.catBounce=1;
+        st.catSquashX=0.88;
+        st.catSquashY=1.14;
+        catPokeRef.current={until:performance.now()+1050};
+        const colors=["#f2c14e","#5b8cc4","#8e2a63"];
+        for(let i=0;i<6;i++){
+          const ang=-Math.PI*0.85+Math.random()*Math.PI*0.7;
+          const spd=45+Math.random()*65;
+          st.particles.push({x:st.catX*460,y:240,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd-20,life:0,maxLife:0.9,color:colors[i%colors.length],r:2.6});
+        }
+        if(!muted)playDuckSfx("aha");
         drawOnceRef.current?.();
         return;
       }

@@ -2,7 +2,7 @@
  * Zero-byte Web Audio API procedural sound effects for Koolo Duck Cinema Show.
  * Safe on mobile & desktop: lazy AudioContext, zero external files, NT$0 cost.
  */
-export type DuckSfxKind="hop"|"chalk"|"ding"|"hmm"|"aha"|"dance"|"whoa";
+export type DuckSfxKind="hop"|"chalk"|"ding"|"hmm"|"aha"|"dance"|"whoa"|"bell"|"chime"|"whoosh";
 
 let audioCtx:AudioContext|null=null;
 
@@ -61,6 +61,38 @@ export function playDuckSfx(kind:DuckSfxKind){
       for(const [freq,offset,dur] of notes){
         tone(ctx,"triangle",freq,freq,now+offset,dur,0.075);
       }
+    }else if(kind==="bell"){
+      // Warm café shop-door ding-dong chime (E5 -> C5)
+      tone(ctx,"sine",659.25,659.25,now,0.22,0.07);
+      tone(ctx,"sine",523.25,523.25,now+0.13,0.3,0.065);
+    }else if(kind==="chime"){
+      // Gentle 3-note airport/station announcement chime (C5 -> E5 -> G5)
+      tone(ctx,"sine",523.25,523.25,now,0.16,0.055);
+      tone(ctx,"sine",659.25,659.25,now+0.11,0.16,0.06);
+      tone(ctx,"sine",783.99,783.99,now+0.22,0.28,0.065);
+    }else if(kind==="whoosh"){
+      // Soft air-slide swish for prop handoff across the stage
+      const len=Math.floor(ctx.sampleRate*0.16);
+      const buf=ctx.createBuffer(1,len,ctx.sampleRate);
+      const data=buf.getChannelData(0);
+      for(let i=0;i<len;i++){
+        const env=Math.sin((i/len)*Math.PI);
+        data[i]=(Math.random()*2-1)*env;
+      }
+      const src=ctx.createBufferSource();
+      src.buffer=buf;
+      const filter=ctx.createBiquadFilter();
+      filter.type="bandpass";
+      filter.frequency.setValueAtTime(520,now);
+      filter.frequency.exponentialRampToValueAtTime(1650,now+0.16);
+      filter.Q.setValueAtTime(1.4,now);
+      const gain=ctx.createGain();
+      gain.gain.setValueAtTime(0.04,now);
+      gain.gain.exponentialRampToValueAtTime(0.0001,now+0.16);
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      src.start(now);
     }else if(kind==="chalk"){
       // Short soft band-pass filtered noise burst resembling chalk on slate
       const len=Math.floor(ctx.sampleRate*0.09);
