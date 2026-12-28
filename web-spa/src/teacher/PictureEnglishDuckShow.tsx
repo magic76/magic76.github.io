@@ -1,11 +1,12 @@
-import {use,useCallback,useEffect,useMemo,useRef,useState} from "react";
+import {useDuckFocus} from "./duckFocus";
+import {use,useEffect,useMemo,useRef,useState} from "react";
 import type {DuckAction} from "../components/KooloDuckBuddy";
 import type {PictureEnglishLesson} from "./pictureEnglishTypes";
 import {resolveDuckTheaterScene,type TheaterPoseId,type TheaterPropKind} from "./duckTheaterScenes";
 import {speakLearningText,stopLearningSpeech,type LearningSpeechSpeed} from "./learningSpeech";
 import {installPiperVoice} from "./learningPiper";
 import {playDuckSfx} from "./duckShowSfx";
-import {pictureCourse,pictureStory} from "./pictureStoryCourse";
+import {pictureStory} from "./pictureStoryCourse";
 import {loadStorySubtitles} from "./pictureStorySubtitles";
 import type {PictureStory} from "./pictureStoryData";
 
@@ -19,6 +20,49 @@ function boardProgress(previous:number,elapsed:number,duration:number,audio:HTML
 
 function boardLetterCount(length:number,fraction:number){
  return Math.max(0,Math.min(length,Math.floor(length*fraction)));
+}
+
+// Match whole words in the full sentence before revealing the first letter.
+// Keep particles separate when an object comes between them ("gives the crust back").
+function chalkSpans(text:string,phrases:string[]){
+  const words=Array.from(text.toLowerCase().replace(/’/g,"'").matchAll(/[a-z]+(?:'[a-z]+)?/g));
+  const forms:Record<string,string>={meant:"mean",gives:"give",gets:"get",costs:"cost",running:"run",heard:"hear",scored:"score",won:"win",checked:"check",missed:"miss"};
+  const colors=["#ffdf75","#82f3da","#ffb9d4"];
+  const result:{start:number;end:number;color:string}[]=[];
+  const used=new Set<number>();
+  const ordered=phrases.map((phrase,index)=>({index,parts:phrase.toLowerCase().match(/[a-z]+(?:'[a-z]+)?/g)??[]}))
+    .sort((a,b)=>b.parts.length-a.parts.length);
+  for(const {index,parts} of ordered){
+    if(!parts.length)continue;
+    for(let start=0;start<words.length;start++){
+      const hits:number[]=[];
+      let cursor=start;
+      for(const part of parts){
+        const stop=Math.min(words.length,cursor+(hits.length?4:1));
+        while(cursor<stop){
+          const word=words[cursor][0];
+          if(!used.has(cursor)&&(word===part||forms[word]===part||(part==="a"&&word==="our")))break;
+          cursor++;
+        }
+        if(cursor===stop)break;
+        hits.push(cursor++);
+      }
+      if(hits.length!==parts.length)continue;
+      for(const i of hits){
+        used.add(i);
+        const start=words[i].index!,end=start+words[i][0].length;
+        const previous=result[result.length-1],color=colors[index%colors.length];
+        if(previous&&previous.color===color&&previous.end+1===start)previous.end=end;
+        else result.push({start,end,color});
+      }
+    }
+  }
+  return result;
+}
+
+function boardTokens(paragraph:string){
+  // Preserve Latin words inside CJK/Thai subtitles, including contractions.
+  return paragraph.match(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u0e00-\u0e7f]|\s+|[^\s\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u0e00-\u0e7f]+/gu)??[];
 }
 
 function storyBeats(row:PictureStory,zh:boolean,lines?:string[]):ShowSceneBeat[]{
@@ -271,42 +315,37 @@ function roundRect(ctx:CanvasRenderingContext2D,x:number,y:number,w:number,h:num
   ctx.closePath();
 }
 
+const playerPaths={
+ previous:"M5 5v14 M19 5 8 12l11 7z",
+ next:"M19 5v14 M5 5l11 7-11 7z",
+ replay:"M4 10a8 8 0 1 1 1 7 M4 4v6h6",
+ play:"M7 4l12 8-12 8z",pause:"M8 5v14 M16 5v14",
+ expand:"M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5",
+ shrink:"M9 4v5H4 M20 9h-5V4 M15 20v-5h5 M4 15h5v5",
+ more:"M5 12h.1 M12 12h.1 M19 12h.1"
+};
+function PlayerIcon({name}:{name:keyof typeof playerPaths}){
+ return <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill={name==="play"?"currentColor":"none"} stroke="currentColor" strokeWidth={name==="more"||name==="pause"?3.5:2} strokeLinecap="round" strokeLinejoin="round"><path d={playerPaths[name]}/></svg>;
+}
+
 export function PictureEnglishDuckShow({
   lesson,
-  lessonIndex,
-  totalLessons,
-  completedIds,
   locale,
-  onSelectLesson,
   onEpisodeCompleted,
   onPrevLesson,
   onNextLesson,
   nextLessonTitle,
   onPracticeTeacher,
-  onClose
 }:{
   lesson:PictureEnglishLesson;
-  lessonIndex:number;
-  totalLessons:number;
-  completedIds:readonly string[];
   locale:string;
-  onSelectLesson:(lessonId:string)=>void;
   onEpisodeCompleted:(lessonId:string)=>void;
   onPrevLesson:()=>void;
   onNextLesson:()=>void;
   nextLessonTitle:string;
   onPracticeTeacher:()=>void;
-  onClose:()=>void;
 }){
   const zh=locale.startsWith("zh"),ja=locale.startsWith("ja"),ko=locale.startsWith("ko");
-  const {PICTURE_ENGLISH_WORD_LESSONS,PICTURE_ENGLISH_PREPOSITION_LESSONS,PICTURE_ENGLISH_PHRASAL_VERB_LESSONS,PICTURE_ENGLISH_UNDERSTANDING_LESSONS}=pictureCourse(locale);
-  const seasons=useMemo(()=>[
-    {id:"picture",label:zh?"看圖學概念":ja?"絵で意味をつかむ":ko?"그림으로 익히기":"Picture the meaning",items:[...PICTURE_ENGLISH_WORD_LESSONS,...PICTURE_ENGLISH_PREPOSITION_LESSONS]},
-    {id:"everyday",label:zh?"生活裡會用":ja?"日常で使う":ko?"일상에서 쓰기":"Everyday phrases",items:PICTURE_ENGLISH_PHRASAL_VERB_LESSONS},
-    {id:"aha",label:zh?"一聽就懂":ja?"なるほど":ko?"아하!":"Aha moments",items:PICTURE_ENGLISH_UNDERSTANDING_LESSONS}
-  ],[zh,ja,ko,PICTURE_ENGLISH_WORD_LESSONS,PICTURE_ENGLISH_PREPOSITION_LESSONS,PICTURE_ENGLISH_PHRASAL_VERB_LESSONS,PICTURE_ENGLISH_UNDERSTANDING_LESSONS]);
-  const completedSet=useMemo(()=>new Set(completedIds),[completedIds]);
-  const [justRecorded,setJustRecorded]=useState(false);
   const row=pictureStory(lesson.id);
   const subtitles=row?loadStorySubtitles(locale):null;
   const lines=subtitles?use(subtitles)[lesson.id]:undefined;
@@ -363,7 +402,6 @@ export function PictureEnglishDuckShow({
     squashX:1,
     squashY:1,
     camZoom:1,
-    underline:0,
     frameIdx:0,
     frameTimer:0,
     time:0,
@@ -375,7 +413,6 @@ export function PictureEnglishDuckShow({
     setPartState({lessonId:lesson.id,index:0});
     setFinished(false);
     setPlaying(true);
-    setJustRecorded(false);
     // Start each episode with the duck walking in from off-stage left!
     animRef.current.duckX=-0.14;
   },[lesson.id]);
@@ -393,7 +430,6 @@ export function PictureEnglishDuckShow({
     st.hop=isHopPose||beat.duckAction==="celebrate"?1:0.35;
     st.squashX=0.92;
     st.squashY=1.09;
-    st.underline=0;
     st.frameIdx=0;
     st.frameTimer=0;
     if(!playbackRef.current.muted&&playbackRef.current.playing){
@@ -405,7 +441,6 @@ export function PictureEnglishDuckShow({
     }
     if(beat.id==="natural"){
       completeCbRef.current(lesson.id);
-      setJustRecorded(true);
     }
     if(beat.duckAction==="celebrate"||beat.fx==="star"){
       const colors=["#e69528","#8e2a63","#3e7c59","#f2c14e","#5b8cc4"];
@@ -498,7 +533,6 @@ export function PictureEnglishDuckShow({
         return;
       }
       if(cur.cue==="recap"){
-        setJustRecorded(true);
         completeCbRef.current(lesson.id);
       }
       if(part+1<partCount){
@@ -577,6 +611,8 @@ export function PictureEnglishDuckShow({
       ctx.setTransform(dpr,0,0,dpr,0,0);
 
       let lastTs=performance.now();
+      let chalkBeat:ShowSceneBeat|undefined;
+      let spans:ReturnType<typeof chalkSpans>=[];
       const render=(now:number)=>{
         if(!active)return;
         const dt=Math.min(0.05,(now-lastTs)/1000);
@@ -602,10 +638,9 @@ export function PictureEnglishDuckShow({
         if(st.hop>0)st.hop=Math.max(0,st.hop-dt*2.4);
         st.squashX+=(1-st.squashX)*Math.min(1,dt*10);
         st.squashY+=(1-st.squashY)*Math.min(1,dt*10);
-        st.underline=Math.min(1,st.underline+dt*1.9);
 
         // Gentle cinematic camera push-in on key teaching / reversal beats
-        const wantZoom=cur.id==="snag"||cur.id==="natural"||cur.duckAction==="aha"||cur.duckAction==="celebrate"?1.06:1.0;
+        const wantZoom=cur.prop==="card"?1:cur.id==="snag"||cur.id==="natural"||cur.duckAction==="aha"||cur.duckAction==="celebrate"?1.06:1.0;
         st.camZoom+=(wantZoom-st.camZoom)*(reducedMotion?1:Math.min(1,dt*3.5));
 
         // Walk sprite automatically while duck is traveling across the stage!
@@ -697,7 +732,7 @@ export function PictureEnglishDuckShow({
             catFrame=Math.sin(st.time*1.3)>0.86?1:0;
           }
           const col=catFrame%3,row=Math.floor(catFrame/3);
-          const cx=W*0.87,cy=H*0.97;
+          const cx=W*0.86,cy=H*0.96;
           const catSize=96;
           const happyHop=catFrame===4&&!reducedMotion?-Math.abs(Math.sin(st.time*6))*5:0;
           const breathY=reducedMotion?1:1+Math.sin(st.time*2.6)*0.015;
@@ -718,8 +753,8 @@ export function PictureEnglishDuckShow({
         const hopArc=reducedMotion?0:-Math.sin(st.hop*Math.PI)*jumpHeight;
         const drawDuck=()=>{
           if(!sprite)return;
-          const dx=st.duckX*W,dy=st.duckY*H+hopArc;
-          const sprSize=172*target.duckScale;
+          const sprSize=cur.prop==="card"?104:172*target.duckScale;
+          const dx=cur.prop==="card"?55:st.duckX*W,dy=st.duckY*H+hopArc;
           const idx=reducedMotion?0:st.frameIdx%sprite.meta.frames;
           const col=idx%sprite.meta.cols,row=Math.floor(idx/sprite.meta.cols);
           const anchorY=sprite.meta.anchorY||0.9625;
@@ -742,16 +777,20 @@ export function PictureEnglishDuckShow({
           const mainTxt=cur.subtitleEn||cur.cardText||"";
           const count=boardLetterCount(mainTxt.length,type.fraction);
           const boardImg=propCache.get("chalkboard");
+          if(chalkBeat!==cur){
+            chalkBeat=cur;
+            const story=pictureStory(cur.id.replace(/-\d+$/,""));
+            const phrases=story?.examples.map(([phrase])=>phrase)??[];
+            spans=chalkSpans(mainTxt,phrases.map(p=>cur.cardText===mainTxt||p===cur.cardText?p:""));
+          }
           if(boardImg){
             // Keep the spoken English and its learner-language meaning together on the board.
-            const bw=360,bh=350;
-            const bx=W*0.609-bw*0.5,by=H-bh;
+            const bw=414,bh=402;
+            const bx=W-bw-2,by=H-bh;
             ctx.drawImage(boardImg,bx,by,bw,bh);
-            const slateX=bx+56,slateY=by+89,slateW=bw-112;
+            const slateX=bx+65,slateY=by+102,slateW=bw-130;
             ctx.save();
-            ctx.fillStyle="rgba(247,210,106,0.92)";
-            ctx.font="700 14px sans-serif";
-            ctx.fillText(cur.actLabel.toUpperCase(),slateX,slateY);
+
 
             const fitWrappedLines=(text:string,x:number,y:number,maxWidth:number,preferredSize:number,minSize:number,maxLines:number,weight:number,fontFamily:string,limit=text.length)=>{
               const paragraphs=text.split(/\r?\n/);
@@ -759,17 +798,15 @@ export function PictureEnglishDuckShow({
                 ctx.font=`${weight} ${size}px ${fontFamily}`;
                 const lines:string[]=[];
                 for(const paragraph of paragraphs){
-                  const cjk=Array.from(paragraph).some(char=>((char.charCodeAt(0)>=0x3400&&char.charCodeAt(0)<=0x9fff)||(char.charCodeAt(0)>=0x3040&&char.charCodeAt(0)<=0x30ff)||(char.charCodeAt(0)>=0x0e00&&char.charCodeAt(0)<=0x0e7f)));
-                  const tokens=cjk?Array.from(paragraph):paragraph.trim().split(" ").filter(Boolean);
                   let line="";
-                  for(const token of tokens){
-                    const candidate=line?(cjk?line+token:line+" "+token):token;
-                    if(line&&ctx.measureText(candidate).width>maxWidth){
-                      lines.push(line);
-                      line=token;
-                    }else line=candidate;
+                  for(const token of boardTokens(paragraph)){
+                    if(line.trim()&&ctx.measureText(line+token).width>maxWidth){
+                      lines.push(line.trimEnd());
+                      line="";
+                    }
+                    if(line||token.trim())line+=token;
                   }
-                  if(line)lines.push(line);
+                  if(line)lines.push(line.trimEnd());
                 }
                 return lines;
               };
@@ -786,13 +823,35 @@ export function PictureEnglishDuckShow({
                 while(last&&ctx.measureText(last+"…").width>maxWidth)last=Array.from(last).slice(0,-1).join("");
                 visible[visible.length-1]=last+"…";
               }
-              const lineHeight=Math.round(fontSize*1.08);
+              const lineHeight=Math.round(fontSize*(weight===700?1.23:1.15));
               // Wrap the complete sentence once per layout pass so words never jump mid-typing.
               let offset=0;
               visible.forEach((value,index)=>{
                 while(offset<text.length&&/\s/.test(text[offset])&&!/^\s/.test(value))offset++;
                 const shown=limit===text.length?value:value.slice(0,Math.max(0,limit-offset));
-                if(shown)ctx.fillText(shown,x,y+index*lineHeight,maxWidth);
+                if(shown){
+                  const baseline=y+index*lineHeight;
+                  ctx.fillText(shown,x,baseline,maxWidth);
+                  if(weight===700&&spans.length){
+                    ctx.save();
+                    ctx.lineCap="round";
+                    ctx.lineWidth=1.8;
+                    for(const span of spans){
+                      const from=Math.max(0,span.start-offset),to=Math.min(shown.length,span.end-offset);
+                      if(to<=from)continue;
+                      const left=x+ctx.measureText(shown.slice(0,from)).width;
+                      const right=x+ctx.measureText(shown.slice(0,to)).width;
+                      ctx.fillStyle=span.color;
+                      ctx.strokeStyle=span.color;
+                      ctx.fillText(shown.slice(from,to),left,baseline);
+                      ctx.beginPath();
+                      ctx.moveTo(left,baseline+4);
+                      ctx.quadraticCurveTo((left+right)/2,baseline+5.5,right,baseline+4);
+                      ctx.stroke();
+                    }
+                    ctx.restore();
+                  }
+                }
                 offset+=value.length;
               });
               return {count:visible.length,lineHeight};
@@ -803,15 +862,6 @@ export function PictureEnglishDuckShow({
 
             // Keep the underline and translation inside the board even for long lesson lines.
             const underlineY=slateY+10+english.count*english.lineHeight;
-            const lineW=Math.min(slateW,ctx.measureText(mainTxt).width)*st.underline*type.fraction;
-            ctx.strokeStyle=cur.pose==="card_warn"?"rgba(255,148,162,0.88)":"rgba(247,210,106,0.92)";
-            ctx.lineWidth=4;
-            ctx.lineCap="round";
-            ctx.beginPath();
-            ctx.moveTo(slateX,underlineY);
-            ctx.lineTo(slateX+lineW,underlineY);
-            ctx.stroke();
-
             ctx.fillStyle="rgba(255,250,238,0.92)";
             if(written)fitWrappedLines(cur.subtitleZh||"",slateX,underlineY+19,slateW,14,11,5,600,"sans-serif");
             ctx.restore();
@@ -932,42 +982,32 @@ export function PictureEnglishDuckShow({
     setReplay(value=>value+1);
     setPlaying(true);
   };
-  const handleClose=useCallback(()=>{stopLearningSpeech();onClose()},[onClose]);
-
-  return <section className="duck-show-shell" role="region" aria-label={zh?"小鴨教學劇場":"Koolo Duck Cinema Show"}>
-    <header className="duck-show-topbar">
-      <div className="duck-show-ep">
-        <span className="duck-show-badge">EP {lessonIndex+1}/{totalLessons}</span>
-        <strong>{lesson.word}</strong>
-        {(justRecorded||completedSet.has(lesson.id))&&<span className="duck-show-done-pill" aria-label={zh?"已完成":"Completed"}>✓</span>}
-      </div>
-      <button type="button" className="duck-show-close" onClick={handleClose}>{zh?"回到圖文版":ja?"テキスト版へ":ko?"텍스트 보기":"Reading view"}</button>
-    </header>
-
-    <nav className="duck-show-seasons" aria-label={zh?"學習路徑":ja?"学習の道":ko?"학습 경로":"Learning paths"}>
-      {seasons.map(season=>{
-        const isCurrent=season.items.some(item=>item.id===lesson.id);
-        const doneCount=season.items.filter(item=>completedSet.has(item.id)).length;
-        const targetItem=season.items.find(item=>!completedSet.has(item.id))||season.items[0];
-        return <button key={season.id} type="button" className={isCurrent?"is-on":undefined} aria-current={isCurrent?"true":undefined} onClick={()=>{if(!isCurrent&&targetItem)onSelectLesson(targetItem.id)}}><span>{season.label}</span><small>{doneCount}/{season.items.length}</small></button>;
-      })}
-    </nav>
-
-    <button type="button" className="duck-show-subtitle-toggle" aria-pressed={showSubtitles} onClick={()=>setShowSubtitles(value=>!value)}>
-      {showSubtitles?(zh?"收起字幕":ja?"字幕を隠す":ko?"자막 숨기기":"Hide subtitles"):(zh?"字幕／翻譯":ja?"字幕／翻訳":ko?"자막／번역":"Subtitles / translation")}
-    </button>
-    {showSubtitles&&<div className="duck-show-subtitles" data-class={guided||undefined} aria-live="polite">
-      {partCount>1&&<span className="duck-show-part-label">{zh?"第 "+(part+1)+" 段 · "+["先猜","看懂","換你用"][part]:ja?["予想","気づく","使ってみる"][part]:ko?["먼저 추측","이해하기","직접 써보기"][part]:["Guess","Get it","Use it"][part]}</span>}
-      <span className="duck-show-act">{responding?(zh?"現在換你開口":ja?"今度はあなた":ko?"이제 말해 보세요":"Your turn"):beat.actLabel} · {beatIdx+1}/{beats.length}</span>
-      <p className="duck-show-sub-en" lang="en">{beat.subtitleEn}</p>
-      <p className="duck-show-sub-zh" style={{visibility:!guided||revealed===beat?"visible":"hidden"}}>{beat.subtitleZh}</p>
-    </div>}
-
+  const [more,setMore]=useState(false);
+  const {rootRef,fullscreen,toggleFullscreen,controlsVisible,wakeControls,toggleControls}=useDuckFocus(playing,responding||finished||more);
+  const label=(tw:string,jp:string,kr:string,english:string)=>zh?tw:ja?jp:ko?kr:english;
+  const nextLine=()=>playLine(beatIdx+1);
+  return <section ref={rootRef} className="duck-show-shell" data-focus={fullscreen||undefined} data-hidden={!controlsVisible||undefined} role="region" aria-label={label("小鴨教學劇場","アヒル劇場","오리 극장","Koolo Duck Cinema Show")} onKeyDown={event=>{if(event.key==="Escape")setMore(false);wakeControls()}}>
     <div className="duck-show-stage">
-      <canvas ref={canvasRef} className="duck-show-canvas" width={460} height={350} aria-label={beat.subtitleEn+" — "+beat.subtitleZh} onClick={togglePlayback}/>
+      <canvas ref={canvasRef} className="duck-show-canvas" width={460} height={350} aria-label={beat.subtitleEn+" — "+beat.subtitleZh} onClick={fullscreen?toggleControls:togglePlayback}/>
       <div className="duck-show-progress" aria-hidden="true"><span style={{width:`${((beatIdx+1)/Math.max(1,beats.length))*100}%`}}/></div>
+      <button type="button" className="duck-expand" onClick={toggleFullscreen} aria-label={fullscreen?label("退出全螢幕","全画面を終了","전체 화면 종료","Exit fullscreen"):label("全螢幕","全画面","전체 화면","Fullscreen")}><PlayerIcon name={fullscreen?"shrink":"expand"}/></button>
     </div>
-
+    <div className="duck-deck" onPointerDown={wakeControls} onFocus={wakeControls}>
+    <div className="duck-show-controls">
+      <button type="button" onClick={()=>playLine(beatIdx-1)} disabled={!beatIdx} aria-label={label("上一句","前の文","이전 문장","Previous line")}><PlayerIcon name="previous"/></button>
+      <button type="button" onClick={()=>playLine(beatIdx)} aria-label={label("重聽這句","もう一度聞く","다시 듣기","Replay line")}><PlayerIcon name="replay"/></button>
+      <button type="button" className="duck-show-play" onClick={togglePlayback} aria-label={finished?label("再上一次","もう一度","다시 보기","Replay lesson"):playing?label("暫停","一時停止","일시정지","Pause"):label("播放","再生","재생","Play")}><PlayerIcon name={finished?"replay":playing?"pause":"play"}/></button>
+      <button type="button" onClick={nextLine} disabled={beatIdx+1===beats.length} aria-label={label("下一句","次の文","다음 문장","Next line")}><PlayerIcon name="next"/></button>
+      <button type="button" aria-label={label("播放速度","再生速度","재생 속도","Playback speed")} aria-pressed={speed==="slow"} onClick={()=>setSpeed(speed==="slow"?"normal":"slow")}>{speed==="slow"?"0.8×":"1×"}</button>
+      <button type="button" className="duck-show-subtitle-toggle" aria-label={label("字幕與翻譯","字幕と翻訳","자막 및 번역","Subtitles and translation")} aria-pressed={showSubtitles} onClick={()=>setShowSubtitles(value=>!value)}>CC</button>
+      <button type="button" aria-expanded={more} onClick={()=>setMore(v=>!v)} aria-label={label("更多播放選項","その他","더 보기","More controls")}><PlayerIcon name="more"/></button>
+    </div>
+    {more&&<div className="duck-more">
+      <button type="button" aria-pressed={muted} onClick={()=>setMuted(m=>!m)}>{label("靜音","ミュート","음소거","Mute")}</button>
+      <button type="button" aria-pressed={autoNext} onClick={()=>setAutoNext(!autoNext)}>{label("連播","連続再生","연속 재생","Auto play")}</button>
+      <button type="button" onClick={()=>{setMore(false);onPrevLesson()}}>{label("上一堂","前のレッスン","이전 수업","Previous lesson")}</button>
+      <button type="button" onClick={()=>{setMore(false);onNextLesson()}}>{label("下一堂","次のレッスン","다음 수업","Next lesson")}</button>
+    </div>}
     {guided&&responding&&beat.answerChoices&&<div className="duck-show-choice-panel" role="group" aria-label={zh?"選擇答案":ja?"答えを選ぶ":ko?"답 고르기":"Choose an answer"}>
       <p>{zh?"先選答案，再試著把句子說出來":ja?"答えを選んで、文を声に出しましょう":ko?"답을 고른 뒤 문장으로 말해 보세요":"Choose first, then say the full sentence."}</p>
       <div className="duck-show-choice-options">
@@ -976,21 +1016,17 @@ export function PictureEnglishDuckShow({
       {pickedChoice!==null&&<p className="duck-show-choice-feedback" role="status">{beat.answerChoices[pickedChoice]?.correct?(zh?"答對了！把完整句子說一遍，再繼續。":ja?"正解です。文を言ってから続けましょう。":ko?"맞아요! 문장으로 말한 뒤 계속하세요.":"Correct. Say the full sentence, then continue."):(zh?"再想想剛才的情境，換一個答案試試。":ja?"もう一度考えてみましょう。":ko?"한 번 더 생각해 보세요.":"Think back to the story and try again.")}</p>}
     </div>}
 
-    <div className="duck-show-controls">
-      <button type="button" onClick={onPrevLesson} aria-label={zh?"上一課":"Previous lesson"}>⏮</button>
-      <button type="button" className="duck-show-play" onClick={togglePlayback}>{finished?(zh?"再上一次":ja?"もう一度":ko?"다시 보기":"Replay"):playing?(zh?"⏸ 暫停":ja?"⏸ 停止":ko?"⏸ 일시정지":"⏸ Pause"):(zh?"▶ 繼續":ja?"▶ 再生":ko?"▶ 재생":"▶ Play")}</button>
-      <button type="button" onClick={onNextLesson} aria-label={zh?"下一課":"Next lesson"}>⏭</button>
-      <button type="button" className={autoNext?"is-on":undefined} aria-pressed={autoNext} onClick={()=>setAutoNext(!autoNext)}>{zh?"連播":ja?"連続":ko?"연속":"Auto"}</button>
-      <button type="button" className={speed==="slow"?"is-on":undefined} onClick={()=>setSpeed(speed==="slow"?"normal":"slow")}>{speed==="slow"?"0.8×":"1×"}</button>
-      <button type="button" className={muted?"is-on":undefined} onClick={()=>setMuted(m=>!m)} aria-label={muted?"Unmute":"Mute"}>{muted?"🔇":"🔊"}</button>
-    </div>
-
     {guided&&responding&&(!beat.answerChoices||pickedChoice!==null)&&<button type="button" className="duck-show-answer-ready" onClick={()=>wakeWaitRef.current?.()}>{pickedChoice!==null?(zh?"繼續 →":ja?"続ける →":ko?"계속 →":"Continue →"):(zh?"我說好了，繼續 →":ja?"言い終わったので続ける →":ko?"말했어요, 계속 →":"I’m done speaking →")}</button>}
+    {finished&&<div className="duck-recap" lang="en">{lesson.blocks.map(block=><span key={block.text}>{block.text}</span>)}</div>}
     {finished&&<button type="button" className="duck-show-next-lesson" onClick={part+1<partCount?continuePart:onNextLesson}>{part+1<partCount?(zh?"繼續第 "+(part+2)+" 段 →":ja?(part+2)+" 部へ進む →":ko?(part+2)+"부 계속하기 →":"Continue to part "+(part+2)+" →"):(zh?"下一堂："+nextLessonTitle+" →":ja?"次のレッスン："+nextLessonTitle+" →":ko?"다음 수업: "+nextLessonTitle+" →":"Next lesson: "+nextLessonTitle+" →")}</button>}
-    {guided&&<div className="duck-class-tools">
-      <button type="button" disabled={beatIdx===0} onClick={()=>playLine(beatIdx-1)}>{zh?"上一句":ja?"前の文":ko?"이전 문장":"Previous"}</button>
-      <button type="button" onClick={()=>playLine(beatIdx)}>{zh?"重聽這句":ja?"もう一度聞く":ko?"다시 듣기":"Replay"}</button>
+    {finished&&<button type="button" className="duck-show-teacher-cta" onClick={()=>{stopLearningSpeech();onPracticeTeacher()}}>{label("跟 AI 老師練習","AI 講師と練習","AI 선생님과 연습","Practice with your AI teacher")}</button>}
+    {showSubtitles&&<div className="duck-show-subtitles" data-class={guided||undefined} aria-live="polite">
+      {partCount>1&&<span className="duck-show-part-label">{zh?"第 "+(part+1)+" 段 · "+["先猜","看懂","換你用"][part]:ja?["予想","気づく","使ってみる"][part]:ko?["먼저 추측","이해하기","직접 써보기"][part]:["Guess","Get it","Use it"][part]}</span>}
+      <span className="duck-show-act">{responding?(zh?"現在換你開口":ja?"今度はあなた":ko?"이제 말해 보세요":"Your turn"):beat.actLabel} · {beatIdx+1}/{beats.length}</span>
+      <p className="duck-show-sub-en" lang="en">{beat.subtitleEn}</p>
+      <p className="duck-show-sub-zh" style={{visibility:!guided||revealed===beat?"visible":"hidden"}}>{beat.subtitleZh}</p>
     </div>}
-    <button type="button" className="duck-show-teacher-cta" onClick={()=>{stopLearningSpeech();onPracticeTeacher()}}>{zh?"看完這集？跟 AI 老師直接開口練這句 →":ja?"見終わったら先生と練習 →":ko?"보고 나서 선생님과 말하기 연습 →":"Practice this line with your AI teacher →"}</button>
+
+    </div>
   </section>;
 }
