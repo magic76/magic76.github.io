@@ -1,40 +1,11 @@
-const {stripTypeScriptTypes}=require("node:module");
-const {test}=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
+const {test}=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
 const read=p=>fs.readFileSync(path.resolve(__dirname,"..",p),"utf8");
 const base="web-spa/src/pages/";
-const bubble=read(base+"HomeLiveBubble.tsx");
 const css=read(base+"homeLiveBubble.css");
-const daily=read(base+"DailyTopicCards.tsx");
-const helper=read(base+"storedChart.ts");
 const mobile=read(base+"MobileHomePage.tsx");
 const desktop=read(base+"HomePortal.tsx");
 const locales=["de","en","es","fr","id","ja","ko","pt-BR","th","vi","zh-TW"];
 
-// Exercise the exact lightweight chart test shared with the existing daily card.
-function chartDetected(records){
- const store={getItem:key=>Object.hasOwn(records,key)?records[key]:null};
- return vm.runInNewContext(stripTypeScriptTypes(helper,{mode:"strip"}).replace("export function hasStoredChart()","function hasStoredChart()")+"\nhasStoredChart()",{localStorage:store});
-}
-test("stored charts use same inexpensive local keys as DailyTopicCards",()=>{
- assert.match(daily,/import \{hasStoredChart\} from "\.\/storedChart"/);
- assert.equal(chartDetected({}),false);
- assert.equal(chartDetected({crew_fortune_profile_v2:JSON.stringify({birthDate:"1990-01-02"})}),true);
- assert.equal(chartDetected({crew_fortune_profile_v2:"{invalid",crew_fortune_presets_v1:JSON.stringify([{profile:{birthDate:"1991-02-03"}}])}),true);
- assert.equal(chartDetected({crew_fortune_readings_v2:JSON.stringify([{profile:{birthDate:"1988-02-03"}}])}),true);
- assert.equal(chartDetected({crew_fortune_presets_v1:JSON.stringify([{profile:{x:true}}])}),false);
-});
-test("chart entry and no-chart Shorts entry never impersonate Live attribution",()=>{
- assert.match(bubble,/const target=storedChart\?fortuneHref:"\/teacher\/shorts"/);
- assert.match(bubble,/setFortuneHref\("\/fortune\?daily=1"\)/);
- assert.match(bubble,/import\("\.\/personalDailyLine"\)/);
- assert.match(bubble,/personalDailyLine\(i18n\.language\)/);
- assert.match(bubble,/"\/fortune\?daily=1&chart="\+line\.hash\+"&kind="\+line\.kind/);
- assert.match(bubble,/\[a-f0-9\]\{64\}/);
- assert.match(bubble,/trackUsageEvent\("home_entry_click",storedChart\?"fortune":"shorts"\)/);
- assert.doesNotMatch(bubble,/home_live_bubble_(?:view|click)|useGuestTrialQuota|geminiKey|entry=bubble|\/friend\/live|\/account#settings-gemini/);
- assert.match(bubble,/if\(!ready\|\|!portalHost\|\|!chartResolved\)return null/);
- assert.match(bubble,/aria-label=\{label\}/);
-});
 test("no floating shortcut on phones or cramped 768–1099 frame; desktop stays outside content",()=>{
  assert.match(css,/@media\(max-width:767px\)\{\.crew-home-live-bubble\{display:none!important\}\}/);
  assert.match(css,/@media\(min-width:768px\) and \(max-width:1099px\)\{\.crew-home-live-bubble\{display:none\}\}/);

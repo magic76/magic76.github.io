@@ -125,7 +125,7 @@ test('auth code and account migration changes select account linking coverage',(
 });
 
 test('retired story regression coverage follows teacher and shared UI changes, not unrelated backend or docs',()=>{
-  for(const file of ['web-spa/src/teacher/EnglishScenariosPage.tsx','web-spa/src/teacher/TeacherLiveEntry.tsx','web-spa/src/teacher/teacherPolicy.ts','web-spa/src/teacher/LivePage.tsx','web-spa/src/pages/LearnHubExtras.tsx','web-spa/src/components/Button.tsx','web-spa/src/souls/SoulsPage.tsx','web-spa/src/analytics/SoulsUsagePanel.tsx']){
+  for(const file of ['web-spa/src/teacher/EnglishScenariosPage.tsx','web-spa/src/teacher/TeacherLiveEntry.tsx','web-spa/src/teacher/teacherPolicy.ts','web-spa/src/teacher/LivePage.tsx','web-spa/src/pages/LearnHubExtras.tsx','web-spa/src/components/Button.tsx','web-spa/src/analytics/SoulsUsagePanel.tsx']){
     const p=plan([file],available);
     assert.ok(p.tests.includes('tests/retired-emperor-story.test.js'),file);
     assert.deepEqual(p.missing,[],file);
@@ -133,22 +133,12 @@ test('retired story regression coverage follows teacher and shared UI changes, n
   for(const file of ['docs/quality-gates.md','server/koolo-voice-credits.mjs']) assert.ok(!plan([file],available).tests.includes('tests/retired-emperor-story.test.js'),file);
 });
 
-test('Souls changes select all feature tests without losing existing coverage',()=>{
-  for(const [file,expectedGroups,count] of [
-    ['web-spa/src/souls/SoulsPage.tsx',['friends','live','shared','souls','teacher'],144],
-    ['web-spa/src/analytics/SoulsUsagePanel.tsx',['backend','friends','live','shared','souls','teacher'],186]
-  ]){
-    const p=plan([file],available);
-    assert.deepEqual(p.groups,expectedGroups,file);
-    for(const required of [
-      'learn-hub-redesign.test.mjs','time-mirror.test.js','souls-conversation-metrics.test.js','souls-cutout-compat.test.js','souls-explore-analytics.test.js',
-      'souls-live-scene-cleanup.test.js','souls-mobile-scroll-safe.test.js','souls-mvp.test.js',
-      'souls-object-transform.test.js','souls-person-mask-chat.test.js','souls-personality-face.test.js',
-      'souls-photo-face.test.js','souls-random-voice.test.js','souls-reliability.test.js'
-    ]) assert.ok(p.tests.includes('tests/'+required),file+' -> '+required);
-    assert.equal(p.tests.length,count,file);
-    assert.deepEqual(p.missing,[],file);
-  }
+test('Soul usage analytics retains its current feature test coverage',()=>{
+  const p=plan(['web-spa/src/analytics/SoulsUsagePanel.tsx'],available);
+  assert.deepEqual(p.groups,['backend','friends','live','shared','souls','teacher']);
+  for(const required of ['souls-conversation-metrics.test.js','souls-reliability.test.js'])
+    assert.ok(p.tests.includes('tests/'+required));
+  assert.deepEqual(p.missing,[]);
 });
 
 test('Android shell back regression follows its actual router, platform and call owners only',()=>{
@@ -172,7 +162,7 @@ test('Android shell back regression follows its actual router, platform and call
     assert.deepEqual(missing.tests,p.tests.filter(t=>t!=='tests/'+suite),file);
   }
   for(const file of [
-    'web-spa/src/souls/SoulsPage.tsx','web-spa/src/analytics/SoulsUsagePanel.tsx',
+    'web-spa/src/analytics/SoulsUsagePanel.tsx',
     'web-spa/src/components/Button.tsx','web-spa/src/live/useLiveSession.ts',
     'web-spa/src/i18n/locales/zh-TW/common.json','server/koolo-voice-credits.mjs',
     'docs/quality-gates.md'

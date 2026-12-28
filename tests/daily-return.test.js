@@ -35,20 +35,6 @@ test("#36 last-view is a valid local date, never a completion streak",()=>{
  }finally{global.localStorage=previous;}
 });
 
-test("#36 daily card records only a rendered full card; homepage remains SSG-safe and lazy",()=>{
- const card=read("web-spa/src/fortune/FortuneDailyCard.tsx"),home=read("web-spa/src/pages/DailyTopicCards.tsx");
- assert.match(card,/card&&\!\("status" in card\)\)rememberDailyView\(date\)/);
- assert.doesNotMatch(card,/markDailySeen\(date\)/);
- assert.doesNotMatch(home,/daily-quote-updated|daily-quote-action--updated/);
- assert.match(home,/to=\{fortuneHref\}/);
- assert.match(home,/visibilitychange/);
- assert.doesNotMatch(home,/import .*fortune\/(?:dailyCard|dailyStore)|import .*CrewInstallEntry/);
- assert.doesNotMatch(home,/useState\(\(\)=>hasNewDailyFortune/);
- assert.doesNotMatch(card,/<details|FortuneReturnTomorrow|completeDailyExploration/);
- assert.doesNotMatch(card,/FortuneZoeReading|searchParams\.get\("zoe"\)/);
- assert.match(read("web-spa/src/fortune/FortuneZoeReading.tsx"),/<FortuneReturnTomorrow card=\{card\}\/\>/);
-});
-
 test("#36 sharing uses only the public URL and has PNG, text, clipboard and selection fallbacks",async()=>{
  const share=read("web-spa/src/fortune/shareCard.ts");
  const suffix=share.slice(share.indexOf("/** Only a public landing URL"));

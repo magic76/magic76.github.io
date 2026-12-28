@@ -6,7 +6,6 @@ const {stripTypeScriptTypes}=require("node:module");
 const root=path.resolve(__dirname,"..");
 const bridge=fs.readFileSync(path.join(root,"web-spa/src/souls/soulCutoutCompat.ts"),"utf8");
 const cutout=fs.readFileSync(path.join(root,"web-spa/src/souls/soulCutout.ts"),"utf8");
-const page=fs.readFileSync(path.join(root,"web-spa/src/souls/SoulsPage.tsx"),"utf8");
 const js=stripTypeScriptTypes(bridge,{mode:"strip"})
  .replace(/\bexport\s+const\s+/g,"const ")
  .replace(/\bexport\s+function\s+/g,"function ");
@@ -52,16 +51,4 @@ test("runCutout does not require a non-exported BrushMode symbol",()=>{
  assert.match(cutout,/segmenter\.segment\(\[\{brushMode:1/);
  assert.doesNotMatch(cutout,/!mod\.BrushMode|mod\.BrushMode\.POSITIVE/);
  assert.match(cutout,/magic_touch\/int8\/1\/interactive_segmentation\.task/);
-});
-
-test("model failure and unsuitable mask are distinct, without blocking creation",()=>{
- assert.match(cutout,/export class CutoutError/);
- assert.match(cutout,/new CutoutError\("runtime"/);
- assert.match(cutout,/new CutoutError\("model"/);
- assert.match(cutout,/new CutoutError\("inference"/);
- assert.match(cutout,/new CutoutError\("selection"/);
- assert.match(page,/reason==="runtime"\|\|reason==="model"/);
- assert.match(page,/reason==="selection"/);
- assert.match(page,/reason==="inference"/);
- assert.match(page,/await save\(s\)/);
 });

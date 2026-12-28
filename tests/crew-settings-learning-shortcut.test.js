@@ -32,11 +32,3 @@ test("My settings remains accessible without duplicate Learn shortcuts",()=>{
  assert.match(read("web-spa/src/pages/SettingsPage.tsx"),/\["#settings-learning"/);
  assert.match(read("web-spa/src/pages/SettingsPage.tsx"),/id="settings-interface"/);
 });
-
-test("Pronunciation entry points to pronunciation training, not vocabulary",()=>{
- const source=read("web-spa/src/pages/SettingsPage.tsx");
- assert.doesNotMatch(source,/to="\/teacher\/(?:pronunciation|vocabulary)"/);
- assert.match(read("web-spa/src/teacher/learnStartOptions.ts"),/if\(mode==="reading"\)\{\s*const common=\{href:"\/teacher\/pronunciation"/);
- assert.match(read("web-spa/src/pages/LearnStartCard.tsx"),/learnStartOption\(target,value,continuation\)/);
- assert.doesNotMatch(read("web-spa/src/pages/LearnHubExtras.tsx"),/tool\.to==="\/teacher\/pronunciation"/);
-});

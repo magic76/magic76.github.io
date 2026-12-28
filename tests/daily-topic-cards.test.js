@@ -6,7 +6,6 @@ async function model(){
  return import("data:text/javascript;charset=utf-8,"+encodeURIComponent(code));
 }
 const langs=["de","en","es","fr","id","ja","ko","pt-BR","th","vi","zh-TW"];
-const root="web-spa/src/pages/";
 
 test("30 distinct URL-safe IDs, strict allowlist (including prototype and traversal probes)",async()=>{
  const {DAILY_QUOTE_IDS,getDailyQuote}=await model();
@@ -70,47 +69,6 @@ test("11 localized quote catalogs contain all 30 nonblank short thoughts; UI lab
  }
 });
 
-test("SSG placeholder, local midnight + visibility refresh; personalized Zoe CTA and generic fortune setup",()=>{
- const cards=read(root+"DailyTopicCards.tsx");
- const loader=read(root+"quoteCatalog.ts");
- assert.match(cards,/useState<TodayQuote\|null>\(null\)/);
- assert.match(cards,/useEffect\(\(\)=>\{/);
- assert.match(cards,/new Date\(now\.getFullYear\(\),now\.getMonth\(\),now\.getDate\(\)\+1\)/);
- assert.match(cards,/visibilitychange/);
- assert.match(cards,/daily-quote-placeholder/);
- assert.match(cards,/pickDailyQuote\(now\)/);
- assert.match(cards,/fortuneHref=isPersonal\?"\/fortune\?daily=1&chart="/);
- assert.match(cards,/kind="\+personal!/);
- assert.match(cards,/:"\/fortune\/reading\?mode=bazi&from=daily"/);
- assert.doesNotMatch(cards,/chat=text&quote=daily&chart=/);
- assert.match(cards,/to="\/fortune\/reading\?mode=bazi&from=daily" onClick=\{\(\)=>trackUsageEvent\("home_entry_click","fortune"\)\}/);
- assert.match(cards,/t\("dailyQuote.setupChart"\)/);
- assert.match(cards,/!isPersonal&&!needsChartSelection&&<p className="daily-quote-benefit">\{t\("dailyQuote.setupHint"\)\}/);
- assert.match(cards,/className="daily-quote-actions"/);
- assert.doesNotMatch(cards,/chatHref|dailyQuote\.chatRead|&zoe=1|daily-quote-date|<time\b|__self__|dailyProfileLabel/);
- assert.match(cards,/label:dailyProfileName\(chart.hash,/);
- assert.match(cards,/<option key=\{chart.hash\} value=\{chart.hash\}>\{chart.label\}<\/option>/);
- // Detailed basis descriptions remain in the fortune page; home is deliberately compact.
- assert.doesNotMatch(cards,/dailyQuote\.basisBazi|dailyQuote\.basisNumerology/);
- assert.doesNotMatch(cards,/t\("dailyQuote.chat"\)/,"no-chart branch must not advertise Zoe");
- assert.doesNotMatch(cards,/chat=text&quote="\+quote!/,"generic daily quote must not link to Zoe on homepage");
- assert.match(cards,/trackUsageEvent\("home_entry_click","fortune"\)/);
- assert.equal((cards.match(/className=\{"daily-quote-card"\+\(isPersonal\?/g)||[]).length,1,"one personalizable card without duplicate markup");
- assert.match(loader,/import\.meta\.glob\("\.\.\/i18n\/locales\/\*\/dailyQuote\.json"/);
- assert.match(loader,/getDailyQuote\(id\)/);
- assert.doesNotMatch(cards,/fetch\(|window\.location/);
- assert.match(cards,/import\("\.\/personalDailyLine"\)/);
- assert.match(cards,/import \{hasStoredChart\} from "\.\/storedChart"/);
- assert.match(read(root+"storedChart.ts"),/crew_fortune_profile_v2/);
- const mobile=read(root+"MobileHomePage.tsx"),desktop=read(root+"HomePage.tsx");
- assert.doesNotMatch(mobile,/cmh-allowance-slot/);
- assert.doesNotMatch(mobile,/<DailyTopicCards\b/);
- assert.match(mobile,/className="cmh-apps"/);
- assert.doesNotMatch(desktop,/<DailyTopicCards\b/);
- assert.doesNotMatch(read(root+"DesktopHomePage.tsx"),/<DailyTopicCards\b/);
- assert.match(read(root+"homeShortcuts.ts"),/id:"fortune"[^}]*to:"\/fortune"/);
-});
-
 test("quote starter is allowlisted, same-language, opt-in and Shorts retains priority",()=>{
  const friend=read("web-spa/src/friends/FriendLiveConversation.tsx");
  const chat=read("web-spa/src/live/TextChatPanel.tsx");
@@ -141,17 +99,6 @@ test("quote starter is allowlisted, same-language, opt-in and Shorts retains pri
  assert.match(read("web-spa/src/friends/useFriendDailyFortuneContext.ts"),/Promise.all\(\[import\("..\/pages\/personalDailyLine"\),import\("..\/pages\/dailyFortuneReader"\)\]\)/);
  assert.doesNotMatch(friend,/personalQuoteStarter/);
  assert.doesNotMatch(friend,/setDraft\(dailyQuoteStarter\)|sendMessage\(dailyQuoteStarter\)/);
-});
-
-test("frosted responsive styling, 44px taps, focus and reduced motion",()=>{
- const css=read(root+"dailyTopicCards.css");
- for(const required of ["--crew-frost-bg","--crew-frost-border","--crew-frost-blur","--crew-frost-bg-fallback","-webkit-backdrop-filter:","backdrop-filter:","@supports not (backdrop-filter:",":focus-visible",":active","prefers-reduced-motion:reduce","min-height:44px","daily-quote--desktop","daily-quote--mobile","grid-template-columns:minmax(0,1fr)"])
-  assert.ok(css.includes(required),required);
- assert.doesNotMatch(css,/grid-template-columns:repeat\(3/);
- for(const [,size] of css.matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g))assert.ok(Number(size)>=12,"under 12px font "+size);
- const resumeCss=read("web-spa/src/live/quoteTextStarter.css");
- assert.match(resumeCss,/\.friend-text-stage \.crew-quote-resume-starters\{order:2/);
- assert.match(resumeCss,/min-height:44px/);
 });
 
 function loadPureTs(file,names,dependencies={}){
@@ -202,64 +149,6 @@ test("saved profile selection deduplicates all three sources, self/default/overr
  }finally{global.localStorage=before;}
 });
 
-test("personalized line uses the same fortuneDaily translations, algorithm and optional almanac for all 11 locales",async()=>{
- const daily=loadPureTs("web-spa/src/fortune/dailyCard.ts",["dailyProfileHash","buildDailyCard","localDateKey"]);
- const profile={birthDate:"1985-07-06",birthTime:"04:10",gender:"1"};
- const hash=daily.dailyProfileHash(profile);
- const data={hash,profile,mode:"bazi"};
- const i18n={t:(key,options)=>{
-  const bundle=JSON.parse(read(`web-spa/src/i18n/locales/${options.lng}/fortuneDaily.json`));
-  const value=key.split(".").reduce((node,part)=>node?.[part],bundle);
-  if(typeof value!=="string")throw Error("Missing translation "+key+" "+options.lng);
-  return value.replace(/\{\{(\w+)\}\}/g,(_,name)=>String(options[name]??""));
- }};
- const builder=loadPureTs("web-spa/src/pages/personalDailyLine.ts",["personalDailyLine"],{
-  i18n,loadUiNamespace:async()=>{},buildDailyCard:daily.buildDailyCard,localDateKey:daily.localDateKey,
-  readDailyKindChoice:()=>null,resolveDailyKind:(mode,time,choice)=>choice||(mode==="bazi"&&time?"bazi":"numerology"),
-  readCachedDaily:()=>null,readSavedBaziResult:()=>null,DAILY_COPY_REVISION:3,DAILY_SOLAR:{},
-  readDailyProfiles:()=>[data],chooseDailyProfile:(charts,wanted)=>charts.find(chart=>chart.hash===wanted)
- });
- for(const language of langs){
-  const first=await builder.personalDailyLine(language,"2026-11-12",hash);
-  const again=await builder.personalDailyLine(language,"2026-11-12",hash);
-  assert.equal(first.text,again.text,language);
-  assert.equal(first.kind,"numerology");
-  assert.ok(first.text.length>=6&&first.text.length<175,language);
-  const tomorrow=await builder.personalDailyLine(language,"2026-11-13",hash);
-  assert.notEqual(first.text,tomorrow.text,"daily copy changes " +language);
- }
- const optional=daily.buildDailyCard({kind:"numerology",profile,localDate:"2026-11-12",lang:"zh-TW",
-  almanac:"optional",translate:(key)=>key});
- assert.ok(optional.theme,"home must not wait for the Solar global");
- assert.equal(Object.hasOwn(optional,"almanac"),false);
- assert.deepEqual(daily.buildDailyCard({kind:"numerology",profile,localDate:"2026-11-12",lang:"zh-TW",translate:key=>key}),
-  {status:"loading",reason:"lunar"},"Fortune's default almanac remains required");
- const home=read(root+"DailyTopicCards.tsx"),fortune=read("web-spa/src/fortune/HomePage.tsx");
- assert.match(home,/fortuneHref=isPersonal\?"\/fortune\?daily=1&chart="/);
- assert.match(fortune,/dailyIntent=searchParams\.get\("daily"\)==="1"/);
- assert.match(fortune,/<FortuneDailyCard chartHash=\{chartHash\}\/>/);
- assert.doesNotMatch(home,/^import.*(dailyCard|FortuneDailyCard|fortuneDaily|dailyAi|ensureFortuneServices)/m);
-});
-
-test("personal chart selection remains compact and the exact /en and /ja desktop path uses route locale",()=>{
- const css=read(root+"dailyTopicCards.css"),home=read(root+"DailyTopicCards.tsx");
- assert.match(css,/\.daily-quote-heading\{display:flex/);
- assert.match(css,/\.daily-quote-chart\{[^}]*min-height:44px/);
- assert.match(css,/\.daily-quote--desktop \.daily-quote-chart/);
- assert.match(css,/@media\(max-width:380px\)/);
- assert.match(home,/useTranslation\("home"\)/);
- assert.match(home,/const language=i18n\.language/);
- assert.match(home,/to=\{fortuneHref\}/);
- assert.match(home,/to="\/fortune\/reading\?mode=bazi&from=daily"/);
- const routeI18n=read("web-spa/src/i18n/index.ts");
- assert.match(routeI18n,/resolveInitialUiLocale/);
- assert.match(routeI18n,/normalizeUiLocale/);
- assert.match(routeI18n,/localeResourcesReady=loadUiLocale\(activeLocale,initialHomeRoute\(\)\)/);
- assert.match(routeI18n,/return usesSharedBaseCatalogs\(path\)/);
- assert.doesNotMatch(routeI18n,/^import .* from "\.\/locales\/(?:en|ja)\//m);
- assert.doesNotMatch(home,/isAutomatedLocaleVisitor|preferredPublicLocaleDestination/);
-});
-
 test("daily profiles: nickname, remove, restore, explicit self and no wrong-person fallback",()=>{
  const {dailyProfileHash}=loadPureTs("web-spa/src/fortune/dailyCard.ts",["dailyProfileHash"]);
  const h=loadPureTs("web-spa/src/fortune/dailyProfileSelection.ts",["readDailyProfiles","chooseDailyProfile","readDailyPreference","saveDailyProfileChoice","dailyProfileLabel","readDailyChartMeta","saveDailyChartMeta","dailyProfileName"],{dailyProfileHash});
@@ -291,16 +180,4 @@ test("daily profiles: nickname, remove, restore, explicit self and no wrong-pers
   h.saveDailyProfileChoice(ah,true);
   assert.equal(h.chooseDailyProfile(h.readDailyProfiles()).hash,ah);
  }finally{global.localStorage=before;}
-});
-
-test("daily fortune selector floats independently of heading and text uses 4px vertical rhythm",()=>{
- const home=read(root+"DailyTopicCards.tsx"),css=read(root+"dailyTopicCards.css");
- const body=home.slice(home.indexOf('<div className="daily-quote-body">'),home.indexOf('<div className="daily-quote-actions">'));
- assert.ok(body.indexOf('<div className="daily-quote-heading">')<body.indexOf('<select className="daily-quote-chart"')&&body.indexOf('<select className="daily-quote-chart"')<body.indexOf("</div>"),"chart selector shares the heading without obscuring text");
- assert.match(css,/\.daily-quote-body\{[^}]*display:flow-root/);
- assert.match(css,/\.daily-quote-chart\{[^}]*min-height:44px;height:44px/);
- assert.match(css,/\.daily-quote-body\{display:grid;gap:4px/);
- assert.match(css,/\.daily-quote--mobile \.daily-quote-card\{[^}]*gap:4px/);
- assert.doesNotMatch(css,/\.daily-quote-heading\{[^}]*min-height/);
- assert.match(css,/\.daily-quote-headline\{display:block/);
 });

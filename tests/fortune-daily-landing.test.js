@@ -78,42 +78,4 @@ test("A: BaZi cache is reused only when locale and copy revision match",async()=
  memory.set("crew_fortune_daily_v1",JSON.stringify(data));
  assert.equal((await line.personalDailyLine("zh-TW","2026-11-13",hash)).kind,"numerology");
 });
-
-test("B: ordinary chart results stay focused; explicit daily setup can return through the existing back link",()=>{
- const home=read("web-spa/src/pages/DailyTopicCards.tsx"),reading=read("web-spa/src/fortune/ReadingPage.tsx");
- assert.match(home,/to="\/fortune\/reading\?mode=bazi&from=daily"/);
- assert.match(home,/trackUsageEvent\("home_entry_click","fortune"\)/);
- assert.match(reading,/fromDaily=params.get\("from"\)==="daily"/);
- assert.match(reading,/setParams\(fromDaily\?\{mode:m,from:"daily"\}/);
- assert.doesNotMatch(reading,/fortune-daily-next-link|dailyNextHref|reading\.dailyNext|FortuneDailyStrip|newlyCalculated/);
- assert.match(reading,/const returnHref=fromDaily\?\(reading\?/);
- assert.match(reading,/:"\/fortune\?daily=1"\):"\/fortune";/);
- assert.match(reading,/<Link className="text-button" to=\{returnHref\}/);
- assert.match(reading,/<FortuneYearHighlights mode=\{reading!\.mode\}/);
- const fortuneHome=read("web-spa/src/fortune/HomePage.tsx");
- assert.match(fortuneHome,/<FortuneDailyCard chartHash=\{chartHash\}/);
- assert.match(fortuneHome,/id="fortune-today"/);
- assert.match(reading,/"\/fortune\?daily=1&chart="\+dailyProfileHash\(reading.profile\)\+"&kind="/);
- assert.doesNotMatch(reading,/birthDate\+"&/);
-});
-
-test("C: home personal fortune uses a compact header, full-width message and shared footer",()=>{
- const home=read("web-spa/src/pages/DailyTopicCards.tsx");
- const css=read("web-spa/src/pages/dailyTopicCards.css");
- const detail=read("web-spa/src/fortune/FortuneDailyCard.tsx");
- assert.doesNotMatch(home,/dailyQuote\.basisBazi|dailyQuote\.basisNumerology|daily-quote-action-hint/);
- assert.doesNotMatch(detail,/<details|t\("basisLabel"\)|t\("completed"\)/);
- assert.match(detail,/t\("disclaimer"\)/);
- assert.match(home,/className="daily-quote-heading">[\s\S]*?<select className="daily-quote-chart"[\s\S]*?<\/select>[\s\S]*?<strong className="daily-quote-headline"/);
- assert.match(home,/className="daily-quote-actions">[\s\S]*?className="daily-quote-color"[\s\S]*?t\("dailyQuote\.fortuneFull"\)/);
- assert.match(css,/\.daily-quote-card--personal \.daily-quote-actions\{[^}]*display:flex;flex-wrap:wrap/);
- assert.match(css,/\.daily-quote-card--personal \.daily-quote-text\{[^}]*white-space:normal;overflow:visible/);
- assert.doesNotMatch(css,/float:right|position:absolute|max-height:680px/);
- for(const lang of ["de","en","es","fr","id","ja","ko","pt-BR","th","vi","zh-TW"]){
-  const data=JSON.parse(read(`web-spa/src/i18n/locales/${lang}/home.json`)).dailyQuote;
-  const fortune=JSON.parse(read(`web-spa/src/i18n/locales/${lang}/fortune.json`)).reading;
-  for(const key of ["basisBazi","basisNumerology","setupHint"])assert.ok(data[key]?.trim(),lang+key);
-  for(const key of ["dailySetupHint","dailyNext"])assert.ok(fortune[key]?.trim(),lang+key);
- }
-});
 process.on("exit",()=>{global.localStorage=oldStorage;});

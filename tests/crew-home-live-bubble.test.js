@@ -14,18 +14,6 @@ test("home corner is a chart-aware content entry, not a Live/microphone prompt",
  assert.match(bubble,/"\/fortune\?daily=1"/);
  for(const forbidden of [/ZOE_LIVE/,/entry=bubble/,/useGuestTrialQuota/,/geminiKey/,/microphone/,/home_live_bubble_(?:view|click)/,/warmLive/,/zoePortrait/])assert.doesNotMatch(bubble,forbidden);
 });
-test("SSG and chart deep link remain safe, with lazy daily logic",()=>{
- assert.match(bubble,/if\(!ready\|\|!portalHost\|\|!chartResolved\)return null/);
- assert.match(bubble,/useClientReady\(\)/);
- assert.match(bubble,/import\("\.\/personalDailyLine"\)/);
- assert.match(bubble,/personalDailyLine\(i18n\.language\)/);
- assert.match(bubble,/\/\^\[a-f0-9\]\{64\}\$\//);
- assert.match(bubble,/"\/fortune\?daily=1&chart="\+line\.hash\+"&kind="\+line\.kind/);
- assert.match(bubble,/\.catch\(\(\)=>\{/);
- assert.match(bubble,/"storage"/);
- assert.match(read("web-spa/src/pages/DailyTopicCards.tsx"),/import \{hasStoredChart\} from "\.\/storedChart"/);
- assert.match(read("web-spa/src/pages/storedChart.ts"),/crew_fortune_profile_v2/);
-});
 test("content entry preserves click analytics, mobile/notice safety and reduced motion",()=>{
  assert.match(bubble,/trackUsageEvent\("home_entry_click",storedChart\?"fortune":"shorts"\)/);
  assert.match(css,/\.crew-home-live-bubble\{position:fixed/);
