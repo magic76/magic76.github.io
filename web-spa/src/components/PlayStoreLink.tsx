@@ -1,12 +1,12 @@
 import {Arrow} from "./Arrow";
-import {isCrewAndroidShell} from "../lib/platform";
+import {isCrewAndroidShell,KOOLO_ANDROID_PLAY_URL} from "../lib/platform";
 import {type MouseEventHandler} from "react";
 import {useClientReady} from "../lib/useClientReady";
 import {useTranslation} from "react-i18next";
 type Product="teacher"|"story"|"fortune";
 
 const APPS:Record<Product,{name:string;url:string|null}>={
- teacher:{name:"Koolo",url:"https://play.google.com/store/apps/details?id=com.crewpocket.teacher"},
+ teacher:{name:"Koolo",url:KOOLO_ANDROID_PLAY_URL},
  story:{name:"Koolo Story",url:"https://play.google.com/store/apps/details?id=com.crewpocket.story"},
  fortune:{name:"Koolo Fortune",url:null}
 };

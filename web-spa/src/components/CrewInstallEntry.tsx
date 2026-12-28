@@ -8,6 +8,7 @@ import {
  requestCrewInstall,registerCrewPwa,subscribeCrewInstall
 } from "../runtime/pwa";
 import {getCrewInstallCopy} from "./crewInstallCopy";
+import {KOOLO_ANDROID_PLAY_URL} from "../lib/platform";
 import "./crewInstallEntry.css";
 
 type InstallSource="footer"|"menu"|"nudge"|"fortune"|"start";
@@ -82,6 +83,21 @@ export function CrewInstallInline({source="fortune",title,desc}:{source?:Install
  if(!supported||(!prompt&&!isCrewIosSafari()&&!isCrewIosDevice()&&!isCrewEmbeddedBrowser()&&!/Android/i.test(navigator.userAgent)))return null;
  if(!title)return <div className="crew-install-inline">
   <button type="button" className="crew-install-action" onClick={action}>{copy.add}</button>
+  {guide&&<InstallGuide message={getGuide(copy)} closeLabel={copy.close} onClose={()=>setGuide(false)}/>}
+ </div>;
+ // Android (incl. Threads/FB in-app browsers, where PWA install is blocked):
+ // the Play app is the primary ask; home-screen PWA stays as a quiet fallback.
+ // iOS and desktop keep the existing card untouched.
+ const android=/Android/i.test(navigator.userAgent);
+ if(android)return <div className="crew-install-card">
+  <img className="crew-install-card-icon" src="/icons/koolo-source-v5.png" alt="" width={56} height={56} loading="lazy" decoding="async"/>
+  <span className="crew-install-card-copy"><strong>{copy.playTitle}</strong><small>{copy.playDesc}</small></span>
+  <span className="crew-install-card-actions">
+   <a className="crew-install-card-action crew-install-card-play" href={KOOLO_ANDROID_PLAY_URL+"&referrer="+encodeURIComponent("utm_source=koolo_start&utm_medium=install_card")} target="_blank" rel="noopener noreferrer" onClick={()=>trackUsageEvent("pwa_install_click","android_app_google_play")}>
+    <span aria-hidden="true">▶</span>{copy.play}
+   </a>
+   <button type="button" className="crew-install-card-secondary" onClick={action}>{copy.orAdd}</button>
+  </span>
   {guide&&<InstallGuide message={getGuide(copy)} closeLabel={copy.close} onClose={()=>setGuide(false)}/>}
  </div>;
  return <div className="crew-install-card">

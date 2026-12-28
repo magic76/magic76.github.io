@@ -38,3 +38,9 @@
 .crew-install-card-action:focus-visible{outline:3px solid #b388d9;outline-offset:3px}
 .crew-install-card .crew-install-guide{border-top:1px solid var(--koolo-line,#eadff0);color:var(--koolo-plum,#5b4375);padding-top:12px}
 @media(max-width:560px){.crew-install-card-action{flex:1 1 100%}}
+.crew-install-card-actions{display:flex;flex:none;flex-direction:column;align-items:stretch;gap:2px}
+.crew-install-card-play{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;background:#6d1f4e;color:#fff}
+.crew-install-card-play:hover{background:#57173e;color:#fff}
+.crew-install-card-secondary{min-height:44px;padding:8px 12px;border:0;background:transparent;color:var(--koolo-plum,#5b4375);font:inherit;font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.crew-install-card-secondary:focus-visible{outline:3px solid #b388d9;outline-offset:2px;border-radius:8px}
+@media(max-width:560px){.crew-install-card-actions{flex:1 1 100%}}
