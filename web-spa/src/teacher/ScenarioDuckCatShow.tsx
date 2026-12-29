@@ -2,7 +2,7 @@ import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import type {EnglishScenario} from "./englishScenarios";
 import type {CourseLesson} from "./courseTypes";
 import {speakLearningText,stopLearningSpeech,type LearningSpeechSpeed} from "./learningSpeech";
-import {installPiperVoice} from "./learningPiper";
+import {installPiperVoice,PIPER_CAT_VOICE_ID} from "./learningPiper";
 import {playDuckSfx} from "./duckShowSfx";
 import {courseLessonToWarmupScenario,resolveLineChoreography,resolveLineReactions,resolveScenarioStageTheme} from "./scenarioTheaterScenes";
 import {useDuckFocus} from "./duckFocus";
@@ -68,7 +68,10 @@ export function ScenarioDuckCatShow({
   useEffect(()=>{
     let active=true;
     void installPiperVoice(()=>{}).catch((error:unknown)=>{
-      if(active)console.warn("Piper Kristin background download failed; device speech remains active",error);
+      if(active)console.warn("Piper LJSpeech background download failed; device speech remains active",error);
+    });
+    void installPiperVoice(()=>{},PIPER_CAT_VOICE_ID).catch((error:unknown)=>{
+      if(active)console.warn("Piper Bryce background download failed; Cat uses fallback voice",error);
     });
     return()=>{active=false};
   },[]);
@@ -248,7 +251,8 @@ export function ScenarioDuckCatShow({
             voiceIndex:lineSpeaker,
             pitch:lineSpeaker===0?1.35:0.72,
             rateScale:lineSpeaker===0?1.04:0.94,
-            piperPitchScale:lineSpeaker===1?0.9:1
+            piperPitchScale:lineSpeaker===1?0.9:1,
+            piperVoiceId:lineSpeaker===1?PIPER_CAT_VOICE_ID:undefined
           });
           if(runIdRef.current!==myRun)return;
           const dramaticBeat=text.includes("?")||text.includes("!");
@@ -349,7 +353,8 @@ export function ScenarioDuckCatShow({
       voiceIndex:speaker,
       pitch:speaker===0?1.35:0.72,
       rateScale:speaker===0?1.04:0.94,
-      piperPitchScale:speaker===1?0.9:1
+      piperPitchScale:speaker===1?0.9:1,
+      piperVoiceId:speaker===1?PIPER_CAT_VOICE_ID:undefined
     }).catch(()=>{});
   },[lineEn,speed,speaker]);
   const handleFinalePick=(index:number)=>{
