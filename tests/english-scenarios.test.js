@@ -209,6 +209,10 @@ test("Duck & Cat Scenario Theater is lazy-loaded, English-voiced, reduced-motion
  assert.match(show,/className="duck-recap"/);
  assert.match(show,/className="duck-show-next-lesson"/);
  assert.match(show,/className="duck-show-teacher-cta"/);
+ assert.match(show,/className="duck-show-roleplay-row"/);
+ assert.match(show,/className="duck-show-choice-panel"/);
+ assert.match(show,/handleMyTurnDone/);
+ assert.match(show,/handleFinalePick/);
  assert.match(theater,/findPhraseSpans\(/);
  assert.match(theater,/wrapBubbleLines\(/);
  assert.match(theater,/catPokeRef/);

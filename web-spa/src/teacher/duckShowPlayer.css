@@ -11,6 +11,17 @@
 .duck-show-progress span{display:block;height:100%;background:#8e2a63;transition:width .28s ease}
 .duck-show-next-lesson{width:100%;min-height:56px;padding:12px 16px;border:0;border-radius:14px;background:#6d1f52;color:#fff;font:inherit;font-size:16px;font-weight:850;cursor:pointer;box-shadow:0 5px 16px rgba(68,27,54,.22)}
 .duck-show-teacher-cta{width:100%;min-height:44px;padding:8px 14px;border:1px solid var(--accent);border-radius:12px;background:var(--accent-soft);color:var(--accent);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.duck-show-answer-ready{width:100%;min-height:48px;padding:10px 14px;border:1px solid #8e2a63;border-radius:12px;background:#f7e8f0;color:#6d1f52;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.duck-show-roleplay-row{display:flex;gap:6px;align-items:stretch}
+.duck-show-roleplay-row .duck-show-answer-ready{flex:1 1 auto;width:auto}
+.duck-show-roleplay-hint{flex:none;min-height:48px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;font-size:13px;font-weight:750;cursor:pointer}
+.duck-show-choice-panel{display:grid;gap:5px;padding:7px 8px;border:1px solid var(--line);border-radius:12px;background:#fffdf7}
+.duck-show-choice-panel>p{margin:0;color:var(--muted);font-size:12px;line-height:1.25;font-weight:700}
+.duck-show-choice-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.duck-show-choice-options button{min-width:0;min-height:40px;padding:5px 8px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;overflow-wrap:anywhere}
+.duck-show-choice-options button.is-correct{border-color:#18835c;background:#e7f5ef;color:#116947}
+.duck-show-choice-options button.is-incorrect{border-color:#b74357;background:#fff0f1;color:#a22f42}
+.duck-show-choice-feedback{font-size:12px!important}
 
 .duck-deck{display:grid;gap:8px;min-width:0;padding:0 5px 10px}
 .duck-show-controls,.duck-more,.duck-recap{display:flex;align-items:center;justify-content:space-evenly;gap:2px}

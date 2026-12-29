@@ -74,18 +74,9 @@
 
 /* Picture English specific cinema show extensions (shared player styles live in duckShowPlayer.css) */
 .duck-show-part-label{display:inline-block;margin-bottom:3px;padding:2px 8px;border-radius:999px;background:rgba(142,42,99,.1);color:#6d1f52;font-size:11px;font-weight:800}
-.duck-show-answer-ready{width:100%;min-height:48px;padding:10px 14px;border:1px solid #8e2a63;border-radius:12px;background:#f7e8f0;color:#6d1f52;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
 .duck-show-subtitles[data-class]{display:grid;align-content:center;justify-items:center;min-height:128px;box-sizing:border-box;padding:9px 10px}
 .duck-show-subtitles[data-class] .duck-show-sub-en{font-size:clamp(16px,4.4vw,18px);text-wrap:balance}
 .duck-show-subtitles[data-class] .duck-show-sub-zh{font-size:15px;text-wrap:pretty}
-
-.duck-show-choice-panel{display:grid;gap:5px;padding:7px 8px;border:1px solid var(--line);border-radius:12px;background:#fffdf7}
-.duck-show-choice-panel>p{margin:0;color:var(--muted);font-size:12px;line-height:1.2;font-weight:700}
-.duck-show-choice-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-.duck-show-choice-options button{min-width:0;min-height:40px;padding:5px 8px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font:inherit;font-size:14px;font-weight:800;cursor:pointer;overflow-wrap:anywhere}
-.duck-show-choice-options button.is-correct{border-color:#18835c;background:#e7f5ef;color:#116947}
-.duck-show-choice-options button.is-incorrect{border-color:#b74357;background:#fff0f1;color:#a22f42}
-.duck-show-choice-feedback{font-size:12px!important}
 
 .picture-english-page[data-show]{width:min(100%,1040px);padding-inline:clamp(4px,1vw,10px);padding-top:2px}
 .picture-english-page[data-show] .picture-english-head{gap:4px;margin-bottom:4px}
