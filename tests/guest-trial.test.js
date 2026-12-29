@@ -917,10 +917,10 @@ test("daily 3/10-minute offer is localized without changing lesson practice dura
  const generator=fs.readFileSync(path.join(root,"scripts/generate-seo.mjs"),"utf8");
  const zhHome=fs.readFileSync(path.join(root,"index.html"),"utf8");
  const enHome=fs.readFileSync(path.join(root,"en/index.html"),"utf8");
- assert.match(generator,/Koolo 酷囉｜即時 AI 語音對話、英文口說練習/);
- assert.match(zhHome,/<title>Koolo 酷囉｜即時 AI 語音對話、英文口說練習/);
- assert.match(generator,/Koolo \| Live AI Voice Chat & English Speaking Practice/);
- assert.match(enHome,/<title>Koolo \| Live AI Voice Chat/);
+ assert.match(generator,/Koolo 酷囉｜拍一張，AI 老師陪你用英文說出來/);
+ assert.match(zhHome,/<title>Koolo 酷囉｜拍一張，AI 老師陪你用英文說出來/);
+ assert.match(generator,/Koolo \| Snap It, Say It in English with Your AI Tutor/);
+ assert.match(enHome,/<title>Koolo \| Snap It, Say It in English with Your AI Tutor/);
  for(const [locale,html] of [["zh-TW",zhHome],["en",enHome]]){
   const head=html.split(/<\/head>/i,1)[0];
   assert.doesNotMatch(head,/\bGemini\b|\bKey\b/i,locale+": homepage head must not mention Gemini or Key");

@@ -19,7 +19,7 @@ test('Learn renders one say, study and practice group with distinct direct entri
  assert.match(specific,/shownTarget==="英文"&&<button type="button" onClick=\{\(\)=>setGuidesOpen\(true\)\}/);
  assert.match(specific,/learnSlim\.guides/);
  for(const route of ['/teacher/pronunciation','/teacher/scenarios','/teacher/vocabulary'])assert.doesNotMatch(specific,new RegExp(route.replaceAll('/','\\/')));
- assert.match(specific,/learnSlim\.courseMap/);assert.match(specific,/learnSlim\.progress/);assert.match(specific,/my\.memory/);assert.match(specific,/lesson:voiceNotes\.photo/);assert.match(specific,/lesson:voiceNotes\.title/);
+ assert.match(specific,/learnSlim\.courseMap/);assert.match(specific,/learnSlim\.progress/);assert.match(specific,/my\.memory/);
 });
 
 test('Learn teacher row preserves the selected href/state, resume choices and profile picker',()=>{
@@ -36,7 +36,7 @@ test('Learn icons are outlined and compact actions remain touch-sized with reduc
  const css=read('web-spa/src/pages/learnHub.css');
  assert.match(css,/\.photo-note-class-camera svg\{[^}]*fill:none;stroke:currentColor;stroke-width:1\.8;stroke-linecap:round;stroke-linejoin:round/);
  assert.match(css,/\.learn-study-icon svg,\.crew-section-learn \.learn-practice-icon svg\{[^}]*fill:none;stroke:currentColor;stroke-width:1\.8;stroke-linecap:round;stroke-linejoin:round/);
- assert.match(css,/photo-note-class-open\{[^}]*background:linear-gradient/);
+ assert.match(css,/\.crew-section-learn \.photo-note-class-open\{[^}]*background:var\(--koolo-primary\);color:#fff/);
  assert.match(css,/crew-learn-hub-compact>\.crew-learn-teacher-start\{[^}]*min-height:44px/);
  assert.match(css,/learn-study-card[^}]*min-height:68px/);
  assert.match(css,/prefers-reduced-motion:reduce\)\{\.crew-section-learn \.picture-english-entry-progress>span\{transition:none\}/);
@@ -57,6 +57,6 @@ test("Learn shows teacher before friend, keeps avatar actions and in-flow first-
  assert.match(page,/function content\([\s\S]*?crew-learn-friend[\s\S]*?learn-study-group/);
  assert.match(page,/className="learn-avatar-switch" to="\/chat" aria-label=/);
  assert.match(teacher,/className="learn-avatar-switch" aria-label=\{t\("tutor.change"\)\}[^>]*aria-haspopup="dialog" onClick=\{\(\)=>setPicker\(true\)\}/);
- assert.match(page,/<\/header>\s*\{languageGate\}\s*<section className="learn-say-group"/);
+ assert.match(page,/<\/header>\s*\{languageGate\}\s*\{shownTarget==="英文"&&<div className="learn-discovery">[\s\S]*?<\/div>\}\s*<section className="learn-say-group"/);
  assert.match(read('web-spa/src/onboarding/learningLanguage.css'),/\.crew-section-learn \.crew-learning-language-banner\{\s*position:static/);
 });

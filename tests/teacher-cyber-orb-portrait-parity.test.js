@@ -12,11 +12,11 @@ test("Teacher selection, detail, live session and Cyber Orb use one photographic
  // All 16 teachers use one unified photographic portrait via profile.avatar;
  // the legacy HQ sprite and its per-teacher frame positions are retired.
  assert.doesNotMatch(avatar,/portraitSprite|HQ_POSITION|teacher-portraits-hq/);
- assert.match(avatar,/backgroundImage:"url\("\+profile\.avatar\+"\)"/);
+ assert.match(avatar,/backgroundImage:"url\("\+\(image\|\|profile\.avatar\)\+"\)"/);
  assert.match(picker,/<TeacherAvatar profile=\{profile\} className="teacher-profile-image"\/>/);
  assert.match(picker,/<TeacherAvatar profile=\{detail\}\/>/);
  assert.match(live,/<TeacherPrecallPortrait profile=\{profile\} state=\{presenceState\}/);
- assert.match(livePortrait,/<TeacherAvatar profile=\{profile\}\/>/);
+ assert.match(livePortrait,/<TeacherAvatar profile=\{profile\} decorative\/>/);
 
  // Native Orb should keep the same photo as the Web teacher selection and live page.
  assert.match(orb,/import \{TeacherAvatar\} from "\.\.\/teacher\/TeacherAvatar";/);

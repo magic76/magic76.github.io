@@ -41,12 +41,13 @@ test("captions retain their scroll pane; dock controls and composer remain touch
 });
 
 test("ordinary mobile dialogue is distinct and larger without changing visual lessons or assist content",()=>{
- assert.match(rule(" .friend-chat-bubbles .friend-bubble-ai:not(.has-visual-reply)"),/background:#303967;color:#fff/);
+ assert.match(rule(" .friend-chat-bubbles .friend-bubble-ai:not(.has-visual-reply)"),/background:#fff;color:#2e2733/);
  assert.match(rule(" .friend-chat-bubbles .friend-bubble-user"),/background:#25272f;color:#fff/);
  assert.match(rule(" .friend-chat-bubbles .friend-bubble:not(.has-visual-reply)>p"),/font-size:15px;line-height:1.55/);
  assert.match(rule(" .friend-chat-bubbles .friend-bubble-ai:not(.has-visual-reply)>small"),/display:none/);
  const controls=read("web-spa/src/friends/FriendCallControls.tsx");
- assert.equal((controls.match(/data-primary-action="true"/g)||[]).length,2);
+ // The three mutually exclusive source branches all render the same single runtime action.
+ assert.equal((controls.match(/data-primary-action="true"/g)||[]).length,3);
  assert.match(controls,/if\(live\.muted\)live\.toggleMute\(\);else if\(recording\)live\.finishReading\(\);else if\(interruptible\)\{if\(live\.interrupt\(\)\)window\.dispatchEvent\(new Event\("crew-friend-call-interrupt"\)\)\}else live\.beginReading\(\)/);
  assert.match(controls,/disabled=\{!ready\|\|!live\.micEnabled\|\|\(!recording&&!live\.muted&&interruptible&&disableInterrupt\)\}/);
  assert.match(controls,/onClick=\{live.toggleMute\}/);

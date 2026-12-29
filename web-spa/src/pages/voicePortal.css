@@ -264,8 +264,6 @@ body:has(.voice-portal[data-home="true"]) .crew-mobile-dock{--crew-frost-bg:rgba
    wide viewport is used intentionally instead of a centered phone column.
    Left: headline + entrances. Right: the orb stays the protagonist. */
 @media(min-width:1024px){
- .voice-portal[data-home="true"] .vp-header{width:min(1120px,calc(100vw - 64px))}
- .voice-portal[data-home="true"] .vp-logo img{width:auto;height:40px}
  .voice-portal[data-home="true"] .vp-content{
   width:min(1120px,calc(100% - 96px));
   display:grid;grid-template-columns:minmax(0,1fr) auto;

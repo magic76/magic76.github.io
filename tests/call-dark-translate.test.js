@@ -22,16 +22,17 @@ function rgb(hex){assert.match(hex,/^#[0-9a-f]{3,6}$/i);const h=hex.slice(1);ret
 function luminance(hex){const a=rgb(hex).map(n=>n/255).map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4);return a[0]*.2126+a[1]*.7152+a[2]*.0722}
 function contrast(foreground,background){const x=luminance(foreground),y=luminance(background);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
 const scope=".friend-live-page:has(.friend-phone-stage) ";
-test("#52 activates black viewport and header only while a call stage exists",()=>{
+test("#52 activates a continuous full-bleed call surface only while a call stage exists",()=>{
  const surfaces=["html:has(.friend-phone-stage)","html:has(.friend-phone-stage) body","body:has(.friend-phone-stage) .app-header","body.teacher-theme.session-page main.friend-live-page:has(.friend-phone-stage)",scope+".friend-phone-stage"];
- for(const selector of surfaces){const value=style(selector).background;assert.ok(value,"background "+selector);assert.ok(rgb(value).every(n=>n<=0x10),selector+" "+value)}
+ for(const selector of surfaces)assert.equal(style(selector).background,"#f8f5f0",selector);
  assert.doesNotMatch(dark,/(?:^|\n)\s*(?:body|\.app-header)\s*\{[^}]*background\s*:/);
  assert.match(dark,/body\.teacher-theme\.session-page main\.friend-live-page:has\(\.friend-phone-stage\)/);
  assert.match(dark,/safe-area|100dvh/);
 });
-test("#52 the header, stage, transcript strip, history and desktop canvas are one uninterrupted black surface",()=>{
- const black="#000",selectors=["html:has(.friend-phone-stage)","html:has(.friend-phone-stage) body","body:has(.friend-phone-stage) #root","body:has(.friend-phone-stage) .app-header","body:has(.friend-phone-stage) .app-header .shell.inner","body.teacher-theme.session-page main.friend-live-page:has(.friend-phone-stage)",scope+".friend-phone-stage",scope+".friend-phone-stage>.friend-chat-history",scope+".friend-phone-stage>.friend-chat-history summary",scope+".desktop-live-panel"];
- for(const selector of selectors)assert.equal(style(selector).background,black,selector);
+test("#52 keeps the call canvas warm and reserves dark surfaces for transcript and desktop tools",()=>{
+ const light="#f8f5f0",darkSurface="#000",lightSelectors=["html:has(.friend-phone-stage)","html:has(.friend-phone-stage) body","body:has(.friend-phone-stage) #root","body:has(.friend-phone-stage) .app-header","body:has(.friend-phone-stage) .app-header .shell.inner","body.teacher-theme.session-page main.friend-live-page:has(.friend-phone-stage)",scope+".friend-phone-stage"],darkSelectors=[scope+".friend-phone-stage>.friend-chat-history",scope+".friend-phone-stage>.friend-chat-history summary",scope+".desktop-live-panel"];
+ for(const selector of lightSelectors)assert.equal(style(selector).background,light,selector);
+ for(const selector of darkSelectors)assert.equal(style(selector).background,darkSurface,selector);
  const stage=style(scope+".friend-phone-stage");
  for(const [prop,value] of [["border","0"],["border-radius","0"],["box-shadow","none"],["background-image","none"],["margin","0"],["max-width","none"],["height","auto"],["max-height","none"]])assert.equal(stage[prop],value,prop);
  const page=style("body.teacher-theme.session-page main.friend-live-page:has(.friend-phone-stage)");

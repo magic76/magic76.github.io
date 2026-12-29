@@ -23,12 +23,12 @@ test("notes route restores the verified account before reading its collection an
  assert.match(wall,/window\.addEventListener\("focus",sync\)/);
  assert.match(wall,/window\.removeEventListener\("focus",sync\)/);
  assert.match(wall,/const currentLoaded=!loading&&loaded&&loadedOwner===owner/);
- assert.match(wall,/\{!currentLoaded\?<div[^>]*aria-busy="true"/);
+ assert.match(wall,/\{!currentLoaded\?<CollectionWallLoading\/>/);
 });
 
 test("Learn collection wall pages owner photos and defers studied state until a substantial session",()=>{
  const wall=read("web-spa/src/pages/LearnCollectionWall.tsx");
- assert.match(wall,/readPhotos\(current,index\)/);assert.match(wall,/PAGE_SIZE=5/);assert.match(read("web-spa/src/pages/learnCollectionWall.css"),/scroll-snap-align/);
+ assert.match(wall,/readPhotos\(current,index\)/);assert.match(wall,/PAGE_SIZE=6, READ_PAGE_SIZE=5/);assert.match(read("web-spa/src/pages/learnCollectionWall.css"),/scroll-snap-align/);
  assert.match(wall,/readNotes\(current\)/);assert.match(wall,/notes\.find\(item=>item\.id===photo\.id\)/);
  assert.match(wall,/koolo_learn_photo_studied_v1:/);assert.match(wall,/encodeURIComponent\(owner\)/);assert.match(wall,/MIN_STUDY_MS=30_000/);assert.match(wall,/startedAt:Date\.now\(\)/);assert.match(wall,/Date\.now\(\)-pending\.startedAt>=MIN_STUDY_MS/);assert.match(wall,/localStorage\.removeItem\(key\)/);
  assert.match(wall,/wallMarkPending/);assert.match(wall,/wallMarkStudied/);assert.match(wall,/wallEdit/);assert.match(wall,/wallDone/);
@@ -39,8 +39,9 @@ test("Learn collection wall pages owner photos and defers studied state until a 
 
 test("Learn wall keeps capture and teacher area lazy and preserves outlined icons",()=>{
  const page=read("web-spa/src/pages/NotesPage.tsx"),learn=read("web-spa/src/pages/LearnSectionPage.tsx"),wall=read("web-spa/src/pages/learnCollectionWall.css");
- assert.match(page,/const LearnCollectionWall=lazy\(/);assert.match(learn,/const VoiceNotes=lazy\(/);assert.doesNotMatch(learn,/LearnCollectionWall/);
- assert.match(wall,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);assert.match(wall,/prefers-reduced-motion:reduce/);assert.match(wall,/learn-collection-skeleton/);assert.match(wall,/learn-collection-image-frame:after/);assert.match(wall,/3px 8px 13px #483d2d20/);assert.match(wall,/2px 5px 10px #483d2d12/);
+ assert.match(page,/const LearnCollectionWall=lazy\(/);assert.match(learn,/const PictureEnglishEntryCard=lazy\(/);assert.match(learn,/const TheaterShelf=lazy\(/);assert.doesNotMatch(learn,/LearnCollectionWall/);
+ const loading=read("web-spa/src/pages/collectionWallLoading.css");
+ assert.match(page,/import \{CollectionWallLoading\} from "\.\/CollectionWallLoading"/);assert.match(loading,/\.learn-collection-loading-cards\{[^}]*grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);assert.match(loading,/\.learn-collection-loading-card\{[^}]*animation:learn-collection-loading-shimmer/);assert.match(loading,/prefers-reduced-motion:reduce/);assert.match(wall,/\.learn-collection-image-frame:after/);assert.match(wall,/3px 8px 13px #483d2d20/);assert.match(wall,/2px 5px 10px #483d2d12/);
  assert.match(wall,/min-height:44px/);assert.doesNotMatch(wall,/Icon name=/);
  assert.match(read("web-spa/src/pages/LearnCollectionWall.tsx"),/const PhotoNoteClass=lazy\(/);
  const capture=read("web-spa/src/pages/PhotoNoteClass.tsx");assert.match(capture,/openRequest=0/);assert.doesNotMatch(capture,/photo-note-class-saved/);assert.match(capture,/onSaved\?\.\(\)/);
@@ -58,7 +59,7 @@ test("collection wall copy is translated as non-empty string leaves in every con
 
 test("wall preview keeps study explicit and locks one direction with pinch cancellation",()=>{
  const wall=read("web-spa/src/pages/LearnCollectionWall.tsx"),preview=read("web-spa/src/pages/WallPhotoPreview.tsx");
- assert.match(wall,/editing\?study\(photo,note\):setPreview/);
+ assert.match(wall,/editing\?editCaption\(photo,note\):setPreview\(photo\.id\)/);
  assert.match(wall,/selected=preview&&currentLoaded&&photos\.find/);
  assert.match(wall,/source\.getBoundingClientRect\(\)/);
  assert.match(wall,/card\.dataset\.wallId===selected\.id/);

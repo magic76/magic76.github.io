@@ -315,13 +315,15 @@ test("Story Player narration is Gemini Live, not browser speechSynthesis",()=>{
 
 test("published Android apps expose verified Google Play links while Fortune stays unpublished",()=>{
  const component=fs.readFileSync(path.join(root,"web-spa/src/components/PlayStoreLink.tsx"),"utf8");
+ const platform=fs.readFileSync(path.join(root,"web-spa/src/lib/platform.ts"),"utf8");
  const home=fs.readFileSync(path.join(root,"web-spa/src/pages/HomePage.tsx"),"utf8");
  const teacher=fs.readFileSync(path.join(root,"web-spa/src/pages/SettingsPage.tsx"),"utf8");
  const story=fs.readFileSync(path.join(root,"web-spa/src/story/MyPage.tsx"),"utf8");
  const fortuneHome=fs.readFileSync(path.join(root,"web-spa/src/fortune/HomePage.tsx"),"utf8");
  const fortuneLayout=fs.readFileSync(path.join(root,"web-spa/src/fortune/FortuneLayout.tsx"),"utf8");
- assert.ok(component.includes("id=com.crewpocket.teacher"));
- assert.ok(component.includes("id=com.crewpocket.story"));
+ assert.ok(component.includes("KOOLO_ANDROID_PLAY_URL"));
+ assert.ok(platform.includes('KOOLO_ANDROID_PLAY_URL="https://play.google.com/store/apps/details?id=com.crewpocket.teacher"'));
+ assert.ok(component.includes("com.crewpocket.story"));
  assert.ok(!component.includes("com.crewpocket.fortune"));
  assert.ok(home.includes('product="teacher"'));
  assert.ok(!home.includes('product="story"'));
@@ -332,25 +334,6 @@ test("published Android apps expose verified Google Play links while Fortune sta
  assert.ok(!fortuneLayout.includes("PlayStoreLink"));
 });
 
-
-test("Teacher and Story expose Google Play links while Fortune stays unlisted",()=>{
- const play=fs.readFileSync(path.join(root,"web-spa/src/components/PlayStoreLink.tsx"),"utf8");
- const home=fs.readFileSync(path.join(root,"web-spa/src/pages/HomePage.tsx"),"utf8");
- const teacher=fs.readFileSync(path.join(root,"web-spa/src/pages/SettingsPage.tsx"),"utf8");
- const story=fs.readFileSync(path.join(root,"web-spa/src/story/MyPage.tsx"),"utf8");
- const fortuneHome=fs.readFileSync(path.join(root,"web-spa/src/fortune/HomePage.tsx"),"utf8");
- const fortuneLayout=fs.readFileSync(path.join(root,"web-spa/src/fortune/FortuneLayout.tsx"),"utf8");
- assert.ok(play.includes("com.crewpocket.teacher"));
- assert.ok(play.includes("com.crewpocket.story"));
- assert.ok(home.includes('PlayStoreLink product="teacher"'));
- assert.ok(!home.includes('PlayStoreLink product="story"'));
- assert.ok(!home.includes('PlayStoreLink product="fortune"'));
- assert.ok(teacher.includes('PlayStoreLink product="teacher"'));
- assert.ok(story.includes('PlayStoreLink product="story"'));
- assert.ok(!play.includes("com.crewpocket.fortune"),"Fortune is not published on Google Play yet");
- assert.ok(!fortuneHome.includes("PlayStoreLink"));
- assert.ok(!fortuneLayout.includes("PlayStoreLink"));
-});
 
 test("Crew Web hides root and nested scrollbar chrome without disabling scrolling",()=>{
  const styles=fs.readFileSync(path.join(root,"web-spa/src/styles.css"),"utf8");
@@ -585,7 +568,7 @@ test("Teacher Web uses one unified photographic portrait per tutor through a sha
  }
  assert.ok(!fs.existsSync(path.join(root,"assets/teacher/teacher-portraits-hq.webp")),"legacy HQ sprite must be retired");
  assert.ok(!avatar.includes("portraitSprite")&&!avatar.includes("HQ_POSITION"),"avatar must not reference the retired sprite");
- assert.ok(avatar.includes('backgroundImage:"url("+profile.avatar+")"'));
+ assert.ok(avatar.includes('backgroundImage:"url("+(image||profile.avatar)+")"'));
  assert.ok(!avatar.includes('url("/assets/teacher/'),"portrait URL must be Vite-resolved on /crew-app/");
  for(const id of ["emma","alex","james","mia"])assert.ok(!avatar.includes(id+':"'));
  for(const source of [tutor,picker,liveHeader])assert.ok(source.includes("TeacherAvatar"));

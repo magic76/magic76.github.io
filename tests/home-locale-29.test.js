@@ -58,7 +58,7 @@ test("#29: five bottom tabs retain >=44px targets and can wrap at 360px",()=>{
  assert.equal(common.nav.me,"Tôi");
  assert.match(css,/@media\(max-width:767px\)/);
  assert.match(css,/\.crew-mobile-dock-label\{[\s\S]*?white-space:normal/);
- assert.match(css,/font-size:\.75rem/);
+ assert.match(css,/font-size:var\(--koolo-text-sm\)/);
  assert.match(css,/\.crew-mobile-dock-item\{[^}]*min-width:0;min-height:54px/);
  for(const id of ["home","notes","learn","me"])assert.ok(chrome.includes('id:"'+id+'"'));
  assert.match(chrome,/id:"notes",to:"\/notes",icon:"sticky-note"/);

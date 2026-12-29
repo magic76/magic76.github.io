@@ -98,7 +98,8 @@ test("every ordinary mobile route uses one shared four-tab dock and desktop reta
  const gate=read("web-spa/src/onboarding/OnboardingGate.tsx");
  assert.match(nav,/export function MobileBottomNav/);
  assert.match(nav,/export function GlobalNav/);
- assert.match(nav,/<MobileBottomNav active=\{active\} hiddenOnMobile=\{mobileImmersive\} portalPreview=\{portalPreview\}\/>/);
+ assert.match(nav,/<MobileBottomNav active=\{active\} hiddenOnMobile=\{mobileImmersive\} portalPreview=\{portalPreview\} dark=\{dark\}\s*\/>/);
+ assert.match(nav,/data-surface=\{dark\?"dark":"light"\}/);
  assert.match(nav,/const NAV_SECTIONS=\[/);
  assert.match(nav,/data-active=\{active\}/);
  assert.match(nav,/NAV_SECTIONS\.map/);
@@ -116,7 +117,7 @@ test("every ordinary mobile route uses one shared four-tab dock and desktop reta
  assert.match(css,/\.crew-mobile-dock-item\.active/);
  assert.match(css,/\.app-header \.crew-feature-menu-trigger\{display:none!important\}/);
  assert.match(css,/\.crew-mobile-dock--immersive\{display:none!important\}/);
- assert.match(app,/<GlobalNav active=\{active\} mobileImmersive=\{false\} portalPreview=\{portalPreview\}\/>/);
+ assert.ok(app.includes('dark={portalPreview&&/^\\/portal\\/*$/.test(pathname)}'));
  assert.doesNotMatch(app,/!pathname\.startsWith\("\/circle"\)/);
  assert.match(model,/pathname==="\/story\/me"\|\|pathname==="\/fortune\/history"/);
  assert.match(model,/if\(root==="teacher"\)/);

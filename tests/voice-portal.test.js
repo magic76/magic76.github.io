@@ -25,7 +25,7 @@ test("portal reuses real voice and bounded custom-scenario entry rather than ope
  assert.match(page,/if\(busy.current\)return/);
  assert.match(page,/clearTimeout\(timer.current\)/);
  assert.match(page,/paused\|\|motionRestricted\(\)\|\|!visible/);
- assert.doesNotMatch(page,/new WebSocket|useLiveSession|requestAnimationFrame|setInterval|localStorage|audio:true/);
+ assert.doesNotMatch(page,/new WebSocket|useLiveSession|requestAnimationFrame|setInterval|audio:true/);
 });
 test("portal motion is scoped, pauses when hidden and respects reduced motion",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),css=read("web-spa/src/pages/voicePortal.css");
@@ -277,10 +277,11 @@ test("two primary launch actions navigate directly and preserve existing destina
 test("portal and ordinary tabs share one persistent dock with scoped dark and light surfaces",()=>{
  const app=read("web-spa/src/App.tsx"),chrome=read("web-spa/src/components/AppChrome.tsx"),css=read("web-spa/src/components/mobileNavigation.css"),desktop=read("web-spa/src/components/desktopNavigation.css"),page=read("web-spa/src/pages/VoicePortalPage.tsx");
  assert.doesNotMatch(page,/vp-dock/);
- assert.match(app,/<\/RouteErrorBoundary>\{[^}]*<GlobalNav active=\{active\} mobileImmersive=\{false\} portalPreview=\{portalPreview\}\/>/);
+ assert.match(app,/<GlobalNav active=\{active\}[^>]*portalPreview=\{portalPreview\} dark=\{portalPreview&&/);
  assert.match(app,/!pathname.endsWith\("\/live"\)/);
  assert.match(chrome,/data-surface=\{dark\?"dark":"light"\}/);
- assert.match(chrome,/dark=portalPreview&&\/\^\\\/\(\?:portal\)\?\\\/\*\$\//);
+ assert.match(app,/dark=\{portalPreview&&\/\^\\\/portal\\\/\*\$\/\.test\(pathname\)\}/);
+ assert.match(chrome,/dark=\{dark\}/);
  assert.match(chrome,/return item.to/);
  assert.match(chrome,/id:"notes",to:"\/notes",icon:"sticky-note"/);
  assert.match(chrome,/return item.to/);
@@ -461,14 +462,14 @@ test("home teacher picker loads silently without changing other loading states",
 
 test("an explicit voice launch skips duplicate Start without replaying on reload or bypassing resume and guest verification",()=>{
  const source=read("web-spa/src/live/useVoiceEntryStart.ts"),teacher=read("web-spa/src/teacher/LivePage.tsx"),reading=read("web-spa/src/teacher/PronunciationPage.tsx"),guest=read("web-spa/src/live/GuestLiveStarter.tsx");
- assert.match(teacher,/useVoiceEntryStart\(live,!confirmStart&&!room&&!sp\.available\)/);
+ assert.match(teacher,/useVoiceEntryStart\(live,!confirmStart&&!room&&!homePhoto\.file\)/);
  assert.match(reading,/useVoiceEntryStart\(live,false,\(\)=>\{prepareNewReading\(\);board.reset\(\)\}\)/);
  for(const page of [teacher,reading])assert.match(page,/autoStart=\{autoStart\}(?: confirmStart=\{confirmStart\})? onGrant=/);
  assert.match(teacher,/<ResumeGate live=\{live\}>/);
  const stripped=require("node:module").stripTypeScriptTypes(source);
  const hook=stripped.slice(stripped.indexOf(" const location=useLocation()"),stripped.lastIndexOf("\n}"));
  const run=new Function("useLocation","useNavigationType","useRef","useCallback","useEffect","useMemo","geminiKey","document","window","state","resumePending","start","legacy","prepare",hook);
- for(const [nav,marked,key,blocked,legacy,expected] of [["PUSH",true,true,false,false,1],["POP",true,true,false,false,0],["PUSH",false,true,false,false,0],["PUSH",true,true,true,false,0],["PUSH",true,false,false,false,0],["POP",false,true,false,true,1]]){
+ for(const [nav,marked,key,blocked,legacy,expected] of [["PUSH",true,true,false,false,1],["POP",true,true,false,false,0],["PUSH",false,true,false,false,0],["PUSH",true,true,true,false,0],["PUSH",true,false,false,false,0],["POP",false,true,false,true,0]]){
   let starts=0,timer,visibility="hidden",listener;
   const doc={get visibilityState(){return visibility},addEventListener(_name,fn){listener=fn},removeEventListener(){listener=undefined}};
   const claim=run(()=>({state:{startVoice:marked}}),()=>nav,value=>({current:value}),fn=>fn,fn=>fn(),fn=>fn(),()=>key?"key":"",doc,{setTimeout(fn){timer=fn;return 1},clearTimeout(){}}, "idle",blocked,()=>{starts++},legacy,undefined);

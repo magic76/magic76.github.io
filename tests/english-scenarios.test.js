@@ -191,6 +191,8 @@ test("Café lesson leads with its existing optional full dialogue and the actual
 test("Duck & Cat Scenario Theater is lazy-loaded, English-voiced, reduced-motion safe, and maps all 30 scenarios",()=>{
  const page=read("teacher/EnglishScenariosPage.tsx");
  const show=read("teacher/ScenarioDuckCatShow.tsx");
+ const canvas=read("teacher/useScenarioDuckCanvas.ts");
+ const theater=show+"\n"+canvas;
  assert.match(page,/const ScenarioDuckCatShow=lazy\(\(\)=>import\("\.\/ScenarioDuckCatShow"\)/);
  assert.match(page,/to=\{root\+"\/cafe-order\?mode=show"\}/);
  assert.match(page,/<ScenarioDuckCatShow/);
@@ -207,27 +209,27 @@ test("Duck & Cat Scenario Theater is lazy-loaded, English-voiced, reduced-motion
  assert.match(show,/className="duck-recap"/);
  assert.match(show,/className="duck-show-next-lesson"/);
  assert.match(show,/className="duck-show-teacher-cta"/);
- assert.match(show,/findPhraseSpans\(/);
- assert.match(show,/wrapBubbleLines\(/);
- assert.match(show,/catPokeRef/);
- assert.match(show,/playDuckSfx\("bell"\)/);
- assert.match(show,/playDuckSfx\("chime"\)/);
- assert.match(show,/playDuckSfx\("whoosh"\)/);
- assert.match(show,/speakLearningText\(text,"en",\{[\s\S]*voiceIndex:lineSpeaker,[\s\S]*pitch:lineSpeaker===0\?1\.35:0\.72,[\s\S]*rateScale:lineSpeaker===0\?1\.04:0\.94/);
- assert.match(show,/piperPitchScale:lineSpeaker===1\?0\.9:1/);
- assert.match(show,/playDuckSfx\(/);
- assert.match(show,/prefers-reduced-motion: reduce/);
- assert.match(show,/prop_cat_student_f6_220x220\.webp/);
- assert.match(show,/prop_cat_talk_f4_220x220\.webp/);
- assert.match(show,/prop_cat_walk_f6_220x220\.webp/);
- assert.match(show,/prop_cat_act_f6_220x220\.webp/);
- assert.match(show,/prop_cat_hats_f4_160x160\.webp/);
- assert.match(show,/bg_cafe\.webp/);
- assert.match(show,/bg_travel\.webp/);
- assert.match(show,/bg_office\.webp/);
- assert.match(show,/bg_daily\.webp/);
- assert.match(show,/"wave","dance","surprised","shrug"/);
- assert.doesNotMatch(show,/CrewAI|ensureCore|useLiveSession|geminiKey|mediaDevices|getUserMedia/);
+ assert.match(theater,/findPhraseSpans\(/);
+ assert.match(theater,/wrapBubbleLines\(/);
+ assert.match(theater,/catPokeRef/);
+ assert.match(theater,/playDuckSfx\("bell"\)/);
+ assert.match(theater,/playDuckSfx\("chime"\)/);
+ assert.match(theater,/playDuckSfx\("whoosh"\)/);
+ assert.match(theater,/speakLearningText\(text,"en",\{[\s\S]*voiceIndex:lineSpeaker,[\s\S]*pitch:lineSpeaker===0\?1\.35:0\.72,[\s\S]*rateScale:lineSpeaker===0\?1\.04:0\.94/);
+ assert.match(theater,/piperPitchScale:lineSpeaker===1\?0\.9:1/);
+ assert.match(theater,/playDuckSfx\(/);
+ assert.match(theater,/prefers-reduced-motion: reduce/);
+ assert.match(theater,/prop_cat_student_f6_220x220\.webp/);
+ assert.match(theater,/prop_cat_talk_f4_220x220\.webp/);
+ assert.match(theater,/prop_cat_walk_f6_220x220\.webp/);
+ assert.match(theater,/prop_cat_act_f6_220x220\.webp/);
+ assert.match(theater,/prop_cat_hats_f4_160x160\.webp/);
+ assert.match(theater,/bg_cafe\.webp/);
+ assert.match(theater,/bg_travel\.webp/);
+ assert.match(theater,/bg_office\.webp/);
+ assert.match(theater,/bg_daily\.webp/);
+ assert.match(theater,/"wave","dance","surprised","shrug"/);
+ assert.doesNotMatch(theater,/CrewAI|ensureCore|useLiveSession|geminiKey|mediaDevices|getUserMedia/);
 
  // Validate theme, reactions & 6-beat acting choreography across all 30 scenarios
  const helpers=load("scenarioTheaterScenes.ts","resolveScenarioStageTheme,resolveLineReactions,resolveLineChoreography,resolveScenarioActingStyle");

@@ -91,7 +91,8 @@ test("fixed guide practice and research deep links reject arbitrary input",()=>{
   const practice=api.guidePractice(slug);
   assert.ok(practice.phrase.trim());
   assert.equal(api.guidePracticeFromTopic("guide-"+slug),practice);
-  assert.ok(api.guidePracticeHref(slug).endsWith("topic=guide-"+slug));
+  if(practice.kind==="lesson")assert.equal(api.guidePracticeHref(slug),"/teacher/course/picture-english?lesson="+practice.lessonId);
+  else assert.ok(api.guidePracticeHref(slug).endsWith("topic=guide-"+slug));
  }
  for(const slug of ["english-pronunciation","ai-reading-aloud","japanese-learning"]){
   assert.match(api.guidePracticeHref(slug),/^\/teacher\/pronunciation\?/);

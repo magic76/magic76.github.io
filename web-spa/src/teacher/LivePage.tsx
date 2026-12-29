@@ -40,7 +40,7 @@ teacherReviewPolicy(reviewFocus):"")),[s.targetLanguage,s.teachingMode,level,mod
 const homePhoto=useFriendHomePhoto(p.get("from")==="home-photo"&&p.get("intent")==="continue"&&!course&&!mission&&!fortuneKind&&!material&&!news&&!scene);
 const photoPrecall=Boolean(homePhoto.file&&!homePhoto.confirmed);
 const {room,opening}=useTeacherOpening({language:s.targetLanguage,lean,fortuneKind,fortuneContext,news,material,isReview,previous,isGuidedCourse,course,isRoleplay,mission,scene,intent});
-const display=useTeacherCallDisplay(),replyHints=useSuggestedReplies({language:s.targetLanguage,nativeLanguage:s.nativeLanguage,guestAuxiliary:Boolean(guestAuxiliaryToken)});
+const display=useTeacherCallDisplay(),replyHints=useSuggestedReplies({language:s.targetLanguage,nativeLanguage:s.nativeLanguage,guestAuxiliary:!!guestAuxiliaryToken});
 const inlineBoard=useInlineTeacherBoard(!isRoleplay&&!fortuneKind&&(!course||isGuidedCourse),s.targetLanguage,quiet&&!course&&!mission&&s.targetLanguage==="英文");
 const take=useTake(quiet&&!course&&!scene&&!grammarReturn&&!homePhoto.enteredWithPhoto&&!previous,s.targetLanguage);
 const visualMode="reply";
@@ -174,8 +174,8 @@ return <><header className="app-header teacher-call-header"><div className="shel
 <GroundingSources sources={live.searchSources} searchSuggestions={live.searchSuggestions} english={english}/>
 {live.captionTurns.length?<FriendChatHistory turns={live.captionTurns} friendName={profile.name} youLabel={t("voice:friendLive.youLabel")} summary={t("voice:friendLive.historySummary")}/>:null}
 </FriendCallMenu>
-<Room show={room} draft={live.input} turns={live.captionTurns} compact={composerDock.expanded}/>{!room&&<>{!endingCourse&&<div className="live-identity">
-<TeacherPrecallPortrait profile={profile} state={presenceState} hidden={false} image={TEACHER_SCENE_PORTRAITS[profile.id]}/>
+<Room show={room} draft={live.input} turns={live.captionTurns} compact={composerDock.expanded}/>{!room&&<>{!voiceConnected&&!endingCourse&&<div className="live-identity">
+<TeacherPrecallPortrait profile={profile} state={presenceState} hidden={pic} image={TEACHER_SCENE_PORTRAITS[profile.id]}/>
 <h1>{fortuneKind?t("live.fortuneTitle",{name:profile.name}):grammarTitle?grammarTitle:mission?mission.title:t("live.teacherName",{name:profile.name})}</h1>
 </div>}</>}
 {isGuidedCourse&&course&&!endingCourse&&<LiveCourseProgress lesson={course} locale={locale.resolvedLanguage||"en"} canSend={live.state==="listening"} send={live.sendControl}/>}
@@ -186,7 +186,7 @@ return <><header className="app-header teacher-call-header"><div className="shel
    :(guest&&(live.state==="ended"||live.state==="error")||!!hit)?<Finish live={live} profile={profile} language={s.targetLanguage} retry={retry} correction={take.enabled?hit:undefined}/>
    :sessionActive?<FriendCallControls live={live} onEnd={endAndReturn} keyboard={homePhoto.file?composerDock.button:inputDock(live,profile,composerDock,sp.available,p)} dock={composerDock} manualSpeaking={sp.manual} speechMode={sp.switcher(live)} statusLabel={voiceStatus} retrySpeech={!fortuneKind} header showVoiceBalance/>:<LiveControls live={live.paidVoice?{...live,start:retry}:live} onEnd={endAndReturn} prominentInterrupt interruptLabel={t("live.myTurn")}/>}</ResumeGate>}
 </div>
-{sessionActive||interrupted?<FriendCallCaptions inlineLearning={!isRoleplay&&!fortuneKind} {...live.captionMedia} guestAuxiliary={Boolean(guestAuxiliaryToken)} recognitionInterrupted={live.state==="error"} name={profile.name} turns={live.captionTurns} learningFeedback={live.learningFeedback} input={live.input} output={live.output} learningLanguage={s.targetLanguage} nativeLanguage={s.nativeLanguage} speaking={live.state==="speaking"} compactSpeaker suggestionsEnabled={replyHints.enabled} translationEnabled={display.enabled} completedAssists={replyHints.assists} waitingText={t("voice:callCaptions.waitingForTeacher")} visualReply={showVisual?visualReplyProps(inlineBoard,!zh,live.sendText,live.state==="listening",live.captionTurns,live.input,live.output,s.targetLanguage,undefined,true):undefined} replyExtra={<PinyinHint text={live.output} targetLanguage={s.targetLanguage} mode={s.pronunciationAidMode} teachingMode={s.teachingMode} english={english}/>}/>:null}
+{sessionActive||interrupted?<FriendCallCaptions inlineLearning={!isRoleplay&&!fortuneKind} {...live.captionMedia} guestAuxiliary={!!guestAuxiliaryToken} recognitionInterrupted={live.state==="error"} name={profile.name} turns={live.captionTurns} learningFeedback={live.learningFeedback} input={live.input} output={live.output} learningLanguage={s.targetLanguage} nativeLanguage={s.nativeLanguage} speaking={live.state==="speaking"} compactSpeaker suggestionsEnabled={replyHints.enabled} translationEnabled={display.enabled} completedAssists={replyHints.assists} waitingText={t("voice:callCaptions.waitingForTeacher")} visualReply={showVisual?visualReplyProps(inlineBoard,!zh,live.sendText,live.state==="listening",live.captionTurns,live.input,live.output,s.targetLanguage,undefined,true):undefined} replyExtra={<PinyinHint text={live.output} targetLanguage={s.targetLanguage} mode={s.pronunciationAidMode} teachingMode={s.teachingMode} english={english}/>}/>:null}
 {(sessionActive||interrupted)&&!endingCourse&&<LiveComposer live={live} blocked={sp.blocked(live)} {...composerDock.composerProps}/>}
 </section>{historyOpen&&!endingCourse&&<DesktopLivePanel kind="teacher" label={profile.name} language={s.targetLanguage} turns={live.captionTurns} input={live.input} output={live.output} state={live.state} pinyinMode={s.pronunciationAidMode} teachingMode={s.teachingMode}/>}</div>
 {endingCourse&&course&&<TeacherLiveResults guidedCourse={isGuidedCourse} course={course} result={courseResult} finishError={finishError}/>}
