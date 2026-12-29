@@ -51,13 +51,19 @@ export function SwipeVocabularyChallenge({language,reviewMode}:Props){
   setNotice(isKnown?teacherText(native,"right"):`${teacherText(native,"wrong")} · ${word[1]}`);
   const audio=soundRef.current;if(audio){audio.currentTime=0;void audio.play().catch(()=>{})}
   const direction=isKnown?1:-1;
-  const startExit=()=>{const animation=cardRef.current?.animate([
-   {transform:`translate(${drag.x}px,${drag.y}px) rotate(${drag.rotation}deg)`,opacity:1,offset:0},
-   {transform:`translate(${direction*44}px,-52px) rotate(${direction*10}deg)`,opacity:1,offset:.32},
-   {transform:`translate(${direction*580}px,105px) rotate(${direction*42}deg)`,opacity:0,offset:1}
-  ],{duration:440,easing:"cubic-bezier(.42,0,.75,.38)",fill:"forwards"});animation?.finished.catch(()=>{})};
-  if(!isKnown){setFlipped(true);timerRef.current=setTimeout(startExit,450)}else startExit();
-  timerRef.current=setTimeout(()=>{setNotice("");advance()},isKnown?440:890);
+  setFlipped(!isKnown);
+  const card=cardRef.current;
+  const radius=Math.max(190,(card?.getBoundingClientRect().width||360)*.56);
+  const frames=Array.from({length:9},(_,step)=>{
+   const progress=step/8,angle=Math.PI*progress;
+   return {transform:`translate(${drag.x+direction*radius*(1-Math.cos(angle))}px,${drag.y-radius*Math.sin(angle)}px) rotate(${drag.rotation+direction*46*Math.sin(angle)}deg)`,opacity:progress<.58?1:Math.max(0,1-(progress-.58)/.42),offset:progress};
+  });
+  const animation=card?.animate(frames,{duration:560,easing:"linear",fill:"forwards"});
+  if(animation){
+   void animation.finished.then(()=>{animation.cancel();setNotice("");advance()}).catch(()=>{});
+  }else{
+   timerRef.current=setTimeout(()=>{setNotice("");advance()},560);
+  }
  }
  function onPointerDown(event:ReactPointerEvent<HTMLDivElement>){if(phase!=="playing"||ratedRef.current||event.target instanceof Element&&event.target.closest(".crew-vocab-swipe-card-top button,.crew-vocab-swipe-save button"))return;pointerRef.current=event.pointerId;startRef.current={x:event.clientX,y:event.clientY};event.currentTarget.setPointerCapture(event.pointerId)}
  function onPointerMove(event:ReactPointerEvent<HTMLDivElement>){if(pointerRef.current!==event.pointerId||ratedRef.current)return;const x=event.clientX-startRef.current.x,y=event.clientY-startRef.current.y;setDrag({x,y:y-Math.min(48,Math.abs(x)*.18),rotation:x*.045})}
@@ -72,7 +78,7 @@ export function SwipeVocabularyChallenge({language,reviewMode}:Props){
    <div className="crew-vocab-swipe-progress" role="progressbar" aria-label={labels.progress} aria-valuemin={0} aria-valuemax={cards.length} aria-valuenow={index+1}><span style={{width:`${(index+1)/cards.length*100}%`}}/></div>
    <p className="crew-vocab-swipe-intro">{labels.intro}</p>
    <div className="crew-vocab-swipe-directions" aria-hidden="true"><span>← {labels.again}</span><small>{labels.hint}</small><span>{labels.know} →</span></div>
-   <div className="crew-vocab-swipe-card" ref={cardRef} role="group" tabIndex={0} aria-label={`${word[0]}. ${labels.hint}. ← ${labels.again}. → ${labels.know}`} onKeyDown={onKeyDown} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} style={{transform:`translate(${drag.x}px,${drag.y}px) rotate(${drag.rotation}deg)`}}>
+   <div className="crew-vocab-swipe-card" key={word[0]} ref={cardRef} role="group" tabIndex={0} aria-label={`${word[0]}. ${labels.hint}. ← ${labels.again}. → ${labels.know}`} onKeyDown={onKeyDown} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} style={{transform:`translate(${drag.x}px,${drag.y}px) rotate(${drag.rotation}deg)`}}>
     <div className={`crew-vocab-swipe-mark crew-vocab-swipe-mark-left ${drag.x< -14?"is-visible":""}`}>{labels.again} ←</div><div className={`crew-vocab-swipe-mark crew-vocab-swipe-mark-right ${drag.x>14?"is-visible":""}`}>{labels.know} →</div>
     <div className="crew-vocab-swipe-card-top"><span>{index+1} / {cards.length}</span><button type="button" onClick={()=>pronounce()} aria-label={labels.listen}>🔊</button><button type="button" className="crew-vocab-swipe-slow" onClick={()=>pronounce(true)} aria-label={labels.listenSlow}>1×</button></div>
     <button type="button" className={`crew-vocab-swipe-face ${flipped?"is-flipped":""}`} onClick={()=>{if(didSwipeRef.current)return;setFlipped(value=>!value)}} aria-pressed={flipped} aria-label={flipped?`${word[1]}. Tap to hide meaning`:`${word[0]}. Tap to show meaning`}>
