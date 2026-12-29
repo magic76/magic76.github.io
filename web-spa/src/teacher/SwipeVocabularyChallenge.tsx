@@ -9,8 +9,9 @@ import {incrementTodayVocabulary,recordVocab,todayVocabulary} from "./vocabulary
 import {trackUsageEvent} from "../analytics/usage";
 import {type LearningLanguageCode} from "./learningLanguages";
 import {useNavigate} from "react-router-dom";
-import {burst} from "./swipeEffects";
-import {swipeFrames,saveRating} from "./swipeMotion";
+import {playSwipe} from "./swipeSound";
+import {choose,exitCard} from "./swipeEffects";
+import {saveRating} from "./swipeMotion";
 import {SaveStudyItem} from "./LearningStudyNav";
 import {speakLearningText} from "./learningSpeech";
 import "./swipeVocabulary.css";
@@ -37,10 +38,12 @@ export function SwipeVocabularyChallenge({language,reviewMode,children}:Props){
  const [cards,setCards]=useState(initial),[index,setIndex]=useState(0),[flipped,setFlipped]=useState(false);
  const [missed,setMissed]=useState<VocabularyWord[]>([]),[notice,setNotice]=useState("");
  const [options,setOptions]=useState(false);
- const [muted,setMuted]=useState(false),[busy,setBusy]=useState(false);
+ const [muted,setMuted]=useState(false);
  const [dailyCount,setDailyCount]=useState(()=>todayVocabulary(language));
  const dialog=useRef<HTMLDialogElement>(null),menu=useRef<HTMLDetailsElement>(null),deck=useRef<HTMLDivElement>(null);
- const sound=useRef<HTMLAudioElement>(null),canvas=useRef<HTMLCanvasElement>(null);
+ const sound=useRef<HTMLAudioElement>(null),exits=useRef<HTMLDivElement>(null);
+ const audio=useRef<AudioContext|null>(null);
+ const previous=useRef<ReturnType<typeof choose>|undefined>(undefined),bag=useRef<ReturnType<typeof choose>[]>([]);
  const gesture=useRef({id:-1,x:0,y:0,time:0,last:0,speed:0,moved:false});
  const lock=useRef(false),undo=useRef<null|(()=>void)>(null);
  const navigate=useNavigate(),word=cards[index];
@@ -48,14 +51,15 @@ export function SwipeVocabularyChallenge({language,reviewMode,children}:Props){
  useLayoutEffect(()=>{
   const el=dialog.current!;
   el.showModal();el.focus();
-  return ()=>el.close();
+  return ()=>{el.close();void audio.current?.close();audio.current=null};
  },[]);
+ useLayoutEffect(()=>{lock.current=false},[index,cards]);
  function pronounce(slow=false){
   setNotice("");
   void speakLearningText(word[0],language,{speed:slow?"slow":"normal"}).catch(()=>setNotice(t("vocabulary.speechFailed")));
  }
  function reset(next:VocabularyWord[]){
-  undo.current=null;setCards(next);setIndex(0);setMissed([]);setFlipped(false);setNotice("");
+  exits.current?.replaceChildren();undo.current=null;setCards(next);setIndex(0);setMissed([]);setFlipped(false);setNotice("");
  }
  function rate(isKnown:boolean,x=0,y=0,speed=0){
   const card=deck.current?.firstElementChild as HTMLElement|null;
@@ -63,12 +67,6 @@ export function SwipeVocabularyChallenge({language,reviewMode,children}:Props){
   lock.current=true;
   const direction=isKnown?1:-1;
   const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const duration=reduced?0:Math.max(260,420-speed*110);
-  const frames=swipeFrames(x,y,direction,card.offsetWidth,Math.max(-.7,Math.min(.7,y/(Math.abs(x)||1))));
-  card.dataset.side=isKnown?"right":"left";
-  const animation=duration?card.animate?.(frames,{duration,fill:"forwards"}):undefined;
-  const next=card.nextElementSibling;
-  if(duration&&next)next.animate?.([{transform:"translateY(18px) scale(.96)"},{transform:"none"}],{duration,fill:"forwards",easing:"ease-out"});
   try{
    const restore=saveRating(language,()=>{
     incrementTodayVocabulary(language);recordPlacement(word,isKnown,language);recordVocab(word[0],isKnown,language);
@@ -77,31 +75,35 @@ export function SwipeVocabularyChallenge({language,reviewMode,children}:Props){
     if(lock.current)return;
     undo.current=null;
     if(!restore()){setNotice(ui[5]);return}
-    dialog.current?.focus();setIndex(index);setMissed(missed);setFlipped(flipped);setDailyCount(todayVocabulary(language));setNotice("");
+    exits.current?.replaceChildren();dialog.current?.focus();setIndex(index);setMissed(missed);setFlipped(flipped);setDailyCount(todayVocabulary(language));setNotice("");
    };
   }catch{
-   animation?.cancel();next?.getAnimations().forEach(a=>a.cancel());lock.current=false;
+   lock.current=false;
    card.style.transform="";delete card.dataset.side;setNotice(ui[6]);return;
   }
-  setBusy(true);
-  function advance(){
-   if(!card?.isConnected)return;
-   next?.getAnimations().forEach(a=>a.cancel());
-   if(!isKnown)setMissed([...missed,word]);
-   setDailyCount(todayVocabulary(language));setIndex(index+1);setFlipped(false);setNotice("");
-   setBusy(false);lock.current=false;
-   if(card.contains(document.activeElement))dialog.current?.focus();
+  // Commit the answer now. Only an inert visual copy waits for the animation.
+  if(!isKnown)setMissed([...missed,word]);
+  setDailyCount(todayVocabulary(language));setIndex(index+1);setFlipped(false);setNotice("");
+  if(card.contains(document.activeElement))dialog.current?.focus();
+  const effect=choose(speed,previous.current,bag.current);
+  previous.current=effect;
+  if(!reduced&&exits.current){
+   try{
+    exitCard(exits.current,card,effect,direction,x,y,speed);
+    card.nextElementSibling?.animate?.([{transform:"translateY(18px) scale(.96)"},{transform:"none"}],{duration:145,easing:"ease-out"});
+   }catch{exits.current.replaceChildren()}
   }
-  if(animation)void animation.finished.then(advance,advance);
-  else advance();
-  trackUsageEvent("vocabulary_practice");
-  if(!reduced&&canvas.current)burst(canvas.current,direction,speed,index+1);
-  if(!muted&&sound.current){
-   const audio=sound.current;
-   audio.volume=.28;audio.currentTime=0;audio.preservesPitch=false;audio.playbackRate=.86+Math.random()*.35;
-   void audio.play().catch(()=>{});
+  if(!muted){
+   try{
+    const ctx=audio.current??=new AudioContext();
+    if(ctx.state==="suspended")void ctx.resume().catch(()=>{});
+    playSwipe(ctx,effect,speed);
+   }catch{
+    if(sound.current){sound.current.volume=.25;sound.current.currentTime=0;void sound.current.play().catch(()=>{})}
+   }
    if(!reduced)navigator.vibrate?.(8);
   }
+  trackUsageEvent("vocabulary_practice");
  }
  function onPointerDown(e:ReactPointerEvent<HTMLDivElement>){
   if(lock.current||!e.isPrimary||e.button!==0||(e.target as Element).closest("button:not(.swipe-face)"))return;
@@ -139,10 +141,10 @@ export function SwipeVocabularyChallenge({language,reviewMode,children}:Props){
   if(e.repeat||!word||gesture.current.id!==-1)return;
   if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();rate(e.key==="ArrowRight")}
  }
- const back=<button type="button" className="swipe-undo" disabled={!undo.current||busy} onClick={()=>undo.current?.()} aria-label={ui[2]} title={ui[2]}>↶</button>;
+ const back=<button type="button" className="swipe-undo" disabled={!undo.current} onClick={()=>undo.current?.()} aria-label={ui[2]} title={ui[2]}>↶</button>;
  return <dialog ref={dialog} className="crew-vocab-swipe" aria-label={labels.title}
   onKeyDown={e=>{if(!menu.current?.open)onKeyDown(e)}} onCancel={e=>{e.preventDefault();if(menu.current?.open)menu.current.open=false;else navigate("/learn")}}>
-  <audio ref={sound} preload="auto" src="/audio/koolo-vocab-swipe.ogg" aria-hidden="true"/>
+  <audio ref={sound} preload="none" src="/audio/koolo-vocab-swipe.ogg" aria-hidden="true"/>
   <div className="swipe-session">
    <header className="swipe-bar">
     <button type="button" onClick={()=>navigate("/learn")} aria-label={ui[0]}>×</button>
@@ -192,12 +194,12 @@ export function SwipeVocabularyChallenge({language,reviewMode,children}:Props){
       </div>)}
     </div>
     <footer className="swipe-actions">
-     <button type="button" disabled={busy} onClick={()=>rate(false)}>← {labels.again}</button>
+     <button type="button" onClick={()=>rate(false)}>← {labels.again}</button>
      {back}
-     <button type="button" disabled={busy} onClick={()=>rate(true)}>{labels.know} →</button>
+     <button type="button" onClick={()=>rate(true)}>{labels.know} →</button>
     </footer>
    </>}
   </div>
-  <canvas ref={canvas} aria-hidden="true"/>
+  <div ref={exits} className="swipe-exits" inert aria-hidden="true"/>
  </dialog>;
 }

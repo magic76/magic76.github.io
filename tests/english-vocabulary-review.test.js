@@ -52,7 +52,13 @@ test("swipe vocabulary mode supports immediate directional rating and retains th
  assert.match(challenge,/setFlipped\(v=>!v\)/);
  assert.doesNotMatch(challenge.slice(challenge.indexOf("function rate("),challenge.indexOf("undo.current=()=>")),/setFlipped/);
  assert.match(challenge,/cards.slice\(index,index\+3\)/);
- assert.ok(challenge.includes("animation.finished.then"));
+ const exit=read("swipeEffects.ts");
+ assert.match(exit,/animation.finished.then\(clear,clear\)/);
+ assert.match(exit,/card.cloneNode\(true\)/);
+ assert.match(challenge,/className="swipe-exits" inert/);
+ assert.ok(challenge.indexOf("setIndex(index+1)")>0&&challenge.indexOf("setIndex(index+1)")<challenge.indexOf("exitCard("));
+ assert.doesNotMatch(challenge,/animation.finished|setBusy/);
+ assert.match(challenge,/playSwipe\(ctx,effect,speed\)/);
  assert.ok(challenge.includes("recordPlacement(word,isKnown,language)"));assert.ok(challenge.includes("recordVocab(word[0],isKnown,language)"));assert.ok(challenge.includes("koolo-vocab-swipe.ogg"));
  assert.ok(styles.includes("prefers-reduced-motion"));
 });
@@ -73,7 +79,8 @@ test("exit follows release position in both directions and arcs off screen",()=>
   assert.equal(coords[0][0],80*dir);assert.equal(coords[0][1],10);
   assert.ok(coords.every(([x],i)=>!i||dir*(x-coords[i-1][0])>=0));
   assert.ok(Math.abs(coords[1][1]-10)<1);
-  assert.ok(coords.at(-1)[1]<-100&&coords.at(-1)[0]*dir>=360);
+  assert.ok(coords[12][1]<-150&&coords.at(-1)[0]*dir>=360);
+  assert.ok(Math.abs(coords.at(-1)[1]-10)<.01);
   assert.equal(frames.at(-1).opacity,0);
  }
 });
@@ -94,9 +101,11 @@ test("all nine swipe effects remain reachable without consecutive repeats",()=>{
  const {choose}=load("swipeEffects.ts","choose",{Math:{min:Math.min,abs:Math.abs,random:()=>((step++*37)%1000)/1000}});
  const found=new Set();
  for(const speed of [0,1.5]){
-  let previous;
+  let previous;const bag=[],round=new Set();
   for(let i=0;i<2000;i++){
-   const effect=choose(speed,previous);
+   const effect=choose(speed,previous,bag);
+   round.add(effect);
+   if(!bag.length){assert.equal(round.size,9);round.clear()}
    assert.notEqual(effect,previous);found.add(effect);previous=effect;
   }
  }
