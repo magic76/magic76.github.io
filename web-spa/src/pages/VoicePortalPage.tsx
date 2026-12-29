@@ -21,13 +21,11 @@ import {homeDeepLinkDestination} from "./homeDeepLink.mjs";
 import {warmAdjacentPrimaryRoutes} from "./primaryRouteWarmup";
 import {schedulePrimaryRouteWarmup,observePrimaryNavigation,finishPrimaryNavigation} from "../runtime/primaryNavigation";
 import {usePhotoPress} from "./usePhotoPress";
-import {pendingKey,readPendingPhotoNote} from "./photoNotePending";
 import "./voicePortal.css";
 
 const HomeShortsPreview=lazy(()=>import("../teacher/HomeShortsPreview").then(m=>({default:m.HomeShortsPreview})));
 const TeacherProfilePicker=lazy(()=>import("../teacher/TeacherProfilePicker").then(m=>({default:m.TeacherProfilePicker})));
 const HomePhotoNote=lazy(()=>import("./PhotoNoteClass").then(m=>({default:m.PhotoNoteClass})));
-const HomeSavedNote=lazy(()=>import("./HomeSavedNote").then(m=>({default:m.HomeSavedNote})));
 const TEACHER="/teacher/live?intent=continue";
 const WARP_MS=450;
 const MODES:{id:PortalMode;icon:IconName}[]=[{id:"course",icon:"graduation"},{id:"free",icon:"messages-square"}];
@@ -72,15 +70,7 @@ export default function VoicePortalPage(){
   }catch{/* The default invitation also works without storage. */}
  },[isHome]);
  const [captureMounted,setCaptureMounted]=useState(false),[captureRequest,setCaptureRequest]=useState(0);
- const [savedNote,setSavedNote]=useState<string|null>(null);
  const question=locale==="zh-TW"&&target!=="英文" ? `眼前這個，${target}怎麼說？` : homePhoto("homeOrb.title");
- useEffect(()=>{
-  if(!isHome||!ready)return;
-  const refresh=()=>setSavedNote(readPendingPhotoNote());
-  const storage=(event:StorageEvent)=>{if(event.key===pendingKey||event.key===null)refresh()};
-  refresh();window.addEventListener("storage",storage);
-  return()=>window.removeEventListener("storage",storage);
- },[isHome,ready]);
  const press=usePhotoPress(isHome,()=>{try{navigator.vibrate?.(10)}catch{/* optional haptic */}setCaptureMounted(true);setCaptureRequest(value=>value+1)});
  const orb=useRef<HTMLButtonElement>(null);
  const [launching,setLaunching]=useState(false),[paused,setPaused]=useState(false);
@@ -159,8 +149,7 @@ export default function VoicePortalPage(){
        <Link to="/chat" onClick={()=>trackUsageEvent("home_entry_click","friend")}><img className="vp-home-link-avatar" src={zoePortrait} width="24" height="24" alt="" aria-hidden="true"/><span className="vp-home-link-copy"><strong>{homePhoto("homeOrb.friend")}</strong><small>{homePhoto("homeOrb.casual")}</small></span></Link>
      </nav>
     </div>}
-    {ready&&savedNote&&<Suspense fallback={null}><HomeSavedNote record={savedNote}/></Suspense>}
-    {captureMounted&&<Suspense fallback={null}><HomePhotoNote target={target} native={native} orb={orb} takeCamera={press.takeCamera} openRequest={captureRequest} motionEnabled={!paused&&visible} onSaved={()=>setSavedNote(readPendingPhotoNote())}/></Suspense>}
+    {captureMounted&&<Suspense fallback={null}><HomePhotoNote target={target} native={native} orb={orb} takeCamera={press.takeCamera} openRequest={captureRequest} motionEnabled={!paused&&visible} /></Suspense>}
    </div>:<div className="vp-orb-stage"><VoicePortalOrb motion={!paused&&visible&&!launching}/></div>}
    {!isHome&&<div className="vp-teacher-anchor" inert={launching}>
     <button type="button" className="vp-teacher-switch" aria-label={t("tutor.change")+" · "+profile.name+" · "+t("learn.targetLabel")+" "+targetCode} aria-haspopup="dialog" aria-expanded={picker} disabled={launching} onClick={()=>setPicker(true)}><TeacherAvatar profile={profile} className="vp-teacher-avatar" decorative/><strong>{profile.name} · {copy.teacher.split(" · ")[0]} {targetCode}</strong><Chevron/></button>
