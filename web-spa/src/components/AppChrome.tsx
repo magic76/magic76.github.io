@@ -121,7 +121,7 @@ export function MobileBottomNav({active,hiddenOnMobile=false,portalPreview=false
  </nav>;
 }
 /** Desktop retains the four-item global rail and SSG-required class. */
-export function GlobalNav({active,mobileImmersive=false,portalPreview=false}:{active:CrewSection;mobileImmersive?:boolean;portalPreview?:boolean}){
+export function GlobalNav({active,mobileImmersive=false,portalPreview=false,dark=false}:{active:CrewSection;mobileImmersive?:boolean;portalPreview?:boolean;dark?:boolean}){
  const {t}=useTranslation("common");
  const index=CREW_SECTIONS.indexOf(active);
  return <>
@@ -136,6 +136,6 @@ export function GlobalNav({active,mobileImmersive=false,portalPreview=false}:{ac
     </NavLink>)}
    </div>
   </nav>
-  <MobileBottomNav active={active} hiddenOnMobile={mobileImmersive} portalPreview={portalPreview}/>
+  <MobileBottomNav active={active} hiddenOnMobile={mobileImmersive} portalPreview={portalPreview} dark={dark}/>
  </>;
 }

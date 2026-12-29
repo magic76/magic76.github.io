@@ -77,7 +77,7 @@ test("settings chevrons, disabled arrows and accessible parent controls remain d
  assert.match(source,/size=20/);
  assert.match(source,/aria-hidden="true"/);
  assert.match(source,/focusable="false"/);
- assert.equal((settings.match(/<Arrow direction="chevron-right"\/>/g)||[]).length,3);
+ assert.equal((settings.match(/<Arrow direction="chevron-right"\/>/g)||[]).length,4);
  assert.match(css,/\.crew-arrow\.is-disabled,[^}]*opacity:\.5/);
  assert.match(css,/a:focus-visible \.crew-arrow,button:focus-visible \.crew-arrow/);
  assert.match(shorts,/aria-label=\{en\?"Previous Shorts"/);

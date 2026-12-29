@@ -30,7 +30,7 @@ export function GuidePage(){
  const japaneseGuide=slug==="japanese-learning";
  const related=guideSlugs.filter(other=>other!==slug).slice(0,4);
  const practice=guidePractice(slug),practiceTarget=guidePracticeHref(slug);
- const trackPractice=()=>trackUsageEvent("guide_cta_click",slug==="english-phrasal-verbs"?"":slug);
+ const trackPractice=()=>{if(slug!=="english-phrasal-verbs")trackUsageEvent("guide_cta_click",slug)};
  return <article className="crew-guide">
   <nav className="crew-guide-breadcrumbs" aria-label={ui?.breadcrumb??(english?"Breadcrumb":"麵包屑導覽")}>
    <Link to="/">{ui?.home??(english?"Home":"首頁")}</Link><Arrow className="crew-arrow--plain"/>

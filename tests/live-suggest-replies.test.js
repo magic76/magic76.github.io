@@ -50,7 +50,7 @@ test("disabled sessions and guests without auxiliary authorization do not genera
  assert.match(hook,/activeRef.current=enabled&&allowed/);
  assert.match(hook,/if\(!activeRef\.current\|\|\(!guestAuxiliary&&!geminiKey\(\)\)\|\|!id\|\|!latest\?\.output\?\.trim\(\)\|\|requestedTurns.current.has\(id\)\)return;/);
  const teacher=readFileSync("web-spa/src/teacher/LivePage.tsx","utf8");
- assert.match(teacher,/guestAuxiliary:Boolean\(guestAuxiliaryToken\)/);
+ assert.match(teacher,/guestAuxiliary:(?:Boolean\(guestAuxiliaryToken\)|!!guestAuxiliaryToken)/);
  assert.match(teacher,/useAuxiliaryLiveSession\(sessionActive,false,guestAuxiliaryToken\)/);
  assert.match(hook,/localStorage\.setItem\(KEY/);
  assert.match(live,/if\(!guestModeRef\.current\)configRef\.current\.onTurnComplete\?/);

@@ -48,7 +48,9 @@ test("shared quiz persists answers and only wrong answers expose manual next; fi
  assert.match(ui,/useCorrectAnswerAdvance\(correct,/);
  assert.match(ui,/\{!correct&&<button[^>]*onClick=\{\(\)=>advance\(question.id\)\}/);
  assert.match(ui,/function advance\(id:string\)\{\s*const before=currentState.current,next=advanceQuiz\(before,questions,id\);\s*if\(next===before\)return;/);
- assert.match(ui,/if\(next.index===questions.length\)\{trackUsageEvent\("self_study_completed"\);onComplete\?\.\(quizResult\(next,questions\)\)\}/);
+ const completion=ui.slice(ui.indexOf("if(next.index===questions.length)"),ui.indexOf("}else{",ui.indexOf("if(next.index===questions.length)")));
+ assert.match(completion,/trackUsageEvent\("self_study_completed"\)/);
+ assert.match(completion,/onComplete\?\.\(finalRes\)/);
  assert.match(ui,/saveCurrentStudyAnswer\(item,index,questions,next\)/);
 });
 test("independent quizzes share the same scheduler and preserve explicit wrong-answer navigation and audio review",()=>{

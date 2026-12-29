@@ -36,17 +36,20 @@ test("CTR pilot titles remain aligned across SSG, OG, JSON-LD and SPA route meta
  }
 });
 
-test("daily life learning guide connects saved notes to the right English practice path",()=>{
+test("English speaking guide leads with conversation practice and keeps life notes as a supporting path",()=>{
  const catalog=read("web-spa/src/guides/catalog.ts");
  const start=catalog.indexOf('"ai-english-speaking":{');
  const end=catalog.indexOf('"ai-conversation-partner":{',start);
  assert.ok(start>=0&&end>start,"AI speaking guide exists as a bounded bilingual entry");
  const guide=catalog.slice(start,end);
- assert.match(guide,/title:"用日常生活學英文｜生活筆記與 AI 口說練習｜Koolo"/);
- assert.match(guide,/把日常遇到、不會用英文表達的事拍照或記下來/);
- assert.match(guide,/target:"\/learn"/);
+ assert.match(guide,/title:"AI 英文口說怎麼練？即時語音對話與糾錯｜Koolo"/);
+ assert.match(guide,/description:"[^\"]*即時語音對話[^\"]*自然回覆[^\"]*口說程度評估/);
+ assert.match(guide,/headline:"和 AI 英文老師即時語音練口說，先評估程度再選練習"/);
+ assert.match(guide,/target:"\/teacher\/live\?intent=assessment"/);
+ assert.match(guide,/生活便利貼：把真實情境帶進口說練習/);
  assert.match(guide,/target:"\/teacher\/textbook\?entry=camera-home"/);
- assert.match(guide,/title:"Learn English from Daily Life \| Personal Notes & AI Speaking \| Koolo"/);
+ assert.match(guide,/title:"English Conversation Practice with an AI Tutor \| Speaking Exercises \| Koolo"/);
+ assert.match(guide,/Practice English conversation with an AI tutor using live voice/);
  assert.match(guide,/Save a moment from daily life and practice it later/);
  assert.match(guide,/live camera textbook study/);
  assert.match(guide,/How are life notes different from camera textbook study and AI speaking practice\?/);
@@ -78,7 +81,7 @@ test("English phrasal-verb guide exposes bilingual teaching content and continue
  assert.match(catalog.getGuide(slug,"en").headline,/phrasal verb/i);
  assert.equal(practice.guidePracticeHref(slug),"/teacher/course/picture-english?lesson=pick-up");
  assert.equal(practice.guidePractice(slug).lessonId,"pick-up");
- assert.ok(guidePage.includes("slug===\"english-phrasal-verbs\"?\"\":slug"));
+ assert.match(guidePage,/if\(slug!=="english-phrasal-verbs"\)trackUsageEvent\("guide_cta_click",slug\)/);
  const ssg=read("scripts/ssg-renderer.mjs"),publication=read("scripts/prepare-cloudflare.mjs");
  assert.ok(ssg.includes("for(const slug of guideSlugs)"));
  assert.ok(publication.includes("const guideSitemapEntries="));

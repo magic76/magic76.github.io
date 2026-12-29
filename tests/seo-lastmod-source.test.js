@@ -52,8 +52,8 @@ test("product features landing uses bilingual public SEO and real product routes
  assert.doesNotMatch(page,/getTeacherProfile\(|from "\.\.\/teacher\/teacherProfiles"/);
  assert.match(page,/to=\{cta\("\/lab\/ai-talk"\)\}/);
  assert.ok(page.includes('to={cta("/teacher/course/grammar")}'),"grammar CTA must use the existing grammar course");
- assert.match(page,/文法不懂，都能直接開口問老師/,"Chinese copy must explain that the AI tutor teaches grammar");
- assert.match(page,/Ask your tutor about speaking, pronunciation or grammar/,"English copy must explain that the AI tutor teaches grammar");
+ assert.match(page,/learnDesc:"與 AI 老師一對一即時語音對話/);
+ assert.match(page,/learnDesc:"Speak one-on-one with an AI tutor/);
  assert.match(page,/grammarCta:"瀏覽英文文法教材"/);
  assert.match(page,/grammarCta:"Explore English grammar lessons"/);
  assert.ok(app.includes('path="course/:slug"'),"grammar CTA target must resolve through the existing course route");
@@ -124,16 +124,16 @@ test("marketing translations cover every supported locale with complete copy and
  const en=PUBLIC_HUB_PAGES.find(entry=>entry.path==="/features"&&entry.locale==="en");
  assert.match(zh.description,/雙 AI 角色語音討論/);
  assert.match(en.description,/two-character AI voice discussion/);
- assert.match(page,/多 AI 即時語音討論/);
- assert.match(page,/Real-time multi-AI voice discussions/);
+ assert.match(page,/更多互動玩法：雙 AI 辯論與語音遊戲/);
+ assert.match(page,/More ways to speak: multi-AI debates & voice games/);
  });
 
  test("marketing hero keeps the real-time voice headline and renders the introvert positioning",()=>{
   const page=require("node:fs").readFileSync("web-spa/src/pages/FeaturesLandingPage.tsx","utf8");
-  assert.match(page,/hero1:"即時語音 AI，",hero2:"陪你練英文口說。"/);
+  assert.match(page,/hero1:"即時語音 AI，",hero2:"陪你開口練英文。"/);
   assert.match(page,/hero1:"Real-time AI voice.",hero2:"Practice speaking English."/);
-  assert.match(page,/introvert:"專為 I 人打造的 AI 語音學習體驗"/);
-  assert.match(page,/introvert:"Designed with introverts in mind"/);
+  assert.match(page,/introvert:"專為 I 人打造的沉浸式 AI 語音體驗"/);
+  assert.match(page,/introvert:"Immersive AI voice practice built for introverts"/);
   assert.match(page,/<strong className="koolo-ad-introvert">\{x.introvert\}<\/strong>\{x.intro\}/);
  });
 

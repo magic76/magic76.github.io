@@ -197,7 +197,7 @@ test("shared quick dialog opens and closes with bounded motion, native modal sem
  assert.match(dialog,/prefers-reduced-motion: reduce/);
  assert.match(dialog,/if\(focused\?\.isConnected\)focused\.focus\(\)/);
  assert.match(dialog,/document\.body\.style\.overflow=overflow/);
- assert.match(css,/\.crew-quick-dialog\[open\]\{[^}]*crew-quick-dialog-in 180ms/);
+ assert.match(css,/\.crew-quick-dialog\[open\]\{[^}]*crew-quick-dialog-in 210ms/);
  assert.match(css,/\.crew-quick-dialog\[data-closing\]\{[^}]*crew-quick-dialog-out 140ms/);
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{[^}]*animation:none/);
  assert.match(css,/\.crew-quick-dialog-body\{[^}]*overflow:auto/);

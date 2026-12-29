@@ -24,13 +24,13 @@ export type GuideContent={
 export const guides:Record<GuideSlug,Record<GuideLocale,GuideContent>>={
  "ai-english-speaking":{
   zh:{
-   title:"用日常生活學英文｜生活筆記與 AI 口說練習｜Koolo",
-   description:"把日常遇到、不會用英文表達的事拍照或記下來，存成自己的學習筆記，再和 Koolo AI 老師練習說法。即時相機陪讀課本與一般口說練習各有用途；登入與語音額度依頁面顯示。",
-   label:"用生活學英文",headline:"把今天遇到的事，變成自己的英文教材",
-   intro:"日常碰到一樣東西、看到一個標示，或突然不知道一句話怎麼用英文說，不必等到上課才處理。先在 Koolo 學習頁的生活便利貼拍照、口述或寫下來，之後回看自己的筆記，再和 AI 老師練習怎麼用英文表達。這是先記錄、稍後練習的生活學習；正在讀課本時可用即時相機陪讀，一般 AI 口說則直接圍繞主題開口對話。",
-   bullets:["把生活中想問、想說的內容拍照或記下來，留作自己的學習筆記。","回看照片收藏或便利貼，挑一件真實遇到的事和 AI 老師練英文。","即時課本相機陪讀、生活筆記與一般 AI 口說各有不同入口和用途。"],
+   title:"AI 英文口說怎麼練？即時語音對話與糾錯｜Koolo",
+   description:"用 AI 英文老師進行即時語音對話，取得自然回覆建議並練習聽力與發音。先做口說程度評估，再選合適練習；每日免費語音額度與登入條件依網站顯示。",
+   label:"AI 英文口說練習",headline:"和 AI 英文老師即時語音練口說，先評估程度再選練習",
+   intro:"想把課本上的英文用在真正對話裡，可以直接和 Koolo AI 英文老師進行即時語音練習。先聽、再回答，請老師用自然說法回饋，再把修正後的句子說一次。若還不確定從哪個難度開始，可先做約四分鐘的口說評估；也能把生活中遇到、想用英文表達的事情記下來，帶進之後的練習。",
+   bullets:["用即時語音和 AI 英文老師練習日常對話與接話。","取得自然說法和重點糾錯，再把句子重新說一次。","先做英文口說程度評估，再選擇適合自己的練習難度。"],
    sections:[
-    {heading:"生活便利貼：先記下來，之後再練英文",paragraphs:["在學習頁建立生活筆記：替日常遇到的事物拍照、口述或輸入想表達的內容；照片和留言可以一起保存。登入後可回看自己的照片收藏，從照片按「學習」把生活素材帶進 AI 老師對話，練習英文說法。筆記保存在目前裝置的網站資料中，不代表會跨裝置同步。","三種使用方式要分清楚：生活便利貼用來留下稍後複習的素材；課本相機陪讀是在讀書時把當下教材交給老師看並即時提問；一般 AI 口說則不需要照片或筆記，直接選主題與老師練習對話。"],link:{label:"前往學習頁，查看生活筆記與練習入口",target:"/learn"},inlineLink:{before:"正在讀自己的英文課本？改用",label:"即時相機陪讀教材",target:"/teacher/textbook?entry=camera-home",after:"，把當下頁面交給老師解說。"}},
+    {heading:"生活便利貼：把真實情境帶進口說練習",paragraphs:["在學習頁建立生活筆記：替日常遇到的事物拍照、口述或輸入想表達的內容；照片和留言可以一起保存。登入後可回看自己的照片收藏，從照片按「學習」把生活素材帶進 AI 老師對話，練習英文說法。筆記保存在目前裝置的網站資料中，不代表會跨裝置同步。","生活便利貼適合先留下稍後想練的素材；課本相機陪讀適合讀書時把當下教材交給老師看並即時提問；一般 AI 口說則可直接選主題與老師練習對話，不需要照片或筆記。"],link:{label:"前往學習頁，查看生活筆記與練習入口",target:"/learn"},inlineLink:{before:"正在讀自己的英文課本？改用",label:"即時相機陪讀教材",target:"/teacher/textbook?entry=camera-home",after:"，把當下頁面交給老師解說。"}},
     {heading:"5 分鐘的練習流程",paragraphs:["前 1 分鐘：用英文說明今天做了什麼，說錯也繼續。接下來 3 分鐘：讓 AI 針對同一個主題延伸對話。最後 1 分鐘：請老師指出一個最影響理解的地方，換句話重說一次。","對初學者來說，能持續開口，比一次記住所有文法更重要。"]},
     {heading:"第一句可以怎麼說？",paragraphs:["不要只說「陪我練英文」，把練習需求講具體：場景、難度、回饋方式。這能減少 AI 一直出題或追問的情況。"],sample:{label:"可以直接使用的開場",text:"I want to practice talking about my weekend. Please keep it casual, ask one question at a time, and correct only the biggest mistake.",note:"想更自然聊天，選 Koolo 朋友；想要糾正與回饋，選 Koolo 老師。"}},
     {heading:"不知道自己的英文程度？先做口說評估",paragraphs:["如果不知道該從哪個難度開始，可以登入 Koolo，進行約四分鐘的 AI 英文口說評估（另有最多一分鐘收尾時間）。依實際英文回答取得程度估計，作為選擇練習難度的參考，而非正式英語檢定。語音使用資格與額度以網站顯示為準。"],link:{label:"測測我的英文程度",target:"/teacher/live?intent=assessment"}},
@@ -41,14 +41,14 @@ export const guides:Record<GuideSlug,Record<GuideLocale,GuideContent>>={
     {question:"生活筆記、相機陪讀和一般 AI 口說有什麼不同？",answer:"生活筆記先保存日常照片或想說的內容，之後回看並練習；相機陪讀讓老師在你讀教材時看見當下頁面、即時回答問題；一般 AI 口說直接就一個主題進行語音對話，不需要照片。筆記功能需登入，筆記保存在目前裝置。"},
     {question:"零基礎適合使用 AI 練口說嗎？",answer:"可以，但建議先用熟悉的中文理解情境，再練最簡單的英文句子。練習重點是能說出意思，不是一開始就全英文。"},
     {question:"一定要每天練一小時嗎？",answer:"不用。從每天 5 分鐘的固定主題開始，能持續比偶爾長時間練習更容易養成習慣。"}
-   ],cta:"開始 AI 英文口說練習",target:"/learn",secondary:"查看 Gemini Key 設定教學",secondaryTarget:"/guides/gemini-key-for-ai-practice"
+   ],cta:"開始 AI 英文口說練習",target:"/teacher/live?intent=assessment",secondary:"查看 Gemini Key 設定教學",secondaryTarget:"/guides/gemini-key-for-ai-practice"
   },
   en:{
-   title:"Learn English from Daily Life | Personal Notes & AI Speaking | Koolo",
-   description:"Snap or write down something from daily life that you cannot yet say in English. Save it as a personal study note, then practice with Koolo’s AI tutor. Camera textbook study and open speaking practice serve different needs; sign-in and voice limits appear in the product.",
-   label:"LEARN ENGLISH FROM DAILY LIFE",headline:"Turn what happens today into your own English study material",
-   intro:"See an object, read a sign, or suddenly wonder how to say something in English? Save the moment in a photo or note from Koolo’s learning page, then return to your own material and practice the expression with an AI tutor. Life notes are for saving something to revisit later. Camera textbook study helps while you are reading a page, while general AI speaking practice starts with a topic and a conversation.",
-   bullets:["Save a photo or the words you want to say as a personal learning note.","Return to your saved material and practice describing a real moment with an AI tutor.","Choose life notes, live camera textbook study, or general AI speaking based on what you are doing."],
+   title:"English Conversation Practice with an AI Tutor | Speaking Exercises | Koolo",
+   description:"Practice English conversation with an AI tutor using live voice. Build listening, pronunciation and speaking skills with natural replies and focused corrections. Try a conversation before you open the tutor; no API key is needed to start.",
+   label:"AI ENGLISH SPEAKING PRACTICE",headline:"Practice real English conversations with an AI tutor",
+   intro:"Build confidence in English through live voice conversation with an AI tutor. Listen to a short reply, answer in your own words, and ask for one useful correction before trying the sentence again. If you are unsure where to begin, take a speaking assessment and use the result to choose a comfortable practice level. You can also save a moment from daily life and bring it into a later conversation.",
+   bullets:["Practice listening and speaking in a live AI tutor conversation.","Get a natural alternative and focused feedback, then say the sentence again.","Try a speaking assessment to choose a practice level that fits you."],
    sections:[
     {heading:"Save a moment from daily life and practice it later",paragraphs:["On the learning page, create a life note with a photo and a caption, or record the words you want to remember. After signing in, you can revisit saved photos and choose “Study” to bring a photo into an AI tutor conversation. Notes stay in this browser’s local site data and are not described as syncing across devices.","These paths have different jobs: a life note saves something for later; camera textbook study shows the page you are reading so you can ask about it in the moment; general AI speaking practice starts with a conversation topic and needs no note or photo."],link:{label:"Open the learning page and find your notes",target:"/learn"},inlineLink:{before:"If you are reading a textbook now, try",label:"live camera textbook study",target:"/teacher/textbook?entry=camera-home",after:" to show the current page to your tutor."}},
     {heading:"A five-minute speaking routine",paragraphs:["Spend the first minute describing your day. Use the next three minutes for a follow-up conversation about that topic. In the final minute, repeat a sentence using feedback from your tutor.","Consistency matters more than making every sentence flawless."]},
@@ -63,7 +63,7 @@ export const guides:Record<GuideSlug,Record<GuideLocale,GuideContent>>={
     {question:"Can absolute beginners practice speaking with AI?",answer:"Yes. Start by understanding the situation in your native language, then practice short English sentences."},
     {question:"Can I practice listening and speaking in the same AI conversation?",answer:"Yes. In a voice session, listen to the reply, repeat a useful phrase and answer a follow-up question. Ask the tutor for a shorter or simpler sentence if needed."},
     {question:"Do I need to practice for an hour?",answer:"No. Start with a focused five-minute habit and extend it when that becomes comfortable."}
-   ],cta:"Practice with an AI tutor",target:"/learn",secondary:"Practice pronunciation and listening",secondaryTarget:"/guides/english-pronunciation"
+   ],cta:"Start an AI English speaking assessment",target:"/teacher/live?intent=assessment",secondary:"Practice pronunciation and listening",secondaryTarget:"/guides/english-pronunciation"
   }
  },
  "ai-conversation-partner":{

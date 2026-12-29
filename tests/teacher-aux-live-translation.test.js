@@ -88,7 +88,7 @@ test("teacher and friend share streaming captions and separately generated turn-
 });
 
 test("teacher uses independent settings, validates the completed output and stays below the TSX budget",()=>{
- assert.match(page,/useSuggestedReplies\(\{language:s\.targetLanguage,nativeLanguage:s\.nativeLanguage,guestAuxiliary:Boolean\(guestAuxiliaryToken\)\}\)/);
+ assert.match(page,/useSuggestedReplies\(\{language:s\.targetLanguage,nativeLanguage:s\.nativeLanguage,guestAuxiliary:(?:Boolean\(guestAuxiliaryToken\)|!!guestAuxiliaryToken)\}\)/);
  assert.match(page,/if\(_turn\.hasValidOutput&&_turn\.output\?\.trim\(\)\)replyHints\.generate\(completedTurns\)/);
  assert.ok(Buffer.byteLength(page)<=26000,"teacher/LivePage.tsx exceeds 26000 B");
 });

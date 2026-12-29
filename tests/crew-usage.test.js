@@ -180,14 +180,15 @@ test("new game and experience events survive ingestion without personal payloads
 test("guide CTA ingestion accepts all catalog slugs and rejects arbitrary details",async()=>{
  const {onRequestPost}=compile("functions/api/usage/event.ts");
  const points=[],env={ANALYTICS_ENGINE:{writeDataPoint:p=>points.push(p)}};
- const slugs=["ai-english-speaking","ai-conversation-partner","travel-english-dialogues","english-pronunciation","gemini-key-for-ai-practice","ai-reading-aloud","japanese-learning","english-prefix-re","employee-english-training"];
+ const slugs=["ai-english-speaking","ai-conversation-partner","travel-english-dialogues","english-pronunciation","gemini-key-for-ai-practice","ai-reading-aloud","japanese-learning","english-prefix-re","english-phrasal-verbs","employee-english-training"];
  const catalog=fs.readFileSync(path.join(root,"web-spa/src/guides/catalog.ts"),"utf8");
  assert.deepEqual([...catalog.match(/export const guideSlugs=\[([\s\S]*?)\] as const/)[1].matchAll(/"([^"]+)"/g)].map(match=>match[1]),slugs);
- const sources=[...slugs,"briefing"];
+ const sources=[...slugs.filter(slug=>slug!=="english-phrasal-verbs"),"briefing"];
  for(const detail of sources){
   assert.equal((await onRequestPost({request:request({...payload,event:"guide_cta_click",detail}),env})).status,204,detail);
  }
  assert.deepEqual(points.map(point=>[point.blobs[0],point.blobs[2]]),sources.map(slug=>["guide_cta_click",slug]));
+ assert.equal((await onRequestPost({request:request({...payload,event:"guide_cta_click",detail:"english-phrasal-verbs"}),env})).status,400,"the lesson guide intentionally emits no generic CTA event");
  for(const detail of ["https://koolo.app/guides/ai-reading-aloud/","private search term","unknown-guide"]){
   assert.equal((await onRequestPost({request:request({...payload,event:"guide_cta_click",detail}),env})).status,400);
  }

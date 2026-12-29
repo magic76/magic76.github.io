@@ -241,10 +241,11 @@ test("teacher image dock reuses authorized image input without a second connecti
 test("connected teacher header uses one identity row and optional non-modal speaking portrait",()=>{
  const header=read("web-spa/src/teacher/TeacherCallHeaderButtons.tsx"),style=read("web-spa/src/teacher/teacherCall.css");
  assert.match(page,/<TeacherHeaderIdentity live=\{live\} profile=\{profile\} language=\{s\.targetLanguage\} connected=\{voiceConnected&&!endingCourse\} movable=\{pic\}/);
- assert.match(page,/\{!voiceConnected&&!endingCourse&&<div className="live-identity">/);
  assert.match(page,/<TeacherPrecallPortrait profile=\{profile\} state=\{presenceState\} hidden=\{pic\}/);
  assert.match(page,/<FriendVoiceMute volume=\{live.volume\} onVolume=\{live.setVolume\} compact\/>/);
  assert.match(page,/\{canRefresh&&<TeacherCallReconnect live=\{live\} onClose=\{\(\)=>setCallOptions\(false\)\}/);
+ assert.match(page,/\{!voiceConnected&&!endingCourse&&<div className="live-identity">/);
+ assert.match(header,/<div className="app-title"><strong>\{profile.name\}<\/strong>/);
  assert.match(header,/const speaking=connected&&live.state==="speaking"/);
  assert.match(header,/connected&&expanded&&createPortal/);
  assert.match(header,/if\(!showPortrait\|\|movable&&!connected&&\["idle","ended","error","requesting-mic","connecting"\]\.includes\(live\.state\)\)setExpanded\(false\)/);
@@ -310,10 +311,11 @@ test("ordinary teacher camera tip is device-only, passive, one-time and limited 
  assert.match(page,/inputDock\(live,profile,composerDock,sp\.available,p\)/);
  assert.match(tools,/return supportsLiveCamera\(live\)\?<TeacherImageDock/);
  assert.match(tools,/showCameraTip&&canShare&&<TeacherCameraTip/);
- const ordinaryScope=Function("ordinary","params","return "+tools.match(/const showCameraTip=([^;]+);/)[1]);
- assert.equal(ordinaryScope(true,new URLSearchParams()),true);
- assert.equal(ordinaryScope(false,new URLSearchParams()),false);
- for(const key of ["grammar","material","scene","qa"])assert.equal(ordinaryScope(true,new URLSearchParams(key+"=1")),false,key);
+ const ordinaryScope=Function("ordinary","params","autoOpen","return "+tools.match(/const showCameraTip=([^;]+);/)[1]);
+ assert.equal(ordinaryScope(true,new URLSearchParams(),false),true);
+ assert.equal(ordinaryScope(false,new URLSearchParams(),false),false);
+ assert.equal(ordinaryScope(true,new URLSearchParams("camera=1"),true),false,"explicit camera opening skips the tip");
+ for(const key of ["grammar","material","scene","qa"])assert.equal(ordinaryScope(true,new URLSearchParams(key+"=1"),false),false,key);
  const eligible=Function("live","connected","sharing","composer","return "+tools.match(/<TeacherCameraTip eligible=\{([^}]+)\}/)[1]);
  const ready={state:"listening",readingPhase:"ready",turns:[]};
  assert.equal(eligible(ready,true,false,{expanded:false}),true);

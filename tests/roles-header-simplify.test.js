@@ -6,7 +6,7 @@ test("canonical Learn and Chat use normal chrome without retired role landing ex
  const chrome=read("web-spa/src/components/AppChrome.tsx");
  const app=read("web-spa/src/App.tsx"),controls=read("web-spa/src/components/HeaderControls.tsx");
  assert.doesNotMatch(chrome,/rolesLanding|\/teacher\/roles/);
- assert.match(app,/<Route path="\/learn" element=\{<AppChrome product="teacher"><LearnSectionPage\/><\/AppChrome>\}/);
+ assert.match(app,/<Route path="\/learn" element=\{<AppChrome product="teacher"><LearnSectionPage languageGate=\{languageGate\}\/>&?\s*<\/AppChrome>\}/);
  assert.match(app,/<Route path="\/chat" element=\{<AppChrome product="home"><ChatPage\/><\/AppChrome>\}/);
  assert.match(chrome,/<span className="app-title">/);
  assert.match(chrome,/<LanguageSwitcher\/>/);

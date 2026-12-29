@@ -111,14 +111,14 @@ body.teacher-theme.session-page main.friend-live-page:has(.friend-phone-stage){d
 .friend-phone-stage .friend-caption-translation-sentence{display:block;white-space:pre-wrap}
 .friend-phone-stage .friend-caption-translation-sentence+.friend-caption-translation-sentence{margin-top:5px}
 .friend-live-page:has(.friend-phone-stage) .friend-phone-stage .friend-caption-user{background:#f3eaf6;color:#2e2733;border-color:#e8dff0}
-.friend-live-page:has(.friend-phone-stage) .friend-phone-stage .friend-caption-user small{color:#d3dce7}
+.friend-live-page:has(.friend-phone-stage) .friend-phone-stage .friend-caption-user small{color:#6a5b86}
 .friend-live-page:has(.friend-phone-stage) .friend-phone-stage .friend-caption-toggle,.friend-live-page:has(.friend-phone-stage) .friend-call-options-toggle{background:#202020;color:#f5f5f5;border-color:#777}
-.friend-live-page:has(.friend-phone-stage) .friend-phone-duration,.friend-live-page:has(.friend-phone-stage) .friend-phone-button{color:#f5f5f5}
+.friend-live-page:has(.friend-phone-stage) .friend-phone-duration,.friend-live-page:has(.friend-phone-stage) .friend-phone-button{color:#2e2733}
 .friend-live-page:has(.friend-phone-stage) .friend-phone-button svg{background:#354052;color:#fff}
 .friend-live-page:has(.friend-phone-stage) .friend-phone-button.is-end svg{background:#c8263d;color:#fff}
 .friend-live-page:has(.friend-phone-stage) .friend-phone-button.is-muted svg{background:#465568}
-.friend-live-page:has(.friend-phone-stage) .friend-phone-button:disabled{opacity:1;color:#dce2e9}
-.friend-live-page:has(.friend-phone-stage) .friend-phone-button:disabled svg{background:#2b3039;color:#dce2e9}
+.friend-live-page:has(.friend-phone-stage) .friend-phone-button:disabled{opacity:1;color:#6b6570}
+.friend-live-page:has(.friend-phone-stage) .friend-phone-button:disabled svg{background:#e7e0e9;color:#514a56}
 .friend-live-page:has(.friend-phone-stage) .friend-language-switch,.friend-live-page:has(.friend-phone-stage) .crew-chat-mode-switch{background:#000;color:#f5f5f5;border-color:#424242}
 .friend-live-page:has(.friend-phone-stage) .friend-language-switch-title,.friend-live-page:has(.friend-phone-stage) .friend-language-switch>small,.friend-live-page:has(.friend-phone-stage) .crew-chat-mode-switch span{color:#dce4ee}
 .friend-live-page:has(.friend-phone-stage) .friend-language-options{background:#181818;border-color:#505050}

@@ -18,7 +18,7 @@ test("all tutor avatar slots use Vite-bundled profile assets",()=>{
  const profiles=read("web-spa/src/teacher/teacherProfiles.ts");
  const tutor=read("web-spa/src/teacher/TutorPage.tsx");
  assert.doesNotMatch(avatar,/portraitSprite|HQ_POSITION|teacher-portraits-hq/);
- assert.match(avatar,/backgroundImage:"url\("\+profile\.avatar\+"\)"/);
+ assert.match(avatar,/backgroundImage:"url\("\+\(image\|\|profile\.avatar\)\+"\)"/);
  assert.match(avatar,/backgroundSize:portrait\?"auto 100%":"cover"/);
  assert.doesNotMatch(avatar,/url\("\/assets\/teacher/);
  assert.match(avatar,/aria-label=\{decorative\?undefined:profile\.name\}/);

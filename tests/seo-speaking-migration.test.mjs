@@ -32,8 +32,8 @@ test("English speaking guide keeps its existing slug and teacher route, with con
  assert.match(guide,/English Conversation Practice with an AI Tutor/);
  assert.match(guide,/Try a conversation before you open the tutor/);
  assert.match(guide,/Practice listening, pronunciation and speaking together/);
- assert.match(guide,/target:"\/learn"/);
- assert.match(guide,/No API key needed to start/);
+ assert.match(guide,/target:"\/teacher\/live\?intent=assessment"/);
+ assert.match(guide,/no API key is needed to start/i);
  assert.match(guide,/not a certified pronunciation assessment/);
 });
 
@@ -55,7 +55,7 @@ test("Traditional Chinese speaking guide matches the AI tutor intent and preserv
  const intent=readFileSync(new URL("../scripts/intent-seo.mjs",import.meta.url),"utf8");
  assert.match(intent,/slug:"free-english-speaking",kind:"english",zh:\["AI 英文課本陪讀｜用手機相機練口說/);
  const home=readFileSync(new URL("../scripts/generate-seo.mjs",import.meta.url),"utf8");
- assert.match(home,/Koolo 酷囉｜即時 AI 語音對話、英文口說練習/);
+ assert.match(home,/AI 英文老師｜即時語音口說練習，從教材與生活開始｜Koolo/);
 });
 
 test("public aliases are exact, retain locale and query, and exclude dynamic app paths",async()=>{

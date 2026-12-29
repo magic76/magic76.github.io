@@ -198,24 +198,26 @@ test("Picture English supports hands-free Duck Auto-Class with a manual lesson b
 test("Picture English Cinema Show puts bilingual lesson text on the board and keeps subtitles optional",()=>{
  const page=fs.readFileSync("web-spa/src/teacher/PictureEnglishPage.tsx","utf8");
  const show=fs.readFileSync("web-spa/src/teacher/PictureEnglishDuckShow.tsx","utf8");
+ const canvas=fs.readFileSync("web-spa/src/teacher/useDuckShowCanvas.ts","utf8");
+ const cinema=show+"\n"+canvas;
  const css=fs.readFileSync("web-spa/src/teacher/pictureEnglish.css","utf8")+fs.readFileSync("web-spa/src/teacher/duckShowPlayer.css","utf8");
  assert.match(page,/lazy\(\(\)=>import\("\.\/PictureEnglishDuckShow"\)/);
  assert.match(page,/<PictureEnglishDuckShow /);
  assert.match(show,/showSubtitles&&/);
  assert.match(show,/duck-show-subtitle-toggle/);
- assert.match(show,/cur\.subtitleZh/);
- assert.match(show,/const bw=414,bh=402/);
- assert.ok(show.includes("fontSize*(weight===700?1.23:1.15)"));
- assert.ok(show.includes("underlineY+19"));assert.ok(show.includes("slateY+26,slateW,20"));assert.ok(show.includes("underlineY+19,slateW,14"));assert.ok(show.includes("slateY+10+english.count*english.lineHeight"));assert.ok(show.includes("text.split(/\\r?\\n/)"));
+ assert.match(cinema,/cur\.subtitleZh/);
+ assert.match(cinema,/const bw=414,bh=402/);
+ assert.ok(cinema.includes("fontSize*(weight===700?1.23:1.15)"));
+ assert.ok(cinema.includes("underlineY+19"));assert.ok(cinema.includes("slateY+26,slateW,20"));assert.ok(cinema.includes("underlineY+19,slateW,14"));assert.ok(cinema.includes("slateY+10+english.count*english.lineHeight"));assert.ok(cinema.includes("text.split(/\\r?\\n/)"));
  assert.ok(css.includes(".duck-show-shell{display:flex;flex-direction:column;gap:8px"));
  assert.ok(css.includes(".duck-show-shell[data-focus]"));
- assert.match(show,/fitWrappedLines/);
- assert.match(show,/minSize:number/);
- assert.ok(show.includes('last+"…"'));
+ assert.match(cinema,/fitWrappedLines/);
+ assert.match(cinema,/minSize:number/);
+ assert.ok(cinema.includes('last+"…"'));
  assert.match(show,/aria-label=\{beat\.subtitleEn\+" — "\+beat\.subtitleZh\}/);
- assert.match(show,/prop_chalkboard\.webp/);
- assert.match(show,/bg_classroom\.webp/);
- assert.match(show,/prop_cat_act_f6_220x220\.webp/);
+ assert.match(cinema,/prop_chalkboard\.webp/);
+ assert.match(cinema,/bg_classroom\.webp/);
+ assert.match(cinema,/prop_cat_act_f6_220x220\.webp/);
  assert.match(show,/catPokeRef/);
  assert.doesNotMatch(show,/duck-show-seasons|duck-show-topbar|duck-class-tools/);
  assert.ok(page.includes("showMode&&courseProgress")&&page.includes("!showMode&&courseProgress"));
@@ -326,6 +328,8 @@ test("All 101 Duck classes keep English speech, concise pacing, and chapter boun
   for(let i=0;i<boundaries.length-1;i++)assert.ok(boundaries[i+1]-boundaries[i]<=12,id);
  }
  const show=fs.readFileSync("web-spa/src/teacher/PictureEnglishDuckShow.tsx","utf8");
+ const canvas=fs.readFileSync("web-spa/src/teacher/useDuckShowCanvas.ts","utf8");
+ const cinema=show+"\n"+canvas;
  assert.match(show,/wakeWaitRef\.current\?\.\(\)/);
  assert.match(show,/className="duck-show-next-lesson"/);
  assert.doesNotMatch(show,/nextCbRef|continuousRef|autoNext|setAutoNext/);
@@ -334,8 +338,8 @@ test("All 101 Duck classes keep English speech, concise pacing, and chapter boun
  assert.match(show,/onClick=\{\(\)=>\{stopLearningSpeech\(\);onPracticeTeacher\(\)\}\}/);
  assert.match(show,/await wait\(needsButton\?null:cur.pauseMs\)/);
  assert.match(show,/if\(ms!==null\)timer=window.setTimeout/);
- assert.doesNotMatch(show,/cat_talk|cue==="cat"/);
- assert.match(show,/cat_student/);
+ assert.doesNotMatch(cinema,/cat_talk|cue==="cat"/);
+ assert.match(cinema,/cat_student/);
  const page=fs.readFileSync("web-spa/src/teacher/PictureEnglishPage.tsx","utf8");
  assert.match(page,/nextLessonTitle=\{following\.word\}/);
  const box=duckClass("in-on-at","zh-TW");
@@ -400,8 +404,8 @@ test("Duck board and subtitles translate every story beat without changing spoke
 });
 
 test("board types English before showing the translation, with timed and audio playback",()=>{
- const show=fs.readFileSync("web-spa/src/teacher/PictureEnglishDuckShow.tsx","utf8");
- const helpers=show.slice(show.indexOf("function boardProgress("),show.indexOf("function storyBeats("));
+ const show=fs.readFileSync("web-spa/src/teacher/useDuckShowCanvas.ts","utf8");
+ const helpers=show.slice(show.indexOf("function boardProgress("),show.indexOf("type DuckShowAnimState="));
  const {boardLetterCount,boardProgress,chalkSpans,boardTokens}=vm.runInNewContext(stripTypeScriptTypes(helpers,{mode:"strip"})+"\n;({boardLetterCount,boardProgress,chalkSpans,boardTokens})");
  const line="He gives the crust back to me.";
  assert.deepEqual(Array.from(chalkSpans(line,["","","give back"]),hit=>line.slice(hit.start,hit.end)),["gives","back"]);
@@ -414,7 +418,7 @@ test("board types English before showing the translation, with timed and audio p
  assert.equal(boardLetterCount(10,boardProgress(0,501,500,null)),10);
  assert.ok(show.includes("if(written)fitWrappedLines(cur.subtitleZh"));
  assert.ok(show.includes("if(written)ctx.fillText(cur.subtitleZh"));
- assert.ok(show.includes("revealed===beat"));
+ assert.ok(fs.readFileSync("web-spa/src/teacher/PictureEnglishDuckShow.tsx","utf8").includes("revealed===beat"));
 });
 
 test("manual recall and speaking prompts wait for the learner without a timer",async()=>{
