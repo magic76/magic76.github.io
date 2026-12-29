@@ -182,10 +182,6 @@ export function SwipeVocabularyChallenge({language,reviewMode,children}:Props){
      {cards.slice(index,index+3).map((item,depth)=>
       <div key={index+depth} className="crew-vocab-swipe-card" inert={depth!==0} aria-hidden={depth!==0}
        onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={e=>release(e)} onPointerCancel={e=>release(e,true)}>
-       <div className="swipe-tools">
-        <button type="button" onClick={()=>pronounce()} aria-label={labels.listen}>🔊</button>
-        <button type="button" onClick={()=>pronounce(true)} aria-label={labels.listenSlow}>🐢</button>
-       </div>
        <strong className="swipe-stamp" aria-hidden="true" data-left={labels.again} data-right={labels.know}/>
        <button type="button" className="swipe-face" aria-pressed={!depth&&flipped}
         onClick={e=>{if(!lock.current&&(!e.detail||!gesture.current.moved))setFlipped(v=>!v)}}>
@@ -194,10 +190,14 @@ export function SwipeVocabularyChallenge({language,reviewMode,children}:Props){
          {word[2]&&<span className="crew-vocab-swipe-example" lang={language}>{word[2]}</span>}</>:
          <span className="crew-vocab-swipe-prompt">{ui[3]}</span>}
        </button>
-       {!depth&&flipped&&<div className="crew-vocab-swipe-save">
+       <div className="crew-vocab-swipe-save">
+        {!depth&&flipped&&<div className="swipe-saves">
         <SaveStudyItem key={word[0]} text={word[0]} translation={word[1]} language={language} category="vocab"/>
         {word[2]&&<SaveStudyItem key={word[0]+"-example"} text={word[2]} notes={t("vocabulary.fromWord",{word:word[0]})} language={language} category="phrase" label={t("vocabulary.saveExample")}/>}
-       </div>}
+        </div>}
+        <PronounceButton play={pronounce} label={labels.listen} slow={labels.listenSlow}
+         hint={zh?"長按慢速播放":ja?"長押しでゆっくり再生":"Hold to play slowly"}/>
+       </div>
       </div>)}
     </div>
     <footer className="swipe-actions">
@@ -209,4 +209,26 @@ export function SwipeVocabularyChallenge({language,reviewMode,children}:Props){
   </div>
   <div ref={exits} className="swipe-exits" inert aria-hidden="true"/>
  </dialog>;
+}
+
+function PronounceButton({play,label,slow,hint}:{play:(slow:boolean)=>void;label:string;slow:string;hint:string}){
+ const press=useRef({timer:0,x:0,y:0,skip:false});
+ function clear(){window.clearTimeout(press.current.timer)}
+ useLayoutEffect(()=>()=>window.clearTimeout(press.current.timer),[]);
+ function cancel(){clear();press.current.skip=true}
+ return <button type="button" className="swipe-speaker" aria-label={label} aria-description={hint}
+  aria-keyshortcuts="Shift+Enter" title={label+" · "+hint+" · Shift+Enter "+slow}
+  onPointerDown={e=>{
+   if(!e.isPrimary||e.button!==0)return;
+   clear();
+   const state=press.current;
+   state.x=e.clientX;state.y=e.clientY;state.skip=false;
+   e.currentTarget.setPointerCapture(e.pointerId);
+   state.timer=window.setTimeout(()=>{state.skip=true;play(true)},450);
+  }}
+  onPointerMove={e=>{if(e.buttons&&Math.hypot(e.clientX-press.current.x,e.clientY-press.current.y)>12)cancel()}}
+  onPointerUp={clear} onPointerCancel={cancel} onLostPointerCapture={clear} onBlur={cancel}
+  onContextMenu={e=>e.preventDefault()}
+  onKeyDown={e=>{if(e.shiftKey&&e.key==="Enter"){e.preventDefault();if(!e.repeat)play(true)}}}
+  onClick={e=>{if(!e.detail||!press.current.skip)play(false)}}>🔊</button>;
 }
