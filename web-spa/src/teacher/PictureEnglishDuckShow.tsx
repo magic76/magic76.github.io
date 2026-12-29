@@ -62,10 +62,10 @@ function seedFor(text:string){
   return h;
 }
 
-const HOOK_INTROS=["Hey, picture this. ","Wait a second. ","Okay, imagine this. ","Listen to this one. "];
-const TWIST_LEADS=["And then, plot twist: ","Wait for it. ","Here's the catch: ","And guess what? "];
-const QUIZ_LEADS=["Alright, quick check! ","Your turn to guess. ","Okay, pop quiz! "];
-const REPEAT_LEADS=["Nice! Now say it out loud with me: ","Good one! Try saying it: ","Your turn. Repeat after me: "];
+const HOOK_INTROS=["Hey—picture this! ","Wait a second… ","Okay, imagine this: ","Listen to this one! "];
+const TWIST_LEADS=["And then—plot twist! ","Wait for it… ","Here's the catch: ","And guess what? "];
+const QUIZ_LEADS=["Alright, quick check! ","Your turn to guess— ","Okay, pop quiz! "];
+const REPEAT_LEADS=["Nice! Now say it out loud: ","Good one! Try saying it: ","Your turn! Repeat after me: "];
 const RECAP_LEADS=["So remember: ","Easy, right? ","Here's the takeaway: "];
 const RIGHT_PRAISE=["Spot on! Now say the full sentence.","Nailed it! Say it out loud.","Boom, you got it! Try the full line."];
 const WRONG_NUDGE=["Almost! Think back to the story.","Close one! Give it another shot."];
