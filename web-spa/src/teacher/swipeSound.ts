@@ -51,6 +51,70 @@ function renderCue(ctx:AudioContext,effect:string){
    for(let n=1;n<=4;n++)sweep(0,.19,660*n,250*n,.049/n);
    sweep(0,.12,1100,550,.106,true);
    break;
+  case "crumple":
+   for(let i=0;i<12;i++)sweep(i*.016+Math.random()*.012,.038,800+Math.random()*3200,190,.14,true);
+   break;
+  case "tear":
+   sweep(0,.24,1200,4900,.125,true);
+   for(let i=0;i<14;i++)sweep(i*.013,.012,2850,700,.124,true);
+   break;
+  case "blinds":
+   for(let i=0;i<6;i++)sweep(i*.034,.026,3500,2800,.18,true);
+   sweep(.209,.066,380,88,.057);
+   break;
+  case "jelly":
+   sweep(0,.09,184,690,.059);
+   sweep(.078,.103,690,177,.045);
+   sweep(.17,.098,177,420,.026);
+   break;
+  case "bounce":
+   sweep(0,.096,470,78,.078);
+   sweep(.134,.064,530,111,.053);
+   sweep(.22,.052,610,152,.028);
+   break;
+  case "domino":
+   for(const hit of [0,.062,.115,.16,.197,.226]){
+    sweep(hit,.043,337,254,.058);
+    sweep(hit,.015,1900,920,.115,true);
+   }
+   break;
+  case "ice":
+   sweep(0,.042,560,110,.059);
+   sweep(.012,.26,3550,3020,.021);
+   sweep(.034,.2,3950,3000,.017);
+   break;
+  case "water":
+   sweep(0,.133,330,1400,.048);
+   sweep(.035,.205,1440,220,.113,true);
+   sweep(.133,.094,713,2480,.024);
+   break;
+  case "leaf":
+   sweep(0,.145,820,3270,.145,true);
+   sweep(.119,.175,2080,350,.122,true);
+   break;
+  case "bolt":
+   for(const hit of [0,.022,.047,.111])sweep(hit,.034,7400,370,.17,true);
+   sweep(.061,.165,270,70,.065);
+   break;
+  case "petals":
+   for(let i=0;i<5;i++)sweep(i*.043,.122,2500+Math.random()*1200,4900,.078,true);
+   break;
+  case "sand":
+   sweep(0,.3,5400,2000,.104,true);
+   for(let i=0;i<22;i++)sweep(i*.011,.009,1400+Math.random()*4300,940,.087,true);
+   break;
+  case "glitch":
+   for(const hit of [0,.018,.067,.087,.114,.205])sweep(hit,.017,390+Math.random()*1800,940,.049);
+   break;
+  case "laser":
+   sweep(0,.148,3200,128,.034);
+   sweep(.036,.152,2610,92,.016);
+   break;
+  case "portal":
+   sweep(0,.266,128,1340,.041);
+   sweep(0,.266,139,1410,.033);
+   sweep(.156,.123,3900,215,.115,true);
+   break;
   default: sweep(0,.24,460,2100,.19,true);
  }
  return cue;

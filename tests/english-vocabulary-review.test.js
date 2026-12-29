@@ -58,7 +58,7 @@ test("swipe vocabulary mode supports immediate directional rating and retains th
  assert.match(challenge,/className="swipe-exits" inert/);
  assert.ok(challenge.indexOf("setIndex(index+1)")>0&&challenge.indexOf("setIndex(index+1)")<challenge.indexOf("exitCard("));
  assert.doesNotMatch(challenge,/animation.finished|setBusy/);
- assert.match(challenge,/playSwipe\(ctx,effect,speed\)/);
+ assert.match(challenge,/playSwipe\(ctx,effect,power\)/);
  assert.ok(challenge.includes("recordPlacement(word,isKnown,language)"));assert.ok(challenge.includes("recordVocab(word[0],isKnown,language)"));assert.ok(challenge.includes("koolo-vocab-swipe.ogg"));
  assert.ok(styles.includes("prefers-reduced-motion"));
 });
@@ -96,7 +96,7 @@ test("undo restores the actual progress, legacy counter and placement and protec
  const stale=saveRating("en",write);write();assert.equal(stale(),false);assert.equal(data.get("crew_vocab_today"),"3");
 });
 
-test("all nine swipe effects remain reachable without consecutive repeats",()=>{
+test("all 24 swipe effects remain reachable without consecutive repeats",()=>{
  let step=0;
  const {choose}=load("swipeEffects.ts","choose",{Math:{min:Math.min,abs:Math.abs,random:()=>((step++*37)%1000)/1000}});
  const found=new Set();
@@ -105,9 +105,22 @@ test("all nine swipe effects remain reachable without consecutive repeats",()=>{
   for(let i=0;i<2000;i++){
    const effect=choose(speed,previous,bag);
    round.add(effect);
-   if(!bag.length){assert.equal(round.size,9);round.clear()}
+   if(!bag.length){assert.equal(round.size,24);round.clear()}
    assert.notEqual(effect,previous);found.add(effect);previous=effect;
   }
  }
- assert.equal(found.size,9);
+ assert.equal(found.size,24);
+});
+
+test("each normal deck cycle includes every exit and its audio, with no hidden tier",()=>{
+ const {choose}=load("swipeEffects.ts","choose");
+ const bag=[],sounds=read("swipeSound.ts"),names=new Set();
+ let previous;
+ for(let i=0;i<24;i++){
+  previous=choose(i%2?0:2,previous,bag);
+  names.add(previous);
+  assert.equal(bag.length,23-i);
+  if(previous!=="arc")assert.ok(sounds.includes('case "'+previous+'"'),previous);
+ }
+ assert.deepEqual([...names].sort(),"arc blinds bolt bounce crumple domino duck dust fire glass glitch ice jelly laser leaf petals plane portal sand spin tear tiles vortex water".split(" "));
 });
