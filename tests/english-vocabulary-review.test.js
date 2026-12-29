@@ -47,7 +47,12 @@ test("review uses existing route and safe collection, without new AI or analytic
 test("swipe vocabulary mode supports immediate directional rating and retains the meaning reveal",()=>{
  const page=read("VocabularyPage.tsx"),challenge=read("SwipeVocabularyChallenge.tsx"),styles=read("swipeVocabulary.css");
  assert.ok(page.includes("mode=swipe"));assert.ok(page.includes("<SwipeVocabularyChallenge key={language+"));
- assert.ok(challenge.includes("function onPointerDown"));assert.ok(challenge.includes("rate(x>0)"));assert.ok(challenge.includes("setFlipped(!isKnown)"));assert.ok(challenge.includes("Math.sin(angle)"));assert.ok(challenge.includes("animation.finished.then"));
+ assert.ok(challenge.includes("function onPointerDown"));assert.ok(challenge.includes("rate(x>0,x,y,speed)"));
+ assert.match(challenge,/onPointerCancel=\{e=>release\(e,true\)/);
+ assert.match(challenge,/setFlipped\(v=>!v\)/);
+ assert.doesNotMatch(challenge.slice(challenge.indexOf("function rate("),challenge.indexOf("undo.current=()=>")),/setFlipped/);
+ assert.match(challenge,/cards.slice\(index,index\+3\)/);
+ assert.ok(challenge.includes("animation.finished.then"));
  assert.ok(challenge.includes("recordPlacement(word,isKnown,language)"));assert.ok(challenge.includes("recordVocab(word[0],isKnown,language)"));assert.ok(challenge.includes("koolo-vocab-swipe.ogg"));
  assert.ok(styles.includes("prefers-reduced-motion"));
 });
@@ -58,4 +63,42 @@ test("swipe cards are the default vocabulary practice and choice mode remains av
  assert.ok(page.includes('reviewMode={reviewMode}/>'));
  assert.ok(challenge.includes('reviewVocabularyPool(reviewMode,native,language)'));
  assert.ok(challenge.includes('todayVocabulary(language)'));
+});
+
+test("exit follows release position in both directions and arcs off screen",()=>{
+ const {swipeFrames}=load("swipeMotion.ts","swipeFrames");
+ for(const dir of [-1,1]){
+  const frames=swipeFrames(80*dir,10,dir,360,0);
+  const coords=frames.map(f=>f.transform.match(/translate3d\(([-.\d]+)px,([-.\d]+)px/).slice(1).map(Number));
+  assert.equal(coords[0][0],80*dir);assert.equal(coords[0][1],10);
+  assert.ok(coords.every(([x],i)=>!i||dir*(x-coords[i-1][0])>=0));
+  assert.ok(Math.abs(coords[1][1]-10)<1);
+  assert.ok(coords.at(-1)[1]<-100&&coords.at(-1)[0]*dir>=360);
+  assert.equal(frames.at(-1).opacity,0);
+ }
+});
+test("undo restores the actual progress, legacy counter and placement and protects concurrent updates",()=>{
+ const data=new Map(),ctx={localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)},learningStorageKey:k=>k};
+ const {saveRating}=load("swipeMotion.ts","saveRating",ctx);
+ const p=load("vocabularyProgress.ts","incrementTodayVocabulary,recordVocab",ctx);
+ const a=load("adaptivePlacement.ts","recordPlacement",ctx);
+ const word=catalog.VOCABULARY_WORDS[0];
+ const write=()=>{p.incrementTodayVocabulary("en");a.recordPlacement(word,false,"en");p.recordVocab(word[0],false,"en")};
+ const undo=saveRating("en",write);assert.equal(data.size,5);assert.ok(undo());assert.equal(data.size,0);
+ write();const before=new Map(data);assert.ok(saveRating("en",write)());assert.deepEqual(data,before);
+ const stale=saveRating("en",write);write();assert.equal(stale(),false);assert.equal(data.get("crew_vocab_today"),"3");
+});
+
+test("all nine swipe effects remain reachable without consecutive repeats",()=>{
+ let step=0;
+ const {choose}=load("swipeEffects.ts","choose",{Math:{min:Math.min,abs:Math.abs,random:()=>((step++*37)%1000)/1000}});
+ const found=new Set();
+ for(const speed of [0,1.5]){
+  let previous;
+  for(let i=0;i<2000;i++){
+   const effect=choose(speed,previous);
+   assert.notEqual(effect,previous);found.add(effect);previous=effect;
+  }
+ }
+ assert.equal(found.size,9);
 });
