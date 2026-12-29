@@ -30,11 +30,16 @@
     "capture": "记下这一刻"
   },
   "homeOrb": {
-    "title": "拍下眼前的事物，留一句话",
-    "subtitle": "老师看着你的照片陪你聊",
+    "title": "这个怎么说？",
+    "subtitle": "拍下来，跟老师练一句。",
     "openCamera": "打开相机拍一张",
     "chat": "直接聊天",
     "learn": "去学习页",
-    "tapPhoto": "点我拍照"
+    "tapPhoto": "点我拍照",
+    "gallery": "从相册选图",
+    "teacher": "跟老师练习",
+    "friend": "和朋友聊天",
+    "casual": "轻松聊日常",
+    "practice": "选择练习方式"
   }
 }

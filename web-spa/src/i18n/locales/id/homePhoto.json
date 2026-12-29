@@ -30,11 +30,16 @@
     "capture": "Catat momen ini"
   },
   "homeOrb": {
-    "title": "Foto apa yang kamu lihat dan tinggalkan catatan.",
-    "subtitle": "Guru akan melihat fotomu dan mengajakmu berbicara.",
+    "title": "Apa sebutannya?",
+    "subtitle": "Ambil foto dan latih satu kalimat bersama guru.",
     "openCamera": "Buka kamera",
     "chat": "Langsung mengobrol",
     "learn": "Buka halaman belajar",
-    "tapPhoto": "Ketuk untuk memotret"
+    "tapPhoto": "Ketuk untuk memotret",
+    "gallery": "Pilih foto",
+    "teacher": "Bersama guru",
+    "friend": "Dengan teman",
+    "casual": "Obrolan santai",
+    "practice": "Pilih cara berlatih"
   }
 }

@@ -30,11 +30,16 @@
     "capture": "Ghi lại khoảnh khắc này"
   },
   "homeOrb": {
-    "title": "Chụp điều trước mắt và để lại một lời nhắn.",
-    "subtitle": "Thầy cô sẽ xem ảnh và trò chuyện cùng bạn.",
+    "title": "Cái này nói thế nào?",
+    "subtitle": "Chụp ảnh và tập nói một câu cùng giáo viên.",
     "openCamera": "Mở máy ảnh",
     "chat": "Trò chuyện ngay",
     "learn": "Đến trang học",
-    "tapPhoto": "Chạm để chụp ảnh"
+    "tapPhoto": "Chạm để chụp ảnh",
+    "gallery": "Chọn ảnh",
+    "teacher": "Với giáo viên",
+    "friend": "Với bạn bè",
+    "casual": "Trò chuyện",
+    "practice": "Chọn cách luyện tập"
   }
 }

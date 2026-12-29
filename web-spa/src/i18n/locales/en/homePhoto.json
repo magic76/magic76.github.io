@@ -30,11 +30,16 @@
     "capture": "Capture this moment"
   },
   "homeOrb": {
-    "title": "Take a photo of what you see. Leave a note.",
-    "subtitle": "Your teacher will look at the photo and talk with you.",
+    "title": "How do you say this?",
+    "subtitle": "Take a photo and try a sentence with your teacher.",
     "openCamera": "Open camera",
     "chat": "Chat now",
     "learn": "Go to learning",
-    "tapPhoto": "Tap to take a photo"
+    "tapPhoto": "Tap to take a photo",
+    "gallery": "Choose photo",
+    "teacher": "With a teacher",
+    "friend": "With a friend",
+    "casual": "Casual chat",
+    "practice": "Choose how to practice"
   }
 }

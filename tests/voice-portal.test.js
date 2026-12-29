@@ -595,17 +595,35 @@ test("3D voice orb keeps the glass fallback and follows shared call and motion l
 
 test("home keeps the first-sentence route available without repeating its onboarding entry",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),css=read("web-spa/src/pages/voicePortal.css"),sentence=read("web-spa/src/pages/firstSentenceData.ts"),profile=read("web-spa/src/pages/PrescriptionCard.tsx"),app=read("web-spa/src/App.tsx");
- assert.ok(page.includes("想直接開口？"));
- assert.match(page,/跟老師練習/);
- assert.match(page,/有引導與回饋/);
- assert.match(page,/和朋友聊天/);
- assert.match(page,/自然聊日常/);
+ const copy=JSON.parse(read("web-spa/src/i18n/locales/zh-TW/homePhoto.json")).homeOrb;
+ assert.equal(copy.title,"眼前這個，英文怎麼說？");
+ assert.equal(copy.teacher,"跟老師練習");
+ assert.equal(copy.friend,"和朋友聊天");
+ assert.equal(copy.casual,"輕鬆聊日常");
+ assert.match(page,/眼前這個，\$\{target\}怎麼說？/);
+ assert.match(page,/<strong>\{profile.name\}<\/strong><small>\{homePhoto\("homeOrb.teacher"\)/);
+ assert.match(page,/homePhoto\("homeOrb.friend"\)/);
+ assert.match(page,/homePhoto\("homeOrb.casual"\)/);
+ assert.match(page,/homePhoto\("photoEntry.tasks."\+idea\)/);
+ assert.doesNotMatch(page,/想直接開口？|vp-home-choice-title|homeIdeas/);
  assert.doesNotMatch(page,/FirstSentenceEntry|繼續練你的第一句|眼前東西|聽得懂說不出/);
  assert.doesNotMatch(css,/\.vp-first/);
  assert.match(app,/first-sentence/);
  assert.doesNotMatch(page,/開口處方/);
- assert.match(css,/\.vp-home-choice-title/);
+ assert.doesNotMatch(css,/\.vp-home-choice-title|home-idea-cycle/);
  assert.match(css,/\.vp-home-link-copy/);
  assert.match(sentence,/title:"你的口說練習方式"/);
  assert.doesNotMatch(profile,/開口處方/);
+});
+
+test("home photo prompts and conversation choices are localized without an automatic carousel",()=>{
+ const locales=JSON.parse(read("web-spa/src/pages/voicePortalLocales.json"));
+ for(const language of Object.keys(locales)){
+  const {homeOrb,photoEntry}=JSON.parse(read("web-spa/src/i18n/locales/"+language+"/homePhoto.json"));
+  for(const key of ["gallery","teacher","friend","casual","practice"])assert.ok(homeOrb[key]?.trim(),language+"/"+key);
+  for(const key of ["day1","day4","day5","day3"])assert.ok(photoEntry.tasks[key]?.trim(),language+"/"+key);
+ }
+ const page=read("web-spa/src/pages/VoicePortalPage.tsx");
+ assert.match(page,/idea&&!orbCue.*homePhoto\("homeOrb.subtitle"\)/);
+ assert.match(page,/className="vp-home-gallery-link".*<input type="file" accept="image\/\*" onChange/);
 });

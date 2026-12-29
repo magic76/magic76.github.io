@@ -30,11 +30,16 @@
     "capture": "Anote este momento"
   },
   "homeOrb": {
-    "title": "Fotografe o que está à sua frente e deixe uma nota.",
-    "subtitle": "Seu professor vai olhar a foto e conversar com você.",
+    "title": "Como se diz isso?",
+    "subtitle": "Tire uma foto e pratique uma frase com seu professor.",
     "openCamera": "Abrir câmera",
     "chat": "Conversar agora",
     "learn": "Ir para aprender",
-    "tapPhoto": "Toque para fotografar"
+    "tapPhoto": "Toque para fotografar",
+    "gallery": "Escolher foto",
+    "teacher": "Com professor",
+    "friend": "Com amigos",
+    "casual": "Bate-papo",
+    "practice": "Escolha como praticar"
   }
 }
