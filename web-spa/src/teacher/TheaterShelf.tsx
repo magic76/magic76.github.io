@@ -19,7 +19,7 @@ export default function TheaterShelf({title,locale}:{title:string;locale:string}
     const current=position&&offset===0;
     const line=scene.lines[current?position.line:0];
     return <Link key={scene.slug} to={"/teacher/scenarios/"+scene.slug+"?mode=show"}>
-     <span className="theater-still" aria-hidden="true">
+     <span className="theater-still" data-pose={(start+offset)%6} aria-hidden="true">
       <img loading="lazy" alt="" src={"/images/picture-english/duck-props/bg_"+theme.backdrop+".webp"}/>
      </span>
      <strong>{zh?scene.titleZh:scene.titleEn}</strong>

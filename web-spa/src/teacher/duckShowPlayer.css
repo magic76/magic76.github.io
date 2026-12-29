@@ -35,3 +35,8 @@
  .duck-show-shell[data-focus]:not([data-hidden]){grid-template-columns:minmax(0,1fr) clamp(284px,38vw,440px);grid-template-rows:minmax(0,1fr)}
  .duck-show-shell[data-focus] .duck-deck{max-height:100%;align-self:center;padding:8px}
 }
+
+/* Prioritize the next practice step while keeping episode navigation available. */
+.crew-scenarios .duck-deck .duck-show-teacher-cta{background:var(--accent);color:white;min-height:48px}
+.crew-scenarios .duck-show-teacher-cta+.duck-show-next-lesson,
+.picture-english-page .duck-deck .duck-show-teacher-cta~.duck-show-teacher-cta{background:var(--surface);color:var(--text);border:1px solid var(--line);box-shadow:none;min-height:44px;font-size:14px}

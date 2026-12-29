@@ -1000,8 +1000,8 @@ export function ScenarioDuckCatShow({
       </div>}
 
       {finished&&scenario.phrases.length>0&&<div className="duck-recap" lang="en">{scenario.phrases.slice(0,4).map(([phrase])=><span key={phrase}>{phrase}</span>)}</div>}
+      {finished&&onPracticeTeacher&&<button type="button" className="duck-show-teacher-cta" onClick={()=>{stopLearningSpeech();onPracticeTeacher()}}>{label("換你說，跟 AI 老師演一遍","AI 講師と練習","AI 선생님과 연습","Act it out with your AI teacher")}</button>}
       {finished&&onNextScenario&&<button type="button" className="duck-show-next-lesson" onClick={onNextScenario}>{label("下一情境：","次のシーン：","다음 상황: ","Next scenario: ")}{nextScenarioTitle||label("下一個","次へ","다음","Next")} →</button>}
-      {finished&&onPracticeTeacher&&<button type="button" className="duck-show-teacher-cta" onClick={()=>{stopLearningSpeech();onPracticeTeacher()}}>{label("跟 AI 老師練習","AI 講師と練習","AI 선생님과 연습","Practice with your AI teacher")}</button>}
 
       {showSubtitles&&<div className="duck-show-subtitles" aria-live="polite">
         <span className={"duck-show-act"+(speaker===1?" is-cat":"")}>{speakerBadge} · {lineIdx+1}/{scenario.lines.length}</span>
