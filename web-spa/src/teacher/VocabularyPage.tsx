@@ -1,5 +1,6 @@
 import {learningLanguageCode} from "./learningLanguages";
 import {ContextVocabularyChallenge} from "./ContextVocabularyChallenge";
+import {SwipeVocabularyChallenge} from "./SwipeVocabularyChallenge";
 import {SpeedVocabularyChallenge,speedVocabularyTitle} from "./SpeedVocabularyChallenge";
 import {Arrow} from "../components/Arrow";
 import {useEffect,useMemo,useRef,useState} from "react";
@@ -28,6 +29,7 @@ export function VocabularyPage(){
  const [params]=useSearchParams(),value=params.get("review"),reviewMode=value==="due"||value==="weak"?value:undefined;
  if(language==="en"&&params.get("mode")==="speed")return <div className="crew-learning-focus"><LearningStudyNav active="vocabulary"/><Link className="btn secondary small" to="/teacher/vocabulary">← Vocabulary</Link><SpeedVocabularyChallenge/></div>;
  if(language==="en"&&params.get("mode")==="context")return <div className="crew-learning-focus"><LearningStudyNav active="vocabulary"/><Link className="btn secondary small" to="/teacher/vocabulary">← Vocabulary</Link><ContextVocabularyChallenge locale={contextLocale}/></div>;
+ if(params.get("mode")==="swipe")return <div className="crew-learning-focus"><LearningStudyNav active="vocabulary"/><Link className="btn secondary small" to="/teacher/vocabulary">← {i18n.resolvedLanguage?.startsWith("zh")?"返回單字練習":i18n.resolvedLanguage?.startsWith("ja")?"単語練習へ":"Back to vocabulary"}</Link><SwipeVocabularyChallenge language={language}/></div>;
  return <VocabularySession key={language+":"+(reviewMode||"normal")} language={language} reviewMode={reviewMode}/>;
 }
 function VocabularySession({language,reviewMode}:{language:NonNullable<ReturnType<typeof learningLanguageCode>>;reviewMode?:VocabularyReviewMode}){
@@ -127,7 +129,7 @@ function VocabularySession({language,reviewMode}:{language:NonNullable<ReturnTyp
     <LearningStudyNav active="vocabulary"/>
     {language==="en"&&<div className="actions">
      <Link className="btn secondary small" to="/teacher/vocabulary?mode=speed">{speedVocabularyTitle(i18n.resolvedLanguage||"en")}</Link>
-     <Link className="btn secondary small" to="/teacher/vocabulary?mode=context">{zh?"情境單字挑戰":ja?"文脈で英単語":"Vocabulary in context"}</Link>
+     <Link className="btn secondary small" to="/teacher/vocabulary?mode=context">{zh?"情境單字挑戰":ja?"文脈で英単語":"Vocabulary in context"}</Link><Link className="btn secondary small" to="/teacher/vocabulary?mode=swipe">{zh?"單字卡挑戰":ja?"単語カードチャレンジ":"Swipe vocabulary"}</Link>
     </div>}
    </details>
   </div>

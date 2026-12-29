@@ -43,3 +43,11 @@ test("review uses existing route and safe collection, without new AI or analytic
  assert.doesNotMatch(page,/addDeckItem\(|CrewAI|ensureVocabularyContent|getUserMedia/);
  assert.equal((page.match(/trackUsageEvent\(/g)||[]).length,1);
 });
+
+test("swipe vocabulary mode supports immediate directional rating and retains the meaning reveal",()=>{
+ const page=read("VocabularyPage.tsx"),challenge=read("SwipeVocabularyChallenge.tsx"),styles=read("swipeVocabulary.css");
+ assert.ok(page.includes("mode=swipe"));assert.ok(page.includes("SwipeVocabularyChallenge language={language}"));
+ assert.ok(challenge.includes("function onPointerDown"));assert.ok(challenge.includes("rate(x>0)"));assert.ok(challenge.includes("setFlipped(true)"));
+ assert.ok(challenge.includes("recordPlacement(word,isKnown,language)"));assert.ok(challenge.includes("recordVocab(word[0],isKnown,language)"));assert.ok(challenge.includes("koolo-vocab-swipe.ogg"));
+ assert.ok(styles.includes("prefers-reduced-motion"));
+});
