@@ -40,3 +40,18 @@ export function saveReportLearning(report:any,language?:string){
  for(const x of (report?.takeaways||[]).slice(0,6)){if(x?.phrase)list=addDeckItem({category:"phrase",originalText:String(x.phrase),translation:String(x.translation||""),notes:"課後報告重點",language})}
  return list;
 }
+
+// Only a known card advances its schedule. Keep a missed card due for practice.
+export function rateSavedCard(id:string,known:boolean){
+ const list=readLearningDeck(),item=list.find(x=>x.id===id);
+ if(!item)throw Error("Missing saved card");
+ const before={...item};
+ if(known)reviewDeckItem(id);
+ else{item.nextReviewAt=new Date().toISOString();save(list)}
+ const after=JSON.stringify(readLearningDeck().find(x=>x.id===id));
+ return ()=>{
+  const latest=readLearningDeck(),index=latest.findIndex(x=>x.id===id);
+  if(index<0||JSON.stringify(latest[index])!==after)return false;
+  latest[index]=before;save(latest);return true;
+ };
+}

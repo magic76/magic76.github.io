@@ -129,8 +129,54 @@ test("single pronunciation button shares the bottom save row with optional saves
  const source=read("SwipeVocabularyChallenge.tsx");
  assert.equal((source.match(/<PronounceButton /g)||[]).length,1);
  assert.doesNotMatch(source,/🐢|swipe-tools/);
- assert.match(source,/className="crew-vocab-swipe-save">\s*\{!depth&&flipped&&[\s\S]*?<\/div>\}\s*<PronounceButton/);
+ assert.match(source,/className="crew-vocab-swipe-save">\s*\{!depth&&[\s\S]*?<SaveStudyItem[\s\S]*?className="swipe-mic"[\s\S]*?<PronounceButton/);
  assert.match(source,/state.skip=true;play\(true\)/);
  assert.match(source,/!press.current.skip\)play\(false\)/);
  assert.match(source,/onPointerCancel=\{cancel\}/);
+});
+
+test("daily dialogue prompts stay paired with all 100 rotating English replies",()=>{
+ const {dialogueLeads}=load("phraseSwipeDialogues.ts","dialogueLeads");
+ const {dailyPhrases}=load("dailyPhrases.ts","dailyPhrases",{learningLanguageCode:x=>x});
+ const {roundQuestions,gap}=load("studyRound.ts","roundQuestions,gap");
+ const day=new Date(2026,11,30);
+ const daily=dailyPhrases("en",day,100);
+ assert.equal(new Set(daily.map(x=>x.text)).size,100);
+ assert.deepEqual(daily.slice(0,10),dailyPhrases("en",day));
+ const cards=daily.map(({text,translation})=>{
+  const pair=dialogueLeads[text];
+  assert.ok(pair?.[0].trim()&&pair[1].trim(),text);
+  return [text,translation,pair[0],"","dialogue",0];
+ });
+ for(let i=0;i<100;i+=10){
+  const batch=cards.slice(i,i+10);
+  for(const context of [false,true]){
+   const questions=roundQuestions(batch,context);
+   assert.equal(questions.length,10);
+   for(const q of questions){
+    assert.ok(batch.includes(q.card));
+    assert.equal(q.prompt,q.card[context?2:0]);
+    assert.equal(new Set(q.options).size,q.options.length);
+    assert.ok(q.options.includes(q.answer)&&q.options.every(v=>batch.some(card=>card[context?0:1]===v)));
+   }
+  }
+ }
+ assert.equal(gap(["art","","A cart of art."]),"A cart of _____.");
+ assert.equal(gap(["car","","A cart."]),"");
+ assert.equal(roundQuestions(cards.slice(0,1),true).length,0);
+});
+test("saved ratings advance known cards only and undo preserves unrelated saves",()=>{
+ let raw=null;
+ const storage={getItem:()=>raw,setItem:(_,v)=>{raw=v}};
+ const d=load("learningDeck.ts","addDeckItem,rateSavedCard,dueDeckItems,readLearningDeck",{localStorage:storage});
+ const [first]=d.addDeckItem({originalText:"Thanks!",category:"phrase",notes:"",translation:"謝謝"});
+ const undo=d.rateSavedCard(first.id,true);
+ assert.equal(d.dueDeckItems().length,0);
+ d.addDeckItem({originalText:"Cheers!",category:"phrase",notes:"",translation:"乾杯"});
+ assert.ok(undo());assert.equal(d.dueDeckItems().length,2);
+ const stale=d.rateSavedCard(first.id,true);
+ d.rateSavedCard(first.id,false);
+ assert.equal(d.dueDeckItems().length,2);
+ assert.equal(stale(),false);
+ assert.equal(d.readLearningDeck()[1].reviewCount,1);
 });

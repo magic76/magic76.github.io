@@ -1,0 +1,34 @@
+body:has(.practice-room[open]){overflow:hidden}
+dialog.practice-room{position:fixed;inset:0;box-sizing:border-box;margin:0;padding:0;border:0;width:100%;height:100dvh;max-height:none;max-width:none;background:linear-gradient(#f0edff,#faf9f7 78%);color:#212945;overscroll-behavior:contain}
+.practice-body,.practice-menu{width:min(100%,560px);box-sizing:border-box;margin:auto;padding:calc(8px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom))}
+.practice-body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-content:start}
+.practice-top,.practice-tabs,.practice-actions{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.practice-top h1{font-size:17px;line-height:1.3;margin:0;text-align:center}
+.practice-top :is(a,button),.practice-close{display:grid;place-items:center;min-height:44px;min-width:44px;border-radius:100%;background:#ffffffd6;color:inherit;border:none;text-decoration:none;cursor:pointer}
+.practice-top a,.practice-close{font-size:24px}
+.practice-shade{position:fixed;inset:0;display:flex;align-items:end;background:#16213652;z-index:4}
+.practice-close{margin-inline-start:auto;background:#f3f1fc}
+.practice-menu{margin-block:auto 0;padding-top:10px;background:#fff;overflow:auto;max-height:88dvh;border-radius:26px 26px 0 0;overscroll-behavior:contain}
+.practice-tabs{background:#e6e3f5;border-radius:17px;padding:4px;gap:4px}
+.practice-tabs :is(button,a){display:grid;place-items:center;flex:1;border:none;min-height:44px;padding:0 4px;text-decoration:none;font-size:14px;font-weight:700;border-radius:14px;background:none;color:#56526c;cursor:pointer}
+.practice-tabs :is([aria-current=page],[aria-pressed=true]){background:white;box-shadow:0 2px 6px #26224912;color:#5743b8}
+.practice-room .crew-learning-quiz{border-radius:24px;background:white;padding:clamp(14px,4vw,24px);min-width:0}
+.practice-room .crew-learning-question .quiz-list{grid-template-columns:minmax(0,1fr);gap:8px;margin-top:14px}
+.practice-room .crew-learning-question .quiz-choice{flex-direction:row;justify-content:start;text-align:start;min-height:54px;padding:9px 12px}
+.practice-room .crew-learning-choice-letter{flex:none}
+.practice-room .quiz-choice{min-height:48px;overflow-wrap:anywhere}
+.practice-room .crew-learning-question .quiz-meta{font-size:12px;margin-bottom:8px}
+.practice-room .crew-learning-question .quiz-word{margin:16px auto}
+.practice-room .crew-self-study-quiz>.crew-topic-example{font-size:clamp(19px,5vw,26px);line-height:1.45}
+.practice-room .vocab-practice{display:grid;gap:10px}
+.practice-room .crew-speed-vocabulary{text-align:center}
+.practice-room .crew-speed-vocabulary>p{line-height:1.6}
+.practice-room .crew-speed-vocabulary .quiz-list{grid-template-columns:minmax(0,1fr)}
+.practice-room .practice-resources{display:grid;border-top:1px solid #dfdeee;gap:8px;margin:12px 0}
+.practice-room .practice-resources a{min-height:44px;display:flex;align-items:center;color:#403784}
+.practice-pattern{font:inherit;color:inherit;min-height:48px;min-width:0;width:100%;border-radius:16px;background:white;padding:8px 12px;border:1px solid #dbd6ed}
+.practice-example{text-align:center}
+.practice-parts{display:grid;width:100%;align-content:center;gap:20px;color:inherit;font:inherit;background:none;cursor:pointer;border:none;min-height:clamp(160px,34dvh,320px)}
+.practice-parts strong{font:700 clamp(26px,7.6vw,44px)/1.35 Georgia,serif;overflow-wrap:anywhere}
+.practice-parts small{font-size:16px;color:#5c5770}
+.practice-actions .btn{flex:auto;min-height:46px;padding-inline:8px}

@@ -3,7 +3,12 @@ const read=p=>fs.readFileSync(path.join(__dirname,"../web-spa/src",p),"utf8");
 test("study navigation keeps original routes and shares the same collection",()=>{
  const nav=read("teacher/LearningStudyNav.tsx"),hub=read("pages/LearnSectionPage.tsx"),extras=read("pages/LearnHubExtras.tsx"),phrases=read("teacher/PhrasebookPage.tsx");
  for(const route of ["/teacher/vocabulary","/teacher/phrasebook","/teacher/phrasebook?view=word-building","/teacher/phrasebook?view=review"])assert.ok(nav.includes(route));
- assert.ok(!hub.includes('{to:"/teacher/phrasebook",icon:'));
+ const practice=hub.slice(hub.indexOf('className="learn-practice-grid"'),hub.indexOf('className="learn-slim-secondary"'));
+ const english=practice.split('shownTarget==="英文"?<>')[1]?.split("</>:")[0];
+ assert.ok(english,"only the English practice group should link to the English study decks");
+ assert.deepEqual([...english.matchAll(/<Link [^>]*to="([^"]+)"/g)].map(m=>m[1]),["/teacher/vocabulary","/teacher/phrasebook","/teacher/phrasebook?view=review"]);
+ assert.ok(practice.includes('to="/teacher/japanese/vocab"'));
+ assert.doesNotMatch(practice,/mode=(?:speed|choice|context)/);
  assert.ok(extras.includes('to="/teacher/phrasebook?view=review&due=1"'));
  assert.ok(phrases.includes('to="/teacher/phrasebook?view=review"'),"all saved items remain accessible from direct due review");
  assert.ok(phrases.includes("dueOnly?dueDeckItems(items)"));
