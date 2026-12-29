@@ -229,6 +229,9 @@ test("Picture English Cinema Show puts bilingual lesson text on the board and ke
  assert.ok(show.includes("Correct. Say the full sentence"));
  assert.ok(show.includes("DUCK_CLASS_PART_BOUNDARIES[lesson.id]??[0,5,11,allBeats.length]"));
  assert.match(show,/playDuckSfx/);
+ assert.match(show,/humanizeDuckSpeech\(/);
+ assert.match(show,/catBanterForBeat\(/);
+ assert.match(show,/PIPER_CAT_VOICE_ID/);
  const sfx=fs.readFileSync("web-spa/src/teacher/duckShowSfx.ts","utf8");
  assert.match(sfx,/AudioContext/);
  const entry=fs.readFileSync("web-spa/src/teacher/PictureEnglishEntryCard.tsx","utf8");

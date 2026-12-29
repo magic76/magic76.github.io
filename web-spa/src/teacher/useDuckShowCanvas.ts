@@ -173,6 +173,7 @@ type DuckShowCanvasInput={
  guided:boolean;canvasRef:Ref<HTMLCanvasElement|null>;beatRef:Ref<ShowSceneBeat>;beatIdxRef:Ref<number>;
  finishedRef:Ref<boolean>;pickedStateRef:Ref<"none"|"correct"|"incorrect">;
  pokeRef:Ref<{until:number;action:DuckAction}>;catPokeRef:Ref<{until:number}>;
+ catAsideRef?:Ref<string|null>;
  writing:Ref<{start:number;duration:number;fraction:number;audio:HTMLAudioElement|null}>;
  playbackRef:Ref<{muted:boolean;playing:boolean}>;animRef:Ref<DuckShowAnimState>;
  speaking:Ref<boolean>;redraw:Ref<(()=>void)|null>;setRevealed:(beat:ShowSceneBeat|null)=>void;
@@ -183,7 +184,7 @@ export function useDuckShowCanvas(input:DuckShowCanvasInput){
   latest.current=input;
   // Canvas 2D Cinema Renderer
   useEffect(()=>{
-    const {canvasRef,beatRef,beatIdxRef,finishedRef,pickedStateRef,pokeRef,catPokeRef,writing,playbackRef,animRef,speaking,redraw,setRevealed}=latest.current;
+    const {canvasRef,beatRef,beatIdxRef,finishedRef,pickedStateRef,pokeRef,catPokeRef,catAsideRef,writing,playbackRef,animRef,speaking,redraw,setRevealed}=latest.current;
     let active=true;
     let rafId=0;
     const reducedMotion=typeof window!=="undefined"&&window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -382,12 +383,13 @@ export function useDuckShowCanvas(input:DuckShowCanvasInput){
           const catActImg=propCache.get("cat_act");
           if(!catImg&&!catActImg)return;
           const catPoked=now<catPokeRef.current.until;
+          const catAside=catAsideRef?.current||null;
           const isHappy=effectiveAction==="dance"||cur.duckAction==="celebrate"||cur.pose==="card_ok"||cur.cue==="recap"||pickedState==="correct";
           const isConfused=cur.id==="snag"||effectiveAction==="shrug"||cur.duckAction==="think"||cur.pose==="card_warn"||cur.cue==="answer";
           const isSurprised=effectiveAction==="surprised"||pickedState==="incorrect";
           const cx=W*0.86,cy=H*0.96;
           const catSize=96;
-          const happyHop=(isHappy||catPoked)&&!reducedMotion?-Math.abs(Math.sin(st.time*6))*6:0;
+          const happyHop=(isHappy||catPoked||Boolean(catAside))&&!reducedMotion?-Math.abs(Math.sin(st.time*6.4))*6:0;
           const breathY=reducedMotion?1:1+Math.sin(st.time*2.6)*0.015;
 
           ctx.fillStyle="rgba(74,52,36,0.16)";
@@ -398,8 +400,8 @@ export function useDuckShowCanvas(input:DuckShowCanvasInput){
           ctx.save();
           ctx.translate(cx,cy+happyHop);
           ctx.scale(1,breathY);
-          if(catPoked&&catActImg){
-            // Friendly high paw wave when poked!
+          if((catPoked||catAside)&&catActImg){
+            // Friendly high paw wave when poked or chiming in!
             ctx.drawImage(catActImg,2*220,1*220,220,220,-catSize*0.5,-catSize*0.95,catSize,catSize);
           }else if(isHappy&&catActImg){
             // Alternating 2-frame celebration dance!
@@ -423,6 +425,32 @@ export function useDuckShowCanvas(input:DuckShowCanvasInput){
             ctx.drawImage(catImg,col*220,row*220,220,220,-catSize*0.5,-catSize*0.95,catSize,catSize);
           }
           ctx.restore();
+
+          // Miniature comic aside bubble above Cat Student while chiming in
+          if(catAside){
+            ctx.save();
+            ctx.font="700 12px Georgia, serif";
+            const tw=ctx.measureText(catAside).width;
+            const bw=Math.min(180,tw+20),bh=26;
+            const bx=Math.min(W-bw-8,Math.max(8,cx-bw*0.72));
+            const by=cy-catSize-26;
+            ctx.shadowColor="rgba(54,36,24,0.16)";
+            ctx.shadowBlur=8;
+            ctx.shadowOffsetY=2;
+            ctx.fillStyle="rgba(255,253,247,0.97)";
+            ctx.strokeStyle="#2f5d7c";
+            ctx.lineWidth=1.8;
+            roundRect(ctx,bx,by,bw,bh,12);
+            ctx.fill();
+            ctx.shadowColor="transparent";
+            ctx.stroke();
+            const tx=Math.min(bx+bw-14,Math.max(bx+14,cx-4));
+            ctx.beginPath();ctx.moveTo(tx-5,by+bh-1);ctx.lineTo(tx+2,by+bh+8);ctx.lineTo(tx+6,by+bh-1);ctx.closePath();ctx.fill();
+            ctx.beginPath();ctx.moveTo(tx-5,by+bh);ctx.lineTo(tx+2,by+bh+8);ctx.lineTo(tx+6,by+bh);ctx.stroke();
+            ctx.fillStyle="#243a4d";
+            ctx.fillText(catAside,bx+10,by+17,bw-20);
+            ctx.restore();
+          }
         };
 
         const jumpHeight=cur.pose==="over_box"||cur.pose==="on_box"||cur.pose==="into_box"||cur.pose==="out_of_box"?36:18;
