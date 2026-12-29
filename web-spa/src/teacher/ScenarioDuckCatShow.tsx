@@ -7,6 +7,7 @@ import {playDuckSfx} from "./duckShowSfx";
 import {courseLessonToWarmupScenario,resolveLineChoreography,resolveLineReactions,resolveScenarioStageTheme} from "./scenarioTheaterScenes";
 import {useDuckFocus} from "./duckFocus";
 import {DuckPlayerIcon} from "./duckPlayerIcons";
+import {DuckVoiceStatus} from "./DuckVoiceStatus";
 import {useScenarioDuckCanvas} from "./useScenarioDuckCanvas";
 import "./duckShowPlayer.css";
 import "./englishScenarios.css";
@@ -409,6 +410,7 @@ export function ScenarioDuckCatShow({
         <button type="button" aria-pressed={danceParty} onClick={()=>setDanceParty(d=>!d)}>{label("小鴨跳舞","ダンス","댄스","Dance")}</button>
         {onPrevScenario&&<button type="button" onClick={()=>{setMore(false);onPrevScenario()}}>{label("上一情境","前のシーン","이전 상황","Previous")}</button>}
         {onNextScenario&&<button type="button" onClick={()=>{setMore(false);onNextScenario()}}>{label("下一情境","次のシーン","다음 상황","Next")}</button>}
+        <DuckVoiceStatus locale={locale}/>
       </div>}
 
       {isMyTurn&&<div className="duck-show-roleplay-row" role="group" aria-label={label("換你演這句","あなたの番です","당신 차례입니다","Your line to speak")}>

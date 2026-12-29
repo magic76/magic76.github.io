@@ -1,5 +1,6 @@
 import {useDuckFocus} from "./duckFocus";
 import {DuckPlayerIcon} from "./duckPlayerIcons";
+import {DuckVoiceStatus} from "./DuckVoiceStatus";
 import {useDuckShowCanvas,type ShowSceneBeat} from "./useDuckShowCanvas";
 import "./duckShowPlayer.css";
 import {lazy,Suspense,use,useEffect,useMemo,useRef,useState} from "react";
@@ -529,6 +530,7 @@ export function PictureEnglishDuckShow({
       <button type="button" aria-pressed={muted} onClick={()=>setMuted(m=>!m)}>{label("靜音","ミュート","음소거","Mute")}</button>
       <button type="button" onClick={()=>{setMore(false);onPrevLesson()}}>{label("上一堂","前のレッスン","이전 수업","Previous lesson")}</button>
       <button type="button" onClick={()=>{setMore(false);onNextLesson()}}>{label("下一堂","次のレッスン","다음 수업","Next lesson")}</button>
+      <DuckVoiceStatus locale={locale}/>
     </div>}
     {guided&&responding&&beat.answerChoices&&<div className="duck-show-choice-panel" role="group" aria-label={zh?"選擇答案":ja?"答えを選ぶ":ko?"답 고르기":"Choose an answer"}>
       <p>{zh?"先選答案，再試著把句子說出來":ja?"答えを選んで、文を声に出しましょう":ko?"답을 고른 뒤 문장으로 말해 보세요":"Choose first, then say the full sentence."}</p>
