@@ -148,18 +148,61 @@ function parseStoredNpz(buffer:ArrayBuffer):Map<string,Float32Array>{
  return map;
 }
 
+const ONES=["zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen"];
+const TENS=["","","twenty","thirty","forty","fifty"];
+const CONTRACTIONS:Record<string,string>={
+ "i'm":"i am","i'll":"i will","i'd":"i would","i've":"i have",
+ "you're":"you are","you'll":"you will","you'd":"you would","you've":"you have",
+ "he's":"he is","she's":"she is","it's":"it is","that's":"that is","that'll":"that will",
+ "there's":"there is","what's":"what is","who's":"who is","where's":"where is",
+ "we're":"we are","we'll":"we will","we've":"we have","they're":"they are","they'll":"they will",
+ "don't":"do not","doesn't":"does not","didn't":"did not","can't":"cannot","won't":"will not",
+ "isn't":"is not","aren't":"are not","wasn't":"was not","weren't":"were not","let's":"let us"
+};
+
+function smallNumberWords(n:number):string{
+ if(n<0||n>=60)return String(n);
+ if(n<20)return ONES[n];
+ const t=Math.floor(n/10),r=n%10;
+ return r?`${TENS[t]} ${ONES[r]}`:TENS[t];
+}
+
+function normalizeForG2P(text:string):string{
+ return text
+  .replace(/[\u2018\u2019]/g,"'")
+  .replace(/\b(\d{1,2}):(\d{2})\b/g,(_,h,m)=>{
+   const hh=Number(h),mm=Number(m);
+   if(hh>23||mm>59)return `${h} ${m}`;
+   if(mm===0)return `${smallNumberWords(hh)} o'clock`;
+   return mm<10?`${smallNumberWords(hh)} oh ${smallNumberWords(mm)}`:`${smallNumberWords(hh)} ${smallNumberWords(mm)}`;
+  })
+  .replace(/\b(\d{1,2})\b/g,m=>smallNumberWords(Number(m)));
+}
+
 function lookupWord(word:string,dict:Record<string,string>):string{
  const lower=word.toLowerCase();
  if(dict[lower])return dict[lower];
+ if(CONTRACTIONS[lower]){
+  return CONTRACTIONS[lower].split(" ").map(p=>dict[p]||p).join(" ");
+ }
  if(lower.endsWith("'s")&&dict[lower.slice(0,-2)])return dict[lower.slice(0,-2)]+"z";
+ if(lower.endsWith("ies")&&dict[lower.slice(0,-3)+"y"])return dict[lower.slice(0,-3)+"y"]+"z";
+ if(lower.endsWith("ied")&&dict[lower.slice(0,-3)+"y"])return dict[lower.slice(0,-3)+"y"]+"d";
+ if(lower.endsWith("es")&&dict[lower.slice(0,-2)])return dict[lower.slice(0,-2)]+"ɪz";
  if(lower.endsWith("s")&&dict[lower.slice(0,-1)])return dict[lower.slice(0,-1)]+"z";
  if(lower.endsWith("ed")&&dict[lower.slice(0,-2)])return dict[lower.slice(0,-2)]+"d";
- if(lower.endsWith("ing")&&dict[lower.slice(0,-3)])return dict[lower.slice(0,-3)]+"ɪŋ";
+ if(lower.endsWith("ing")){
+  const stem=lower.slice(0,-3);
+  if(dict[stem])return dict[stem]+"ɪŋ";
+  if(dict[stem+"e"])return dict[stem+"e"]+"ɪŋ";
+  if(stem.length>2&&stem[stem.length-1]===stem[stem.length-2]&&dict[stem.slice(0,-1)])return dict[stem.slice(0,-1)]+"ɪŋ";
+ }
  return lower;
 }
 
 function textToTokenIds(text:string,dict:Record<string,string>,vocab:Record<string,number>):number[]{
- const tokens=text.match(/[A-Za-z]+(?:'[A-Za-z]+)?|[.,!?;:—…()"“”]|\s+/g)||[];
+ const normalized=normalizeForG2P(text);
+ const tokens=normalized.match(/[A-Za-z]+(?:'[A-Za-z]+)?|[.,!?;:—…()"“”]|\s+/g)||[];
  let ipa="";
  for(const tok of tokens){
   if(/^[A-Za-z]/.test(tok))ipa+=lookupWord(tok,dict);
@@ -173,6 +216,50 @@ function textToTokenIds(text:string,dict:Record<string,string>,vocab:Record<stri
  }
  ids.push(0);
  return ids;
+}
+
+type ProsodyClause={text:string;speedScale:number;pauseMs:number};
+
+function splitProsodyClauses(text:string):ProsodyClause[]{
+ const clean=text.replace(/\s+/g," ").trim();
+ if(!clean)return [];
+ // Split on sentence-ending punctuation, em-dashes, ellipses, colons, semicolons, and commas in longer lines.
+ const rawParts=clean.split(/(?<=[.!?—…:;])\s+|(?<=,)\s+(?=.{14,})/).map(s=>s.trim()).filter(Boolean);
+ const clauses:ProsodyClause[]=[];
+ for(let i=0;i<rawParts.length;i++){
+  const part=rawParts[i];
+  const isLast=i===rawParts.length-1;
+  const end=part[part.length-1]||"";
+  let speedScale=1;
+  let pauseMs=isLast?0:160;
+  if(end==="?"){speedScale=1.04;pauseMs=isLast?0:250}
+  else if(end==="!"){speedScale=0.96;pauseMs=isLast?0:230}
+  else if(end==="—"||end==="…"){speedScale=0.93;pauseMs=isLast?0:210}
+  else if(end===","||end===":"||end===";"){speedScale=0.99;pauseMs=isLast?0:130}
+  else if(end==="."){speedScale=1;pauseMs=isLast?0:240}
+  clauses.push({text:part,speedScale,pauseMs});
+ }
+ return clauses;
+}
+
+function concatClausesWithFades(chunks:Array<{pcm:Float32Array;pauseMs:number}>):Float32Array{
+ const fadeSamples=Math.round(SAMPLE_RATE*0.004);
+ let total=0;
+ for(const c of chunks)total+=c.pcm.length+Math.round((c.pauseMs/1000)*SAMPLE_RATE);
+ const out=new Float32Array(total);
+ let offset=0;
+ for(const c of chunks){
+  const len=c.pcm.length;
+  for(let i=0;i<len;i++){
+   let s=c.pcm[i];
+   if(!Number.isFinite(s))s=0;
+   if(i<fadeSamples)s*=i/fadeSamples;
+   else if(i>=len-fadeSamples)s*=(len-1-i)/fadeSamples;
+   out[offset+i]=s;
+  }
+  offset+=len+Math.round((c.pauseMs/1000)*SAMPLE_RATE);
+ }
+ return out;
 }
 
 function encodeWav16(samples:Float32Array,sampleRate:number):Blob{
@@ -241,16 +328,24 @@ scope.onmessage=async(event:MessageEvent<RequestMessage>)=>{
    const key=resolveVoiceKey(voiceId);
    const mat=voiceMatrices!.get(key)||voiceMatrices!.get("eleanor");
    if(!mat)throw Error("KITTEN_VOICE_NOT_FOUND");
-   const ids=textToTokenIds(text.trim(),cmuDict!,vocabMap!);
-   const refRow=Math.min(Math.max(0,ids.length-2),509);
-   const styleVec=mat.slice(refRow*256,(refRow+1)*256);
-   const rate=typeof speed==="number"&&Number.isFinite(speed)?Math.max(0.6,Math.min(1.5,speed)):1;
-   const results=await session!.run({
-    input_ids:new ort.Tensor("int64",BigInt64Array.from(ids,BigInt),[1,ids.length]),
-    style:new ort.Tensor("float32",styleVec,[1,256]),
-    speed:new ort.Tensor("float32",Float32Array.from([rate]),[1])
-   });
-   const pcm=results[session!.outputNames[0]].data as Float32Array;
+   const baseRate=typeof speed==="number"&&Number.isFinite(speed)?Math.max(0.6,Math.min(1.5,speed)):1;
+   const clauses=splitProsodyClauses(text.trim());
+   const rendered:Array<{pcm:Float32Array;pauseMs:number}>=[];
+   for(const clause of clauses){
+    const ids=textToTokenIds(clause.text,cmuDict!,vocabMap!);
+    if(ids.length<=2)continue;
+    const refRow=Math.min(Math.max(0,ids.length-2),509);
+    const styleVec=mat.slice(refRow*256,(refRow+1)*256);
+    const rate=Math.max(0.6,Math.min(1.5,baseRate*clause.speedScale));
+    const results=await session!.run({
+     input_ids:new ort.Tensor("int64",BigInt64Array.from(ids,BigInt),[1,ids.length]),
+     style:new ort.Tensor("float32",styleVec,[1,256]),
+     speed:new ort.Tensor("float32",Float32Array.from([rate]),[1])
+    });
+    rendered.push({pcm:results[session!.outputNames[0]].data as Float32Array,pauseMs:clause.pauseMs});
+   }
+   if(!rendered.length)throw Error("KITTEN_EMPTY_TOKENS");
+   const pcm=rendered.length===1?rendered[0].pcm:concatClausesWithFades(rendered);
    let peak=0;
    for(let i=0;i<pcm.length;i++){
     const a=Math.abs(pcm[i]);
