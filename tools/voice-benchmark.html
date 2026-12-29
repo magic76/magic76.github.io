@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Koolo · 英文語音試聽</title>
+<style>
+body{font:16px/1.55 system-ui;background:#f4f6fc;color:#1a2341;margin:32px auto;padding:0 16px;max-width:640px}
+small{color:#525e78}section{background:white;margin:12px 0;padding:16px;border-radius:18px}
+button{float:right;border:none;border-radius:18px;background:#4835ae;color:white;padding:9px 16px;font:inherit}
+button:disabled{opacity:.45}output{display:block;font-size:14px;margin-top:6px;overflow-wrap:anywhere}
+audio{width:100%;margin-top:10px}h1{font-size:24px}strong{color:#5540b6}
+</style>
+<strong>KOOLO　/　VOICE LAB</strong>
+<h1>I wake up at six, but I get up at seven.</h1>
+<p>我六點醒來，但七點才起床。</p>
+<small>點選才載入。標示為模型大小，另需共用引擎約 12.44 MB、音色和字典（未壓縮大小），Kokoro 92.4 MB 版合計超過 100 MB，建議使用 Wi-Fi。固定音素測試，每次先合成一次，再取三次暖機後整句生成的中位數。倍率為音長除以生成時間，未計下載與播放。音檔可重播。</small>
+<main></main>
+<script type="module">
+const cdn='https://cdn.jsdelivr.net/npm/';
+const runtime=cdn+'onnxruntime-web@1.24.3/dist/';
+const revisions={
+  'KittenML/kitten-tts-2-nano':'0843ae614780b04e4260c91b601e374c4b81250d',
+  'KittenML/kitten-tts-2-pico':'a5632deac7d92f6178db814d933eba746a97f2dc',
+  'KittenML/kitten-tts-2-mini':'8e89ae2a718ee4bb893c67d67657e520e6112faf',
+  'KittenML/kitten-tts-nano-0.8-int8':'84781d74e29ee25217551556398b42f80593a813',
+  'onnx-community/Kokoro-82M-v1.0-ONNX':'1939ad2a8e416c0acfeecc08a694d14ef25f2231',
+  'rhasspy/piper-voices':'b35e8d70c72a6e090b48d2886a80bce91d8a9593'
+};
+const hf=repo=>'https://huggingface.co/'+repo+'/resolve/'+revisions[repo]+'/';
+const kokoro=hf('onnx-community/Kokoro-82M-v1.0-ONNX');
+const piper=hf('rhasspy/piper-voices')+'en/en_US/ljspeech/medium/en_US-ljspeech-medium.onnx';
+const old=hf('KittenML/kitten-tts-nano-0.8-int8');
+const models=[];
+for(const family of ['pico','nano','mini']){
+  const base=hf('KittenML/kitten-tts-2-'+family);
+  const stem='kitten_tts_2_'+family+(family==='mini'?'':'_en');
+  for(const bits of [4,8]){
+    models.push({name:'Kitten 2 '+family+' INT'+bits,kind:'tiny',
+      size:({pico:[4,8],nano:[8.8,17.4],mini:[47.5,82.7]})[family][bits===4?0:1],
+      url:base+stem+(bits===4?'_int4':'')+'.onnx',voice:base+'voices_en.npz',dict:base+'vocab.json'});
+  }
+}
+models.push({name:'Kitten 0.8 Nano',size:24.4,kind:'old',url:old+'kitten_tts_nano_v0_8.onnx',voice:old+'voices.npz',dict:kokoro+'tokenizer.json'},
+  {name:'Piper · LJSpeech',size:63.5,kind:'piper',url:piper,dict:piper+'.json'});
+for(const [file,size] of [['q8f16',86],['quantized',92.4]]){
+  models.push({name:'Kokoro '+file,size,kind:'kokoro',url:kokoro+'onnx/model_'+file+'.onnx',
+    voice:cdn+'kokoro-js@1.2.1/voices/af_heart.bin',dict:kokoro+'tokenizer.json'});
+}
+async function bytes(url){
+  const response=await fetch(url);
+  if(!response.ok)throw Error('HTTP '+response.status+' '+url);
+  return new Uint8Array(await response.arrayBuffer());
+}
+async function styleRow(model,data,index){
+  if(model.kind!=='kokoro'){
+    const {unzipSync}=await import(cdn+'fflate@0.8.2/esm/browser.js');
+    const key=model.kind==='old'?'expr-voice-2-f.npy':'eleanor.npy';
+    const npy=unzipSync(data,{filter:f=>f.name===key})[key];
+    const header=10+new DataView(npy.buffer,npy.byteOffset).getUint16(8,true);
+    data=npy.slice(header);
+  }
+  const row=new Float32Array(data.slice(index*1024,(index+1)*1024).buffer);
+  if(row.length!==256||!row.every(Number.isFinite))throw Error('音色格式不符');
+  return row;
+}
+async function inputs(ort,model,config,voice){
+  const tensor=(data,shape)=>new ort.Tensor('float32',Float32Array.from(data),shape);
+  const ids=a=>new ort.Tensor('int64',BigInt64Array.from(a,BigInt),[1,a.length]);
+  const ipa='aɪ wˈeɪk ˈʌp æt sˈɪks, bət aɪ ɡˈɛt ˈʌp æt sˈɛvən.';
+  if(model.kind==='piper'){
+    const map=config.phoneme_id_map;
+    const tokens=['^',...[...ipa].flatMap(c=>[c,'_']),'$'].flatMap(c=>map[c]);
+    return {input:ids(tokens),input_lengths:new ort.Tensor('int64',BigInt64Array.of(BigInt(tokens.length)),[1]),
+      scales:tensor([0.667,1,0.333],[3])};
+  }
+  const tiny=model.kind==='tiny';
+  const vocab=tiny?config:config.model.vocab;
+  const text=model.kind==='old'?ipa:ipa.replaceAll('aɪ','I').replaceAll('eɪ','A');
+  const tokens=[0,...[...text].map(c=>vocab[c]),...(tiny?[10,0]:[0])];
+  const style=await styleRow(model,voice,tokens.length-(model.kind==='kokoro'?2:1));
+  return {input_ids:ids(tokens),style:tensor(style,[1,256]),speed:tensor([model.kind==='old'?0.8:1],[1])};
+}
+function wav(samples,rate){
+  const data=new ArrayBuffer(44+samples.length*2);
+  const view=new DataView(data);
+  const write=(offset,text)=>new Uint8Array(data,offset,text.length).set(new TextEncoder().encode(text));
+  write(0,'RIFF');write(8,'WAVEfmt ');write(36,'data');
+  for(const [i,x] of [[4,data.byteLength-8],[16,16],[24,rate],[28,rate*2],[40,data.byteLength-44]])view.setUint32(i,x,true);
+  for(const [i,x] of [[20,1],[22,1],[32,2],[34,16]])view.setUint16(i,x,true);
+  samples.forEach((x,i)=>view.setInt16(44+i*2,Math.min(1,Math.max(-1,x))*32767,true));
+  return new Blob([data],{type:'audio/wav'});
+}
+async function run(model,out,player){
+  out.textContent='載入模型與音色…';
+  const ort=await import(runtime+'ort.wasm.min.mjs');
+  ort.env.wasm.wasmPaths=runtime;
+  ort.env.wasm.numThreads=1;
+  const weights=await bytes(model.url);
+  if(weights.length>=100000000)throw Error('模型超過限制');
+  const voice=model.voice?await bytes(model.voice):new Uint8Array();
+  const dict=await bytes(model.dict);
+  const feeds=await inputs(ort,model,JSON.parse(new TextDecoder().decode(dict)),voice);
+  out.textContent='建立模型…';
+  const session=await ort.InferenceSession.create(weights,{executionProviders:['wasm']});
+  try{
+    const times=[];
+    let samples;
+    for(let i=0;i<4;i++){
+      out.textContent='合成中 '+(i+1)+' / 4';
+      const start=performance.now();
+      const result=Object.values(await session.run(feeds));
+      times.push(performance.now()-start);
+      samples=result.find(t=>t.type==='float32'&&t.size>1000)?.data;
+      if(!samples||!samples.every(Number.isFinite)||!samples.some(x=>Math.abs(x)>0.01))throw Error('無有效音訊');
+      const durations=result.find(t=>t.type==='int64'||t.type==='int32');
+      if(model.kind==='tiny'&&durations){
+        const frames=Array.from(durations.data,Number);
+        const tail=Math.max(0,frames.at(-1)-1)*Math.round(samples.length/frames.reduce((a,b)=>a+b,0));
+        if(tail&&tail<samples.length)samples=samples.slice(0,-tail);
+      }
+    }
+    const rate=model.kind==='piper'?22050:24000;
+    const median=times.slice(1).sort((a,b)=>a-b)[1];
+    const mb=((weights.length+voice.length+dict.length)/1e6).toFixed(2);
+    const duration=samples.length/rate;
+    if(player.src)URL.revokeObjectURL(player.src);
+    player.src=URL.createObjectURL(wav(samples,rate));
+    player.hidden=false;
+    out.textContent=mb+' MB 含音色字典 · 首輪 '+Math.round(times[0])+' ms · 暖機後 '+Math.round(median)+' ms · 音長 '+duration.toFixed(2)+' 秒 · '+(duration*1000/median).toFixed(2)+'×';
+  }finally{await session.release()}
+}
+for(const model of models.sort((a,b)=>a.size-b.size)){
+  const panel=document.createElement('section');
+  panel.innerHTML='<button>測試</button><b></b><br><small></small><output></output><audio controls hidden></audio>';
+  const [button,label,,size,out,player]=panel.children;
+  label.textContent=model.name;
+  size.textContent='約 '+model.size+' MB';
+  button.onclick=async()=>{
+    document.querySelectorAll('audio').forEach(a=>a.pause());
+    const buttons=document.querySelectorAll('button');
+    buttons.forEach(b=>b.disabled=true);
+    try{await run(model,out,player)}
+    catch(error){out.textContent='失敗 · '+error.message;console.error(error)}
+    finally{buttons.forEach(b=>b.disabled=false)}
+  };
+  player.onplay=()=>document.querySelectorAll('audio').forEach(a=>{if(a!==player)a.pause()});
+  document.querySelector('main').append(panel);
+}
+</script>
+</html>
