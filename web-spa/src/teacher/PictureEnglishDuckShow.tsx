@@ -7,7 +7,7 @@ import type {DuckAction} from "../components/KooloDuckBuddy";
 import type {PictureEnglishLesson} from "./pictureEnglishTypes";
 import {resolveDuckTheaterScene} from "./duckTheaterScenes";
 import {speakLearningText,stopLearningSpeech,type LearningSpeechSpeed} from "./learningSpeech";
-import {installPiperVoice} from "./learningPiper";
+import {installPiperVoice,PIPER_CAT_VOICE_ID} from "./learningPiper";
 import {playDuckSfx} from "./duckShowSfx";
 import {pictureStory} from "./pictureStoryCourse";
 import {loadStorySubtitles} from "./pictureStorySubtitles";
@@ -53,6 +53,42 @@ const loaders:Record<Series,()=>Promise<StoryPack>>={
 const packs:Partial<Record<Series,Promise<StoryPack>>>={};
 function loadSeries(group:Series){
   return packs[group]??=loaders[group]();
+}
+
+function seedFor(text:string){
+  let h=0;
+  for(let i=0;i<text.length;i++)h=(h*31+text.charCodeAt(i))>>>0;
+  return h;
+}
+
+const HOOK_INTROS=["Hey, picture this. ","Wait a second. ","Okay, imagine this. ","Listen to this one. "];
+const TWIST_LEADS=["And then, plot twist: ","Wait for it. ","Here's the catch: ","And guess what? "];
+const QUIZ_LEADS=["Alright, quick check! ","Your turn to guess. ","Okay, pop quiz! "];
+const REPEAT_LEADS=["Nice! Now say it out loud with me: ","Good one! Try saying it: ","Your turn. Repeat after me: "];
+const RECAP_LEADS=["So remember: ","Easy, right? ","Here's the takeaway: "];
+const RIGHT_PRAISE=["Spot on! Now say the full sentence.","Nailed it! Say it out loud.","Boom, you got it! Try the full line."];
+const WRONG_NUDGE=["Almost! Think back to the story.","Close one! Give it another shot."];
+const CAT_HOOK_ASIDES=["Wait, really?","Haha, classic!","Oh no, what happened?","No way!"];
+const CAT_RECAP_ASIDES=["Ooh, that makes sense!","Aha, got it now!","Easy peasy!","Nice, I'll remember that!"];
+
+function humanizeDuckSpeech(cur:ShowSceneBeat,beatIdx:number,lessonId:string,isStory:boolean):string{
+  const base=cur.speechText?.trim();
+  if(!base||!isStory)return base||"";
+  const s=seedFor(lessonId+":"+beatIdx);
+  if(beatIdx===0)return HOOK_INTROS[s%HOOK_INTROS.length]+base;
+  if(cur.cue==="answer")return QUIZ_LEADS[s%QUIZ_LEADS.length]+base;
+  if(cur.cue==="repeat")return REPEAT_LEADS[s%REPEAT_LEADS.length]+base;
+  if(cur.cue==="recap")return RECAP_LEADS[s%RECAP_LEADS.length]+base;
+  if(beatIdx===3&&cur.cue==="teach")return TWIST_LEADS[s%TWIST_LEADS.length]+base;
+  return base;
+}
+
+function catBanterForBeat(cur:ShowSceneBeat,beatIdx:number,lessonId:string,isStory:boolean):string|null{
+  if(!isStory)return null;
+  const s=seedFor(lessonId);
+  if(beatIdx===0)return CAT_HOOK_ASIDES[s%CAT_HOOK_ASIDES.length];
+  if(cur.cue==="recap")return CAT_RECAP_ASIDES[(s+1)%CAT_RECAP_ASIDES.length];
+  return null;
 }
 
 function buildShowBeats(lesson:PictureEnglishLesson,locale:string):ShowSceneBeat[]{
@@ -217,7 +253,10 @@ export function PictureEnglishDuckShow({
   useEffect(()=>{
     let active=true;
     void installPiperVoice(()=>{}).catch((error:unknown)=>{
-      if(active)console.warn("Piper Kristin background download failed; device speech remains active",error);
+      if(active)console.warn("Piper LJSpeech background download failed; device speech remains active",error);
+    });
+    void installPiperVoice(()=>{},PIPER_CAT_VOICE_ID).catch((error:unknown)=>{
+      if(active)console.warn("Piper Bryce background download failed; Cat uses fallback voice",error);
     });
     return()=>{active=false};
   },[]);
@@ -233,6 +272,7 @@ export function PictureEnglishDuckShow({
   pickedStateRef.current=pickedChoice===null?"none":beat.answerChoices?.[pickedChoice]?.correct?"correct":"incorrect";
   const pokeRef=useRef<{until:number;action:DuckAction}>({until:0,action:"wave"});
   const catPokeRef=useRef<{until:number}>({until:0});
+  const catAsideRef=useRef<string|null>(null);
   const writing=useRef({start:Infinity,duration:1,fraction:0,audio:null as HTMLAudioElement|null});
   const [revealed,setRevealed]=useState<ShowSceneBeat|null>(null);
   const animRef=useRef({
@@ -346,11 +386,12 @@ export function PictureEnglishDuckShow({
         redraw.current?.();
       };
       let voiced=false;
-      if(!muted&&cur.speechText){
+      const spokenText=humanizeDuckSpeech(cur,beatIdx,lesson.id,Boolean(row));
+      if(!muted&&spokenText){
         speaking.current=true;
         const speechStarted=performance.now();
         try{
-          await speakLearningText(cur.speechText,cur.speechLang,{speed,onPlayback:begin});
+          await speakLearningText(spokenText,cur.speechLang,{speed,onPlayback:begin});
           // Guard against native bridge dispatch or blocked autoplay resolving instantly (<400ms)
           if(performance.now()-speechStarted>=400)voiced=true;
         }catch{ /* Keep a readable silent lesson if TTS is unavailable. */ }
@@ -359,6 +400,24 @@ export function PictureEnglishDuckShow({
       }
       if(!voiced)begin();
       if(voiced)reveal();
+      const catLine=catBanterForBeat(cur,beatIdx,lesson.id,Boolean(row));
+      if(!muted&&catLine&&voiced){
+        catAsideRef.current=catLine;
+        redraw.current?.();
+        try{
+          await speakLearningText(catLine,"en",{
+            speed,
+            voiceIndex:1,
+            pitch:0.72,
+            rateScale:0.96,
+            piperPitchScale:0.9,
+            piperVoiceId:PIPER_CAT_VOICE_ID
+          });
+        }catch{ /* Keep class flowing if secondary banter fails. */ }
+        if(!current())return;
+        catAsideRef.current=null;
+        redraw.current?.();
+      }
       if(cur.pauseMs){
         if(!voiced){
           await wait((cur.holdMs-cur.pauseMs)*(speed==="slow"?1.2:1));
@@ -389,14 +448,15 @@ export function PictureEnglishDuckShow({
       window.clearTimeout(timer);
       if(wakeWaitRef.current){wakeWaitRef.current();wakeWaitRef.current=null}
       speaking.current=false;
+      catAsideRef.current=null;
       if(current())runIdRef.current+=1;
       stopLearningSpeech();
     };
-  },[playing,beatIdx,beats,muted,speed,replay,lesson.id,guided]);
+  },[playing,beatIdx,beats,muted,speed,replay,lesson.id,guided,row]);
 
   useEffect(()=>()=>stopLearningSpeech(),[]);
 
-  useDuckShowCanvas({guided,canvasRef,beatRef,beatIdxRef,finishedRef,pickedStateRef,pokeRef,catPokeRef,writing,playbackRef,animRef,speaking,redraw,setRevealed});
+  useDuckShowCanvas({guided,canvasRef,beatRef,beatIdxRef,finishedRef,pickedStateRef,pokeRef,catPokeRef,catAsideRef,writing,playbackRef,animRef,speaking,redraw,setRevealed});
 
   function playLine(index:number){
     setPosition({id:lesson.id,index});
@@ -479,7 +539,12 @@ export function PictureEnglishDuckShow({
           st.hop=1;
           st.squashX=0.9;
           st.squashY=1.12;
-          if(!muted)playDuckSfx(choice.correct?"dance":"whoa");
+          if(!muted){
+            playDuckSfx(choice.correct?"dance":"whoa");
+            const pool=choice.correct?RIGHT_PRAISE:WRONG_NUDGE;
+            const praise=pool[seedFor(beat.id+index)%pool.length];
+            void speakLearningText(praise,"en",{speed}).catch(()=>{});
+          }
           if(choice.correct){
             const colors=["#e69528","#8e2a63","#3e7c59","#f2c14e","#5b8cc4"];
             for(let i=0;i<14;i++){
