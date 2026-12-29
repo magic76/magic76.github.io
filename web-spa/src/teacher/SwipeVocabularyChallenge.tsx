@@ -44,7 +44,7 @@ export function SwipeVocabularyChallenge({language,reviewMode,children}:Props){
  const sound=useRef<HTMLAudioElement>(null),exits=useRef<HTMLDivElement>(null);
  const audio=useRef<AudioContext|null>(null);
  const previous=useRef<ReturnType<typeof choose>|undefined>(undefined),bag=useRef<ReturnType<typeof choose>[]>([]);
- const gesture=useRef({id:-1,x:0,y:0,time:0,last:0,speed:0,moved:false});
+ const gesture=useRef({id:-1,x:0,y:0,time:0,last:0,speed:0,moved:false,pressed:0,held:0,peak:0,lastTurn:0,turns:0});
  const lock=useRef(false),undo=useRef<null|(()=>void)>(null);
  const navigate=useNavigate(),word=cards[index];
  const ui=zh?["離開練習","更多練習","復原","點一下看意思","滑卡音效","進度已變更，無法復原","無法儲存進度"]:ja?["終了","その他","元に戻す","タップして意味を見る","効果音","進捗が変わりました","保存できません"]:["Exit practice","More practice","Undo","Tap for meaning","Swipe sound","Progress changed. Cannot undo.","Could not save progress"];
@@ -59,7 +59,7 @@ export function SwipeVocabularyChallenge({language,reviewMode,children}:Props){
   void speakLearningText(word[0],language,{speed:slow?"slow":"normal"}).catch(()=>setNotice(t("vocabulary.speechFailed")));
  }
  function reset(next:VocabularyWord[]){
-  exits.current?.replaceChildren();undo.current=null;setCards(next);setIndex(0);setMissed([]);setFlipped(false);setNotice("");
+  dialog.current?.focus();exits.current?.replaceChildren();undo.current=null;setCards(next);setIndex(0);setMissed([]);setFlipped(false);setNotice("");
  }
  function rate(isKnown:boolean,x=0,y=0,speed=0){
   const card=deck.current?.firstElementChild as HTMLElement|null;
@@ -85,11 +85,13 @@ export function SwipeVocabularyChallenge({language,reviewMode,children}:Props){
   if(!isKnown)setMissed([...missed,word]);
   setDailyCount(todayVocabulary(language));setIndex(index+1);setFlipped(false);setNotice("");
   if(card.contains(document.activeElement))dialog.current?.focus();
-  const effect=choose(speed,previous.current,bag.current);
+  const {held,turns}=gesture.current;
+  const power=speed+(x!==0&&held>=420 ? .85 : 0);
+  const effect=choose(power,previous.current,bag.current);
   previous.current=effect;
   if(!reduced&&exits.current){
    try{
-    exitCard(exits.current,card,effect,direction,x,y,speed);
+    exitCard(exits.current,card,effect,direction,x,y,power,x===0?0:turns);
     card.nextElementSibling?.animate?.([{transform:"translateY(18px) scale(.96)"},{transform:"none"}],{duration:145,easing:"ease-out"});
    }catch{exits.current.replaceChildren()}
   }
@@ -97,7 +99,7 @@ export function SwipeVocabularyChallenge({language,reviewMode,children}:Props){
    try{
     const ctx=audio.current??=new AudioContext();
     if(ctx.state==="suspended")void ctx.resume().catch(()=>{});
-    playSwipe(ctx,effect,speed);
+    playSwipe(ctx,effect,power);
    }catch{
     if(sound.current){sound.current.volume=.25;sound.current.currentTime=0;void sound.current.play().catch(()=>{})}
    }
@@ -107,7 +109,7 @@ export function SwipeVocabularyChallenge({language,reviewMode,children}:Props){
  }
  function onPointerDown(e:ReactPointerEvent<HTMLDivElement>){
   if(lock.current||!e.isPrimary||e.button!==0||(e.target as Element).closest("button:not(.swipe-face)"))return;
-  gesture.current={id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp,last:0,speed:0,moved:false};
+  gesture.current={id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp,last:0,speed:0,moved:false,pressed:e.timeStamp,held:0,peak:0,lastTurn:0,turns:0};
   e.currentTarget.getAnimations().forEach(a=>a.cancel());
  }
  function onPointerMove(e:ReactPointerEvent<HTMLDivElement>){
@@ -116,9 +118,14 @@ export function SwipeVocabularyChallenge({language,reviewMode,children}:Props){
   const x=e.clientX-g.x,y=e.clientY-g.y,card=e.currentTarget;
   if(!g.moved){
    if(Math.abs(x)<6||Math.abs(x)<Math.abs(y))return;
-   g.moved=true;card.setPointerCapture(e.pointerId);
+   g.held=e.timeStamp-g.pressed;g.moved=true;card.setPointerCapture(e.pointerId);
   }
-  if(e.timeStamp>g.time)g.speed=(x-g.last)/(e.timeStamp-g.time);
+  // Count deliberate direction reversals, filtering small finger tremors.
+  if(g.peak!==g.lastTurn&&Math.abs(x-g.peak)>22&&Math.sign(x-g.peak)!==Math.sign(g.peak-g.lastTurn)){
+   g.lastTurn=g.peak;g.turns++;
+  }
+  if(Math.abs(x-g.lastTurn)>Math.abs(g.peak-g.lastTurn))g.peak=x;
+  if(e.timeStamp>g.time)g.speed=.35*g.speed+.65*(x-g.last)/(e.timeStamp-g.time);
   g.time=e.timeStamp;g.last=x;
   card.style.transform=`translate3d(${x}px,${y}px,0) rotate(${x*.045}deg)`;
   card.dataset.side=Math.abs(x)<18?"":x>0?"right":"left";
