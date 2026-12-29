@@ -51,3 +51,11 @@ test("swipe vocabulary mode supports immediate directional rating and retains th
  assert.ok(challenge.includes("recordPlacement(word,isKnown,language)"));assert.ok(challenge.includes("recordVocab(word[0],isKnown,language)"));assert.ok(challenge.includes("koolo-vocab-swipe.ogg"));
  assert.ok(styles.includes("prefers-reduced-motion"));
 });
+
+test("swipe cards are the default vocabulary practice and choice mode remains available",()=>{
+ const page=read("VocabularyPage.tsx"),challenge=read("SwipeVocabularyChallenge.tsx");
+ assert.ok(page.includes('mode==="choice"'));
+ assert.ok(page.includes('<SwipeVocabularyChallenge language={language} reviewMode={reviewMode}/>'));
+ assert.ok(challenge.includes('reviewVocabularyPool(reviewMode,native,language)'));
+ assert.ok(challenge.includes('todayVocabulary(language)'));
+});
