@@ -15,6 +15,7 @@ import"./learningFlow.css";
 
 function unique<T extends{text:string}>(items:T[]){const seen=new Set<string>();return items.filter(item=>{const key=item.text.trim().toLocaleLowerCase();if(seen.has(key))return false;seen.add(key);return true})}
 
+const PhraseSwipePractice=lazy(()=>import("./phraseSwipePractice"));
 const WordBuildingPractice=lazy(()=>import("./WordBuildingPractice").then(m=>({default:m.WordBuildingPractice})));
 export function PhrasebookPage(){
  const target=useTeacherStore(s=>s.targetLanguage),code=learningLanguageCode(target)||"en";
@@ -23,10 +24,16 @@ export function PhrasebookPage(){
  // Keep saved listening-context URLs working, but retire the generic listening entry.
  if(view==="listening"&&!params.get("set"))return <Navigate to="/teacher/phrasebook?view=word-building" replace/>;
  if(view==="word-building")return <div className="crew-learning-focus crew-phrase-learning">
-  <LearningStudyNav active="word-building"/>
   <Suspense fallback={<p role="status" className="meta">{t("common:loading")}</p>}><WordBuildingPractice locale={i18n.resolvedLanguage||"en"}/></Suspense>
  </div>;
- return <PhrasebookSession key={code} code={code} target={target}/>;
+ const cards=params.get("list")!=="1"&&view!=="listening";
+ if(cards&&view!=="review"){
+  const collocations=code==="en"&&params.get("topic")==="collocations";
+  return <Suspense fallback={<p role="status">{t("common:loading")}</p>}>
+   <PhraseSwipePractice key={code+":"+collocations} code={code} collocations={collocations}/>
+  </Suspense>;
+ }
+ return <PhrasebookSession key={code+":"+view+":"+cards+":"+params.get("due")} code={code} target={target}/>;
 }
 function PhrasebookSession({code,target}:{code:NonNullable<ReturnType<typeof learningLanguageCode>>;target:string}){
  const{t,i18n}=useTranslation("teacher");
@@ -73,6 +80,12 @@ function PhrasebookSession({code,target}:{code:NonNullable<ReturnType<typeof lea
   const shift=quizIndex%clean.length;
   return [...clean.slice(shift),...clean.slice(0,shift)];
  },[current,pool,quizIndex]);
+ if(view==="review"&&params.get("list")!=="1"){
+  if(deckState==="loading")return <p role="status">{t("common:loading")}</p>;
+  if(deckState==="ready"&&visibleItems.length)return <Suspense fallback={<p role="status">{t("common:loading")}</p>}>
+   <PhraseSwipePractice key={code+":review:"+dueOnly} code={code} saved={visibleItems} dueOnly={dueOnly}/>
+  </Suspense>;
+ }
  return <div className="crew-learning-focus crew-phrase-learning">
   <LearningStudyNav active={view}/>
   <section className="hero crew-learning-page-heading"><span className="kicker">{t("phrasebook.kicker")}</span><h1>{view==="review"?(zh?"學習收藏與複習":ja?"保存した教材と復習":"Saved learning & review"):view==="listening"?t("phrasebook.listeningTitle"):t("phrasebook.title")}</h1>{view==="phrasebook"&&<p>{t("phrasebook.intro")}</p>}</section>
@@ -98,7 +111,9 @@ function PhrasebookSession({code,target}:{code:NonNullable<ReturnType<typeof lea
 
   {view==="review"&&code==="en"&&<SelfStudyHistoryPanel locale={i18n.resolvedLanguage||"en"}/>}
   {view==="review"&&<section className="section"><div className="section-head"><h2>{t("phrasebook.mySaved")}</h2>{deckState==="ready"&&<small>{t("phrasebook.savedCount",{count:items.length,due})}</small>}</div>
-   <div className="actions"><Link className={"btn small "+(dueOnly?"primary":"secondary")} to="/teacher/phrasebook?view=review&due=1">{zh?"待複習":ja?"復習対象":"Due"} ({due})</Link><Link className={"btn small "+(!dueOnly?"primary":"secondary")} to="/teacher/phrasebook?view=review">{zh?"全部收藏":ja?"すべての保存項目":"All saved"} ({items.length})</Link></div>
+   <div className="actions">
+   {visibleItems.length>0&&<Link className="btn primary small" to={dueOnly?"/teacher/phrasebook?view=review&due=1":"/teacher/phrasebook?view=review"}>{zh?"開始滑卡":ja?"カードで復習":"Review cards"}</Link>}
+   <Link className={"btn small "+(dueOnly?"primary":"secondary")} to="/teacher/phrasebook?view=review&due=1&list=1">{zh?"待複習":ja?"復習対象":"Due"} ({due})</Link><Link className={"btn small "+(!dueOnly?"primary":"secondary")} to="/teacher/phrasebook?view=review&list=1">{zh?"全部收藏":ja?"すべての保存項目":"All saved"} ({items.length})</Link></div>
    <div className="learning-deck-list" aria-busy={deckState==="loading"}>
     {deckState==="loading"?<div className="learning-deck-card crew-learning-placeholder" role="status" aria-label={t("common:loading")}/>:
      deckState==="error"?<div className="notice" role="alert"><span>{t("phrasebook.readFailed")}</span><button className="btn secondary small" onClick={refresh}>{t("vocabulary.retry")}</button></div>:
@@ -108,7 +123,7 @@ function PhrasebookSession({code,target}:{code:NonNullable<ReturnType<typeof lea
     <div className="crew-phrase-card-actions"><button className="btn secondary small" disabled={activePhrase!==null} onClick={()=>void listen(x.originalText,legacyLanguage(x))}>🔊 {t("phrasebook.listen")}</button><button className="btn secondary small" disabled={activePhrase!==null} onClick={()=>void listen(x.originalText,legacyLanguage(x),true)}>🐢 {t("phrasebook.slow")}</button>{practiceButton("saved:"+x.id)}</div>
     {practicePanel("saved:"+x.id,x.originalText,legacyLanguage(x))}
     <div className="actions"><button className="btn secondary small" onClick={()=>{reviewDeckItem(x.id);refresh()}}>{t("phrasebook.reviewed")}</button>{x.nextReviewAt&&<small className="meta">{t("phrasebook.nextReview",{date:new Date(x.nextReviewAt).toLocaleDateString()})}</small>}</div>
-   </article>):<div className="notice"><div><b>{dueOnly&&items.length?(zh?"今日已無待複習項目":ja?"今日の復習項目はありません":"No items due today"):t("phrasebook.emptyTitle")}</b><p>{dueOnly&&items.length?(zh?"你可以查看全部收藏。":ja?"すべての保存項目を確認できます。":"You can still browse all saved items."):t("phrasebook.emptyDesc")}</p></div></div>}</div>
+   </article>):<div className="notice"><div><b>{dueOnly&&items.length?(zh?"今日已無待複習項目":ja?"今日の復習項目はありません":"No items due today"):t("phrasebook.emptyTitle")}</b><p>{dueOnly&&items.length?<Link to="/teacher/phrasebook?view=review">{zh?"複習全部收藏":ja?"すべて復習":"Review all saved cards"}</Link>:t("phrasebook.emptyDesc")}</p></div></div>}</div>
   </section>}
  </div>;
 }

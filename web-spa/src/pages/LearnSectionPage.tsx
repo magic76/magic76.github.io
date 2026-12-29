@@ -53,7 +53,13 @@ export function LearnSectionPage({teacherEntry=false,languageGate}:{teacherEntry
    <section className="learn-practice-group" aria-labelledby="learn-practice-title"><h2 id="learn-practice-title">{teacher("learnSlim.practiceGroup")}</h2><div className="learn-practice-grid">
     <Link className="learn-practice-card" to="/teacher/pronunciation"><span className="learn-practice-icon"><Icon name="mic"/></span><span><strong>{teacher("learnHub.pronunciation")}</strong><small>{teacher("learnHub.pronunciationDesc")}</small></span><span className="learn-practice-arrow" aria-hidden="true">›</span></Link>
     {shownTarget!=="英文"&&<Link className="learn-practice-card" to="/teacher/scenarios"><span className="learn-practice-icon"><Icon name="scene"/></span><span><strong>{teacher("learnHub.scenario")}</strong><small>{teacher("learnHub.scenarioDesc")}</small></span><span className="learn-practice-arrow" aria-hidden="true">›</span></Link>}
-    <Link className="learn-practice-card" to="/teacher/vocabulary"><span className="learn-practice-icon"><Icon name="cards"/></span><span><strong>{teacher("learnSlim.vocabulary")}</strong><small>{teacher("learnHub.vocabularyDesc")}</small></span><span className="learn-practice-arrow" aria-hidden="true">›</span></Link>
+    {shownTarget==="英文"?<>
+     <Link className="learn-practice-card" to="/teacher/vocabulary"><span className="learn-practice-icon"><Icon name="cards"/></span><strong>{teacher("learn.vocab")}</strong><span className="learn-practice-arrow" aria-hidden="true">›</span></Link>
+     <Link className="learn-practice-card" to="/teacher/phrasebook"><span className="learn-practice-icon"><Icon name="messages-square"/></span><strong>{teacher("learn.phrases")}</strong><span className="learn-practice-arrow" aria-hidden="true">›</span></Link>
+     <Link className="learn-practice-card" to="/teacher/phrasebook?view=review"><span className="learn-practice-icon"><Icon name="history"/></span><strong>{teacher("hub.saved")}</strong><span className="learn-practice-arrow" aria-hidden="true">›</span></Link>
+    </>:
+     <Link className="learn-practice-card" to="/teacher/japanese/vocab"><span className="learn-practice-icon"><Icon name="cards"/></span><strong>{teacher("hub.japaneseVocab")}</strong><span className="learn-practice-arrow" aria-hidden="true">›</span></Link>
+    }
    </div></section>
    <details className="learn-slim-secondary"><summary><strong>{teacher("learnSlim.specific")}</strong><Arrow direction="down" size={16} className="learn-slim-chevron"/></summary><div className="learn-slim-secondary-content">
     <nav className="learn-slim-secondary-links" aria-label={teacher("learnSlim.specific")}>

@@ -3,7 +3,7 @@ import {ContextVocabularyChallenge} from "./ContextVocabularyChallenge";
 import {SwipeVocabularyChallenge} from "./SwipeVocabularyChallenge";
 import {SpeedVocabularyChallenge,speedVocabularyTitle} from "./SpeedVocabularyChallenge";
 import {Arrow} from "../components/Arrow";
-import {useEffect,useMemo,useRef,useState} from "react";
+import {lazy,Suspense,useEffect,useMemo,useRef,useState} from "react";
 import {useTranslation} from "react-i18next";
 import {Link,useSearchParams} from "react-router-dom";
 import {useRouteNamespace} from "../i18n/useRouteNamespace";
@@ -12,13 +12,16 @@ import {useTeacherStore} from "../store/teacherStore";
 import {teacherText} from "./teacherLocale";
 import {localizedVocabulary} from "./vocabularyContent";
 import {type VocabularyWord} from "./vocabularyCatalog";
-import {chooseVocabulary,vocabularyChoices,nativeVocabularyChoicesReady,chooseReviewVocabulary,reviewVocabularyPool,type VocabularyReviewMode} from "./vocabularyQueue";
+import {chooseVocabulary,vocabularyChoices,nativeVocabularyChoicesReady,chooseReviewVocabulary,type VocabularyReviewMode} from "./vocabularyQueue";
 import {placementState,placementLabel,recordPlacement} from "./adaptivePlacement";
 import {incrementTodayVocabulary,recordVocab,todayVocabulary,vocabStats} from "./vocabularyProgress";
 import {trackUsageEvent} from "../analytics/usage";
 import {speakLearningText} from "./learningSpeech";
-import {LearningStudyNav,SaveStudyItem} from "./LearningStudyNav";
+import {SaveStudyItem} from "./LearningStudyNav";
+import {PracticeRoom} from "./PracticeRoom";
+import {StudyMenu} from "./StudyMenu";
 import "./learningFlow.css";
+const TopicPractice=lazy(()=>import("./TopicPractice").then(m=>({default:m.TopicPractice})));
 
 const DAILY_GOAL=20;
 
@@ -27,32 +30,33 @@ export function VocabularyPage(){
  const target=useTeacherStore(s=>s.targetLanguage),language=learningLanguageCode(target)||"en";
  const {i18n}=useTranslation("teacher"),contextLocale=i18n.resolvedLanguage||"en";
  const [params]=useSearchParams(),value=params.get("review"),reviewMode=value==="due"||value==="weak"?value:undefined;
- if(language==="en"&&params.get("mode")==="speed")return <div className="crew-learning-focus"><LearningStudyNav active="vocabulary"/><Link className="btn secondary small" to="/teacher/vocabulary">← Vocabulary</Link><SpeedVocabularyChallenge/></div>;
- if(language==="en"&&params.get("mode")==="context")return <div className="crew-learning-focus"><LearningStudyNav active="vocabulary"/><Link className="btn secondary small" to="/teacher/vocabulary">← Vocabulary</Link><ContextVocabularyChallenge locale={contextLocale}/></div>;
- if(params.get("mode")==="choice")return <VocabularySession key={language+":"+(reviewMode||"normal")} language={language} reviewMode={reviewMode}/>;
- return <SwipeVocabularyChallenge key={language+":"+(reviewMode||"normal")} language={language} reviewMode={reviewMode}>
-  <SwipeMenu language={language} reviewMode={reviewMode}/>
- </SwipeVocabularyChallenge>;
-}
-
-function SwipeMenu({language,reviewMode}:{language:NonNullable<ReturnType<typeof learningLanguageCode>>;reviewMode?:VocabularyReviewMode}){
- const native=useTeacherStore(s=>s.nativeLanguage);
- const {i18n}=useTranslation("teacher");
- const zh=(i18n.resolvedLanguage||"en").startsWith("zh"),ja=(i18n.resolvedLanguage||"en").startsWith("ja");
- const dueCount=reviewVocabularyPool("due",native,language).length,weakCount=reviewVocabularyPool("weak",native,language).length;
- return <div className="crew-learning-focus vocab-practice">
-  <LearningStudyNav active="vocabulary"/>
-  <div className="crew-vocab-main-modes" aria-label={zh?"單字練習模式":ja?"単語練習モード":"Vocabulary practice modes"}>
-   <Link className="btn secondary small" to="/teacher/vocabulary?mode=choice">{zh?"選擇題練習":ja?"選択問題":"Multiple choice"}</Link>
-   {language==="en"&&<><Link className="btn secondary small" to="/teacher/vocabulary?mode=speed">{speedVocabularyTitle(i18n.resolvedLanguage||"en")}</Link><Link className="btn secondary small" to="/teacher/vocabulary?mode=context">{zh?"情境單字挑戰":ja?"文脈で英単語":"Vocabulary in context"}</Link></>}
-  </div>
-  <nav className="vocab-modes" aria-label={zh?"單字複習模式":ja?"単語の復習モード":"Vocabulary review mode"}>
-   <Link to="/teacher/vocabulary" aria-current={!reviewMode?"page":undefined}>{zh?"一般練習":ja?"通常練習":"Practice"}</Link>
-   <Link to="/teacher/vocabulary?review=due" aria-current={reviewMode==="due"?"page":undefined}>{zh?"到期複習":ja?"復習対象":"Due"} <span>{dueCount}</span></Link>
-   <Link to="/teacher/vocabulary?review=weak" aria-current={reviewMode==="weak"?"page":undefined}>{zh?"易錯單字":ja?"苦手な単語":"Weak words"} <span>{weakCount}</span></Link>
+ const zh=contextLocale.startsWith("zh"),ja=contextLocale.startsWith("ja"),topic=params.get("topic");
+ const back="/teacher/vocabulary?mode=swipe";
+ const timed=language==="en"&&(params.get("mode")==="speed"||(params.get("mode")==="choice"&&params.get("timed")==="1"));
+ if(language==="en"&&params.get("mode")==="context")return <PracticeRoom language={language} title={zh?"情境填空":ja?"文脈で英単語":"Vocabulary in context"} back={back}>
+  <ContextVocabularyChallenge locale={contextLocale}/>
+ </PracticeRoom>;
+ if(params.get("mode")==="choice"||timed)return <PracticeRoom key={timed?"timed":"choice"} language={language} title={zh?"選擇題練習":ja?"選択問題":"Multiple choice"} back={back} extra={<>
+  <nav className="practice-resources">
+   <Link to="/teacher/vocabulary?mode=choice&review=due">{zh?"測驗到期單字":ja?"復習テスト":"Test due words"}</Link>
+   <Link to="/teacher/vocabulary?mode=choice&review=weak">{zh?"測驗易錯單字":ja?"苦手な単語テスト":"Test weak words"}</Link>
   </nav>
-  {language==="en"&&<section className="section"><h2>{zh?"單字與片語延伸":ja?"単語・表現の追加練習":"More words and phrases"}</h2><div className="actions"><Link className="btn secondary small" to="/teacher/phrasebook">{zh?"實用片語":ja?"実用表現":"Useful phrases"}</Link><Link className="btn secondary small" to="/teacher/confusing-words/">{zh?"易混淆單字":ja?"間違えやすい英単語":"Confusing words"}</Link><Link className="btn secondary small" to="/teacher/english-tools?group=collocations">{zh?"搭配詞與句型":ja?"コロケーション":"Collocations"}</Link><Link className="btn secondary small" to="/teacher/workplace-english?view=vocabulary">{zh?"職場單字":ja?"職場の単語":"Workplace vocabulary"}</Link></div></section>}
-  </div>;
+  {language==="en"&&<nav className="practice-resources">
+   <Link to="/teacher/confusing-words/">{zh?"易混淆單字詳解":ja?"間違えやすい英単語":"Confusing words guide"}</Link>
+   <Link to="/teacher/english-tools?group=collocations">{zh?"搭配詞與句型查詢":ja?"コロケーション":"Collocations lookup"}</Link>
+   <Link to="/teacher/workplace-english?view=vocabulary">{zh?"職場單字查詢":ja?"職場の単語":"Workplace vocabulary lookup"}</Link>
+  </nav>}
+ </>}>
+  {language==="en"&&<nav className="practice-tabs">
+   <Link to="/teacher/vocabulary?mode=choice" aria-current={!timed&&!reviewMode?"page":undefined}>{zh?"一般測驗":ja?"通常テスト":"Practice"}</Link>
+   <Link to="/teacher/vocabulary?mode=choice&timed=1" aria-current={timed?"page":undefined}>{speedVocabularyTitle(contextLocale)}</Link>
+  </nav>}
+  {timed?<SpeedVocabularyChallenge/>:<VocabularySession key={language+":"+(reviewMode||"normal")} language={language} reviewMode={reviewMode}/>}
+ </PracticeRoom>;
+ if(language==="en"&&(topic==="workplace"||topic==="confusing"))return <Suspense fallback={<p role="status">…</p>}><TopicPractice topic={topic} zh={zh}/></Suspense>;
+ return <SwipeVocabularyChallenge key={language+":"+(reviewMode||"normal")} language={language} reviewMode={reviewMode}>
+  <StudyMenu language={language}/>
+ </SwipeVocabularyChallenge>;
 }
 function VocabularySession({language,reviewMode}:{language:NonNullable<ReturnType<typeof learningLanguageCode>>;reviewMode?:VocabularyReviewMode}){
  const {t,i18n}=useTranslation("teacher");
@@ -80,8 +84,6 @@ function VocabularySession({language,reviewMode}:{language:NonNullable<ReturnTyp
  const usingFallback=native!=="zh-TW"&&!nativeVocabularyChoicesReady(native,language);
  // An answer increments done after recordVocab, so stats refresh on actual progress changes.
  const stats=useMemo(()=>({...vocabStats(localizedVocabulary(native,language).map(x=>x[0]),language),done}),[native,language,done]);
- const weakCount=reviewVocabularyPool("weak",native,language).length,dueCount=reviewVocabularyPool("due",native,language).length;
-
  // A pending auto-advance must never update a quiz after navigation away.
  useEffect(()=>()=>{if(autoNextTimeoutRef.current!==null)clearTimeout(autoNextTimeoutRef.current)},[]);
 
@@ -143,25 +145,9 @@ function VocabularySession({language,reviewMode}:{language:NonNullable<ReturnTyp
   setWord(previous=>chooseVocabulary(score,previous,done,native,language));
  }
 
- return <div className="crew-learning-focus vocab-practice">
-  <div className="vocab-toolbar">
-   {stringsReady&&<Link className="crew-learn-back-small" to="/learn"><Arrow direction="left"/> {tToday("learnToday.backToLearn")}</Link>}
-   <details>
-    <summary><h1>{t("learn.vocab")}</h1></summary>
-    <LearningStudyNav active="vocabulary"/>
-    {language==="en"&&<div className="actions">
-     <Link className="btn secondary small" to="/teacher/vocabulary?mode=speed">{speedVocabularyTitle(i18n.resolvedLanguage||"en")}</Link>
-     <Link className="btn secondary small" to="/teacher/vocabulary?mode=context">{zh?"情境單字挑戰":ja?"文脈で英単語":"Vocabulary in context"}</Link><Link className="btn secondary small" to="/teacher/vocabulary?mode=swipe">{zh?"單字卡挑戰":ja?"単語カードチャレンジ":"Swipe vocabulary"}</Link>
-    </div>}
-   </details>
-  </div>
-  <nav className="vocab-modes" aria-label={zh?"單字複習模式":ja?"単語の復習モード":"Vocabulary practice mode"}>
-   <Link to="/teacher/vocabulary" aria-current={!reviewMode?"page":undefined}>{zh?"一般練習":ja?"通常練習":"Practice"}</Link>
-   <Link to="/teacher/vocabulary?review=due" aria-current={reviewMode==="due"?"page":undefined}>{zh?"到期複習":ja?"復習対象":"Due"} <span>{dueCount}</span></Link>
-   <Link to="/teacher/vocabulary?review=weak" aria-current={reviewMode==="weak"?"page":undefined}>{zh?"易錯單字":ja?"苦手な単語":"Weak words"} <span>{weakCount}</span></Link>
-  </nav>
+ return <div className="vocab-practice">
   <section className="crew-learning-quiz" aria-label={t("vocabulary.title")}>
-   {reviewMode?<p className="meta">{zh?"本輪已作答":ja?"今回の回答数":"Answered this round"} {reviewed.current.size}</p>:<><div className="crew-learning-quiz-progress">
+   {reviewMode?<p className="meta">{reviewMode==="due"?(zh?"到期複習":ja?"復習対象":"Due"):(zh?"易錯單字":ja?"苦手な単語":"Weak words")} · {zh?"本輪已作答":ja?"今回の回答数":"Answered this round"} {reviewed.current.size}</p>:<><div className="crew-learning-quiz-progress">
     <span>{t("vocabulary.progress")}</span>
     <strong>{Math.min(done,DAILY_GOAL)} / {DAILY_GOAL}</strong>
    </div>
@@ -202,7 +188,6 @@ function VocabularySession({language,reviewMode}:{language:NonNullable<ReturnTyp
     {revealed&&picked!==word[1]&&<button className="btn primary crew-learning-full-cta" onClick={nextQuestion}>{t("vocabulary.nextQuestion")} <Arrow/></button>}
    </div>}
   </section>
-  {language==="en"&&<section className="section"><h2>{zh?"單字與片語延伸":ja?"単語・表現の追加練習":"More words and phrases"}</h2><div className="actions"><Link className="btn secondary small" to="/teacher/phrasebook">{zh?"實用片語":ja?"実用表現":"Useful phrases"}</Link><Link className="btn secondary small" to="/teacher/confusing-words/">{zh?"易混淆單字":ja?"間違えやすい英単語":"Confusing words"}</Link><Link className="btn secondary small" to="/teacher/english-tools?group=collocations">{zh?"搭配詞與句型":ja?"コロケーション":"Collocations"}</Link><Link className="btn secondary small" to="/teacher/workplace-english?view=vocabulary">{zh?"職場單字":ja?"職場の単語":"Workplace vocabulary"}</Link></div></section>}
   <div className="crew-learning-secondary-meta">{t("vocabulary.progressStats",{done:stats.done,due:stats.due,mastered:stats.mastered})}</div>
  </div>;
 }

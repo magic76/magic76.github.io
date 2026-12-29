@@ -10,9 +10,9 @@ import {SPEED_SECONDS,startSpeedRound,speedQuestion,scoreSpeedAnswer,speedSecond
 import "./speedVocabulary.css";
 
 const copy={
- zh:["極速單字","60 秒內答出最多單字。答錯先看正解，稍後再考一次。","開始挑戰","答對","連對","下一題","時間到","答題數","本輪錯過的單字","再玩一次","英文單字","選出正確意思","正確答案","題庫不足","完成挑戰","最高連對"],
- ja:["英単語スピード挑戦","60秒でできるだけ多く回答。間違えた単語は後でもう一度出題。","スタート","正解","連続正解","次へ","時間終了","回答数","間違えた単語","もう一度","英単語","意味を選ぶ","正解","問題が不足しています","終了","最高連続正解"],
- en:["Speed Vocabulary","Answer as many words as you can in 60 seconds. Review mistakes, then retry them later.","Start challenge","Correct","Streak","Next word","Time is up","Answers","Words you missed","Play again","English vocabulary","Choose the meaning","Correct answer","Not enough words","Challenge complete","Best streak"]
+ zh:["60 秒挑戰","60 秒內答出最多單字。答錯先看正解，稍後再考一次。","開始挑戰","答對","連對","下一題","時間到","答題數","本輪錯過的單字","再玩一次","英文單字","選出正確意思","正確答案","題庫不足","完成挑戰","最高連對"],
+ ja:["60秒チャレンジ","60秒でできるだけ多く回答。間違えた単語は後でもう一度出題。","スタート","正解","連続正解","次へ","時間終了","回答数","間違えた単語","もう一度","英単語","意味を選ぶ","正解","問題が不足しています","終了","最高連続正解"],
+ en:["60-second challenge","Answer as many words as you can in 60 seconds. Review mistakes, then retry them later.","Start challenge","Correct","Streak","Next word","Time is up","Answers","Words you missed","Play again","English vocabulary","Choose the meaning","Correct answer","Not enough words","Challenge complete","Best streak"]
 };
 export function speedVocabularyTitle(locale:string){return (locale.startsWith("zh")?copy.zh:locale.startsWith("ja")?copy.ja:copy.en)[0];}
 export function SpeedVocabularyChallenge(){
@@ -60,7 +60,6 @@ export function SpeedVocabularyChallenge(){
   if(correct)advance(next);else setWrong(choice);
  }
  return <section className="crew-learning-quiz crew-speed-vocabulary" aria-label={labels[0]}>
-  <h1>{labels[0]}</h1>
   {phase==="ready"?<><p>{labels[1]}</p><button type="button" className="btn primary" onClick={start}>{labels[2]}</button>{round&&!question&&<p role="alert">{labels[13]}</p>}</>:null}
   {phase==="playing"&&round&&question?<><div className="crew-speed-stats"><strong role="timer" aria-live="off">{seconds}s</strong><span>{labels[3]} {round.correct}</span><span>{labels[4]} {round.streak}</span></div>
    <div className="progress-track" role="progressbar" aria-label={labels[0]} aria-valuemin={0} aria-valuemax={SPEED_SECONDS} aria-valuenow={seconds}><div className="progress-fill" style={{width:seconds/SPEED_SECONDS*100+"%"}}/></div>
