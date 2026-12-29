@@ -13,7 +13,11 @@ test("learning offers a cached Piper Kristin voice while keeping device speech a
  const piper=read("web-spa/src/teacher/learningPiper.ts");
  const worker=read("web-spa/src/teacher/learningPiper.worker.ts");
  const duck=read("web-spa/src/teacher/PictureEnglishDuckShow.tsx");
- assert.match(piper,/en_US-kristin-medium/);
+ assert.match(piper,/en_US-ljspeech-medium/);
+ assert.match(piper,/en_US-bryce-medium/);
+ assert.match(worker,/en_US-ljspeech-medium/);
+ assert.match(worker,/en_US-bryce-medium/);
+ assert.match(worker,/_instance/);
  assert.match(piper,/new Worker\(new URL\("\.\/learningPiper\.worker\.ts",import\.meta\.url\)/);
  assert.match(piper,/navigator\.storage\?\.persist/);
  assert.match(worker,/navigator\.storage\.getDirectory\(\)/);

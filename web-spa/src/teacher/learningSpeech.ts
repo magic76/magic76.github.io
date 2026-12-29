@@ -60,8 +60,8 @@ export function selectLearningVoice(voices:SpeechSynthesisVoice[],locale:string,
  return candidates[idx]||primary;
 }
 
-/** Installed Piper Kristin for English learning; otherwise native/browser speech remains the zero-download fallback. */
-export async function speakLearningText(text:string,languageValue:string,options:{speed?:LearningSpeechSpeed;pitch?:number;voiceIndex?:number;rateScale?:number;piperPitchScale?:number;onPlayback?:(audio?:HTMLAudioElement)=>void}={}):Promise<void>{
+/** Installed Piper voices (LJSpeech / Bryce) for English learning; otherwise native/browser speech remains the zero-download fallback. */
+export async function speakLearningText(text:string,languageValue:string,options:{speed?:LearningSpeechSpeed;pitch?:number;voiceIndex?:number;rateScale?:number;piperPitchScale?:number;piperVoiceId?:string;onPlayback?:(audio?:HTMLAudioElement)=>void}={}):Promise<void>{
  const value=text.trim();if(!value)throw Error("EMPTY_SPEECH_TEXT");
  stopLearningSpeech();
  const requestId=++speechRequestId;
@@ -69,14 +69,21 @@ export async function speakLearningText(text:string,languageValue:string,options
  const language=/^zh-cn$/i.test(languageValue)?"zh-CN":normalizeLearningLanguage(languageValue),speed=options.speed||"normal";
  const hasVoiceStyling=typeof options.pitch==="number"||(typeof options.voiceIndex==="number"&&options.voiceIndex>0)||typeof options.rateScale==="number";
  const mode=getDeviceCapabilities().tts;
- if((language==="en"||language==="en-US")&&await isPiperVoiceInstalled()){
-  if(requestId!==speechRequestId)return;
-  try{
-   const scale=typeof options.rateScale==="number"&&Number.isFinite(options.rateScale)?options.rateScale:1;
-   await speakWithPiper(value,speed,scale,options.piperPitchScale,options.onPlayback);
-   return;
-  }catch(error){
-   if(!(error instanceof Error)||!error.message.includes("cancel"))console.warn("Piper learning voice playback failed; using device speech",error);
+ if(language==="en"||language==="en-US"){
+  const wantsCustomVoice=Boolean(options.piperVoiceId);
+  const customReady=wantsCustomVoice?await isPiperVoiceInstalled(options.piperVoiceId):false;
+  const defaultReady=!customReady&&await isPiperVoiceInstalled();
+  if(customReady||defaultReady){
+   if(requestId!==speechRequestId)return;
+   try{
+    const scale=typeof options.rateScale==="number"&&Number.isFinite(options.rateScale)?options.rateScale:1;
+    const pitch=customReady?1:options.piperPitchScale;
+    if(customReady)await speakWithPiper(value,speed,scale,pitch,options.onPlayback,options.piperVoiceId);
+    else await speakWithPiper(value,speed,scale,options.piperPitchScale,options.onPlayback);
+    return;
+   }catch(error){
+    if(!(error instanceof Error)||!error.message.includes("cancel"))console.warn("Piper learning voice playback failed; using device speech",error);
+   }
   }
  }
  if(requestId!==speechRequestId)return;

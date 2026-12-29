@@ -1,14 +1,15 @@
-export const PIPER_VOICE_ID="en_US-kristin-medium";
+export const PIPER_VOICE_ID="en_US-ljspeech-medium";
+export const PIPER_CAT_VOICE_ID="en_US-bryce-medium";
 export const PIPER_MODEL_BYTES=63_531_379;
 
-type PiperWorkerRequest={id:number;type:"status"|"install"|"remove"|"speak";text?:string};
+type PiperWorkerRequest={id:number;type:"status"|"install"|"remove"|"speak";voiceId?:string;text?:string};
 type PiperWorkerReply={id:number;type:"result";value?:unknown}|{id:number;type:"progress";loaded:number;total:number}|{id:number;type:"error";message:string};
 type Pending={resolve:(value:unknown)=>void;reject:(error:Error)=>void;progress?:(loaded:number,total:number)=>void};
 
-let installPromise:Promise<void>|null=null;
+const installPromises=new Map<string,Promise<void>>();
+const installedCache=new Map<string,boolean>();
 let worker:Worker|null=null;
 let nextRequestId=1;
-let installedCache:boolean|null=null;
 let currentAudio:HTMLAudioElement|null=null;
 let currentAudioUrl:string|null=null;
 let finishAudio:(()=>void)|null=null;
@@ -17,7 +18,7 @@ const pending=new Map<number,Pending>();
 
 function ensureWorker(){
  if(worker)return worker;
- worker=new Worker(new URL("./learningPiper.worker.ts",import.meta.url),{type:"module",name:"koolo-piper-kristin"});
+ worker=new Worker(new URL("./learningPiper.worker.ts",import.meta.url),{type:"module",name:"koolo-piper-voices"});
  worker.onmessage=(event:MessageEvent<PiperWorkerReply>)=>{
   const message=event.data,current=pending.get(message.id);if(!current)return;
   if(message.type==="progress"){current.progress?.(message.loaded,message.total);return}
@@ -32,35 +33,37 @@ function ensureWorker(){
  return worker;
 }
 
-function request<T>(type:PiperWorkerRequest["type"],options:{text?:string;progress?:(loaded:number,total:number)=>void}={}):Promise<T>{
+function request<T>(type:PiperWorkerRequest["type"],options:{voiceId?:string;text?:string;progress?:(loaded:number,total:number)=>void}={}):Promise<T>{
  const id=nextRequestId++;
  return new Promise<T>((resolve,reject)=>{
   pending.set(id,{resolve:resolve as (value:unknown)=>void,reject,progress:options.progress});
-  try{ensureWorker().postMessage({id,type,text:options.text} satisfies PiperWorkerRequest)}catch(error){pending.delete(id);reject(error instanceof Error?error:Error(String(error)))}
+  try{ensureWorker().postMessage({id,type,voiceId:options.voiceId,text:options.text} satisfies PiperWorkerRequest)}catch(error){pending.delete(id);reject(error instanceof Error?error:Error(String(error)))}
  });
 }
 
-export async function isPiperVoiceInstalled():Promise<boolean>{
- if(installedCache!==null)return installedCache;
- try{installedCache=await request<boolean>("status");return installedCache}catch{return false}
+export async function isPiperVoiceInstalled(voiceId=PIPER_VOICE_ID):Promise<boolean>{
+ if(installedCache.has(voiceId))return installedCache.get(voiceId)!;
+ try{const ok=await request<boolean>("status",{voiceId});installedCache.set(voiceId,ok);return ok}catch{return false}
 }
 
-export function installPiperVoice(onProgress:(loaded:number,total:number)=>void):Promise<void>{
- if(installPromise)return installPromise;
+export function installPiperVoice(onProgress:(loaded:number,total:number)=>void,voiceId=PIPER_VOICE_ID):Promise<void>{
+ const existing=installPromises.get(voiceId);
+ if(existing)return existing;
  const task=(async()=>{
   if(typeof navigator!="undefined"&&navigator.storage?.persist)await navigator.storage.persist().catch(()=>false);
-  installedCache=await request<boolean>("install",{progress:onProgress});
-  if(!installedCache)throw Error("PIPER_INSTALL_INCOMPLETE");
+  const ok=await request<boolean>("install",{voiceId,progress:onProgress});
+  installedCache.set(voiceId,ok);
+  if(!ok)throw Error("PIPER_INSTALL_INCOMPLETE");
  })();
- const pending=task.finally(()=>{installPromise=null});
- installPromise=pending;
- return pending;
+ const tracked=task.finally(()=>{installPromises.delete(voiceId)});
+ installPromises.set(voiceId,tracked);
+ return tracked;
 }
 
-export async function removePiperVoice():Promise<void>{
+export async function removePiperVoice(voiceId=PIPER_VOICE_ID):Promise<void>{
  stopPiperSpeech();
- await request<boolean>("remove");
- installedCache=false;
+ await request<boolean>("remove",{voiceId});
+ installedCache.set(voiceId,false);
 }
 
 export function stopPiperSpeech(){
@@ -71,9 +74,9 @@ export function stopPiperSpeech(){
  try{window.speechSynthesis?.cancel()}catch{}
 }
 
-export async function speakWithPiper(text:string,speed:"normal"|"slow"="normal",_rateScale=1,pitchScale=1,onPlayback?:(audio:HTMLAudioElement)=>void):Promise<void>{
+export async function speakWithPiper(text:string,speed:"normal"|"slow"="normal",_rateScale=1,pitchScale=1,onPlayback?:(audio:HTMLAudioElement)=>void,voiceId=PIPER_VOICE_ID):Promise<void>{
  stopPiperSpeech();
- const id=playbackId,blob=await request<Blob>("speak",{text});
+ const id=playbackId,blob=await request<Blob>("speak",{voiceId,text});
  if(id!==playbackId)return;
  const audio=new Audio(URL.createObjectURL(blob));
  currentAudio=audio;currentAudioUrl=audio.src;
