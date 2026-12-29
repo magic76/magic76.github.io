@@ -115,7 +115,7 @@ async function install(id:number){
  offset+=await installFileWithRetry(id,VOCAB_FILE,root+VOCAB_FILE,offset);
  offset+=await installFileWithRetry(id,VOICES_FILE,root+VOICES_FILE,offset);
  offset+=await installFileWithRetry(id,CMU_FILE,`${root}g2p/${CMU_FILE}`,offset);
- offset+=await installFileWithRetry(id,MODEL_FILE,root+MODEL_FILE,offset);
+ await installFileWithRetry(id,MODEL_FILE,root+MODEL_FILE,offset);
  progress(id,TOTAL_BYTES,TOTAL_BYTES);
  return hasModel();
 }
