@@ -54,10 +54,16 @@ export function ScenarioDuckCatShow({
   const [autoNext,setAutoNext]=useState(false);
   const [danceParty,setDanceParty]=useState(false);
   const [more,setMore]=useState(false);
+  const [myRole,setMyRole]=useState<null|0|1>(null);
+  const [quizPick,setQuizPick]=useState<number|null>(null);
   const canvasRef=useRef<HTMLCanvasElement|null>(null);
   const pokeRef=useRef<{until:number;action:"wave"|"aha"}>({until:0,action:"wave"});
   const catPokeRef=useRef<{until:number}>({until:0});
-  const {rootRef,fullscreen,toggleFullscreen,controlsVisible,wakeControls,toggleControls}=useDuckFocus(playing&&!danceParty,finished||more);
+  const line=scenario.lines[lineIdx]||scenario.lines[0];
+  const [speaker,lineEn,lineZh]=line;
+  const isMyTurn=myRole!==null&&!finished&&!danceParty&&speaker===myRole;
+  const finaleQuiz=scenario.questions[0]||null;
+  const {rootRef,fullscreen,toggleFullscreen,controlsVisible,wakeControls,toggleControls}=useDuckFocus(playing&&!danceParty&&!isMyTurn,finished||more||isMyTurn);
 
   useEffect(()=>{
     let active=true;
@@ -68,8 +74,6 @@ export function ScenarioDuckCatShow({
   },[]);
   const drawOnceRef=useRef<(()=>void)|null>(null);
 
-  const line=scenario.lines[lineIdx]||scenario.lines[0];
-  const [speaker,lineEn,lineZh]=line;
   const reactions=useMemo(()=>resolveLineReactions(lineEn,speaker,lineIdx,scenario.lines.length),[lineEn,speaker,lineIdx,scenario.lines.length]);
   const choreo=useMemo(()=>resolveLineChoreography(scenario,lineIdx),[scenario,lineIdx]);
 
@@ -223,7 +227,11 @@ export function ScenarioDuckCatShow({
   },[danceParty]);
 
   useEffect(()=>{
-    if(!playing||danceParty){stopLearningSpeech();return}
+    setQuizPick(null);
+  },[scenario.slug]);
+
+  useEffect(()=>{
+    if(!playing||danceParty||isMyTurn){stopLearningSpeech();return}
     const myRun=++runIdRef.current;
     const wait=(ms:number)=>new Promise<void>(resolve=>window.setTimeout(resolve,ms));
 
@@ -271,7 +279,7 @@ export function ScenarioDuckCatShow({
       if(runIdRef.current===myRun)runIdRef.current+=1;
       stopLearningSpeech();
     };
-  },[playing,danceParty,lineIdx,replay,scenario,muted,speed,autoNext]);
+  },[playing,danceParty,isMyTurn,lineIdx,replay,scenario,muted,speed,autoNext]);
 
   useEffect(()=>()=>stopLearningSpeech(),[]);
 
@@ -324,6 +332,44 @@ export function ScenarioDuckCatShow({
     (fullscreen?toggleControls:togglePlayback)();
   };
 
+  const handleMyTurnDone=useCallback(()=>{
+    if(!muted)playDuckSfx("hop");
+    if(lineIdx+1<scenario.lines.length){
+      setLineIdx(lineIdx+1);
+      setPlaying(true);
+    }else{
+      setFinished(true);
+      setPlaying(false);
+    }
+  },[lineIdx,scenario.lines.length,muted]);
+  const handlePreviewMyLine=useCallback(()=>{
+    if(!lineEn)return;
+    void speakLearningText(lineEn,"en",{
+      speed,
+      voiceIndex:speaker,
+      pitch:speaker===0?1.35:0.72,
+      rateScale:speaker===0?1.04:0.94,
+      piperPitchScale:speaker===1?0.9:1
+    }).catch(()=>{});
+  },[lineEn,speed,speaker]);
+  const handleFinalePick=(index:number)=>{
+    if(!finaleQuiz)return;
+    setQuizPick(index);
+    const ok=index===finaleQuiz.correctIndex;
+    const st=animRef.current;
+    st.duckBounce=1;st.catBounce=1;
+    if(!muted)playDuckSfx(ok?"dance":"whoa");
+    if(ok){
+      const colors=["#e69528","#8e2a63","#3e7c59","#f2c14e","#5b8cc4"];
+      for(let i=0;i<16;i++){
+        const ang=-Math.PI*0.9+Math.random()*Math.PI*0.8;
+        const spd=55+Math.random()*95;
+        st.particles.push({x:230+(Math.random()-0.5)*90,y:190,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd-24,life:0,maxLife:1.2,color:colors[i%colors.length],r:3});
+      }
+    }
+    drawOnceRef.current?.();
+  };
+
   return <section ref={rootRef} className="duck-show-shell" data-focus={fullscreen||undefined} data-hidden={!controlsVisible||undefined} role="region" aria-label={label("小鴨小貓情境劇場","アヒルとネコのシーン劇場","오리와 고양이 상황 극장","Duck & Cat Scenario Theater")} onKeyDown={event=>{if(event.key==="Escape")setMore(false);wakeControls()}}>
     {badgeLabel&&!fullscreen&&<header className="scenario-warmup-bar">
       <div className="scenario-warmup-ep">
@@ -351,6 +397,8 @@ export function ScenarioDuckCatShow({
       </div>
 
       {more&&<div className="duck-more">
+        <button type="button" aria-pressed={myRole===0} onClick={()=>{setMyRole(r=>r===0?null:0);setMore(false)}}>{label("我演小鴨","アヒル役","오리 역할","Play Duck")}</button>
+        <button type="button" aria-pressed={myRole===1} onClick={()=>{setMyRole(r=>r===1?null:1);setMore(false)}}>{label("我演小貓","ネコ役","고양이 역할","Play Cat")}</button>
         <button type="button" aria-pressed={muted} onClick={()=>setMuted(m=>!m)}>{label("靜音","ミュート","음소거","Mute")}</button>
         {onNextScenario&&<button type="button" aria-pressed={autoNext} onClick={()=>setAutoNext(v=>!v)}>{label("連播","連続再生","연속 재생","Auto play")}</button>}
         <button type="button" aria-pressed={danceParty} onClick={()=>setDanceParty(d=>!d)}>{label("小鴨跳舞","ダンス","댄스","Dance")}</button>
@@ -358,7 +406,19 @@ export function ScenarioDuckCatShow({
         {onNextScenario&&<button type="button" onClick={()=>{setMore(false);onNextScenario()}}>{label("下一情境","次のシーン","다음 상황","Next")}</button>}
       </div>}
 
+      {isMyTurn&&<div className="duck-show-roleplay-row" role="group" aria-label={label("換你演這句","あなたの番です","당신 차례입니다","Your line to speak")}>
+        <button type="button" className="duck-show-roleplay-hint" onClick={handlePreviewMyLine}>{label("🔊 聽示範","🔊 手本","🔊 듣기","🔊 Model")}</button>
+        <button type="button" className="duck-show-answer-ready" onClick={handleMyTurnDone}>{label("我說完了，換對方 →","言い終わった →","말했어요 →","I said it, continue →")}</button>
+      </div>}
+
       {finished&&scenario.phrases.length>0&&<div className="duck-recap" lang="en">{scenario.phrases.slice(0,4).map(([phrase])=><span key={phrase}>{phrase}</span>)}</div>}
+      {finished&&finaleQuiz&&<div className="duck-show-choice-panel" role="group" aria-label={label("情境快問","シーンクイズ","상황 퀴즈","Quick scene check")}>
+        <p lang="en">{finaleQuiz.prompt}</p>
+        <div className="duck-show-choice-options">
+          {finaleQuiz.options.map((opt,index)=><button key={opt} type="button" lang="en" aria-pressed={quizPick===index} className={quizPick===index?(index===finaleQuiz.correctIndex?"is-correct":"is-incorrect"):undefined} onClick={()=>handleFinalePick(index)}>{opt}</button>)}
+        </div>
+        {quizPick!==null&&<p className="duck-show-choice-feedback" role="status">{quizPick===finaleQuiz.correctIndex?(zh?"答對了！"+finaleQuiz.explanationZh:"Correct! "+finaleQuiz.explanationEn):(zh?"差一點，再回想剛才的對話試試看。":ja?"もう一度考えてみましょう。":ko?"다시 한 번 생각해 보세요.":"Almost — think back to the dialogue and try again.")}</p>}
+      </div>}
       {finished&&onPracticeTeacher&&<button type="button" className="duck-show-teacher-cta" onClick={()=>{stopLearningSpeech();onPracticeTeacher()}}>{label("換你說，跟 AI 老師演一遍","AI 講師と練習","AI 선생님과 연습","Act it out with your AI teacher")}</button>}
       {finished&&onNextScenario&&<button type="button" className="duck-show-next-lesson" onClick={onNextScenario}>{label("下一情境：","次のシーン：","다음 상황: ","Next scenario: ")}{nextScenarioTitle||label("下一個","次へ","다음","Next")} →</button>}
 
