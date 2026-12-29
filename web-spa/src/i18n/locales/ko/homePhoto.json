@@ -30,11 +30,16 @@
     "capture": "이 순간 기록하기"
   },
   "homeOrb": {
-    "title": "눈앞의 것을 찍고 한마디 남겨 보세요",
-    "subtitle": "선생님이 사진을 보며 함께 이야기해요",
+    "title": "이건 뭐라고 할까요?",
+    "subtitle": "사진을 찍고 선생님과 한 문장 연습해 보세요.",
     "openCamera": "카메라 열기",
     "chat": "바로 대화하기",
     "learn": "학습 페이지로",
-    "tapPhoto": "눌러서 촬영"
+    "tapPhoto": "눌러서 촬영",
+    "gallery": "사진 선택",
+    "teacher": "선생님과 연습",
+    "friend": "친구와 대화",
+    "casual": "편하게 수다",
+    "practice": "연습 방법 선택"
   }
 }

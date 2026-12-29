@@ -30,11 +30,16 @@
     "capture": "Diesen Moment festhalten"
   },
   "homeOrb": {
-    "title": "Fotografiere, was du siehst, und hinterlasse eine Notiz.",
-    "subtitle": "Deine Lehrkraft schaut sich das Foto an und spricht mit dir darüber.",
+    "title": "Wie sagt man das?",
+    "subtitle": "Mach ein Foto und übe einen Satz mit deiner Lehrkraft.",
     "openCamera": "Kamera öffnen",
     "chat": "Direkt chatten",
     "learn": "Zum Lernen",
-    "tapPhoto": "Tippen zum Fotografieren"
+    "tapPhoto": "Tippen zum Fotografieren",
+    "gallery": "Foto wählen",
+    "teacher": "Mit Lehrkraft",
+    "friend": "Mit Freunden",
+    "casual": "Locker reden",
+    "practice": "Übungsart wählen"
   }
 }

@@ -58,13 +58,22 @@ export default function VoicePortalPage(){
  const preparing=english&&(!ready||pending);
  const [picker,setPicker]=useState(false);
  const [orbCue,setOrbCue]=useState(false);
- useEffect(()=>{if(!isHome)return;try{if(!localStorage.getItem("koolo_orb_cue_seen")){setOrbCue(true);localStorage.setItem("koolo_orb_cue_seen","1")}}catch{/* cue is optional */}},[isHome]);
+ const [idea,setIdea]=useState("");
+ useEffect(()=>{
+  if(!isHome)return;
+  try{
+   if(!localStorage.getItem("koolo_orb_cue_seen")){
+    setOrbCue(true);
+    localStorage.setItem("koolo_orb_cue_seen","1");
+    return;
+   }
+   const hour=new Date().getHours();
+   setIdea(hour>=5&&hour<11?"day1":hour>=11&&hour<14?"day4":hour>=14&&hour<18?"day5":"day3");
+  }catch{/* The default invitation also works without storage. */}
+ },[isHome]);
  const [captureMounted,setCaptureMounted]=useState(false),[captureRequest,setCaptureRequest]=useState(0);
  const [savedNote,setSavedNote]=useState<string|null>(null);
- const zh=/^zh(?:-|$)/i.test(locale);
- const homeIdeas=zh
-  ?["拍課本一頁問老師","拍菜單或招牌學點餐","拍眼前小物練口說"]
-  :["Snap a textbook page to ask","Snap a menu or sign to practice","Snap anything around you to chat"];
+ const question=locale==="zh-TW"&&target!=="英文" ? `眼前這個，${target}怎麼說？` : homePhoto("homeOrb.title");
  useEffect(()=>{
   if(!isHome||!ready)return;
   const refresh=()=>setSavedNote(readPendingPhotoNote());
@@ -140,10 +149,10 @@ export default function VoicePortalPage(){
    <HeaderControls dark={!isHome} disabled={launching} motion={{paused,onToggle:()=>setPaused(value=>!value),enableLabel:copy.motionOn,disableLabel:copy.motionOff}}/>
   </header>
    <div className="vp-content">
-   <div className="vp-intro"><h1>{isHome?homePhoto("homeOrb.title"):copy.title}</h1>{isHome?<div className="vp-home-ideas"><p>{homePhoto("homeOrb.subtitle")}</p>{homeIdeas.map((line,i)=><span key={i} aria-hidden="true">{line}</span>)}</div>:<div className="vp-mode-descriptions">{MODES.map(item=><p key={item.id} data-active={mode===item.id} aria-hidden={mode!==item.id}>{copy.modes[item.id].description}</p>)}</div>}</div>
+   <div className="vp-intro"><h1>{isHome?question:copy.title}</h1>{isHome?<p>{idea&&!orbCue?homePhoto("photoEntry.tasks."+idea):homePhoto("homeOrb.subtitle")}</p>:<div className="vp-mode-descriptions">{MODES.map(item=><p key={item.id} data-active={mode===item.id} aria-hidden={mode!==item.id}>{copy.modes[item.id].description}</p>)}</div>}</div>
    {isHome?<div className="vp-home-orb-stage">
     <button type="button" className="vp-home-orb" data-cue={orbCue||undefined} aria-label={homePhoto("homeOrb.openCamera")} ref={orb} {...press.events}><span className="vp-home-orb-glow"/><span className="vp-home-orb-ring"/><svg className="vp-home-orb-camera" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8h3l2-2.5h6L17 8h3a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 20 19H4a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 4 8Z"/><circle cx="12" cy="13" r="3.6"/></svg><span className="vp-home-orb-label">{homePhoto("homeOrb.tapPhoto")}</span></button>
-    <label className="vp-home-gallery-link"><Icon name="image"/><span>{zh?"從相簿選圖":"Choose photo"}</span><input type="file" accept="image/*" hidden onChange={event=>{const file=event.currentTarget.files?.[0];event.currentTarget.value="";if(!file)return;void import("./homePhotoHandoff").then(({HOME_PHOTO_ROUTE,stageHomePhoto})=>{const homePhotoId=stageHomePhoto(file);navigate(HOME_PHOTO_ROUTE,{state:{homePhotoId,portalMode:"free",startVoice:true}})})}}/></label>
+    <label className="vp-home-gallery-link"><Icon name="image"/><span>{homePhoto("homeOrb.gallery")}</span><input type="file" accept="image/*" onChange={event=>{const file=event.currentTarget.files?.[0];event.currentTarget.value="";if(!file)return;void import("./homePhotoHandoff").then(({HOME_PHOTO_ROUTE,stageHomePhoto})=>{const homePhotoId=stageHomePhoto(file);navigate(HOME_PHOTO_ROUTE,{state:{homePhotoId,portalMode:"free",startVoice:true}})})}}/></label>
     {ready&&savedNote&&<Suspense fallback={null}><HomeSavedNote record={savedNote}/></Suspense>}
     {captureMounted&&<Suspense fallback={null}><HomePhotoNote target={target} native={native} orb={orb} takeCamera={press.takeCamera} openRequest={captureRequest} motionEnabled={!paused&&visible} onSaved={()=>setSavedNote(readPendingPhotoNote())}/></Suspense>}
    </div>:<div className="vp-orb-stage"><VoicePortalOrb motion={!paused&&visible&&!launching}/></div>}
@@ -157,13 +166,10 @@ export default function VoicePortalPage(){
     </Link>)}
    </div>}
    {isHome&&<div className="vp-entries">
-    <div className="vp-home-choice">
-     <p className="vp-home-choice-title">{zh?"想直接開口？":"Start a conversation"}</p>
-     <nav className="vp-home-links" aria-label={zh?"選擇練習方式":"Choose how to practice"}>
-      <Link to={TEACHER} state={{...portalState("free"),startVoice:true}} onClick={()=>trackUsageEvent("home_entry_click","learn")}><TeacherAvatar profile={profile} className="vp-home-link-avatar" decorative/><span className="vp-home-link-copy"><strong>{zh?"跟老師練習":"With a teacher"}</strong><small>{zh?"有引導與回饋":"Guided practice"}</small></span></Link>
-      <Link to="/chat" onClick={()=>trackUsageEvent("home_entry_click","friend")}><img className="vp-home-link-avatar" src={zoePortrait} width="24" height="24" alt="" aria-hidden="true"/><span className="vp-home-link-copy"><strong>{zh?"和朋友聊天":"With a friend"}</strong><small>{zh?"自然聊日常":"Casual conversation"}</small></span></Link>
-     </nav>
-    </div>
+    <nav className="vp-home-links" aria-label={homePhoto("homeOrb.practice")}>
+      <Link to={TEACHER} state={{...portalState("free"),startVoice:true}} onClick={()=>trackUsageEvent("home_entry_click","learn")}><TeacherAvatar profile={profile} className="vp-home-link-avatar" decorative/><span className="vp-home-link-copy"><strong>{profile.name}</strong><small>{homePhoto("homeOrb.teacher")}</small></span></Link>
+      <Link to="/chat" onClick={()=>trackUsageEvent("home_entry_click","friend")}><img className="vp-home-link-avatar" src={zoePortrait} width="24" height="24" alt="" aria-hidden="true"/><span className="vp-home-link-copy"><strong>{homePhoto("homeOrb.friend")}</strong><small>{homePhoto("homeOrb.casual")}</small></span></Link>
+    </nav>
    </div>}
    {!isHome&&<div className="vp-launch-dots" aria-hidden="true">{MODES.map(item=><i key={item.id} data-active={mode===item.id}/>)}</div>}
    {!isHome&&<p className="vp-next-lesson">{mode==="course"&&english&&next?<>{t(next.review?"course.review":"course.nextLesson")} · {next.title}</>:null}</p>}
