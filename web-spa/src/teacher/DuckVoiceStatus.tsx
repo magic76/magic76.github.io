@@ -1,25 +1,19 @@
 import {useEffect,useState} from "react";
-import {getPiperVoiceSnapshot,PIPER_CAT_VOICE_ID,PIPER_VOICE_ID,subscribePiperVoiceStatus} from "./learningPiper";
+import {getPiperVoiceSnapshot,PIPER_VOICE_ID,subscribePiperVoiceStatus} from "./learningPiper";
 
 export function DuckVoiceStatus({locale}:{locale:string}){
  const [,bump]=useState(0);
  useEffect(()=>subscribePiperVoiceStatus(()=>bump(n=>n+1)),[]);
- const duck=getPiperVoiceSnapshot(PIPER_VOICE_ID);
- const cat=getPiperVoiceSnapshot(PIPER_CAT_VOICE_ID);
+ const state=getPiperVoiceSnapshot(PIPER_VOICE_ID);
  const zh=locale.startsWith("zh"),ja=locale.startsWith("ja"),ko=locale.startsWith("ko");
- const bothReady=duck.phase==="ready"&&cat.phase==="ready";
- const downloading=duck.phase==="downloading"||cat.phase==="downloading";
+ const ready=state.phase==="ready";
  let text:string;
- if(bothReady){
-  text=zh?"🎙️ 語音：小鴨 LJSpeech ＋ 小貓 Bryce（已就緒）":ja?"🎙️ 音声：LJSpeech ＋ Bryce（準備完了）":ko?"🎙️ 음성: LJSpeech + Bryce (준비됨)":"🎙️ Voice: LJSpeech + Bryce (Ready)";
- }else if(downloading){
-  const dStr=duck.phase==="ready"?"100%":`${duck.percent}%`;
-  const cStr=cat.phase==="ready"?"100%":`${cat.percent}%`;
-  text=zh?`⬇️ 語音模型載入中：小鴨 ${dStr} · 小貓 ${cStr}（目前先用裝置語音）`:ja?`⬇️ 音声読み込み中：${dStr} / ${cStr}`:ko?`⬇️ 음성 모델 로딩 중: ${dStr} / ${cStr}`:`⬇️ Loading voices: Duck ${dStr} · Cat ${cStr} (using device voice)`;
- }else if(duck.phase==="ready"){
-  text=zh?"🎙️ 語音：小鴨 LJSpeech（已就緒）":ja?"🎙️ 音声：LJSpeech（準備完了）":ko?"🎙️ 음성: LJSpeech (준비됨)":"🎙️ Voice: LJSpeech (Ready)";
+ if(ready){
+  text=zh?"🎙️ 語音：小鴨 Eleanor ＋ 小貓 Frank（Kitten 2 Pico 已就緒）":ja?"🎙️ 音声：Eleanor ＋ Frank（Kitten 2 Pico 準備完了）":ko?"🎙️ 음성: Eleanor + Frank (Kitten 2 Pico 준비됨)":"🎙️ Voice: Eleanor + Frank (Kitten 2 Pico Ready)";
+ }else if(state.phase==="downloading"){
+  text=zh?`⬇️ 語音模型載入中：${state.percent}%（13 MB，目前先用裝置語音）`:ja?`⬇️ 音声モデル読み込み中：${state.percent}%`:ko?`⬇️ 음성 모델 로딩 중: ${state.percent}%`:`⬇️ Loading Kitten 2 Pico voice: ${state.percent}% (using device voice)`;
  }else{
   text=zh?"🔊 語音：裝置內建語音":ja?"🔊 音声：端末の音声":ko?"🔊 음성: 기기 기본 음성":"🔊 Voice: Device speech";
  }
- return <p className={"duck-voice-status"+(bothReady||duck.phase==="ready"?" is-ready":"")} role="status">{text}</p>;
+ return <p className={"duck-voice-status"+(ready?" is-ready":"")} role="status">{text}</p>;
 }
