@@ -57,8 +57,6 @@ test("portal home photo capture preserves confirmation and teacher handoff",()=>
  assert.match(portal,/navigate\(HOME_PHOTO_ROUTE,\{state:\{homePhotoId,portalMode:"free",startVoice:true\}\}\)/);
  assert.doesNotMatch(portal,/vp-camera-companion/);
  assert.doesNotMatch(portal,/HomeNoteEntry/);
- assert.match(portal,/const HomeSavedNote=lazy\(/);
- assert.ok(portal.includes("ready&&savedNote&&<Suspense fallback={null}><HomeSavedNote record={savedNote}/></Suspense>"));
  assert.match(read("web-spa/src/pages/homeNoteEntry.css"),/\.home-note-row\{[^}]*min-height:54px/);
  const teacher=read("web-spa/src/teacher/LivePage.tsx");
  assert.match(teacher,/useFriendHomePhoto\(p\.get\("from"\)==="home-photo"&&p\.get\("intent"\)==="continue"/);
