@@ -119,21 +119,24 @@ function VocabularySession({language,reviewMode}:{language:NonNullable<ReturnTyp
   setWord(previous=>chooseVocabulary(score,previous,done,native,language));
  }
 
- return <div className="crew-learning-focus">
-  {stringsReady&&<Link className="crew-learn-back-small" to="/learn"><Arrow direction="left"/> {tToday("learnToday.backToLearn")}</Link>}
-  <LearningStudyNav active="vocabulary"/>
-  <nav className="actions" aria-label={zh?"單字複習模式":ja?"単語の復習モード":"Vocabulary practice mode"}>
-   {language==="en"&&<Link className="btn secondary small" to="/teacher/vocabulary?mode=speed">{speedVocabularyTitle(i18n.resolvedLanguage||"en")}</Link>}
-   {language==="en"&&<Link className="btn secondary small" to="/teacher/vocabulary?mode=context">{zh?"情境單字挑戰":ja?"文脈で英単語":"Vocabulary in context"}</Link>}
-   <Link className={"btn small "+(!reviewMode?"primary":"secondary")} to="/teacher/vocabulary" aria-current={!reviewMode?"page":undefined}>{zh?"一般練習":ja?"通常練習":"Practice"}</Link>
-   <Link className={"btn small "+(reviewMode==="due"?"primary":"secondary")} to="/teacher/vocabulary?review=due" aria-current={reviewMode==="due"?"page":undefined}>{zh?"到期複習":ja?"復習対象":"Due"} ({dueCount})</Link>
-   <Link className={"btn small "+(reviewMode==="weak"?"primary":"secondary")} to="/teacher/vocabulary?review=weak" aria-current={reviewMode==="weak"?"page":undefined}>{zh?"易錯單字":ja?"苦手な単語":"Weak words"} ({weakCount})</Link>
+ return <div className="crew-learning-focus vocab-practice">
+  <div className="vocab-toolbar">
+   {stringsReady&&<Link className="crew-learn-back-small" to="/learn"><Arrow direction="left"/> {tToday("learnToday.backToLearn")}</Link>}
+   <details>
+    <summary><h1>{t("learn.vocab")}</h1></summary>
+    <LearningStudyNav active="vocabulary"/>
+    {language==="en"&&<div className="actions">
+     <Link className="btn secondary small" to="/teacher/vocabulary?mode=speed">{speedVocabularyTitle(i18n.resolvedLanguage||"en")}</Link>
+     <Link className="btn secondary small" to="/teacher/vocabulary?mode=context">{zh?"情境單字挑戰":ja?"文脈で英単語":"Vocabulary in context"}</Link>
+    </div>}
+   </details>
+  </div>
+  <nav className="vocab-modes" aria-label={zh?"單字複習模式":ja?"単語の復習モード":"Vocabulary practice mode"}>
+   <Link to="/teacher/vocabulary" aria-current={!reviewMode?"page":undefined}>{zh?"一般練習":ja?"通常練習":"Practice"}</Link>
+   <Link to="/teacher/vocabulary?review=due" aria-current={reviewMode==="due"?"page":undefined}>{zh?"到期複習":ja?"復習対象":"Due"} <span>{dueCount}</span></Link>
+   <Link to="/teacher/vocabulary?review=weak" aria-current={reviewMode==="weak"?"page":undefined}>{zh?"易錯單字":ja?"苦手な単語":"Weak words"} <span>{weakCount}</span></Link>
   </nav>
   <section className="crew-learning-quiz" aria-label={t("vocabulary.title")}>
-   <div className="crew-learning-quiz-top">
-    <div><span className="kicker">{t("vocabulary.kicker")}</span><h1>{t("vocabulary.title")}</h1></div>
-    <span className="pill">{placementState(language).attempts<8?t("vocabulary.placementEstimating"):placementLabel({...placementState(language),score})}</span>
-   </div>
    {reviewMode?<p className="meta">{zh?"本輪已作答":ja?"今回の回答数":"Answered this round"} {reviewed.current.size}</p>:<><div className="crew-learning-quiz-progress">
     <span>{t("vocabulary.progress")}</span>
     <strong>{Math.min(done,DAILY_GOAL)} / {DAILY_GOAL}</strong>
@@ -148,7 +151,7 @@ function VocabularySession({language,reviewMode}:{language:NonNullable<ReturnTyp
     <button className="btn primary crew-learning-full-cta" onClick={continuePractice}>{t("vocabulary.keepGoing")}</button>
     {stringsReady&&<Link className="btn secondary crew-learning-full-cta" to="/learn">{tToday("learnToday.backToLearn")}</Link>}
    </div>:<div className="quiz-card crew-learning-question" data-feedback={revealed?(picked===word[1]?"correct":"wrong"):"idle"} data-streak={streak>=5?"high":"normal"}>
-    <div className="quiz-meta"><span className="pill">{t("vocabulary.topics."+vocabularyTopicGroup(word[4]))}</span><span className="pill">{t("vocabulary.streak",{count:streak})}</span></div>
+    <div className="quiz-meta"><span className="pill">{placementState(language).attempts<8?t("vocabulary.placementEstimating"):placementLabel({...placementState(language),score})}</span><span className="pill">{t("vocabulary.topics."+vocabularyTopicGroup(word[4]))}</span>{streak>0&&<span className="pill">{t("vocabulary.streak",{count:streak})}</span>}</div>
     <p className="crew-learning-question-prompt">{t("vocabulary.pickMeaning")}</p>
     <div className="quiz-word" key={word[0]} data-word={word[0]}>{word[0]}</div>
     <div className="crew-vocab-pronunciation-actions">

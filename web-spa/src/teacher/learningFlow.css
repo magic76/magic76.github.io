@@ -10,9 +10,28 @@
 @media(max-width:620px){.quiz-word{font-size:36px}}
 .crew-learning-focus{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;width:min(100%,860px);min-width:0;margin:0 auto;padding:12px 0 72px}
 .crew-learning-quiz,.crew-course-resume,.crew-course-map{background:var(--surface,#fff);border:1px solid var(--line,#e7e5ee);border-radius:22px;padding:clamp(16px,3vw,26px)}
-.crew-learning-quiz-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
-.crew-learning-quiz-top h1,.crew-learning-page-heading h1{font-size:clamp(21px,4vw,28px);line-height:1.25;margin:5px 0 0}
-.crew-learning-quiz-top .pill{flex-shrink:0}
+
+.crew-learning-page-heading h1{font-size:clamp(21px,4vw,28px);line-height:1.25;margin:5px 0 0}
+
+.crew-learning-focus.vocab-practice{gap:10px;padding-top:0}
+.vocab-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px}
+.vocab-toolbar details[open]{width:100%}
+.vocab-toolbar summary{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.vocab-toolbar summary::-webkit-details-marker{display:none}
+.vocab-toolbar h1{font-size:16px;line-height:1.3;margin:0;overflow-wrap:anywhere}
+.vocab-toolbar summary::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 5px 4px}
+.vocab-toolbar details[open] summary::after{transform:rotate(225deg);margin-bottom:0}
+.vocab-toolbar .actions{margin:4px 0 8px}
+.vocab-modes{display:grid;grid-template-columns:auto 1fr 1fr;gap:3px;padding:3px;border-radius:15px;background:var(--surface-alt,#f0eef6)}
+.vocab-modes a{display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;padding:0 6px;border-radius:12px;text-decoration:none;text-align:center;overflow-wrap:anywhere;color:var(--muted,#555268);font-size:13px;font-weight:700}
+.vocab-modes span{font-size:12px;font-variant-numeric:tabular-nums}
+.vocab-modes [aria-current]{color:#5042bc;background:#fff;box-shadow:0 1px 4px #24195a1a}
+@media(max-width:620px){
+ .vocab-practice .progress-track{margin-bottom:6px}
+ .vocab-practice .quiz-meta{margin-bottom:8px}
+ .vocab-practice .quiz-list{margin-top:12px}
+ .vocab-practice .quiz-choice{font-size:14px}
+}
 .crew-learning-quiz-progress{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--muted,#667085);margin-bottom:8px}
 .crew-learning-quiz-progress strong{color:var(--text,#1d2532)}
 .crew-learning-quiz .progress-track{margin-bottom:16px}
@@ -170,8 +189,8 @@ a.crew-course-lesson:hover,a.crew-course-lesson:focus-visible{border-color:#826c
 .crew-learning-placeholder::before{content:"";display:block;width:48%;height:14px;margin:8px 0;border-radius:4px;background:var(--line)}
 
 @media(max-width:700px){
- .crew-learning-quiz-top h1,.crew-learning-page-heading h1{font-size:27px;line-height:1.2;margin:0}
- .crew-learning-page-heading>.kicker,.crew-learning-quiz-top>div>.kicker{display:none}
+ .crew-learning-page-heading h1{font-size:27px;line-height:1.2;margin:0}
+ .crew-learning-page-heading>.kicker{display:none}
 }
 
 /* Original topic notes: readable without a key, mic, or AI session. */
