@@ -3,7 +3,16 @@
 .crew-vocab-swipe-save{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:0 0 18px}.crew-vocab-swipe-save button{min-height:40px}
 body:has(dialog.crew-vocab-swipe[open]){overflow:hidden}
 dialog.crew-vocab-swipe{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;box-sizing:border-box;margin:0;border:0;padding:0;overflow:hidden;color:#1c2949;background:radial-gradient(ellipse at top,#edeafd,transparent 65%),#f8f6f2}
-.crew-vocab-swipe canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.swipe-exits{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:3}
+.swipe-exits *{pointer-events:none!important}
+.swipe-flight,.swipe-duck,.swipe-star,.swipe-ember{position:absolute}
+.swipe-slice,.swipe-wing{position:absolute;inset:0}
+.swipe-wing{background:linear-gradient(145deg,#fff,#9884fa);z-index:4}
+.swipe-duck{font-size:76px;top:42%;z-index:4}
+.swipe-star,.swipe-ember{z-index:4;font-size:24px;color:#ac83ff;text-shadow:0 0 9px #fed976}
+.swipe-ember{color:#ff7624;text-shadow:0 0 12px #ff5512}
+.swipe-exits .crew-vocab-swipe-card{will-change:auto}
+@media(prefers-reduced-motion:reduce){.swipe-exits{display:none}}
 .swipe-session{margin:auto;width:min(100%,560px);height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:16px;padding:calc(10px + env(safe-area-inset-top)) 18px calc(22px + env(safe-area-inset-bottom))}
 .swipe-bar,.swipe-tools,.swipe-actions{display:flex;align-items:center;gap:12px}
 .swipe-bar{position:relative;z-index:5;font-size:14px;font-weight:750;font-variant-numeric:tabular-nums;color:#514976}
@@ -20,8 +29,8 @@ dialog.crew-vocab-swipe{position:fixed;inset:0;width:100%;height:100dvh;max-widt
 .swipe-deck{position:relative;flex:1;min-height:0;margin-bottom:24px;isolation:isolate}
 .crew-vocab-swipe-card{position:absolute;inset:0;display:flex;flex-direction:column;padding:16px;overflow:auto;touch-action:pan-y pinch-zoom;user-select:none;border-radius:30px;background:#fff;border:1px solid #e5e4f2;box-shadow:0 8px 28px #30265712;transition:none;z-index:3}
 .crew-vocab-swipe-card:first-child{will-change:transform}
-.crew-vocab-swipe-card:nth-child(2){transform:translateY(18px) scale(.96);z-index:2}
-.crew-vocab-swipe-card:nth-child(3){transform:translateY(36px) scale(.92);z-index:1}
+.swipe-deck>.crew-vocab-swipe-card:nth-child(2){transform:translateY(18px) scale(.96);z-index:2}
+.swipe-deck>.crew-vocab-swipe-card:nth-child(3){transform:translateY(36px) scale(.92);z-index:1}
 .swipe-tools{justify-content:center}
 .swipe-tools button{background:#f3f3fd;font-size:19px}
 .crew-vocab-swipe .swipe-face{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:20px;flex:1 0 auto;width:100%;min-height:120px;border:0;background:none;padding:16px 0 48px;color:#1b2747;text-align:center;cursor:grab;transition:none;transform:none}
@@ -43,3 +52,5 @@ dialog.crew-vocab-swipe{position:fixed;inset:0;width:100%;height:100dvh;max-widt
 @media(prefers-reduced-motion:reduce){.crew-vocab-swipe-confetti{animation:none}}
 .swipe-sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 .swipe-session .swipe-shade{position:absolute;inset:0;background:#19143333;z-index:4;border:0}
+.swipe-flight[data-effect=plane] .crew-vocab-swipe-card>*{animation:swipe-fold 140ms forwards}
+@keyframes swipe-fold{to{opacity:0}}

@@ -4,10 +4,10 @@ import {learningStorageKey,type LearningLanguageCode} from "./learningLanguages"
 export function swipeFrames(x:number,y:number,direction:number,width:number,slope:number){
  const distance=Math.max(width*.7,width-direction*x);
  return Array.from({length:25},(_,i)=>{
-  const t=i/24,angle=t*Math.PI/2;
-  const dx=distance*Math.sin(angle);
-  const dy=slope*dx*(1-t)-Math.min(230,width*.42)*(1-Math.cos(angle));
-  return {transform:`translate3d(${x+direction*dx}px,${y+dy}px,0) rotate(${x*.045+direction*32*t}deg)`,opacity:Math.min(1,(1-t)*3)};
+  const t=i/24,angle=t*Math.PI;
+  const dx=distance*((1-Math.cos(angle))*.5+.22*Math.sin(angle)*(1-t));
+  const dy=slope*dx*(1-t)-Math.min(240,width*.54)*Math.sin(angle)*Math.min(1,t*3)**2;
+  return {transform:`translate3d(${x+direction*dx}px,${y+dy}px,0) rotate(${x*.045+direction*115*t}deg)`,opacity:Math.min(1,(1-t)*3)};
  });
 }
 
