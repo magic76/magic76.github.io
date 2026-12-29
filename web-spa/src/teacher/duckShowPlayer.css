@@ -32,6 +32,8 @@
 .duck-expand{position:absolute;top:6px;right:6px;width:44px;background:#fffaf0e6;color:#54372f;box-shadow:0 1px 5px #35220c24}
 .duck-more{background:var(--surface);color:var(--text);border-radius:14px;flex-wrap:wrap}
 .duck-more button{flex:1 1 70px;font-size:13px}
+.duck-voice-status{flex:1 0 100%;margin:2px 6px 6px;padding:6px 10px;border-radius:10px;background:color-mix(in srgb,var(--surface) 88%,#f3e7d1);color:var(--muted);font-size:12px;line-height:1.4;text-align:center}
+.duck-voice-status.is-ready{background:#e7f5ef;color:#116947;font-weight:700}
 .duck-recap{justify-content:center;flex-wrap:wrap;gap:6px;padding-block:6px;font-weight:700}
 .duck-recap span+span:before{content:"→";margin-right:6px;opacity:.6}
 

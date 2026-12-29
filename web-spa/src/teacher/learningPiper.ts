@@ -6,8 +6,29 @@ type PiperWorkerRequest={id:number;type:"status"|"install"|"remove"|"speak";voic
 type PiperWorkerReply={id:number;type:"result";value?:unknown}|{id:number;type:"progress";loaded:number;total:number}|{id:number;type:"error";message:string};
 type Pending={resolve:(value:unknown)=>void;reject:(error:Error)=>void;progress?:(loaded:number,total:number)=>void};
 
+export type PiperVoicePhase="idle"|"downloading"|"ready"|"error";
+export type PiperVoiceSnapshot={phase:PiperVoicePhase;percent:number};
+
 const installPromises=new Map<string,Promise<void>>();
 const installedCache=new Map<string,boolean>();
+const voiceStates=new Map<string,PiperVoiceSnapshot>();
+const stateListeners=new Set<()=>void>();
+
+function emitVoiceState(voiceId:string,next:PiperVoiceSnapshot){
+ const prev=voiceStates.get(voiceId);
+ if(prev&&prev.phase===next.phase&&prev.percent===next.percent)return;
+ voiceStates.set(voiceId,next);
+ for(const fn of stateListeners)fn();
+}
+
+export function getPiperVoiceSnapshot(voiceId=PIPER_VOICE_ID):PiperVoiceSnapshot{
+ return voiceStates.get(voiceId)||{phase:installedCache.get(voiceId)?"ready":"idle",percent:installedCache.get(voiceId)?100:0};
+}
+
+export function subscribePiperVoiceStatus(listener:()=>void):()=>void{
+ stateListeners.add(listener);
+ return()=>{stateListeners.delete(listener)};
+}
 let worker:Worker|null=null;
 let nextRequestId=1;
 let currentAudio:HTMLAudioElement|null=null;
@@ -43,17 +64,33 @@ function request<T>(type:PiperWorkerRequest["type"],options:{voiceId?:string;tex
 
 export async function isPiperVoiceInstalled(voiceId=PIPER_VOICE_ID):Promise<boolean>{
  if(installedCache.has(voiceId))return installedCache.get(voiceId)!;
- try{const ok=await request<boolean>("status",{voiceId});installedCache.set(voiceId,ok);return ok}catch{return false}
+ try{
+  const ok=await request<boolean>("status",{voiceId});
+  installedCache.set(voiceId,ok);
+  if(ok)emitVoiceState(voiceId,{phase:"ready",percent:100});
+  return ok;
+ }catch{return false}
 }
 
 export function installPiperVoice(onProgress:(loaded:number,total:number)=>void,voiceId=PIPER_VOICE_ID):Promise<void>{
  const existing=installPromises.get(voiceId);
  if(existing)return existing;
+ emitVoiceState(voiceId,{phase:"downloading",percent:0});
  const task=(async()=>{
-  if(typeof navigator!="undefined"&&navigator.storage?.persist)await navigator.storage.persist().catch(()=>false);
-  const ok=await request<boolean>("install",{voiceId,progress:onProgress});
-  installedCache.set(voiceId,ok);
-  if(!ok)throw Error("PIPER_INSTALL_INCOMPLETE");
+  try{
+   if(typeof navigator!="undefined"&&navigator.storage?.persist)await navigator.storage.persist().catch(()=>false);
+   const ok=await request<boolean>("install",{voiceId,progress:(loaded,total)=>{
+    const pct=total>0?Math.min(100,Math.round((loaded/total)*100)):0;
+    emitVoiceState(voiceId,{phase:"downloading",percent:pct});
+    onProgress(loaded,total);
+   }});
+   installedCache.set(voiceId,ok);
+   if(!ok)throw Error("PIPER_INSTALL_INCOMPLETE");
+   emitVoiceState(voiceId,{phase:"ready",percent:100});
+  }catch(error){
+   emitVoiceState(voiceId,{phase:"error",percent:0});
+   throw error;
+  }
  })();
  const tracked=task.finally(()=>{installPromises.delete(voiceId)});
  installPromises.set(voiceId,tracked);
@@ -64,6 +101,7 @@ export async function removePiperVoice(voiceId=PIPER_VOICE_ID):Promise<void>{
  stopPiperSpeech();
  await request<boolean>("remove",{voiceId});
  installedCache.set(voiceId,false);
+ emitVoiceState(voiceId,{phase:"idle",percent:0});
 }
 
 export function stopPiperSpeech(){
