@@ -46,8 +46,8 @@ test("review uses existing route and safe collection, without new AI or analytic
 
 test("swipe vocabulary mode supports immediate directional rating and retains the meaning reveal",()=>{
  const page=read("VocabularyPage.tsx"),challenge=read("SwipeVocabularyChallenge.tsx"),styles=read("swipeVocabulary.css");
- assert.match(page,/mode=swipe/);assert.match(page,/SwipeVocabularyChallenge language=\\{language\\}/);
- assert.match(challenge,/function onPointerDown/);assert.match(challenge,/rate\\(x>0\\)/);assert.match(challenge,/setFlipped\\(true\\)/);
- assert.match(challenge,/recordPlacement\\(word,isKnown,language\\)/);assert.match(challenge,/recordVocab\\(word\\[0\\],isKnown,language\\)/);assert.match(challenge,/koolo-vocab-swipe\\.ogg/);
- assert.match(styles,/prefers-reduced-motion/);
+ assert.ok(page.includes("mode=swipe"));assert.ok(page.includes("SwipeVocabularyChallenge language={language}"));
+ assert.ok(challenge.includes("function onPointerDown"));assert.ok(challenge.includes("rate(x>0)"));assert.ok(challenge.includes("setFlipped(true)"));
+ assert.ok(challenge.includes("recordPlacement(word,isKnown,language)"));assert.ok(challenge.includes("recordVocab(word[0],isKnown,language)"));assert.ok(challenge.includes("koolo-vocab-swipe.ogg"));
+ assert.ok(styles.includes("prefers-reduced-motion"));
 });
