@@ -71,8 +71,8 @@ export function LearnSectionPage({teacherEntry=false,languageGate}:{teacherEntry
   </>;
  }
 
- return <SectionFrame section="learn"><header className={teacherEntry?"hero crew-section-heading crew-learn-heading":"crew-section-heading crew-learn-heading"}><div className="crew-learn-heading-row"><h1>{teacherEntry&&market?market.teacherHeading:teacher("learn.title")}</h1>
-</div><RolePreferenceSummary role="teacher"/></header>
+ return <SectionFrame section="learn"><header className={teacherEntry?"hero crew-section-heading crew-learn-heading":"crew-section-heading crew-learn-heading"}><div className="crew-learn-heading-row"><h1>{teacherEntry&&market?market.teacherHeading:teacherEntry?teacher("learn.title"):t("common:nav.learn")}</h1>
+<RolePreferenceSummary role="teacher"/></div></header>
   {languageGate}
   {shownTarget==="英文"&&<div className="learn-discovery"><Suspense fallback={loading}><PictureEnglishEntryCard compactRow/></Suspense></div>}
   <section className="learn-say-group" aria-labelledby="learn-say-title"><h2 id="learn-say-title">{teacher("learnSlim.sayGroup")}</h2>

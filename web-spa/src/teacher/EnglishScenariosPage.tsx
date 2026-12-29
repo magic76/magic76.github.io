@@ -2,6 +2,7 @@ import {theaterPosition,rememberTheater} from "./theaterPosition";
 import {useManualStudyMarks,ManualStudyFilter,ManualStudyStatus} from "./ManualStudyMarks";
 import {lazy,Suspense,useEffect,useRef,useState} from "react";
 import {createPortal} from "react-dom";
+import {CUSTOM_SCENARIO_PATH} from "./customScenario";
 import {Link,useNavigate,useParams,useSearchParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {Arrow} from "../components/Arrow";
@@ -78,6 +79,11 @@ function ScenarioDetail({scenario,locale}:{scenario:EnglishScenario;locale:strin
   <Link className={"btn crew-learning-full-cta "+(quizComplete?"primary":"secondary")} to={"/teacher/course/"+scenario.track}>{zh?"延伸學習：相關課程":ja?"関連コースで学ぶ":"Explore related courses"} <Arrow/></Link>
  </article>;
 }
+function theaterPractice(scene:EnglishScenario){
+ const learner=scene.slug==="job-interview"?1:0;
+ return scene.titleEn+" ("+scene.level+"). Learner: "+scene.roles[learner]+". Partner: "+scene.roles[1-learner]+". Practice: "+scene.phrases.slice(0,2).map(([phrase])=>phrase).join(" / ");
+}
+
 export function EnglishScenariosPage(){
  const {slug}=useParams(),{i18n,t}=useTranslation("teacher"),navigate=useNavigate(),[params,setParams]=useSearchParams();
  const showMode=params.get("mode")==="show";
@@ -128,7 +134,7 @@ export function EnglishScenariosPage(){
      onPrevScenario={()=>navigate(root+"/"+prevScenario.slug+"?mode=show")}
      onNextScenario={()=>navigate(root+"/"+nextScenario.slug+"?mode=show")}
      nextScenarioTitle={zh?nextScenario.titleZh:nextScenario.titleEn}
-     onPracticeTeacher={()=>navigate("/teacher/live",{state:{topic:scenario.titleEn}})}
+     onPracticeTeacher={()=>navigate(CUSTOM_SCENARIO_PATH,{state:{customScenario:theaterPractice(scenario),startVoice:true}})}
     />
    </Suspense>
    {sheetOpen&&typeof document!=="undefined"&&createPortal(<div className="scenario-sheet-layer"><button type="button" className="scenario-sheet-backdrop" aria-label={closeDrawerLabel} onClick={closeSheet}/><section className="scenario-sheet" role="dialog" aria-modal="true" aria-labelledby="scenario-sheet-title" onKeyDown={event=>{if(event.key==="Escape")closeSheet()}}><div className="scenario-sheet-handle" onPointerDown={event=>{sheetStart.current=event.clientY}} onPointerUp={event=>{if(sheetStart.current!==null&&event.clientY-sheetStart.current>55)closeSheet();sheetStart.current=null}}><span/></div><header><h2 id="scenario-sheet-title">{drawerTitle}</h2><button type="button" aria-label={closeDrawerLabel} autoFocus onClick={closeSheet}>×</button></header><div className="scenario-sheet-scroll">{(["daily","travel","business"] as const).map(track=>{const list=ENGLISH_SCENARIOS.filter(item=>item.track===track);return <section key={track}><h3>{trackLabel(track)} <span>{list.length}</span></h3><div className="scenario-sheet-grid">{list.map(item=><button type="button" key={item.slug} className="scenario-sheet-item" aria-current={item.slug===scenario.slug?"true":undefined} onClick={()=>chooseScenario(item)}><span>{zh?item.titleZh:item.titleEn}<small lang="en">{item.level}{zh?" · "+item.titleEn:""}</small></span></button>)}</div></section>})}</div></section></div>,document.body)}

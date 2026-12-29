@@ -320,3 +320,19 @@ test("theater resume accepts only existing scenes and valid lines, with optional
  assert.match(page,/finished\?nextScenario.slug:scenario.slug,finished\?0:line/);
  assert.match(read("teacher/ScenarioDuckCatShow.tsx"),/onPosition\?\.\(lineIdx,finished\)/);
 });
+
+test("Theater practice preserves the learner role and scene through the custom voice entry",()=>{
+ const page=read("teacher/EnglishScenariosPage.tsx");
+ const helper=page.slice(page.indexOf("function theaterPractice("),page.indexOf("export function EnglishScenariosPage("));
+ const practice=vm.runInNewContext(stripTypeScriptTypes(helper)+"\ntheaterPractice");
+ const {readCustomScenario,CUSTOM_SCENARIO_PATH}=load("customScenario.ts","readCustomScenario,CUSTOM_SCENARIO_PATH");
+ const params=new URL(CUSTOM_SCENARIO_PATH,"https://koolo.app").searchParams;
+ assert.match(page,/onPracticeTeacher=\{\(\)=>navigate\(CUSTOM_SCENARIO_PATH,\{state:\{customScenario:theaterPractice\(scenario\),startVoice:true/);
+ for(const scene of bank.ENGLISH_SCENARIOS){
+  const text=readCustomScenario(params,{customScenario:practice(scene)});
+  assert.ok(text?.includes(scene.titleEn)&&text.includes(scene.phrases[0][0]),scene.slug);
+  assert.ok(scene.roles.every(role=>text.includes(role)));
+ }
+ assert.match(practice(bank.englishScenario("job-interview")),/Learner: Candidate. Partner: Interviewer/);
+ assert.match(practice(bank.englishScenario("cafe-order")),/Learner: Customer. Partner: Barista/);
+});

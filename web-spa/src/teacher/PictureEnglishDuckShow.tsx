@@ -1,7 +1,7 @@
 import {useDuckFocus} from "./duckFocus";
 import {DuckPlayerIcon} from "./duckPlayerIcons";
 import "./duckShowPlayer.css";
-import {use,useEffect,useMemo,useRef,useState} from "react";
+import {lazy,Suspense,use,useEffect,useMemo,useRef,useState} from "react";
 import type {DuckAction} from "../components/KooloDuckBuddy";
 import type {PictureEnglishLesson} from "./pictureEnglishTypes";
 import {resolveDuckTheaterScene,type TheaterPoseId,type TheaterPropKind} from "./duckTheaterScenes";
@@ -13,6 +13,8 @@ import {loadStorySubtitles} from "./pictureStorySubtitles";
 import type {PictureStory} from "./pictureStoryData";
 
 import {DUCK_CLASS_PART_BOUNDARIES,duckClass,type Story} from "./duckClassScripts";
+
+const StoryTheaterButton=lazy(()=>import("./StoryTheaterButton"));
 
 function boardProgress(previous:number,elapsed:number,duration:number,audio:HTMLAudioElement|null){
  const progress=audio&&Number.isFinite(audio.duration)&&audio.duration>0
@@ -1133,6 +1135,9 @@ export function PictureEnglishDuckShow({
 
     {guided&&responding&&(!beat.answerChoices||pickedChoice!==null)&&<button type="button" className="duck-show-answer-ready" onClick={()=>wakeWaitRef.current?.()}>{pickedChoice!==null?(zh?"繼續 →":ja?"続ける →":ko?"계속 →":"Continue →"):(zh?"我說好了，繼續 →":ja?"言い終わったので続ける →":ko?"말했어요, 계속 →":"I’m done speaking →")}</button>}
     {finished&&<div className="duck-recap" lang="en">{lesson.blocks.map(block=><span key={block.text}>{block.text}</span>)}</div>}
+    {finished&&row&&part+1===partCount&&<Suspense fallback={null}>
+      <StoryTheaterButton id={row.id} zh={zh} label={label("看情境劇場","シーンを見る","상황극 보기","Watch the scene")}/>
+    </Suspense>}
     {finished&&<button type="button" className="duck-show-next-lesson" onClick={part+1<partCount?continuePart:onNextLesson}>{part+1<partCount?(zh?"繼續第 "+(part+2)+" 段 →":ja?(part+2)+" 部へ進む →":ko?(part+2)+"부 계속하기 →":"Continue to part "+(part+2)+" →"):(zh?"下一堂："+nextLessonTitle+" →":ja?"次のレッスン："+nextLessonTitle+" →":ko?"다음 수업: "+nextLessonTitle+" →":"Next lesson: "+nextLessonTitle+" →")}</button>}
     {finished&&<button type="button" className="duck-show-teacher-cta" onClick={()=>{stopLearningSpeech();onPracticeTeacher()}}>{label("跟 AI 老師練這一課","このレッスンを先生と練習","이 수업을 선생님과 연습","Practice this lesson with your AI teacher")}</button>}
     {finished&&<button type="button" className="duck-show-done" onClick={onDone}>{label("今天先到這裡","今日はここまで","오늘은 여기까지","Finish for today")}</button>}
