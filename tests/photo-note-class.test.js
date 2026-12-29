@@ -64,6 +64,8 @@ test("saved photo notes remain available in Notes without a home preview",()=>{
  const home=read("web-spa/src/pages/VoicePortalPage.tsx"),capture=read("web-spa/src/pages/PhotoNoteClass.tsx");
  assert.match(home,/captureMounted&&<Suspense fallback=\{null\}><HomePhotoNote/);
  assert.doesNotMatch(home,/HomeSavedNote|savedNote|readPendingPhotoNote/);
+ assert.match(capture,/if\(!getAssessmentMemberId\(\)\)await fetchAccountSession\(\)\.catch/);
+ assert.match(capture,/const owner=getAssessmentMemberId\(\);\s*if\(!liveRef\.current\)return;\s*if\(!owner\)\{try\{if\(await persistSession\(\)&&liveRef\.current\)navigate\("\/account"\)/);
  assert.match(capture,/if\(!andStudy\)localStorage\.setItem\(pendingKey,JSON.stringify\(record\)\)/);
  assert.match(read("web-spa/src/pages/NotesPage.tsx"),/LearnCollectionWall/);
 });
