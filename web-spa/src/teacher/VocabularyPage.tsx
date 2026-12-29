@@ -25,12 +25,19 @@ const DAILY_GOAL=20;
 
 export function VocabularyPage(){
  const target=useTeacherStore(s=>s.targetLanguage),language=learningLanguageCode(target)||"en";
- const native=useTeacherStore(s=>s.nativeLanguage);
  const {i18n}=useTranslation("teacher"),contextLocale=i18n.resolvedLanguage||"en";
  const [params]=useSearchParams(),value=params.get("review"),reviewMode=value==="due"||value==="weak"?value:undefined;
  if(language==="en"&&params.get("mode")==="speed")return <div className="crew-learning-focus"><LearningStudyNav active="vocabulary"/><Link className="btn secondary small" to="/teacher/vocabulary">← Vocabulary</Link><SpeedVocabularyChallenge/></div>;
  if(language==="en"&&params.get("mode")==="context")return <div className="crew-learning-focus"><LearningStudyNav active="vocabulary"/><Link className="btn secondary small" to="/teacher/vocabulary">← Vocabulary</Link><ContextVocabularyChallenge locale={contextLocale}/></div>;
  if(params.get("mode")==="choice")return <VocabularySession key={language+":"+(reviewMode||"normal")} language={language} reviewMode={reviewMode}/>;
+ return <SwipeVocabularyChallenge key={language+":"+(reviewMode||"normal")} language={language} reviewMode={reviewMode}>
+  <SwipeMenu language={language} reviewMode={reviewMode}/>
+ </SwipeVocabularyChallenge>;
+}
+
+function SwipeMenu({language,reviewMode}:{language:NonNullable<ReturnType<typeof learningLanguageCode>>;reviewMode?:VocabularyReviewMode}){
+ const native=useTeacherStore(s=>s.nativeLanguage);
+ const {i18n}=useTranslation("teacher");
  const zh=(i18n.resolvedLanguage||"en").startsWith("zh"),ja=(i18n.resolvedLanguage||"en").startsWith("ja");
  const dueCount=reviewVocabularyPool("due",native,language).length,weakCount=reviewVocabularyPool("weak",native,language).length;
  return <div className="crew-learning-focus vocab-practice">
@@ -44,9 +51,8 @@ export function VocabularyPage(){
    <Link to="/teacher/vocabulary?review=due" aria-current={reviewMode==="due"?"page":undefined}>{zh?"到期複習":ja?"復習対象":"Due"} <span>{dueCount}</span></Link>
    <Link to="/teacher/vocabulary?review=weak" aria-current={reviewMode==="weak"?"page":undefined}>{zh?"易錯單字":ja?"苦手な単語":"Weak words"} <span>{weakCount}</span></Link>
   </nav>
-  <SwipeVocabularyChallenge key={language+":"+(reviewMode||"normal")} language={language} reviewMode={reviewMode}/>
   {language==="en"&&<section className="section"><h2>{zh?"單字與片語延伸":ja?"単語・表現の追加練習":"More words and phrases"}</h2><div className="actions"><Link className="btn secondary small" to="/teacher/phrasebook">{zh?"實用片語":ja?"実用表現":"Useful phrases"}</Link><Link className="btn secondary small" to="/teacher/confusing-words/">{zh?"易混淆單字":ja?"間違えやすい英単語":"Confusing words"}</Link><Link className="btn secondary small" to="/teacher/english-tools?group=collocations">{zh?"搭配詞與句型":ja?"コロケーション":"Collocations"}</Link><Link className="btn secondary small" to="/teacher/workplace-english?view=vocabulary">{zh?"職場單字":ja?"職場の単語":"Workplace vocabulary"}</Link></div></section>}
- </div>;
+  </div>;
 }
 function VocabularySession({language,reviewMode}:{language:NonNullable<ReturnType<typeof learningLanguageCode>>;reviewMode?:VocabularyReviewMode}){
  const {t,i18n}=useTranslation("teacher");
