@@ -46,8 +46,16 @@ test("review uses existing route and safe collection, without new AI or analytic
 
 test("swipe vocabulary mode supports immediate directional rating and retains the meaning reveal",()=>{
  const page=read("VocabularyPage.tsx"),challenge=read("SwipeVocabularyChallenge.tsx"),styles=read("swipeVocabulary.css");
- assert.ok(page.includes("mode=swipe"));assert.ok(page.includes("SwipeVocabularyChallenge language={language}"));
- assert.ok(challenge.includes("function onPointerDown"));assert.ok(challenge.includes("rate(x>0)"));assert.ok(challenge.includes("setFlipped(true)"));
+ assert.ok(page.includes("mode=swipe"));assert.ok(page.includes("<SwipeVocabularyChallenge key={language+"));
+ assert.ok(challenge.includes("function onPointerDown"));assert.ok(challenge.includes("rate(x>0)"));assert.ok(challenge.includes("setFlipped(!isKnown)"));assert.ok(challenge.includes("Math.sin(angle)"));assert.ok(challenge.includes("animation.finished.then"));
  assert.ok(challenge.includes("recordPlacement(word,isKnown,language)"));assert.ok(challenge.includes("recordVocab(word[0],isKnown,language)"));assert.ok(challenge.includes("koolo-vocab-swipe.ogg"));
  assert.ok(styles.includes("prefers-reduced-motion"));
+});
+
+test("swipe cards are the default vocabulary practice and choice mode remains available",()=>{
+ const page=read("VocabularyPage.tsx"),challenge=read("SwipeVocabularyChallenge.tsx");
+ assert.ok(page.includes('params.get("mode")==="choice"'));
+ assert.ok(page.includes('reviewMode={reviewMode}/>'));
+ assert.ok(challenge.includes('reviewVocabularyPool(reviewMode,native,language)'));
+ assert.ok(challenge.includes('todayVocabulary(language)'));
 });
