@@ -153,6 +153,12 @@ export default function VoicePortalPage(){
    {isHome?<div className="vp-home-orb-stage">
     <button type="button" className="vp-home-orb" data-cue={orbCue||undefined} aria-label={homePhoto("homeOrb.openCamera")} ref={orb} {...press.events}><span className="vp-home-orb-glow"/><span className="vp-home-orb-ring"/><svg className="vp-home-orb-camera" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8h3l2-2.5h6L17 8h3a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 20 19H4a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 4 8Z"/><circle cx="12" cy="13" r="3.6"/></svg><span className="vp-home-orb-label">{homePhoto("homeOrb.tapPhoto")}</span></button>
     <label className="vp-home-gallery-link"><Icon name="image"/><span>{homePhoto("homeOrb.gallery")}</span><input type="file" accept="image/*" onChange={event=>{const file=event.currentTarget.files?.[0];event.currentTarget.value="";if(!file)return;void import("./homePhotoHandoff").then(({HOME_PHOTO_ROUTE,stageHomePhoto})=>{const homePhotoId=stageHomePhoto(file);navigate(HOME_PHOTO_ROUTE,{state:{homePhotoId,portalMode:"free",startVoice:true}})})}}/></label>
+    {isHome&&<div className="vp-entries">
+     <nav className="vp-home-links" aria-label={homePhoto("homeOrb.practice")}>
+       <Link to={TEACHER} state={{...portalState("free"),startVoice:true}} onClick={()=>trackUsageEvent("home_entry_click","learn")}><TeacherAvatar profile={profile} className="vp-home-link-avatar" decorative/><span className="vp-home-link-copy"><strong>{profile.name}</strong><small>{homePhoto("homeOrb.teacher")}</small></span></Link>
+       <Link to="/chat" onClick={()=>trackUsageEvent("home_entry_click","friend")}><img className="vp-home-link-avatar" src={zoePortrait} width="24" height="24" alt="" aria-hidden="true"/><span className="vp-home-link-copy"><strong>{homePhoto("homeOrb.friend")}</strong><small>{homePhoto("homeOrb.casual")}</small></span></Link>
+     </nav>
+    </div>}
     {ready&&savedNote&&<Suspense fallback={null}><HomeSavedNote record={savedNote}/></Suspense>}
     {captureMounted&&<Suspense fallback={null}><HomePhotoNote target={target} native={native} orb={orb} takeCamera={press.takeCamera} openRequest={captureRequest} motionEnabled={!paused&&visible} onSaved={()=>setSavedNote(readPendingPhotoNote())}/></Suspense>}
    </div>:<div className="vp-orb-stage"><VoicePortalOrb motion={!paused&&visible&&!launching}/></div>}
@@ -164,12 +170,6 @@ export default function VoicePortalPage(){
     {availableModes.map(item=><Link key={item.id} data-choice={item.id} to={destinationFor(item.id)} state={portalState(item.id)} className="vp-start" aria-current={mode===item.id?"true":undefined} aria-label={modeLabel(item.id,"start")} onClick={event=>launch(event,item.id)} aria-disabled={launching||(item.id==="course"&&preparing)} tabIndex={item.id==="course"&&preparing?-1:undefined}>
      <Icon name={item.icon}/><span>{item.id==="course"&&preparing?common("loading"):modeLabel(item.id,"label")}</span><svg className="vp-start-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
     </Link>)}
-   </div>}
-   {isHome&&<div className="vp-entries">
-    <nav className="vp-home-links" aria-label={homePhoto("homeOrb.practice")}>
-      <Link to={TEACHER} state={{...portalState("free"),startVoice:true}} onClick={()=>trackUsageEvent("home_entry_click","learn")}><TeacherAvatar profile={profile} className="vp-home-link-avatar" decorative/><span className="vp-home-link-copy"><strong>{profile.name}</strong><small>{homePhoto("homeOrb.teacher")}</small></span></Link>
-      <Link to="/chat" onClick={()=>trackUsageEvent("home_entry_click","friend")}><img className="vp-home-link-avatar" src={zoePortrait} width="24" height="24" alt="" aria-hidden="true"/><span className="vp-home-link-copy"><strong>{homePhoto("homeOrb.friend")}</strong><small>{homePhoto("homeOrb.casual")}</small></span></Link>
-    </nav>
    </div>}
    {!isHome&&<div className="vp-launch-dots" aria-hidden="true">{MODES.map(item=><i key={item.id} data-active={mode===item.id}/>)}</div>}
    {!isHome&&<p className="vp-next-lesson">{mode==="course"&&english&&next?<>{t(next.review?"course.review":"course.nextLesson")} · {next.title}</>:null}</p>}

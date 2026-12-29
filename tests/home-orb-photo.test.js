@@ -10,6 +10,8 @@ test("home is photo-first and keeps direct chat and learning links",()=>{
  assert.match(page,/<Link to=\{TEACHER\} state=\{\{\.\.\.portalState\("free"\),startVoice:true\}\}/);
  assert.match(page,/<Link to="\/chat" onClick=\{\(\)=>trackUsageEvent\("home_entry_click","friend"\)\}/);
  assert.match(page,/trackUsageEvent\("home_entry_click","learn"\)/);
+ const stage=page.indexOf('<div className="vp-home-orb-stage">'),actions=page.indexOf('<nav className="vp-home-links"'),saved=page.indexOf("{ready&&savedNote&&"),stageEnd=page.indexOf("</div>:<div className=\"vp-orb-stage\">");
+ assert.ok(stage<actions&&actions<saved&&saved<stageEnd,"teacher/friend actions stay above the async saved-photo card inside the photo stage");
  assert.match(page,/homeDeepLinkDestination\(location\.search\)/);assert.match(page,/schedulePrimaryRouteWarmup\(\(\)=>warmAdjacentPrimaryRoutes\("\/"\),"\/"\)/);
  assert.match(page,/if\(isHome\)document\.title=common\("seo\.home"\)/);
  assert.match(page,/<HeaderControls dark=\{!isHome\}/);
