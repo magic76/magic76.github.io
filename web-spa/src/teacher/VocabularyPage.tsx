@@ -43,7 +43,7 @@ export function VocabularyPage(){
    <Link to="/teacher/vocabulary?review=due" aria-current={reviewMode==="due"?"page":undefined}>{zh?"到期複習":ja?"復習対象":"Due"} <span>{dueCount}</span></Link>
    <Link to="/teacher/vocabulary?review=weak" aria-current={reviewMode==="weak"?"page":undefined}>{zh?"易錯單字":ja?"苦手な単語":"Weak words"} <span>{weakCount}</span></Link>
   </nav>
-  <SwipeVocabularyChallenge language={language} reviewMode={reviewMode}/>
+  <SwipeVocabularyChallenge key={language+":"+(reviewMode||"normal")} language={language} reviewMode={reviewMode}/>
  </div>;
 }
 function VocabularySession({language,reviewMode}:{language:NonNullable<ReturnType<typeof learningLanguageCode>>;reviewMode?:VocabularyReviewMode}){

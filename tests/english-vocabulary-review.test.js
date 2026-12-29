@@ -55,7 +55,7 @@ test("swipe vocabulary mode supports immediate directional rating and retains th
 test("swipe cards are the default vocabulary practice and choice mode remains available",()=>{
  const page=read("VocabularyPage.tsx"),challenge=read("SwipeVocabularyChallenge.tsx");
  assert.ok(page.includes('mode==="choice"'));
- assert.ok(page.includes('<SwipeVocabularyChallenge language={language} reviewMode={reviewMode}/>'));
+ assert.ok(page.includes('reviewMode={reviewMode}/>'));
  assert.ok(challenge.includes('reviewVocabularyPool(reviewMode,native,language)'));
  assert.ok(challenge.includes('todayVocabulary(language)'));
 });
