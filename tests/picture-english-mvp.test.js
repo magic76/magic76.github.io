@@ -206,9 +206,11 @@ test("Picture English Cinema Show puts bilingual lesson text on the board and ke
  assert.match(show,/showSubtitles&&/);
  assert.match(show,/duck-show-subtitle-toggle/);
  assert.match(cinema,/cur\.subtitleZh/);
- assert.match(cinema,/const bw=414,bh=402/);
+ assert.match(cinema,/const bw=344,bh=224/);
  assert.ok(cinema.includes("fontSize*(weight===700?1.23:1.15)"));
- assert.ok(cinema.includes("underlineY+19"));assert.ok(cinema.includes("slateY+26,slateW,20"));assert.ok(cinema.includes("underlineY+19,slateW,14"));assert.ok(cinema.includes("slateY+10+english.count*english.lineHeight"));assert.ok(cinema.includes("text.split(/\\r?\\n/)"));
+ assert.ok(cinema.includes("underlineY+22"));assert.ok(cinema.includes("slateY+38,slateW,22"));assert.ok(cinema.includes("underlineY+22,slateW,13.5"));assert.ok(cinema.includes("slateY+22+english.count*english.lineHeight"));assert.ok(cinema.includes("text.split(/\\r?\\n/)"));
+ assert.ok(cinema.includes("patrick-hand-latin.woff2")&&fs.existsSync("web-spa/public/fonts/patrick-hand-latin.woff2"));
+ assert.ok(cinema.includes("storyCardImg")&&cinema.includes("boardWipe"));
  assert.ok(css.includes(".duck-show-shell{display:flex;flex-direction:column;gap:8px"));
  assert.ok(css.includes(".duck-show-shell[data-focus]"));
  assert.match(cinema,/fitWrappedLines/);
@@ -419,7 +421,7 @@ test("board types English before showing the translation, with timed and audio p
  assert.equal(boardProgress(.5,10,500,null),.5);
  assert.equal(boardLetterCount(10,.999),9);
  assert.equal(boardLetterCount(10,boardProgress(0,501,500,null)),10);
- assert.ok(show.includes("if(written)fitWrappedLines(cur.subtitleZh"));
+ assert.ok(show.includes("if(written&&cur.subtitleZh)")&&show.includes("fitWrappedLines(cur.subtitleZh"));
  assert.ok(show.includes("if(written)ctx.fillText(cur.subtitleZh"));
  assert.ok(fs.readFileSync("web-spa/src/teacher/PictureEnglishDuckShow.tsx","utf8").includes("revealed===beat"));
 });

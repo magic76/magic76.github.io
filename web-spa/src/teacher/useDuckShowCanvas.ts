@@ -38,6 +38,20 @@ interface ActionMeta{
 
 const SPRITE_BASE="/images/picture-english/duck-sprites";
 const PROP_BASE="/images/picture-english/duck-props";
+const CHALK_FONT_EN='"KooloChalk", Georgia, serif';
+const CHALK_FONT_ZH='"PingFang TC", "Hiragino Maru Gothic ProN", "Noto Sans TC", sans-serif';
+let chalkFontLoad:Promise<void>|null=null;
+function ensureChalkFont(){
+  if(chalkFontLoad||typeof FontFace==="undefined"||typeof document==="undefined"||!document.fonts)return chalkFontLoad;
+  chalkFontLoad=(async()=>{
+    try{
+      const face=new FontFace("KooloChalk","url(/fonts/patrick-hand-latin.woff2) format('woff2')",{weight:"400 700"});
+      const loaded=await face.load();
+      document.fonts.add(loaded);
+    }catch{ /* Keep Georgia fallback silently if offline */ }
+  })();
+  return chalkFontLoad;
+}
 const PROP_FILES:Record<string,string>={
   box:"prop_box.webp",
   box_back:"prop_box_back.webp",
@@ -170,7 +184,7 @@ type DuckShowAnimState={
  particles:Array<{x:number;y:number;vx:number;vy:number;life:number;maxLife:number;color:string;r:number}>;
 };
 type DuckShowCanvasInput={
- guided:boolean;canvasRef:Ref<HTMLCanvasElement|null>;beatRef:Ref<ShowSceneBeat>;beatIdxRef:Ref<number>;
+ guided:boolean;storyImage?:string;canvasRef:Ref<HTMLCanvasElement|null>;beatRef:Ref<ShowSceneBeat>;beatIdxRef:Ref<number>;
  finishedRef:Ref<boolean>;pickedStateRef:Ref<"none"|"correct"|"incorrect">;
  pokeRef:Ref<{until:number;action:DuckAction}>;catPokeRef:Ref<{until:number}>;
  catAsideRef?:Ref<string|null>;
@@ -180,7 +194,7 @@ type DuckShowCanvasInput={
 };
 
 export function useDuckShowCanvas(input:DuckShowCanvasInput){
-  const {guided}=input,latest=useRef(input);
+  const {guided,storyImage}=input,latest=useRef(input);
   latest.current=input;
   // Canvas 2D Cinema Renderer
   useEffect(()=>{
@@ -190,6 +204,7 @@ export function useDuckShowCanvas(input:DuckShowCanvasInput){
     const reducedMotion=typeof window!=="undefined"&&window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     const spriteCache=new Map<string,{meta:ActionMeta;img:HTMLImageElement}>();
     const propCache=new Map<string,HTMLImageElement>();
+    let storyCardImg:HTMLImageElement|null=null;
 
     const loadImg=(src:string)=>new Promise<HTMLImageElement|null>(resolve=>{
       const img=new Image();
@@ -198,6 +213,11 @@ export function useDuckShowCanvas(input:DuckShowCanvasInput){
       img.onerror=()=>resolve(null);
       img.src=src;
     });
+
+    if(storyImage){
+      void loadImg(storyImage).then(img=>{if(active&&img)storyCardImg=img});
+    }
+    void ensureChalkFont()?.then(()=>{if(active)redraw.current?.()});
 
     const start=async()=>{
       try{
@@ -213,7 +233,6 @@ export function useDuckShowCanvas(input:DuckShowCanvasInput){
             if(img&&active)spriteCache.set(name,{meta,img});
           }),
           ...Object.entries(PROP_FILES).map(async([k,file])=>{
-            if(guided&&k==="pointer")return;
             const img=await loadImg(`${PROP_BASE}/${file}`);
             if(img&&active)propCache.set(k,img);
           })
@@ -234,6 +253,10 @@ export function useDuckShowCanvas(input:DuckShowCanvasInput){
       let lastTs=performance.now();
       let chalkBeat:ShowSceneBeat|undefined;
       let spans:ReturnType<typeof chalkSpans>=[];
+      let storyPhrases:string[]=[];
+      let boardWipe=0;
+      let dustCooldown=0;
+      const chalkDust:Array<{x:number;y:number;vx:number;vy:number;life:number;maxLife:number;r:number}>=[];
       const render=(now:number)=>{
         if(!active)return;
         const dt=Math.min(0.05,(now-lastTs)/1000);
@@ -249,8 +272,13 @@ export function useDuckShowCanvas(input:DuckShowCanvasInput){
           if(type.fraction===1)setRevealed(cur);
         }
         const written=type.fraction===1;
+        if(boardWipe>0)boardWipe=Math.max(0,boardWipe-dt*4.5);
+        if(dustCooldown>0)dustCooldown-=dt;
         const target=layoutForShow(cur.pose);
-        if(cur.prop==="card")target.duckX=speaking.current?0.135:0.12;
+        if(cur.prop==="card"){
+          target.duckX=speaking.current?0.19:0.175;
+          target.duckY=0.96;
+        }
         const lerp=reducedMotion?1:Math.min(1,dt*6.5);
         st.duckX+=(target.duckX-st.duckX)*lerp;
         st.duckY+=(target.duckY-st.duckY)*lerp;
@@ -457,7 +485,7 @@ export function useDuckShowCanvas(input:DuckShowCanvasInput){
         const hopArc=reducedMotion?0:-Math.sin(st.hop*Math.PI)*jumpHeight;
         const drawDuck=()=>{
           if(!sprite)return;
-          const sprSize=cur.prop==="card"?108:172*target.duckScale;
+          const sprSize=cur.prop==="card"?144:172*target.duckScale;
           const dx=st.duckX*W;
           const talkBob=speaking.current&&!reducedMotion?-Math.abs(Math.sin(st.time*6.4))*3.2:0;
           const danceBob=effectiveAction==="dance"&&!reducedMotion?-Math.abs(Math.sin(st.time*7.2))*5:0;
@@ -480,6 +508,19 @@ export function useDuckShowCanvas(input:DuckShowCanvasInput){
           ctx.scale(travelFacing*st.squashX*breathX,st.squashY*breathY);
           ctx.drawImage(sprite.img,col*sprite.meta.cellW,row*sprite.meta.cellH,sprite.meta.cellW,sprite.meta.cellH,-sprSize*0.5,-sprSize*anchorY,sprSize,sprSize);
           ctx.restore();
+
+          // Teacher wooden pointer wand aimed toward the wall chalkboard while explaining/repeating
+          const pointerImg=propCache.get("pointer");
+          if(pointerImg&&cur.prop==="card"&&movingDist<=0.045&&(speaking.current||cur.cue==="repeat"||effectiveAction==="point"||effectiveAction==="write")){
+            ctx.save();
+            const px=dx+sprSize*0.24;
+            const py=dy-sprSize*0.42;
+            const sway=reducedMotion?-0.42:-0.42+Math.sin(st.time*5.2)*0.12;
+            ctx.translate(px,py);
+            ctx.rotate(sway);
+            ctx.drawImage(pointerImg,-10,-52,62,62);
+            ctx.restore();
+          }
 
           // Subtle speaking sound-wave arcs near Duck's beak while talking
           if(speaking.current&&!playbackRef.current.muted&&!reducedMotion){
@@ -506,18 +547,26 @@ export function useDuckShowCanvas(input:DuckShowCanvasInput){
           const boardImg=propCache.get("chalkboard");
           if(chalkBeat!==cur){
             chalkBeat=cur;
+            if(!reducedMotion)boardWipe=1;
             const story=pictureStory(cur.id.replace(/-\d+$/,""));
-            const phrases=story?.examples.map(([phrase])=>phrase)??[];
-            spans=chalkSpans(mainTxt,phrases.map(p=>cur.cardText===mainTxt||p===cur.cardText?p:""));
+            storyPhrases=story?.examples.map(([phrase])=>phrase)??[];
+            spans=chalkSpans(mainTxt,storyPhrases.map(p=>cur.cardText===mainTxt||p===cur.cardText?p:""));
           }
           if(boardImg){
-            // Keep the spoken English and its learner-language meaning together on the board.
-            const bw=414,bh=402;
-            const bx=W-bw-2,by=H-bh;
-            ctx.drawImage(boardImg,bx,by,bw,bh);
-            const slateX=bx+65,slateY=by+102,slateW=bw-130;
+            // Wall-mounted wide watercolor chalkboard (cropped cleanly above easel legs) so floor, bookshelf & larger Duck shine!
+            const bw=344,bh=224;
+            const bx=W-bw-12,by=12;
             ctx.save();
+            ctx.shadowColor="rgba(58,40,26,0.22)";
+            ctx.shadowBlur=12;
+            ctx.shadowOffsetY=5;
+            ctx.drawImage(boardImg,30,34,260,186,bx,by,bw,bh);
+            ctx.restore();
 
+            const slateX=bx+26,slateY=by+26,slateW=bw-52;
+            ctx.save();
+            let tipX=0,tipY=0;
+            const circleEmphasis=cur.cue==="repeat"||cur.cue==="recap";
 
             const fitWrappedLines=(text:string,x:number,y:number,maxWidth:number,preferredSize:number,minSize:number,maxLines:number,weight:number,fontFamily:string,limit=text.length)=>{
               const paragraphs=text.split(/\r?\n/);
@@ -559,6 +608,10 @@ export function useDuckShowCanvas(input:DuckShowCanvasInput){
                 if(shown){
                   const baseline=y+index*lineHeight;
                   ctx.fillText(shown,x,baseline,maxWidth);
+                  if(weight===700&&!written&&limit<text.length){
+                    tipX=x+Math.min(maxWidth,ctx.measureText(shown).width);
+                    tipY=baseline-fontSize*0.25;
+                  }
                   if(weight===700&&spans.length){
                     ctx.save();
                     ctx.lineCap="round";
@@ -570,11 +623,17 @@ export function useDuckShowCanvas(input:DuckShowCanvasInput){
                       const right=x+ctx.measureText(shown.slice(0,to)).width;
                       ctx.fillStyle=span.color;
                       ctx.strokeStyle=span.color;
+                      ctx.lineWidth=circleEmphasis?2.4:1.8;
+                      if(cur.cue==="repeat"&&!reducedMotion){
+                        ctx.shadowColor=span.color;
+                        ctx.shadowBlur=6+Math.sin(st.time*4.5)*4;
+                      }
                       ctx.fillText(shown.slice(from,to),left,baseline);
                       ctx.beginPath();
                       ctx.moveTo(left,baseline+4);
                       ctx.quadraticCurveTo((left+right)/2,baseline+5.5,right,baseline+4);
                       ctx.stroke();
+                      ctx.shadowBlur=0;
                     }
                     ctx.restore();
                   }
@@ -584,14 +643,162 @@ export function useDuckShowCanvas(input:DuckShowCanvasInput){
               return {count:visible.length,lineHeight};
             };
 
-            ctx.fillStyle=cur.pose==="card_warn"?"#ffb4bc":cur.pose==="card_ok"?"#b9f5d2":"#fffdf6";
-            const english=fitWrappedLines(mainTxt,slateX,slateY+26,slateW,20,14,3,700,"Georgia, serif",count);
+            // Top chalk focus pill / section header (highlights the hero chunk, quiz, repeat, or recap)
+            const hasChunkTag=Boolean(cur.cardText&&cur.cardText!==mainTxt&&cur.cue!=="answer"&&cur.cue!=="recap");
+            const headerColor=
+              cur.cue==="answer"?"#ffb9d4":
+              cur.cue==="repeat"?"#82f3da":
+              "#ffdf75";
+            const headerText=
+              cur.cue==="answer"?"? QUIZ TIME":
+              cur.cue==="repeat"?(hasChunkTag?`♪ SAY IT · ${cur.cardText}`:"♪ SAY IT OUT LOUD"):
+              cur.cue==="recap"?"★ KEY TAKEAWAY":
+              hasChunkTag?`★ ${cur.cardText}`:
+              cur.actLabel?`★ ${cur.actLabel.toUpperCase()}`:"";
+            if(headerText){
+              ctx.save();
+              ctx.font="700 11px sans-serif";
+              const hw=Math.min(slateW,ctx.measureText(headerText).width+14);
+              ctx.fillStyle="rgba(255,253,246,0.1)";
+              ctx.strokeStyle=headerColor;
+              ctx.lineWidth=1.1;
+              roundRect(ctx,slateX,slateY-6,hw,19,9.5);
+              ctx.fill();ctx.stroke();
+              ctx.fillStyle=headerColor;
+              ctx.fillText(headerText,slateX+7,slateY+7,slateW-14);
+              ctx.restore();
+            }
 
-            // Keep the underline and translation inside the board even for long lesson lines.
-            const underlineY=slateY+10+english.count*english.lineHeight;
-            ctx.fillStyle="rgba(255,250,238,0.92)";
-            if(written)fitWrappedLines(cur.subtitleZh||"",slateX,underlineY+19,slateW,14,11,5,600,"sans-serif");
+            ctx.fillStyle=cur.pose==="card_warn"?"#ffb4bc":cur.pose==="card_ok"?"#b9f5d2":"#fffdf6";
+            ctx.shadowColor="rgba(255,253,246,0.22)";
+            ctx.shadowBlur=1.4;
+            const english=fitWrappedLines(mainTxt,slateX,slateY+38,slateW,22,15,3,700,CHALK_FONT_EN,count);
+
+            // Hand-drawn chalk dashed divider + learner-language translation
+            const underlineY=slateY+22+english.count*english.lineHeight;
+            if(written&&cur.subtitleZh){
+              ctx.save();
+              ctx.shadowBlur=0;
+              ctx.strokeStyle="rgba(255,250,238,0.28)";
+              ctx.lineWidth=1.3;
+              ctx.setLineDash([5,5]);
+              ctx.beginPath();
+              ctx.moveTo(slateX,underlineY+5);
+              ctx.quadraticCurveTo(slateX+slateW*0.5,underlineY+7,slateX+slateW*0.86,underlineY+5);
+              ctx.stroke();
+              ctx.restore();
+              ctx.fillStyle="rgba(255,250,238,0.92)";
+              fitWrappedLines(cur.subtitleZh,slateX,underlineY+22,slateW,13.5,11,cur.cue==="recap"?3:4,600,CHALK_FONT_ZH);
+            }
+            ctx.shadowBlur=0;
+
+            // Three-color chalk formula strip at the bottom of the board on recap beats (e.g. get -> give -> give back)
+            if(cur.cue==="recap"&&written&&storyPhrases.length>=2){
+              ctx.save();
+              const formulaColors=["#ffdf75","#82f3da","#ffb9d4"];
+              const sep="  →  ";
+              let fSize=14;
+              ctx.font=`700 ${fSize}px ${CHALK_FONT_EN}`;
+              while(fSize>10.5&&ctx.measureText(storyPhrases.join(sep)).width>slateW){
+                fSize-=0.5;
+                ctx.font=`700 ${fSize}px ${CHALK_FONT_EN}`;
+              }
+              const fy=by+bh-24;
+              let fx=slateX;
+              storyPhrases.forEach((phrase,idx)=>{
+                if(idx>0){
+                  ctx.fillStyle="rgba(255,253,246,0.6)";
+                  ctx.fillText(sep,fx,fy);
+                  fx+=ctx.measureText(sep).width;
+                }
+                ctx.fillStyle=formulaColors[idx%formulaColors.length];
+                ctx.fillText(phrase,fx,fy);
+                fx+=ctx.measureText(phrase).width;
+              });
+              ctx.restore();
+            }
+
+            // Chalk tip glow + falling chalk dust while writing
+            if(!written&&tipX>0&&!reducedMotion){
+              ctx.save();
+              ctx.fillStyle="rgba(255,252,235,0.9)";
+              ctx.beginPath();ctx.arc(tipX+2,tipY,2.8,0,Math.PI*2);ctx.fill();
+              ctx.restore();
+              if(dustCooldown<=0){
+                dustCooldown=0.055;
+                for(let i=0;i<2;i++){
+                  chalkDust.push({x:tipX+(Math.random()-0.5)*4,y:tipY+2,vx:(Math.random()-0.5)*14,vy:18+Math.random()*24,life:0,maxLife:0.55+Math.random()*0.25,r:1.1+Math.random()*1.1});
+                }
+              }
+            }
+            for(let i=chalkDust.length-1;i>=0;i--){
+              const d=chalkDust[i];
+              d.life+=dt;
+              if(d.life>=d.maxLife){chalkDust.splice(i,1);continue}
+              d.x+=d.vx*dt;d.y+=d.vy*dt;
+              ctx.save();
+              ctx.globalAlpha=(1-d.life/d.maxLife)*0.65;
+              ctx.fillStyle="#fffdf6";
+              ctx.beginPath();ctx.arc(d.x,d.y,d.r,0,Math.PI*2);ctx.fill();
+              ctx.restore();
+            }
+
+            // Quiz corner mark: floating pink chalk "?" that flips to a bright green "✓" when answered correctly!
+            if(pickedState==="correct"){
+              ctx.save();
+              ctx.strokeStyle="#82f3da";
+              ctx.lineWidth=4;
+              ctx.lineCap="round";
+              ctx.lineJoin="round";
+              const gx=bx+bw-46,gy=by+bh-38;
+              ctx.beginPath();ctx.moveTo(gx-10,gy);ctx.lineTo(gx-2,gy+9);ctx.lineTo(gx+14,gy-11);ctx.stroke();
+              ctx.restore();
+            }else if(cur.cue==="answer"){
+              ctx.save();
+              const bob=reducedMotion?0:Math.sin(st.time*3.4)*2.5;
+              ctx.fillStyle="rgba(255,185,212,0.88)";
+              ctx.font="800 28px Georgia, serif";
+              ctx.fillText("?",bx+bw-48,by+bh-28+bob);
+              ctx.restore();
+            }
+
+            // Soft chalk-eraser wipe sweep when switching to a new beat
+            if(boardWipe>0&&!reducedMotion){
+              ctx.save();
+              const wx=bx+18+(1-boardWipe)*(bw-36);
+              const wg=ctx.createLinearGradient(wx-36,0,wx+36,0);
+              wg.addColorStop(0,"rgba(255,253,246,0)");
+              wg.addColorStop(0.5,`rgba(255,253,246,${(boardWipe*0.26).toFixed(2)})`);
+              wg.addColorStop(1,"rgba(255,253,246,0)");
+              ctx.fillStyle=wg;
+              ctx.fillRect(bx+18,by+18,bw-36,bh-36);
+              ctx.restore();
+            }
             ctx.restore();
+
+            // Pinned watercolor Polaroid story card tucked on the left wall!
+            if(storyCardImg){
+              ctx.save();
+              const px=16,py=122,pw=82,ph=62;
+              const pop=boardWipe>0&&beatIdxRef.current===0?1+Math.sin(boardWipe*Math.PI)*0.06:1;
+              ctx.translate(px+pw*0.5,py+ph*0.5);
+              ctx.rotate(-0.07);
+              ctx.scale(pop,pop);
+              ctx.shadowColor="rgba(54,36,24,0.2)";
+              ctx.shadowBlur=7;
+              ctx.shadowOffsetY=3;
+              ctx.fillStyle="#fffdf8";
+              roundRect(ctx,-pw*0.5,-ph*0.5,pw,ph,5);
+              ctx.fill();
+              ctx.shadowColor="transparent";
+              ctx.drawImage(storyCardImg,-pw*0.5+4,-ph*0.5+4,pw-8,ph-14);
+              // Cute red pushpin at top center
+              ctx.fillStyle="#c94a58";
+              ctx.beginPath();ctx.arc(0,-ph*0.5+3,3.8,0,Math.PI*2);ctx.fill();
+              ctx.fillStyle="rgba(255,255,255,0.55)";
+              ctx.beginPath();ctx.arc(-1,-ph*0.5+2,1.2,0,Math.PI*2);ctx.fill();
+              ctx.restore();
+            }
           }else{
             const cx=W*0.61,cy=H*0.56,cw=360,ch=160;
             ctx.save();
@@ -692,6 +899,6 @@ export function useDuckShowCanvas(input:DuckShowCanvasInput){
 
     void start();
     return()=>{active=false;redraw.current=null;if(rafId)cancelAnimationFrame(rafId)};
-  },[guided]);
+  },[guided,storyImage]);
 
 }
