@@ -1,9 +1,20 @@
 import {useEffect,useState} from "react";
+import {fetchAdminDisplayAccess} from "../lib/adminDisplayAccess";
 import {getPiperVoiceSnapshot,PIPER_VOICE_ID,subscribePiperVoiceStatus} from "./learningPiper";
 
 export function DuckVoiceStatus({locale}:{locale:string}){
+ const [isAdmin,setIsAdmin]=useState(false);
  const [,bump]=useState(0);
- useEffect(()=>subscribePiperVoiceStatus(()=>bump(n=>n+1)),[]);
+ useEffect(()=>{
+  let active=true;
+  void fetchAdminDisplayAccess().then(ok=>{if(active&&ok)setIsAdmin(true)});
+  return()=>{active=false};
+ },[]);
+ useEffect(()=>{
+  if(!isAdmin)return;
+  return subscribePiperVoiceStatus(()=>bump(n=>n+1));
+ },[isAdmin]);
+ if(!isAdmin)return null;
  const state=getPiperVoiceSnapshot(PIPER_VOICE_ID);
  const zh=locale.startsWith("zh"),ja=locale.startsWith("ja"),ko=locale.startsWith("ko");
  const ready=state.phase==="ready";
