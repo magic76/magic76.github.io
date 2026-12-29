@@ -265,19 +265,19 @@ export function useScenarioDuckCanvas(input:ScenarioCanvasInput){
           ctx.restore();
         }
 
-        // Top-right subtle scene + live stage-direction cue badge
+        // Top-left subtle scene + live stage-direction cue badge (keeps clear of top-right fullscreen button)
         ctx.save();
         ctx.font="700 11px sans-serif";
         const stageCue=locale.startsWith("zh")?ch.stageCueZh:ch.stageCueEn;
         const tagText=cur.scenario.level+" · "+stageCue;
         const tagW=ctx.measureText(tagText).width+18;
-        ctx.fillStyle="rgba(255,255,255,0.82)";
+        ctx.fillStyle="rgba(255,255,255,0.86)";
         ctx.strokeStyle="rgba(122,91,66,0.28)";
         ctx.lineWidth=1;
-        roundRect(ctx,W-tagW-14,14,tagW,24,12);
+        roundRect(ctx,12,12,tagW,24,12);
         ctx.fill();ctx.stroke();
         ctx.fillStyle=cur.theme.accentColor;
-        ctx.fillText(tagText,W-tagW-5,30);
+        ctx.fillText(tagText,21,28);
         ctx.restore();
 
         // Cozy wooden counter only when fallback background is active
@@ -473,10 +473,10 @@ export function useScenarioDuckCanvas(input:ScenarioCanvasInput){
           // Scenario-themed watercolor accessory on Cat (0=cafe beret, 1=travel cap, 2=office glasses, 3=daily scarf)
           if(catHatsImg){
             const acc=
-              cur.theme.backdrop==="cafe"?{idx:0,dx:-catSize*0.03,dy:-catSize*0.96,sz:catSize*0.44}:
-              cur.theme.backdrop==="travel"?{idx:1,dx:-catSize*0.03,dy:-catSize*0.98,sz:catSize*0.46}:
-              cur.theme.backdrop==="office"?{idx:2,dx:-catSize*0.05,dy:-catSize*0.64,sz:catSize*0.42}:
-              {idx:3,dx:-catSize*0.02,dy:-catSize*0.46,sz:catSize*0.36};
+              cur.theme.backdrop==="cafe"?{idx:0,dx:-catSize*0.04,dy:-catSize*0.79,sz:catSize*0.42}:
+              cur.theme.backdrop==="travel"?{idx:1,dx:-catSize*0.04,dy:-catSize*0.81,sz:catSize*0.43}:
+              cur.theme.backdrop==="office"?{idx:2,dx:-catSize*0.07,dy:-catSize*0.56,sz:catSize*0.40}:
+              {idx:3,dx:-catSize*0.04,dy:-catSize*0.40,sz:catSize*0.35};
             const hc=acc.idx%2,hr=Math.floor(acc.idx/2);
             ctx.drawImage(catHatsImg,hc*160,hr*160,160,160,acc.dx-acc.sz*0.5,acc.dy-acc.sz*0.5,acc.sz,acc.sz);
           }
