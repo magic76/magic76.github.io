@@ -457,7 +457,8 @@ export function PictureEnglishDuckShow({
 
   useEffect(()=>()=>stopLearningSpeech(),[]);
 
-  useDuckShowCanvas({guided,canvasRef,beatRef,beatIdxRef,finishedRef,pickedStateRef,pokeRef,catPokeRef,catAsideRef,writing,playbackRef,animRef,speaking,redraw,setRevealed});
+  const storyImage=lesson.anchor?.image||`/images/picture-english/duck/${lesson.id}.webp`;
+  useDuckShowCanvas({guided,storyImage,canvasRef,beatRef,beatIdxRef,finishedRef,pickedStateRef,pokeRef,catPokeRef,catAsideRef,writing,playbackRef,animRef,speaking,redraw,setRevealed});
 
   function playLine(index:number){
     setPosition({id:lesson.id,index});
