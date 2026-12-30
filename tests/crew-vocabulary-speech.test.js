@@ -48,7 +48,7 @@ test("voice preferences persist locally and unsupported values degrade safely",(
  assert.equal(helper.readSpeechPreferences().speed,"normal");
 });
 
-test("vocabulary page uses device speech with optional slow playback",()=>{
+test("vocabulary words use browser speech while examples keep learning speech",()=>{
  const page=fs.readFileSync("web-spa/src/teacher/VocabularyPage.tsx","utf8");
  const speech=fs.readFileSync("web-spa/src/teacher/learningSpeech.ts","utf8");
  const vocabSpeech=fs.readFileSync("web-spa/src/teacher/vocabularySpeech.ts","utf8");
