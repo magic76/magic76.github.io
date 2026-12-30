@@ -159,6 +159,8 @@ test("single pronunciation button shares the bottom save row with optional saves
  assert.match(source,/swipe-level-pill/);
  assert.match(source,/onSpeak\(card\[0\]\)/);
  assert.match(source,/<SaveStudyItem key=\{word\[0\]\+"-example"\} text=\{word\[2\]\} translation=\{word\[1\]\}/);
+ assert.match(source,/Practice 10 regular words/);
+ assert.match(source,/Review tricky words/);
  assert.match(read("VocabularyPage.tsx"),/<SaveStudyItem key=\{word\[0\]\+"-example"\} text=\{word\[2\]\} translation=\{word\[1\]\}/);
  assert.match(read("phraseSwipePractice.tsx"),/byExample\.get\(item\.originalText\.trim\(\)\.toLowerCase\(\)\)/);
 });

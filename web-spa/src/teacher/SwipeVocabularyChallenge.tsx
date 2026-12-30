@@ -244,17 +244,21 @@ export function SwipeVocabularyChallenge({language,reviewMode,children,source="v
      <p>{labels.today} {dailyCount}/20 · <span className="swipe-level-pill">{band}</span></p>
      {up&&<p className="swipe-level-up">🎉 {local(`升級到 ${band}！`,`${band} にレベルアップ！`,`Leveled up to ${band}!`)}</p>}
     </>})()}
-    {cards.length>0&&<>
+    {cards.length>0&&(()=>{const remaining=reviewMode?reviewVocabularyPool(reviewMode,native,language).length:0;return <>
      <p>{labels.known} {cards.length-missed.length}　·　{labels.missed} {missed.length}</p>
+     {reviewMode&&remaining===0&&<p>{reviewMode==="weak"?local("不熟單字都清完了！","苦手な単語をすべて復習しました！","All tricky words cleared!"):local("到期複習都完成了！","復習対象をすべて完了しました！","All due reviews cleared!")}</p>}
      {missed.length>0&&<button type="button" className="btn primary crew-vocab-swipe-cta" onClick={()=>reset(shuffle(missed))}>{labels.retry} →</button>}
-     <button type="button" className={"btn crew-vocab-swipe-cta "+(missed.length?"secondary":"primary")} onClick={nextRound}>{labels.restart}</button>
+     {reviewMode?<>
+      {remaining>0&&<button type="button" className={"btn crew-vocab-swipe-cta "+(missed.length?"secondary":"primary")} onClick={nextRound}>{reviewMode==="weak"?local(`繼續複習不熟單字（剩 ${remaining} 題）`,`苦手な単語を続ける（残り ${remaining} 問）`,`Review tricky words (${remaining} left)`):local(`繼續到期複習（剩 ${remaining} 題）`,`復習を続ける（残り ${remaining} 問）`,`Continue due review (${remaining} left)`)}</button>}
+      <button type="button" className={"btn crew-vocab-swipe-cta "+(remaining===0&&!missed.length?"primary":"secondary")} onClick={()=>navigate("/teacher/vocabulary")}>{local("練一般 10 題單字","通常練習（10問）へ","Practice 10 regular words")}</button>
+     </>:<button type="button" className={"btn crew-vocab-swipe-cta "+(missed.length?"secondary":"primary")} onClick={nextRound}>{labels.restart}</button>}
      {focus&&<button type="button" className="btn secondary crew-vocab-swipe-cta swipe-teacher" onClick={practiceWithTeacher}>
       <span lang={language} dir="auto">{focus}</span>{t("course.liveReview")}
      </button>}
      {tests&&tests.choice.length>0&&<button type="button" className="btn secondary crew-vocab-swipe-cta" onClick={()=>{undo.current=null;setTest(tests.choice)}}>{local("測驗這一輪","今回のテスト","Quiz this round")}</button>}
      {tests&&tests.context.length>0&&<button type="button" className="btn secondary crew-vocab-swipe-cta" onClick={()=>{undo.current=null;setTest(tests.context)}}>{cards[0]?.[4]==="dialogue"?local("情境接話","会話に挑戦","Complete the dialogue"):local("情境填空","穴埋め","Fill the gap")}</button>}
      {back}
-    </>}
+    </>})()}
    </div>:<>
     <div className="swipe-deck" inert={options} ref={deck} aria-label={word[0]} role="group">
      {cards.slice(index,index+3).map((item,depth)=>
