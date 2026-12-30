@@ -189,7 +189,7 @@ function VocabularySession({language,reviewMode}:{language:NonNullable<ReturnTyp
      <SaveStudyItem key={word[0]} text={word[0]} translation={word[1]} language={language} category="vocab"/>
      {word[2]&&<p>{word[2]}</p>}{word[2]&&<div className="crew-vocab-example-actions">
       <button className="btn secondary small" type="button" onClick={()=>pronounce(word[2])}>🔊 {t("vocabulary.listenExample")}</button>
-      <SaveStudyItem key={word[0]+"-example"} text={word[2]} notes={t("vocabulary.fromWord",{word:word[0]})} language={language} category="phrase" label={t("vocabulary.saveExample")}/>
+      <SaveStudyItem key={word[0]+"-example"} text={word[2]} translation={word[1]} notes={t("vocabulary.fromWord",{word:word[0]})} language={language} category="phrase" label={t("vocabulary.saveExample")}/>
      </div>}
     </div>}
     {revealed&&picked!==word[1]&&<button className="btn primary crew-learning-full-cta" onClick={nextQuestion}>{t("vocabulary.nextQuestion")} <Arrow/></button>}

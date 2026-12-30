@@ -259,7 +259,7 @@ export function SwipeVocabularyChallenge({language,reviewMode,children,source="v
        <div className="crew-vocab-swipe-save">
         {!depth&&<div className="swipe-saves">
          {source!=="saved"&&<SaveStudyItem key={word[0]} text={word[0]} translation={word[1]} language={language} category={source==="phrase"?"phrase":"vocab"}/>}
-         {flipped&&word[2]&&source==="vocab"&&<SaveStudyItem key={word[0]+"-example"} text={word[2]} notes={t("vocabulary.fromWord",{word:word[0]})} language={language} category="phrase" label={t("vocabulary.saveExample")}/>}
+         {flipped&&word[2]&&source==="vocab"&&<SaveStudyItem key={word[0]+"-example"} text={word[2]} translation={word[1]} notes={t("vocabulary.fromWord",{word:word[0]})} language={language} category="phrase" label={t("vocabulary.saveExample")}/>}
          {flipped&&word[2]&&word[4]!=="dialogue"&&<button type="button" className="swipe-example-play" onClick={()=>pronounceExample(word[2])} aria-label={local("聽例句","例文を聞く","Listen to example")}>🔊 {local("例句","例文","Example")}</button>}
         </div>}
         <button type="button" className="swipe-mic" onClick={()=>setRecording(true)} aria-label={local("跟讀","音読","Speak along")}>🎙</button>
