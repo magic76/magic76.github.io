@@ -209,6 +209,7 @@ test("useLiveSession only runs its 500ms ticker while a session is active",async
   "./conversationFlow":{ConversationFlowState:class{observe(){}}},
   "./grounding":{},
   "./learningFeedback.mjs":require("../web-spa/src/live/learningFeedback.mjs"),
+  "./liveSessionHelpers":{DEFAULT_CALL_VOLUME:40,readCallVolume:()=>40,saveCallVolume:()=>{},resumeReply:()=>"",uiMessage:v=>String(v||""),classifyError:()=>"generic"},
   "../tv/remoteMic":{getLgRemoteMic:()=>undefined},
  };
  vm.runInNewContext(source,{

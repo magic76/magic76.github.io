@@ -27,12 +27,13 @@ test("friend and teacher calls remember playback gain without changing the share
  const friendControls=source("web-spa/src/friends/FriendCallControls.tsx");
  const settings=source("web-spa/src/pages/GeminiConnectionPanel.tsx");
  const hook=source("web-spa/src/live/useLiveSession.ts");
+ const helpers=source("web-spa/src/live/liveSessionHelpers.ts");
  const teacher=source("web-spa/src/teacher/LivePage.tsx");
  const friend=source("web-spa/src/friends/FriendLiveConversation.tsx");
  assert.doesNotMatch(controls,/live-audio-settings|friend-phone-volume|live-volume-quick|type="range"|setVolume\(/);
  assert.doesNotMatch(friendControls,/type="range"|live\.setVolume/);
  assert.doesNotMatch(settings,/crew-live-volume|crew_live_volume/);
- assert.match(hook,/const DEFAULT_CALL_VOLUME=40;/);
+ assert.match(helpers,/const DEFAULT_CALL_VOLUME=40;/);
  assert.match(hook,/useState\(\(\)=>config\.rememberPlaybackVolume\?readCallVolume\(\):DEFAULT_CALL_VOLUME\)/);
  // Execute the real setter: the new opt-out must not change normal saved volume behavior.
  const setter=hook.match(/const setVolume=useCallback\(\(value:number,persist=true\)=>\{([\s\S]*?)\n \},\[\]\);/);
