@@ -191,7 +191,7 @@ test("Café lesson leads with its existing optional full dialogue and the actual
 test("Duck & Cat Scenario Theater is lazy-loaded, English-voiced, reduced-motion safe, and maps all 30 scenarios",()=>{
  const page=read("teacher/EnglishScenariosPage.tsx");
  const show=read("teacher/ScenarioDuckCatShow.tsx");
- const canvas=read("teacher/useScenarioDuckCanvas.ts");
+ const canvas=read("teacher/useScenarioDuckCanvas.ts")+"\n"+read("teacher/duckCanvasShared.ts");
  const theater=show+"\n"+canvas;
  assert.match(page,/const ScenarioDuckCatShow=lazy\(\(\)=>import\("\.\/ScenarioDuckCatShow"\)/);
  assert.match(page,/to=\{root\+"\/cafe-order\?mode=show"\}/);
