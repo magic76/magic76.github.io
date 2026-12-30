@@ -209,3 +209,21 @@ test("voice event replay remains in the engine and policy regression path",()=>{
     assert.deepEqual(p.missing,[],file);
   }
 });
+
+test('learning screens select their own follow-up checks without expanding unrelated UI changes',()=>{
+  const unrelated=plan(['web-spa/src/components/Button.tsx'],available);
+  for (const [source,check] of [
+    ['pages/PhotoMoment.tsx','home-orb-photo.test.js'],
+    ['pages/LearnCollectionWall.tsx','learn-collection-wall.test.mjs'],
+    ['components/mobileNavigation.css','bottom-nav-frost.test.js'],
+    ['pages/LearnSectionPage.tsx','learn-say-study-practice.test.js'],
+    ['teacher/PictureEnglishEntryCard.tsx','picture-english-mvp.test.js'],
+    ['teacher/practiceResume.ts','english-vocabulary-review.test.js'],
+    ['teacher/SwipeVocabularyChallenge.tsx','english-vocabulary-review.test.js']
+  ]){
+    const result=plan(['web-spa/src/'+source],available);
+    assert.ok(result.tests.includes('tests/'+check),source);
+    assert.deepEqual(result.missing,[],source);
+    assert.ok(!unrelated.tests.includes('tests/'+check),source);
+  }
+});

@@ -4,6 +4,39 @@
 
 Koolo 是以即時 AI 語音互動為核心的語言學習與探索網站。提供 AI 朋友、語言老師、朗讀糾音、教材、語音及非必要語音遊戲、即時翻譯、命理與其他探索體驗。產品品牌為 Koolo；既有 Crew 名稱、路徑、事件、資料與跨平台契約仍有相容性用途，不因品牌名稱而任意更名。
 
+## 學習體驗改版交接
+
+識別碼 `KOOLO_CI_20261230_5E5E2088`。分支 `chatgpt/learn-flow-20261230-5e5e2088`，起點 `e9226997`，功能提交 `bacd9e43`。接手請沿用此分支與 Draft PR。先看 PR 最新的 **Crew SPA build** 與下列驗收項目，驗收完成前保持 Draft。轉為 Ready 後，專案會依現有規則自動合併。
+
+### 已實作與驗收路徑
+
+| 操作 | 預期結果 | 主要程式（相對於 `web-spa/src/`） |
+| --- | --- | --- |
+| 從首頁或空白便利貼點拿鐵示範 | 英文進咖啡店劇場，其他目標語言顯示對應例句。光圈仍直接拍照 | `pages/PhotoMoment.tsx`、`pages/VoicePortalPage.tsx` |
+| 登入後從首頁點個人照片 | 只顯示本人最近一張本機照片。關閉預覽、切換帳號或登出時回到示範。點照片只開預覽，由使用者決定是否上課 | `pages/useHomePhotoMoment.ts`、`pages/LearnCollectionWall.tsx` |
+| 在 /learn 試答英文小技巧 | 選錯可看例句再試。答對顯示用法比較，可手動接老師口說。預習不記完課，完整課程保留原進度 | `teacher/PictureEnglishEntryCard.tsx`、`pages/learnHub.css` |
+| 將一張單字滑到「還不熟」，回到學習頁 | 「接著練」依本機資料顯示單字、到期收藏或本人有留言的照片，沒有資料時隱藏。切換學習語言不混入英文題目 | `pages/LearnSectionPage.tsx`、`teacher/practiceResume.ts` |
+| 刷完單字或片語，按跟老師練習 | 口說帶入第一個不熟的詞句，全答對時取首張。開始前須確認，私人備註不進通話 | `teacher/SwipeVocabularyChallenge.tsx`、`teacher/learningReview.ts` |
+| 來回切換首頁、便利貼、學習、我的 | 一般頁共用底部導覽，沉浸式練習隱藏。檢查窄螢幕、鍵盤焦點及減少動態效果 | `components/AppChrome.tsx`、`components/mobileNavigation.css` |
+
+### 接手 TODO
+
+1. 確認最新提交的 CI。首次本機檢查曾把無關 Button 的測試從 131 擴至 141。已將新增測試改按檔案選取，保留原斷言，`npm run test:quality` 24 項通過。遇到其他失敗先比對 master 基線。
+2. 實機檢查 Android Chrome／PWA、iOS Safari、真實會員切換、麥克風權限與 Live 練習。已測 320、390、1366 px 的 Chromium 模擬，帳號、相片、麥克風與 Live 皆用測試資料，沒有驗證真實服務。
+3. 優先處理手機版 /learn 首次載入位移。390 px 本機五次冷載入的 CLS 中位數約 0.26，仍高於 0.05 目標。回查語言選擇、今日題目及劇場載入的預留高度。另追蹤從 /learn 進入單字練習時既有的 React Suspense 警告，基線也能重現。
+4. 目前透過既有收藏、留言及本機複習紀錄接續，尚未自動從照片或通話擷取新單字或跨裝置同步。若另做推薦，先確認同意與資料範圍。這次沒有新增資料庫或 Worker。
+5. 驗收通過後再轉 Ready。確認合併 SHA、Cloudflare Pages 部署與正式站操作。若需回退，還原本 PR 的 squash commit 即可，無資料遷移。
+
+### 重跑檢查
+
+使用 Node 22 和 Gitleaks v8，依下方開發說明安裝依賴並取得 `origin/master`。先跑聚焦測試，再於乾淨的提交執行完整驗證。建置產物請勿提交。
+
+```sh
+npm run test:quality
+node --test tests/learn-say-study-practice.test.js tests/picture-english-mvp.test.js tests/english-vocabulary-review.test.js tests/home-orb-photo.test.js tests/learn-collection-wall.test.mjs tests/bottom-nav-frost.test.js
+npm run verify
+```
+
 ## 開發前先讀
 
 - [AGENTS.md](AGENTS.md)：全 Repo 強制規則、資料庫與 Worker 變更授權、金流安全、PR/CI 與跨平台契約。
