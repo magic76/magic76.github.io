@@ -272,3 +272,13 @@ test("the swipe handoff only queues the chosen expression once, in the current l
  assert.match(page,/onClick=\{practiceWithTeacher\}/);
  assert.match(page,/!queueReviewFocus\(target,focus\)[\s\S]*?return;[\s\S]*?navigate\("\/teacher\/live\?intent=review",\{state:\{confirmVoiceStart:true\}\}\)/);
 });
+
+
+test("swipe vocabulary cards show local US IPA for catalog entries",()=>{
+ const source=read("SwipeVocabularyChallenge.tsx");
+ const ipa=read("vocabularyIpa.ts");
+ assert.match(source,/vocabularyIpa\(item\[0\]\)/);
+ assert.match(source,/language===\"en\"/);
+ assert.match(ipa,/\"borrow\":\"\/ˈbɑ/);
+ assert.match(ipa,/export function vocabularyIpa\(word:string\)/);
+});

@@ -17,6 +17,7 @@ import {shuffle,roundQuestions,type StudyCard,type RoundQuestion} from "./studyR
 export type {StudyCard} from "./studyRound";
 import {speakLearningText,stopLearningSpeech} from "./learningSpeech";
 import {speakVocabularyText} from "./vocabularySpeech";
+import {vocabularyIpa} from "./vocabularyIpa";
 import "./swipeVocabulary.css";
 
 const Recording=lazy(()=>import("./PhraseRecording").then(module=>({default:module.PhraseRecording})));
@@ -264,6 +265,7 @@ export function SwipeVocabularyChallenge({language,reviewMode,children,source="v
         onClick={e=>{if(!lock.current&&(!e.detail||!gesture.current.moved))setFlipped(v=>!v)}}>
         {item[4]==="dialogue"&&<span className="crew-vocab-swipe-example" lang={language}>{item[2]}</span>}
         <span className="crew-vocab-swipe-word" data-long={item[0].length>14} lang={language}>{item[0]}</span>
+        {!depth&&language==="en"&&vocabularyIpa(item[0])&&<span className="crew-vocab-swipe-ipa" lang="en" aria-label={local("國際音標","IPA","IPA")}>{vocabularyIpa(item[0])}</span>}
         {!depth&&flipped?<><span className="crew-vocab-swipe-meaning">{word[1]||word.notes||local("試著說一次","声に出してみよう","Say it aloud")}</span>
          {word[2]&&word[4]!=="dialogue"&&<span className="crew-vocab-swipe-example" lang={language}><Example card={word}/></span>}
          {word.exampleTranslation&&<span className="study-translation">{word.exampleTranslation}</span>}
