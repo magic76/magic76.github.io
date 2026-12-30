@@ -267,7 +267,21 @@
     "listenExample": "Nghe câu ví dụ",
     "saved": "✓ Đã lưu",
     "saveExample": "☆ Lưu câu ví dụ",
-    "fromWord": "Từ từ vựng: {{word}}"
+    "fromWord": "Từ từ vựng: {{word}}",
+    "swipe": {
+      "know": "Đã biết",
+      "again": "Chưa chắc",
+      "known": "Đã thuộc",
+      "missed": "Cần ôn",
+      "retry": "Ôn lại thẻ chưa thuộc",
+      "restart": "Luyện thêm vòng nữa",
+      "empty": "Chưa có đủ từ vựng để bắt đầu.",
+      "result": "Hoàn thành vòng này!",
+      "today": "Hôm nay",
+      "tapMeaning": "Chạm để xem nghĩa",
+      "autoPlay": "Tự động phát âm",
+      "swipeSound": "Âm thanh vuốt thẻ"
+    }
   },
   "languageHint": {
     "immersion": "Đắm mình hoàn toàn: chỉ luyện tập và giải thích bằng {{target}}.",

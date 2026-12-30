@@ -267,7 +267,21 @@
     "listenExample": "Listen to example",
     "saved": "✓ Saved",
     "saveExample": "☆ Save example",
-    "fromWord": "From word: {{word}}"
+    "fromWord": "From word: {{word}}",
+    "swipe": {
+      "know": "I know it",
+      "again": "Not yet",
+      "known": "Known",
+      "missed": "To review",
+      "retry": "Retry missed cards",
+      "restart": "Play another round",
+      "empty": "There are not enough words to start.",
+      "result": "Round complete!",
+      "today": "Today",
+      "tapMeaning": "Tap for meaning",
+      "autoPlay": "Auto-play audio",
+      "swipeSound": "Swipe sound"
+    }
   },
   "languageHint": {
     "immersion": "Full immersion: practice and explanations stay in {{target}}.",

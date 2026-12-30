@@ -267,7 +267,21 @@
     "listenExample": "Écouter l’exemple",
     "saved": "✓ Enregistré",
     "saveExample": "☆ Enregistrer l’exemple",
-    "fromWord": "À partir du mot : {{word}}"
+    "fromWord": "À partir du mot : {{word}}",
+    "swipe": {
+      "know": "Je connais",
+      "again": "Pas encore",
+      "known": "Connus",
+      "missed": "À revoir",
+      "retry": "Revoir les cartes manquées",
+      "restart": "Nouvelle série",
+      "empty": "Il n’y a pas assez de mots pour commencer.",
+      "result": "Série terminée !",
+      "today": "Aujourd’hui",
+      "tapMeaning": "Touchez pour voir le sens",
+      "autoPlay": "Lecture audio auto",
+      "swipeSound": "Son de glissement"
+    }
   },
   "languageHint": {
     "immersion": "Immersion totale : pratique et explications uniquement en {{target}}.",

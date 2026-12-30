@@ -267,7 +267,21 @@
     "listenExample": "예문 듣기",
     "saved": "✓ 저장됨",
     "saveExample": "☆ 예문 저장",
-    "fromWord": "단어에서: {{word}}"
+    "fromWord": "단어에서: {{word}}",
+    "swipe": {
+      "know": "알아요",
+      "again": "아직이에요",
+      "known": "아는 단어",
+      "missed": "복습할 단어",
+      "retry": "모르는 카드 다시 연습",
+      "restart": "한 라운드 더",
+      "empty": "시작할 단어가 부족합니다.",
+      "result": "라운드 완료!",
+      "today": "오늘 진행",
+      "tapMeaning": "탭해서 뜻 보기",
+      "autoPlay": "카드 넘길 때 자동 발음",
+      "swipeSound": "스와이프 효과음"
+    }
   },
   "languageHint": {
     "immersion": "완전 몰입: 연습과 설명 모두 {{target}}로만 진행합니다.",

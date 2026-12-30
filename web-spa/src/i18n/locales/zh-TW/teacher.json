@@ -267,7 +267,21 @@
     "listenExample": "聽例句",
     "saved": "✓ 已收藏",
     "saveExample": "☆ 收藏例句",
-    "fromWord": "來自單字：{{word}}"
+    "fromWord": "來自單字：{{word}}",
+    "swipe": {
+      "know": "知道",
+      "again": "還不熟",
+      "known": "已熟悉",
+      "missed": "待複習",
+      "retry": "重練還不熟的卡片",
+      "restart": "再練一輪",
+      "empty": "目前沒有足夠的單字可以開始。",
+      "result": "這輪完成！",
+      "today": "今日進度",
+      "tapMeaning": "點一下看意思",
+      "autoPlay": "換卡自動發音",
+      "swipeSound": "滑卡音效"
+    }
   },
   "languageHint": {
     "immersion": "完全沉浸：練習與解釋都只使用{{target}}。",

@@ -267,7 +267,21 @@
     "listenExample": "Beispiel anhören",
     "saved": "✓ Gespeichert",
     "saveExample": "☆ Beispiel speichern",
-    "fromWord": "Aus dem Wort: {{word}}"
+    "fromWord": "Aus dem Wort: {{word}}",
+    "swipe": {
+      "know": "Kenne ich",
+      "again": "Noch nicht",
+      "known": "Bekannt",
+      "missed": "Zum Wiederholen",
+      "retry": "Offene Karten wiederholen",
+      "restart": "Noch eine Runde",
+      "empty": "Es sind nicht genug Wörter vorhanden.",
+      "result": "Runde abgeschlossen!",
+      "today": "Heute",
+      "tapMeaning": "Tippen für Bedeutung",
+      "autoPlay": "Audio automatisch abspielen",
+      "swipeSound": "Wischton"
+    }
   },
   "languageHint": {
     "immersion": "Vollständiges Eintauchen: Übungen und Erklärungen nur auf {{target}}.",
