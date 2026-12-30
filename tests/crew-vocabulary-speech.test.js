@@ -50,9 +50,11 @@ test("voice preferences persist locally and unsupported values degrade safely",(
 
 test("vocabulary words use browser speech while examples keep learning speech",()=>{
  const page=fs.readFileSync("web-spa/src/teacher/VocabularyPage.tsx","utf8");
+ const swipe=fs.readFileSync("web-spa/src/teacher/SwipeVocabularyChallenge.tsx","utf8");
  const speech=fs.readFileSync("web-spa/src/teacher/learningSpeech.ts","utf8");
  const vocabSpeech=fs.readFileSync("web-spa/src/teacher/vocabularySpeech.ts","utf8");
  assert.match(page,/speakVocabularyText\(text,language,slow\?"slow":"normal"\)/);
+ assert.match(swipe,/speakVocabularyText\(word\[0\],language,slow\?"slow":"normal"\)/);
  assert.match(page,/speakLearningText\(text,language,\{speed:slow\?"slow":"normal"\}/);
  assert.match(page,/onClick=\{\(\)=>pronounceWord\(word\[0\],true\)\}/);
  assert.match(vocabSpeech,/new SpeechSynthesisUtterance\(value\)/);
