@@ -51,6 +51,7 @@ function mountCall({failWrites=false,withTurn=true,checkpointEnabled=false,failC
  };
  const source=fs.readFileSync("web-spa/src/live/useLiveSession.ts","utf8")
   .replace(/^import[^\n]*\n/gm,"")
+  .replace(/^export\s+type\s+\{[^}]*\};?\s*$/gm,"")
   // Match the existing lifecycle VM harness: stub only admin-model I/O.
   .replace('import("./adminLiveModel")', 'Promise.resolve(require("./adminLiveModel"))')
   .replace(/\bexport\s+(?=(?:type|function|const)\b)/g,"");
@@ -78,6 +79,9 @@ function mountCall({failWrites=false,withTurn=true,checkpointEnabled=false,failC
  const checkpointSource=fs.readFileSync("web-spa/src/live/useCallCheckpoint.ts","utf8")
   .replace(/^import[^\n]*\n/gm,"").replace(/\bexport\s+(?=function\b)/g,"");
  Object.assign(scope,checkpoint);
+ const helperSource=fs.readFileSync("web-spa/src/live/liveSessionHelpers.ts","utf8")
+  .replace(/^import[^\n]*\n/gm,"").replace(/\bexport\s+(?=const|function|type\b)/g,"");
+ Object.assign(scope,vm.runInNewContext("(function(){"+strip(helperSource)+";return {CALL_VOLUME_KEY,DEFAULT_CALL_VOLUME,readCallVolume,saveCallVolume,resumeReply,uiMessage,classifyError};})()",scope));
  scope.useCallCheckpoint=vm.runInNewContext("(function(){"+strip(checkpointSource)+";return useCallCheckpoint;})()",scope);
  const hook=vm.runInNewContext("(function(){"+strip(source)+";return useLiveSession;})()",scope)({
   pageKey:checkpointEnabled?"friend-noah":"test-call",title:"Test call",system:"",openingPrompt:"",voice:"test",
