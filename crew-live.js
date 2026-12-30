@@ -409,6 +409,9 @@
       lastModelOutputAgoMs:age(this.lastModelOutputAt),
       openingDecision:this.openingDecision,
       firstAudioPlayback:this.firstAudioPlayback,
+      inputWorkletReady:Boolean(this.inputWorkletReady),
+      outputWorkletReady:Boolean(this.outputWorkletReady),
+      outputTempo:this.outputTempo||1,
       micMuted:this.micMuted,resumeAttempts:this.resumeAttempts,
       pendingReplyAgoMs:age(this.activeAttempt&&this.activeAttempt.turnWaitAt),
       lastAudioStreamEndAgoMs:age(this.lastAudioStreamEndAt),
@@ -863,10 +866,12 @@
       node.connect(this.outputGain||ctx.destination);
       this.outputWorkletNode=node;
       this.outputWorkletReady=true;
+      voiceEvent(this,"output-worklet-ready");
       return true;
     }catch(error){
       this.outputWorkletNode=null;
       this.outputWorkletReady=false;
+      voiceEvent(this,"output-worklet-fallback detail="+sanitizeDetail(error&&error.message||error));
       if(this._deps.logger&&this._deps.logger.info){
         this._deps.logger.info("[CrewLive output worklet fallback]",{detail:sanitizeDetail(error&&error.message||error)});
       }

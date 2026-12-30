@@ -134,6 +134,9 @@ export interface LiveHealthSnapshot{
  lastModelOutputAgoMs:number|null;
  openingDecision:string;
  firstAudioPlayback:string;
+ inputWorkletReady:boolean;
+ outputWorkletReady:boolean;
+ outputTempo:number;
  micMuted:boolean;
  resumeAttempts:number;
  pendingReplyAgoMs:number|null;
