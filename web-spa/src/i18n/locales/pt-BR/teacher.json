@@ -267,7 +267,21 @@
     "listenExample": "Ouvir exemplo",
     "saved": "✓ Salvo",
     "saveExample": "☆ Salvar exemplo",
-    "fromWord": "Da palavra: {{word}}"
+    "fromWord": "Da palavra: {{word}}",
+    "swipe": {
+      "know": "Eu sei",
+      "again": "Ainda não",
+      "known": "Dominadas",
+      "missed": "Para revisar",
+      "retry": "Revisar cartões pendentes",
+      "restart": "Mais uma rodada",
+      "empty": "Não há palavras suficientes para começar.",
+      "result": "Rodada concluída!",
+      "today": "Hoje",
+      "tapMeaning": "Toque para ver o significado",
+      "autoPlay": "Áudio automático",
+      "swipeSound": "Som ao deslizar"
+    }
   },
   "languageHint": {
     "immersion": "Imersão total: prática e explicações apenas em {{target}}.",

@@ -37,7 +37,7 @@ function makeRound(native:ReturnType<typeof useTeacherStore.getState>["nativeLan
 export function SwipeVocabularyChallenge({language,reviewMode,children,source="vocab",pool,dueOnly}:Props){
  const {i18n,t}=useTranslation("teacher");
  const locale=i18n.resolvedLanguage||"en",zh=locale.startsWith("zh"),ja=locale.startsWith("ja");
- const labels=zh?{title:"單字練習",know:"知道",again:"還不熟",known:"已熟悉",missed:"待複習",retry:"重練還不熟的卡片",restart:"再練一輪",empty:"目前沒有足夠的單字可以開始。",listen:"播放發音",progress:"題目進度",result:"這輪完成！",today:"今日進度",listenSlow:"慢速發音"}:ja?{title:"単語練習",know:"わかる",again:"まだ",known:"覚えた単語",missed:"復習する単語",retry:"復習する単語に再挑戦",restart:"もう一度",empty:"開始できる単語がありません。",listen:"発音を聞く",progress:"進捗",result:"今回の練習が完了！",today:"今日の進捗",listenSlow:"ゆっくり聞く"}:{title:"Vocabulary practice",know:"I know it",again:"Not yet",known:"Known",missed:"To review",retry:"Retry missed cards",restart:"Play another round",empty:"There are not enough words to start.",listen:"Listen",progress:"Progress",result:"Round complete!",today:"Today",listenSlow:"Play slowly"};
+ const labels={title:t("vocabulary.title"),know:t("vocabulary.swipe.know"),again:t("vocabulary.swipe.again"),known:t("vocabulary.swipe.known"),missed:t("vocabulary.swipe.missed"),retry:t("vocabulary.swipe.retry"),restart:t("vocabulary.swipe.restart"),empty:t("vocabulary.swipe.empty"),listen:t("vocabulary.listen"),progress:t("vocabulary.progress"),result:t("vocabulary.swipe.result"),today:t("vocabulary.swipe.today"),listenSlow:t("vocabulary.listenSlow")};
  const native=useTeacherStore(s=>s.nativeLanguage);
  const local=(tw:string,jp:string,en:string)=>zh?tw:ja?jp:en;
  const title=source==="phrase"?local("片語學習","フレーズ","Phrases"):source==="saved"?local("收藏複習","保存・復習","Saved review"):labels.title;
@@ -59,7 +59,7 @@ export function SwipeVocabularyChallenge({language,reviewMode,children,source="v
  const gesture=useRef({id:-1,x:0,y:0,time:0,last:0,speed:0,moved:false,pressed:0,held:0,peak:0,lastTurn:0,turns:0});
  const lock=useRef(false),undo=useRef<null|(()=>void)>(null);
  const navigate=useNavigate(),word=cards[index];
- const ui=zh?["離開練習","更多練習","復原","點一下看意思","滑卡音效","進度已變更，無法復原","無法儲存進度"]:ja?["終了","その他","元に戻す","タップして意味を見る","効果音","進捗が変わりました","保存できません"]:["Exit practice","More practice","Undo","Tap for meaning","Swipe sound","Progress changed. Cannot undo.","Could not save progress"];
+ const ui=zh?["離開練習","更多練習","復原",t("vocabulary.swipe.tapMeaning"),t("vocabulary.swipe.swipeSound"),"進度已變更，無法復原","無法儲存進度"]:ja?["終了","その他","元に戻す",t("vocabulary.swipe.tapMeaning"),t("vocabulary.swipe.swipeSound"),"進捗が変わりました","保存できません"]:["Exit practice","More practice","Undo",t("vocabulary.swipe.tapMeaning"),t("vocabulary.swipe.swipeSound"),"Progress changed. Cannot undo.","Could not save progress"];
  useLayoutEffect(()=>{
   const el=dialog.current!;
   el.showModal();el.focus();
@@ -225,7 +225,7 @@ export function SwipeVocabularyChallenge({language,reviewMode,children,source="v
      <div className="swipe-options" onClick={e=>{if((e.target as Element).closest("a")&&menu.current)menu.current.open=false}}>
       <button type="button" className="study-close" onClick={closePanel}>{local("完成","閉じる","Done")}</button>
       <label><input type="checkbox" checked={!muted} onChange={e=>setMuted(!e.target.checked)}/> {ui[4]}</label>
-      <label><input type="checkbox" checked={autoPlay} onChange={e=>{const next=e.target.checked;setAutoPlay(next);try{localStorage.setItem(AUTOPLAY_KEY,next?"1":"0")}catch{}}}/> {local("換卡自動發音","自動で発音","Auto-play audio")}</label>
+      <label><input type="checkbox" checked={autoPlay} onChange={e=>{const next=e.target.checked;setAutoPlay(next);try{localStorage.setItem(AUTOPLAY_KEY,next?"1":"0")}catch{}}}/> {t("vocabulary.swipe.autoPlay")}</label>
       {options&&children}
      </div>
     </details>

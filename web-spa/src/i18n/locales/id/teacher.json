@@ -267,7 +267,21 @@
     "listenExample": "Dengarkan contoh",
     "saved": "✓ Tersimpan",
     "saveExample": "☆ Simpan contoh",
-    "fromWord": "Dari kata: {{word}}"
+    "fromWord": "Dari kata: {{word}}",
+    "swipe": {
+      "know": "Sudah tahu",
+      "again": "Belum yakin",
+      "known": "Sudah hafal",
+      "missed": "Perlu diulang",
+      "retry": "Ulangi kartu yang terlewat",
+      "restart": "Main satu ronde lagi",
+      "empty": "Belum cukup kata untuk memulai.",
+      "result": "Ronde selesai!",
+      "today": "Hari ini",
+      "tapMeaning": "Ketuk untuk melihat arti",
+      "autoPlay": "Putar audio otomatis",
+      "swipeSound": "Suara geser"
+    }
   },
   "languageHint": {
     "immersion": "Imersi penuh: latihan dan penjelasan hanya dalam {{target}}.",
