@@ -1,8 +1,8 @@
-import {lazy,Suspense,useLayoutEffect,type ReactNode,useMemo,useRef,useState,type KeyboardEvent as ReactKeyboardEvent,type PointerEvent as ReactPointerEvent} from "react";
+import {lazy,Suspense,useEffect,useLayoutEffect,type ReactNode,useMemo,useRef,useState,type KeyboardEvent as ReactKeyboardEvent,type PointerEvent as ReactPointerEvent} from "react";
 import {useTranslation} from "react-i18next";
 import {useTeacherStore} from "../store/teacherStore";
 import {chooseSwipeVocabularyRound,reviewVocabularyPool,type VocabularyReviewMode} from "./vocabularyQueue";
-import {recordPlacement} from "./adaptivePlacement";
+import {placementLabel,placementState,recordPlacement} from "./adaptivePlacement";
 import {incrementTodayVocabulary,recordVocab,todayVocabulary} from "./vocabularyProgress";
 import {trackUsageEvent} from "../analytics/usage";
 import {type LearningLanguageCode} from "./learningLanguages";
@@ -14,12 +14,13 @@ import {SaveStudyItem} from "./LearningStudyNav";
 import {rateSavedCard,dueDeckItems} from "./learningDeck";
 import {shuffle,roundQuestions,type StudyCard,type RoundQuestion} from "./studyRound";
 export type {StudyCard} from "./studyRound";
-import {stopLearningSpeech} from "./learningSpeech";
+import {speakLearningText,stopLearningSpeech} from "./learningSpeech";
 import {speakVocabularyText} from "./vocabularySpeech";
 import "./swipeVocabulary.css";
 
 const Recording=lazy(()=>import("./PhraseRecording").then(module=>({default:module.PhraseRecording})));
 const ROUND_SIZE=10;
+const AUTOPLAY_KEY="crew_vocab_swipe_autoplay_v1";
 type Props={children:ReactNode;language:LearningLanguageCode;reviewMode?:VocabularyReviewMode;source?:"vocab"|"topic"|"phrase"|"saved";pool?:StudyCard[];dueOnly?:boolean};
 function makeRound(native:ReturnType<typeof useTeacherStore.getState>["nativeLanguage"],language:LearningLanguageCode,reviewMode?:VocabularyReviewMode,exclude:ReadonlySet<string>=new Set()){
  if(reviewMode){
@@ -46,7 +47,9 @@ export function SwipeVocabularyChallenge({language,reviewMode,children,source="v
  const [missed,setMissed]=useState<StudyCard[]>([]),[notice,setNotice]=useState("");
  const [options,setOptions]=useState(false);
  const [muted,setMuted]=useState(false);
+ const [autoPlay,setAutoPlay]=useState(()=>{try{return localStorage.getItem(AUTOPLAY_KEY)==="1"}catch{return false}});
  const [dailyCount,setDailyCount]=useState(()=>todayVocabulary(language));
+ const roundStartBand=useRef(source==="vocab"?placementLabel(placementState(language)):"");
  const dialog=useRef<HTMLDialogElement>(null),menu=useRef<HTMLDetailsElement>(null),deck=useRef<HTMLDivElement>(null);
  const sound=useRef<HTMLAudioElement>(null),exits=useRef<HTMLDivElement>(null);
  const audio=useRef<AudioContext|null>(null);
@@ -61,10 +64,19 @@ export function SwipeVocabularyChallenge({language,reviewMode,children,source="v
   return ()=>{el.close();void audio.current?.close();audio.current=null};
  },[]);
  useLayoutEffect(()=>{lock.current=false},[index,cards]);
+ useEffect(()=>{
+  if(!autoPlay||!word||recording||test)return;
+  stopLearningSpeech();
+  void speakVocabularyText(word[0],language,"normal").catch(()=>{});
+ },[autoPlay,word,language,recording,test]);
  function pronounce(slow=false){
   setNotice("");
   stopLearningSpeech();
   void speakVocabularyText(word[0],language,slow?"slow":"normal").catch(()=>setNotice(t("vocabulary.speechFailed")));
+ }
+ function pronounceExample(text:string){
+  setNotice("");
+  void speakLearningText(text,language,{speed:"normal"}).catch(()=>setNotice(t("vocabulary.speechFailed")));
  }
  function nextRound(){
   if(!pool){reset(makeRound(native,language,reviewMode,new Set(cards.map(c=>c[0]))));return}
@@ -79,6 +91,7 @@ export function SwipeVocabularyChallenge({language,reviewMode,children,source="v
  }
  function reset(next:StudyCard[]){
   setTest(null);setRecording(false);
+  if(source==="vocab")roundStartBand.current=placementLabel(placementState(language));
   dialog.current?.focus();exits.current?.replaceChildren();undo.current=null;setCards(next);setIndex(0);setMissed([]);setFlipped(false);setNotice("");
  }
  function rate(isKnown:boolean,x=0,y=0,speed=0){
@@ -200,13 +213,14 @@ export function SwipeVocabularyChallenge({language,reviewMode,children,source="v
      <div className="swipe-options" onClick={e=>{if((e.target as Element).closest("a")&&menu.current)menu.current.open=false}}>
       <button type="button" className="study-close" onClick={closePanel}>{local("完成","閉じる","Done")}</button>
       <label><input type="checkbox" checked={!muted} onChange={e=>setMuted(!e.target.checked)}/> {ui[4]}</label>
+      <label><input type="checkbox" checked={autoPlay} onChange={e=>{const next=e.target.checked;setAutoPlay(next);try{localStorage.setItem(AUTOPLAY_KEY,next?"1":"0")}catch{}}}/> {local("換卡自動發音","自動で発音","Auto-play audio")}</label>
       {options&&children}
      </div>
     </details>
    </header>
    {options&&<button className="swipe-shade" aria-label={ui[1]} onClick={()=>{if(menu.current)menu.current.open=false}}/>}
    {notice&&<p role="alert">{notice}</p>}
-   {test?<RoundQuiz questions={test} local={local} onMiss={onMiss} onFinish={closePanel}/>:
+   {test?<RoundQuiz questions={test} local={local} onMiss={onMiss} onSpeak={text=>{stopLearningSpeech();void speakVocabularyText(text,language,"normal").catch(()=>{})}} onFinish={closePanel}/>:
     recording&&word?<div className="study-record"><h2 lang={language}>{word[0]}</h2>
      <Suspense fallback={<p role="status">…</p>}><Recording text={word[0]} language={language}/></Suspense>
      <button type="button" className="btn secondary" onClick={closePanel}>{local("回到卡片","カードに戻る","Back to card")}</button>
@@ -214,7 +228,10 @@ export function SwipeVocabularyChallenge({language,reviewMode,children,source="v
     <span className="crew-vocab-swipe-confetti" aria-hidden="true">✦</span>
     <h2>{cards.length?labels.result:source==="saved"?(dueOnly?local("已完成到期複習","復習完了","All caught up"):local("還沒有收藏","保存項目なし","No saved cards yet")):labels.empty}</h2>
     {!cards.length&&<button type="button" className="btn primary" onClick={()=>navigate(source==="saved"&&dueOnly?"/teacher/phrasebook?view=review":"/teacher/vocabulary")}>{source==="saved"&&dueOnly?title:labels.title}</button>}
-    {source==="vocab"&&<p>{labels.today} {dailyCount}/20</p>}
+    {source==="vocab"&&(()=>{const p=placementState(language),band=placementLabel(p),up=roundStartBand.current&&roundStartBand.current!=="估算中"&&band!=="估算中"&&band!==roundStartBand.current;return <>
+     <p>{labels.today} {dailyCount}/20 · <span className="swipe-level-pill">{band}</span></p>
+     {up&&<p className="swipe-level-up">🎉 {local(`升級到 ${band}！`,`${band} にレベルアップ！`,`Leveled up to ${band}!`)}</p>}
+    </>})()}
     {cards.length>0&&<>
      <p>{labels.known} {cards.length-missed.length}　·　{labels.missed} {missed.length}</p>
      {missed.length>0&&<button type="button" className="btn primary crew-vocab-swipe-cta" onClick={()=>reset(shuffle(missed))}>{labels.retry} →</button>}
@@ -243,6 +260,7 @@ export function SwipeVocabularyChallenge({language,reviewMode,children,source="v
         {!depth&&<div className="swipe-saves">
          {source!=="saved"&&<SaveStudyItem key={word[0]} text={word[0]} translation={word[1]} language={language} category={source==="phrase"?"phrase":"vocab"}/>}
          {flipped&&word[2]&&source==="vocab"&&<SaveStudyItem key={word[0]+"-example"} text={word[2]} notes={t("vocabulary.fromWord",{word:word[0]})} language={language} category="phrase" label={t("vocabulary.saveExample")}/>}
+         {flipped&&word[2]&&word[4]!=="dialogue"&&<button type="button" className="swipe-example-play" onClick={()=>pronounceExample(word[2])} aria-label={local("聽例句","例文を聞く","Listen to example")}>🔊 {local("例句","例文","Example")}</button>}
         </div>}
         <button type="button" className="swipe-mic" onClick={()=>setRecording(true)} aria-label={local("跟讀","音読","Speak along")}>🎙</button>
         <PronounceButton play={pronounce} label={labels.listen} slow={labels.listenSlow}
@@ -290,7 +308,7 @@ function Example({card}:{card:StudyCard}){
  return <>{text.slice(0,i)}<mark>{text.slice(i,j)}</mark>{text.slice(j)}</>;
 }
 
-function RoundQuiz({questions,local,onMiss,onFinish}:{questions:RoundQuestion[];local:(tw:string,jp:string,en:string)=>string;onMiss:(card:StudyCard)=>void;onFinish:()=>void}){
+function RoundQuiz({questions,local,onMiss,onSpeak,onFinish}:{questions:RoundQuestion[];local:(tw:string,jp:string,en:string)=>string;onMiss:(card:StudyCard)=>void;onSpeak:(text:string)=>void;onFinish:()=>void}){
  const [step,setStep]=useState(0),[pick,setPick]=useState(""),[score,setScore]=useState(0);
  const current=questions[step];
  if(!current)return <div className="study-record" role="status"><h2>{local("答對","正解","Correct")} {score} / {questions.length}</h2>
@@ -304,6 +322,7 @@ function RoundQuiz({questions,local,onMiss,onFinish}:{questions:RoundQuestion[];
   {options.map(value=><button key={value} className="round-option" disabled={!!pick} data-grade={!pick?"":value===answer?"yes":value===pick?"no":""} onClick={()=>{
    if(pick)return;
    setPick(value);
+   onSpeak(card[0]);
    if(value===answer)setScore(score+1);else onMiss(card);
   }}>{value}</button>)}
   {pick&&<><p role="status">{pick===answer?"✓":"✕"} {card[0]} · {card[1]}</p>
