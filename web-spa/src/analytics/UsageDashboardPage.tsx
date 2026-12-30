@@ -170,7 +170,8 @@ return Array.from({length:days+1},(_,i)=>{
    <p className="usage-explain">每次通話最多計一次有效語音互動；只計新版事件，Cloudflare 抽樣可能造成近似值。不含僅連線、鍵盤輸入或舊資料。</p>
   </section>
   <section id="guest-trial-stats" className="panel section">
-   <div className="section-head"><h2>免費語音體驗</h2><small>匿名語音事件 · 老師／朋友</small></div>
+   <div className="section-head"><h2>免費語音體驗歷史資料</h2><small>訪客通話已停用 · 只供查閱舊事件</small></div>
+   <details className="usage-fold usage-inline-fold"><summary>展開舊試用漏斗與診斷</summary>
    <div className="usage-guest-overview" aria-label="免費試用成效摘要">
     {[
      {label:"看到可用入口",event:"guest_trial_entry_view",hint:"約 "+num(unique("guest_trial_entry_view"))+" 個瀏覽器"},
@@ -204,20 +205,18 @@ return Array.from({length:days+1},(_,i)=>{
    </div>
    </details>
    <p className="usage-explain">這是尊重隱私設定的瀏覽器端事件，並非 Worker 實際發證總數。若停用統計、頁面突然關閉或多次重試，前後階段數量可能不一致；無法拿來限制每位使用者的試用次數。現行額度以免費額度管理的伺服器資料為準。</p>
+   </details>
   </section>
 
   </>}
   {view==="features"&&<>
   <section className="panel section" id="usage-ranking">
-   <div className="section-head"><h2>功能使用排行榜</h2><small>依代表性事件次數排序</small></div>
+   <div className="section-head"><h2>功能使用排行榜</h2><small>學習明細與轉換分析另見下方專區</small></div>
    <div className="usage-feature-list">
     {[
      ["AI 老師","有效對話","teacher_conversation"],["AI 朋友","有效對話","friend_conversation"],
-     ["朗讀糾音","雙向回合","pronunciation_exchange"],["AI 雙人對談","互答","ai_talk_exchange"],["免費自學","測驗完成","self_study_completed"],
-      ["語言學習","單字作答","vocabulary_practice"],["教材","語音開始","textbook_study"],
      ["命理","命盤計算","fortune_calculated"],["遊戲","完成局數","game_completed"],
      ["故事","閱讀","story_reading"],
-     ["Shorts","有效聊天","shorts_conversation"],["Souls","有效對話","souls_conversation"],
      ["研究情報","文章開啟","research_article_open"],
      ["Mate","完成任務","mate_handoff_completed"]
     ].map(([label,metric,event])=>({label,metric,event,count:total(rows,event)})).sort((a,b)=>b.count-a.count).map(item=><div className="usage-feature" key={item.event}><span>{item.label}<small>{item.metric} · 約 {num(unique(item.event))} 個瀏覽器</small></span><strong>{num(item.count)} 次</strong></div>)}
@@ -257,9 +256,9 @@ return Array.from({length:days+1},(_,i)=>{
     <p className="usage-explain">各階段事件總數，非逐人轉換率。</p>
    </section>
    <section className="panel section">
-    <div className="section-head"><h2>首頁與探索入口</h2><small>入口點擊，不等於有效使用</small></div>
+    <div className="section-head"><h2>首頁入口</h2><small>舊探索入口事件不再列入現行入口對照</small></div>
     <div className="usage-feature-list">
-     {["learn","story","fortune","play","briefing","souls","shorts"].map(detail=><div className="usage-feature" key={detail}><span>{detail}</span><strong>首頁 {num(total(rows,"home_entry_click",detail))} · 探索 {num(total(rows,"explore_entry_click",detail))}</strong></div>)}
+     {["learn","story","fortune","play","briefing","souls","shorts"].map(detail=><div className="usage-feature" key={detail}><span>{detail}</span><strong>{num(total(rows,"home_entry_click",detail))} 次</strong></div>)}
     </div>
    </section>
    <section className="panel section">
