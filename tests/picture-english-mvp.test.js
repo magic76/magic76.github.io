@@ -380,7 +380,8 @@ test("Duck board and subtitles translate every story beat without changing spoke
  const read=file=>fs.readFileSync("web-spa/src/teacher/"+file,"utf8");
  const strip=code=>stripTypeScriptTypes(code,{mode:"strip"}).replace(/^export /gm,"");
  const show=read("PictureEnglishDuckShow.tsx");
- const script=show.slice(show.indexOf("function storyBeats("),show.indexOf("type Series="));
+ const beatsMod=read("pictureEnglishShowBeats.ts");
+ const script=beatsMod.slice(beatsMod.indexOf("export function storyBeats("),beatsMod.indexOf("type Series="));
  const {pictureStories,storyBeats}=vm.runInNewContext(strip(read("pictureStoryData.ts")+"\n"+script)+"\n;({pictureStories,storyBeats})");
  const locales=JSON.parse(fs.readFileSync("config/ui-locales.json","utf8")).locales;
  const loader=read("pictureStorySubtitles.ts");

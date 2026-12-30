@@ -91,7 +91,7 @@ test("Teacher React keeps adaptive vocabulary review behavior",()=>{
 });
 
 test("all React Live products use shared manual-interrupt session hook",()=>{
- const hook=fs.readFileSync(path.join(root,"web-spa/src/live/useLiveSession.ts"),"utf8");
+ const hook=fs.readFileSync(path.join(root,"web-spa/src/live/useLiveSession.ts"),"utf8")+"\n"+fs.readFileSync(path.join(root,"web-spa/src/live/liveSessionHelpers.ts"),"utf8");
  const controls=fs.readFileSync(path.join(root,"web-spa/src/live/LiveControls.tsx"),"utf8");
  assert.ok(hook.includes("manualInterruptOnly:true"));
  assert.ok(controls.includes('live.state!=="speaking"'));
@@ -144,7 +144,7 @@ test("superseded Teacher-only SPA is removed",()=>{
 
 test("Live model names stay internal",()=>{
  const core=fs.readFileSync(path.join(root,"crew-live.js"),"utf8");
- const hook=fs.readFileSync(path.join(root,"web-spa/src/live/useLiveSession.ts"),"utf8");
+ const hook=fs.readFileSync(path.join(root,"web-spa/src/live/useLiveSession.ts"),"utf8")+"\n"+fs.readFileSync(path.join(root,"web-spa/src/live/liveSessionHelpers.ts"),"utf8");
  const panel=fs.readFileSync(path.join(root,"web-spa/src/pages/GeminiConnectionPanel.tsx"),"utf8");
  assert.ok(!core.includes('this._status("正在連線 "+model'));
  assert.ok(!core.includes('this._status(attempt.model+'));
@@ -784,7 +784,7 @@ test("Teacher unified portraits scale by height in tall frames for all tutors",(
 
 test("Live still photos keep the newest frame and prompt in one realtime input",()=>{
  const live=fs.readFileSync(path.join(root,"crew-live.js"),"utf8");
- const hook=fs.readFileSync(path.join(root,"web-spa/src/live/useLiveSession.ts"),"utf8");
+ const hook=fs.readFileSync(path.join(root,"web-spa/src/live/useLiveSession.ts"),"utf8")+"\n"+fs.readFileSync(path.join(root,"web-spa/src/live/liveSessionHelpers.ts"),"utf8");
  const start=live.indexOf("LiveSession.prototype.sendImage");
  const end=live.indexOf("LiveSession.prototype._startCapture",start);
  const sendImage=live.slice(start,end);
@@ -801,7 +801,7 @@ test("Live trust UX locks session config and confirms the actual latest photo",(
  const teacher=fs.readFileSync(path.join(root,"web-spa/src/teacher/LivePage.tsx"),"utf8");
  const story=fs.readFileSync(path.join(root,"web-spa/src/story/LivePage.tsx"),"utf8");
  const teacherTools=fs.readFileSync(path.join(root,"web-spa/src/teacher/TeacherLiveTools.tsx"),"utf8");
- const hook=fs.readFileSync(path.join(root,"web-spa/src/live/useLiveSession.ts"),"utf8");
+ const hook=fs.readFileSync(path.join(root,"web-spa/src/live/useLiveSession.ts"),"utf8")+"\n"+fs.readFileSync(path.join(root,"web-spa/src/live/liveSessionHelpers.ts"),"utf8");
  assert.ok(teacher.includes("<TeacherLiveTools "),"Teacher Live must mount its extracted settings and camera panel");
  for(const source of [teacherTools,story]){
   assert.ok(source.includes("disabled={sessionActive}"),"active Live config should not pretend to apply immediately");
@@ -825,7 +825,7 @@ test("Gemini saved and verified states stay separate with actionable Live recove
  const chrome=fs.readFileSync(path.join(root,"web-spa/src/components/AppChrome.tsx"),"utf8");
  const home=fs.readFileSync(path.join(root,"web-spa/src/pages/HomePage.tsx"),"utf8");
  const controls=fs.readFileSync(path.join(root,"web-spa/src/live/LiveControls.tsx"),"utf8");
- const hook=fs.readFileSync(path.join(root,"web-spa/src/live/useLiveSession.ts"),"utf8");
+ const hook=fs.readFileSync(path.join(root,"web-spa/src/live/useLiveSession.ts"),"utf8")+"\n"+fs.readFileSync(path.join(root,"web-spa/src/live/liveSessionHelpers.ts"),"utf8");
  assert.ok(runtime.includes("geminiVerified"));
  assert.ok(runtime.includes("setGeminiVerified(false)"));
  assert.ok(settings.includes('t("gemini.initialPending")'));
