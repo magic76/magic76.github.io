@@ -1,4 +1,15 @@
 {
+  "quickLesson": {
+    "watchLesson": "看完整教學",
+    "practiceLine": "跟老師練這句",
+    "continuePractice": "接著練",
+    "trickyWords": "還不熟的單字",
+    "latestPhoto": "最近的照片",
+    "correct": "答對了！",
+    "tryAgain": "再試一次",
+    "yesterdayRecall": "昨天學的，還記得嗎？",
+    "recall": "還記得嗎？"
+  },
   "aiTalk": {
     "roles": {
       "emma": "溫和鼓勵型",

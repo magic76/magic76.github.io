@@ -1,6 +1,6 @@
 import{vocabProgress}from"./vocabularyProgress";import type{LearningLanguageCode}from"./learningLanguages";
 import{vocabularyCatalog,type VocabularyWord}from"./vocabularyCatalog";import{localizedVocabulary,hasLocalizedGloss}from"./vocabularyContent";import type{NativeLanguage}from"./teacherLocale";
-import{dueVocabulary,vocabProgressSnapshot}from"./vocabularyProgress";
+import{dueVocabulary,matchesVocabularyReview,vocabProgressSnapshot}from"./vocabularyProgress";
 import{placementState,nextBandFloor}from"./adaptivePlacement";
 const shuffle=<T,>(items:T[])=>items.map(item=>({item,order:Math.random()})).sort((a,b)=>a.order-b.order).map(v=>v.item);
 export function flowRecovery(){return placementState().recovery}
@@ -63,7 +63,7 @@ export function reviewVocabularyPool(mode:VocabularyReviewMode,native:NativeLang
  const snapshot=vocabProgressSnapshot(language);
  return vocabularyPool(native,language).flatMap(word=>{
   const p=Object.hasOwn(snapshot,word[0])?snapshot[word[0]]:undefined;
-  return p&&(mode==="due"?p.seen>0&&p.nextReviewAt<=now:p.seen>p.correct&&p.correctStreak===0)?[{word,progress:p}]:[];
+  return p&&matchesVocabularyReview(p,mode,now)?[{word,progress:p}]:[];
  }).sort((a,b)=>mode==="due"?a.progress.nextReviewAt-b.progress.nextReviewAt:b.progress.lastSeenAt-a.progress.lastSeenAt).map(item=>item.word);
 }
 export function chooseReviewVocabulary(mode:VocabularyReviewMode,native:NativeLanguage="zh-TW",language:LearningLanguageCode="en",excluded:ReadonlySet<string>=new Set()){
@@ -75,8 +75,8 @@ export function chooseSwipeVocabularyRound(native:NativeLanguage="zh-TW",languag
  if(available.length<=size)return shuffle(available);
  const s=placementState(language),score=s.score,snapshot=vocabProgressSnapshot(language);
  const progressOf=(w:VocabularyWord)=>Object.hasOwn(snapshot,w[0])?snapshot[w[0]]:undefined;
- const isDue=(w:VocabularyWord)=>{const p=progressOf(w);return Boolean(p&&p.seen>0&&p.nextReviewAt<=now)};
- const isWeak=(w:VocabularyWord)=>{const p=progressOf(w);return Boolean(p&&p.seen>p.correct&&p.correctStreak===0)};
+ const isDue=(w:VocabularyWord)=>matchesVocabularyReview(progressOf(w),"due",now);
+ const isWeak=(w:VocabularyWord)=>matchesVocabularyReview(progressOf(w),"weak",now);
  const isUnseen=(w:VocabularyWord)=>{const p=progressOf(w);return !p||!p.seen};
  const candidates=available.filter(w=>!excluded.has(w[0]));
  const picked:VocabularyWord[]=[],pickedIds=new Set<string>();

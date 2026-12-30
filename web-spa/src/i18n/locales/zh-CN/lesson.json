@@ -1,4 +1,15 @@
 {
+  "quickLesson": {
+    "watchLesson": "看完整教学",
+    "practiceLine": "跟老师练这句",
+    "continuePractice": "接着练",
+    "trickyWords": "还不熟的单词",
+    "latestPhoto": "最近的照片",
+    "correct": "答对了！",
+    "tryAgain": "再试一次",
+    "yesterdayRecall": "昨天学的，还记得吗？",
+    "recall": "还记得吗？"
+  },
   "aiTalk": {
     "roles": {
       "emma": "温和鼓励型",

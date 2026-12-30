@@ -1,4 +1,15 @@
 {
+  "quickLesson": {
+    "watchLesson": "Lihat pelajaran",
+    "practiceLine": "Berlatih dengan guru",
+    "continuePractice": "Lanjut berlatih",
+    "trickyWords": "Kata sulit",
+    "latestPhoto": "Foto terbaru",
+    "correct": "Benar!",
+    "tryAgain": "Coba lagi",
+    "yesterdayRecall": "Masih ingat pelajaran kemarin?",
+    "recall": "Masih ingat?"
+  },
   "aiTalk": {
     "roles": {
       "emma": "Lembut dan menyemangati",

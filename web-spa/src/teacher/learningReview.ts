@@ -28,9 +28,12 @@ export function markReviewPracticed(language:string,focus:string):void{
  if(!focus)return;
  try{localStorage.setItem(doneKey(language),JSON.stringify({day:new Date().toDateString(),fingerprint:fingerprint(focus)}))}catch{}
 }
-export function queueReviewFocus(language:string,focus:string):void{
- const detail=trim(focus);if(!detail)return;
- try{sessionStorage.setItem(REQUEST_KEY,JSON.stringify({language:normalizeLearningLanguage(language),detail,at:Date.now()}))}catch{}
+export function queueReviewFocus(language:string,focus:string):boolean{
+ const detail=trim(focus);if(!detail)return false;
+ try{
+  sessionStorage.setItem(REQUEST_KEY,JSON.stringify({language:normalizeLearningLanguage(language),detail,at:Date.now()}));
+  return true;
+ }catch{return false}
 }
 /** Explicit report corrections are consumed once; stale requests do not override current language. */
 export function consumeReviewFocus(language:string):string{

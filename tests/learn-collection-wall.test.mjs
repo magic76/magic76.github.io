@@ -82,3 +82,23 @@ test("each undo cancels its own deferred removal, leaving the original commit or
  assert.match(wall,/cancelHold\(\);flush\(\);entries.clear\(\)/);
  assert.match(wall,/positions\.current\.clear\(\)/);
 });
+
+test("photo handoff is an explicit, one-time preview of a verified member's existing photo",async()=>{
+ const {stripTypeScriptTypes}=await import("node:module");
+ const wall=read("web-spa/src/pages/LearnCollectionWall.tsx"),media=read("web-spa/src/pages/photoNoteMedia.ts");
+ const src=stripTypeScriptTypes(media.replace(/^import .*$/gm,"").replace(/^export /gm,""));
+ let hidden=null,owner="a:b";
+ const canPreview=Function("getAssessmentMemberId","localStorage",src+";return canPreviewPhoto")(()=>owner,{getItem:key=>{
+  assert.equal(key,"crew_home_hide_message_preview_v1");if(hidden==="blocked")throw Error();return hidden;
+ }});
+ const id="learn-photo:a%3Ab:123:token";
+ assert.equal(canPreview(owner,id),true);
+ for(const bad of [null,42,{},"learn-photo:a:123:token"])assert.equal(canPreview(owner,bad),false);
+ owner="a";assert.equal(canPreview("a:b",id),false);assert.equal(canPreview(owner,id),false);
+ owner="a:b";hidden="1";assert.equal(canPreview(owner,id),false);
+ hidden="blocked";assert.equal(canPreview(owner,id),false);
+ assert.match(wall,/navigation==="PUSH"\?location\.state\?\.previewPhotoId/);
+ assert.match(wall,/requested\.current=undefined;\s*if\(owner&&canPreviewPhoto\(owner,id\)&&stored\.some\(photo=>photo\.id===id\)\)setPreview\(id\)/);
+ assert.match(wall,/photos\.length===0&&pageIndex===0&&<div className="learn-collection-empty">\s*<PhotoMoment/);
+ assert.doesNotMatch(wall,/📦|learn-empty-q/);
+});

@@ -21,6 +21,8 @@ import {homeDeepLinkDestination} from "./homeDeepLink.mjs";
 import {warmAdjacentPrimaryRoutes} from "./primaryRouteWarmup";
 import {schedulePrimaryRouteWarmup,observePrimaryNavigation,finishPrimaryNavigation} from "../runtime/primaryNavigation";
 import {usePhotoPress} from "./usePhotoPress";
+import {PhotoMoment} from "./PhotoMoment";
+import {useHomePhotoMoment} from "./useHomePhotoMoment";
 import "./voicePortal.css";
 
 const HomeShortsPreview=lazy(()=>import("../teacher/HomeShortsPreview").then(m=>({default:m.HomeShortsPreview})));
@@ -69,6 +71,7 @@ export default function VoicePortalPage(){
    setIdea(hour>=5&&hour<11?"day1":hour>=11&&hour<14?"day4":hour>=14&&hour<18?"day5":"day3");
   }catch{/* The default invitation also works without storage. */}
  },[isHome]);
+ const moment=useHomePhotoMoment(isHome);
  const [captureMounted,setCaptureMounted]=useState(false),[captureRequest,setCaptureRequest]=useState(0);
  const question=locale==="zh-TW"&&target!=="英文" ? `眼前這個，${target}怎麼說？` : homePhoto("homeOrb.title");
  const press=usePhotoPress(isHome,()=>{try{navigator.vibrate?.(10)}catch{/* optional haptic */}setCaptureMounted(true);setCaptureRequest(value=>value+1)});
@@ -139,7 +142,7 @@ export default function VoicePortalPage(){
    <HeaderControls dark={!isHome} disabled={launching} motion={{paused,onToggle:()=>setPaused(value=>!value),enableLabel:copy.motionOn,disableLabel:copy.motionOff}}/>
   </header>
    <div className="vp-content">
-   <div className="vp-intro"><h1>{isHome?question:copy.title}</h1>{isHome?<p>{idea&&!orbCue?homePhoto("photoEntry.tasks."+idea):homePhoto("homeOrb.subtitle")}</p>:<div className="vp-mode-descriptions">{MODES.map(item=><p key={item.id} data-active={mode===item.id} aria-hidden={mode!==item.id}>{copy.modes[item.id].description}</p>)}</div>}</div>
+   <div className="vp-intro"><h1>{isHome?question:copy.title}</h1>{isHome?<PhotoMoment target={target} photo={moment.photo} hint={moment.photo?homePhoto("lifeNote.resume"):idea&&!orbCue?homePhoto("photoEntry.tasks."+idea):homePhoto("homeOrb.subtitle")}/>:<div className="vp-mode-descriptions">{MODES.map(item=><p key={item.id} data-active={mode===item.id} aria-hidden={mode!==item.id}>{copy.modes[item.id].description}</p>)}</div>}</div>
    {isHome?<div className="vp-home-orb-stage">
     <button type="button" className="vp-home-orb" data-cue={orbCue||undefined} aria-label={homePhoto("homeOrb.openCamera")} ref={orb} {...press.events}><span className="vp-home-orb-glow"/><span className="vp-home-orb-ring"/><svg className="vp-home-orb-camera" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8h3l2-2.5h6L17 8h3a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 20 19H4a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 4 8Z"/><circle cx="12" cy="13" r="3.6"/></svg><span className="vp-home-orb-label">{homePhoto("homeOrb.tapPhoto")}</span></button>
     <label className="vp-home-gallery-link"><Icon name="image"/><span>{homePhoto("homeOrb.gallery")}</span><input type="file" accept="image/*" onChange={event=>{const file=event.currentTarget.files?.[0];event.currentTarget.value="";if(!file)return;void import("./homePhotoHandoff").then(({HOME_PHOTO_ROUTE,stageHomePhoto})=>{const homePhotoId=stageHomePhoto(file);navigate(HOME_PHOTO_ROUTE,{state:{homePhotoId,portalMode:"free",startVoice:true}})})}}/></label>
@@ -149,7 +152,7 @@ export default function VoicePortalPage(){
        <Link to="/chat" onClick={()=>trackUsageEvent("home_entry_click","friend")}><img className="vp-home-link-avatar" src={zoePortrait} width="24" height="24" alt="" aria-hidden="true"/><span className="vp-home-link-copy"><strong>{homePhoto("homeOrb.friend")}</strong><small>{homePhoto("homeOrb.casual")}</small></span></Link>
      </nav>
     </div>}
-    {captureMounted&&<Suspense fallback={null}><HomePhotoNote target={target} native={native} orb={orb} takeCamera={press.takeCamera} openRequest={captureRequest} motionEnabled={!paused&&visible} /></Suspense>}
+    {captureMounted&&<Suspense fallback={null}><HomePhotoNote target={target} native={native} orb={orb} takeCamera={press.takeCamera} openRequest={captureRequest} onSaved={moment.refresh} motionEnabled={!paused&&visible} /></Suspense>}
    </div>:<div className="vp-orb-stage"><VoicePortalOrb motion={!paused&&visible&&!launching}/></div>}
    {!isHome&&<div className="vp-teacher-anchor" inert={launching}>
     <button type="button" className="vp-teacher-switch" aria-label={t("tutor.change")+" · "+profile.name+" · "+t("learn.targetLabel")+" "+targetCode} aria-haspopup="dialog" aria-expanded={picker} disabled={launching} onClick={()=>setPicker(true)}><TeacherAvatar profile={profile} className="vp-teacher-avatar" decorative/><strong>{profile.name} · {copy.teacher.split(" · ")[0]} {targetCode}</strong><Chevron/></button>

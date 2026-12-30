@@ -58,6 +58,22 @@ export function plan(paths, available) {
     if (p.startsWith(source) && !/^web-spa\/src\/(?:live|teacher|friends|fortune|games|story|timeline|guides|i18n)\//.test(p)) add('shared','live','teacher','friends');
     if (/^(?:crew\.js|crew\.css|crew-live-ui\.js|features\/)/.test(p)) add('shared','live');
   }
+  // Keep learning regressions local to the surfaces that own them.
+  const selectFor = (pattern, tests) => {
+    if (!paths.some(path=>pattern.test(path))) return;
+    for (const test of tests) {
+      if (available.has(test)) selected.add('tests/'+test);
+      else missing.push(test);
+    }
+  };
+  selectFor(/^web-spa\/src\/components\/(AppChrome|mobileNavigation|desktopNavigation)\./,
+    ['bottom-nav-frost.test.js','voice-portal.test.js']);
+  selectFor(/^web-spa\/src\/pages\/(VoicePortalPage|voicePortal|PhotoMoment|photoMoment|useHomePhotoMoment|LearnCollectionWall|learnCollectionWall|NotesPage|photoNoteMedia|PhotoNoteClass|voiceNoteStore)\./,
+    ['home-orb-photo.test.js','voice-portal.test.js','learn-collection-wall.test.mjs','notes-tab.test.mjs','voice-notes.test.mjs','photo-note-class.test.js']);
+  selectFor(/^web-spa\/src\/(pages\/(LearnSectionPage|learnHub)|teacher\/(PictureEnglishEntryCard|pictureStoryCourse|pictureStoryData|practiceResume)|i18n\/locales\/[^/]+\/lesson)\./,
+    ['learn-say-study-practice.test.js','crew-learn-hub-mobile.test.js','picture-english-mvp.test.js']);
+  selectFor(/^web-spa\/src\/teacher\/(practiceResume|learningReview|SwipeVocabularyChallenge|swipeVocabulary)\./,
+    ['english-vocabulary-review.test.js']);
   if (paths.some(p=>/^web-spa\/src\/(?:pages\/(?:LearnSectionPage|learnHub)|teacher\/(?:dailyMilestones|learningToday|learnStartOptions))\./.test(p))) {
     for (const name of ["learn-daily-milestones.test.mjs"]) {
       if (available.has(name)) selected.add("tests/"+name); else missing.push(name);

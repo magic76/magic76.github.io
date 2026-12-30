@@ -12,7 +12,13 @@ test('Learn renders one say, study and practice group with distinct direct entri
  assert.match(page,/PictureEnglishEntryCard compactRow/);
  assert.match(page,/to="\/teacher\/pronunciation"/);assert.match(page,/to="\/teacher\/scenarios"/);assert.match(page,/to="\/teacher\/vocabulary"/);
  const practice=page.slice(page.indexOf('<section className="learn-practice-group"'),page.indexOf('<details className="learn-slim-secondary"'));
- assert.equal((practice.match(/className="learn-practice-card"/g)||[]).length,3);
+ // Check the actual destinations in each branch, including English phrases and review.
+ assert.deepEqual(Array.from(practice.matchAll(/className="learn-practice-card" to="([^"]+)"/g),m=>m[1]),[
+  '/teacher/pronunciation','/teacher/scenarios','/teacher/vocabulary','/teacher/phrasebook',
+  '/teacher/phrasebook?view=review','/teacher/japanese/vocab'
+ ]);
+ assert.match(practice,/shownTarget!=="英文"&&<Link [^>]*to="\/teacher\/scenarios"/);
+ assert.match(practice,/shownTarget==="英文"\?<>[\s\S]*vocabulary[\s\S]*phrasebook[\s\S]*view=review[\s\S]*<\/>:[\s\S]*japanese\/vocab/);
  assert.doesNotMatch(practice,/setGuidesOpen/);
  assert.doesNotMatch(page,/learn-tutorial-track|learn-tutorial-card|learnSlim\.tutorials|LearnDailyMilestones/);
  const specific=page.slice(page.indexOf('<details className="learn-slim-secondary"'),page.indexOf('{panel&&'));
@@ -59,4 +65,24 @@ test("Learn shows teacher before friend, keeps avatar actions and in-flow first-
  assert.match(teacher,/className="learn-avatar-switch" aria-label=\{t\("tutor.change"\)\}[^>]*aria-haspopup="dialog" onClick=\{\(\)=>setPicker\(true\)\}/);
  assert.match(page,/<\/header>\s*\{languageGate\}\s*\{shownTarget==="英文"&&<div className="learn-discovery">[\s\S]*?<\/div>\}\s*<section className="learn-say-group"/);
  assert.match(read('web-spa/src/onboarding/learningLanguage.css'),/\.crew-section-learn \.crew-learning-language-banner\{\s*position:static/);
+});
+
+test('the quick question and recall share real episode answers without advancing a lesson or starting a call',()=>{
+ const card=read('web-spa/src/teacher/PictureEnglishEntryCard.tsx');
+ assert.match(card,/compactRow&&pictureStory\(lesson.id\)/);
+ assert.equal((card.match(/<StoryQuestion /g)||[]).length,2);
+ assert.match(card,/story.examples.map/);
+ assert.match(card,/choice===story.answer/);
+ assert.match(card,/aria-pressed=\{choice===i\}/);
+ assert.match(card,/role="status" aria-atomic="true"/);
+ assert.match(card,/correct&&<Link [^>]*to="\/teacher\/live" state=\{\{pictureEnglishId:story.id,confirmVoiceStart:true\}\}/);
+ assert.doesNotMatch(card,/saveProgress\(|setTimeout|startVoice:true|localStorage\.setItem/);
+ const page=read('web-spa/src/pages/LearnSectionPage.tsx');
+ assert.match(page,/clientReady&&<ResumePractice/);
+ assert.match(page,/if\(!items.length\)return null/);
+ assert.match(page,/to=\{to\} state=\{state\}/);
+ for(const {code} of JSON.parse(read('config/ui-locales.json')).locales){
+  const strings=JSON.parse(read('web-spa/src/i18n/locales/'+code+'/lesson.json')).quickLesson;
+  for(const key of ['watchLesson','practiceLine','continuePractice','trickyWords','latestPhoto','correct','tryAgain','yesterdayRecall','recall'])assert.ok(strings[key]?.trim(),code+':'+key);
+ }
 });

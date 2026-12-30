@@ -5,7 +5,8 @@ import {chooseSwipeVocabularyRound,reviewVocabularyPool,type VocabularyReviewMod
 import {placementLabel,placementState,recordPlacement} from "./adaptivePlacement";
 import {incrementTodayVocabulary,recordVocab,todayVocabulary} from "./vocabularyProgress";
 import {trackUsageEvent} from "../analytics/usage";
-import {type LearningLanguageCode} from "./learningLanguages";
+import {learningLanguageCode,type LearningLanguageCode} from "./learningLanguages";
+import {queueReviewFocus} from "./learningReview";
 import {useNavigate} from "react-router-dom";
 import {playSwipe} from "./swipeSound";
 import {choose,exitCard} from "./swipeEffects";
@@ -198,6 +199,16 @@ export function SwipeVocabularyChallenge({language,reviewMode,children,source="v
   else if(test){setTest(null);dialog.current?.focus()}
   else navigate("/learn");
  }
+ // Show exactly what the learner can take into a call, without sharing notes or auto-starting the mic.
+ const focus=!word?(missed[0]??cards[0])?.[0].trim().slice(0,180):"";
+ function practiceWithTeacher(){
+  const target=useTeacherStore.getState().targetLanguage;
+  if(!focus||learningLanguageCode(target)!==language||!queueReviewFocus(target,focus)){
+   setNotice(ui[6]);return;
+  }
+  stopLearningSpeech();
+  navigate("/teacher/live?intent=review",{state:{confirmVoiceStart:true}});
+ }
  const back=<button type="button" className="swipe-undo" disabled={!undo.current} onClick={()=>undo.current?.()} aria-label={ui[2]} title={ui[2]}>↶</button>;
  return <dialog ref={dialog} className="crew-vocab-swipe" aria-label={title}
   onKeyDown={e=>{if(!menu.current?.open&&!recording&&!test)onKeyDown(e)}} onCancel={e=>{e.preventDefault();closePanel()}}>
@@ -235,9 +246,12 @@ export function SwipeVocabularyChallenge({language,reviewMode,children,source="v
     {cards.length>0&&<>
      <p>{labels.known} {cards.length-missed.length}　·　{labels.missed} {missed.length}</p>
      {missed.length>0&&<button type="button" className="btn primary crew-vocab-swipe-cta" onClick={()=>reset(shuffle(missed))}>{labels.retry} →</button>}
+     <button type="button" className={"btn crew-vocab-swipe-cta "+(missed.length?"secondary":"primary")} onClick={nextRound}>{labels.restart}</button>
+     {focus&&<button type="button" className="btn secondary crew-vocab-swipe-cta swipe-teacher" onClick={practiceWithTeacher}>
+      <span lang={language} dir="auto">{focus}</span>{t("course.liveReview")}
+     </button>}
      {tests&&tests.choice.length>0&&<button type="button" className="btn secondary crew-vocab-swipe-cta" onClick={()=>{undo.current=null;setTest(tests.choice)}}>{local("測驗這一輪","今回のテスト","Quiz this round")}</button>}
      {tests&&tests.context.length>0&&<button type="button" className="btn secondary crew-vocab-swipe-cta" onClick={()=>{undo.current=null;setTest(tests.context)}}>{cards[0]?.[4]==="dialogue"?local("情境接話","会話に挑戦","Complete the dialogue"):local("情境填空","穴埋め","Fill the gap")}</button>}
-     <button type="button" className="btn secondary crew-vocab-swipe-cta" onClick={nextRound}>{labels.restart}</button>
      {back}
     </>}
    </div>:<>
