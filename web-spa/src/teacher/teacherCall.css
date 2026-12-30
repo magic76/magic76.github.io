@@ -261,21 +261,8 @@ body:has(.teacher-call-page) .teacher-call-header:has(.teacher-header-portrait) 
  .teacher-call-page .teacher-live-stage.friend-phone-stage:has(.friend-phone-controls[data-composer-mode="voice"]) .friend-chat-bubbles:has(.friend-floating-hints){padding-bottom:0}
 }
 
-/* Immersive 1:1 portrait backdrop + frosted glass call UI (ready for future 9:16 portraits). */
-html:has(.teacher-call-page),body:has(.teacher-call-page),body:has(.teacher-call-page) #root{background:#120f18!important;color:#f7f4fb!important}
-body.teacher-theme.session-page main.teacher-call-page:has(.friend-phone-stage){background:#120f18!important;color:#f7f4fb!important;padding-top:0!important}
-body:has(.teacher-call-page) .app-header,body:has(.teacher-call-page) .app-header .shell.inner,body.teacher-theme .teacher-call-header{background:transparent!important;border-bottom:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;color:#f7f4fb!important}
-body:has(.teacher-call-page) .teacher-call-header{position:fixed;inset:0 0 auto;z-index:20}
-.teacher-call-header .back-btn,.teacher-call-header button{background:rgba(20,16,28,.44)!important;color:#fff!important;border:1px solid rgba(255,255,255,.18)!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 4px 14px rgba(0,0,0,.22)}
-.teacher-call-header .friend-call-end,.teacher-call-header [class*="call-end"]{background:rgba(217,70,98,.92)!important;color:#fff!important;border-color:rgba(255,150,170,.35)!important}
-.teacher-call-header h1,.teacher-call-header strong{color:#fff!important;text-shadow:0 1px 6px rgba(0,0,0,.45)}
-.teacher-call-header small,.teacher-call-header span{color:rgba(255,255,255,.8)!important;text-shadow:0 1px 4px rgba(0,0,0,.45)}
+/* Teacher-specific immersive overrides; shared backdrop, header, bubbles and composer live in ../live/callStageBase.css. */
 html:not([data-call-immersive="false"]) .teacher-call-header .teacher-header-portrait{display:none!important}
-
-.teacher-call-page .friend-desktop-workspace{background:transparent!important}
-.teacher-call-page .teacher-live-stage.friend-phone-stage{position:relative;isolation:isolate;justify-content:flex-end;min-height:100dvh;height:100dvh;padding-top:calc(62px + env(safe-area-inset-top,0px));background:#120f18;color:#f7f4fb;border:0;border-radius:0;box-shadow:none;overflow:hidden}
-html:not([data-call-immersive="false"]) .teacher-call-page .teacher-live-stage.friend-phone-stage::before{content:"";position:fixed;inset:-24px;z-index:0;pointer-events:none;background-color:#120f18;background-image:var(--call-bg-image);background-position:center;background-size:cover;filter:blur(28px) saturate(1.15) brightness(.72);transform:scale(1.08)}
-html:not([data-call-immersive="false"]) .teacher-call-page .teacher-live-stage.friend-phone-stage::after{content:"";position:fixed;inset:0;z-index:2;pointer-events:none;background:linear-gradient(180deg,rgba(12,10,16,.26) 0%,rgba(12,10,16,.04) 16%,rgba(12,10,16,.04) 40%,rgba(12,10,16,.62) 66%,rgba(10,8,14,.92) 100%)}
 
 html:not([data-call-immersive="false"]) .teacher-call-page .teacher-live-stage.friend-phone-stage:not(:has(>.live-identity))::after{background-image:linear-gradient(180deg,rgba(12,10,16,.26) 0%,rgba(12,10,16,.04) 16%,rgba(12,10,16,.04) 40%,rgba(12,10,16,.68) 64%,rgba(10,8,14,.94) 100%),var(--call-bg-image);background-position:center,center 6%;background-size:100% 100%,cover;background-repeat:no-repeat}
 @media(max-aspect-ratio:3/4){
@@ -309,12 +296,10 @@ html:not([data-call-immersive="false"]) body.teacher-theme.session-page main.tea
 .teacher-call-page .live-focus-toggle[aria-pressed="true"]{background:rgba(184,140,255,.32);border-color:rgba(215,186,255,.65);color:#fff}
 .teacher-call-page .teacher-live-stage.friend-phone-stage .friend-caption-ai{background:#120f18;background:rgba(18,15,24,.58);border:1px solid rgba(255,255,255,.16);border-radius:20px;color:#f7f4fb;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 8px 24px rgba(0,0,0,.22)}
 .teacher-call-page .teacher-live-stage.friend-phone-stage .friend-bubble-ai{background:#120f18;background:rgba(18,15,24,.58);border:1px solid rgba(255,255,255,.16);border-radius:20px;color:#f7f4fb;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 8px 24px rgba(0,0,0,.22)}
-body.teacher-theme.session-page main.teacher-call-page .friend-phone-stage .friend-chat-bubbles .friend-bubble-ai:not(.has-visual-reply){background:rgba(18,15,24,.58)!important;color:#f7f4fb!important;border:1px solid rgba(255,255,255,.16)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 body.teacher-theme.session-page main.teacher-call-page .friend-phone-stage .friend-chat-bubbles .friend-bubble-ai:not(.has-visual-reply) :is(.friend-bubble-translation,.friend-bubble-suggestion,.friend-bubble-suggestion small){color:rgba(247,244,251,.78)!important}
 body.teacher-theme.session-page main.teacher-call-page .friend-phone-stage .friend-chat-bubbles .friend-bubble-ai:not(.has-visual-reply) :is(.friend-bubble-translation,.friend-bubble-suggestions){border-color:rgba(255,255,255,.14)!important}
-.teacher-call-page .teacher-live-stage.friend-phone-stage :is(.friend-caption-ai,.friend-bubble-ai)>p{color:#f7f4fb!important}
-.teacher-call-page .teacher-live-stage.friend-phone-stage :is(.friend-caption-user,.friend-bubble-user){background:rgba(92,62,138,.48)!important;border:1px solid rgba(206,180,255,.28)!important;border-radius:20px;color:#fff!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 8px 24px rgba(0,0,0,.22)}
-.teacher-call-page .teacher-live-stage.friend-phone-stage :is(.friend-caption-user,.friend-bubble-user) p{color:#fff!important}
+.teacher-call-page .teacher-live-stage.friend-phone-stage .friend-caption-user{background:rgba(92,62,138,.48)!important;border:1px solid rgba(206,180,255,.28)!important;border-radius:20px;color:#fff!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 8px 24px rgba(0,0,0,.22)}
+.teacher-call-page .teacher-live-stage.friend-phone-stage .friend-caption-user p{color:#fff!important}
 .teacher-call-page .teacher-live-stage.friend-phone-stage :is(.friend-caption-translation,.friend-bubble-translation){color:rgba(247,244,251,.74);border-color:rgba(255,255,255,.14)}
 .teacher-call-page .teacher-live-stage.friend-phone-stage .friend-bubble-suggestion,.teacher-call-page .teacher-live-stage.friend-phone-stage .friend-bubble-suggestion strong{color:#f7f4fb}
 .teacher-call-page .teacher-live-stage.friend-phone-stage .friend-bubble-suggestion small{color:rgba(247,244,251,.72)}
@@ -325,6 +310,3 @@ body.teacher-theme.session-page main.teacher-call-page .friend-phone-stage .frie
 .teacher-call-page .friend-phone-controls{background:transparent!important;border:0!important;box-shadow:none!important}
 .teacher-call-page .friend-call-dock-status{color:rgba(255,255,255,.84)!important;text-shadow:0 1px 6px rgba(0,0,0,.5);position:relative;z-index:3}
 .teacher-call-page .call-composer-switch-row{position:relative;z-index:3}
-.teacher-call-page .friend-unified-input-row{background:rgba(22,18,32,.68)!important;border:1px solid rgba(255,255,255,.2)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff!important}
-.teacher-call-page .friend-unified-input-row textarea{color:#fff!important}
-.teacher-call-page .friend-unified-input-row textarea::placeholder{color:rgba(255,255,255,.55)!important}
