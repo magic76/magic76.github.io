@@ -73,6 +73,6 @@ export function buildAccentPrompt(language:string,region:string,strength:AccentS
 }
 export function buildPacePrompt(pace:SpeakingPace="normal"){
  if(pace==="slow")return"Speech pace: speak slightly more slowly, with natural rhythm and clear phrasing; do not stretch syllables unnaturally.";
- if(pace==="fast")return"Speech pace: use a lively, natural conversational tempo without rushing or reducing intelligibility.";
- return"Speech pace: use a comfortable natural conversational tempo.";
+ if(pace==="fast")return"Speech pace: use a brisk, lively everyday conversational tempo without rushing or reducing intelligibility.";
+ return"Speech pace: use a crisp, natural everyday conversational pace rather than slow teacher-talk.";
 }

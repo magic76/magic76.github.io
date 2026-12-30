@@ -5,8 +5,8 @@ export function turnTimingForLevel(level:string):TurnTiming{
   case "reading":return{silenceDurationMs:2500,endOfSpeechSensitivity:"END_SENSITIVITY_LOW"};
   case "A1":return{silenceDurationMs:2000,endOfSpeechSensitivity:"END_SENSITIVITY_LOW"};
   case "A2":return{silenceDurationMs:1400,endOfSpeechSensitivity:"END_SENSITIVITY_LOW"};
-  case "B1":return{silenceDurationMs:1000,endOfSpeechSensitivity:"END_SENSITIVITY_HIGH"};
-  case "B2":return{silenceDurationMs:800,endOfSpeechSensitivity:"END_SENSITIVITY_HIGH"};
-  default:return{silenceDurationMs:1200,endOfSpeechSensitivity:"END_SENSITIVITY_HIGH"};
+  case "B1":return{silenceDurationMs:800,endOfSpeechSensitivity:"END_SENSITIVITY_HIGH"};
+  case "B2":return{silenceDurationMs:650,endOfSpeechSensitivity:"END_SENSITIVITY_HIGH"};
+  default:return{silenceDurationMs:800,endOfSpeechSensitivity:"END_SENSITIVITY_HIGH"};
  }
 }
