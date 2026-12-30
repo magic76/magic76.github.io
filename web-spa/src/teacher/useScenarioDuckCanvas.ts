@@ -1,6 +1,7 @@
 import {useEffect,useRef} from "react";
 import type {EnglishScenario} from "./englishScenarios";
 import {resolveLineChoreography,resolveLineReactions,resolveScenarioStageTheme,type ScenarioPropKey} from "./scenarioTheaterScenes";
+import {DUCK_THEATER_ACTIONS,initTheaterCanvas,loadDuckTheaterAssets,roundRect,type DuckActionMeta,type DuckCanvasParticle} from "./duckCanvasShared";
 
 type Ref<T>={current:T};
 type ScenarioCanvasState={
@@ -12,27 +13,11 @@ type ScenarioCanvasAnim={
  duckX:number;catX:number;propX:number;propY:number;propScale:number;propArc:number;camZoom:number;camFocusX:number;
  duckBounce:number;prevDuckBounce:number;catBounce:number;prevCatBounce:number;duckSquashX:number;duckSquashY:number;
  catSquashX:number;catSquashY:number;bubblePop:number;lineStartAt:number;frameIdx:number;frameTimer:number;time:number;
- particles:Array<{x:number;y:number;vx:number;vy:number;life:number;maxLife:number;color:string;r:number}>;
+ particles:DuckCanvasParticle[];
 };
 type ScenarioCanvasInput={locale:string;canvasRef:Ref<HTMLCanvasElement|null>;pokeRef:Ref<{until:number;action:"wave"|"aha"}>;
  catPokeRef:Ref<{until:number}>;stateRef:Ref<ScenarioCanvasState>;animRef:Ref<ScenarioCanvasAnim>;drawOnceRef:Ref<(()=>void)|null>};
 
-interface ActionMeta{
-  file:string;
-  frames:number;
-  cols:number;
-  rows:number;
-  cellW:number;
-  cellH:number;
-  fps:number;
-  loop:boolean;
-  anchorY?:number;
-  webpSha256?:string;
-}
-
-const SPRITE_BASE="/images/picture-english/duck-sprites";
-const PROP_BASE="/images/picture-english/duck-props";
-const NEEDED_DUCK_ACTIONS=["idle","blink","walk","talk","point","aha","celebrate","think","write","wave","dance","surprised","shrug"] as const;
 const PROP_FILES:Record<ScenarioPropKey|"cat_student"|"cat_talk"|"cat_walk"|"cat_act"|"cat_hats"|"bg_cafe"|"bg_travel"|"bg_office"|"bg_daily",string>={
   box:"prop_box.webp",
   coffee:"prop_coffee.webp",
@@ -56,16 +41,6 @@ const PROP_FILES:Record<ScenarioPropKey|"cat_student"|"cat_talk"|"cat_walk"|"cat
   bg_office:"bg_office.webp",
   bg_daily:"bg_daily.webp"
 };
-
-function roundRect(ctx:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,r:number){
-  ctx.beginPath();
-  ctx.moveTo(x+r,y);
-  ctx.arcTo(x+w,y,x+w,y+h,r);
-  ctx.arcTo(x+w,y+h,x,y+h,r);
-  ctx.arcTo(x,y+h,x,y,r);
-  ctx.arcTo(x,y,x+w,y,r);
-  ctx.closePath();
-}
 
 function findPhraseSpans(text:string,phrases:readonly (readonly [string,string])[]){
   const lower=text.toLowerCase();
@@ -116,48 +91,22 @@ export function useScenarioDuckCanvas(input:ScenarioCanvasInput){
     let active=true;
     let rafId=0;
     const reducedMotion=typeof window!=="undefined"&&window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    const spriteCache=new Map<string,{meta:ActionMeta;img:HTMLImageElement}>();
+    const spriteCache=new Map<string,{meta:DuckActionMeta;img:HTMLImageElement}>();
     const propCache=new Map<string,HTMLImageElement>();
 
-    const loadImg=(src:string)=>new Promise<HTMLImageElement|null>(resolve=>{
-      const img=new Image();
-      img.decoding="async";
-      img.onload=()=>resolve(img);
-      img.onerror=()=>resolve(null);
-      img.src=src;
-    });
-
     const start=async()=>{
-      try{
-        const res=await fetch(`${SPRITE_BASE}/manifest.json`,{cache:"no-cache"});
-        if(!res.ok||!active)return;
-        const json=(await res.json()) as {actions:Record<string,ActionMeta>};
-        const actions=json.actions||{};
-        await Promise.all([
-          ...NEEDED_DUCK_ACTIONS.map(async name=>{
-            const meta=actions[name];
-            if(!meta)return;
-            const ver=meta.webpSha256?`?v=${meta.webpSha256.slice(0,8)}`:"";
-            const img=await loadImg(`${SPRITE_BASE}/${meta.file}${ver}`);
-            if(img&&active)spriteCache.set(name,{meta,img});
-          }),
-          ...Object.entries(PROP_FILES).map(async([k,file])=>{
-            const img=await loadImg(`${PROP_BASE}/${file}`);
-            if(img&&active)propCache.set(k,img);
-          })
-        ]);
-      }catch{return}
-      if(!active)return;
-
-      const canvas=canvasRef.current;
-      const ctx=canvas?.getContext("2d");
-      if(!canvas||!ctx)return;
+      const ready=await loadDuckTheaterAssets({
+        propFiles:PROP_FILES,
+        allowedActions:DUCK_THEATER_ACTIONS,
+        spriteCache,
+        propCache,
+        isActive:()=>active
+      });
+      if(!ready)return;
 
       const W=460,H=350;
-      const dpr=Math.min(window.devicePixelRatio||1,2);
-      canvas.width=Math.round(W*dpr);
-      canvas.height=Math.round(H*dpr);
-      ctx.setTransform(dpr,0,0,dpr,0,0);
+      const ctx=initTheaterCanvas(canvasRef.current,W,H);
+      if(!ctx)return;
 
       let lastTs=performance.now();
       const render=(now:number)=>{
