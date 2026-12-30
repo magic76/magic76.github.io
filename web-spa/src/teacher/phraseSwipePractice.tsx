@@ -4,6 +4,7 @@ import type {LearningLanguageCode} from "./learningLanguages";
 import type {DeckItem} from "./learningDeck";
 import {dailyPhrases} from "./dailyPhrases";
 import {dialogueLeads} from "./phraseSwipeDialogues";
+import {vocabularyCatalog} from "./vocabularyCatalog";
 import {SwipeVocabularyChallenge,type StudyCard} from "./SwipeVocabularyChallenge";
 import {StudyMenu} from "./StudyMenu";
 
@@ -45,12 +46,16 @@ export default function PhraseSwipePractice({code,saved,dueOnly=false,collocatio
  const {t}=useTranslation("teacher");
  const pool=useMemo(()=>{
   if(collocations)return [];
-  if(saved)return saved.map(item=>{
-   const card=phraseCard(code,item.originalText,item.translation||"");
-   card.savedId=item.id;
-   card.notes=item.notes||"";
-   return card;
-  });
+  if(saved){
+   const byExample=new Map(vocabularyCatalog(code).filter(w=>w[2]).map(w=>[w[2].trim().toLowerCase(),w]));
+   return saved.map(item=>{
+    const match=!item.translation?byExample.get(item.originalText.trim().toLowerCase()):undefined;
+    const card=phraseCard(code,item.originalText,item.translation||match?.[1]||"");
+    card.savedId=item.id;
+    card.notes=item.notes||"";
+    return card;
+   });
+  }
   // Daily order starts with today's ten and continues through the other batches.
   return dailyPhrases(code,new Date(),100).map(item=>phraseCard(code,item.text,item.translation));
  },[code,saved,collocations]);
