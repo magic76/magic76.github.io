@@ -6,7 +6,7 @@ type Ref<T>={current:T};
 type ScenarioCanvasState={
  scenario:EnglishScenario;theme:ReturnType<typeof resolveScenarioStageTheme>;lineIdx:number;speaker:number;lineEn:string;
  reactions:ReturnType<typeof resolveLineReactions>;choreo:ReturnType<typeof resolveLineChoreography>;
- playing:boolean;muted:boolean;danceParty:boolean;roleDuck:string;roleCat:string;
+ playing:boolean;muted:boolean;danceParty:boolean;listenOnly?:boolean;roleDuck:string;roleCat:string;
 };
 type ScenarioCanvasAnim={
  duckX:number;catX:number;propX:number;propY:number;propScale:number;propArc:number;camZoom:number;camFocusX:number;
@@ -540,7 +540,7 @@ export function useScenarioDuckCanvas(input:ScenarioCanvasInput){
         ctx.restore();
 
         // Storybook comic speech bubble above the active speaker with key-phrase highlight
-        if(!isDancing&&cur.lineEn){
+        if(!isDancing&&!cur.listenOnly&&cur.lineEn){
           const speakerX=cur.speaker===0?duckXpx:catXpx;
           const bubbleBorder=cur.speaker===0?"#8e2a63":"#2f5d7c";
           const maxBubbleW=296;

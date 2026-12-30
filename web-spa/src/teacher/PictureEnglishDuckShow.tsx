@@ -1,6 +1,7 @@
 import {useDuckFocus} from "./duckFocus";
 import {DuckPlayerIcon} from "./duckPlayerIcons";
 import {DuckVoiceStatus} from "./DuckVoiceStatus";
+import {SaveStudyItem} from "./LearningStudyNav";
 import {useDuckShowCanvas,type ShowSceneBeat} from "./useDuckShowCanvas";
 import "./duckShowPlayer.css";
 import {lazy,Suspense,use,useEffect,useMemo,useRef,useState} from "react";
@@ -563,7 +564,7 @@ export function PictureEnglishDuckShow({
     </div>}
 
     {guided&&responding&&(!beat.answerChoices||pickedChoice!==null)&&<button type="button" className="duck-show-answer-ready" onClick={()=>wakeWaitRef.current?.()}>{pickedChoice!==null?(zh?"繼續 →":ja?"続ける →":ko?"계속 →":"Continue →"):(zh?"我說好了，繼續 →":ja?"言い終わったので続ける →":ko?"말했어요, 계속 →":"I’m done speaking →")}</button>}
-    {finished&&<div className="duck-recap" lang="en">{lesson.blocks.map(block=><span key={block.text}>{block.text}</span>)}</div>}
+    {finished&&<div className="duck-recap" lang="en">{lesson.blocks.map(block=><span key={block.text} className="duck-recap-item"><span>{block.text}</span><SaveStudyItem text={block.text} translation={block.cue} notes={block.example} language="en" category="phrase"/></span>)}</div>}
     {finished&&row&&part+1===partCount&&<Suspense fallback={null}>
       <StoryTheaterButton id={row.id} zh={zh} label={label("看情境劇場","シーンを見る","상황극 보기","Watch the scene")}/>
     </Suspense>}
