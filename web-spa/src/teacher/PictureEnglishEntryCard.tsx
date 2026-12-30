@@ -84,7 +84,7 @@ function StoryQuestion({story,locale,review=false}:StoryProps&{review?:boolean})
  const question=lines?.[4]||(zh?story.questionZh:story.question);
  return <div className="tips-question" data-result={choice===null?"waiting":correct?"correct":"retry"}>
   <div className="tips-prompt">
-   {!review&&<Suspense fallback={<span className="learn-study-icon"><Icon name="sparkles"/></span>}>
+   {!review&&<Suspense fallback={<span className="tips-duck-placeholder" aria-hidden="true"/>}>
     <KooloDuckBuddy variant="badge" interactive={false} size={88} action={choice===null?"point":correct?"celebrate":"think"} actionNonce={choice??-1} locale={locale}/>
    </Suspense>}
    <strong lang={lines||zh?locale:"en"}>{question}</strong>

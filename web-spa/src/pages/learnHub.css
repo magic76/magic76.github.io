@@ -188,7 +188,7 @@
 .tips-recall>button span{color:var(--accent);font-size:18px}
 .learn-discovery{display:grid;gap:16px;min-width:0}
 .learn-challenge{
- min-width:0;min-height:240px;padding:clamp(14px,3vw,24px);border-radius:24px;
+ min-width:0;min-height:276px;padding:clamp(14px,3vw,24px);border-radius:24px;
  background:radial-gradient(ellipse at 0 100%,#ffe3c48c,transparent 60%),linear-gradient(115deg,#fffaf6,#efeaff);
  border:1px solid #e9e0f0;color:#302640;box-sizing:border-box
 }
@@ -202,7 +202,9 @@
 .tips-question{display:grid;min-width:0}
 .tips-prompt{display:flex;align-items:center;gap:6px;min-height:88px;line-height:1.45;font-size:clamp(16px,3.8vw,20px)}
 .tips-prompt strong{font-weight:600;overflow-wrap:anywhere;text-wrap:pretty}
-.tips-prompt .koolo-duck-badge{border:0;background:none;margin-inline:-8px 0}
+.tips-prompt .koolo-duck-badge,.tips-duck-placeholder{border:0;background:none;margin-inline:-8px 0}
+.tips-duck-placeholder{flex:none;width:88px;height:88px}
+.learn-theater-fallback{min-height:215px;margin:0;display:grid;place-items:center;color:var(--muted)}
 .tips-options{display:flex;flex-wrap:wrap;gap:8px}
 .tips-options button,.tips-recall>button{min-height:46px;font:inherit;cursor:pointer;overflow-wrap:anywhere}
 .tips-options button{flex:1 0 auto;max-width:100%;padding:8px 12px;border-radius:15px;border:1px solid #dcd3eb;background:#fff;color:#43316b;font-size:17px;font-weight:700;box-shadow:0 3px 0 #e1d9ec}
@@ -234,6 +236,7 @@
  @keyframes tips-reveal{from{opacity:0;transform:translateY(4px)}}
 }
 @media(max-width:520px){
+ .learn-challenge{min-height:296px}
  .learn-challenge .learn-slim-path-card-copy{grid-template-columns:auto auto}
  .learn-challenge .picture-english-entry-progress{grid-row:3;grid-column:1/-1}
  .learn-challenge .learn-slim-path-card-arrow{max-width:7em;text-align:end;text-wrap:balance}
