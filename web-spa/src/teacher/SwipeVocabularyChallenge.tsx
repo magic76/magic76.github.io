@@ -1,10 +1,8 @@
 import {lazy,Suspense,useLayoutEffect,type ReactNode,useMemo,useRef,useState,type KeyboardEvent as ReactKeyboardEvent,type PointerEvent as ReactPointerEvent} from "react";
 import {useTranslation} from "react-i18next";
 import {useTeacherStore} from "../store/teacherStore";
-import {localizedVocabulary,hasLocalizedGloss} from "./vocabularyContent";
-import {vocabularyCatalog} from "./vocabularyCatalog";
-import {nativeVocabularyChoicesReady,reviewVocabularyPool,type VocabularyReviewMode} from "./vocabularyQueue";
-import {placementState,recordPlacement} from "./adaptivePlacement";
+import {chooseSwipeVocabularyRound,reviewVocabularyPool,type VocabularyReviewMode} from "./vocabularyQueue";
+import {recordPlacement} from "./adaptivePlacement";
 import {incrementTodayVocabulary,recordVocab,todayVocabulary} from "./vocabularyProgress";
 import {trackUsageEvent} from "../analytics/usage";
 import {type LearningLanguageCode} from "./learningLanguages";
@@ -23,13 +21,13 @@ import "./swipeVocabulary.css";
 const Recording=lazy(()=>import("./PhraseRecording").then(module=>({default:module.PhraseRecording})));
 const ROUND_SIZE=10;
 type Props={children:ReactNode;language:LearningLanguageCode;reviewMode?:VocabularyReviewMode;source?:"vocab"|"topic"|"phrase"|"saved";pool?:StudyCard[];dueOnly?:boolean};
-function makeRound(native:ReturnType<typeof useTeacherStore.getState>["nativeLanguage"],language:LearningLanguageCode,reviewMode?:VocabularyReviewMode){
- if(reviewMode)return reviewVocabularyPool(reviewMode,native,language).slice(0,ROUND_SIZE);
- const translated=localizedVocabulary(native,language).filter(word=>hasLocalizedGloss(native,word[0],language));
- const pool=nativeVocabularyChoicesReady(native,language)?translated:vocabularyCatalog(language);
- const score=placementState(language).score;
- const shuffled=shuffle(pool).sort((a,b)=>Math.abs(a[5]-score)-Math.abs(b[5]-score));
- return shuffled.slice(0,Math.min(ROUND_SIZE,shuffled.length));
+function makeRound(native:ReturnType<typeof useTeacherStore.getState>["nativeLanguage"],language:LearningLanguageCode,reviewMode?:VocabularyReviewMode,exclude:ReadonlySet<string>=new Set()){
+ if(reviewMode){
+  const reviewPool=reviewVocabularyPool(reviewMode,native,language);
+  const fresh=reviewPool.filter(word=>!exclude.has(word[0]));
+  return (fresh.length?fresh:reviewPool).slice(0,ROUND_SIZE);
+ }
+ return chooseSwipeVocabularyRound(native,language,ROUND_SIZE,exclude);
 }
 
 /** Short, self-rated vocabulary card round. Swipe direction is never an AI assessment. */
@@ -69,7 +67,7 @@ export function SwipeVocabularyChallenge({language,reviewMode,children,source="v
   void speakVocabularyText(word[0],language,slow?"slow":"normal").catch(()=>setNotice(t("vocabulary.speechFailed")));
  }
  function nextRound(){
-  if(!pool){reset(makeRound(native,language,reviewMode));return}
+  if(!pool){reset(makeRound(native,language,reviewMode,new Set(cards.map(c=>c[0]))));return}
   if(source==="saved"&&dueOnly){
    const pending=new Set(dueDeckItems().map(x=>x.id));
    const due=pool.filter(x=>x.savedId&&pending.has(x.savedId));

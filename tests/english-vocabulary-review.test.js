@@ -68,7 +68,28 @@ test("swipe cards are the default vocabulary practice and choice mode remains av
  assert.ok(page.includes('params.get("mode")==="choice"'));
  assert.ok(page.includes('reviewMode={reviewMode}/>'));
  assert.ok(challenge.includes('reviewVocabularyPool(reviewMode,native,language)'));
+ assert.ok(challenge.includes('chooseSwipeVocabularyRound(native,language,ROUND_SIZE,exclude)'));
  assert.ok(challenge.includes('todayVocabulary(language)'));
+});
+
+test("swipe vocabulary rounds advance to unseen words and include next-band probes near band ceiling",()=>{
+ const local=new Map(),storage={getItem:k=>local.get(k)||null,setItem:(k,v)=>local.set(k,v)};
+ const ctx={learningStorageKey:(k,l)=>l==="en"?k:k+"_"+l,localStorage:storage};
+ const p=load("vocabularyProgress.ts","recordVocab,vocabProgress,vocabProgressSnapshot,dueVocabulary",ctx);
+ const a=load("adaptivePlacement.ts","placementState,recordPlacement,nextBandFloor",ctx);
+ const bank=catalog.VOCABULARY_WORDS;
+ const q=load("vocabularyQueue.ts","chooseSwipeVocabularyRound",{vocabularyCatalog:()=>bank,localizedVocabulary:()=>bank,hasLocalizedGloss:()=>true,vocabProgress:p.vocabProgress,vocabProgressSnapshot:p.vocabProgressSnapshot,dueVocabulary:p.dueVocabulary,placementState:a.placementState,nextBandFloor:a.nextBandFloor});
+ const round1=q.chooseSwipeVocabularyRound("zh-TW","en",10);
+ assert.equal(round1.length,10);
+ for(const w of round1){p.recordVocab(w[0],true,"en");a.recordPlacement(w,true,"en")}
+ const round1Ids=new Set(round1.map(w=>w[0]));
+ const round2=q.chooseSwipeVocabularyRound("zh-TW","en",10,round1Ids);
+ assert.equal(round2.length,10);
+ assert.equal(round2.filter(w=>round1Ids.has(w[0])).length,0,"next round should not repeat just-finished words");
+ // Explicitly place learner at band ceiling (60) to verify deterministic next-band probes (>= 61).
+ storage.setItem("crew_teacher_placement_v2",JSON.stringify({score:60,attempts:12,calibrationRemaining:0,probeWins:0,forceProbe:false,recovery:0}));
+ const probeRound=q.chooseSwipeVocabularyRound("zh-TW","en",10,round1Ids);
+ assert.ok(probeRound.some(w=>w[5]>=61),"near band ceiling, round should include next-band probe words");
 });
 
 test("exit follows release position in both directions and arcs off screen",()=>{
