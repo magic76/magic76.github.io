@@ -16,7 +16,8 @@ import {SaveStudyItem} from "./LearningStudyNav";
 import {rateSavedCard,dueDeckItems} from "./learningDeck";
 import {shuffle,roundQuestions,type StudyCard,type RoundQuestion} from "./studyRound";
 export type {StudyCard} from "./studyRound";
-import {speakLearningText} from "./learningSpeech";
+import {stopLearningSpeech} from "./learningSpeech";
+import {speakVocabularyText} from "./vocabularySpeech";
 import "./swipeVocabulary.css";
 
 const Recording=lazy(()=>import("./PhraseRecording").then(module=>({default:module.PhraseRecording})));
@@ -64,7 +65,8 @@ export function SwipeVocabularyChallenge({language,reviewMode,children,source="v
  useLayoutEffect(()=>{lock.current=false},[index,cards]);
  function pronounce(slow=false){
   setNotice("");
-  void speakLearningText(word[0],language,{speed:slow?"slow":"normal"}).catch(()=>setNotice(t("vocabulary.speechFailed")));
+  stopLearningSpeech();
+  void speakVocabularyText(word[0],language,slow?"slow":"normal").catch(()=>setNotice(t("vocabulary.speechFailed")));
  }
  function nextRound(){
   if(!pool){reset(makeRound(native,language,reviewMode));return}

@@ -16,7 +16,7 @@ import {chooseVocabulary,vocabularyChoices,nativeVocabularyChoicesReady,chooseRe
 import {placementState,placementLabel,recordPlacement} from "./adaptivePlacement";
 import {incrementTodayVocabulary,recordVocab,todayVocabulary,vocabStats} from "./vocabularyProgress";
 import {trackUsageEvent} from "../analytics/usage";
-import {speakLearningText} from "./learningSpeech";
+import {speakLearningText,stopLearningSpeech} from "./learningSpeech";
 import {speakVocabularyText} from "./vocabularySpeech";
 import {SaveStudyItem} from "./LearningStudyNav";
 import {PracticeRoom} from "./PracticeRoom";
@@ -95,6 +95,7 @@ function VocabularySession({language,reviewMode}:{language:NonNullable<ReturnTyp
  }
  function pronounceWord(text:string,slow=false){
   setSpeechError("");
+  stopLearningSpeech();
   void speakVocabularyText(text,language,slow?"slow":"normal")
    .catch(error=>{console.warn("[vocabulary-speech]",error);setSpeechError(t("vocabulary.speechFailed"))});
  }

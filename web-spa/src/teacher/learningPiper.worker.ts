@@ -221,8 +221,10 @@ function textToTokenIds(text:string,dict:Record<string,string>,vocab:Record<stri
 type ProsodyClause={text:string;speedScale:number;pauseMs:number};
 
 function splitProsodyClauses(text:string):ProsodyClause[]{
- const clean=text.replace(/\s+/g," ").trim();
+ let clean=text.replace(/\s+/g," ").trim();
  if(!clean)return [];
+ // Short isolated words/phrases without ending punctuation clip less cleanly in StyleTTS2; add a soft terminal stop.
+ if(!/[.!?—…:;]$/.test(clean)&&clean.split(/\s+/).length<=3)clean+=".";
  // Split on sentence-ending punctuation, em-dashes, ellipses, colons, semicolons, and commas in longer lines.
  const rawParts=clean.split(/(?<=[.!?—…:;])\s+|(?<=,)\s+(?=.{14,})/).map(s=>s.trim()).filter(Boolean);
  const clauses:ProsodyClause[]=[];
@@ -263,7 +265,8 @@ function concatClausesWithFades(chunks:Array<{pcm:Float32Array;pauseMs:number}>)
 }
 
 function encodeWav16(samples:Float32Array,sampleRate:number):Blob{
- const len=samples.length;
+ const pad=Math.round(sampleRate*0.06);
+ const len=samples.length+pad*2;
  const buf=new ArrayBuffer(44+len*2);
  const view=new DataView(buf);
  const writeStr=(off:number,s:string)=>{for(let i=0;i<s.length;i++)view.setUint8(off+i,s.charCodeAt(i))};
@@ -280,8 +283,8 @@ function encodeWav16(samples:Float32Array,sampleRate:number):Blob{
  view.setUint16(34,16,true);
  writeStr(36,"data");
  view.setUint32(40,len*2,true);
- let off=44;
- for(let i=0;i<len;i++){
+ let off=44+pad*2;
+ for(let i=0;i<samples.length;i++){
   let s=samples[i];
   if(!Number.isFinite(s))s=0;
   s=Math.max(-1,Math.min(1,s));
