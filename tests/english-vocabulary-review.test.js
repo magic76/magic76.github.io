@@ -23,9 +23,9 @@ test("existing seed and vocabulary identities are preserved with 360 original ex
 });
 test("due and weak queues use existing persisted vocabulary progress and exclude already reviewed IDs",()=>{
  const local=new Map(),storage={getItem:k=>local.get(k)||null,setItem:(k,v)=>local.set(k,v)};
- const p=load("vocabularyProgress.ts","recordVocab,vocabProgress,vocabProgressSnapshot,dueVocabulary",{learningStorageKey:(k,l)=>l==="en"?k:k+"_"+l,localStorage:storage});
+ const p=load("vocabularyProgress.ts","recordVocab,vocabProgress,vocabProgressSnapshot,dueVocabulary,matchesVocabularyReview",{learningStorageKey:(k,l)=>l==="en"?k:k+"_"+l,localStorage:storage});
  const bank=catalog.VOCABULARY_WORDS.slice(0,5);
- const make=()=>load("vocabularyQueue.ts","reviewVocabularyPool,chooseReviewVocabulary",{vocabularyCatalog:()=>bank,localizedVocabulary:()=>bank,hasLocalizedGloss:()=>true,vocabProgress:p.vocabProgress,vocabProgressSnapshot:p.vocabProgressSnapshot,dueVocabulary:p.dueVocabulary,placementState:()=>({}),nextBandFloor:()=>0});
+ const make=()=>load("vocabularyQueue.ts","reviewVocabularyPool,chooseReviewVocabulary",{vocabularyCatalog:()=>bank,localizedVocabulary:()=>bank,hasLocalizedGloss:()=>true,vocabProgress:p.vocabProgress,vocabProgressSnapshot:p.vocabProgressSnapshot,dueVocabulary:p.dueVocabulary,matchesVocabularyReview:p.matchesVocabularyReview,placementState:()=>({}),nextBandFloor:()=>0});
  p.recordVocab(bank[0][0],false);p.recordVocab(bank[1][0],true);
  let queue=make();
  assert.equal(queue.reviewVocabularyPool("weak").length,1);
@@ -75,10 +75,10 @@ test("swipe cards are the default vocabulary practice and choice mode remains av
 test("swipe vocabulary rounds advance to unseen words and include next-band probes near band ceiling",()=>{
  const local=new Map(),storage={getItem:k=>local.get(k)||null,setItem:(k,v)=>local.set(k,v)};
  const ctx={learningStorageKey:(k,l)=>l==="en"?k:k+"_"+l,localStorage:storage};
- const p=load("vocabularyProgress.ts","recordVocab,vocabProgress,vocabProgressSnapshot,dueVocabulary",ctx);
+ const p=load("vocabularyProgress.ts","recordVocab,vocabProgress,vocabProgressSnapshot,dueVocabulary,matchesVocabularyReview",ctx);
  const a=load("adaptivePlacement.ts","placementState,recordPlacement,nextBandFloor",ctx);
  const bank=catalog.VOCABULARY_WORDS;
- const q=load("vocabularyQueue.ts","chooseSwipeVocabularyRound",{vocabularyCatalog:()=>bank,localizedVocabulary:()=>bank,hasLocalizedGloss:()=>true,vocabProgress:p.vocabProgress,vocabProgressSnapshot:p.vocabProgressSnapshot,dueVocabulary:p.dueVocabulary,placementState:a.placementState,nextBandFloor:a.nextBandFloor});
+ const q=load("vocabularyQueue.ts","chooseSwipeVocabularyRound",{vocabularyCatalog:()=>bank,localizedVocabulary:()=>bank,hasLocalizedGloss:()=>true,vocabProgress:p.vocabProgress,vocabProgressSnapshot:p.vocabProgressSnapshot,dueVocabulary:p.dueVocabulary,matchesVocabularyReview:p.matchesVocabularyReview,placementState:a.placementState,nextBandFloor:a.nextBandFloor});
  const round1=q.chooseSwipeVocabularyRound("zh-TW","en",10);
  assert.equal(round1.length,10);
  for(const w of round1){p.recordVocab(w[0],true,"en");a.recordPlacement(w,true,"en")}
@@ -207,4 +207,68 @@ test("saved ratings advance known cards only and undo preserves unrelated saves"
  assert.equal(d.dueDeckItems().length,2);
  assert.equal(stale(),false);
  assert.equal(d.readLearningDeck()[1].reviewCount,1);
+});
+
+test("resume uses one progress snapshot, separates material languages and links only owned photo notes",()=>{
+ const local=new Map(),reads=[];
+ const localStorage={getItem:key=>{reads.push(key);return local.get(key)??null},setItem:(key,value)=>local.set(key,value)};
+ const targets=load("targetLanguages.ts","TARGET_LANGUAGES");
+ const languages=load("learningLanguages.ts","learningLanguageCode,learningMaterialAvailable,learningStorageKey",targets);
+ const vocab=load("vocabularyProgress.ts","recordVocab,vocabProgressSnapshot,matchesVocabularyReview",{...languages,localStorage});
+ const deck=load("learningDeck.ts","addDeckItem,dueDeckItems,learningDeck,reviewDeckItem",{localStorage});
+ const notes=load("../pages/voiceNoteStore.ts","readNotes,changeNote",{localStorage});
+ const {practiceResume}=load("practiceResume.ts","practiceResume",{
+  ...languages,...vocab,...deck,...notes,localStorage,isPhotoNoteId:(owner,id)=>id.startsWith("learn-photo:"+encodeURIComponent(owner)+":")
+ });
+ assert.equal(practiceResume("英文",null).length,0);
+ vocab.recordVocab("gate",false);
+ const progressKey="crew_teacher_vocab_progress_v1";
+ const progress=JSON.parse(local.get(progressKey));
+ progress.gate.nextReviewAt=1;
+ progress.train={seen:1,correct:1,correctStreak:1,nextReviewAt:1,lastSeenAt:1};
+ local.set(progressKey,JSON.stringify(progress));
+ const [saved]=deck.addDeckItem({originalText:"Which gate?",category:"correction",language:"en"});
+ deck.addDeckItem({originalText:"予約",category:"vocab",language:"ja"});
+ const note={id:"learn-photo:member:12:token",text:"Private note",target:"en-US",spoken:"zh-TW",createdAt:12};
+ for(const item of [note,{...note,id:"learn-photo:other:10:x"},{...note,id:"plain-note"},{...note,id:"learn-photo:member:13:y",target:"ja-JP"}])notes.changeNote("member",item);
+ reads.length=0;
+ const rows=practiceResume("英文","member");
+ assert.equal(reads.filter(k=>k===progressKey).length,1);
+ assert.deepEqual(JSON.parse(JSON.stringify(rows)),[
+  {kind:"weak",to:"/teacher/vocabulary?review=weak",count:1},
+  {kind:"saved",to:"/teacher/phrasebook?view=review&due=1",count:1},
+  {kind:"photo",to:"/notes",state:{previewPhotoId:note.id},count:1}
+ ]);
+ assert.equal(practiceResume("日文","member")[0].state.previewPhotoId,"learn-photo:member:13:y");
+ assert.equal(practiceResume("日文","other").length,0);
+ assert.equal(practiceResume("英文",null).length,2);
+ vocab.recordVocab("gate",true);
+ deck.reviewDeckItem(saved.id);
+ local.set("crew_home_hide_message_preview_v1","1");
+ const due=practiceResume("英文","member");
+ assert.equal(due.length,1);assert.equal(due[0].to,"/teacher/vocabulary?review=due");
+ local.clear();
+ local.set("koolo_voice_notes_v1:member","bad json");
+ assert.equal(practiceResume("英文","member").length,0);
+ assert.doesNotMatch(read("practiceResume.ts"),/vocabularyCatalog|dailyPhrases|readPhotos|fetch\(/);
+});
+
+test("the swipe handoff only queues the chosen expression once, in the current language, with voice confirmation",()=>{
+ const tab=new Map();
+ const sessionStorage={getItem:key=>tab.get(key),setItem:(key,value)=>tab.set(key,value),removeItem:key=>tab.delete(key)};
+ const {queueReviewFocus,consumeReviewFocus}=load("learningReview.ts","queueReviewFocus,consumeReviewFocus",{
+  sessionStorage,normalizeLearningLanguage:x=>x,studentMemories:()=>[]
+ });
+ assert.equal(queueReviewFocus("英文","  Which gate? "),true);
+ assert.equal(consumeReviewFocus("英文"),"Which gate?");
+ assert.equal(consumeReviewFocus("英文"),"");
+ assert.equal(queueReviewFocus("英文","gate"),true);
+ assert.equal(consumeReviewFocus("日文"),"");
+ assert.equal(queueReviewFocus("英文","  "),false);
+ sessionStorage.setItem=()=>{throw Error("blocked")};
+ assert.equal(queueReviewFocus("英文","gate"),false);
+ const page=read("SwipeVocabularyChallenge.tsx");
+ assert.match(page,/missed\[0\]\?\?cards\[0\]/);
+ assert.match(page,/onClick=\{practiceWithTeacher\}/);
+ assert.match(page,/!queueReviewFocus\(target,focus\)[\s\S]*?return;[\s\S]*?navigate\("\/teacher\/live\?intent=review",\{state:\{confirmVoiceStart:true\}\}\)/);
 });

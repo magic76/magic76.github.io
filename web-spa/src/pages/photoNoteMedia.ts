@@ -6,6 +6,11 @@ export type PagePhoto={id:string;preview:string};
 // Existing text and media records use the same note ID when paired.
 const photoPrefix=(owner:string)=>"learn-photo:"+encodeURIComponent(owner)+":";
 export function isPhotoNoteId(owner:string,id:string){return id.startsWith(photoPrefix(owner))}
+// A router hint is never proof of identity or consent to expose a note.
+export function canPreviewPhoto(owner:string,id:unknown){
+ if(getAssessmentMemberId()!==owner||!owner||typeof id!=="string"||!isPhotoNoteId(owner,id))return false;
+ try{return localStorage.getItem("crew_home_hide_message_preview_v1")!=="1"}catch{return false}
+}
 function scope(owner:string){
  if(!owner||owner!==getAssessmentMemberId())throw Error("Account changed");
  return photoPrefix(owner);
@@ -30,7 +35,7 @@ export async function readPhoto(owner:string,id:string):Promise<PagePhoto|null>{
  const row=await (await media()).get("media",id) as PagePhoto|undefined;
  return getAssessmentMemberId()===owner&&row?.id===id?row:null;
 }
-export async function readPhotos(owner:string,page:number){
+export async function readPhotos(owner:string,page:number,limit:1|5=5){
  const db:IDBDatabase=await (await media()).open();
  const prefix=scope(owner);
  const range=IDBKeyRange.bound(prefix,prefix+"\uffff");
@@ -44,7 +49,7 @@ export async function readPhotos(owner:string,page:number){
    if(!cursor)return resolve(result);
    if(skip){cursor.advance(skip);skip=0;return}
    result.push(cursor.value);
-   if(result.length===5)resolve(result);
+   if(result.length===limit)resolve(result);
    else cursor.continue();
   };
  });

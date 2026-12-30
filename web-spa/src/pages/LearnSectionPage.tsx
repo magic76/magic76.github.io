@@ -1,4 +1,4 @@
-import {lazy,Suspense,useRef,useState,type ReactNode} from "react";
+import {lazy,Suspense,useMemo,useRef,useState,useSyncExternalStore,type ReactNode} from "react";
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {QuickDialog} from "../components/QuickDialog";
@@ -7,6 +7,8 @@ import {ProductDiscoverability} from "../components/ProductDiscoverability";
 import {internationalLearningCopy} from "../i18n/internationalLearningCopy";
 import {GuideHub} from "../guides/GuideHub";
 import {LearningPlanEntry} from "../teacher/LearningPlanEntry";
+import {getAssessmentMemberId,subscribeAssessmentMember} from "../lib/accountSession";
+import {practiceResume} from "../teacher/practiceResume";
 import {useClientReady} from "../lib/useClientReady";
 import {useTeacherStore} from "../store/teacherStore";
 import {localizedNativeName} from "../teacher/teacherLocale";
@@ -26,6 +28,24 @@ const LearnHubDialog=lazy(()=>import("./LearnHubDialog"));
 
 const LearningSnapshot=lazy(()=>import("../teacher/LearningSnapshot").then(m=>({default:m.LearningSnapshot})));
 type Panel="scenario"|"study"|"focus"|"library";
+function ResumePractice({target}:{target:string}){
+ const {t}=useTranslation("teacher");
+ const owner=useSyncExternalStore(subscribeAssessmentMember,getAssessmentMemberId,()=>null);
+ const items=useMemo(()=>practiceResume(target,owner),[target,owner]);
+ if(!items.length)return null;
+ return <section className="learn-resume" aria-labelledby="learn-resume-title">
+  <h2 id="learn-resume-title">{t("lesson:quickLesson.continuePractice")}</h2>
+  <div>{items.map(({kind,count,to,state})=>
+   <Link key={kind} to={to} state={state}>
+    <Icon name={kind==="photo"?"image":kind==="saved"?"history":"cards"}/>
+    <span>{kind==="photo"?t("lesson:quickLesson.latestPhoto"):kind==="saved"?t("hub.saved"):kind==="weak"?t("lesson:quickLesson.trickyWords"):t("continue.vocabularyTitle",{count})}</span>
+    {(kind==="saved"||kind==="weak")&&<strong>{count}</strong>}
+    <Arrow/>
+   </Link>
+  )}</div>
+ </section>;
+}
+
 export function LearnSectionPage({teacherEntry=false,languageGate}:{teacherEntry?:boolean;languageGate?:ReactNode}={}){
  const [progressOpen,setProgressOpen]=useState(false),[guidesOpen,setGuidesOpen]=useState(false),[panel,setPanel]=useState<Panel|null>(null);
  const panelTrigger=useRef<HTMLButtonElement|null>(null);
@@ -80,7 +100,10 @@ export function LearnSectionPage({teacherEntry=false,languageGate}:{teacherEntry
  return <SectionFrame section="learn"><header className={teacherEntry?"hero crew-section-heading crew-learn-heading":"crew-section-heading crew-learn-heading"}><div className="crew-learn-heading-row"><h1>{teacherEntry&&market?market.teacherHeading:teacherEntry?teacher("learn.title"):t("common:nav.learn")}</h1>
 <RolePreferenceSummary role="teacher"/></div></header>
   {languageGate}
-  {shownTarget==="英文"&&<div className="learn-discovery"><Suspense fallback={loading}><PictureEnglishEntryCard compactRow/></Suspense></div>}
+  {shownTarget==="英文"&&<div className="learn-discovery">
+   <div className="learn-challenge"><Suspense fallback={loading}><PictureEnglishEntryCard compactRow/></Suspense></div>
+   {clientReady&&<ResumePractice target={shownTarget}/>}
+  </div>}
   <section className="learn-say-group" aria-labelledby="learn-say-title"><h2 id="learn-say-title">{teacher("learnSlim.sayGroup")}</h2>
   <LearningPlanEntry withTeacher learnHubHint={shownHint} afterTeacher={content} hubActions={fullLearning?(href,state,continuation,personalized,hasAssessment,pending)=><div className="learn-slim-session"><LearnSlimPrimaryAction target={shownTarget} personalized={personalized} hasAssessment={hasAssessment} pending={pending}/></div>:undefined}/>
   </section>

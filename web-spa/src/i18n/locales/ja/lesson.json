@@ -1,4 +1,15 @@
 {
+  "quickLesson": {
+    "watchLesson": "レッスンを見る",
+    "practiceLine": "先生と練習",
+    "continuePractice": "練習を続ける",
+    "trickyWords": "苦手な単語",
+    "latestPhoto": "最近の写真",
+    "correct": "正解！",
+    "tryAgain": "もう一度",
+    "yesterdayRecall": "昨日の復習",
+    "recall": "覚えている？"
+  },
   "aiTalk": {
     "roles": {
       "emma": "やさしく励ます先生",

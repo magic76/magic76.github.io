@@ -1,12 +1,19 @@
-import{lazy,Suspense,useEffect,useState}from"react";
-import{Link}from"react-router-dom";
-import{useTranslation}from"react-i18next";
-import{pictureCourse,pictureStory,recallStory}from"./pictureStoryCourse";
-import{Icon}from"../components/Icon";
-import"../pages/learnHub.css";
+import {lazy,Suspense,useEffect,useState} from "react";
+import {Link} from "react-router-dom";
+import {useTranslation} from "react-i18next";
+import {pictureCourse,pictureStory,recallStory} from "./pictureStoryCourse";
+import type {PictureStory} from "./pictureStoryData";
+import {loadStorySubtitles} from "./pictureStorySubtitles";
+import {Icon} from "../components/Icon";
+import {useClientReady} from "../lib/useClientReady";
+import "../pages/learnHub.css";
+
 const KooloDuckBuddy=lazy(()=>import("../components/KooloDuckBuddy").then(m=>({default:m.KooloDuckBuddy})));
+
 export default function PictureEnglishEntryCard({compactRow=false}:{compactRow?:boolean}){
- const{t,i18n}=useTranslation("teacher"),locale=i18n.resolvedLanguage||i18n.language,{getNextPictureEnglishLesson,PICTURE_ENGLISH_LESSONS,readPictureEnglishProgress}=pictureCourse(locale),progress=readPictureEnglishProgress(),lesson=getNextPictureEnglishLesson(progress),zh=locale.startsWith("zh"),ja=locale.startsWith("ja"),ko=locale.startsWith("ko"),done=zh?`已打通 ${progress.completed.length}/${PICTURE_ENGLISH_LESSONS.length} 課`:ja?`${progress.completed.length}/${PICTURE_ENGLISH_LESSONS.length}課 完了`:ko?`${progress.completed.length}/${PICTURE_ENGLISH_LESSONS.length}과 완료`:`${progress.completed.length}/${PICTURE_ENGLISH_LESSONS.length} complete`,today=zh?"今天：":ja?"今日：":ko?"오늘: ":"Today: ",duckAction=progress.completed.length>0?"celebrate":"point";
+ const {t,i18n}=useTranslation("teacher"),locale=i18n.resolvedLanguage||i18n.language;
+ const {getNextPictureEnglishLesson,PICTURE_ENGLISH_LESSONS,readPictureEnglishProgress}=pictureCourse(locale);
+ const ready=useClientReady();
  const [,refresh]=useState(0);
  useEffect(()=>{
   if(!compactRow)return;
@@ -18,32 +25,81 @@ export default function PictureEnglishEntryCard({compactRow=false}:{compactRow?:
    window.removeEventListener("pageshow",resume);
   };
  },[compactRow]);
+ const progress=ready?readPictureEnglishProgress():{completed:[],last:""};
+ const lesson=getNextPictureEnglishLesson(progress);
  const recall=recallStory(progress);
- const previous=compactRow&&recall.id&&pictureStory(recall.id);
- return <><Link className={"learn-slim-path-card picture-english-entry"+(compactRow?" picture-english-entry-row":"")} to={"/teacher/course/picture-english?lesson="+lesson.id+"&mode=show"}>{compactRow?<Suspense fallback={<span className="learn-study-icon"><Icon name="sparkles"/></span>}><KooloDuckBuddy variant="badge" interactive={false} size={96} action={duckAction} actionNonce={progress.completed.length} locale={locale}/></Suspense>:<Suspense fallback={<img className="learn-slim-path-art picture-english-entry-thumb" src={"/images/picture-english/"+lesson.id+".webp"} alt="" loading="eager" decoding="async"/>}><KooloDuckBuddy variant="badge" interactive={false} size={64} action={duckAction} actionNonce={progress.completed.length} locale={locale}/></Suspense>}<span className="learn-slim-path-card-copy"><small>{today}{t("learnSlim.pictureTitle")}</small><strong>{lesson.word}</strong>
-  <span className="picture-english-entry-progress" role="progressbar" aria-label={done} aria-valuemin={0} aria-valuemax={PICTURE_ENGLISH_LESSONS.length} aria-valuenow={progress.completed.length}><span style={{width:Math.min(100,progress.completed.length/PICTURE_ENGLISH_LESSONS.length*100)+"%"}}/></span><small>{done}</small></span>
-  <span className="learn-slim-path-card-arrow" aria-hidden="true">▶</span></Link>
-  {previous&&<StoryRecall key={previous.id+String(recall.yesterday)} yesterday={recall.yesterday} story={previous} locale={locale}/>}
+ const previous=compactRow&&recall.id&&recall.id!==lesson.id&&pictureStory(recall.id);
+ const count=progress.completed.length,total=PICTURE_ENGLISH_LESSONS.length;
+ const done=locale==="zh-TW"?`已打通 ${count}/${total} 課`:`${count} / ${total}`;
+ const today=locale==="zh-TW"?"今天：":locale==="zh-CN"?"今天：":locale==="ja"?"今日：":locale==="ko"?"오늘: ":locale==="en"?"Today: ":"";
+ const href="/teacher/course/picture-english?lesson="+lesson.id+"&mode=show";
+ const story=compactRow&&pictureStory(lesson.id);
+ return <>
+  <Link className={"learn-slim-path-card picture-english-entry"+(compactRow?" picture-english-entry-row":"")} to={href}>
+   {!compactRow&&<Suspense fallback={<img className="learn-slim-path-art picture-english-entry-thumb" src={"/images/picture-english/"+lesson.id+".webp"} alt="" loading="eager" decoding="async"/>}>
+    <KooloDuckBuddy variant="badge" interactive={false} size={64} action={count?"celebrate":"point"} actionNonce={count} locale={locale}/>
+   </Suspense>}
+   <span className="learn-slim-path-card-copy">
+    <small>{today}{t("learnSlim.pictureTitle")}</small>
+    <strong lang={locale.startsWith("zh")?locale:"en"}>{lesson.word}</strong>
+    <span className="picture-english-entry-progress" role="progressbar" aria-label={done} aria-valuemin={0} aria-valuemax={total} aria-valuenow={count}><span style={{width:count/total*100+"%"}}/></span>
+    <small>{count}/{total}</small>
+   </span>
+   <span className="learn-slim-path-card-arrow">{compactRow&&t("lesson:quickLesson.watchLesson")}<span aria-hidden="true">▶</span></span>
+  </Link>
+  {story&&<StoryQuestion key={story.id+locale} story={story} locale={locale}/>}
+  {previous&&<StoryRecall key={previous.id+locale+recall.yesterday} yesterday={recall.yesterday} story={previous} locale={locale}/>}
  </>;
 }
 
-function StoryRecall({story,locale,yesterday}:{yesterday:boolean;story:NonNullable<ReturnType<typeof pictureStory>>;locale:string}){
+type StoryProps={story:PictureStory;locale:string};
+function StoryRecall({story,locale,yesterday}:StoryProps&{yesterday:boolean}){
+ const {t}=useTranslation("teacher");
  const [open,setOpen]=useState(false);
- const [choice,setChoice]=useState<number|null>(null);
- const zh=locale.startsWith("zh"),ja=locale.startsWith("ja"),ko=locale.startsWith("ko");
- const label=yesterday
-  ?(zh?"昨天學的，還記得嗎？":ja?"昨日の復習":ko?"어제 배운 내용 복습":"Review yesterday’s lesson")
-  :zh?"還記得嗎？":ja?"覚えている？":ko?"기억나나요?":"Remember this?";
- const correct=choice===story.answer;
- const feedback=correct?(zh?"答對了！":ja?"正解！":ko?"정답이에요!":"Correct!"):(zh?"再試一次":ja?"もう一度":ko?"다시 시도해 보세요":"Try again");
  return <div className="tips-recall">
-  <button type="button" aria-expanded={open} onClick={()=>{setOpen(!open);setChoice(null)}}>
-   {label} {zh?story.titleZh:story.titleEn}<span aria-hidden="true">{open?"−":"+"}</span>
+  <button type="button" aria-expanded={open} onClick={()=>setOpen(!open)}>
+   {t(yesterday?"lesson:quickLesson.yesterdayRecall":"lesson:quickLesson.recall")} {locale.startsWith("zh")?story.titleZh:story.titleEn}
+   <span aria-hidden="true">{open?"−":"+"}</span>
   </button>
-  {open&&<fieldset>
-   <legend>{zh?story.questionZh:story.question}</legend>
-   <div>{story.examples.map(([phrase],i)=><button type="button" key={phrase} lang="en" aria-pressed={choice===i} onClick={()=>setChoice(i)}>{phrase}</button>)}</div>
-   <p role="status">{choice!==null&&feedback} {correct&&<span lang="en">{story.examples[story.answer][1]}</span>}</p>
+  {open&&<fieldset><legend>{locale.startsWith("zh")?story.titleZh:story.titleEn}</legend>
+   <StoryQuestion story={story} locale={locale} review/>
   </fieldset>}
+ </div>;
+}
+
+// A guess is a preview, never a course completion. Reuse the episode's own
+// question, example order, answer and subtitle track in both modes.
+function StoryQuestion({story,locale,review=false}:StoryProps&{review?:boolean}){
+ const {t}=useTranslation("teacher");
+ const [choice,setChoice]=useState<number|null>(null);
+ const [lines,setLines]=useState<string[]>();
+ useEffect(()=>{
+  let active=true;
+  loadStorySubtitles(locale)?.then(rows=>{if(active)setLines(rows[story.id])});
+  return ()=>{active=false};
+ },[locale,story.id]);
+ const zh=locale.startsWith("zh");
+ const correct=choice===story.answer;
+ const picked=choice===null?null:story.examples[choice];
+ const question=lines?.[4]||(zh?story.questionZh:story.question);
+ return <div className="tips-question" data-result={choice===null?"waiting":correct?"correct":"retry"}>
+  <div className="tips-prompt">
+   {!review&&<Suspense fallback={<span className="learn-study-icon"><Icon name="sparkles"/></span>}>
+    <KooloDuckBuddy variant="badge" interactive={false} size={88} action={choice===null?"point":correct?"celebrate":"think"} actionNonce={choice??-1} locale={locale}/>
+   </Suspense>}
+   <strong lang={lines||zh?locale:"en"}>{question}</strong>
+  </div>
+  <div className="tips-options" role="group" aria-label={question}>
+   {story.examples.map(([phrase],i)=><button type="button" key={phrase} lang="en" aria-pressed={choice===i} onClick={()=>setChoice(i)}>{phrase}</button>)}
+  </div>
+  <div role="status" aria-atomic="true">
+   {picked&&choice!==null&&<div className="tips-feedback">
+    <strong>{t(correct?"lesson:quickLesson.correct":"lesson:quickLesson.tryAgain")}</strong>
+    {correct&&<span lang="en">{picked[1]}</span>}
+    {!correct&&<em lang="en">{picked[1]}</em>}
+    <small>{correct?(lines?.[5]||(zh?story.recapZh:story.recap)):(lines?.[choice+1]||(zh?picked[2]:null))}</small>
+   </div>}
+  </div>
+  {correct&&<Link className="tips-speak" to="/teacher/live" state={{pictureEnglishId:story.id,confirmVoiceStart:true}}><Icon name="mic"/>{t("lesson:quickLesson.practiceLine")}</Link>}
  </div>;
 }

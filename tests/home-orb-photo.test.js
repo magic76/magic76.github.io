@@ -170,3 +170,45 @@ test("save animation follows the visible dock, skips missing destinations and re
  reduced=false;visible=false;await fly(node);
  assert.equal(frames.length,1);
 });
+
+test("the home moment shows the learning target, reserves room for a photo and never sends it",()=>{
+ const moment=read("web-spa/src/pages/PhotoMoment.tsx"),hook=read("web-spa/src/pages/useHomePhotoMoment.ts");
+ const home=read("web-spa/src/pages/VoicePortalPage.tsx"),css=read("web-spa/src/pages/voicePortal.css");
+ for(const [,code] of read("web-spa/src/teacher/targetLanguages.ts").matchAll(/code:"([a-z]+)"/g)){
+  assert.match(moment,new RegExp(code+':"[^"]+"'));
+ }
+ assert.match(moment,/photo\?"\/notes":code==="en"\?"\/teacher\/scenarios\/cafe-order\?mode=show":null/);
+ assert.match(moment,/lang=\{code\}/);
+ assert.match(moment,/state=\{photo\?\{previewPhotoId:photo\.id\}:undefined\}/);
+ assert.match(home,/onSaved=\{moment\.refresh\}/);
+ assert.match(css,/\.vp-intro \.photo-moment\{[^}]+min-height:/);
+ assert.match(hook,/subscribeAssessmentMember,getAssessmentMemberId/);
+ assert.match(hook,/request===version&&getAssessmentMemberId\(\)===current&&mayPreview\(\)/);
+ assert.match(hook,/readPhotos\(current,0,1\);\s*if\(valid\(\).*canPreviewPhoto.*data:image\/jpeg;base64,/);
+ assert.doesNotMatch(moment+hook,/stageHomePhoto|startVoice|trackUsageEvent|localStorage\.setItem/);
+});
+
+test("the home photo cursor stops after one row without changing the five-row wall page",async()=>{
+ const code=read("web-spa/src/pages/photoNoteMedia.ts");
+ const source=require("node:module").stripTypeScriptTypes(code.replace(/^import .*$/gm,"").replace(/^export /gm,""));
+ let reads=0;
+ const db={transaction:()=>({objectStore:()=>({openCursor:(range,direction)=>{
+  assert.equal(direction,"prev");
+  assert.equal(range[0],"learn-photo:a%3Ab:");
+  const request={};
+  const step=()=>queueMicrotask(()=>{
+   reads++;
+   request.result={value:{id:range[0]+reads},continue:step};
+   request.onsuccess();
+  });
+  step();
+  return request;
+ }})})};
+ const readPhotos=Function("window","getAssessmentMemberId","IDBKeyRange",source+";return readPhotos")({CrewDB:{open:()=>db}},()=>"a:b",{bound:(...args)=>args});
+ assert.equal((await readPhotos("a:b",0,1)).length,1);
+ assert.equal(reads,1);
+ assert.equal((await readPhotos("a:b",0)).length,5);
+ assert.equal(reads,6);
+ await assert.rejects(readPhotos("a",0,1),/Account changed/);
+ assert.equal(reads,6);
+});

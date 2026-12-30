@@ -1,4 +1,15 @@
 {
+  "quickLesson": {
+    "watchLesson": "Xem bài học",
+    "practiceLine": "Luyện nói với giáo viên",
+    "continuePractice": "Tiếp tục luyện tập",
+    "trickyWords": "Từ khó",
+    "latestPhoto": "Ảnh gần nhất",
+    "correct": "Đúng rồi!",
+    "tryAgain": "Thử lại nhé",
+    "yesterdayRecall": "Bạn còn nhớ bài hôm qua không?",
+    "recall": "Bạn còn nhớ không?"
+  },
   "aiTalk": {
     "roles": {
       "emma": "Nhẹ nhàng, khích lệ",

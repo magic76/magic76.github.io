@@ -24,6 +24,8 @@ groups.shared.push('koolo-logo.test.js','koolo-loader.test.js','koolo-desktop-ho
 const source = 'web-spa/src/';
 export const isLintSource = p => /\.(?:[cm]?js|jsx|tsx?)$/.test(p) && !/(?:^|\/)(?:vendor|node_modules|dist|generated)(?:\/|$)|\.min\.js$|\.d\.ts$/.test(p) && (/^(?:web-spa\/src|functions|workers|server|features|scripts|tests|tools\/quality)\//.test(p) || /^(?:crew[^/]*\.js|vite\.web\.config\.ts)$/.test(p));
 groups.teacher.push('learn-hub-redesign.test.mjs','japanese-lessons.test.js','english-daily-self-study.test.js','teacher-textbook-camera-webview.test.js','teacher-camera-hand-pointer.test.js','live-end-return-navigation.test.js');
+groups.shared.push('bottom-nav-frost.test.js','home-orb-photo.test.js','voice-portal.test.js','learn-collection-wall.test.mjs','notes-tab.test.mjs','voice-notes.test.mjs','photo-note-class.test.js');
+groups.teacher.push('learn-say-study-practice.test.js','crew-learn-hub-mobile.test.js','picture-english-mvp.test.js');
 export function plan(paths, available) {
   const selected = new Set(), names = new Set(), missing = [];
   const add = (...keys) => keys.forEach(k => names.add(k));

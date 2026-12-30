@@ -1,4 +1,15 @@
 {
+  "quickLesson": {
+    "watchLesson": "강의 보기",
+    "practiceLine": "선생님과 말하기",
+    "continuePractice": "이어서 연습",
+    "trickyWords": "어려운 단어",
+    "latestPhoto": "최근 사진",
+    "correct": "정답이에요!",
+    "tryAgain": "다시 시도해 보세요",
+    "yesterdayRecall": "어제 배운 내용 복습",
+    "recall": "기억나나요?"
+  },
   "aiTalk": {
     "roles": {
       "emma": "부드럽게 격려하는 선생님",

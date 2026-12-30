@@ -1,4 +1,15 @@
 {
+  "quickLesson": {
+    "watchLesson": "ดูบทเรียน",
+    "practiceLine": "ฝึกพูดกับครู",
+    "continuePractice": "ฝึกต่อ",
+    "trickyWords": "คำศัพท์ที่ยาก",
+    "latestPhoto": "รูปล่าสุด",
+    "correct": "ถูกต้อง!",
+    "tryAgain": "ลองอีกครั้ง",
+    "yesterdayRecall": "จำบทเรียนเมื่อวานได้ไหม",
+    "recall": "ยังจำได้ไหม"
+  },
   "aiTalk": {
     "roles": {
       "emma": "อ่อนโยนและให้กำลังใจ",

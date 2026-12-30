@@ -1,5 +1,5 @@
 import {lazy,Suspense,useCallback,useEffect,useLayoutEffect,useRef,useState} from "react";
-import {Link,useNavigate} from "react-router-dom";
+import {Link,useLocation,useNavigate,useNavigationType} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {fetchAccountSession,getAssessmentMemberId} from "../lib/accountSession";
 import {useAssessmentAccount} from "../teacher/useAssessmentAccount";
@@ -9,8 +9,9 @@ import {syncSpeechLocale} from "../teacher/syncTeachingSpeech";
 import {haptics} from "../lib/haptics";
 import {motion,PhotoPreview} from "./WallPhotoPreview";
 import {WallReview} from "./WallReview";
-import {preparePhotoRemoval,photoFile,readPhotos,isPhotoNoteId,type PagePhoto} from "./photoNoteMedia";
+import {canPreviewPhoto,preparePhotoRemoval,photoFile,readPhotos,isPhotoNoteId,type PagePhoto} from "./photoNoteMedia";
 import {changeNote,readNotes,type VoiceNote} from "./voiceNoteStore";
+import {PhotoMoment} from "./PhotoMoment";
 import "./learnCollectionWall.css";
 import {CollectionWallLoading} from "./CollectionWallLoading";
 
@@ -32,6 +33,14 @@ export function LearnCollectionWall({target,native}:{target:string;native:string
  const [loadedOwner,setLoadedOwner]=useState<string|null>(null),[stored,setPhotos]=useState<PagePhoto[]>([]),[notes,setNotes]=useState<VoiceNote[]>([]),[marks,setMarks]=useState<Marks>({}),[loaded,setLoaded]=useState(false),[openRequest,setOpenRequest]=useState(0),[error,setError]=useState(""),[editing,setEditing]=useState(false),[page,setPage]=useState(0);
  const [preview,setPreview]=useState<string|null>(null),[pile,setPile]=useState(false),[reviewing,setReviewing]=useState(false);
  const [caption,setCaption]=useState<{owner:string;id:string;text:string}|null>(null),[captionError,setCaptionError]=useState(false);
+ const location=useLocation(),navigation=useNavigationType();
+ const requested=useRef(navigation==="PUSH"?location.state?.previewPhotoId:undefined);
+ useEffect(()=>{
+  if(!requested.current||loading||!loaded||loadedOwner!==owner)return;
+  const id=requested.current;
+  requested.current=undefined;
+  if(owner&&canPreviewPhoto(owner,id)&&stored.some(photo=>photo.id===id))setPreview(id);
+ },[loading,loaded,loadedOwner,owner,stored]);
  const captionDialog=useRef<HTMLDialogElement>(null);
  const captionOpen=!!caption&&caption.owner===owner&&!loading&&loadedOwner===owner;
  useLayoutEffect(()=>{const node=captionDialog.current;if(!captionOpen||!node)return;node.showModal();return()=>node.close()},[captionOpen]);
@@ -208,9 +217,9 @@ export function LearnCollectionWall({target,native}:{target:string;native:string
    {photos.length>1&&<button type="button" className="learn-collection-edit" aria-pressed={pile} onClick={togglePile}>{t(pile?"wallGrid":"wallPile")}</button>}
    <button type="button" className="learn-collection-edit" onClick={()=>setEditing(value=>!value)}>{t(editing?"wallDone":"wallEdit")}</button></span>}</header>
   {!currentLoaded?<CollectionWallLoading/>:<>
-  <div ref={pages} className={"learn-collection-pages"+(pile?" is-pile":"")} onScroll={pageChanged}>
+  <div ref={pages} className={"learn-collection-pages"+(pile&&photos.length?" is-pile":"")} onScroll={pageChanged}>
    {Array.from({length:pageCount},(_,pageIndex)=><div className="learn-collection-grid" key={pageIndex} aria-label={t("wallPage",{current:pageIndex+1,total:pageCount})}>
-    {pageIndex===0&&<button className="learn-collection-add" type="button" onClick={()=>owner?setOpenRequest(value=>value+1):navigate("/account")}><span aria-hidden="true">＋</span><strong>{t("wallAdd")}</strong></button>}
+    {pageIndex===0&&<button className="learn-collection-add" type="button" onClick={()=>owner?setOpenRequest(value=>value+1):navigate("/account")}><span aria-hidden="true">＋</span><strong>{t(photos.length?"wallAdd":"takePhoto")}</strong></button>}
     {photos.slice(Math.max(0,pageIndex*PAGE_SIZE-1),Math.max(0,pageIndex*PAGE_SIZE-1)+PAGE_SIZE-(pageIndex===0?1:0)).map((photo,index)=>{const note=notes.find(item=>item.id===photo.id),studiedAt=marks[photo.id];return <article data-wall-id={photo.id} className={"learn-collection-polaroid"+(editing?" is-editing":"")} key={photo.id} style={{"--wall-tilt":`${[-2,1.5,-1,2,-1.5][index%5]}deg`,"--pile-x":`${[34,8,58,20,46,14][index%6]}%`,"--pile-y":`${[6,26,18,44,38,58][index%6]}%`,"--pile-r":`${[-9,6,11,-4,3,-13][index%6]}deg`} as React.CSSProperties}>
      <span className="learn-collection-pin" aria-hidden="true"/>{editing&&<button type="button" className="learn-collection-delete" onClick={event=>void remove(photo,event.currentTarget.parentElement)} aria-label={t("wallDelete")}>×</button>}
      <button type="button" className="learn-collection-card-action" aria-label={editing?t("lesson:voiceNotes.edit"):t("photoPreview")} aria-haspopup="dialog" onPointerDown={press} onPointerUp={cancelHold} onPointerCancel={cancelHold} onLostPointerCapture={cancelHold}
@@ -224,10 +233,10 @@ export function LearnCollectionWall({target,native}:{target:string;native:string
       <span className={studiedAt?"learn-collection-again":"learn-collection-pending"}>{t(studiedAt?"wallAgain":"wallPending")}</span>
      </button>
     </article>})}
-    {photos.length===0&&pageIndex===0&&<div className="learn-collection-empty learn-collection-empty-box">
-     <span className="learn-empty-box" aria-hidden="true">📦<span className="learn-empty-q">?</span></span>
-     <p className="learn-empty-fade">{t(owner?"wallEmpty":"wallLogin")}</p>
-     {!owner&&<Link className="btn learn-collection-login learn-empty-fade" to="/account">{t("common:guestTrial.signInAction")}</Link>}
+    {photos.length===0&&pageIndex===0&&<div className="learn-collection-empty">
+     <PhotoMoment target={target} hint={t("entry")}/>
+     <p>{t(owner?"wallEmpty":"wallLogin")}</p>
+     {!owner&&<Link className="btn learn-collection-login" to="/account">{t("common:guestTrial.signInAction")}</Link>}
     </div>}
    </div>)}
   </div>

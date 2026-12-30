@@ -92,3 +92,7 @@ test("dark dock text and indicator are readable even over a white surface",()=>{
  }
  assert.match(css,/prefers-reduced-motion:reduce[\s\S]*?\.crew-mobile-dock-inner::after\{transition:none!important\}/);
 });
+
+test('desktop home no longer moves the shared dock away from the bottom edge',()=>{
+ assert.doesNotMatch(css,/\.voice-portal\[data-home="true"\][^{}]*\.crew-mobile-dock\s*\{[^}]*bottom:\s*auto/);
+});
