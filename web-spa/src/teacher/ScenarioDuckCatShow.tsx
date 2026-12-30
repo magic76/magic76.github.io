@@ -8,6 +8,7 @@ import {courseLessonToWarmupScenario,resolveLineChoreography,resolveLineReaction
 import {useDuckFocus} from "./duckFocus";
 import {DuckPlayerIcon} from "./duckPlayerIcons";
 import {DuckVoiceStatus} from "./DuckVoiceStatus";
+import {SaveStudyItem} from "./LearningStudyNav";
 import {useScenarioDuckCanvas} from "./useScenarioDuckCanvas";
 import "./duckShowPlayer.css";
 import "./englishScenarios.css";
@@ -53,6 +54,7 @@ export function ScenarioDuckCatShow({
   const [muted,setMuted]=useState(false);
   const [showSubtitles,setShowSubtitles]=useState(true);
   const [autoNext,setAutoNext]=useState(false);
+  const [listenOnly,setListenOnly]=useState(false);
   const [danceParty,setDanceParty]=useState(false);
   const [more,setMore]=useState(false);
   const [myRole,setMyRole]=useState<null|0|1>(null);
@@ -96,10 +98,11 @@ export function ScenarioDuckCatShow({
     playing,
     muted,
     danceParty,
+    listenOnly,
     roleDuck,
     roleCat
   });
-  stateRef.current={scenario,theme,lineIdx,speaker,lineEn,reactions,choreo,playing,muted,danceParty,roleDuck,roleCat};
+  stateRef.current={scenario,theme,lineIdx,speaker,lineEn,reactions,choreo,playing,muted,danceParty,listenOnly,roleDuck,roleCat};
 
   const animRef=useRef({
     duckX:-0.14,
@@ -405,6 +408,7 @@ export function ScenarioDuckCatShow({
       {more&&<div className="duck-more">
         <button type="button" aria-pressed={myRole===0} onClick={()=>{setMyRole(r=>r===0?null:0);setMore(false)}}>{label("我演小鴨","アヒル役","오리 역할","Play Duck")}</button>
         <button type="button" aria-pressed={myRole===1} onClick={()=>{setMyRole(r=>r===1?null:1);setMore(false)}}>{label("我演小貓","ネコ役","고양이 역할","Play Cat")}</button>
+        <button type="button" aria-pressed={listenOnly} onClick={()=>{setListenOnly(v=>{const next=!v;if(next)setShowSubtitles(false);return next});setMore(false)}}>{label("純聽力","リスニング","리스닝","Listen only")}</button>
         <button type="button" aria-pressed={muted} onClick={()=>setMuted(m=>!m)}>{label("靜音","ミュート","음소거","Mute")}</button>
         {onNextScenario&&<button type="button" aria-pressed={autoNext} onClick={()=>setAutoNext(v=>!v)}>{label("連播","連続再生","연속 재생","Auto play")}</button>}
         <button type="button" aria-pressed={danceParty} onClick={()=>setDanceParty(d=>!d)}>{label("小鴨跳舞","ダンス","댄스","Dance")}</button>
@@ -418,7 +422,7 @@ export function ScenarioDuckCatShow({
         <button type="button" className="duck-show-answer-ready" onClick={handleMyTurnDone}>{label("我說完了，換對方 →","言い終わった →","말했어요 →","I said it, continue →")}</button>
       </div>}
 
-      {finished&&scenario.phrases.length>0&&<div className="duck-recap" lang="en">{scenario.phrases.slice(0,4).map(([phrase])=><span key={phrase}>{phrase}</span>)}</div>}
+      {finished&&scenario.phrases.length>0&&<div className="duck-recap" lang="en">{scenario.phrases.slice(0,4).map(([phrase,meaning])=><span key={phrase} className="duck-recap-item"><span>{phrase}</span><SaveStudyItem text={phrase} translation={meaning} language="en" category="phrase"/></span>)}</div>}
       {finished&&finaleQuiz&&<div className="duck-show-choice-panel" role="group" aria-label={label("情境快問","シーンクイズ","상황 퀴즈","Quick scene check")}>
         <p lang="en">{finaleQuiz.prompt}</p>
         <div className="duck-show-choice-options">
