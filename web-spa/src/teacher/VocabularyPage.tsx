@@ -17,6 +17,7 @@ import {placementState,placementLabel,recordPlacement} from "./adaptivePlacement
 import {incrementTodayVocabulary,recordVocab,todayVocabulary,vocabStats} from "./vocabularyProgress";
 import {trackUsageEvent} from "../analytics/usage";
 import {speakLearningText} from "./learningSpeech";
+import {speakVocabularyText} from "./vocabularySpeech";
 import {SaveStudyItem} from "./LearningStudyNav";
 import {PracticeRoom} from "./PracticeRoom";
 import {StudyMenu} from "./StudyMenu";
@@ -92,6 +93,11 @@ function VocabularySession({language,reviewMode}:{language:NonNullable<ReturnTyp
   void speakLearningText(text,language,{speed:slow?"slow":"normal"})
    .catch(error=>{console.warn("[learning-speech]",error);setSpeechError(t("vocabulary.speechFailed"))});
  }
+ function pronounceWord(text:string,slow=false){
+  setSpeechError("");
+  void speakVocabularyText(text,language,slow?"slow":"normal")
+   .catch(error=>{console.warn("[vocabulary-speech]",error);setSpeechError(t("vocabulary.speechFailed"))});
+ }
 
 
  function answer(choice:string){
@@ -109,7 +115,7 @@ function VocabularySession({language,reviewMode}:{language:NonNullable<ReturnTyp
   setDone(nextDone);
   setStreak(previous=>correct?previous+1:0);
   setFeedback(correct?teacherText(native,"right"):teacherText(native,"wrong"));
-  pronounce(word[0]);
+  pronounceWord(word[0]);
   if(correct){
    // Show success long enough to register, then advance without another tap.
    autoNextTimeoutRef.current=setTimeout(()=>{
@@ -165,8 +171,8 @@ function VocabularySession({language,reviewMode}:{language:NonNullable<ReturnTyp
     <p className="crew-learning-question-prompt">{t("vocabulary.pickMeaning")}</p>
     <div className="quiz-word" key={word[0]} data-word={word[0]}>{word[0]}</div>
     <div className="crew-vocab-pronunciation-actions">
-     <button className="btn secondary small" type="button" onClick={()=>pronounce(word[0])}>🔊 {t("vocabulary.listen")}</button>
-     <button className="btn secondary small" type="button" onClick={()=>pronounce(word[0],true)}>{t("vocabulary.listenSlow")}</button>
+     <button className="btn secondary small" type="button" onClick={()=>pronounceWord(word[0])}>🔊 {t("vocabulary.listen")}</button>
+     <button className="btn secondary small" type="button" onClick={()=>pronounceWord(word[0],true)}>{t("vocabulary.listenSlow")}</button>
     </div>
     {speechError&&<p className="crew-vocab-voice-error" role="alert">{speechError}</p>}
     {usingFallback&&<p className="crew-learning-translation-note" role="status">{t("vocabulary.fallbackNotice")}</p>}

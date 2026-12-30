@@ -42,3 +42,57 @@ export function saveSpeechPreferences(voice:string,speed:VocabularySpeechSpeed):
   localStorage.setItem(VOCAB_SPEED_KEY,speed);
  }catch{/* Local storage may be blocked; in-memory settings remain available. */}
 }
+
+
+let finishVocabularySpeech:(()=>void)|null=null;
+
+/** Play short vocabulary items with the browser's own speech synthesis, never the Kitten learning voice. */
+export async function speakVocabularyText(text:string,language:string,speed:VocabularySpeechSpeed="normal"):Promise<void>{
+ const value=text.trim();
+ if(!value)throw Error("EMPTY_SPEECH_TEXT");
+ if(typeof window==="undefined"||!("speechSynthesis" in window)||typeof SpeechSynthesisUtterance==="undefined")
+  throw Error("Speech synthesis unavailable");
+ const synth=window.speechSynthesis;
+ const previous=finishVocabularySpeech;
+ finishVocabularySpeech=null;
+ previous?.();
+ synth.cancel();
+ const utterance=new SpeechSynthesisUtterance(value);
+ const locale=/^en(?:-|$)/i.test(language)?(/^(en-GB)$/i.test(language)?"en-GB":"en-US"):language;
+ let voices=synth.getVoices();
+ if(!voices.length&&typeof synth.addEventListener==="function"){
+  voices=await new Promise<SpeechSynthesisVoice[]>(resolve=>{
+   const done=()=>{synth.removeEventListener("voiceschanged",onReady);resolve(synth.getVoices())};
+   const onReady=()=>{clearTimeout(timer);done()};
+   const timer=setTimeout(done,250);
+   synth.addEventListener("voiceschanged",onReady);
+  });
+ }
+ const preferences=readSpeechPreferences();
+ const voice=/^en(?:-|$)/i.test(locale)?selectLocalEnglishVoice(voices,preferences.voice)
+  :voices.find(item=>item.lang.toLowerCase()===locale.toLowerCase())
+   ||voices.find(item=>item.lang.toLowerCase().split("-")[0]===locale.toLowerCase().split("-")[0]);
+ utterance.lang=voice?.lang||locale;
+ if(voice)utterance.voice=voice;
+ utterance.rate=speechRate(speed);
+ utterance.pitch=1;
+ await new Promise<void>((resolve,reject)=>{
+  let finished=false;
+  const finish=(error?:Error)=>{
+   if(finished)return;
+   finished=true;
+   utterance.onend=null;
+   utterance.onerror=null;
+   if(finishVocabularySpeech===cancel)finishVocabularySpeech=null;
+   if(error)reject(error);else resolve();
+  };
+  const cancel=()=>finish();
+  finishVocabularySpeech=cancel;
+  utterance.onend=()=>finish();
+  utterance.onerror=event=>{
+   if(event.error==="canceled"||event.error==="interrupted")finish();
+   else finish(Error("Speech synthesis failed: "+event.error));
+  };
+  try{synth.speak(utterance)}catch(error){finish(error instanceof Error?error:Error(String(error)))}
+ });
+}

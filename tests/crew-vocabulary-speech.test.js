@@ -5,7 +5,7 @@ const vm=require("node:vm");
 const {stripTypeScriptTypes}=require("node:module");
 const source=fs.readFileSync("web-spa/src/teacher/vocabularySpeech.ts","utf8");
 function loadModule(store=new Map()){
- const code=stripTypeScriptTypes(source.replace(/\bexport\s+(?=(?:const|function|type)\b)/g,""),{mode:"strip"});
+ const code=stripTypeScriptTypes(source.replace(/\bexport\s+(?=(?:const|function|type|async\s+function)\b)/g,""),{mode:"strip"});
  const storage={getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v)};
  return vm.runInNewContext("(function(localStorage){"+code+"\nreturn {localEnglishVoices,selectLocalEnglishVoice,voiceId,speechRate,readSpeechPreferences,saveSpeechPreferences};})")(storage);
 }
@@ -48,12 +48,15 @@ test("voice preferences persist locally and unsupported values degrade safely",(
  assert.equal(helper.readSpeechPreferences().speed,"normal");
 });
 
-test("vocabulary page uses device speech with optional slow playback",()=>{
+test("vocabulary words use browser speech while examples keep learning speech",()=>{
  const page=fs.readFileSync("web-spa/src/teacher/VocabularyPage.tsx","utf8");
  const speech=fs.readFileSync("web-spa/src/teacher/learningSpeech.ts","utf8");
+ const vocabSpeech=fs.readFileSync("web-spa/src/teacher/vocabularySpeech.ts","utf8");
+ assert.match(page,/speakVocabularyText\(text,language,slow\?"slow":"normal"\)/);
  assert.match(page,/speakLearningText\(text,language,\{speed:slow\?"slow":"normal"\}/);
- assert.match(page,/onClick=\{\(\)=>pronounce\(word\[0\],true\)\}/);
- assert.match(speech,/new SpeechSynthesisUtterance\(value\)/);
+ assert.match(page,/onClick=\{\(\)=>pronounceWord\(word\[0\],true\)\}/);
+ assert.match(vocabSpeech,/new SpeechSynthesisUtterance\(value\)/);
+ assert.match(vocabSpeech,/synth\.speak\(utterance\)/);
  assert.match(speech,/await speakText\(value,\{speed\}\)/);
  assert.doesNotMatch(speech,/new Worker|learningSpeechKokoro|kokoro-js@|onnxruntime/);
  assert.doesNotMatch(page,/geminiKey\(|CrewAI\.call|useLiveSession|fetch\(/);
