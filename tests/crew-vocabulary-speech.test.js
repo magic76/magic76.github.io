@@ -5,7 +5,7 @@ const vm=require("node:vm");
 const {stripTypeScriptTypes}=require("node:module");
 const source=fs.readFileSync("web-spa/src/teacher/vocabularySpeech.ts","utf8");
 function loadModule(store=new Map()){
- const code=stripTypeScriptTypes(source.replace(/\bexport\s+(?=(?:const|function|type)\b)/g,""),{mode:"strip"});
+ const code=stripTypeScriptTypes(source.replace(/\bexport\s+(?=(?:const|function|type|async\s+function)\b)/g,""),{mode:"strip"});
  const storage={getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v)};
  return vm.runInNewContext("(function(localStorage){"+code+"\nreturn {localEnglishVoices,selectLocalEnglishVoice,voiceId,speechRate,readSpeechPreferences,saveSpeechPreferences};})")(storage);
 }
