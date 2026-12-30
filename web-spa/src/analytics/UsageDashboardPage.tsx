@@ -170,7 +170,7 @@ return Array.from({length:days+1},(_,i)=>{
    <p className="usage-explain">每次通話最多計一次有效語音互動；只計新版事件，Cloudflare 抽樣可能造成近似值。不含僅連線、鍵盤輸入或舊資料。</p>
   </section>
   <section id="guest-trial-stats" className="panel section">
-   <div className="section-head"><h2>訪客語音體驗歷史資料</h2><small>訪客通話已停用 · 只供查閱舊事件</small></div>
+   <div className="section-head"><h2>免費語音體驗歷史資料</h2><small>訪客通話已停用 · 只供查閱舊事件</small></div>
    <details className="usage-fold usage-inline-fold"><summary>展開舊試用漏斗與診斷</summary>
    <div className="usage-guest-overview" aria-label="免費試用成效摘要">
     {[
@@ -211,7 +211,7 @@ return Array.from({length:days+1},(_,i)=>{
   </>}
   {view==="features"&&<>
   <section className="panel section" id="usage-ranking">
-   <div className="section-head"><h2>主要功能使用排行</h2><small>學習明細與轉換分析另見下方專區</small></div>
+   <div className="section-head"><h2>功能使用排行榜</h2><small>學習明細與轉換分析另見下方專區</small></div>
    <div className="usage-feature-list">
     {[
      ["AI 老師","有效對話","teacher_conversation"],["AI 朋友","有效對話","friend_conversation"],
