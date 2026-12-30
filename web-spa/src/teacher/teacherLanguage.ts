@@ -2,10 +2,10 @@ import {friendSpokenLanguage} from "../friends/friendLanguage";
 import {nativeLanguageName,type NativeLanguage} from "./teacherLocale";
 import type {TeachingMode,LearnerSpeakingLevel} from "../store/teacherStore";
 
-/** Scope pronunciation to the current spoken span, not the session's dominant language. */
+/** Keep bilingual switching natural at sentence/clause boundaries without foreign-accent bleed. */
 function bilingualAccentDirective(spoken:string,support:string,native:NativeLanguage){
- const supportAccent=native==="zh-TW"?"native Taiwanese Mandarin pronunciation, including natural lexical tones and syllable rhythm":native==="zh-CN"?"native mainland Mandarin pronunciation, including natural lexical tones and syllable rhythm":"native pronunciation, rhythm and intonation appropriate to "+support;
- return "[BILINGUAL PRONUNCIATION — every spoken span] Keep the same teacher voice. When switching between "+spoken+" and "+support+", switch phonology, articulation, stress, rhythm, tones and intonation immediately, even for a single word or short phrase embedded in the same sentence. Use the selected target-language accent only on "+spoken+" spans; on "+support+" spans use "+supportAccent+". Never carry the previous language's accent into the next span. Return to the selected target accent as soon as "+spoken+" resumes. This controls delivery only; preserve the selected language mode, wording and natural flow without extra pauses or separate turns.";
+ const supportStyle=native==="zh-TW"?"natural spoken Taiwanese Mandarin (口語自然的台灣華語)":native==="zh-CN"?"natural spoken Mandarin (口語自然的普通話)":"natural native "+support;
+ return "[BILINGUAL FLOW] Keep the same voice and speak naturally. Prefer switching between "+spoken+" and "+support+" at clean sentence or clause boundaries with a brief natural breath, rather than hopping back and forth inside the same sentence. Speak "+support+" in "+supportStyle+" without carrying a foreign accent from "+spoken+".";
 }
 
 /** A teacher may use the configured learner language for support, never a third language. */
