@@ -48,7 +48,7 @@ const visualFallback=isGuidedCourse&&course?"\n"+api!.liveCoursePolicy(course,fa
 const visualPolicy=inlineBoard.policy+(isGuidedCourse&&course?"\n"+api!.liveCoursePolicy(course,true,nativeHint):"");
 const memory=useTeacherMemory(profile.id,s.targetLanguage,!isRoleplay&&!fortuneKind&&!isGuidedCourse&&!isReview,inlineBoard,memoryCheckpointRef);
 const showVisual=inlineBoard.enabled&&(!!geminiKey()||granted&&visualGranted);
-const baseSystem=(inlineBoard.enabled?"":visualFallback)+(!isRoleplay&&!fortuneKind?TEACHER_CURRENT_FACTS:"");
+const baseSystem=(inlineBoard.enabled?"":visualFallback)+(isRoleplay||fortuneKind||lean?"":TEACHER_CURRENT_FACTS);
 const live=useLiveSession({pageKey:"teacher",localTeacherTempo:!fortuneKind,...sp.transport,freeContext:plain,promptRoleId:profile.id,promptMode:isRoleplay?"roleplay":isGuidedCourse?"guided-course":isReview?"review":s.teachingMode,rememberPlaybackVolume:true,protectOpening:true,onOutputLevel:l=>aa.current=l,recoveryCaptionScope:homePhoto.enteredWithPhoto?"":JSON.stringify([profile.id,s.targetLanguage,scene,p.get("lesson"),fortuneKind,grammarId,news?.returnHref]),learningFeedback:correctionMode==="silent-card",auxiliaryLearningFeedback:!fortuneKind&&!guided&&!isReview,title:(fortuneKind?"命理聊聊":grammarTitle||(isReview?t("learnToday.reviewTitle"):mission?.title||scene||"口說練習"))+" · "+profile.name+" · "+s.targetLanguage,system:system+baseSystem,openingPrompt:homePhoto.file?"":opening,languageDirective,resolveSessionContext:personalized?()=>({system:system+baseSystem+planPractice.guidance(),openingPrompt:opening}):undefined,languageDriftGuard:(text:string)=>unexpectedTeacherKorean(text,s.targetLanguage,s.nativeLanguage,isRoleplay?"immersion":s.teachingMode),voice:normalizeLiveVoice(s.voice),language:s.targetLanguage,teacherReport:false,trackSpeakingLevel:!isRoleplay,nativeLanguage:s.nativeLanguage,missions:course?.missions.map(m=>m.titleZh)||[],courseTeaching:isGuidedCourse,roleplay:isRoleplay,conversationFlow:!isRoleplay&&(intent==="continue"||s.conversationMode==="natural")&&!isGuidedCourse?"teacher":fortuneKind?"teacher":undefined,
 teacherVisual:inlineBoard.enabled?{mode:visualMode,policy:visualPolicy,fallbackPolicy:visualFallback,voiceInputEvidence:inlineBoard.conversationFeedback}:undefined,
 onMeteredContinuation:grant=>{setVisualGranted(grant.teacherVisual===visualMode);setGuestAuxiliaryToken(grant.auxiliaryToken)},
@@ -58,26 +58,26 @@ onSessionStart:()=>{take.start();planPractice.begin()},onObservedExchange:planPr
 onLearnerTranscript:inlineBoard.observe,onToolDiagnostics:inlineBoard.diagnostics,
 onVisualTurnComplete:inlineBoard.finish,onRecovered:inlineBoard.recover,
 onTurnComplete:(_turn,completedTurns)=>{
-  if(_turn.hasValidOutput&&_turn.output?.trim())replyHints.generate(completedTurns);
-  if(!usageSentRef.current&&completedTurns.some(turn=>Boolean(turn.input?.trim()&&turn.output?.trim()))){
-   usageSentRef.current=true;trackUsageEvent("teacher_conversation");
-  }
-  if(isRoleplay||memoryCheckpointRef.current||!memory.canSaveProfile())return;
-  const snapshot=completedTurns.slice();
-  if(!hasMeaningfulLearnerSpeech(snapshot.map(t=>t.input||"").join(" ")))return;
-  memoryCheckpointRef.current=true;
-  void rememberTeacherConversation(s.targetLanguage,snapshot,geminiKey());
+ if(_turn.hasValidOutput&&_turn.output?.trim())replyHints.generate(completedTurns);
+ if(!usageSentRef.current&&completedTurns.some(turn=>Boolean(turn.input?.trim()&&turn.output?.trim()))){
+  usageSentRef.current=true;trackUsageEvent("teacher_conversation");
+ }
+ if(isRoleplay||memoryCheckpointRef.current||!memory.canSaveProfile())return;
+ const snapshot=completedTurns.slice();
+ if(!hasMeaningfulLearnerSpeech(snapshot.map(t=>t.input||"").join(" ")))return;
+ memoryCheckpointRef.current=true;
+ void rememberTeacherConversation(s.targetLanguage,snapshot,geminiKey());
 },
 onSessionFinished:item=>{
-  inlineBoard.reset();
-  replyHints.reset();
-  if(!item)return;
-  planPractice.finish(item.durationMs);
-  if(item.durationMs>0)trackUsageEvent("teacher_session_end",sessionDurationDetail(item.durationMs));
-  if(isReview&&item.turns.filter(t=>t.input?.trim()).length>=2&&!news&&!material)markReviewPracticed(s.targetLanguage,reviewFocus);
-  if(isRoleplay||!memory.canSaveProfile())return;
-  if(memory.needsFinal(item.turns))
-   void rememberTeacherConversation(s.targetLanguage,item.turns,geminiKey());
+ inlineBoard.reset();
+ replyHints.reset();
+ if(!item)return;
+ planPractice.finish(item.durationMs);
+ if(item.durationMs>0)trackUsageEvent("teacher_session_end",sessionDurationDetail(item.durationMs));
+ if(isReview&&item.turns.filter(t=>t.input?.trim()).length>=2&&!news&&!material)markReviewPracticed(s.targetLanguage,reviewFocus);
+ if(isRoleplay||!memory.canSaveProfile())return;
+ if(memory.needsFinal(item.turns))
+  void rememberTeacherConversation(s.targetLanguage,item.turns,geminiKey());
 }});
 const guest=live.guestMode;
 const hit=useHit(live,take,endRequestedRef);

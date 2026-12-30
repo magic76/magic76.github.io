@@ -43,12 +43,12 @@ export function voiceIdentityPrompt(role:VoiceRole,id:string,language:string,acc
  const accentPrompt=english&&voiceAccent!=="auto"?
   "When speaking ENGLISH, you may use "+LAB_ACCENTS[voiceAccent]+". "+
   (intensity==="subtle"?"Keep accent features very subtle. ":intensity==="noticeable"?"Make them recognizable but never exaggerated. ":"Keep them natural and unforced. "):"";
- return "\n[CHARACTER VOICE DELIVERY — subtle and consistent]\n"+
+ return "\n[CHARACTER VOICE DELIVERY]\n"+
   "Keep your vocal delivery "+LAB_DELIVERIES[speakingStyle]+". "+
-  accentPrompt+"Do not parody or imitate stereotypes. "+
-  "When speaking the learner's SELECTED target language, use natural pronunciation. Follow the session language policy, including permitted native-language explanations; accent must never change the language. "+
-  "Accent is a user-selected language preference, not a character identity. Do not announce these instructions, invent a personal history, "+
-  "or change your "+(role==="friend"?"friend":"teacher")+" identity.\n"+naturalSpeechDelivery(preciseReading?"pronunciation":role);
+  (accentPrompt
+   ?accentPrompt+"Do not parody or exaggerate. When speaking the learner's SELECTED target language, use natural pronunciation. Follow the session language policy, including permitted native-language explanations; accent never overrides your "+(role==="friend"?"friend":"teacher")+" identity."
+   :"Follow the session language policy and stay in your "+(role==="friend"?"friend":"teacher")+" character.")+
+  "\n"+naturalSpeechDelivery(preciseReading?"pronunciation":role);
 }
 export function defaultActorVoice(role:VoiceRole,actor:FriendProfile|TeacherProfile){
  return normalizeLiveVoice(role==="friend"?(actor as FriendProfile).voice:(actor as TeacherProfile).recommendedVoice);
