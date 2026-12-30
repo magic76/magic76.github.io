@@ -87,11 +87,28 @@ export default defineConfig(({ command }) => {
       writeFileSync(resolve(retiredLab, "index.html"), `<!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex,follow"><meta http-equiv="refresh" content="0;url=${destination}"><title>Koolo</title></head><body><a href="${destination}">Koolo</a></body></html>`);
     }
   };
+  const rootRuntimeScripts = new Set(["/crew.js", "/crew-live.js", "/crew-live-ui.js", "/crew-live-input-worklet.js", "/crew-live-output-worklet.js"]);
+  const serveRootRuntimeScripts: Plugin = {
+    name: "crew-dev-root-runtime-scripts",
+    apply: "serve",
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const pathname = (req.url || "").split("?")[0];
+        if (!rootRuntimeScripts.has(pathname)) { next(); return; }
+        try {
+          const body = readFileSync(resolve(process.cwd(), pathname.slice(1)), "utf8");
+          res.setHeader("Content-Type", "text/javascript; charset=utf-8");
+          res.setHeader("Cache-Control", "no-store");
+          res.end(body);
+        } catch { next(); }
+      });
+    }
+  };
   return {
     root: "web-spa",
     // GitHub Pages continues serving the legacy HashRouter build until DNS cutover.
     base: isCloudflareBuild ? "/" : "./",
-    plugins: [react(), versionAsset, retiredCreatureRedirect, {
+    plugins: [react(), serveRootRuntimeScripts, versionAsset, retiredCreatureRedirect, {
       name: "crew-pwa-icons",
       apply: "build",
       generateBundle() {
