@@ -576,7 +576,7 @@ export function useLiveSession(config:Config){
     createPlaybackRoute:configRef.current.createPlaybackRoute,
     getOutputTempo:configRef.current.localTeacherTempo?()=>{
      const pace=useTeacherStore.getState().speakingPace;
-     return pace==="fast"?1.2:pace==="slow"?0.9:1;
+     return pace==="fast"?1.25:pace==="slow"?0.9:1.1;
     }:undefined,
     separateCaptureContext:configRef.current.separateCaptureContext,
     guestAccessToken:grant?.token,recoverMemberTransport:reconnectEligible,

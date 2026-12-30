@@ -31,6 +31,9 @@ test("Cloudflare publishes both Live Worklets",()=>{
   const script=fs.readFileSync(path.join(__dirname,"../scripts/prepare-cloudflare.mjs"),"utf8");
   assert.match(script,/crew-live-input-worklet\.js/);
   assert.match(script,/crew-live-output-worklet\.js/);
+  const live=fs.readFileSync(path.join(__dirname,"../crew-live.js"),"utf8");
+  assert.match(live,/\/crew-live-input-worklet\.js/);
+  assert.match(live,/\/crew-live-output-worklet\.js/);
 });
 
 function liveOutput(rate=48000){

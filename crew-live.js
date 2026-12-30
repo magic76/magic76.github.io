@@ -835,7 +835,7 @@
     var ctx=this.outputContext;
     if(!ctx||!ctx.audioWorklet||typeof ctx.audioWorklet.addModule!=="function")return false;
     try{
-      await ctx.audioWorklet.addModule(this.options.outputWorkletUrl||"crew-live-output-worklet.js?v=20261220-tempo");
+      await ctx.audioWorklet.addModule(this.options.outputWorkletUrl||"/crew-live-output-worklet.js?v=20261230-tempo2");
       if(this.outputContext!==ctx||this.stopping||this._startCanceled)return false;
       var node=this._deps.createAudioWorkletNode(ctx,"crew-live-output",{
         numberOfInputs:0,
@@ -920,7 +920,7 @@
     if(this.outputWorkletNode&&this.outputWorkletReady){
       if(this.outputTempo==null){
         var selectedTempo=this.options.getOutputTempo?this.options.getOutputTempo():1;
-        this.outputTempo=selectedTempo===1.2||selectedTempo===0.9?selectedTempo:1;
+        this.outputTempo=Number.isFinite(selectedTempo)&&selectedTempo>=0.8&&selectedTempo<=1.5?selectedTempo:1;
       }
       this.outputWorkletPending=true;
       this.outputWorkletQueuedMs+=samples/rate/this.outputTempo*1000;
@@ -3122,7 +3122,7 @@
     if(!this.running||this.stopping||this._startCanceled)throw new Error("麥克風請求已取消");
     if(this.inputContext.audioWorklet&&typeof this.inputContext.audioWorklet.addModule==="function"){
       try{
-        await this.inputContext.audioWorklet.addModule(this.options.inputWorkletUrl||"crew-live-input-worklet.js?v=20261024a");
+        await this.inputContext.audioWorklet.addModule(this.options.inputWorkletUrl||"/crew-live-input-worklet.js?v=20261024a");
         this.inputWorkletReady=true;
       }catch(error){
         this.inputWorkletReady=false;

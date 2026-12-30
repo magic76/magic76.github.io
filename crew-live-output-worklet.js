@@ -18,7 +18,8 @@ class CrewLiveOutputProcessor extends AudioWorkletProcessor {
         const source=new Float32Array(message.samples);
         const converted=this.resample(source,Number(message.sampleRate)||24000,sampleRate);
         if(converted.length){
-          const tempo=message.tempo===1.2||message.tempo===0.9?message.tempo:1;
+          const rawTempo=Number(message.tempo);
+          const tempo=Number.isFinite(rawTempo)&&rawTempo>=0.8&&rawTempo<=1.5?rawTempo:1;
           if(!this.stretch&&tempo!==1)this.stretch={tempo,input:new Float32Array(0),base:0,total:0,produced:0,tail:null};
           if(this.stretch){
             const state=this.stretch,joined=new Float32Array(state.input.length+converted.length);
