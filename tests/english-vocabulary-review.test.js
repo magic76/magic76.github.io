@@ -154,6 +154,10 @@ test("single pronunciation button shares the bottom save row with optional saves
  assert.match(source,/state.skip=true;play\(true\)/);
  assert.match(source,/!press.current.skip\)play\(false\)/);
  assert.match(source,/onPointerCancel=\{cancel\}/);
+ assert.match(source,/className="swipe-example-play"/);
+ assert.match(source,/crew_vocab_swipe_autoplay_v1/);
+ assert.match(source,/swipe-level-pill/);
+ assert.match(source,/onSpeak\(card\[0\]\)/);
 });
 
 test("daily dialogue prompts stay paired with all 100 rotating English replies",()=>{
