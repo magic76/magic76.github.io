@@ -174,6 +174,13 @@ function harness({
   const checkpointExports={};
   vm.runInNewContext(checkpointHook,{exports:checkpointExports,window,require:name=>{assert.ok(Object.hasOwn(deps,name),name);return deps[name]}});
   deps["./useCallCheckpoint"]=checkpointExports;
+  const helperCode=stripTypeScriptTypes(readFileSync(path.join(__dirname,"../web-spa/src/live/liveSessionHelpers.ts"),"utf8"))
+    .replace(/^import\s+type\s+.*$/gm,"")
+    .replace(/\bexport\s+(const|function)\s+(\w+)/g,"$1 $2")
+    +"\nObject.assign(exports,{CALL_VOLUME_KEY,DEFAULT_CALL_VOLUME,readCallVolume,saveCallVolume,resumeReply,uiMessage,classifyError});";
+  const helperExports={};
+  vm.runInNewContext(helperCode,{exports:helperExports,window});
+  deps["./liveSessionHelpers"]=helperExports;
   vm.runInNewContext(source, {
     exports, window, performance, AbortSignal, Event, require: name => {assert.ok(Object.hasOwn(deps,name),name);return deps[name]}, clearInterval: () => {},
   });

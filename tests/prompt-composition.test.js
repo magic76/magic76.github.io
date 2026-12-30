@@ -11,7 +11,7 @@ test("prompt assembly retains the last identical block and leaves dynamic conten
  assert.equal(compose([]),"");
 });
 test("live recovery takes roleplay from typed session config, not model prose",()=>{
- const hook=read("web-spa/src/live/useLiveSession.ts");
+ const hook=read("web-spa/src/live/useLiveSession.ts")+"\n"+read("web-spa/src/live/liveSessionHelpers.ts");
  assert.match(hook,/roleplay\?:boolean/);
  assert.match(hook,/const roleplay=configRef\.current\.roleplay\?\?/);
  assert.doesNotMatch(hook,/\/NOT a language tutor\/\.test/);

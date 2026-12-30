@@ -42,7 +42,7 @@ test("Zoe and every Crew Friend have language anchoring in system, opening, quic
  const profile=read("web-spa/src/friends/friendProfiles.ts");
  const memory=read("web-spa/src/friends/friendMemory.ts");
  const live=read("web-spa/src/friends/FriendLiveConversation.tsx");
- const shared=read("web-spa/src/live/useLiveSession.ts");
+ const shared=read("web-spa/src/live/useLiveSession.ts")+"\n"+read("web-spa/src/live/liveSessionHelpers.ts");
  assert.match(profile,/id":"zoe"/);
  const system=memory.slice(memory.indexOf("export function buildFriendSystem"),memory.indexOf("/** Common evidence gate"));
  assert.equal((system.match(/friendLanguageRule\(language,nativeLanguage,mode\)/g)||[]).length,1);
