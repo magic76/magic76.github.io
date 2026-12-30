@@ -1,7 +1,7 @@
 import {fetchAccountSession,getAssessmentMemberId,subscribeAssessmentMember} from "../lib/accountSession";
 import {inputTranscriptionLanguageCodes} from "./inputTranscriptionLanguageCodes";
 import {ASSESSMENT_TOOL_NAME} from "./assessmentMeta.mjs";
-import {appendLearningFeedbackTool,createLearningFeedbackQueue,LEARNING_FEEDBACK_FUNCTION,LEARNING_FEEDBACK_POLICY,type LearningFeedbackByTurn} from "./learningFeedback.mjs";
+import {appendLearningFeedbackTool,createLearningFeedbackQueue,LEARNING_FEEDBACK_FUNCTION,LEARNING_FEEDBACK_POLICY,type LearningFeedback,type LearningFeedbackByTurn} from "./learningFeedback.mjs";
 import {promptSetupObserver} from "./promptInspection";
 import {correctWithProvider} from "./secondLiveProvider";
 import {useCallCheckpoint} from "./useCallCheckpoint";
@@ -13,7 +13,7 @@ import{ingestStudentReport,reportMemoryContext,getPersonalMemoryEpoch,personalMe
 import{recordSpeakingLevel,effectiveSpeakingLevel}from"../teacher/speakingLevelMemory";
 import{turnTimingForLevel}from"./turnTiming";
 import {useCallback,useEffect,useMemo,useRef,useState,useSyncExternalStore} from "react";
-import {ensureLive,ensureTeacherServices,geminiKey,saveLive,setGeminiVerified,type LiveSession,type LiveTurn} from "../lib/runtime";
+import {ensureLive,ensureTeacherServices,geminiKey,saveLive,setGeminiVerified,type LiveCaptionSnapshot,type LiveSession,type LiveTurn} from "../lib/runtime";
 import {getLgRemoteMic} from "../tv/remoteMic";
 import {ConversationFlowState} from "./conversationFlow";
 import {extractGroundingSources,extractSearchSuggestions,mergeGroundingSources,type GroundingSource} from "./grounding";
