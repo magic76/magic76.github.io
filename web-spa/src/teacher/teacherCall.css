@@ -278,6 +278,10 @@ html:not([data-call-immersive="false"]) .teacher-call-page .teacher-live-stage.f
 html:not([data-call-immersive="false"]) .teacher-call-page .teacher-live-stage.friend-phone-stage::after{content:"";position:fixed;inset:0;z-index:2;pointer-events:none;background:linear-gradient(180deg,rgba(12,10,16,.26) 0%,rgba(12,10,16,.04) 16%,rgba(12,10,16,.04) 40%,rgba(12,10,16,.62) 66%,rgba(10,8,14,.92) 100%)}
 
 html:not([data-call-immersive="false"]) .teacher-call-page .teacher-live-stage.friend-phone-stage:not(:has(>.live-identity))::after{background-image:linear-gradient(180deg,rgba(12,10,16,.26) 0%,rgba(12,10,16,.04) 16%,rgba(12,10,16,.04) 40%,rgba(12,10,16,.68) 64%,rgba(10,8,14,.94) 100%),var(--call-bg-image);background-position:center,center 6%;background-size:100% 100%,cover;background-repeat:no-repeat}
+@media(max-aspect-ratio:3/4){
+ html:not([data-call-immersive="false"]) .teacher-call-page .teacher-live-stage.friend-phone-stage:not(:has(>.live-identity))::after{background-image:linear-gradient(180deg,rgba(12,10,16,.24) 0%,rgba(12,10,16,.03) 14%,rgba(12,10,16,.04) 84vw,rgba(12,10,16,.82) 110vw,rgba(10,8,14,.96) 124vw,rgba(10,8,14,.96) 100%),var(--call-bg-image);background-position:center,center top;background-size:100% 100%,100% auto}
+ html:not([data-call-immersive="false"]) body.teacher-theme.session-page main.teacher-call-page .teacher-live-stage.friend-phone-stage>.live-identity{height:min(68dvh,128vw)!important}
+}
 html:not([data-call-immersive="false"]) body.teacher-theme.session-page main.teacher-call-page .teacher-live-stage.friend-phone-stage>.live-identity{position:fixed!important;inset:0 0 auto!important;z-index:1!important;width:100%!important;max-width:none!important;height:68dvh!important;margin:0!important;padding:0!important;pointer-events:none;display:block!important;overflow:hidden!important}
 html:not([data-call-immersive="false"]) .teacher-call-page .live-identity .friend-voice-avatar-anchor,
 html:not([data-call-immersive="false"]) .teacher-call-page .teacher-presence-shell,
