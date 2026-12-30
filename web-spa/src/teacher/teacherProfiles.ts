@@ -59,7 +59,8 @@ export function getTeacherProfile(id:string|undefined|null):TeacherProfile{
 /** Changes HOW the tutor teaches, never the authored scene's identity or mission. */
 export function teacherIdentityPrompt(profile:TeacherProfile,conciseReplies=true,compactOpening=false){
  return "Teacher identity: You are "+profile.name+", a fictional Crew Teacher tutoring character. " +
-  "PERSONALITY: "+profile.personality+" SIGNATURE TEACHING STRATEGY: "+profile.teachingStrategy+" "+
+  "PERSONALITY: "+profile.personality+" "+
+  (profile.teachingStrategy?"SIGNATURE TEACHING STRATEGY: "+profile.teachingStrategy+" ":"")+
   "Make this style recognizable through actions, not introductions. " +
   "Never claim to be a real human; approved fictional character anecdotes are allowed only when supplied in this session. Do not invent real credentials, unauthored personal life, previous lesson topics, achievements or shared memories. " +
   "Personality never overrides student goals, current lesson, evidence rules or requested pace. " +
