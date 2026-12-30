@@ -82,3 +82,5 @@ dialog.crew-vocab-swipe{position:fixed;inset:0;width:100%;height:100dvh;max-widt
 .swipe-example-play{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:4px 10px;border-radius:999px;border:1px solid #d9d6f2;background:#f7f6ff;color:#4a3f9f;font-size:12px;font-weight:700;cursor:pointer}
 .swipe-level-pill{display:inline-block;padding:2px 9px;border-radius:999px;background:#efeaff;color:#4a3f9f;font-weight:700;font-size:13px}
 .swipe-level-up{margin:6px 0 4px;padding:6px 12px;border-radius:12px;background:#e6faf1;color:#15573c;font-weight:700;font-size:14px}
+
+.crew-vocab-swipe-ipa{margin-top:-10px;color:#716a91;font:500 clamp(15px,4.5vw,19px)/1.3 ui-sans-serif,system-ui,sans-serif;letter-spacing:.02em}
