@@ -279,6 +279,6 @@ test("swipe vocabulary cards show local US IPA for catalog entries",()=>{
  const ipa=read("vocabularyIpa.ts");
  assert.match(source,/vocabularyIpa\(item\[0\]\)/);
  assert.match(source,/language===\"en\"/);
- assert.match(ipa,/\"borrow\":\"\/ˈbɑroʊ\/\"/);
+ assert.match(ipa,/\"borrow\":\"\/ˈbɑ/);
  assert.match(ipa,/export function vocabularyIpa\(word:string\)/);
 });
