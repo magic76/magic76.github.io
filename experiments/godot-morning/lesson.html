@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fff9ec">
+<title>Koolo • Wake up / Get up</title>
+<style>
+*{box-sizing:border-box}
+body{background:#f4ead5;color:#332d28;margin:0;display:grid;place-items:center;min-height:100svh;font:16px system-ui,sans-serif}
+main{width:min(100%,510px);background:#fffbf1;border-radius:32px;box-shadow:0 16px 60px #79532819;overflow:hidden}
+header,footer,.tools,button,summary{display:flex;align-items:center}
+header,footer{justify-content:space-between;padding:12px 5%}
+header{padding-top:max(12px,env(safe-area-inset-top))}
+.brand{font:1000 27px "Arial Rounded MT Bold",system-ui,sans-serif;letter-spacing:-1.8px;color:#146455}
+.brand span{display:inline-block;transform:rotate(-10deg);color:#e87539}
+.tools{gap:8px}
+button,summary{border:0;background:none;font:inherit;cursor:pointer;justify-content:center;touch-action:manipulation;border-radius:99px;color:inherit}
+button:focus-visible,summary:focus-visible{outline:3px solid #ee844e;outline-offset:2px}
+button:active{transform:translateY(2px)}
+button:disabled{cursor:default}
+.icon,summary{height:44px;min-width:44px;background:#f4eedf}
+summary{font-size:13px;gap:6px;font-weight:700;padding:0 13px;list-style:none;color:#544f43}
+summary::-webkit-details-marker{display:none}
+summary:before{content:"";height:8px;width:8px;border-radius:50%;background:#2e9579}
+details{position:relative}
+aside{position:absolute;top:48px;right:0;z-index:3;box-shadow:0 8px 27px #49372235;background:#fffcf5;padding:16px 18px;border-radius:17px;width:min(275px,86vw);font-size:14px}
+dl{display:grid;grid-template-columns:auto auto;gap:8px;margin:0 0 10px}dd{text-align:right;margin:0;font-weight:700}
+small{color:#736452;line-height:1.6}
+figure{margin:auto;position:relative;width:min(100%, max(280px,100svh - 309px));aspect-ratio:1;overflow:hidden;border-radius:24px;background:#f3dfb9}
+canvas{width:100%!important;height:100%!important;display:block;pointer-events:none}
+#loading{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:16px;font-weight:700;padding:10%;background:#f7e8c6}
+#loading[hidden], [hidden]{display:none!important}
+progress{accent-color:#176954;margin:auto;width:146px}
+figcaption{position:absolute;left:5%;top:5%;color:#513420;background:#fffae6f5;font-size:15px;font-weight:800;letter-spacing:.5px;padding:7px 13px;border-radius:18px;font-variant-numeric:tabular-nums}
+section{text-align:center;padding:19px 6px 6px}
+h1{font:800 clamp(24px,6.65vw,32px)/1.25 system-ui,sans-serif;letter-spacing:-.9px;margin:7px 0 6px}
+mark{color:#11634f;background:linear-gradient(transparent 72%,#ffdf83 72%);padding:0 1px}
+p{color:#6d5847;margin:0;min-height:26px}
+#label{font-weight:700;color:#a24c21;font-size:13px;letter-spacing:2px}
+footer{gap:12px;padding:15px 6% max(26px,env(safe-area-inset-bottom))}
+#go{flex:1;min-height:55px;background:#156654;box-shadow:0 4px #104638;color:white;gap:10px;font-weight:700;font-size:18px}
+#go:disabled{background:#467969}
+#go:active{box-shadow:none}
+#voice{width:54px;height:54px;color:#146455;background:#e6f0df}
+svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:520px){body{background:#fffbf1}main{border-radius:0;box-shadow:none}figure{border-radius:0}}
+@media(max-height:710px){section{padding-top:10px}footer{padding-top:8px;padding-bottom:14px}header{padding-block:5px}figure{width:min(100%,max(255px,100svh - 246px))}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="brand">Kool<span>o</span></div>
+<div class="tools">
+<button class="icon" id="cc" aria-label="中文字幕" aria-pressed="true" style="font-weight:800;font-size:14px">中</button>
+<details id="stats"><summary id="fps">效能</summary><aside>
+<dl>
+<dt>首幀</dt><dd id="boot">…</dd>
+<dt>Godot JS</dt><dd id="js"></dd>
+<dt>WASM</dt><dd id="wasm"></dd>
+<dt>場景 PCK</dt><dd id="pck"></dd>
+</dl>
+<small>Godot 4.8 · 單執行緒<br>大小為建置時 gzip 壓縮值。首幀從開啟頁面算起，FPS 每秒取樣。<br><a href="https://godotengine.org/license/" target="_blank" rel="noopener">引擎授權</a></small>
+</aside></details>
+</div>
+</header>
+<figure>
+<canvas id="canvas" width="1000" height="1000" aria-label="小鴨在床上睡覺"></canvas>
+<figcaption id="clock">06:59</figcaption>
+<div id="loading" role="status"><span id="notice">小鴨還在睡…</span><progress id="bar"></progress></div>
+</figure>
+<section aria-live="polite"><div id="label">早晨篇</div>
+<h1 id="sentence" lang="en">Wake up <span style="color:#b69b78">vs.</span> Get up</h1>
+<p id="translation">醒了，就算起床了嗎？</p></section>
+<footer>
+<button class="icon" id="voice" aria-label="朗讀英文" disabled><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z M16 8q4 4 0 8M19 5q7 7 0 14"/></svg></button>
+<button id="go" disabled><span id="action">叫醒小鴨</span><svg viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button>
+</footer>
+</main>
+<script src="index.js"></script>
+<script>
+const el = id => document.getElementById(id);
+const sizes = GZIP_BYTES;
+for(const id of ['js','wasm','pck']){
+ const bytes = sizes['.'+id];
+ el(id).textContent = bytes < 1e6 ? (bytes/1e3).toFixed(1)+' KB' : (bytes/1e6).toFixed(2)+' MB';
+}
+window.lessMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const lines = [
+ ['06:59','早晨篇','Wake up <span style="color:#b69b78">vs.</span> Get up','醒了，就算起床了嗎？','叫醒小鴨','小鴨在床上睡覺'],
+ ['07:00','01  /  醒來','I <mark>wake up</mark> at seven.','我七點醒來，還窩在被子裡。','讓小鴨起床','小鴨睜開眼睛，身體還在被子裡'],
+ ['07:10','02  /  起床','I <mark>get up</mark> at seven ten.','我七點十分才起床。','再看一次','小鴨跳下床，站在地毯上揮手']
+];
+// Keep high-DPI phones within the scene's source resolution.
+const side=Math.min(1000,Math.round(el('canvas').clientWidth * devicePixelRatio));
+el('canvas').width=el('canvas').height=side;
+function say(){
+ if(!('speechSynthesis' in window)) return;
+ speechSynthesis.cancel();
+ const u = new SpeechSynthesisUtterance(el('sentence').innerText);
+ u.lang='en-US';
+ u.onerror=e=>{if(!['canceled','interrupted'].includes(e.error)) el('voice').hidden=true};
+ speechSynthesis.speak(u);
+}
+el('voice').hidden=!('speechSynthesis' in window);
+el('voice').onclick=say;
+el('cc').onclick=()=>{
+ const hidden=el('cc').getAttribute('aria-pressed')==='true';
+ el('cc').setAttribute('aria-pressed',String(!hidden));
+ el('cc').style.opacity=hidden?'.55':'1';
+ el('translation').style.visibility=hidden?'hidden':'visible';
+};
+window.showBeat = beat=>{
+
+ const [clock,label,sentence,translation,action,alt]=lines[Math.ceil(beat/2)];
+ el('clock').textContent=clock;
+ el('label').textContent=label;
+ el('sentence').innerHTML=sentence;
+ el('translation').textContent=translation;
+ el('action').textContent=beat===1?'鬧鐘響了…':beat===3?'跳下床囉！':action;
+ el('canvas').setAttribute('aria-label',alt);
+ el('go').disabled=beat%2===1;
+};
+window.morningReady=()=>{
+ el('boot').textContent=(performance.now()/1000).toFixed(2)+' s';
+ el('loading').hidden=true;
+ el('go').disabled=el('voice').disabled=false;
+ if(window.lessMotion) el('fps').textContent='靜態';
+};
+window.reportFPS=n=>{el('fps').textContent=n+' FPS'};
+el('go').onclick=()=>{
+ el('stats').open=false;
+ if(window.speechSynthesis) speechSynthesis.cancel();
+ window.nextBeat();
+};
+document.addEventListener('click',e=>{if(!el('stats').contains(e.target))el('stats').open=false});
+function fail(error){
+ console.error(error);
+ el('loading').hidden=false;
+ el('bar').hidden=true;
+ el('notice').textContent='無法啟動動畫，請用支援 WebGL 2 的瀏覽器重試。';
+ el('go').disabled=false;
+ el('action').textContent='重新載入';
+ el('go').onclick=()=>location.reload();
+}
+try {
+ const engine = new Engine(GODOT_SETTINGS);
+ if(Engine.getMissingFeatures({threads:false}).length) throw Error('Missing WebGL 2 or fetch');
+ engine.startGame({canvas:el('canvas'),onProgress:(n,total)=>{
+   if(total>0) el('bar').value=n/total;
+ }}).catch(fail);
+ el('canvas').addEventListener('webglcontextlost',fail);
+} catch(error){fail(error)}
+</script>
+</body>
+</html>
