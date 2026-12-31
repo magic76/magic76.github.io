@@ -131,6 +131,7 @@ export function scenarioToTheaterEpisode(scenario: EnglishScenario, locale = "zh
         id: "scene_act",
         kind: "intro",
         choiceDelayMs: 420,
+        choicePrompt: q?.prompt,
         beats: introBeats,
         choices: [
           {

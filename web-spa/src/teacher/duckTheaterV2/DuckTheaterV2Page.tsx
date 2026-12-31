@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { speakLearningText, stopLearningSpeech } from "../learningSpeech";
 import { PIPER_CAT_VOICE_ID } from "../learningPiper";
@@ -246,7 +247,7 @@ export function DuckTheaterV2Player({
   const catName = episode.speakerNames?.cat ?? "Cat Waiter";
   const duckName = episode.speakerNames?.duck ?? "Koolo Duck";
 
-  return (
+  const content = (
     <main className={`dtv2-shell${immersive ? " is-immersive" : ""}`} data-testid="duck-theater-v2-page">
       <section className="dtv2-frame" aria-label={`${episode.titleZh} ${episode.titleEn}`}>
         <header className="dtv2-topbar">
@@ -323,7 +324,12 @@ export function DuckTheaterV2Player({
 
         <footer className="dtv2-dock" aria-label="互動選項區">
           {state.phase === "choosing" && choicesReady && node.choices ? (
-            <div className="dtv2-choices" role="group" aria-label="選擇你的英文回應">
+            <div className="dtv2-choices" role="group" aria-label={node.choicePrompt || "選擇你的英文回應"}>
+              {node.choicePrompt && (
+                <p className="dtv2-choice-prompt" data-testid="dtv2-choice-prompt">
+                  {node.choicePrompt}
+                </p>
+              )}
               {node.choices.map((opt, idx) => (
                 <button
                   key={opt.id}
@@ -507,6 +513,11 @@ export function DuckTheaterV2Player({
       </section>
     </main>
   );
+
+  if (immersive && typeof document !== "undefined") {
+    return createPortal(content, document.body);
+  }
+  return content;
 }
 
 export function DuckTheaterV2Page() {

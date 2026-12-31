@@ -241,4 +241,9 @@ test("Route A integrates V2 interactive short into TheaterShelf, EnglishScenario
   const scenarioShowSrc = fs.readFileSync(path.join(ROOT, "web-spa/src/teacher/ScenarioDuckCatShow.tsx"), "utf8");
   assert.match(scenarioShowSrc, /DuckTheaterV2Player/);
   assert.match(scenarioShowSrc, /scenarioToTheaterEpisode/);
+
+  const cssSrc = fs.readFileSync(path.join(V2_DIR, "duckTheaterV2.css"), "utf8");
+  assert.match(pageSrc, /createPortal\(content,\s*document\.body\)/);
+  assert.match(pageSrc, /node\.choicePrompt/);
+  assert.match(cssSrc, /z-index:\s*200/);
 });

@@ -132,6 +132,8 @@ export interface TheaterNode {
   beats: TheaterBeat[];
   /** Delay after last beat before showing choice buttons (ms). */
   choiceDelayMs?: number;
+  /** Optional question/prompt displayed above the choice buttons. */
+  choicePrompt?: string;
   choices?: TheaterChoiceOption[];
   /** If set, this node is a choice point that "Back to previous choice" or "Explore other endings" can target. */
   parentChoiceNodeId?: string;
