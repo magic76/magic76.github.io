@@ -1,0 +1,401 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { speakLearningText, stopLearningSpeech } from "../learningSpeech";
+import {
+  advanceBeat,
+  createInitialPlayerState,
+  exploreOtherEndings,
+  getCurrentBeat,
+  getCurrentNode,
+  goBackToPreviousChoice,
+  restartEpisode,
+  selectChoice,
+  togglePause,
+  type TheaterPlayerState,
+} from "./engine";
+import { EPISODE_WHOS_PAYING } from "./episodeWhosPaying";
+import { playTheaterV2Sfx } from "./sfx";
+import { loadDiscoveredEndings, recordDiscoveredEnding } from "./storage";
+import { DuckTheaterV2Stage, type DuckTheaterV2StageHandle } from "./DuckTheaterV2Stage";
+import "./duckTheaterV2.css";
+
+const ENDING_SLOT_META = [
+  { id: "A1_bankrupt_friendship", code: "A1", titleZh: "破產的友誼" },
+  { id: "A2_vanishing_cake", code: "A2", titleZh: "消失的蛋糕" },
+  { id: "B1_suspicious_wallet", code: "B1", titleZh: "可疑的錢包" },
+  { id: "B2_wash_dishes", code: "B2", titleZh: "打工還債" },
+] as const;
+
+export function DuckTheaterV2Page() {
+  const episode = EPISODE_WHOS_PAYING;
+  const stageRef = useRef<DuckTheaterV2StageHandle | null>(null);
+  const [state, setState] = useState<TheaterPlayerState>(() =>
+    createInitialPlayerState(episode, loadDiscoveredEndings(episode.id, episode.endingIds)),
+  );
+  const [muted, setMuted] = useState(false);
+  const [showCaptions, setShowCaptions] = useState(true);
+  const [speaking, setSpeaking] = useState(false);
+  const [choicesReady, setChoicesReady] = useState(false);
+  const [polaroidUrl, setPolaroidUrl] = useState<string | null>(null);
+
+  const reducedMotion = useMemo(() => {
+    if (typeof window === "undefined") return false;
+    return Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+  }, []);
+
+  const node = getCurrentNode(episode, state);
+  const beat = getCurrentBeat(episode, state);
+
+  const mutedRef = useRef(muted);
+  mutedRef.current = muted;
+  const runTokenRef = useRef(state.runToken);
+  runTokenRef.current = state.runToken;
+
+  // Cleanup speech on unmount
+  useEffect(() => {
+    return () => {
+      stopLearningSpeech();
+    };
+  }, []);
+
+  // Persist discovered ending whenever an ending is reached
+  useEffect(() => {
+    if (state.phase === "ending" && node.ending) {
+      const updated = recordDiscoveredEnding(episode.id, node.ending.id, episode.endingIds);
+      setState((prev) =>
+        prev.discoveredEndings.length === updated.length ? prev : { ...prev, discoveredEndings: updated },
+      );
+      setPolaroidUrl(stageRef.current?.captureSnapshot() ?? null);
+    } else {
+      setPolaroidUrl(null);
+    }
+  }, [episode.endingIds, episode.id, node.ending, state.phase]);
+
+  // Delay showing choices slightly (e.g., 500ms dramatic beat) after entering "choosing"
+  useEffect(() => {
+    if (state.phase !== "choosing") {
+      setChoicesReady(false);
+      return undefined;
+    }
+    const delay = reducedMotion ? 80 : (node.choiceDelayMs ?? 450);
+    const timer = window.setTimeout(() => {
+      setChoicesReady(true);
+    }, delay);
+    return () => window.clearTimeout(timer);
+  }, [node.choiceDelayMs, reducedMotion, state.nodeId, state.phase, state.runToken]);
+
+  // Beat playback loop (visual timing + synchronized SFX + device TTS with safe fallback)
+  useEffect(() => {
+    if (state.phase !== "playing" || state.paused) {
+      setSpeaking(false);
+      return undefined;
+    }
+
+    let cancelled = false;
+    const token = state.runToken;
+    const timers: number[] = [];
+
+    playTheaterV2Sfx(beat.sfx, mutedRef.current);
+
+    const minDuration = reducedMotion ? Math.min(beat.durationMs, 1400) : beat.durationMs;
+    const minWait = new Promise<void>((resolve) => {
+      const id = window.setTimeout(resolve, minDuration);
+      timers.push(id);
+    });
+
+    const speechWait = (async () => {
+      if (mutedRef.current || !beat.lineEn) return;
+      setSpeaking(true);
+      const voiceOpts =
+        beat.speaker === "cat"
+          ? { voiceIndex: 1, pitch: 1.12, rateScale: 1.0 }
+          : { voiceIndex: 0, pitch: 0.94, rateScale: 0.96 };
+      const safetyCap = new Promise<void>((resolve) => {
+        const id = window.setTimeout(resolve, Math.max(4200, minDuration + 2500));
+        timers.push(id);
+      });
+      try {
+        await Promise.race([speakLearningText(beat.lineEn, "en-US", voiceOpts), safetyCap]);
+      } catch {
+        // TTS unavailable/failed: gracefully continue on subtitle pacing
+      } finally {
+        if (!cancelled && runTokenRef.current === token) {
+          setSpeaking(false);
+        }
+      }
+    })();
+
+    void Promise.all([minWait, speechWait]).then(() => {
+      if (cancelled || runTokenRef.current !== token) return;
+      setState((prev) => {
+        if (prev.runToken !== token || prev.paused || prev.phase !== "playing") return prev;
+        return advanceBeat(episode, prev);
+      });
+    });
+
+    return () => {
+      cancelled = true;
+      for (const id of timers) window.clearTimeout(id);
+      stopLearningSpeech();
+      setSpeaking(false);
+    };
+  }, [beat, episode, reducedMotion, state.paused, state.phase, state.runToken]);
+
+  const handleChoose = useCallback(
+    (optionId: string) => {
+      stopLearningSpeech();
+      setState((prev) => selectChoice(episode, prev, optionId));
+    },
+    [episode],
+  );
+
+  const handleBackChoice = useCallback(() => {
+    stopLearningSpeech();
+    setState((prev) => goBackToPreviousChoice(episode, prev));
+  }, [episode]);
+
+  const handleExploreOthers = useCallback(() => {
+    stopLearningSpeech();
+    setState((prev) => exploreOtherEndings(episode, prev));
+  }, [episode]);
+
+  const handleRestart = useCallback(() => {
+    stopLearningSpeech();
+    setState((prev) => restartEpisode(episode, prev));
+  }, [episode]);
+
+  const handleTogglePause = useCallback(() => {
+    stopLearningSpeech();
+    setState((prev) => togglePause(prev));
+  }, []);
+
+  const handleToggleMute = useCallback(() => {
+    setMuted((prev) => {
+      const next = !prev;
+      if (next) stopLearningSpeech();
+      return next;
+    });
+  }, []);
+
+  // Keyboard shortcuts: 1 / 2 to pick choices, Space to pause/resume
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (state.phase === "choosing" && choicesReady && node.choices) {
+        if (e.key === "1" && node.choices[0]) {
+          e.preventDefault();
+          handleChoose(node.choices[0].id);
+        } else if (e.key === "2" && node.choices[1]) {
+          e.preventDefault();
+          handleChoose(node.choices[1].id);
+        }
+      } else if (e.key === " " && state.phase === "playing") {
+        e.preventDefault();
+        handleTogglePause();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [choicesReady, handleChoose, handleTogglePause, node.choices, state.phase]);
+
+  const discoveredSet = useMemo(() => new Set(state.discoveredEndings), [state.discoveredEndings]);
+
+  return (
+    <main className="dtv2-shell" data-testid="duck-theater-v2-page">
+      <section className="dtv2-frame" aria-label={`${episode.titleZh} ${episode.titleEn}`}>
+        <header className="dtv2-topbar">
+          <div className="dtv2-title-group">
+            <span className="dtv2-ep-title">{episode.titleZh}</span>
+            <span className="dtv2-progress-pill" data-testid="dtv2-discovery-count">
+              {state.discoveredEndings.length}/{episode.endingIds.length}
+            </span>
+          </div>
+          <div className="dtv2-controls">
+            <button
+              type="button"
+              className="dtv2-icon-btn"
+              aria-pressed={muted}
+              aria-label={muted ? "開啟聲音" : "靜音"}
+              onClick={handleToggleMute}
+            >
+              {muted ? "靜音" : "聲音"}
+            </button>
+            <button
+              type="button"
+              className="dtv2-icon-btn"
+              aria-pressed={!showCaptions}
+              aria-label={showCaptions ? "隱藏字幕" : "顯示字幕"}
+              onClick={() => setShowCaptions((v) => !v)}
+            >
+              {showCaptions ? "字幕" : "無字幕"}
+            </button>
+            <button
+              type="button"
+              className="dtv2-icon-btn"
+              aria-pressed={state.paused}
+              aria-label={state.paused ? "繼續播放" : "暫停播放"}
+              disabled={state.phase !== "playing"}
+              onClick={handleTogglePause}
+            >
+              {state.paused ? "繼續" : "暫停"}
+            </button>
+            <button
+              type="button"
+              className="dtv2-icon-btn"
+              aria-label="重新開始"
+              onClick={handleRestart}
+            >
+              重播
+            </button>
+          </div>
+        </header>
+
+        <div className="dtv2-stage-wrap">
+          <DuckTheaterV2Stage
+            ref={stageRef}
+            beat={beat}
+            paused={state.paused}
+            speaking={speaking}
+            reducedMotion={reducedMotion}
+          />
+
+          {showCaptions && beat.lineEn && state.phase !== "ending" && (
+            <div className="dtv2-caption-bar" role="status" aria-live="polite" data-testid="dtv2-caption">
+              {beat.speaker && beat.speaker !== "none" && (
+                <span className="dtv2-caption-speaker">
+                  {beat.speaker === "cat" ? "Cat Waiter" : "Koolo Duck"}
+                </span>
+              )}
+              <p className="dtv2-caption-en">{beat.lineEn}</p>
+            </div>
+          )}
+        </div>
+
+        <footer className="dtv2-dock" aria-label="互動選項區">
+          {state.phase === "choosing" && choicesReady && node.choices ? (
+            <div className="dtv2-choices" role="group" aria-label="選擇你的英文回應">
+              {node.choices.map((opt, idx) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  className="dtv2-choice-btn"
+                  disabled={state.choiceLocked}
+                  data-testid={`dtv2-choice-${opt.id}`}
+                  onClick={() => handleChoose(opt.id)}
+                >
+                  <span>{opt.labelEn}</span>
+                  <span className="dtv2-choice-key" aria-hidden="true">
+                    {idx + 1}
+                  </span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="dtv2-dock-hint">
+              {state.paused
+                ? "已暫停演出，點擊上方「繼續」接續播放"
+                : state.phase === "choosing"
+                  ? "輪到你回應了……"
+                  : "演出進行中……"}
+            </p>
+          )}
+        </footer>
+
+        {state.phase === "ending" && node.ending && (
+          <div className="dtv2-ending-overlay" role="dialog" aria-modal="true" aria-label="結局拍立得回顧">
+            <article className="dtv2-polaroid" data-testid={`dtv2-ending-${node.ending.code}`}>
+              <div className="dtv2-polaroid-photo-wrap">
+                {polaroidUrl && (
+                  <img
+                    src={polaroidUrl}
+                    alt={`${node.ending.code} ${node.ending.titleZh}`}
+                    className="dtv2-polaroid-photo"
+                  />
+                )}
+                <span className="dtv2-ending-badge">
+                  ENDING {node.ending.code}
+                </span>
+              </div>
+
+              <div className="dtv2-ending-header">
+                <h1 className="dtv2-ending-title">{node.ending.titleZh}</h1>
+                <span className="dtv2-ending-count">
+                  已發現 {state.discoveredEndings.length}/{episode.endingIds.length}
+                </span>
+              </div>
+
+              <p className="dtv2-ending-tagline">{node.ending.taglineZh}</p>
+
+              <div className="dtv2-review-box">
+                <h2 className="dtv2-review-heading">本次選過的英文與收尾</h2>
+                <ul className="dtv2-review-list">
+                  {node.ending.chosenPath.map((step) => (
+                    <li key={step.en} className="dtv2-review-item">
+                      <span className="dtv2-review-en">{step.en}</span>
+                      <span className="dtv2-review-zh">{step.zh}</span>
+                    </li>
+                  ))}
+                  <li className="dtv2-review-item">
+                    <span className="dtv2-review-en">“{node.ending.closingLineEn}”</span>
+                    <span className="dtv2-review-zh">{node.ending.closingLineZh}</span>
+                  </li>
+                </ul>
+                <p className="dtv2-review-note">{node.ending.highlightNoteZh}</p>
+
+                <details className="dtv2-compare-details">
+                  <summary>關鍵句型對照（4 句）</summary>
+                  <ul className="dtv2-compare-list">
+                    {episode.phraseComparisons.map((item) => (
+                      <li key={item.en} className="dtv2-compare-item">
+                        <strong>{item.en}</strong>（{item.zh}）— {item.nuanceZh}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              </div>
+
+              <div className="dtv2-slots" aria-label="結局收集進度">
+                {ENDING_SLOT_META.map((slot) => {
+                  const found = discoveredSet.has(slot.id);
+                  return (
+                    <div key={slot.id} className={`dtv2-slot ${found ? "is-found" : ""}`}>
+                      {found ? `${slot.code} ${slot.titleZh}` : `${slot.code} ？未發現`}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="dtv2-actions">
+                <button
+                  type="button"
+                  className="dtv2-action-btn is-primary"
+                  data-testid="dtv2-back-choice"
+                  onClick={handleBackChoice}
+                >
+                  回到上一個選擇
+                </button>
+                <button
+                  type="button"
+                  className="dtv2-action-btn"
+                  data-testid="dtv2-explore-others"
+                  onClick={handleExploreOthers}
+                >
+                  探索其他結局
+                </button>
+                <button
+                  type="button"
+                  className="dtv2-action-btn"
+                  data-testid="dtv2-restart"
+                  onClick={handleRestart}
+                >
+                  重新開始
+                </button>
+              </div>
+            </article>
+          </div>
+        )}
+      </section>
+    </main>
+  );
+}
+
+export default DuckTheaterV2Page;
