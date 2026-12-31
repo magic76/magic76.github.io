@@ -181,11 +181,11 @@ export function useGodotStage(options:UseGodotStageOptions):UseGodotStageResult{
   if(active&&(phase==="loading"||phase==="ready")){
     if(runtime==="universal"){
       const params=new URLSearchParams({stage:"1",mode,coat});
-      src=`${UNIVERSAL_STAGE_BASE}index.html?${params.toString()}`;
+      src=`${UNIVERSAL_STAGE_BASE}?${params.toString()}`;
     }else if(runtime==="legacy-morning"){
       const params=new URLSearchParams({stage:"1"});
       if(coat==="classic")params.set("coat","classic");
-      src=`${LEGACY_MORNING_BASE}index.html?${params.toString()}`;
+      src=`${LEGACY_MORNING_BASE}?${params.toString()}`;
     }
   }
 

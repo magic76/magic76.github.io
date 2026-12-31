@@ -357,8 +357,8 @@ export function PictureEnglishDuckShow({
       {!godotStage.active&&<canvas ref={canvasRef} className="duck-show-canvas" width={460} height={350} aria-label={beat.subtitleEn+" — "+beat.subtitleZh} onClick={handleStageClick}/>}
       {godotStage.active&&<div className="duck-show-canvas" style={{position:"relative",background:"#fbf5e8",display:"grid",placeItems:"center",aspectRatio:"1",height:"auto",margin:"auto",width:fullscreen?"min(100%,100cqh)":"100%"}}>
         {godotStage.src&&<iframe ref={godotStage.frame} title={beat.subtitleEn} src={godotStage.src}
-          className="duck-show-canvas" tabIndex={-1}
-          style={{border:0,pointerEvents:"none",width:"100%",height:"100%",opacity:godotStage.ready?1:0,transition:"opacity 160ms ease"}}/>}
+          tabIndex={-1}
+          style={{display:"block",border:0,pointerEvents:"none",width:"100%",height:"100%",opacity:godotStage.ready?1:0,transition:"opacity 160ms ease"}}/>}
       </div>}
       {godotStage.active&&<button type="button" aria-label={beat.subtitleEn}
         onClick={fullscreen?()=>toggleControls():()=>togglePlayback()}
