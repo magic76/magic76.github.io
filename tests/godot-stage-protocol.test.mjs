@@ -69,14 +69,15 @@ function loadProtocolModule() {
 
 const protocol = loadProtocolModule();
 
-test("isGodotStageEnabled supports opt-in query flags on localhost and public domains, including hash queries", () => {
-  assert.equal(protocol.isGodotStageEnabled("?duckStage=godot", "localhost", true), true);
-  assert.equal(protocol.isGodotStageEnabled("?godotStage=1", "127.0.0.1", true), true);
+test("isGodotStageEnabled defaults to Godot on all hosts unless canvas opt-out is set", () => {
+  assert.equal(protocol.isGodotStageEnabled("", "localhost", true), true);
+  assert.equal(protocol.isGodotStageEnabled("", "koolo.app", true), true);
   assert.equal(protocol.isGodotStageEnabled("?duckStage=godot", "koolo.app", true), true);
-  assert.equal(protocol.isGodotStageEnabled("", "koolo.app", true, "#/demo/duck-theater?duckStage=godot"), true);
-  assert.equal(protocol.isGodotStageEnabled("", "koolo.app", true, "#/demo/duck-theater"), false);
+  assert.equal(protocol.isGodotStageEnabled("", "koolo.app", true, "#/demo/duck-theater"), true);
   assert.equal(protocol.isGodotStageEnabled("?duckStage=canvas", "localhost", true), false);
-  assert.equal(protocol.isGodotStageEnabled("?duckStage=godot", "localhost", false), false);
+  assert.equal(protocol.isGodotStageEnabled("?godotStage=0", "koolo.app", true), false);
+  assert.equal(protocol.isGodotStageEnabled("", "koolo.app", true, "#/demo/duck-theater?duckStage=canvas"), false);
+  assert.equal(protocol.isGodotStageEnabled("", "localhost", false), false);
   assert.equal(protocol.isLoopbackHost("localhost"), true);
   assert.equal(protocol.isLoopbackHost("koolo.app"), false);
 });
