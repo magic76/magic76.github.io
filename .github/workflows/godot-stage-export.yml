@@ -61,7 +61,7 @@ jobs:
           sh experiments/godot-stage/build.sh --preview
           ls -lh web-spa/godot-stage-preview/
           tar -czf /tmp/godot-stage-preview.tar.gz -C web-spa/godot-stage-preview \
-            index.html index.js index.wasm index.pck ready.txt
+            index.html index.js index.wasm.gz index.pck ready.txt
           ls -lh /tmp/godot-stage-preview.tar.gz
 
       - name: Publish preview bundle to GitHub Release

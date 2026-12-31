@@ -6,9 +6,16 @@ match = re.search(r"const GODOT_CONFIG = (\{.*?\});", generated, re.S)
 if not match:
     raise RuntimeError("Missing GODOT_CONFIG in Godot Web export")
 settings = match.group(1)
+
+wasm_path = out / "index.wasm"
+wasm_gz_bytes = gzip.compress(wasm_path.read_bytes(), compresslevel=9)
+(out / "index.wasm.gz").write_bytes(wasm_gz_bytes)
+wasm_path.unlink()
+
 sizes = {
-    ext: len(gzip.compress((out / f"index{ext}").read_bytes(), compresslevel=6))
-    for ext in (".js", ".wasm", ".pck")
+    ".js": len(gzip.compress((out / "index.js").read_bytes(), compresslevel=6)),
+    ".wasm": len(wasm_gz_bytes),
+    ".pck": len(gzip.compress((out / "index.pck").read_bytes(), compresslevel=6)),
 }
 shell = pathlib.Path("stage.html").read_text()
 (out / "index.html").write_text(
