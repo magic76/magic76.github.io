@@ -10,8 +10,10 @@ export interface SheetFrameRef {
   frame: number;
   cols: number;
   rows: number;
-  /** When true, cycles all frames (cols * rows) smoothly at ~6 FPS. */
+  /** When true, plays through all frames (cols * rows) at ~6 FPS. */
   animateAll?: boolean;
+  /** Only continuous actions (talk, dance, walk) loop; one-shot gestures play once and hold. */
+  loop?: boolean;
 }
 
 export const DUCK_V2_POSE_MAP: Record<DuckV2Pose, SheetFrameRef> = {
@@ -52,15 +54,15 @@ export const DUCK_V2_POSE_MAP: Record<DuckV2Pose, SheetFrameRef> = {
   deadpan_camera: { sheet: "duck_dishwash", frame: 4, cols: 3, rows: 2 },
   deadpan_blink: { sheet: "duck_dishwash", frame: 5, cols: 3, rows: 2 },
 
-  shared_wave: { sheet: "duck_wave", frame: 0, cols: 3, rows: 2, animateAll: true },
-  shared_talk: { sheet: "duck_talk", frame: 0, cols: 3, rows: 2, animateAll: true },
-  shared_point: { sheet: "duck_point", frame: 0, cols: 3, rows: 2, animateAll: true },
-  shared_aha: { sheet: "duck_aha", frame: 0, cols: 3, rows: 2, animateAll: true },
-  shared_celebrate: { sheet: "duck_celebrate", frame: 0, cols: 3, rows: 2, animateAll: true },
-  shared_think: { sheet: "duck_think", frame: 0, cols: 3, rows: 2, animateAll: true },
-  shared_dance: { sheet: "duck_dance", frame: 0, cols: 3, rows: 2, animateAll: true },
-  shared_surprised: { sheet: "duck_surprised", frame: 0, cols: 3, rows: 2, animateAll: true },
-  shared_shrug: { sheet: "duck_shrug", frame: 0, cols: 3, rows: 2, animateAll: true },
+  shared_wave: { sheet: "duck_wave", frame: 0, cols: 3, rows: 2, animateAll: true, loop: false },
+  shared_talk: { sheet: "duck_talk", frame: 0, cols: 3, rows: 2, animateAll: true, loop: true },
+  shared_point: { sheet: "duck_point", frame: 0, cols: 3, rows: 2, animateAll: true, loop: false },
+  shared_aha: { sheet: "duck_aha", frame: 0, cols: 3, rows: 2, animateAll: true, loop: false },
+  shared_celebrate: { sheet: "duck_celebrate", frame: 0, cols: 3, rows: 2, animateAll: true, loop: false },
+  shared_think: { sheet: "duck_think", frame: 0, cols: 3, rows: 2, animateAll: true, loop: false },
+  shared_dance: { sheet: "duck_dance", frame: 0, cols: 3, rows: 2, animateAll: true, loop: true },
+  shared_surprised: { sheet: "duck_surprised", frame: 0, cols: 3, rows: 2, animateAll: true, loop: false },
+  shared_shrug: { sheet: "duck_shrug", frame: 0, cols: 3, rows: 2, animateAll: true, loop: false },
 };
 
 export const CAT_V2_POSE_MAP: Record<CatV2Pose, SheetFrameRef> = {
@@ -72,14 +74,14 @@ export const CAT_V2_POSE_MAP: Record<CatV2Pose, SheetFrameRef> = {
   notice: { sheet: "waiter_acting", frame: 5, cols: 4, rows: 3 },
   accuse: { sheet: "waiter_acting", frame: 6, cols: 4, rows: 3 },
   hold_cup: { sheet: "waiter_acting", frame: 7, cols: 4, rows: 3 },
-  walk_in: { sheet: "cat_walk", frame: 0, cols: 3, rows: 2, animateAll: true },
+  walk_in: { sheet: "cat_walk", frame: 0, cols: 3, rows: 2, animateAll: true, loop: true },
   present_bill: { sheet: "cat_waiter", frame: 0, cols: 3, rows: 2 },
   carry_cakes: { sheet: "cat_waiter", frame: 1, cols: 3, rows: 2 },
   snatch_cakes: { sheet: "cat_waiter", frame: 2, cols: 3, rows: 2 },
   arms_crossed: { sheet: "cat_waiter", frame: 3, cols: 3, rows: 2 },
   sip_coffee: { sheet: "cat_waiter", frame: 4, cols: 3, rows: 2 },
   add_dishes: { sheet: "cat_waiter", frame: 5, cols: 3, rows: 2 },
-  shared_talk: { sheet: "cat_talk", frame: 0, cols: 2, rows: 2, animateAll: true },
+  shared_talk: { sheet: "cat_talk", frame: 0, cols: 2, rows: 2, animateAll: true, loop: true },
   shared_happy: { sheet: "cat_act", frame: 3, cols: 3, rows: 2 },
   shared_think: { sheet: "cat_act", frame: 2, cols: 3, rows: 2 },
   shared_shock: { sheet: "cat_act", frame: 1, cols: 3, rows: 2 },
