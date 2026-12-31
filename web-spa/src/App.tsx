@@ -10,9 +10,9 @@ import{routePrefetchPlan,scheduleRoutePrefetch}from"./runtime/routePrefetch";
 // The same lazy loader serves navigation and speculation. A background failure
 // must not poison the loader before the user actually visits the page.
 type LazyComponent=Awaited<ReturnType<Parameters<typeof reactLazy>[0]>>["default"];
-function lazy<T extends LazyComponent>(load:()=>Promise<{default:T}>){
+function lazy<T extends LazyComponent>(load:()=>Promise<Record<string,unknown>>,key="default"){
  let pending:Promise<{default:T}>|undefined;
- const preload=()=>pending??=(load().catch(error=>{pending=undefined;throw error}));
+ const preload=()=>pending??=(load().then(m=>({default:m[key] as T})).catch(error=>{pending=undefined;throw error}));
  return Object.assign(reactLazy(preload),{preload});
 }
 // Route catalogs load with the route chunk so the page never renders raw keys.
@@ -27,54 +27,54 @@ import{GameRouteMonitor,GameRouteReady,VoiceRouteReady}from"./analytics/gameRout
 import{AppChrome}from"./components/AppChrome";
 
 
-const CrewUpdateNotice=lazy(()=>import("./components/CrewUpdateNotice").then(m=>({default:m.CrewUpdateNotice})));
-const CrewInstallNudge=lazy(()=>import("./components/CrewInstallEntry").then(m=>({default:m.CrewInstallNudge})));
-const CyberOrbPage=lazy(()=>import("./pages/CyberOrbPage").then(m=>({default:m.CyberOrbPage})));
+const CrewUpdateNotice=lazy(()=>import("./components/CrewUpdateNotice"),"CrewUpdateNotice");
+const CrewInstallNudge=lazy(()=>import("./components/CrewInstallEntry"),"CrewInstallNudge");
+const CyberOrbPage=lazy(()=>import("./pages/CyberOrbPage"),"CyberOrbPage");
 
-const FeedbackPage=lazy(()=>withNamespace("feedback",import("./pages/FeedbackPage")).then(m=>({default:m.FeedbackPage})));
-const PurchaseInfoPage=lazy(()=>import("./pages/PurchaseSupportPage").then(m=>({default:m.PurchaseInfoPage})));const PurchaseOrdersPage=lazy(()=>import("./pages/PurchaseSupportPage").then(m=>({default:m.PurchaseOrdersPage})));
-const PrivacyPage=lazy(()=>withNamespace("feedback",import("./pages/PrivacyPage")).then(m=>({default:m.PrivacyPage})));const SettingsPage=lazy(()=>import("./pages/SettingsPage").then(m=>({default:m.SettingsPage})));
-const TeacherFortunePage=lazy(()=>import("./teacher/TeacherFortunePage").then(m=>({default:m.TeacherFortunePage})));const TeacherLayout=lazy(()=>import("./teacher/TeacherLayout").then(m=>({default:m.TeacherLayout})));const PracticePage=lazy(()=>withNamespace("lesson",import("./teacher/PracticePage")).then(m=>({default:m.PracticePage})));const VocabularyPage=lazy(()=>import("./teacher/VocabularyPage").then(m=>({default:m.VocabularyPage})));const CoursePage=lazy(()=>withNamespace("lesson",import("./teacher/CoursePage")).then(m=>({default:m.CoursePage})));const PronunciationPage=lazy(()=>withNamespace(["lesson","voice"],import("./teacher/PronunciationPage")).then(m=>({default:m.PronunciationPage})));const TextbookPage=lazy(()=>withNamespace(["lesson","voice"],import("./teacher/TextbookPage")).then(m=>({default:m.TextbookPage})));const PhrasebookPage=lazy(()=>import("./teacher/PhrasebookPage").then(m=>({default:m.PhrasebookPage})));const ReportsPage=lazy(()=>import("./teacher/ReportsPage").then(m=>({default:m.ReportsPage})));const ReadingLibraryPage=lazy(()=>import("./teacher/ReadingLibraryPage").then(m=>({default:m.ReadingLibraryPage})));const TeacherLivePage=lazy(()=>withNamespace(["lesson","voice","homePhoto"],import("./teacher/TeacherLiveEntry")).then(m=>({default:m.TeacherLivePage})));
+const FeedbackPage=lazy(()=>withNamespace("feedback",import("./pages/FeedbackPage")),"FeedbackPage");
+const PurchaseInfoPage=lazy(()=>import("./pages/PurchaseSupportPage"),"PurchaseInfoPage");const PurchaseOrdersPage=lazy(()=>import("./pages/PurchaseSupportPage"),"PurchaseOrdersPage");
+const PrivacyPage=lazy(()=>withNamespace("feedback",import("./pages/PrivacyPage")),"PrivacyPage");const SettingsPage=lazy(()=>import("./pages/SettingsPage"),"SettingsPage");
+const TeacherFortunePage=lazy(()=>import("./teacher/TeacherFortunePage"),"TeacherFortunePage");const TeacherLayout=lazy(()=>import("./teacher/TeacherLayout"),"TeacherLayout");const PracticePage=lazy(()=>withNamespace("lesson",import("./teacher/PracticePage")),"PracticePage");const VocabularyPage=lazy(()=>import("./teacher/VocabularyPage"),"VocabularyPage");const CoursePage=lazy(()=>withNamespace("lesson",import("./teacher/CoursePage")),"CoursePage");const PronunciationPage=lazy(()=>withNamespace(["lesson","voice"],import("./teacher/PronunciationPage")),"PronunciationPage");const TextbookPage=lazy(()=>withNamespace(["lesson","voice"],import("./teacher/TextbookPage")),"TextbookPage");const PhrasebookPage=lazy(()=>import("./teacher/PhrasebookPage"),"PhrasebookPage");const ReportsPage=lazy(()=>import("./teacher/ReportsPage"),"ReportsPage");const ReadingLibraryPage=lazy(()=>import("./teacher/ReadingLibraryPage"),"ReadingLibraryPage");const TeacherLivePage=lazy(()=>withNamespace(["lesson","voice","homePhoto"],import("./teacher/TeacherLiveEntry")),"TeacherLivePage");
 const EnglishAssessmentPage=lazy(()=>withNamespace("voice",import("./teacher/EnglishAssessmentPage")));
-const SyncTeacherPage=lazy(()=>withNamespace("voice",import("./teacher/SyncTeacherPage")).then(m=>({default:m.SyncTeacherPage})));
-const TeacherBoardPage=lazy(()=>withNamespace("voice",import("./teacher/TeacherBoardPage")).then(m=>({default:m.TeacherBoardPage})));
-const StudentMemoryPage=lazy(()=>import("./teacher/StudentMemoryPage").then(m=>({default:m.StudentMemoryPage})));
-const StoryLayout=lazy(()=>import("./story/StoryLayout").then(m=>({default:m.StoryLayout})));const StoryShelfPage=lazy(()=>import("./story/ShelfPage").then(m=>({default:m.StoryShelfPage})));const StoryMyPage=lazy(()=>import("./story/MyPage").then(m=>({default:m.StoryMyPage})));const StoryCreatePage=lazy(()=>import("./story/CreatePage").then(m=>({default:m.StoryCreatePage})));const StoryReaderPage=lazy(()=>import("./story/ReaderPage").then(m=>({default:m.StoryReaderPage})));const StoryEditorPage=lazy(()=>import("./story/EditorPage").then(m=>({default:m.StoryEditorPage})));const PhysicalBookPage=lazy(()=>import("./story/PhysicalBookPage").then(m=>({default:m.PhysicalBookPage})));const StoryLivePage=lazy(()=>withNamespace("voice",import("./story/LivePage")).then(m=>({default:m.StoryLivePage})));
-const FortuneLayout=lazy(()=>import("./fortune/FortuneLayout").then(m=>({default:m.FortuneLayout})));const FortuneHomePage=lazy(()=>import("./fortune/HomePage").then(m=>({default:m.FortuneHomePage})));const FortuneHistoryPage=lazy(()=>import("./fortune/HistoryPage").then(m=>({default:m.FortuneHistoryPage})));const FortunePurchasedReportsPage=lazy(()=>import("./fortune/PurchasedReportsPage").then(m=>({default:m.FortunePurchasedReportsPage})));const FortunePurchasedReportDetailPage=lazy(()=>import("./fortune/PurchasedReportsPage").then(m=>({default:m.FortunePurchasedReportDetailPage})));const FortunePremiumPage=lazy(()=>import("./fortune/FortunePremiumPage").then(m=>({default:m.FortunePremiumPage})));const FortuneReadingPage=lazy(()=>import("./fortune/ReadingPage").then(m=>({default:m.FortuneReadingPage})));const FortuneLivePage=lazy(()=>withNamespace("voice",import("./fortune/LivePage")).then(m=>({default:m.FortuneLivePage})));
+const SyncTeacherPage=lazy(()=>withNamespace("voice",import("./teacher/SyncTeacherPage")),"SyncTeacherPage");
+const TeacherBoardPage=lazy(()=>withNamespace("voice",import("./teacher/TeacherBoardPage")),"TeacherBoardPage");
+const StudentMemoryPage=lazy(()=>import("./teacher/StudentMemoryPage"),"StudentMemoryPage");
+const StoryLayout=lazy(()=>import("./story/StoryLayout"),"StoryLayout");const StoryShelfPage=lazy(()=>import("./story/ShelfPage"),"StoryShelfPage");const StoryMyPage=lazy(()=>import("./story/MyPage"),"StoryMyPage");const StoryCreatePage=lazy(()=>import("./story/CreatePage"),"StoryCreatePage");const StoryReaderPage=lazy(()=>import("./story/ReaderPage"),"StoryReaderPage");const StoryEditorPage=lazy(()=>import("./story/EditorPage"),"StoryEditorPage");const PhysicalBookPage=lazy(()=>import("./story/PhysicalBookPage"),"PhysicalBookPage");const StoryLivePage=lazy(()=>withNamespace("voice",import("./story/LivePage")),"StoryLivePage");
+const FortuneLayout=lazy(()=>import("./fortune/FortuneLayout"),"FortuneLayout");const FortuneHomePage=lazy(()=>import("./fortune/HomePage"),"FortuneHomePage");const FortuneHistoryPage=lazy(()=>import("./fortune/HistoryPage"),"FortuneHistoryPage");const FortunePurchasedReportsPage=lazy(()=>import("./fortune/PurchasedReportsPage"),"FortunePurchasedReportsPage");const FortunePurchasedReportDetailPage=lazy(()=>import("./fortune/PurchasedReportsPage"),"FortunePurchasedReportDetailPage");const FortunePremiumPage=lazy(()=>import("./fortune/FortunePremiumPage"),"FortunePremiumPage");const FortuneReadingPage=lazy(()=>import("./fortune/ReadingPage"),"FortuneReadingPage");const FortuneLivePage=lazy(()=>withNamespace("voice",import("./fortune/LivePage")),"FortuneLivePage");
 const AdminRoutes=lazy(()=>import("./analytics/AdminRoutes"));
-const AccountPage=lazy(()=>withNamespace("voice",import("./pages/AccountPage")).then(m=>({default:m.AccountPage})));const VoiceCreditsPage=lazy(()=>import("./pages/VoiceCreditsPage").then(m=>({default:m.VoiceCreditsPage})));
+const AccountPage=lazy(()=>withNamespace("voice",import("./pages/AccountPage")),"AccountPage");const VoiceCreditsPage=lazy(()=>import("./pages/VoiceCreditsPage"),"VoiceCreditsPage");
 
 
-const FriendsPage=lazy(()=>import("./friends/FriendsPage").then(m=>({default:m.FriendsPage})));const FriendLivePage=lazy(()=>withNamespace(["voice","homePhoto","lesson"],import("./friends/FriendLivePage")).then(m=>({default:m.FriendLivePage})));const FriendGomokuPage=lazy(()=>withNamespace("games",import("./games/FriendGomokuPage")).then(m=>({default:m.FriendGomokuPage})));
+const FriendsPage=lazy(()=>import("./friends/FriendsPage"),"FriendsPage");const FriendLivePage=lazy(()=>withNamespace(["voice","homePhoto","lesson"],import("./friends/FriendLivePage")),"FriendLivePage");const FriendGomokuPage=lazy(()=>withNamespace("games",import("./games/FriendGomokuPage")),"FriendGomokuPage");
 const CrewPlayHubPage=lazy(()=>import("./games/CrewPlayHubPage").then(m=>({default:m.CrewPlayHubPage})));
 const CrewPlayGamePage=lazy(()=>withNamespace("games",import("./games/CrewPlayGamePage")).then(m=>({default:m.CrewPlayGamePage})));
 const NumberGamePage=lazy(()=>withNamespace("games",import("./games/NumberGamePage")).then(m=>({default:m.NumberGamePage})));
 const CrazyCourtPage=lazy(()=>import("./games/CrazyCourtPage").then(m=>({default:m.CrazyCourtPage})));
 const NonsenseLiveNewsPage=lazy(()=>import("./games/NonsenseLiveNewsPage").then(m=>({default:m.NonsenseLiveNewsPage})));
 const NewsPage=lazy(()=>import("./news/NewsPage"));
-const BriefingPage=lazy(()=>import("./briefing/BriefingPage").then(m=>({default:m.BriefingPage})));
-const BriefingDetailPage=lazy(()=>import("./briefing/BriefingDetailPage").then(m=>({default:m.BriefingDetailPage})));
-const BriefingBoardPage=lazy(()=>import("./briefing/BriefingBoardPage").then(m=>({default:m.BriefingBoardPage})));
-const ShortsProfilePage=lazy(()=>import("./teacher/ShortsProfilePage").then(m=>({default:m.ShortsProfilePage})));
-const ShortsPage=lazy(()=>import("./teacher/ShortsPage").then(m=>({default:m.ShortsPage})));
-const MatePage=lazy(()=>withNamespace("mate",import("./mate/MatePage")).then(m=>({default:m.MatePage})));
+const BriefingPage=lazy(()=>import("./briefing/BriefingPage"),"BriefingPage");
+const BriefingDetailPage=lazy(()=>import("./briefing/BriefingDetailPage"),"BriefingDetailPage");
+const BriefingBoardPage=lazy(()=>import("./briefing/BriefingBoardPage"),"BriefingBoardPage");
+const ShortsProfilePage=lazy(()=>import("./teacher/ShortsProfilePage"),"ShortsProfilePage");
+const ShortsPage=lazy(()=>import("./teacher/ShortsPage"),"ShortsPage");
+const MatePage=lazy(()=>withNamespace("mate",import("./mate/MatePage")),"MatePage");
 
-const LiveTranslationPage=lazy(()=>withNamespace("voice",import("./translation/LiveTranslationPage")).then(m=>({default:m.LiveTranslationPage})));
-const AiTalkLab=lazy(()=>withNamespace("lesson",import("./labs/AiTalkLab")).then(m=>({default:m.AiTalkLab})));
+const LiveTranslationPage=lazy(()=>withNamespace("voice",import("./translation/LiveTranslationPage")),"LiveTranslationPage");
+const AiTalkLab=lazy(()=>withNamespace("lesson",import("./labs/AiTalkLab")),"AiTalkLab");
 const DuckTheaterV2Page=lazy(()=>import("./teacher/duckTheaterV2/DuckTheaterV2Page"));
 const BooksPage=lazy(()=>import("./books/BooksPage"));
-const OnboardingGate=lazy(()=>import("./onboarding/OnboardingGate").then(m=>({default:m.OnboardingGate})));
-const EnglishPronunciationPracticePage=lazy(()=>import("./teacher/EnglishPronunciationPracticePage").then(m=>({default:m.EnglishPronunciationPracticePage})));
-const EnglishLookupToolsPage=lazy(()=>import("./teacher/EnglishLookupToolsPage").then(m=>({default:m.EnglishLookupToolsPage})));
-const WorkplaceEnglishPage=lazy(()=>import("./teacher/WorkplaceEnglishPage").then(m=>({default:m.WorkplaceEnglishPage})));
-const MixedQuizPage=lazy(()=>import("./teacher/MixedQuizPage").then(m=>({default:m.MixedQuizPage})));
-const IrregularVerbsPage=lazy(()=>import("./teacher/IrregularVerbsPage").then(m=>({default:m.IrregularVerbsPage})));
-const ChineseLessonsPage=lazy(()=>import("./teacher/ChineseLessonsPage").then(m=>({default:m.ChineseLessonsPage})));
-const JapaneseLessonsPage=lazy(()=>import("./teacher/JapaneseLessonsPage").then(m=>({default:m.JapaneseLessonsPage})));
-const EnglishScenariosPage=lazy(()=>import("./teacher/EnglishScenariosPage").then(m=>({default:m.EnglishScenariosPage})));
-const ConfusingWordsPage=lazy(()=>import("./teacher/ConfusingWordsPage").then(m=>({default:m.ConfusingWordsPage})));
-const LearningMaterialGate=lazy(()=>import("./teacher/LearningMaterialGate").then(m=>({default:m.LearningMaterialGate})));
-const LearningLanguageGate=lazy(()=>import("./onboarding/LearningLanguageGate").then(m=>({default:m.LearningLanguageGate})));
+const OnboardingGate=lazy(()=>import("./onboarding/OnboardingGate"),"OnboardingGate");
+const EnglishPronunciationPracticePage=lazy(()=>import("./teacher/EnglishPronunciationPracticePage"),"EnglishPronunciationPracticePage");
+const EnglishLookupToolsPage=lazy(()=>import("./teacher/EnglishLookupToolsPage"),"EnglishLookupToolsPage");
+const WorkplaceEnglishPage=lazy(()=>import("./teacher/WorkplaceEnglishPage"),"WorkplaceEnglishPage");
+const MixedQuizPage=lazy(()=>import("./teacher/MixedQuizPage"),"MixedQuizPage");
+const IrregularVerbsPage=lazy(()=>import("./teacher/IrregularVerbsPage"),"IrregularVerbsPage");
+const ChineseLessonsPage=lazy(()=>import("./teacher/ChineseLessonsPage"),"ChineseLessonsPage");
+const JapaneseLessonsPage=lazy(()=>import("./teacher/JapaneseLessonsPage"),"JapaneseLessonsPage");
+const EnglishScenariosPage=lazy(()=>import("./teacher/EnglishScenariosPage"),"EnglishScenariosPage");
+const ConfusingWordsPage=lazy(()=>import("./teacher/ConfusingWordsPage"),"ConfusingWordsPage");
+const LearningMaterialGate=lazy(()=>import("./teacher/LearningMaterialGate"),"LearningMaterialGate");
+const LearningLanguageGate=lazy(()=>import("./onboarding/LearningLanguageGate"),"LearningLanguageGate");
 const AdventurePage=lazy(()=>import("./pages/AdventurePage"));
 const ChatSectionPage=lazy(()=>import("./pages/ChatSectionPage"));
 const CustomFriendsPage=lazy(()=>withNamespace("voice",import("./souls/CustomFriendsPage")));
