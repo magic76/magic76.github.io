@@ -7,13 +7,14 @@ import {
   type LoadedTheaterV2Assets,
   type SheetFrameRef,
 } from "./assets";
-import type { TheaterBeat } from "./types";
+import type { TheaterBeat, TheaterEpisode } from "./types";
 
 export interface DuckTheaterV2StageHandle {
   captureSnapshot: () => string | null;
 }
 
 interface DuckTheaterV2StageProps {
+  episode?: TheaterEpisode;
   beat: TheaterBeat;
   paused: boolean;
   speaking: boolean;
@@ -238,7 +239,7 @@ function drawComicFx(
 }
 
 export const DuckTheaterV2Stage = forwardRef<DuckTheaterV2StageHandle, DuckTheaterV2StageProps>(
-  function DuckTheaterV2Stage({ beat, paused, speaking, reducedMotion }, ref) {
+  function DuckTheaterV2Stage({ episode, beat, paused, speaking, reducedMotion }, ref) {
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const assetsRef = useRef<LoadedTheaterV2Assets>({ scenes: {}, sheets: {}, props: {} });
     const propsRef = useRef({ beat, paused, speaking, reducedMotion });
@@ -294,7 +295,7 @@ export const DuckTheaterV2Stage = forwardRef<DuckTheaterV2StageHandle, DuckTheat
       const ctx = initTheaterCanvas(canvasRef.current, LOGICAL_W, LOGICAL_H);
       if (!ctx) return undefined;
 
-      void loadTheaterV2Assets(() => active).then((loaded) => {
+      void loadTheaterV2Assets(() => active, episode).then((loaded) => {
         if (active) assetsRef.current = loaded;
       });
 
@@ -396,13 +397,15 @@ export const DuckTheaterV2Stage = forwardRef<DuckTheaterV2StageHandle, DuckTheat
             ? Math.abs(Math.sin(st.time * 12)) * -5
             : 0;
 
-        // Cat waiter (uses 6-frame walk cycle while walking in!)
+        // Cat waiter / partner (animates full loop when ref.animateAll is true!)
         if (cur.beat.catVisible !== false) {
           const baseCatRef = CAT_V2_POSE_MAP[cur.beat.catPose];
           const isCatWalking = cur.beat.catPose === "walk_in" && !cur.reducedMotion;
-          const catRef: SheetFrameRef = isCatWalking
-            ? { ...baseCatRef, frame: Math.floor(st.time * 9) % 6 }
-            : baseCatRef;
+          const totalCatFrames = baseCatRef.cols * baseCatRef.rows;
+          const catRef: SheetFrameRef =
+            baseCatRef.animateAll && !cur.reducedMotion
+              ? { ...baseCatRef, frame: Math.floor(st.time * (isCatWalking ? 9 : 6)) % totalCatFrames }
+              : baseCatRef;
           const catWalkHop = isCatWalking ? Math.abs(Math.sin(st.time * 9)) * -6 : 0;
           const catW = 166;
           const catH = 166;
@@ -411,14 +414,19 @@ export const DuckTheaterV2Stage = forwardRef<DuckTheaterV2StageHandle, DuckTheat
           drawSheetFrame(ctx, assets.sheets[catRef.sheet], catRef, catDrawX, catDrawY, catW, catH, isCatWalking);
         }
 
-        // Koolo Duck (supports multi-pose acting loops + subtle pose-switch squash/pop)
+        // Koolo Duck (supports multi-pose acting loops + shared 6-frame animated sheets + pose-switch pop)
         const activeDuckPose =
           !cur.reducedMotion && cur.beat.duckLoopPoses && cur.beat.duckLoopPoses.length > 0
             ? cur.beat.duckLoopPoses[
                 Math.floor(st.beatElapsed * (cur.beat.duckLoopFps ?? 4)) % cur.beat.duckLoopPoses.length
               ]
             : cur.beat.duckPose;
-        const duckRef = DUCK_V2_POSE_MAP[activeDuckPose];
+        const baseDuckRef = DUCK_V2_POSE_MAP[activeDuckPose];
+        const totalDuckFrames = baseDuckRef.cols * baseDuckRef.rows;
+        const duckRef: SheetFrameRef =
+          baseDuckRef.animateAll && !cur.reducedMotion
+            ? { ...baseDuckRef, frame: Math.floor(st.time * 6) % totalDuckFrames }
+            : baseDuckRef;
         const popScaleX = 1 + Math.sin(st.posePop * Math.PI) * 0.055;
         const popScaleY = 1 - Math.sin(st.posePop * Math.PI) * 0.045;
         const duckW = 205 * popScaleX;
@@ -429,14 +437,36 @@ export const DuckTheaterV2Stage = forwardRef<DuckTheaterV2StageHandle, DuckTheat
 
         // 3. Foreground Table / Sink Counter Occlusion + Props
         const p = cur.beat.props ?? {};
-        if (cur.beat.scene === "cafe") {
+        if (cur.beat.scene === "dishwash") {
+          drawDishwashCounterForeground(ctx, LOGICAL_W, LOGICAL_H);
+
+          const stackCount = p.dirtyDishesCount ?? 0;
+          const dishesImg = assets.props.dishes_stack;
+          if (dishesImg && stackCount > 0) {
+            ctx.drawImage(dishesImg, LOGICAL_W * 0.55, LOGICAL_H * 0.53, 92, 92);
+            if (stackCount >= 5) {
+              const dropY = (1 - st.dishesDrop) * (1 - st.dishesDrop) * -90;
+              ctx.drawImage(dishesImg, LOGICAL_W * 0.56, LOGICAL_H * 0.41 + dropY, 88, 88);
+            }
+          }
+        } else {
           drawCafeTableForeground(ctx, LOGICAL_W, LOGICAL_H);
 
-          // Two finished coffee cups on table
-          const coffee = assets.props.coffee;
-          if (coffee) {
-            ctx.drawImage(coffee, 46, LOGICAL_H * 0.65, 58, 58);
-            ctx.drawImage(coffee, 114, LOGICAL_H * 0.68, 54, 54);
+          // Generic scenario center prop (coffee, passport, suitcase, laptop, book, etc.)
+          if (p.centerProp && assets.props[p.centerProp]) {
+            const propImg = assets.props[p.centerProp];
+            const px = (p.centerPropX ?? 0.52) * LOGICAL_W - 44;
+            const py = LOGICAL_H * 0.62 - Math.sin(st.posePop * Math.PI) * 10;
+            ctx.drawImage(propImg, px, py, 88, 88);
+          }
+
+          // Two finished coffee cups on table for café bill episode
+          if (cur.beat.scene === "cafe" && !p.centerProp) {
+            const coffee = assets.props.coffee;
+            if (coffee) {
+              ctx.drawImage(coffee, 46, LOGICAL_H * 0.65, 58, 58);
+              ctx.drawImage(coffee, 114, LOGICAL_H * 0.68, 54, 54);
+            }
           }
 
           // Paper bill on table
@@ -485,19 +515,6 @@ export const DuckTheaterV2Stage = forwardRef<DuckTheaterV2StageHandle, DuckTheat
           if (p.playerHand && assets.props.player_hand) {
             ctx.drawImage(assets.props.player_hand, LOGICAL_W * 0.25, LOGICAL_H * 0.66, 150, 150);
           }
-        } else {
-          // Dishwash scene
-          drawDishwashCounterForeground(ctx, LOGICAL_W, LOGICAL_H);
-
-          const stackCount = p.dirtyDishesCount ?? 0;
-          const dishesImg = assets.props.dishes_stack;
-          if (dishesImg && stackCount > 0) {
-            ctx.drawImage(dishesImg, LOGICAL_W * 0.55, LOGICAL_H * 0.53, 92, 92);
-            if (stackCount >= 5) {
-              const dropY = (1 - st.dishesDrop) * (1 - st.dishesDrop) * -90;
-              ctx.drawImage(dishesImg, LOGICAL_W * 0.56, LOGICAL_H * 0.41 + dropY, 88, 88);
-            }
-          }
         }
 
         // 4. Comic FX (sweat, sparkle, shock, silence, bubbles)
@@ -527,7 +544,7 @@ export const DuckTheaterV2Stage = forwardRef<DuckTheaterV2StageHandle, DuckTheat
         active = false;
         cancelAnimationFrame(rafId);
       };
-    }, []);
+    }, [episode]);
 
     return (
       <canvas

@@ -1,13 +1,17 @@
 import { loadCanvasImage } from "../duckCanvasShared";
-import type { CatV2Pose, DuckV2Pose, TheaterSceneId } from "./types";
+import type { CatV2Pose, DuckV2Pose, TheaterEpisode, TheaterSceneId } from "./types";
 
 export const V2_ASSET_BASE = "/images/duck-theater-v2";
+const SHARED_SPRITE_BASE = "/images/picture-english/duck-sprites";
+const SHARED_PROP_BASE = "/images/picture-english/duck-props";
 
 export interface SheetFrameRef {
   sheet: string;
   frame: number;
   cols: number;
   rows: number;
+  /** When true, cycles all frames (cols * rows) smoothly at ~6 FPS. */
+  animateAll?: boolean;
 }
 
 export const DUCK_V2_POSE_MAP: Record<DuckV2Pose, SheetFrameRef> = {
@@ -31,21 +35,38 @@ export const DUCK_V2_POSE_MAP: Record<DuckV2Pose, SheetFrameRef> = {
   dishes_shock: { sheet: "duck_dishwash", frame: 3, cols: 3, rows: 2 },
   deadpan_camera: { sheet: "duck_dishwash", frame: 4, cols: 3, rows: 2 },
   deadpan_blink: { sheet: "duck_dishwash", frame: 5, cols: 3, rows: 2 },
+
+  shared_wave: { sheet: "duck_wave", frame: 0, cols: 3, rows: 2, animateAll: true },
+  shared_talk: { sheet: "duck_talk", frame: 0, cols: 3, rows: 2, animateAll: true },
+  shared_point: { sheet: "duck_point", frame: 0, cols: 3, rows: 2, animateAll: true },
+  shared_aha: { sheet: "duck_aha", frame: 0, cols: 3, rows: 2, animateAll: true },
+  shared_celebrate: { sheet: "duck_celebrate", frame: 0, cols: 3, rows: 2, animateAll: true },
+  shared_think: { sheet: "duck_think", frame: 0, cols: 3, rows: 2, animateAll: true },
+  shared_dance: { sheet: "duck_dance", frame: 0, cols: 3, rows: 2, animateAll: true },
+  shared_surprised: { sheet: "duck_surprised", frame: 0, cols: 3, rows: 2, animateAll: true },
+  shared_shrug: { sheet: "duck_shrug", frame: 0, cols: 3, rows: 2, animateAll: true },
 };
 
 export const CAT_V2_POSE_MAP: Record<CatV2Pose, SheetFrameRef> = {
-  walk_in: { sheet: "cat_walk", frame: 0, cols: 3, rows: 2 },
+  walk_in: { sheet: "cat_walk", frame: 0, cols: 3, rows: 2, animateAll: true },
   present_bill: { sheet: "cat_waiter", frame: 0, cols: 3, rows: 2 },
   carry_cakes: { sheet: "cat_waiter", frame: 1, cols: 3, rows: 2 },
   snatch_cakes: { sheet: "cat_waiter", frame: 2, cols: 3, rows: 2 },
   arms_crossed: { sheet: "cat_waiter", frame: 3, cols: 3, rows: 2 },
   sip_coffee: { sheet: "cat_waiter", frame: 4, cols: 3, rows: 2 },
   add_dishes: { sheet: "cat_waiter", frame: 5, cols: 3, rows: 2 },
+  shared_talk: { sheet: "cat_talk", frame: 0, cols: 2, rows: 2, animateAll: true },
+  shared_happy: { sheet: "cat_act", frame: 3, cols: 3, rows: 2 },
+  shared_think: { sheet: "cat_act", frame: 2, cols: 3, rows: 2 },
+  shared_shock: { sheet: "cat_act", frame: 1, cols: 3, rows: 2 },
 };
 
 export const SCENE_BG_URLS: Record<TheaterSceneId, string> = {
-  cafe: "/images/picture-english/duck-props/bg_cafe.webp",
+  cafe: `${SHARED_PROP_BASE}/bg_cafe.webp`,
   dishwash: `${V2_ASSET_BASE}/bg_dishwash.webp`,
+  travel: `${SHARED_PROP_BASE}/bg_travel.webp`,
+  office: `${SHARED_PROP_BASE}/bg_office.webp`,
+  daily: `${SHARED_PROP_BASE}/bg_daily.webp`,
 };
 
 export const SHEET_URLS: Record<string, string> = {
@@ -53,11 +74,33 @@ export const SHEET_URLS: Record<string, string> = {
   duck_pockets_wallet: `${V2_ASSET_BASE}/duck_pockets_wallet_f6_320x320.webp`,
   duck_dishwash: `${V2_ASSET_BASE}/duck_dishwash_f6_320x320.webp`,
   cat_waiter: `${V2_ASSET_BASE}/cat_waiter_f6_220x220.webp`,
-  cat_walk: "/images/picture-english/duck-props/prop_cat_walk_f6_220x220.webp",
+  cat_walk: `${SHARED_PROP_BASE}/prop_cat_walk_f6_220x220.webp`,
+  cat_talk: `${SHARED_PROP_BASE}/prop_cat_talk_f4_220x220.webp`,
+  cat_act: `${SHARED_PROP_BASE}/prop_cat_act_f6_220x220.webp`,
+  duck_wave: `${SHARED_SPRITE_BASE}/duck_wave_f6_320x320.webp`,
+  duck_talk: `${SHARED_SPRITE_BASE}/duck_talk_f6_320x320.webp`,
+  duck_point: `${SHARED_SPRITE_BASE}/duck_point_f6_320x320.webp`,
+  duck_aha: `${SHARED_SPRITE_BASE}/duck_aha_f6_320x320.webp`,
+  duck_celebrate: `${SHARED_SPRITE_BASE}/duck_celebrate_f6_320x320.webp`,
+  duck_think: `${SHARED_SPRITE_BASE}/duck_think_f6_320x320.webp`,
+  duck_dance: `${SHARED_SPRITE_BASE}/duck_dance_f6_320x320.webp`,
+  duck_surprised: `${SHARED_SPRITE_BASE}/duck_surprised_f6_320x320.webp`,
+  duck_shrug: `${SHARED_SPRITE_BASE}/duck_shrug_f6_320x320.webp`,
 };
 
 export const PROP_URLS: Record<string, string> = {
-  coffee: "/images/picture-english/duck-props/prop_coffee.webp",
+  coffee: `${SHARED_PROP_BASE}/prop_coffee.webp`,
+  box: `${SHARED_PROP_BASE}/prop_box.webp`,
+  book: `${SHARED_PROP_BASE}/prop_book.webp`,
+  key: `${SHARED_PROP_BASE}/prop_key.webp`,
+  chalkboard: `${SHARED_PROP_BASE}/prop_chalkboard.webp`,
+  pointer: `${SHARED_PROP_BASE}/prop_pointer.webp`,
+  apple: `${SHARED_PROP_BASE}/prop_apple.webp`,
+  star: `${SHARED_PROP_BASE}/prop_star.webp`,
+  suitcase: `${SHARED_PROP_BASE}/prop_suitcase.webp`,
+  passport: `${SHARED_PROP_BASE}/prop_passport.webp`,
+  laptop: `${SHARED_PROP_BASE}/prop_laptop.webp`,
+  menu_board: `${SHARED_PROP_BASE}/prop_menu_board.webp`,
   bill: `${V2_ASSET_BASE}/prop_bill.webp`,
   cake: `${V2_ASSET_BASE}/prop_cake.webp`,
   wallet: `${V2_ASSET_BASE}/prop_wallet.webp`,
@@ -72,21 +115,67 @@ export interface LoadedTheaterV2Assets {
   props: Record<string, HTMLImageElement>;
 }
 
-export async function loadTheaterV2Assets(isActive: () => boolean): Promise<LoadedTheaterV2Assets> {
+/**
+ * Load only the scenes, sprite sheets, and props actually referenced by the active episode.
+ */
+export async function loadTheaterV2Assets(
+  isActive: () => boolean,
+  episode?: TheaterEpisode,
+): Promise<LoadedTheaterV2Assets> {
   const scenes: Partial<Record<TheaterSceneId, HTMLImageElement>> = {};
   const sheets: Record<string, HTMLImageElement> = {};
   const props: Record<string, HTMLImageElement> = {};
 
+  const neededScenes = new Set<TheaterSceneId>();
+  const neededSheets = new Set<string>();
+  const neededProps = new Set<string>();
+
+  if (episode) {
+    for (const node of Object.values(episode.nodes)) {
+      for (const beat of node.beats) {
+        neededScenes.add(beat.scene);
+        neededSheets.add(DUCK_V2_POSE_MAP[beat.duckPose].sheet);
+        if (beat.duckLoopPoses) {
+          for (const p of beat.duckLoopPoses) neededSheets.add(DUCK_V2_POSE_MAP[p].sheet);
+        }
+        neededSheets.add(CAT_V2_POSE_MAP[beat.catPose].sheet);
+        if (beat.props?.billOnTable) neededProps.add("bill");
+        if (beat.props?.longBillLength) neededProps.add("long_bill");
+        if (beat.props?.cakeCount) neededProps.add("cake");
+        if (beat.props?.playerHand) neededProps.add("player_hand");
+        if (beat.props?.walletPeek) neededProps.add("wallet");
+        if (beat.props?.dirtyDishesCount) neededProps.add("dishes_stack");
+        if (beat.props?.centerProp) neededProps.add(beat.props.centerProp);
+        if (beat.scene === "cafe") neededProps.add("coffee");
+      }
+    }
+  } else {
+    neededScenes.add("cafe");
+    neededScenes.add("dishwash");
+    for (const k of ["duck_reach_cake", "duck_pockets_wallet", "duck_dishwash", "cat_waiter", "cat_walk"]) {
+      neededSheets.add(k);
+    }
+    for (const k of ["coffee", "bill", "cake", "wallet", "dishes_stack", "player_hand", "long_bill"]) {
+      neededProps.add(k);
+    }
+  }
+
   await Promise.all([
-    ...Object.entries(SCENE_BG_URLS).map(async ([k, url]) => {
+    ...Array.from(neededScenes).map(async (k) => {
+      const url = SCENE_BG_URLS[k];
+      if (!url) return;
       const img = await loadCanvasImage(url);
-      if (img && isActive()) scenes[k as TheaterSceneId] = img;
+      if (img && isActive()) scenes[k] = img;
     }),
-    ...Object.entries(SHEET_URLS).map(async ([k, url]) => {
+    ...Array.from(neededSheets).map(async (k) => {
+      const url = SHEET_URLS[k];
+      if (!url) return;
       const img = await loadCanvasImage(url);
       if (img && isActive()) sheets[k] = img;
     }),
-    ...Object.entries(PROP_URLS).map(async ([k, url]) => {
+    ...Array.from(neededProps).map(async (k) => {
+      const url = PROP_URLS[k];
+      if (!url) return;
       const img = await loadCanvasImage(url);
       if (img && isActive()) props[k] = img;
     }),

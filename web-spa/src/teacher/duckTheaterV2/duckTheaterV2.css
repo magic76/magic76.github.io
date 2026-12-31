@@ -11,6 +11,13 @@
   box-sizing: border-box;
 }
 
+.dtv2-shell.is-immersive {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow-y: auto;
+}
+
 .dtv2-frame {
   position: relative;
   width: 100%;
