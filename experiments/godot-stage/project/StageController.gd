@@ -256,7 +256,7 @@ func _apply_theater_directive(d: Dictionary) -> void:
 
 func _spawn_confetti(norm_origin: Vector2, count: int) -> void:
 	for i in range(count):
-		var angle := -PI * 0.85 + (float(i) / max(1.0, float(count - 1))) * PI * 0.7
+		var angle: float = -PI * 0.85 + (float(i) / maxf(1.0, float(count - 1))) * PI * 0.7
 		var speed := 0.18 + fmod(float(i) * 0.037, 0.22)
 		_particles.append({
 			"x": norm_origin.x,
@@ -520,7 +520,7 @@ func _draw_tips_fx(anchor: Vector2, view: Vector2) -> void:
 
 func _draw_particles(view: Vector2) -> void:
 	for p in _particles:
-		var alpha := 1.0 - (float(p["life"]) / max(0.01, float(p["max"])))
+		var alpha: float = 1.0 - (float(p["life"]) / maxf(0.01, float(p["max"])))
 		var c: Color = p["color"]
 		c.a = clamp(alpha, 0.0, 1.0)
 		draw_circle(Vector2(float(p["x"]) * view.x, float(p["y"]) * view.y), float(p["r"]), c)
@@ -554,6 +554,6 @@ func _draw_sheet(spec: Dictionary, center: Vector2, height: float, active: bool)
 	var src := Rect2(Vector2(col * cell.x, row * cell.y), cell)
 
 	var pulse := 1.0 + (0.025 * sin(_elapsed * 10.0) if (active and not _reduced) else 0.0)
-	var dst_size := Vector2(height * (cell.x / max(1.0, cell.y)), height) * pulse
+	var dst_size := Vector2(height * (cell.x / maxf(1.0, cell.y)), height) * pulse
 	var dst := Rect2(center - dst_size * 0.5, dst_size)
 	draw_texture_rect_region(tex, dst, src)
