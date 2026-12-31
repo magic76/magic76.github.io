@@ -1,3 +1,5 @@
+import {DuckOutfitPicker} from "./DuckOutfitPicker";
+import {useDuckOutfit} from "./duckWardrobe";
 import {buildTipsDirective,resolveGodotStageCoat} from "./godotStageProtocol";
 import {useGodotStage} from "./useGodotStage";
 import {useDuckFocus} from "./duckFocus";
@@ -276,6 +278,7 @@ export function PictureEnglishDuckShow({
   useEffect(()=>()=>stopLearningSpeech(),[]);
 
   const storyImage=lesson.anchor?.image||`/images/picture-english/duck/${lesson.id}.webp`;
+  const [duckOutfit,setDuckOutfit]=useDuckOutfit();
   const stagePlaying=playing&&!responding&&!finished;
   const legacyMorningEligible=zh&&!row&&!!pilot&&lesson.id==="wake-up"&&allBeats.length===20;
   const pickedState:"none"|"correct"|"incorrect"=pickedChoice===null?"none":beat.answerChoices?.[pickedChoice]?.correct?"correct":"incorrect";
@@ -290,9 +293,10 @@ export function PictureEnglishDuckShow({
     speaking:stagePlaying,
     reducedMotion:typeof window!=="undefined"&&typeof window.matchMedia==="function"?window.matchMedia("(prefers-reduced-motion: reduce)").matches:false,
     coat:typeof window!=="undefined"?resolveGodotStageCoat(window.location.search):"star",
+    outfit:duckOutfit,
     pickedState,
     customPlugin:legacyMorningEligible?"morning-wake-up":undefined,
-  }):null,[lesson.id,guided,partStart,beatIdx,beat,storyImage,stagePlaying,pickedState,legacyMorningEligible]);
+  }):null,[lesson.id,guided,partStart,beatIdx,beat,storyImage,stagePlaying,duckOutfit,pickedState,legacyMorningEligible]);
   const godotStage=useGodotStage({
     mode:"tips",
     directive:stageDirective,
@@ -376,6 +380,7 @@ export function PictureEnglishDuckShow({
       <button type="button" onClick={nextLine} disabled={beatIdx+1===beats.length} aria-label={label("下一句","次の文","다음 문장","Next line")}><DuckPlayerIcon name="next"/></button>
       <button type="button" aria-label={label("播放速度","再生速度","재생 속도","Playback speed")} aria-pressed={speed==="slow"} onClick={()=>setSpeed(speed==="slow"?"normal":"slow")}>{speed==="slow"?"0.8×":"1×"}</button>
       <button type="button" className="duck-show-subtitle-toggle" aria-label={label("字幕與翻譯","字幕と翻訳","자막 및 번역","Subtitles and translation")} aria-pressed={showSubtitles} onClick={()=>setShowSubtitles(value=>!value)}>CC</button>
+      <DuckOutfitPicker outfit={duckOutfit} onChange={setDuckOutfit} locale={locale} compact/>
       <button type="button" aria-expanded={more} onClick={()=>setMore(v=>!v)} aria-label={label("更多播放選項","その他","더 보기","More controls")}><DuckPlayerIcon name="more"/></button>
     </div>
     {more&&<div className="duck-more">

@@ -18,6 +18,8 @@ import {
 import { EPISODE_WHOS_PAYING } from "./episodeWhosPaying";
 import { playTheaterV2Sfx } from "./sfx";
 import { loadDiscoveredEndings, recordDiscoveredEnding } from "./storage";
+import { DuckOutfitPicker } from "../DuckOutfitPicker";
+import { useDuckOutfit } from "../duckWardrobe";
 import { DuckTheaterV2Stage, type DuckTheaterV2StageHandle } from "./DuckTheaterV2Stage";
 import type { TheaterEpisode } from "./types";
 import "./duckTheaterV2.css";
@@ -49,6 +51,7 @@ export function DuckTheaterV2Player({
   backTo = "/teacher/scenarios",
 }: DuckTheaterV2PlayerProps) {
   const stageRef = useRef<DuckTheaterV2StageHandle | null>(null);
+  const [duckOutfit, setDuckOutfit] = useDuckOutfit();
   const [state, setState] = useState<TheaterPlayerState>(() =>
     createInitialPlayerState(episode, loadDiscoveredEndings(episode.id, episode.endingIds)),
   );
@@ -317,6 +320,7 @@ export function DuckTheaterV2Player({
             >
               {state.paused ? "繼續" : "暫停"}
             </button>
+            <DuckOutfitPicker outfit={duckOutfit} onChange={setDuckOutfit} compact />
             <button
               type="button"
               className="dtv2-icon-btn"
@@ -339,6 +343,7 @@ export function DuckTheaterV2Player({
             choosing={state.phase === "choosing"}
             speaking={state.phase === "playing" && (speaking || (muted && Boolean(beat.lineEn)))}
             reducedMotion={reducedMotion}
+            outfit={duckOutfit}
           />
 
           {state.phase === "choosing" && caption}

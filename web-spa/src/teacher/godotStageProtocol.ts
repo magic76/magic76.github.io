@@ -1,6 +1,7 @@
 import type {DuckAction} from "../components/KooloDuckBuddy";
 import {PROP_BASE,SPRITE_BASE} from "./duckCanvasShared";
 import type {TheaterPoseId,TheaterPropKind} from "./duckTheaterScenes";
+import type {DuckOutfitId} from "./duckWardrobe";
 import {
   CAT_V2_POSE_MAP,
   DUCK_V2_POSE_MAP,
@@ -68,6 +69,7 @@ export interface GodotTipsDirective{
   speaking:boolean;
   reducedMotion:boolean;
   coat:GodotStageCoat;
+  outfit?:DuckOutfitId;
   bgUrl:string;
   classroomBgUrl?:string;
   catStudentUrl?:string;
@@ -98,6 +100,7 @@ export interface GodotTheaterDirective{
   choosing:boolean;
   reducedMotion:boolean;
   coat:GodotStageCoat;
+  outfit?:DuckOutfitId;
   duckPose:DuckV2Pose;
   catPose:CatV2Pose;
   duckSheet:GodotSheetRef;
@@ -223,6 +226,7 @@ export function buildTipsDirective(input:{
   speaking:boolean;
   reducedMotion:boolean;
   coat:GodotStageCoat;
+  outfit?:DuckOutfitId;
   pickedState:"none"|"correct"|"incorrect";
   customPlugin?:"morning-wake-up";
 }):GodotTipsDirective{
@@ -239,6 +243,7 @@ export function buildTipsDirective(input:{
     speaking:input.speaking,
     reducedMotion:input.reducedMotion,
     coat:input.coat,
+    ...(input.outfit?{outfit:input.outfit}:{}),
     bgUrl:input.bgUrl,
     ...(guided?{
       classroomBgUrl:`${PROP_BASE}/bg_classroom.webp`,
@@ -279,6 +284,7 @@ export function buildTheaterDirective(input:{
   choosing:boolean;
   reducedMotion:boolean;
   coat:GodotStageCoat;
+  outfit?:DuckOutfitId;
 }):GodotTheaterDirective{
   const {beat}=input;
   const props=beat.props??{};
@@ -319,6 +325,7 @@ export function buildTheaterDirective(input:{
     choosing:input.choosing,
     reducedMotion:input.reducedMotion,
     coat:input.coat,
+    ...(input.outfit?{outfit:input.outfit}:{}),
     duckPose:beat.duckPose,
     catPose:beat.catPose,
     duckSheet:resolveTheaterSheetRef(DUCK_V2_POSE_MAP[beat.duckPose]),
