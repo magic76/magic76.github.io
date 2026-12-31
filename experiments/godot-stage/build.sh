@@ -4,6 +4,7 @@ cd "$(dirname "$0")"
 mkdir -p output
 godot --headless --path project --import
 godot --headless --path project --check-only --script AssetCache.gd
+godot --headless --path project --check-only --script DuckRig.gd
 godot --headless --path project --check-only --script StageController.gd
 godot --headless --path project --export-release Web ../output/index.html
 python3 package.py
