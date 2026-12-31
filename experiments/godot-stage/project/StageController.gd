@@ -31,6 +31,7 @@ var _hop := 0.0
 var _wobble := 0.0
 
 var _bg_url := ""
+var _last_bg_tex: Texture2D = null
 var _classroom_bg_url := ""
 var _cat_student_url := ""
 var _prop_kind := "card"
@@ -333,12 +334,14 @@ func _draw() -> void:
 
 func _draw_tips_stage(view: Vector2) -> void:
 	var bg_tex := _cache.get_cached(_classroom_bg_url if (_guided and not _classroom_bg_url.is_empty()) else _bg_url)
+	if bg_tex == null and _guided and not _bg_url.is_empty():
+		bg_tex = _cache.get_cached(_bg_url)
+	if bg_tex != null:
+		_last_bg_tex = bg_tex
+	elif _last_bg_tex != null:
+		bg_tex = _last_bg_tex
 	if bg_tex:
 		_draw_cover(bg_tex, view)
-	elif _guided and not _bg_url.is_empty():
-		var fallback_bg := _cache.get_cached(_bg_url)
-		if fallback_bg:
-			_draw_cover(fallback_bg, view)
 
 	var bounce := sin(_hop * PI) * view.y * 0.065 if _hop > 0.0 else 0.0
 	var shake := sin(_wobble * PI * 4.0) * view.x * 0.022 if _wobble > 0.0 else 0.0
@@ -415,6 +418,10 @@ func _draw_theater_stage(view: Vector2) -> void:
 		shake_vec = Vector2(sin(_elapsed * 55.0), cos(_elapsed * 48.0)) * (_cam_shake * 2.5 * (_shake_timer / 0.28))
 
 	var bg := _cache.get_cached(_bg_url)
+	if bg != null:
+		_last_bg_tex = bg
+	elif _last_bg_tex != null:
+		bg = _last_bg_tex
 	if bg:
 		_draw_cover(bg, view)
 

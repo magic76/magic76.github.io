@@ -267,6 +267,12 @@ export const DuckTheaterV2Stage = forwardRef<DuckTheaterV2StageHandle, DuckTheat
       replay: runToken ?? 0,
     });
 
+    useEffect(() => {
+      if (godotStage.ready && episode) {
+        onReady?.(episode.id);
+      }
+    }, [godotStage.ready, episode, onReady]);
+
     const animRef = useRef({
       duckX: beat.duckX ?? 0.36,
       catX: beat.catPose === "walk_in" ? 1.12 : (beat.catX ?? 0.74),
@@ -530,9 +536,9 @@ export const DuckTheaterV2Stage = forwardRef<DuckTheaterV2StageHandle, DuckTheat
               ref={godotStage.frame}
               title="Koolo Duck Interactive Theater Stage"
               src={godotStage.src}
-              className="dtv2-canvas"
               tabIndex={-1}
               style={{
+                display: "block",
                 border: 0,
                 pointerEvents: "none",
                 width: "100%",
