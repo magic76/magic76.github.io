@@ -309,7 +309,7 @@ export const DuckTheaterV2Stage = forwardRef<DuckTheaterV2StageHandle, DuckTheat
     }));
 
     useEffect(() => {
-      if (godotStage.ready) return undefined;
+      if (godotStage.active) return undefined;
       let active = true;
       let rafId = 0;
 
@@ -520,32 +520,38 @@ export const DuckTheaterV2Stage = forwardRef<DuckTheaterV2StageHandle, DuckTheat
         observer?.disconnect();
         cancelAnimationFrame(rafId);
       };
-    }, [episode, onReady, godotStage.ready]);
+    }, [episode, onReady, godotStage.active]);
+
+    if (godotStage.active) {
+      return (
+        <div className="dtv2-canvas" style={{ position: "relative", background: "#fbf5e8" }}>
+          {godotStage.src && (
+            <iframe
+              ref={godotStage.frame}
+              title="Koolo Duck Interactive Theater Stage"
+              src={godotStage.src}
+              className="dtv2-canvas"
+              tabIndex={-1}
+              style={{
+                border: 0,
+                pointerEvents: "none",
+                width: "100%",
+                height: "100%",
+                opacity: godotStage.ready ? 1 : 0,
+                transition: "opacity 160ms ease",
+              }}
+            />
+          )}
+        </div>
+      );
+    }
 
     return (
-      <>
-        {!godotStage.ready && (
-          <canvas
-            ref={canvasRef}
-            className="dtv2-canvas"
-            aria-label="Koolo Duck Interactive Theater Stage"
-          />
-        )}
-        {godotStage.src && (
-          <iframe
-            ref={godotStage.frame}
-            title="Koolo Duck Interactive Theater Stage"
-            src={godotStage.src}
-            className="dtv2-canvas"
-            tabIndex={-1}
-            style={{
-              border: 0,
-              pointerEvents: "none",
-              ...(!godotStage.ready ? { position: "absolute", inset: 0, visibility: "hidden" } as const : {}),
-            }}
-          />
-        )}
-      </>
+      <canvas
+        ref={canvasRef}
+        className="dtv2-canvas"
+        aria-label="Koolo Duck Interactive Theater Stage"
+      />
     );
   },
 );
