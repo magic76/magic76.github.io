@@ -82,6 +82,8 @@ export interface GodotTipsDirective{
   cardText?:string;
   fx:"none"|"star"|"question"|"aha"|"steam";
   pickedState:"none"|"correct"|"incorrect";
+  choosing?:boolean;
+  speaker?:"duck"|"cat"|"none";
   subtitleEn:string;
   subtitleZh:string;
   customPlugin?:"morning-wake-up";
@@ -125,6 +127,7 @@ export type GodotStageDirective=GodotTipsDirective|GodotTheaterDirective;
 
 export type GodotStageGuestMessage=
   |{type:"ready";legacy?:boolean;protocolVersion:number}
+  |{type:"prepared"}
   |{type:"failed";legacy?:boolean;reason?:string}
   |{type:"telemetry";fps:number;bootMs?:number};
 
@@ -228,6 +231,8 @@ export function buildTipsDirective(input:{
   coat:GodotStageCoat;
   outfit?:DuckOutfitId;
   pickedState:"none"|"correct"|"incorrect";
+  choosing?:boolean;
+  speaker?:"duck"|"cat"|"none";
   customPlugin?:"morning-wake-up";
 }):GodotTipsDirective{
   const guided=Boolean(input.guided);
@@ -258,6 +263,8 @@ export function buildTipsDirective(input:{
     ...(input.beat.cardText?{cardText:input.beat.cardText}:{}),
     fx:input.beat.fx??"none",
     pickedState:input.pickedState,
+    choosing:Boolean(input.choosing),
+    speaker:input.speaker??"none",
     subtitleEn:input.beat.subtitleEn,
     subtitleZh:input.beat.subtitleZh,
     ...(input.customPlugin?{customPlugin:input.customPlugin}:{}),
@@ -292,6 +299,7 @@ export function buildTheaterDirective(input:{
   if(props.billOnTable&&PROP_URLS.bill)propUrls.bill=PROP_URLS.bill;
   if(props.longBillLength&&PROP_URLS.long_bill)propUrls.long_bill=PROP_URLS.long_bill;
   if(props.cakeCount&&PROP_URLS.cake)propUrls.cake=PROP_URLS.cake;
+  if(beat.scene==="dishwash"&&PROP_URLS.dishes_stack)propUrls.dishes_stack=PROP_URLS.dishes_stack;
   if(props.centerProp&&PROP_URLS[props.centerProp])propUrls[props.centerProp]=PROP_URLS[props.centerProp];
   if(beat.scene==="cafe"&&props.billOnTable!==undefined&&PROP_URLS.coffee)propUrls.coffee=PROP_URLS.coffee;
 
@@ -370,6 +378,7 @@ export function parseStageGuestMessage(data:unknown):GodotStageGuestMessage|null
     const protocolVersion=typeof record.version==="number"?record.version:GODOT_STAGE_PROTOCOL_VERSION;
     return {type:"ready",protocolVersion};
   }
+  if(record.type==="koolo-stage-prepared")return {type:"prepared"};
   if(record.type==="koolo-stage-failed"){
     return {type:"failed",reason:typeof record.reason==="string"?record.reason:undefined};
   }

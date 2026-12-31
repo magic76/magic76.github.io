@@ -281,3 +281,34 @@ test("experiments/godot-stage skeleton defines dynamic WebP cache, dual-mode con
   assert.match(stageHtml, /koolo-stage-failed/);
   assert.match(stageHtml, /koolo-stage-telemetry/);
 });
+
+
+test("stage bridge readiness and visual preparation are separate events", () => {
+  const norm = (v) => JSON.parse(JSON.stringify(v));
+  assert.deepEqual(norm(protocol.parseStageGuestMessage({ type: "koolo-stage-ready", version: 1 })), { type: "ready", protocolVersion: 1 });
+  assert.deepEqual(norm(protocol.parseStageGuestMessage({ type: "koolo-stage-ready", version: 2 })), { type: "ready", protocolVersion: 2 });
+  assert.deepEqual(norm(protocol.parseStageGuestMessage({ type: "koolo-stage-prepared" })), { type: "prepared" });
+  const hook = fs.readFileSync(path.join(ROOT, "web-spa/src/teacher/useGodotStage.ts"), "utf8");
+  const lesson = fs.readFileSync(path.join(ROOT, "web-spa/src/teacher/PictureEnglishDuckShow.tsx"), "utf8");
+  const theater = fs.readFileSync(path.join(ROOT, "web-spa/src/teacher/duckTheaterV2/DuckTheaterV2Page.tsx"), "utf8");
+  assert.match(hook, /setPhase\("preparing"\)/);
+  assert.match(hook, /playing:ready&&directive.playing/);
+  assert.match(hook, /msg.type==="prepared"/);
+  assert.match(lesson, /godotStage.ready\|\|\(!godotStage.active&&fallbackReady\)/);
+  assert.match(lesson, /if\(!playing\|\|!playbackReady\)/);
+  assert.doesNotMatch(theater, /setReadyEpisode\(episode.id\), 4000/);
+});
+
+test("quiz reaction stays animated, and wrong answers cannot use the continue control", () => {
+  const lesson = fs.readFileSync(path.join(ROOT, "web-spa/src/teacher/PictureEnglishDuckShow.tsx"), "utf8");
+  assert.match(lesson, /stagePlaying=playing&&!finished/);
+  assert.match(lesson, /choosing:responding/);
+  assert.match(lesson, /!beat.answerChoices\|\|pickedState==="correct"/);
+  const controller = fs.readFileSync(path.join(STAGE_DIR, "project/StageController.gd"), "utf8");
+  assert.match(controller, /if not _choosing:\s+_beat_age \+= delta/);
+  assert.match(controller, /var shot := _sample_theater_shot\(\)/);
+  assert.match(controller, /duck_pose = str\(shot\["duck"\]\)/);
+  assert.match(controller, /cat_pose = str\(shot\["cat"\]\)/);
+  assert.match(controller, /_draw_pizza_handoff/);
+  assert.match(controller, /_theater_scene == "dishwash"/);
+});

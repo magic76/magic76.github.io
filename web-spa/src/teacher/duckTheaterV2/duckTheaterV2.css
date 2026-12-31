@@ -573,3 +573,8 @@
     padding: 10px 12px;
   }
 }
+
+.dtv2-choice-help{align-self:flex-end;min-height:32px;border:0;background:transparent;color:#78512f;font-size:13px;font-weight:750;cursor:pointer}
+.dtv2-choice-help[aria-pressed="true"]{text-decoration:underline}
+.dtv2-choice-zh{display:block;font-size:13px;font-weight:500;color:#6b5646;margin-top:3px}
+.dtv2-choice-btn[aria-pressed="true"]{background:#ffe5ae;opacity:1}

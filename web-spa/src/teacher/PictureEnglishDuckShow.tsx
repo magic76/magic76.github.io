@@ -62,6 +62,7 @@ export function PictureEnglishDuckShow({
   const [answerPick,setAnswerPick]=useState<{beatId:string;index:number}|null>(null);
   const wakeWaitRef=useRef<(()=>void)|null>(null);
   const speaking=useRef(false);
+  const [stageSpeaker,setStageSpeaker]=useState<"duck"|"cat"|"none">("none");
   const redraw=useRef<(()=>void)|null>(null);
   const [position,setPosition]=useState({id:lesson.id,index:0});
   const beatIdx=position.id===lesson.id?position.index:0;
@@ -70,6 +71,7 @@ export function PictureEnglishDuckShow({
   const [muted,setMuted]=useState(false);
   const [showSubtitles,setShowSubtitles]=useState(false);
   const canvasRef=useRef<HTMLCanvasElement|null>(null);
+  const [canvasStatus,setCanvasStatus]=useState<{lessonId:string;drawn:boolean}|null>(null);
 
   useEffect(()=>{
     let active=true;
@@ -136,14 +138,6 @@ export function PictureEnglishDuckShow({
     st.squashY=1.09;
     st.frameIdx=0;
     st.frameTimer=0;
-    if(!playbackRef.current.muted&&playbackRef.current.playing){
-      if(beat.cue==="recap")playDuckSfx("dance");
-      else if(beat.duckAction==="celebrate"||beat.fx==="star")playDuckSfx("ding");
-      else if(beat.duckAction==="write")playDuckSfx("chalk");
-      else if(isHopPose)playDuckSfx("hop");
-      else if(beat.duckAction==="think"||beat.pose==="card_warn")playDuckSfx("hmm");
-      else if(beat.duckAction==="aha"||beat.fx==="aha")playDuckSfx("aha");
-    }
     if(beat.id==="natural"){
       completeCbRef.current(lesson.id);
     }
@@ -167,12 +161,45 @@ export function PictureEnglishDuckShow({
     redraw.current?.();
   },[beat,lesson.id,replay]);
 
+  const storyImage=lesson.anchor?.image||`/images/picture-english/duck/${lesson.id}.webp`;
+  const [duckOutfit,setDuckOutfit]=useDuckOutfit();
+  const stagePlaying=playing&&!finished;
+  const legacyMorningEligible=zh&&!row&&!!pilot&&lesson.id==="wake-up"&&allBeats.length===20;
+  const pickedState:"none"|"correct"|"incorrect"=pickedChoice===null?"none":beat.answerChoices?.[pickedChoice]?.correct?"correct":"incorrect";
+  const stageDirective=useMemo(()=>beat?buildTipsDirective({
+    lessonId:lesson.id,
+    guided,
+    beatIndex:partStart+beatIdx,
+    beat,
+    bgUrl:storyImage,
+    playing:stagePlaying,
+    restart:false,
+    speaking:stagePlaying&&!responding&&stageSpeaker!=="none",
+    speaker:stageSpeaker,
+    reducedMotion:typeof window!=="undefined"&&typeof window.matchMedia==="function"?window.matchMedia("(prefers-reduced-motion: reduce)").matches:false,
+    coat:typeof window!=="undefined"?resolveGodotStageCoat(window.location.search):"star",
+    outfit:duckOutfit,
+    pickedState,
+    choosing:responding,
+    customPlugin:legacyMorningEligible?"morning-wake-up":undefined,
+  }):null,[lesson.id,guided,partStart,beatIdx,beat,storyImage,stagePlaying,responding,stageSpeaker,duckOutfit,pickedState,legacyMorningEligible]);
+  const godotStage=useGodotStage({
+    mode:"tips",
+    directive:stageDirective,
+    replay,
+    legacyMorningFallback:{eligible:legacyMorningEligible,line:partStart+beatIdx,playing:stagePlaying},
+  });
+  const fallbackReady=canvasStatus?.lessonId===lesson.id;
+  const textFallback=!godotStage.active&&fallbackReady&&!canvasStatus?.drawn;
+  const playbackReady=godotStage.ready||(!godotStage.active&&fallbackReady);
+
   // Playback director: speaks current beat with subtitles, then advances automatically!
   const runIdRef=useRef(0);
 
   useEffect(()=>{
     setResponding(false);
-    if(!playing){stopLearningSpeech();return}
+    setStageSpeaker("none");
+    if(!playing||!playbackReady){stopLearningSpeech();setStageSpeaker("none");return}
     const myRun=++runIdRef.current;
     let timer:number|undefined;
     const wait=(ms:number|null)=>new Promise<void>(resolve=>{
@@ -192,6 +219,15 @@ export function PictureEnglishDuckShow({
     const playCurrent=async()=>{
       const cur=beats[beatIdx];
       if(!cur)return;
+      if(!muted){
+        const hopPose=["in_box","into_box","on_box","over_box","out_of_box"].includes(cur.pose);
+        if(cur.cue==="recap")playDuckSfx("dance");
+        else if(cur.duckAction==="celebrate"||cur.fx==="star")playDuckSfx("ding");
+        else if(cur.duckAction==="write")playDuckSfx("chalk");
+        else if(hopPose)playDuckSfx("hop");
+        else if(cur.duckAction==="think"||cur.pose==="card_warn")playDuckSfx("hmm");
+        else if(cur.duckAction==="aha"||cur.fx==="aha")playDuckSfx("aha");
+      }
       const type=writing.current;
       const duration=Math.max(450,Math.min(cur.subtitleEn.length*52,(cur.holdMs-(cur.pauseMs||0))*0.85))*(speed==="slow"?1.25:1);
       const begin=(audio?:HTMLAudioElement)=>{
@@ -212,12 +248,13 @@ export function PictureEnglishDuckShow({
         speaking.current=true;
         const speechStarted=performance.now();
         try{
-          await speakLearningText(spokenText,cur.speechLang,{speed,onPlayback:begin});
+          await speakLearningText(spokenText,cur.speechLang,{speed,onPlayback:audio=>{if(current())setStageSpeaker("duck");begin(audio)}});
           // Guard against native bridge dispatch or blocked autoplay resolving instantly (<400ms)
           if(performance.now()-speechStarted>=400)voiced=true;
         }catch{ /* Keep a readable silent lesson if TTS is unavailable. */ }
         if(!current())return;
         speaking.current=false;
+        setStageSpeaker("none");
       }
       if(!voiced)begin();
       if(voiced)reveal();
@@ -228,6 +265,7 @@ export function PictureEnglishDuckShow({
         try{
           await speakLearningText(catLine,"en",{
             speed,
+            onPlayback:()=>{if(current())setStageSpeaker("cat")},
             voiceIndex:1,
             pitch:0.72,
             rateScale:0.96,
@@ -237,6 +275,7 @@ export function PictureEnglishDuckShow({
         }catch{ /* Keep class flowing if secondary banter fails. */ }
         if(!current())return;
         catAsideRef.current=null;
+        setStageSpeaker("none");
         redraw.current?.();
       }
       if(cur.pauseMs){
@@ -273,37 +312,11 @@ export function PictureEnglishDuckShow({
       if(current())runIdRef.current+=1;
       stopLearningSpeech();
     };
-  },[playing,beatIdx,beats,muted,speed,replay,lesson.id,guided,row]);
+  },[playing,beatIdx,beats,muted,speed,replay,lesson.id,guided,row,playbackReady]);
 
   useEffect(()=>()=>stopLearningSpeech(),[]);
 
-  const storyImage=lesson.anchor?.image||`/images/picture-english/duck/${lesson.id}.webp`;
-  const [duckOutfit,setDuckOutfit]=useDuckOutfit();
-  const stagePlaying=playing&&!responding&&!finished;
-  const legacyMorningEligible=zh&&!row&&!!pilot&&lesson.id==="wake-up"&&allBeats.length===20;
-  const pickedState:"none"|"correct"|"incorrect"=pickedChoice===null?"none":beat.answerChoices?.[pickedChoice]?.correct?"correct":"incorrect";
-  const stageDirective=useMemo(()=>beat?buildTipsDirective({
-    lessonId:lesson.id,
-    guided,
-    beatIndex:partStart+beatIdx,
-    beat,
-    bgUrl:storyImage,
-    playing:stagePlaying,
-    restart:false,
-    speaking:stagePlaying,
-    reducedMotion:typeof window!=="undefined"&&typeof window.matchMedia==="function"?window.matchMedia("(prefers-reduced-motion: reduce)").matches:false,
-    coat:typeof window!=="undefined"?resolveGodotStageCoat(window.location.search):"star",
-    outfit:duckOutfit,
-    pickedState,
-    customPlugin:legacyMorningEligible?"morning-wake-up":undefined,
-  }):null,[lesson.id,guided,partStart,beatIdx,beat,storyImage,stagePlaying,duckOutfit,pickedState,legacyMorningEligible]);
-  const godotStage=useGodotStage({
-    mode:"tips",
-    directive:stageDirective,
-    replay,
-    legacyMorningFallback:{eligible:legacyMorningEligible,line:partStart+beatIdx,playing:stagePlaying},
-  });
-  useDuckShowCanvas({suspended:godotStage.active,guided,storyImage,canvasRef,beatRef,beatIdxRef,finishedRef,pickedStateRef,pokeRef,catPokeRef,catAsideRef,writing,playbackRef,animRef,speaking,redraw,setRevealed});
+  useDuckShowCanvas({suspended:godotStage.active,guided,storyImage,canvasRef,beatRef,beatIdxRef,finishedRef,pickedStateRef,pokeRef,catPokeRef,catAsideRef,writing,playbackRef,animRef,speaking,redraw,setRevealed,onReady:drawn=>setCanvasStatus({lessonId:lesson.id,drawn})});
 
   function playLine(index:number){
     setPosition({id:lesson.id,index});
@@ -358,13 +371,16 @@ export function PictureEnglishDuckShow({
   };
   return <section ref={rootRef} className="duck-show-shell" data-focus={fullscreen||undefined} data-hidden={!controlsVisible||undefined} role="region" aria-label={label("小鴨教學劇場","アヒル劇場","오리 극장","Koolo Duck Cinema Show")} onKeyDown={event=>{if(event.key==="Escape")setMore(false);wakeControls()}}>
     <div className="duck-show-stage">
-      {!godotStage.active&&<canvas ref={canvasRef} className="duck-show-canvas" width={460} height={350} aria-label={beat.subtitleEn+" — "+beat.subtitleZh} onClick={handleStageClick}/>}
+      {!godotStage.active&&!playbackReady&&<span role="status" className="duck-stage-loading">{label("小鴨準備中…","準備中…","준비 중…","Getting the stage ready…")}</span>}
+      {!godotStage.active&&!textFallback&&<canvas ref={canvasRef} className="duck-show-canvas" width={460} height={350} aria-label={beat.subtitleEn+" — "+beat.subtitleZh} onClick={handleStageClick}/>}
+      {textFallback&&<div className="duck-show-text-fallback" role="status"><strong>{beat.subtitleEn}</strong>{beat.subtitleZh&&<span>{beat.subtitleZh}</span>}</div>}
       {godotStage.active&&<div className="duck-show-canvas" style={{position:"relative",background:"#fbf5e8",display:"grid",placeItems:"center",aspectRatio:"1",height:"auto",margin:"auto",width:fullscreen?"min(100%,100cqh)":"100%"}}>
+        {!godotStage.ready&&<span role="status" className="duck-stage-loading">{label("小鴨準備中…","準備中…","준비 중…","Getting the stage ready…")}</span>}
         {godotStage.src&&<iframe ref={godotStage.frame} title={beat.subtitleEn} src={godotStage.src}
           tabIndex={-1}
           style={{display:"block",border:0,pointerEvents:"none",width:"100%",height:"100%",opacity:godotStage.ready?1:0,transition:"opacity 160ms ease"}}/>}
       </div>}
-      {godotStage.active&&<button type="button" aria-label={beat.subtitleEn}
+      {godotStage.ready&&<button type="button" aria-label={beat.subtitleEn}
         onClick={fullscreen?()=>toggleControls():()=>togglePlayback()}
         style={{position:"absolute",inset:0,width:"100%",height:"100%",border:0,background:"transparent",cursor:"pointer"}}>
         {(guided||beat.prop==="card")?<span style={{position:"absolute",top:"6.5%",left:"5.5%",width:"89%",height:"44%",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:8,padding:"8px 14px",textAlign:"center",overflow:"hidden",pointerEvents:"none"}}>
@@ -421,7 +437,7 @@ export function PictureEnglishDuckShow({
       {pickedChoice!==null&&<p className="duck-show-choice-feedback" role="status">{beat.answerChoices[pickedChoice]?.correct?(zh?"答對了！把完整句子說一遍，再繼續。":ja?"正解です。文を言ってから続けましょう。":ko?"맞아요! 문장으로 말한 뒤 계속하세요.":"Correct. Say the full sentence, then continue."):(zh?"再想想剛才的情境，換一個答案試試。":ja?"もう一度考えてみましょう。":ko?"한 번 더 생각해 보세요.":"Think back to the story and try again.")}</p>}
     </div>}
 
-    {guided&&responding&&(!beat.answerChoices||pickedChoice!==null)&&<button type="button" className="duck-show-answer-ready" onClick={()=>wakeWaitRef.current?.()}>{pickedChoice!==null?(zh?"繼續 →":ja?"続ける →":ko?"계속 →":"Continue →"):(zh?"我說好了，繼續 →":ja?"言い終わったので続ける →":ko?"말했어요, 계속 →":"I’m done speaking →")}</button>}
+    {guided&&responding&&(!beat.answerChoices||pickedState==="correct")&&<button type="button" className="duck-show-answer-ready" onClick={()=>wakeWaitRef.current?.()}>{pickedChoice!==null?(zh?"繼續 →":ja?"続ける →":ko?"계속 →":"Continue →"):(zh?"我說好了，繼續 →":ja?"言い終わったので続ける →":ko?"말했어요, 계속 →":"I’m done speaking →")}</button>}
     {finished&&<div className="duck-recap" lang="en">{lesson.blocks.map(block=><span key={block.text} className="duck-recap-item"><span>{block.text}</span><SaveStudyItem text={block.text} translation={block.cue} notes={block.example} language="en" category="phrase"/></span>)}</div>}
     {finished&&row&&part+1===partCount&&<Suspense fallback={null}>
       <StoryTheaterButton id={row.id} zh={zh} label={label("看情境劇場","シーンを見る","상황극 보기","Watch the scene")}/>

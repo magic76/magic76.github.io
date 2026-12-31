@@ -21,7 +21,7 @@ type StageBridgeWindow=Window & {
 };
 
 type StageRuntimeKind="universal"|"legacy-morning";
-type StagePhase="probing"|"loading"|"ready"|"failed";
+type StagePhase="probing"|"loading"|"preparing"|"ready"|"failed";
 
 export interface UseGodotStageOptions{
   mode:GodotStageMode;
@@ -102,8 +102,12 @@ export function useGodotStage(options:UseGodotStageOptions):UseGodotStageResult{
         return;
       }
       if(msg.type==="ready"){
-        window.clearTimeout(timer);
         previousKey.current="";
+        // v1 release assets can briefly coexist with a newly deployed SPA.
+        if(msg.legacy||msg.protocolVersion<2){window.clearTimeout(timer);setPhase("ready")}
+        else setPhase("preparing");
+      }else if(msg.type==="prepared"){
+        window.clearTimeout(timer);
         setPhase("ready");
       }
     }
@@ -148,18 +152,19 @@ export function useGodotStage(options:UseGodotStageOptions):UseGodotStageResult{
 
   const active=enabled&&phase!=="failed";
   const ready=active&&phase==="ready"&&runtime!==null;
+  const bridgeReady=active&&(phase==="preparing"||phase==="ready")&&runtime!==null;
   const legacyLine=legacyMorningFallback?.line??0;
   const legacyPlaying=legacyMorningFallback?.playing??false;
 
   useEffect(()=>{
-    if(!ready)return;
+    if(!bridgeReady)return;
     const stage=frame.current?.contentWindow as StageBridgeWindow|null;
     try{
       if(runtime==="universal"){
         if(!directive)return;
         if(!stage?.applyStageDirective)throw new Error("Missing universal Godot stage bridge");
         const key=stageCueKey(directive,replay);
-        const payload:GodotStageDirective={...directive,restart:key!==previousKey.current};
+        const payload:GodotStageDirective={...directive,playing:ready&&directive.playing,speaking:ready&&directive.speaking,restart:key!==previousKey.current};
         stage.applyStageDirective(serializeStageDirective(payload));
         previousKey.current=key;
       }else if(runtime==="legacy-morning"){
@@ -175,12 +180,12 @@ export function useGodotStage(options:UseGodotStageOptions):UseGodotStageResult{
       },0);
       return()=>window.clearTimeout(id);
     }
-  },[ready,runtime,directive,replay,legacyLine,legacyPlaying]);
+  },[bridgeReady,ready,runtime,directive,replay,legacyLine,legacyPlaying]);
 
   let src:string|undefined;
-  if(active&&(phase==="loading"||phase==="ready")){
+  if(active&&(phase==="loading"||phase==="preparing"||phase==="ready")){
     if(runtime==="universal"){
-      const params=new URLSearchParams({stage:"1",mode,coat,v:"6"});
+      const params=new URLSearchParams({stage:"1",mode,coat,v:"7"});
       src=`${UNIVERSAL_STAGE_BASE}?${params.toString()}`;
     }else if(runtime==="legacy-morning"){
       const params=new URLSearchParams({stage:"1"});
