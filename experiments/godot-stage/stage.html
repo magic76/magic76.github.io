@@ -74,16 +74,27 @@ try {
   window.fetch = function (input, init) {
     const url = typeof input === 'string' ? input : (input && input.url) || '';
     if (/(?:^|\/)index\.wasm(?:$|\?)/.test(url)) {
-      if (typeof DecompressionStream !== 'function') {
-        return Promise.reject(new Error('DecompressionStream unavailable'));
-      }
       const gzUrl = url.replace(/index\.wasm/, 'index.wasm.gz');
-      return nativeFetch(gzUrl, init).then((res) => {
-        if (!res.ok || !res.body) throw new Error('Failed loading ' + gzUrl + ' (' + res.status + ')');
-        const stream = res.body.pipeThrough(new DecompressionStream('gzip'));
-        return new Response(stream, {
+      return nativeFetch(gzUrl, init).then(async (res) => {
+        if (!res.ok) throw new Error('Failed loading ' + gzUrl + ' (' + res.status + ')');
+        let buf = await res.arrayBuffer();
+        const head = new Uint8Array(buf, 0, Math.min(2, buf.byteLength));
+        // Only decompress if server did not already transparent-decode gzip (magic 1f 8b).
+        if (head.length === 2 && head[0] === 0x1f && head[1] === 0x8b) {
+          if (typeof DecompressionStream !== 'function') {
+            throw new Error('DecompressionStream unavailable');
+          }
+          const decompressed = new Response(
+            new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))
+          );
+          buf = await decompressed.arrayBuffer();
+        }
+        return new Response(buf, {
           status: 200,
-          headers: { 'Content-Type': 'application/wasm' }
+          headers: {
+            'Content-Type': 'application/wasm',
+            'Content-Length': String(buf.byteLength)
+          }
         });
       });
     }
