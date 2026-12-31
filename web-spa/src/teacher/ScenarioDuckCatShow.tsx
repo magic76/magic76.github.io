@@ -10,10 +10,42 @@ import {DuckPlayerIcon} from "./duckPlayerIcons";
 import {DuckVoiceStatus} from "./DuckVoiceStatus";
 import {SaveStudyItem} from "./LearningStudyNav";
 import {useScenarioDuckCanvas} from "./useScenarioDuckCanvas";
+import {DuckTheaterV2Player} from "./duckTheaterV2/DuckTheaterV2Page";
+import {scenarioToTheaterEpisode} from "./duckTheaterV2/scenarioToEpisode";
 import "./duckShowPlayer.css";
 import "./englishScenarios.css";
 
-export function ScenarioDuckCatShow({
+export function ScenarioDuckCatShow(props:{
+  initialLine?:()=>number;
+  onPosition?:(line:number,finished:boolean)=>void;
+  scenario:EnglishScenario;
+  scenarioIndex:number;
+  totalScenarios:number;
+  locale:string;
+  onPrevScenario?:()=>void;
+  onNextScenario?:()=>void;
+  nextScenarioTitle?:string;
+  onPracticeTeacher?:()=>void;
+  onClose?:()=>void;
+  closeLabel?:string;
+  badgeLabel?:string;
+}){
+  const v2Episode=useMemo(()=>props.badgeLabel?null:scenarioToTheaterEpisode(props.scenario,props.locale),[props.badgeLabel,props.locale,props.scenario]);
+  if(v2Episode){
+    return <DuckTheaterV2Player
+      key={props.scenario.slug}
+      episode={v2Episode}
+      immersive
+      onNextEpisode={props.onNextScenario}
+      nextEpisodeTitle={props.nextScenarioTitle}
+      onPracticeTeacher={props.onPracticeTeacher}
+      onReachEnding={()=>props.onPosition?.(Math.max(0,props.scenario.lines.length-1),true)}
+    />;
+  }
+  return <ScenarioDuckCatShowWarmup {...props}/>;
+}
+
+function ScenarioDuckCatShowWarmup({
   initialLine,
   onPosition,
   scenario,

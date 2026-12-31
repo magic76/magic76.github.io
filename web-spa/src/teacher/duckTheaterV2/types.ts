@@ -1,4 +1,4 @@
-export type TheaterSceneId = "cafe" | "dishwash";
+export type TheaterSceneId = "cafe" | "dishwash" | "travel" | "office" | "daily";
 
 export type DuckV2Pose =
   | "belly_rub"
@@ -18,7 +18,16 @@ export type DuckV2Pose =
   | "clean_plate_sigh"
   | "dishes_shock"
   | "deadpan_camera"
-  | "deadpan_blink";
+  | "deadpan_blink"
+  | "shared_wave"
+  | "shared_talk"
+  | "shared_point"
+  | "shared_aha"
+  | "shared_celebrate"
+  | "shared_think"
+  | "shared_dance"
+  | "shared_surprised"
+  | "shared_shrug";
 
 export type CatV2Pose =
   | "walk_in"
@@ -27,7 +36,11 @@ export type CatV2Pose =
   | "snatch_cakes"
   | "arms_crossed"
   | "sip_coffee"
-  | "add_dishes";
+  | "add_dishes"
+  | "shared_talk"
+  | "shared_happy"
+  | "shared_think"
+  | "shared_shock";
 
 export type TheaterSpeaker = "none" | "cat" | "duck";
 
@@ -62,6 +75,9 @@ export interface TheaterPropsState {
   walletPeek?: boolean; // B1 sneaky wallet visible
   dirtyDishesCount?: number; // B2 stacked plates next to sink
   cleanPlateSparkle?: boolean; // B2 one sparkling clean plate
+  /** Generic scenario prop key (coffee, passport, suitcase, laptop, book, box, key, apple, star, chalkboard, pointer, menu_board). */
+  centerProp?: string;
+  centerPropX?: number; // 0..1 normalized X on table/counter
 }
 
 export interface TheaterBeat {
@@ -135,6 +151,10 @@ export interface TheaterEpisode {
   startNodeId: string;
   firstChoiceNodeId: string;
   endingIds: readonly string[];
+  /** Optional custom ending slot labels for Polaroid progress (defaults to 4 endings in Who's Paying). */
+  endingSlots?: ReadonlyArray<{ id: string; code: string; titleZh: string }>;
+  /** Optional speaker display names for caption badges. */
+  speakerNames?: { duck: string; cat: string };
   phraseComparisons: readonly PhraseComparisonItem[];
   nodes: Record<string, TheaterNode>;
 }

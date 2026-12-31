@@ -17,17 +17,35 @@ import { EPISODE_WHOS_PAYING } from "./episodeWhosPaying";
 import { playTheaterV2Sfx } from "./sfx";
 import { loadDiscoveredEndings, recordDiscoveredEnding } from "./storage";
 import { DuckTheaterV2Stage, type DuckTheaterV2StageHandle } from "./DuckTheaterV2Stage";
+import type { TheaterEpisode } from "./types";
 import "./duckTheaterV2.css";
 
-const ENDING_SLOT_META = [
+const DEFAULT_ENDING_SLOTS = [
   { id: "A1_bankrupt_friendship", code: "A1", titleZh: "破產的友誼" },
   { id: "A2_vanishing_cake", code: "A2", titleZh: "消失的蛋糕" },
   { id: "B1_suspicious_wallet", code: "B1", titleZh: "可疑的錢包" },
   { id: "B2_wash_dishes", code: "B2", titleZh: "打工還債" },
 ] as const;
 
-export function DuckTheaterV2Page() {
-  const episode = EPISODE_WHOS_PAYING;
+export interface DuckTheaterV2PlayerProps {
+  episode?: TheaterEpisode;
+  immersive?: boolean;
+  onNextEpisode?: () => void;
+  nextEpisodeTitle?: string;
+  onPracticeTeacher?: () => void;
+  onReachEnding?: () => void;
+  backTo?: string;
+}
+
+export function DuckTheaterV2Player({
+  episode = EPISODE_WHOS_PAYING,
+  immersive = false,
+  onNextEpisode,
+  nextEpisodeTitle,
+  onPracticeTeacher,
+  onReachEnding,
+  backTo = "/teacher/scenarios",
+}: DuckTheaterV2PlayerProps) {
   const stageRef = useRef<DuckTheaterV2StageHandle | null>(null);
   const [state, setState] = useState<TheaterPlayerState>(() =>
     createInitialPlayerState(episode, loadDiscoveredEndings(episode.id, episode.endingIds)),
@@ -67,10 +85,11 @@ export function DuckTheaterV2Page() {
         prev.discoveredEndings.length === updated.length ? prev : { ...prev, discoveredEndings: updated },
       );
       setPolaroidUrl(stageRef.current?.captureSnapshot() ?? null);
+      onReachEnding?.();
     } else {
       setPolaroidUrl(null);
     }
-  }, [episode.endingIds, episode.id, node.ending, state.phase]);
+  }, [episode.endingIds, episode.id, node.ending, onReachEnding, state.phase]);
 
   // Delay showing choices slightly (e.g., 500ms dramatic beat) after entering "choosing"
   useEffect(() => {
@@ -211,13 +230,16 @@ export function DuckTheaterV2Page() {
   }, [choicesReady, handleChoose, handleTogglePause, node.choices, state.phase]);
 
   const discoveredSet = useMemo(() => new Set(state.discoveredEndings), [state.discoveredEndings]);
+  const endingSlots = episode.endingSlots ?? DEFAULT_ENDING_SLOTS;
+  const catName = episode.speakerNames?.cat ?? "Cat Waiter";
+  const duckName = episode.speakerNames?.duck ?? "Koolo Duck";
 
   return (
-    <main className="dtv2-shell" data-testid="duck-theater-v2-page">
+    <main className={`dtv2-shell${immersive ? " is-immersive" : ""}`} data-testid="duck-theater-v2-page">
       <section className="dtv2-frame" aria-label={`${episode.titleZh} ${episode.titleEn}`}>
         <header className="dtv2-topbar">
           <div className="dtv2-title-group">
-            <Link to="/teacher/scenarios" className="dtv2-back-link" aria-label="返回情境劇場">
+            <Link to={backTo} className="dtv2-back-link" aria-label="返回情境劇場">
               ←
             </Link>
             <span className="dtv2-ep-title">{episode.titleZh}</span>
@@ -268,6 +290,7 @@ export function DuckTheaterV2Page() {
         <div className="dtv2-stage-wrap">
           <DuckTheaterV2Stage
             ref={stageRef}
+            episode={episode}
             beat={beat}
             paused={state.paused}
             speaking={speaking}
@@ -278,7 +301,7 @@ export function DuckTheaterV2Page() {
             <div className="dtv2-caption-bar" role="status" aria-live="polite" data-testid="dtv2-caption">
               {beat.speaker && beat.speaker !== "none" && (
                 <span className="dtv2-caption-speaker">
-                  {beat.speaker === "cat" ? "Cat Waiter" : "Koolo Duck"}
+                  {beat.speaker === "cat" ? catName : duckName}
                 </span>
               )}
               <p className="dtv2-caption-en">{beat.lineEn}</p>
@@ -398,7 +421,7 @@ export function DuckTheaterV2Page() {
               </div>
 
               <div className="dtv2-slots" aria-label="結局收集進度">
-                {ENDING_SLOT_META.map((slot) => {
+                {endingSlots.map((slot) => {
                   const found = discoveredSet.has(slot.id);
                   return (
                     <div key={slot.id} className={`dtv2-slot ${found ? "is-found" : ""}`}>
@@ -417,14 +440,25 @@ export function DuckTheaterV2Page() {
                 >
                   回到上一個選擇
                 </button>
-                <button
-                  type="button"
-                  className="dtv2-action-btn"
-                  data-testid="dtv2-explore-others"
-                  onClick={handleExploreOthers}
-                >
-                  探索其他結局
-                </button>
+                {onNextEpisode ? (
+                  <button
+                    type="button"
+                    className="dtv2-action-btn"
+                    data-testid="dtv2-next-episode"
+                    onClick={onNextEpisode}
+                  >
+                    下一情境：{nextEpisodeTitle || "下一個"} →
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="dtv2-action-btn"
+                    data-testid="dtv2-explore-others"
+                    onClick={handleExploreOthers}
+                  >
+                    探索其他結局
+                  </button>
+                )}
                 <button
                   type="button"
                   className="dtv2-action-btn"
@@ -433,13 +467,27 @@ export function DuckTheaterV2Page() {
                 >
                   重新開始
                 </button>
-                <Link
-                  to="/teacher/scenarios/cafe-order"
-                  className="dtv2-action-btn dtv2-practice-link"
-                  data-testid="dtv2-practice-cafe"
-                >
-                  去咖啡廳實戰開口練 →
-                </Link>
+                {onPracticeTeacher ? (
+                  <button
+                    type="button"
+                    className="dtv2-action-btn dtv2-practice-link"
+                    data-testid="dtv2-practice-teacher"
+                    onClick={() => {
+                      stopLearningSpeech();
+                      onPracticeTeacher();
+                    }}
+                  >
+                    換你說，跟 AI 老師演一遍 →
+                  </button>
+                ) : (
+                  <Link
+                    to="/teacher/scenarios/cafe-order"
+                    className="dtv2-action-btn dtv2-practice-link"
+                    data-testid="dtv2-practice-cafe"
+                  >
+                    去咖啡廳實戰開口練 →
+                  </Link>
+                )}
               </div>
             </article>
           </div>
@@ -447,6 +495,10 @@ export function DuckTheaterV2Page() {
       </section>
     </main>
   );
+}
+
+export function DuckTheaterV2Page() {
+  return <DuckTheaterV2Player episode={EPISODE_WHOS_PAYING} />;
 }
 
 export default DuckTheaterV2Page;
