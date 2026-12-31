@@ -180,7 +180,7 @@ export function useGodotStage(options:UseGodotStageOptions):UseGodotStageResult{
   let src:string|undefined;
   if(active&&(phase==="loading"||phase==="ready")){
     if(runtime==="universal"){
-      const params=new URLSearchParams({stage:"1",mode,coat});
+      const params=new URLSearchParams({stage:"1",mode,coat,v:"2"});
       src=`${UNIVERSAL_STAGE_BASE}?${params.toString()}`;
     }else if(runtime==="legacy-morning"){
       const params=new URLSearchParams({stage:"1"});
