@@ -299,7 +299,7 @@ export function PictureEnglishDuckShow({
     replay,
     legacyMorningFallback:{eligible:legacyMorningEligible,line:partStart+beatIdx,playing:stagePlaying},
   });
-  useDuckShowCanvas({suspended:godotStage.ready,guided,storyImage,canvasRef,beatRef,beatIdxRef,finishedRef,pickedStateRef,pokeRef,catPokeRef,catAsideRef,writing,playbackRef,animRef,speaking,redraw,setRevealed});
+  useDuckShowCanvas({suspended:godotStage.active,guided,storyImage,canvasRef,beatRef,beatIdxRef,finishedRef,pickedStateRef,pokeRef,catPokeRef,catAsideRef,writing,playbackRef,animRef,speaking,redraw,setRevealed});
 
   function playLine(index:number){
     setPosition({id:lesson.id,index});
@@ -354,12 +354,13 @@ export function PictureEnglishDuckShow({
   };
   return <section ref={rootRef} className="duck-show-shell" data-focus={fullscreen||undefined} data-hidden={!controlsVisible||undefined} role="region" aria-label={label("小鴨教學劇場","アヒル劇場","오리 극장","Koolo Duck Cinema Show")} onKeyDown={event=>{if(event.key==="Escape")setMore(false);wakeControls()}}>
     <div className="duck-show-stage">
-      {!godotStage.ready&&<canvas ref={canvasRef} className="duck-show-canvas" width={460} height={350} aria-label={beat.subtitleEn+" — "+beat.subtitleZh} onClick={handleStageClick}/>}
-      {godotStage.src&&<iframe ref={godotStage.frame} title={beat.subtitleEn} src={godotStage.src}
-        className="duck-show-canvas" tabIndex={-1}
-        style={{border:0,pointerEvents:"none",aspectRatio:"1",height:"auto",margin:"auto",
-          width:fullscreen?"min(100%,100cqh)":"100%",...(!godotStage.ready?{position:"absolute",inset:0,visibility:"hidden"} as const:{})}}/>}
-      {godotStage.ready&&<button type="button" aria-label={beat.subtitleEn}
+      {!godotStage.active&&<canvas ref={canvasRef} className="duck-show-canvas" width={460} height={350} aria-label={beat.subtitleEn+" — "+beat.subtitleZh} onClick={handleStageClick}/>}
+      {godotStage.active&&<div className="duck-show-canvas" style={{position:"relative",background:"#fbf5e8",display:"grid",placeItems:"center",aspectRatio:"1",height:"auto",margin:"auto",width:fullscreen?"min(100%,100cqh)":"100%"}}>
+        {godotStage.src&&<iframe ref={godotStage.frame} title={beat.subtitleEn} src={godotStage.src}
+          className="duck-show-canvas" tabIndex={-1}
+          style={{border:0,pointerEvents:"none",width:"100%",height:"100%",opacity:godotStage.ready?1:0,transition:"opacity 160ms ease"}}/>}
+      </div>}
+      {godotStage.active&&<button type="button" aria-label={beat.subtitleEn}
         onClick={fullscreen?()=>toggleControls():()=>togglePlayback()}
         style={{position:"absolute",inset:0,width:"100%",height:"100%",border:0,background:"transparent",cursor:"pointer"}}>
         {!showSubtitles&&<span style={{position:"absolute",bottom:"5%",left:"5%",width:"90%",background:"#fff9edee",borderRadius:10,color:"#064f45",fontWeight:700,padding:"6px 0"}}>{beat.subtitleEn}</span>}

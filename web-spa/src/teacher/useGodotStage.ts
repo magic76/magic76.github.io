@@ -21,6 +21,7 @@ type StageBridgeWindow=Window & {
 };
 
 type StageRuntimeKind="universal"|"legacy-morning";
+type StagePhase="probing"|"loading"|"ready"|"failed";
 
 export interface UseGodotStageOptions{
   mode:GodotStageMode;
@@ -37,6 +38,8 @@ export interface UseGodotStageOptions{
 
 export interface UseGodotStageResult{
   frame:React.RefObject<HTMLIFrameElement|null>;
+  /** True while Godot owns the stage (probing/loading/ready); suppresses old Canvas 2D to prevent flicker. */
+  active:boolean;
   ready:boolean;
   src:string|undefined;
   runtime:StageRuntimeKind|null;
@@ -70,19 +73,23 @@ export function useGodotStage(options:UseGodotStageOptions):UseGodotStageResult{
 
   const frame=useRef<HTMLIFrameElement|null>(null);
   const previousKey=useRef("");
-  const [phase,setPhase]=useState<"off"|"loading"|"ready">("off");
-  const [runtime,setRuntime]=useState<StageRuntimeKind|null>(null);
   const allowLegacy=Boolean(legacyMorningFallback?.eligible)&&isLoopbackHost(hostname);
+  const allowLegacyRef=useRef(allowLegacy);
+  useEffect(()=>{
+    allowLegacyRef.current=allowLegacy;
+  },[allowLegacy]);
+  const [phase,setPhase]=useState<StagePhase>("probing");
+  const [runtime,setRuntime]=useState<StageRuntimeKind|null>(null);
 
   useEffect(()=>{
     if(!enabled)return;
     const controller=new AbortController();
-    const stop=()=>{
+    const fail=()=>{
       controller.abort();
-      setPhase("off");
+      setPhase("failed");
       setRuntime(null);
     };
-    const timer=window.setTimeout(stop,STAGE_BOOT_TIMEOUT_MS);
+    const timer=window.setTimeout(fail,STAGE_BOOT_TIMEOUT_MS);
 
     function receive(event:MessageEvent){
       if(event.origin!==window.location.origin||!frame.current||event.source!==frame.current.contentWindow){
@@ -91,7 +98,7 @@ export function useGodotStage(options:UseGodotStageOptions):UseGodotStageResult{
       const msg=parseStageGuestMessage(event.data);
       if(!msg)return;
       if(msg.type==="failed"){
-        stop();
+        fail();
         return;
       }
       if(msg.type==="ready"){
@@ -114,7 +121,7 @@ export function useGodotStage(options:UseGodotStageOptions):UseGodotStageResult{
         setPhase("loading");
         return;
       }
-      if(allowLegacy){
+      if(allowLegacyRef.current){
         const hasLegacy=await probeMarker(
           `${LEGACY_MORNING_BASE}ready.txt`,
           LEGACY_MORNING_MARKER,
@@ -128,18 +135,19 @@ export function useGodotStage(options:UseGodotStageOptions):UseGodotStageResult{
         }
       }
       window.clearTimeout(timer);
+      setPhase("failed");
+      setRuntime(null);
     })();
 
     return()=>{
       controller.abort();
       window.clearTimeout(timer);
       window.removeEventListener("message",receive);
-      setPhase("off");
-      setRuntime(null);
     };
-  },[enabled,allowLegacy]);
+  },[enabled]);
 
-  const ready=enabled&&phase==="ready"&&runtime!==null;
+  const active=enabled&&phase!=="failed";
+  const ready=active&&phase==="ready"&&runtime!==null;
   const legacyLine=legacyMorningFallback?.line??0;
   const legacyPlaying=legacyMorningFallback?.playing??false;
 
@@ -162,7 +170,7 @@ export function useGodotStage(options:UseGodotStageOptions):UseGodotStageResult{
       }
     }catch{
       const id=window.setTimeout(()=>{
-        setPhase("off");
+        setPhase("failed");
         setRuntime(null);
       },0);
       return()=>window.clearTimeout(id);
@@ -170,7 +178,7 @@ export function useGodotStage(options:UseGodotStageOptions):UseGodotStageResult{
   },[ready,runtime,directive,replay,legacyLine,legacyPlaying]);
 
   let src:string|undefined;
-  if(enabled&&phase!=="off"){
+  if(active&&(phase==="loading"||phase==="ready")){
     if(runtime==="universal"){
       const params=new URLSearchParams({stage:"1",mode,coat});
       src=`${UNIVERSAL_STAGE_BASE}index.html?${params.toString()}`;
@@ -181,5 +189,5 @@ export function useGodotStage(options:UseGodotStageOptions):UseGodotStageResult{
     }
   }
 
-  return {frame,ready,src,runtime,coat,reducedMotion};
+  return {frame,active,ready,src,runtime,coat,reducedMotion};
 }
