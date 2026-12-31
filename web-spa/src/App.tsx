@@ -197,7 +197,7 @@ export function App(){const {t}=useTranslation("common");useEffect(()=>{trackApp
 <Route path="/privacy" element={<AppChrome product="settings"><PrivacyPage/></AppChrome>}/>
 <Route path="/guides/:slug" element={<AppChrome product="teacher"><GuidePage/></AppChrome>}/>
 <Route path="/lab/ai-talk" element={<AiTalkLab/>}/>
-<Route path="/demo/duck-theater/*" element={<DuckTheaterV2Page/>}/>
+<Route path="/demo/duck-theater" element={<DuckTheaterV2Page/>}/>
 <Route path="/usage" element={<AdminRoutes page="dashboard"/>}/>
 <Route path="/usage/voices" element={<AdminRoutes page="voices"/>}/>
 <Route path="/usage/prompts" element={<AdminRoutes page="prompts"/>}/>

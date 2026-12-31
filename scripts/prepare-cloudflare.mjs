@@ -251,7 +251,7 @@ const privatePaths=[
  "/teacher/mixed-quiz","/news",
  "/portal","/adventure","/notes","/first-sentence","/learn/plan","/me/voice-credits","/fortune/purchases","/fortune/premium","/usage/voices","/usage/prompts",
  "/teacher/sync/live","/souls","/explore/translate","/teacher/chinese","/teacher/japanese","/teacher/course/picture-english","/try",
- "/mate","/town","/magic","/lab/ai-talk","/me","/orb",
+ "/mate","/town","/magic","/lab/ai-talk","/demo/duck-theater","/me","/orb",
  "/settings","/account","/privacy","/usage","/usage/feedback","/feedback","/purchase-info","/me/orders","/research/board",
  "/briefing","/briefing/board","/friend/live","/teacher/live","/teacher/board",
  ...["practice","fortune","shorts","friends","roles","learn","tutor","me","vocabulary","course","pronunciation","pronunciation-practice","textbook","phrasebook","reports","memory","reading-library","irregular-verbs","level-check","workplace-english","english-games","english-tools"].map(s=>"/teacher/"+s),
