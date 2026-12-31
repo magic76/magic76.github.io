@@ -34,6 +34,7 @@ export const DUCK_V2_POSE_MAP: Record<DuckV2Pose, SheetFrameRef> = {
 };
 
 export const CAT_V2_POSE_MAP: Record<CatV2Pose, SheetFrameRef> = {
+  walk_in: { sheet: "cat_walk", frame: 0, cols: 3, rows: 2 },
   present_bill: { sheet: "cat_waiter", frame: 0, cols: 3, rows: 2 },
   carry_cakes: { sheet: "cat_waiter", frame: 1, cols: 3, rows: 2 },
   snatch_cakes: { sheet: "cat_waiter", frame: 2, cols: 3, rows: 2 },
@@ -52,6 +53,7 @@ export const SHEET_URLS: Record<string, string> = {
   duck_pockets_wallet: `${V2_ASSET_BASE}/duck_pockets_wallet_f6_320x320.webp`,
   duck_dishwash: `${V2_ASSET_BASE}/duck_dishwash_f6_320x320.webp`,
   cat_waiter: `${V2_ASSET_BASE}/cat_waiter_f6_220x220.webp`,
+  cat_walk: "/images/picture-english/duck-props/prop_cat_walk_f6_220x220.webp",
 };
 
 export const PROP_URLS: Record<string, string> = {

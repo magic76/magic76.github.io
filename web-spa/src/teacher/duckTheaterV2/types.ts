@@ -21,6 +21,7 @@ export type DuckV2Pose =
   | "deadpan_blink";
 
 export type CatV2Pose =
+  | "walk_in"
   | "present_bill"
   | "carry_cakes"
   | "snatch_cakes"
@@ -68,7 +69,12 @@ export interface TheaterBeat {
   scene: TheaterSceneId;
   durationMs: number;
   duckPose: DuckV2Pose;
+  /** Optional multi-pose cycle for continuous acting (e.g., scrubbing, pocket rummaging, slow blink). */
+  duckLoopPoses?: DuckV2Pose[];
+  duckLoopFps?: number;
   catPose: CatV2Pose;
+  /** Optional brief camera thud/shake intensity in px (0 = none). */
+  camShake?: number;
   duckX?: number; // 0..1 normalized stage X
   duckY?: number; // 0..1 normalized stage Y
   catX?: number;

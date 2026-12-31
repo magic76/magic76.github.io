@@ -340,6 +340,48 @@
   gap: 8px;
 }
 
+.dtv2-review-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dtv2-speed-btn {
+  appearance: none;
+  border: 1px solid rgba(107, 69, 40, 0.28);
+  background: #fffdf8;
+  color: #6b4528;
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dtv2-speed-btn[aria-pressed="true"] {
+  background: #6b4528;
+  color: #fffaf0;
+}
+
+.dtv2-speak-line-btn {
+  width: 100%;
+  text-align: left;
+  appearance: none;
+  border: 1px solid transparent;
+  background: rgba(255, 253, 248, 0.72);
+  border-radius: 9px;
+  padding: 6px 8px;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.dtv2-speak-line-btn:hover {
+  background: #fffdf8;
+  border-color: rgba(156, 82, 54, 0.3);
+}
+
 .dtv2-review-heading {
   margin: 0;
   font-size: 12px;

@@ -246,19 +246,28 @@ export const DuckTheaterV2Stage = forwardRef<DuckTheaterV2StageHandle, DuckTheat
 
     const animRef = useRef({
       duckX: beat.duckX ?? 0.36,
-      catX: beat.catX ?? 0.74,
+      catX: beat.catPose === "walk_in" ? 1.12 : (beat.catX ?? 0.74),
       camZoom: beat.camZoom ?? 1,
       camX: beat.camX ?? 0.5,
       camY: beat.camY ?? 0.5,
       cakeSlide: beat.props?.cakeSlideOut ?? 0,
       longBill: beat.props?.longBillLength ?? 0,
+      prevBeatId: beat.id,
+      beatElapsed: 0,
+      posePop: 0,
+      shakeTimer: 0,
+      shakeMag: 0,
+      prevCakeCount: beat.props?.cakeCount ?? 0,
+      cakeDropProgress: Array(8).fill(1) as number[],
+      prevDishesCount: beat.props?.dirtyDishesCount ?? 0,
+      dishesDrop: 1,
       time: 0,
-      bubbles: Array.from({ length: 7 }, (_, i): Bubble => ({
-        x: 90 + i * 24,
-        y: 340 - i * 22,
-        r: 5 + (i % 3) * 3,
-        vy: 24 + (i % 3) * 10,
-        phase: i * 1.1,
+      bubbles: Array.from({ length: 10 }, (_, i): Bubble => ({
+        x: 78 + i * 18,
+        y: 345 - i * 20,
+        r: 4.5 + (i % 3) * 3,
+        vy: 28 + (i % 4) * 11,
+        phase: i * 0.9,
       })),
     });
 
@@ -299,22 +308,62 @@ export const DuckTheaterV2Stage = forwardRef<DuckTheaterV2StageHandle, DuckTheat
 
         if (!cur.paused) {
           st.time += dt;
-          const lerp = cur.reducedMotion ? 1 : Math.min(1, dt * 6.2);
+          if (st.prevBeatId !== cur.beat.id) {
+            st.prevBeatId = cur.beat.id;
+            st.beatElapsed = 0;
+            st.posePop = cur.reducedMotion ? 0 : 1;
+            if (cur.beat.catPose === "walk_in") {
+              st.catX = 1.14;
+            }
+            if (cur.beat.camShake && !cur.reducedMotion) {
+              st.shakeTimer = 0.28;
+              st.shakeMag = cur.beat.camShake;
+            }
+            const nextCakes = cur.beat.props?.cakeCount ?? 0;
+            if (nextCakes > st.prevCakeCount && !cur.reducedMotion) {
+              for (let i = st.prevCakeCount; i < Math.min(8, nextCakes); i++) {
+                st.cakeDropProgress[i] = -((i - st.prevCakeCount) * 0.24);
+              }
+            } else if (nextCakes < st.prevCakeCount) {
+              for (let i = 0; i < 8; i++) st.cakeDropProgress[i] = 1;
+            }
+            st.prevCakeCount = nextCakes;
+
+            const nextDishes = cur.beat.props?.dirtyDishesCount ?? 0;
+            if (nextDishes > st.prevDishesCount && !cur.reducedMotion) {
+              st.dishesDrop = 0;
+            } else if (nextDishes <= st.prevDishesCount) {
+              st.dishesDrop = 1;
+            }
+            st.prevDishesCount = nextDishes;
+          }
+          st.beatElapsed += dt;
+          if (st.posePop > 0) st.posePop = Math.max(0, st.posePop - dt * 5.2);
+          if (st.shakeTimer > 0) st.shakeTimer = Math.max(0, st.shakeTimer - dt);
+          for (let i = 0; i < st.cakeDropProgress.length; i++) {
+            if (st.cakeDropProgress[i] < 1) {
+              st.cakeDropProgress[i] = Math.min(1, st.cakeDropProgress[i] + dt * 3.8);
+            }
+          }
+          if (st.dishesDrop < 1) st.dishesDrop = Math.min(1, st.dishesDrop + dt * 4.2);
+
+          const lerp = cur.reducedMotion ? 1 : Math.min(1, dt * 5.4);
           const camLerp = cur.reducedMotion ? 1 : Math.min(1, dt * 3.8);
           st.duckX += ((cur.beat.duckX ?? 0.36) - st.duckX) * lerp;
-          st.catX += ((cur.beat.catX ?? 0.74) - st.catX) * lerp;
+          const catLerp = cur.beat.catPose === "walk_in" ? Math.min(1, dt * 3.4) : lerp;
+          st.catX += ((cur.beat.catX ?? 0.74) - st.catX) * catLerp;
           st.camZoom += ((cur.reducedMotion ? 1 : (cur.beat.camZoom ?? 1)) - st.camZoom) * camLerp;
           st.camX += ((cur.beat.camX ?? 0.5) - st.camX) * camLerp;
           st.camY += ((cur.beat.camY ?? 0.5) - st.camY) * camLerp;
           st.cakeSlide += ((cur.beat.props?.cakeSlideOut ?? 0) - st.cakeSlide) * lerp;
-          st.longBill += ((cur.beat.props?.longBillLength ?? 0) - st.longBill) * lerp;
+          st.longBill += ((cur.beat.props?.longBillLength ?? 0) - st.longBill) * Math.min(1, dt * 3.2);
 
           if (!cur.reducedMotion && cur.beat.fx === "bubbles") {
             for (const b of st.bubbles) {
               b.y -= b.vy * dt;
-              if (b.y < 140) {
-                b.y = 350;
-                b.x = 85 + Math.random() * 140;
+              if (b.y < 120) {
+                b.y = 352;
+                b.x = 76 + Math.random() * 155;
               }
             }
           }
@@ -323,11 +372,13 @@ export const DuckTheaterV2Stage = forwardRef<DuckTheaterV2StageHandle, DuckTheat
         const assets = assetsRef.current;
         ctx.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
 
-        // Camera transform
+        // Camera transform (+ optional comedic thud micro-shake)
         ctx.save();
+        const shakeX = st.shakeTimer > 0 ? Math.sin(st.time * 65) * st.shakeMag * (st.shakeTimer / 0.28) : 0;
+        const shakeY = st.shakeTimer > 0 ? Math.cos(st.time * 58) * st.shakeMag * 0.6 * (st.shakeTimer / 0.28) : 0;
         const pivotX = LOGICAL_W * st.camX;
         const pivotY = LOGICAL_H * st.camY;
-        ctx.translate(pivotX, pivotY);
+        ctx.translate(pivotX + shakeX, pivotY + shakeY);
         ctx.scale(st.camZoom, st.camZoom);
         ctx.translate(-pivotX, -pivotY);
 
@@ -335,32 +386,45 @@ export const DuckTheaterV2Stage = forwardRef<DuckTheaterV2StageHandle, DuckTheat
         drawCoverImage(ctx, assets.scenes[cur.beat.scene], LOGICAL_W, LOGICAL_H);
 
         // 2. Characters (positioned behind table / sink counter)
-        const breath = cur.reducedMotion ? 0 : Math.sin(st.time * 2.6) * 2.2;
+        const breath = cur.reducedMotion ? 0 : Math.sin(st.time * 2.8) * 2.4;
         const duckSpeakBob =
           !cur.reducedMotion && cur.speaking && cur.beat.speaker === "duck"
-            ? Math.abs(Math.sin(st.time * 13)) * -5
+            ? Math.abs(Math.sin(st.time * 13)) * -6
             : 0;
         const catSpeakBob =
           !cur.reducedMotion && cur.speaking && cur.beat.speaker === "cat"
-            ? Math.abs(Math.sin(st.time * 12)) * -4.5
+            ? Math.abs(Math.sin(st.time * 12)) * -5
             : 0;
 
-        // Cat waiter
+        // Cat waiter (uses 6-frame walk cycle while walking in!)
         if (cur.beat.catVisible !== false) {
-          const catRef = CAT_V2_POSE_MAP[cur.beat.catPose];
+          const baseCatRef = CAT_V2_POSE_MAP[cur.beat.catPose];
+          const isCatWalking = cur.beat.catPose === "walk_in" && !cur.reducedMotion;
+          const catRef: SheetFrameRef = isCatWalking
+            ? { ...baseCatRef, frame: Math.floor(st.time * 9) % 6 }
+            : baseCatRef;
+          const catWalkHop = isCatWalking ? Math.abs(Math.sin(st.time * 9)) * -6 : 0;
           const catW = 166;
           const catH = 166;
           const catDrawX = st.catX * LOGICAL_W - catW / 2;
-          const catDrawY = LOGICAL_H * 0.44 + breath * 0.7 + catSpeakBob;
-          drawSheetFrame(ctx, assets.sheets[catRef.sheet], catRef, catDrawX, catDrawY, catW, catH, false);
+          const catDrawY = LOGICAL_H * 0.44 + breath * 0.7 + catSpeakBob + catWalkHop;
+          drawSheetFrame(ctx, assets.sheets[catRef.sheet], catRef, catDrawX, catDrawY, catW, catH, isCatWalking);
         }
 
-        // Koolo Duck
-        const duckRef = DUCK_V2_POSE_MAP[cur.beat.duckPose];
-        const duckW = 205;
-        const duckH = 205;
+        // Koolo Duck (supports multi-pose acting loops + subtle pose-switch squash/pop)
+        const activeDuckPose =
+          !cur.reducedMotion && cur.beat.duckLoopPoses && cur.beat.duckLoopPoses.length > 0
+            ? cur.beat.duckLoopPoses[
+                Math.floor(st.beatElapsed * (cur.beat.duckLoopFps ?? 4)) % cur.beat.duckLoopPoses.length
+              ]
+            : cur.beat.duckPose;
+        const duckRef = DUCK_V2_POSE_MAP[activeDuckPose];
+        const popScaleX = 1 + Math.sin(st.posePop * Math.PI) * 0.055;
+        const popScaleY = 1 - Math.sin(st.posePop * Math.PI) * 0.045;
+        const duckW = 205 * popScaleX;
+        const duckH = 205 * popScaleY;
         const duckDrawX = st.duckX * LOGICAL_W - duckW / 2;
-        const duckDrawY = LOGICAL_H * 0.39 + breath + duckSpeakBob;
+        const duckDrawY = LOGICAL_H * 0.39 + (205 - duckH) + breath + duckSpeakBob;
         drawSheetFrame(ctx, assets.sheets[duckRef.sheet], duckRef, duckDrawX, duckDrawY, duckW, duckH, false);
 
         // 3. Foreground Table / Sink Counter Occlusion + Props
@@ -397,7 +461,11 @@ export const DuckTheaterV2Stage = forwardRef<DuckTheaterV2StageHandle, DuckTheat
             ];
             for (let i = 0; i < Math.min(cakeCount, placements.length); i++) {
               const [cx, cy, size] = placements[i];
-              ctx.drawImage(cakeImg, cx + slidePx, cy, size, size);
+              const prog = Math.max(0, Math.min(1, st.cakeDropProgress[i] ?? 1));
+              if (prog <= 0) continue;
+              const dropOffset = (1 - prog) * (1 - prog) * -46;
+              const bounce = prog < 1 ? Math.sin(prog * Math.PI) * 0.08 : 0;
+              ctx.drawImage(cakeImg, cx + slidePx, cy + dropOffset, size * (1 + bounce), size * (1 - bounce * 0.7));
             }
           }
 
@@ -426,7 +494,8 @@ export const DuckTheaterV2Stage = forwardRef<DuckTheaterV2StageHandle, DuckTheat
           if (dishesImg && stackCount > 0) {
             ctx.drawImage(dishesImg, LOGICAL_W * 0.55, LOGICAL_H * 0.53, 92, 92);
             if (stackCount >= 5) {
-              ctx.drawImage(dishesImg, LOGICAL_W * 0.56, LOGICAL_H * 0.41, 88, 88);
+              const dropY = (1 - st.dishesDrop) * (1 - st.dishesDrop) * -90;
+              ctx.drawImage(dishesImg, LOGICAL_W * 0.56, LOGICAL_H * 0.41 + dropY, 88, 88);
             }
           }
         }

@@ -34,6 +34,7 @@ export function DuckTheaterV2Page() {
   const [muted, setMuted] = useState(false);
   const [showCaptions, setShowCaptions] = useState(true);
   const [speaking, setSpeaking] = useState(false);
+  const [slowReview, setSlowReview] = useState(false);
   const [choicesReady, setChoicesReady] = useState(false);
   const [polaroidUrl, setPolaroidUrl] = useState<string | null>(null);
 
@@ -175,6 +176,17 @@ export function DuckTheaterV2Page() {
       return next;
     });
   }, []);
+
+  const handleSpeakReviewLine = useCallback(
+    (lineEn: string) => {
+      stopLearningSpeech();
+      void speakLearningText(lineEn, "en-US", {
+        speed: slowReview ? "slow" : "normal",
+        pitch: 1.0,
+      }).catch(() => {});
+    },
+    [slowReview],
+  );
 
   // Keyboard shortcuts: 1 / 2 to pick choices, Space to pause/resume
   useEffect(() => {
@@ -326,27 +338,55 @@ export function DuckTheaterV2Page() {
               <p className="dtv2-ending-tagline">{node.ending.taglineZh}</p>
 
               <div className="dtv2-review-box">
-                <h2 className="dtv2-review-heading">本次選過的英文與收尾</h2>
+                <div className="dtv2-review-top">
+                  <h2 className="dtv2-review-heading">點句子聽發音與回顧</h2>
+                  <button
+                    type="button"
+                    className="dtv2-speed-btn"
+                    aria-pressed={slowReview}
+                    onClick={() => setSlowReview((v) => !v)}
+                  >
+                    {slowReview ? "慢速中" : "正常語速"}
+                  </button>
+                </div>
                 <ul className="dtv2-review-list">
                   {node.ending.chosenPath.map((step) => (
                     <li key={step.en} className="dtv2-review-item">
-                      <span className="dtv2-review-en">{step.en}</span>
-                      <span className="dtv2-review-zh">{step.zh}</span>
+                      <button
+                        type="button"
+                        className="dtv2-speak-line-btn"
+                        onClick={() => handleSpeakReviewLine(step.en)}
+                      >
+                        <span className="dtv2-review-en">{step.en}</span>
+                        <span className="dtv2-review-zh">{step.zh}</span>
+                      </button>
                     </li>
                   ))}
                   <li className="dtv2-review-item">
-                    <span className="dtv2-review-en">“{node.ending.closingLineEn}”</span>
-                    <span className="dtv2-review-zh">{node.ending.closingLineZh}</span>
+                    <button
+                      type="button"
+                      className="dtv2-speak-line-btn"
+                      onClick={() => handleSpeakReviewLine(node.ending!.closingLineEn)}
+                    >
+                      <span className="dtv2-review-en">"{node.ending.closingLineEn}"</span>
+                      <span className="dtv2-review-zh">{node.ending.closingLineZh}</span>
+                    </button>
                   </li>
                 </ul>
                 <p className="dtv2-review-note">{node.ending.highlightNoteZh}</p>
 
                 <details className="dtv2-compare-details">
-                  <summary>關鍵句型對照（4 句）</summary>
+                  <summary>關鍵句型對照（點擊可聽發音）</summary>
                   <ul className="dtv2-compare-list">
                     {episode.phraseComparisons.map((item) => (
                       <li key={item.en} className="dtv2-compare-item">
-                        <strong>{item.en}</strong>（{item.zh}）— {item.nuanceZh}
+                        <button
+                          type="button"
+                          className="dtv2-speak-line-btn"
+                          onClick={() => handleSpeakReviewLine(item.en)}
+                        >
+                          <strong>{item.en}</strong>（{item.zh}）— {item.nuanceZh}
+                        </button>
                       </li>
                     ))}
                   </ul>

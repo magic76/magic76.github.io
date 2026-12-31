@@ -203,7 +203,8 @@ test("storage handles corrupted JSON and blocked localStorage via in-memory fall
 test("standalone /demo/duck-theater route is lazy-loaded in App.tsx and cleans up speech on unmount", () => {
   const appSrc = fs.readFileSync(path.join(ROOT, "web-spa/src/App.tsx"), "utf8");
   assert.match(appSrc, /lazy\(\(\)=>import\("\.\/teacher\/duckTheaterV2\/DuckTheaterV2Page"\)\)/);
-  assert.match(appSrc, /path="\/demo\/duck-theater"/);
+  assert.match(appSrc, /path="\/demo\/duck-theater\/\*"/);
+  assert.match(appSrc, /!pathname\.startsWith\("\/demo\/"\)/);
 
   const pageSrc = fs.readFileSync(path.join(V2_DIR, "DuckTheaterV2Page.tsx"), "utf8");
   assert.match(pageSrc, /stopLearningSpeech\(\)/);
