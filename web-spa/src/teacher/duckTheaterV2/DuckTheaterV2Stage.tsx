@@ -3,6 +3,7 @@ import { actingAt, handshakeFrame, progress } from "./acting";
 import { drawCakes, drawPlates, drawSpeech } from "./stageDetails";
 import { initTheaterCanvas, roundRect } from "../duckCanvasShared";
 import { buildTheaterDirective, resolveGodotStageCoat } from "../godotStageProtocol";
+import type { DuckOutfitId } from "../duckWardrobe";
 import { useGodotStage } from "../useGodotStage";
 import {
   CAT_V2_POSE_MAP,
@@ -26,6 +27,7 @@ interface DuckTheaterV2StageProps {
   paused: boolean;
   speaking: boolean;
   reducedMotion: boolean;
+  outfit?: DuckOutfitId;
 }
 
 const LOGICAL_W = 390;
@@ -246,7 +248,7 @@ function drawComicFx(
 }
 
 export const DuckTheaterV2Stage = forwardRef<DuckTheaterV2StageHandle, DuckTheaterV2StageProps>(
-  function DuckTheaterV2Stage({ episode, onReady, beat, runToken, choosing, paused, speaking, reducedMotion }, ref) {
+  function DuckTheaterV2Stage({ episode, onReady, beat, runToken, choosing, paused, speaking, reducedMotion, outfit = "star" }, ref) {
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const assetsRef = useRef<LoadedTheaterV2Assets>({ scenes: {}, sheets: {}, props: {} });
     const propsRef = useRef({ beat, runToken, choosing, paused, speaking, reducedMotion });
@@ -260,7 +262,8 @@ export const DuckTheaterV2Stage = forwardRef<DuckTheaterV2StageHandle, DuckTheat
       choosing: Boolean(choosing),
       reducedMotion,
       coat: typeof window !== "undefined" ? resolveGodotStageCoat(window.location.search) : "star",
-    }), [episode?.id, beat, paused, speaking, choosing, reducedMotion]);
+      outfit,
+    }), [episode?.id, beat, paused, speaking, choosing, reducedMotion, outfit]);
     const godotStage = useGodotStage({
       mode: "theater",
       directive: theaterDirective,

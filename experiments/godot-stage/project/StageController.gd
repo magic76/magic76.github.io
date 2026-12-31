@@ -21,6 +21,7 @@ var _directive_callback
 
 var _mode := "tips"
 var _coat := "star"
+var _outfit := "star"
 var _duck_action := "idle"
 var _reduced := false
 var _playing := true
@@ -119,6 +120,17 @@ func apply_directive(d: Dictionary) -> void:
 	_mode = str(d.get("mode", _mode))
 	_coat = str(d.get("coat", _coat))
 	_hood_material.set_shader_parameter("original", _coat == "classic")
+	var next_outfit := str(d.get("outfit", _outfit))
+	if next_outfit != _outfit:
+		_outfit = next_outfit
+		_duck_rig.set_outfit(_outfit, _cache)
+		_hood_material.set_shader_parameter("outfit_id", _outfit_to_shader_id(_outfit))
+		if not _reduced:
+			_hop = maxf(_hop, 0.72)
+			_spawn_confetti(Vector2(_duck_x, _duck_y - 0.16), 10)
+	else:
+		_duck_rig.set_outfit(_outfit, _cache)
+		_hood_material.set_shader_parameter("outfit_id", _outfit_to_shader_id(_outfit))
 	_reduced = bool(d.get("reducedMotion", _reduced))
 	_playing = bool(d.get("playing", true))
 	_speaking = bool(d.get("speaking", false))
@@ -137,6 +149,17 @@ func apply_directive(d: Dictionary) -> void:
 		_apply_theater_directive(d)
 
 	queue_redraw()
+
+func _outfit_to_shader_id(outfit: String) -> int:
+	if outfit == "berry":
+		return 1
+	if outfit == "matcha":
+		return 2
+	if outfit == "sunny":
+		return 3
+	if outfit == "sakura":
+		return 4
+	return 0
 
 func _apply_tips_directive(d: Dictionary) -> void:
 	_guided = bool(d.get("guided", false))

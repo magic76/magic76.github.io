@@ -14,6 +14,16 @@ const PART_URLS := {
 	"foot_r": "/images/duck-rig/foot_r.webp",
 }
 
+const CHARM_URLS := {
+	"star": "/images/duck-rig/star.webp",
+	"berry": "/images/duck-rig/charm_berry.webp",
+	"matcha": "/images/duck-rig/charm_leaf.webp",
+	"sunny": "/images/duck-rig/charm_crown.webp",
+	"sakura": "/images/duck-rig/charm_sakura.webp",
+}
+
+var _outfit: String = "star"
+
 var _time: float = 0.0
 var _blink_timer: float = 2.8
 var _blink_amt: float = 0.0
@@ -33,6 +43,10 @@ var _cur_squash_y: float = 1.0
 func prefetch(cache: AssetCache) -> void:
 	for key in PART_URLS:
 		cache.request_texture(str(PART_URLS[key]))
+
+func set_outfit(outfit: String, cache: AssetCache) -> void:
+	_outfit = outfit if CHARM_URLS.has(outfit) else "star"
+	cache.request_texture(str(CHARM_URLS[_outfit]))
 
 func is_ready(cache: AssetCache) -> bool:
 	for key in PART_URLS:
@@ -213,10 +227,14 @@ func draw_puppet(canvas: CanvasItem, cache: AssetCache, center: Vector2, height:
 		canvas.draw_line(eye_l + Vector2(-9.0 * u, 2.0 * u), eye_l + Vector2(9.0 * u, 2.0 * u), Color("#3a281d"), maxf(2.0, 3.0 * u))
 		canvas.draw_line(eye_r + Vector2(-8.0 * u, 2.0 * u), eye_r + Vector2(8.0 * u, 2.0 * u), Color("#3a281d"), maxf(2.0, 3.0 * u))
 
-	# 6. Hood star charm with spring-pendulum physics
-	if tex_star != null:
+	# 6. Hood charm with spring-pendulum physics (switches per outfit, falls back to star while loading)
+	var charm_url := str(CHARM_URLS.get(_outfit, PART_URLS["star"]))
+	var tex_charm := cache.get_cached(charm_url)
+	if tex_charm == null:
+		tex_charm = tex_star
+	if tex_charm != null:
 		var star_pivot := head_xform * Vector2(0.0, -158.0 * u)
-		_draw_part(canvas, cam_xform, tex_star, star_pivot, head_rot + _star_angle, Vector2(0.0, -28.0 * u), 0.34 * u)
+		_draw_part(canvas, cam_xform, tex_charm, star_pivot, head_rot + _star_angle, Vector2(0.0, -28.0 * u), 0.34 * u)
 
 	canvas.draw_set_transform_matrix(cam_xform)
 

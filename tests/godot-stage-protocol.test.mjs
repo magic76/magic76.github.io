@@ -110,11 +110,13 @@ test("buildTipsDirective produces structured JSON directive with sprite URL, pro
     speaking: true,
     reducedMotion: false,
     coat: "star",
+    outfit: "sakura",
     pickedState: "correct",
   });
 
   assert.equal(directive.version, protocol.GODOT_STAGE_PROTOCOL_VERSION);
   assert.equal(directive.mode, "tips");
+  assert.equal(directive.outfit, "sakura");
   assert.equal(directive.guided, true);
   assert.equal(directive.classroomBgUrl, "/images/picture-english/duck-props/bg_classroom.webp");
   assert.equal(directive.catStudentUrl, "/images/picture-english/duck-props/prop_cat_student_f6_220x220.webp");
@@ -187,9 +189,11 @@ test("buildTheaterDirective resolves scene bg, character sheets, cueSheets, and 
     choosing: false,
     reducedMotion: false,
     coat: "star",
+    outfit: "matcha",
   });
 
   assert.equal(directive.mode, "theater");
+  assert.equal(directive.outfit, "matcha");
   assert.equal(directive.bgUrl, "/images/picture-english/duck-props/bg_cafe.webp");
   assert.match(directive.duckSheet.url, /duck_acting\.webp$/);
   assert.match(directive.catSheet.url, /cat_waiter_f6_220x220\.webp$/);
@@ -248,7 +252,7 @@ test("experiments/godot-stage skeleton defines dynamic WebP cache, dual-mode con
     assert.equal(fs.existsSync(path.join(STAGE_DIR, rel)), true, `missing ${rel}`);
   }
   const rigDir = path.join(ROOT, "web-spa/public/images/duck-rig");
-  for (const part of ["head", "body", "star", "wing_l", "wing_r", "foot_l", "foot_r"]) {
+  for (const part of ["head", "body", "star", "wing_l", "wing_r", "foot_l", "foot_r", "charm_berry", "charm_leaf", "charm_crown", "charm_sakura"]) {
     assert.equal(fs.existsSync(path.join(rigDir, `${part}.webp`)), true, `missing duck-rig/${part}.webp`);
   }
 
