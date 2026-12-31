@@ -14,8 +14,14 @@
 .dtv2-shell.is-immersive {
   position: fixed;
   inset: 0;
-  z-index: 60;
-  overflow-y: auto;
+  z-index: 200;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.dtv2-shell.is-immersive .dtv2-frame {
+  min-height: 0;
+  height: 100%;
 }
 
 .dtv2-frame {
@@ -223,6 +229,14 @@
   display: flex;
   flex-direction: column;
   gap: 9px;
+}
+
+.dtv2-choice-prompt {
+  margin: 0 0 2px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #5c3a22;
 }
 
 .dtv2-choice-btn {
