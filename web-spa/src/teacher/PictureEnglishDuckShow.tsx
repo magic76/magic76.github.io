@@ -1,3 +1,4 @@
+import {useMorningStage} from "./useMorningStage";
 import {useDuckFocus} from "./duckFocus";
 import {DuckPlayerIcon} from "./duckPlayerIcons";
 import {DuckVoiceStatus} from "./DuckVoiceStatus";
@@ -274,7 +275,9 @@ export function PictureEnglishDuckShow({
   useEffect(()=>()=>stopLearningSpeech(),[]);
 
   const storyImage=lesson.anchor?.image||`/images/picture-english/duck/${lesson.id}.webp`;
-  useDuckShowCanvas({guided,storyImage,canvasRef,beatRef,beatIdxRef,finishedRef,pickedStateRef,pokeRef,catPokeRef,catAsideRef,writing,playbackRef,animRef,speaking,redraw,setRevealed});
+  const morning=useMorningStage(zh&&!row&&!!pilot&&lesson.id==="wake-up"&&allBeats.length===20,
+    partStart+beatIdx,playing&&!responding&&!finished,replay);
+  useDuckShowCanvas({suspended:morning.ready,guided,storyImage,canvasRef,beatRef,beatIdxRef,finishedRef,pickedStateRef,pokeRef,catPokeRef,catAsideRef,writing,playbackRef,animRef,speaking,redraw,setRevealed});
 
   function playLine(index:number){
     setPosition({id:lesson.id,index});
@@ -329,7 +332,16 @@ export function PictureEnglishDuckShow({
   };
   return <section ref={rootRef} className="duck-show-shell" data-focus={fullscreen||undefined} data-hidden={!controlsVisible||undefined} role="region" aria-label={label("小鴨教學劇場","アヒル劇場","오리 극장","Koolo Duck Cinema Show")} onKeyDown={event=>{if(event.key==="Escape")setMore(false);wakeControls()}}>
     <div className="duck-show-stage">
-      <canvas ref={canvasRef} className="duck-show-canvas" width={460} height={350} aria-label={beat.subtitleEn+" — "+beat.subtitleZh} onClick={handleStageClick}/>
+      {!morning.ready&&<canvas ref={canvasRef} className="duck-show-canvas" width={460} height={350} aria-label={beat.subtitleEn+" — "+beat.subtitleZh} onClick={handleStageClick}/>}
+      {morning.src&&<iframe ref={morning.frame} title={beat.subtitleEn} src={morning.src}
+        className="duck-show-canvas" tabIndex={-1}
+        style={{border:0,pointerEvents:"none",aspectRatio:"1",height:"auto",margin:"auto",
+          width:fullscreen?"min(100%,100cqh)":"100%",...(!morning.ready?{position:"absolute",inset:0,visibility:"hidden"} as const:{})}}/>}
+      {morning.ready&&<button type="button" aria-label={beat.subtitleEn}
+        onClick={fullscreen?()=>toggleControls():()=>togglePlayback()}
+        style={{position:"absolute",inset:0,width:"100%",height:"100%",border:0,background:"transparent",cursor:"pointer"}}>
+        {!showSubtitles&&<span style={{position:"absolute",bottom:"5%",left:"5%",width:"90%",background:"#fff9edee",borderRadius:10,color:"#064f45",fontWeight:700,padding:"6px 0"}}>{beat.subtitleEn}</span>}
+      </button>}
       <div className="duck-show-progress" aria-hidden="true"><span style={{width:`${((beatIdx+1)/Math.max(1,beats.length))*100}%`}}/></div>
       <button type="button" className="duck-expand" onClick={toggleFullscreen} aria-label={fullscreen?label("退出全螢幕","全画面を終了","전체 화면 종료","Exit fullscreen"):label("全螢幕","全画面","전체 화면","Fullscreen")}><DuckPlayerIcon name={fullscreen?"shrink":"expand"}/></button>
     </div>

@@ -159,6 +159,7 @@ type DuckShowAnimState={
  particles:DuckCanvasParticle[];
 };
 type DuckShowCanvasInput={
+ suspended?:boolean;
  guided:boolean;storyImage?:string;canvasRef:Ref<HTMLCanvasElement|null>;beatRef:Ref<ShowSceneBeat>;beatIdxRef:Ref<number>;
  finishedRef:Ref<boolean>;pickedStateRef:Ref<"none"|"correct"|"incorrect">;
  pokeRef:Ref<{until:number;action:DuckAction}>;catPokeRef:Ref<{until:number}>;
@@ -169,10 +170,11 @@ type DuckShowCanvasInput={
 };
 
 export function useDuckShowCanvas(input:DuckShowCanvasInput){
-  const {guided,storyImage}=input,latest=useRef(input);
+  const {guided,storyImage,suspended}=input,latest=useRef(input);
   latest.current=input;
   // Canvas 2D Cinema Renderer
   useEffect(()=>{
+    if(suspended)return;
     const {canvasRef,beatRef,beatIdxRef,finishedRef,pickedStateRef,pokeRef,catPokeRef,catAsideRef,writing,playbackRef,animRef,speaking,redraw,setRevealed}=latest.current;
     let active=true;
     let rafId=0;
@@ -849,6 +851,6 @@ export function useDuckShowCanvas(input:DuckShowCanvasInput){
 
     void start();
     return()=>{active=false;redraw.current=null;if(rafId)cancelAnimationFrame(rafId)};
-  },[guided,storyImage]);
+  },[guided,storyImage,suspended]);
 
 }
