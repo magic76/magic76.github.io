@@ -23,6 +23,27 @@ const canvas = document.getElementById('canvas');
 const statusEl = document.getElementById('status');
 const bootStart = performance.now();
 
+// Preserve WebGL drawing buffer so Theater V2 ending Polaroid snapshots always capture the rendered frame.
+const nativeGetContext = canvas.getContext.bind(canvas);
+canvas.getContext = function (type, attrs) {
+  if (type === 'webgl2' || type === 'webgl') {
+    return nativeGetContext(type, Object.assign({}, attrs || {}, { preserveDrawingBuffer: true }));
+  }
+  return nativeGetContext(type, attrs);
+};
+
+window.kooloCaptureSnapshot = function () {
+  try {
+    return canvas.toDataURL('image/webp', 0.88);
+  } catch {
+    try {
+      return canvas.toDataURL('image/png');
+    } catch {
+      return null;
+    }
+  }
+};
+
 window.kooloStageConfig = {
   mode: params.get('mode') === 'theater' ? 'theater' : 'tips',
   coat: params.get('coat') === 'classic' ? 'classic' : 'star',

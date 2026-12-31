@@ -303,6 +303,18 @@ export const DuckTheaterV2Stage = forwardRef<DuckTheaterV2StageHandle, DuckTheat
 
     useImperativeHandle(ref, () => ({
       captureSnapshot: () => {
+        if (godotStage.active) {
+          const win = godotStage.frame.current?.contentWindow as
+            | (Window & { kooloCaptureSnapshot?: () => string | null })
+            | null;
+          try {
+            const shot = win?.kooloCaptureSnapshot?.();
+            if (shot) return shot;
+          } catch {
+            /* Fall through to null if cross-origin or unavailable */
+          }
+          return null;
+        }
         const canvas = canvasRef.current;
         if (!canvas) return null;
         try {
@@ -315,7 +327,7 @@ export const DuckTheaterV2Stage = forwardRef<DuckTheaterV2StageHandle, DuckTheat
           }
         }
       },
-    }));
+    }), [godotStage.active, godotStage.frame]);
 
     useEffect(() => {
       if (godotStage.active) return undefined;

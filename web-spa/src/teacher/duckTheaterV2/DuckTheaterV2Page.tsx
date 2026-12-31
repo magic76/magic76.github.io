@@ -16,6 +16,7 @@ import {
   type TheaterPlayerState,
 } from "./engine";
 import { EPISODE_WHOS_PAYING } from "./episodeWhosPaying";
+import { SCENE_BG_URLS } from "./assets";
 import { playTheaterV2Sfx } from "./sfx";
 import { loadDiscoveredEndings, recordDiscoveredEnding } from "./storage";
 import { DuckOutfitPicker } from "../DuckOutfitPicker";
@@ -390,9 +391,9 @@ export function DuckTheaterV2Player({
           <div className="dtv2-ending-overlay" role="dialog" aria-modal="true" aria-label="結局拍立得回顧">
             <article className="dtv2-polaroid" data-testid={`dtv2-ending-${node.ending.code}`}>
               <div className="dtv2-polaroid-photo-wrap">
-                {polaroidUrl && (
+                {(polaroidUrl || SCENE_BG_URLS[beat.scene]) && (
                   <img
-                    src={polaroidUrl}
+                    src={polaroidUrl || SCENE_BG_URLS[beat.scene]}
                     alt={`${node.ending.code} ${node.ending.titleZh}`}
                     className="dtv2-polaroid-photo"
                   />
