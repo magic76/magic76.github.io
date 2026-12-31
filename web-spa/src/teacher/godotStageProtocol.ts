@@ -1,5 +1,5 @@
 import type {DuckAction} from "../components/KooloDuckBuddy";
-import {SPRITE_BASE} from "./duckCanvasShared";
+import {PROP_BASE,SPRITE_BASE} from "./duckCanvasShared";
 import type {TheaterPoseId,TheaterPropKind} from "./duckTheaterScenes";
 import type {
   CatV2Pose,
@@ -29,10 +29,29 @@ export interface GodotSheetRef{
   loop?:boolean;
 }
 
+export type TipsPropDepth="front"|"behind"|"inside"|"between"|"over"|"under";
+
+export interface TipsPropUrls{
+  main?:string;
+  back?:string;
+  front?:string;
+}
+
+export interface TipsPoseLayout{
+  duckX:number;
+  duckY:number;
+  propX:number;
+  propY:number;
+  depth:TipsPropDepth;
+  duckScale:number;
+  propScale:number;
+}
+
 export interface GodotTipsDirective{
   version:number;
   mode:"tips";
   lessonId:string;
+  guided:boolean;
   beatIndex:number;
   beatId:string;
   playing:boolean;
@@ -41,10 +60,15 @@ export interface GodotTipsDirective{
   reducedMotion:boolean;
   coat:GodotStageCoat;
   bgUrl:string;
+  classroomBgUrl?:string;
+  catStudentUrl?:string;
   duckAction:DuckAction;
   duckSpriteUrl:string;
   prop:TheaterPropKind;
+  propUrls:TipsPropUrls;
   pose:TheaterPoseId;
+  layout:TipsPoseLayout;
+  cardText?:string;
   fx:"none"|"star"|"question"|"aha"|"steam";
   pickedState:"none"|"correct"|"incorrect";
   subtitleEn:string;
@@ -93,6 +117,7 @@ export interface TipsBeatLike{
   duckAction:DuckAction;
   prop:TheaterPropKind;
   pose:TheaterPoseId;
+  cardText?:string;
   fx?:"none"|"star"|"question"|"aha"|"steam";
 }
 
@@ -113,8 +138,54 @@ export function duckActionSpriteUrl(action:DuckAction):string{
   return `${SPRITE_BASE}/duck_${action}_f6_320x320.webp`;
 }
 
+export function tipsPropUrls(prop:TheaterPropKind):TipsPropUrls{
+  if(prop==="box"){
+    return {
+      main:`${PROP_BASE}/prop_box.webp`,
+      back:`${PROP_BASE}/prop_box_back.webp`,
+      front:`${PROP_BASE}/prop_box_front.webp`,
+    };
+  }
+  if(prop==="coffee")return {main:`${PROP_BASE}/prop_coffee.webp`};
+  if(prop==="book")return {main:`${PROP_BASE}/prop_book.webp`};
+  if(prop==="key")return {main:`${PROP_BASE}/prop_key.webp`};
+  return {main:`${PROP_BASE}/prop_chalkboard.webp`};
+}
+
+const DEFAULT_TIPS_LAYOUT:TipsPoseLayout={
+  duckX:0.38,duckY:0.70,propX:0.64,propY:0.74,depth:"front",duckScale:1,propScale:1,
+};
+
+const TIPS_POSE_LAYOUTS:Record<TheaterPoseId,TipsPoseLayout>={
+  in_box:{duckX:0.50,duckY:0.66,propX:0.50,propY:0.74,depth:"inside",duckScale:0.88,propScale:1.12},
+  into_box:{duckX:0.50,duckY:0.58,propX:0.50,propY:0.74,depth:"inside",duckScale:0.90,propScale:1.12},
+  out_of_box:{duckX:0.68,duckY:0.68,propX:0.38,propY:0.75,depth:"front",duckScale:1.0,propScale:1.02},
+  on_box:{duckX:0.50,duckY:0.46,propX:0.50,propY:0.76,depth:"over",duckScale:0.92,propScale:1.08},
+  over_box:{duckX:0.50,duckY:0.38,propX:0.50,propY:0.76,depth:"over",duckScale:0.92,propScale:1.05},
+  under_box:{duckX:0.50,duckY:0.78,propX:0.50,propY:0.56,depth:"under",duckScale:0.84,propScale:1.08},
+  at_box:{duckX:0.32,duckY:0.70,propX:0.62,propY:0.74,depth:"front",duckScale:1.0,propScale:1.0},
+  behind_box:{duckX:0.50,duckY:0.62,propX:0.50,propY:0.75,depth:"behind",duckScale:0.90,propScale:1.12},
+  in_front_box:{duckX:0.50,duckY:0.74,propX:0.50,propY:0.66,depth:"front",duckScale:1.02,propScale:1.04},
+  between_boxes:{duckX:0.50,duckY:0.70,propX:0.50,propY:0.74,depth:"between",duckScale:0.90,propScale:0.86},
+  hold_prop:{duckX:0.40,duckY:0.70,propX:0.56,propY:0.66,depth:"front",duckScale:1.0,propScale:0.74},
+  pick_prop:{duckX:0.40,duckY:0.72,propX:0.58,propY:0.78,depth:"front",duckScale:1.0,propScale:0.74},
+  give_prop:{duckX:0.36,duckY:0.70,propX:0.62,propY:0.66,depth:"front",duckScale:1.0,propScale:0.76},
+  bring_prop:{duckX:0.46,duckY:0.70,propX:0.62,propY:0.67,depth:"front",duckScale:1.0,propScale:0.76},
+  take_prop:{duckX:0.54,duckY:0.70,propX:0.38,propY:0.68,depth:"front",duckScale:1.0,propScale:0.76},
+  find_prop:{duckX:0.36,duckY:0.70,propX:0.64,propY:0.74,depth:"front",duckScale:1.0,propScale:0.82},
+  drop_prop:{duckX:0.38,duckY:0.68,propX:0.62,propY:0.84,depth:"front",duckScale:1.0,propScale:0.76},
+  card_focus:{duckX:0.34,duckY:0.72,propX:0.64,propY:0.52,depth:"front",duckScale:0.96,propScale:1.0},
+  card_ok:{duckX:0.36,duckY:0.70,propX:0.64,propY:0.52,depth:"front",duckScale:1.0,propScale:1.0},
+  card_warn:{duckX:0.36,duckY:0.72,propX:0.64,propY:0.52,depth:"front",duckScale:0.96,propScale:1.0},
+};
+
+export function tipsPoseLayout(pose:TheaterPoseId):TipsPoseLayout{
+  return TIPS_POSE_LAYOUTS[pose]??DEFAULT_TIPS_LAYOUT;
+}
+
 export function buildTipsDirective(input:{
   lessonId:string;
+  guided?:boolean;
   beatIndex:number;
   beat:TipsBeatLike;
   bgUrl:string;
@@ -126,10 +197,12 @@ export function buildTipsDirective(input:{
   pickedState:"none"|"correct"|"incorrect";
   customPlugin?:"morning-wake-up";
 }):GodotTipsDirective{
+  const guided=Boolean(input.guided);
   return {
     version:GODOT_STAGE_PROTOCOL_VERSION,
     mode:"tips",
     lessonId:input.lessonId,
+    guided,
     beatIndex:input.beatIndex,
     beatId:input.beat.id,
     playing:input.playing,
@@ -138,10 +211,17 @@ export function buildTipsDirective(input:{
     reducedMotion:input.reducedMotion,
     coat:input.coat,
     bgUrl:input.bgUrl,
+    ...(guided?{
+      classroomBgUrl:`${PROP_BASE}/bg_classroom.webp`,
+      catStudentUrl:`${PROP_BASE}/prop_cat_student_f6_220x220.webp`,
+    }:{}),
     duckAction:input.beat.duckAction,
     duckSpriteUrl:duckActionSpriteUrl(input.beat.duckAction),
     prop:input.beat.prop,
+    propUrls:tipsPropUrls(input.beat.prop),
     pose:input.beat.pose,
+    layout:tipsPoseLayout(input.beat.pose),
+    ...(input.beat.cardText?{cardText:input.beat.cardText}:{}),
     fx:input.beat.fx??"none",
     pickedState:input.pickedState,
     subtitleEn:input.beat.subtitleEn,

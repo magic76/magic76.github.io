@@ -281,6 +281,7 @@ export function PictureEnglishDuckShow({
   const pickedState:"none"|"correct"|"incorrect"=pickedChoice===null?"none":beat.answerChoices?.[pickedChoice]?.correct?"correct":"incorrect";
   const stageDirective=useMemo(()=>beat?buildTipsDirective({
     lessonId:lesson.id,
+    guided,
     beatIndex:partStart+beatIdx,
     beat,
     bgUrl:storyImage,
@@ -291,7 +292,7 @@ export function PictureEnglishDuckShow({
     coat:typeof window!=="undefined"?resolveGodotStageCoat(window.location.search):"star",
     pickedState,
     customPlugin:legacyMorningEligible?"morning-wake-up":undefined,
-  }):null,[lesson.id,partStart,beatIdx,beat,storyImage,stagePlaying,pickedState,legacyMorningEligible]);
+  }):null,[lesson.id,guided,partStart,beatIdx,beat,storyImage,stagePlaying,pickedState,legacyMorningEligible]);
   const godotStage=useGodotStage({
     mode:"tips",
     directive:stageDirective,
