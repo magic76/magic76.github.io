@@ -258,6 +258,8 @@ export const DuckTheaterV2Stage = forwardRef<DuckTheaterV2StageHandle, DuckTheat
       camY: beat.camY ?? 0.5,
       longBill: beat.props?.longBillLength ?? 0,
       prevBeatId: beat.id,
+      prevDuckPose: beat.duckPose as string,
+      duckPoseElapsed: 0,
       runToken,
       beatElapsed: 0,
       posePop: 0,
@@ -353,6 +355,12 @@ export const DuckTheaterV2Stage = forwardRef<DuckTheaterV2StageHandle, DuckTheat
         const still = cur.reducedMotion;
         const shot = actingAt(cur.beat, ms, still);
         if (!cur.paused) {
+          if (st.prevDuckPose !== shot.duck) {
+            st.prevDuckPose = shot.duck;
+            st.duckPoseElapsed = 0;
+          } else {
+            st.duckPoseElapsed += dt;
+          }
           const lerp = still || cur.choosing ? 1 : Math.min(1, dt * 5.4);
           const camLerp = still || cur.choosing ? 1 : Math.min(1, dt * 3.8);
           st.duckX += (shot.duckX - st.duckX) * lerp;
@@ -397,28 +405,38 @@ export const DuckTheaterV2Stage = forwardRef<DuckTheaterV2StageHandle, DuckTheat
         drawCoverImage(ctx, assets.scenes[cur.beat.scene], LOGICAL_W, Math.max(LOGICAL_H, height));
         ctx.restore();
 
-        // 2. Characters (positioned behind table / sink counter)
-        const breath = cur.reducedMotion ? 0 : Math.sin(st.time * 2.8) * 2.4;
-        const duckTalking = !still && cur.speaking && cur.beat.speaker === "duck";
-        const catTalking = !still && cur.speaking && cur.beat.speaker === "cat";
+        // 2. Characters (positioned behind table / sink counter; hold calmly while choosing)
+        const breath = still || cur.choosing ? 0 : Math.sin(st.time * 1.6) * 0.9;
+        const duckTalking = !still && !cur.choosing && cur.speaking && cur.beat.speaker === "duck";
+        const catTalking = !still && !cur.choosing && cur.speaking && cur.beat.speaker === "cat";
         if (cur.beat.catVisible !== false) {
           const base = CAT_V2_POSE_MAP[shot.cat];
-          const walk = shot.cat === "walk_in" && !still;
-          const animate = base.animateAll && !still && (shot.cat !== "shared_talk" || catTalking);
-          const cat = animate
-            ? { ...base, frame: Math.floor(st.beatElapsed * (walk ? 9 : 6)) % (base.cols * base.rows) }
-            : base;
+          const walk = shot.cat === "walk_in" && !still && !cur.choosing;
+          const animate = base.animateAll && !still && !cur.choosing && (shot.cat !== "shared_talk" || catTalking);
+          const totalCat = base.cols * base.rows;
+          const catFrame = animate
+            ? base.loop !== false
+              ? Math.floor(st.beatElapsed * (walk ? 8 : 5)) % totalCat
+              : Math.min(totalCat - 1, Math.floor(st.beatElapsed * 5))
+            : base.frame;
+          const cat = catFrame === base.frame ? base : { ...base, frame: catFrame };
           const size = 184;
           const x = st.catX * LOGICAL_W - size / 2;
-          const y = 183 + breath * .65 - (walk ? Math.abs(Math.sin(st.time * 9)) * 6 : 0);
+          const y = 183 + breath * .65 - (walk ? Math.abs(Math.sin(st.time * 8)) * 4.5 : 0);
           drawSheetFrame(ctx, assets.sheets[cat.sheet], cat, x, y, size, size, walk);
           if (catTalking) drawSpeech(ctx, shot.cat, x, y, size, st.beatElapsed);
         }
 
         const base = DUCK_V2_POSE_MAP[shot.duck];
-        const animate = base.animateAll && !still && (shot.duck !== "shared_talk" || duckTalking);
+        const animate = base.animateAll && !still && !cur.choosing && (shot.duck !== "shared_talk" || duckTalking);
+        const totalDuck = base.cols * base.rows;
+        const oneShotHold = base.animateAll && base.loop === false && cur.choosing ? totalDuck - 1 : base.frame;
         const frame = closeUp && !still ? handshakeFrame(ms)
-          : animate ? Math.floor(st.beatElapsed * 6) % (base.cols * base.rows) : base.frame;
+          : animate
+            ? base.loop !== false
+              ? Math.floor(st.duckPoseElapsed * 5.5) % totalDuck
+              : Math.min(totalDuck - 1, Math.floor(st.duckPoseElapsed * 5.5))
+            : oneShotHold;
         const duck = frame === base.frame ? base : { ...base, frame };
         const size = closeUp ? (height < 400 ? 279 : 306) : 235;
         const x = (closeUp ? .5 : st.duckX) * LOGICAL_W - size / 2;

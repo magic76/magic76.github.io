@@ -253,6 +253,12 @@ test("Route A integrates V2 interactive short into TheaterShelf, EnglishScenario
   assert.match(pageSrc, /createPortal\(content,\s*document\.body\)/);
   assert.match(pageSrc, /node\.choicePrompt/);
   assert.match(cssSrc, /z-index:\s*200/);
+
+  const assetsSrc = fs.readFileSync(path.join(V2_DIR, "assets.ts"), "utf8");
+  assert.match(assetsSrc, /shared_wave:.*loop:\s*false/);
+  assert.match(assetsSrc, /shared_point:.*loop:\s*false/);
+  assert.match(assetsSrc, /shared_shrug:.*loop:\s*false/);
+  assert.match(assetsSrc, /shared_dance:.*loop:\s*true/);
 });
 
 const movement = loadTsModule("acting.ts", "actingAt, handshakeFrame, plateTop, progress");
