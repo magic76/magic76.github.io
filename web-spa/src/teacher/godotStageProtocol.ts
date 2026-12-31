@@ -154,7 +154,9 @@ function readStageParam(search:string,hash:string,key:string):string|null{
 
 export function isGodotStageEnabled(search:string,_hostname:string,eligible=true,hash=""):boolean{
   if(!eligible)return false;
-  return readStageParam(search,hash,"duckStage")==="godot"||readStageParam(search,hash,"godotStage")==="1";
+  if(readStageParam(search,hash,"duckStage")==="canvas")return false;
+  if(readStageParam(search,hash,"godotStage")==="0")return false;
+  return true;
 }
 
 export function resolveGodotStageCoat(search:string,hash=""):GodotStageCoat{
