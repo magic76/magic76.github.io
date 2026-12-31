@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from "react";
 import {
   isGodotStageEnabled,
+  isLoopbackHost,
   LEGACY_MORNING_BASE,
   LEGACY_MORNING_MARKER,
   parseStageGuestMessage,
@@ -59,9 +60,10 @@ async function probeMarker(url:string,expected:string,signal:AbortSignal):Promis
 export function useGodotStage(options:UseGodotStageOptions):UseGodotStageResult{
   const {mode,eligible=true,directive,replay,legacyMorningFallback}=options;
   const search=typeof window!=="undefined"?window.location.search:"";
+  const hash=typeof window!=="undefined"?window.location.hash:"";
   const hostname=typeof window!=="undefined"?window.location.hostname:"";
-  const enabled=isGodotStageEnabled(search,hostname,eligible);
-  const coat=resolveGodotStageCoat(search);
+  const enabled=isGodotStageEnabled(search,hostname,eligible,hash);
+  const coat=resolveGodotStageCoat(search,hash);
   const reducedMotion=typeof window!=="undefined"&&typeof window.matchMedia==="function"
     ?window.matchMedia("(prefers-reduced-motion: reduce)").matches
     :false;
@@ -70,7 +72,7 @@ export function useGodotStage(options:UseGodotStageOptions):UseGodotStageResult{
   const previousKey=useRef("");
   const [phase,setPhase]=useState<"off"|"loading"|"ready">("off");
   const [runtime,setRuntime]=useState<StageRuntimeKind|null>(null);
-  const allowLegacy=Boolean(legacyMorningFallback?.eligible);
+  const allowLegacy=Boolean(legacyMorningFallback?.eligible)&&isLoopbackHost(hostname);
 
   useEffect(()=>{
     if(!enabled)return;

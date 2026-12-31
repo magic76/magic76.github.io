@@ -78,6 +78,11 @@ https://:version.magic76-github-io.pages.dev/*
 /sw.js
   Cache-Control: no-store, max-age=0, must-revalidate
 
+# Opt-in Godot Web preview runtime (not an SEO entry point; safe to cache for 1 hour).
+/godot-stage-preview/*
+  X-Robots-Tag: noindex
+  Cache-Control: public, max-age=3600
+
 /site.webmanifest
   Cache-Control: no-cache, must-revalidate
 

@@ -1,0 +1,81 @@
+name: Export Koolo Universal Godot Stage (Preview)
+
+on:
+  workflow_dispatch:
+    inputs:
+      godot_version:
+        description: "Godot release tag (e.g. 4.8-stable)"
+        required: false
+        default: "4.8-stable"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: godot-stage-export
+  cancel-in-progress: true
+
+jobs:
+  export-web:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Cache Godot binary and export templates
+        id: godot-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/godot-bin
+            ~/.local/share/godot/export_templates
+          key: godot-web-${{ inputs.godot_version || '4.8-stable' }}
+
+      - name: Download Godot and Web export templates
+        if: steps.godot-cache.outputs.cache-hit != 'true'
+        env:
+          GODOT_TAG: ${{ inputs.godot_version || '4.8-stable' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          GODOT_DOT="${GODOT_TAG//-/.}"
+          mkdir -p /tmp/godot-bin "$HOME/.local/share/godot/export_templates/${GODOT_DOT}"
+          BASE="https://github.com/godotengine/godot/releases/download/${GODOT_TAG}"
+          curl -fSL "${BASE}/Godot_v${GODOT_TAG}_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -o /tmp/godot.zip -d /tmp/godot-bin
+          mv "/tmp/godot-bin/Godot_v${GODOT_TAG}_linux.x86_64" /tmp/godot-bin/godot
+          chmod +x /tmp/godot-bin/godot
+          rm -f /tmp/godot.zip
+
+          curl -fSL "${BASE}/Godot_v${GODOT_TAG}_export_templates.tpz" -o /tmp/templates.tpz
+          unzip -o /tmp/templates.tpz -d /tmp/templates-unpack
+          mv /tmp/templates-unpack/templates/* "$HOME/.local/share/godot/export_templates/${GODOT_DOT}/"
+          rm -rf /tmp/templates.tpz /tmp/templates-unpack
+
+      - name: Export universal Godot Web stage
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="/tmp/godot-bin:$PATH"
+          godot --version
+          sh experiments/godot-stage/build.sh --preview
+          ls -lh web-spa/godot-stage-preview/
+          tar -czf /tmp/godot-stage-preview.tar.gz -C web-spa/godot-stage-preview \
+            index.html index.js index.wasm index.pck ready.txt
+          ls -lh /tmp/godot-stage-preview.tar.gz
+
+      - name: Publish preview bundle to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="godot-stage-preview"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" /tmp/godot-stage-preview.tar.gz --clobber
+          else
+            gh release create "$TAG" /tmp/godot-stage-preview.tar.gz \
+              --prerelease \
+              --title "Koolo Universal Godot Stage Preview" \
+              --notes "Automated Web export of experiments/godot-stage for opt-in ?duckStage=godot preview."
+          fi

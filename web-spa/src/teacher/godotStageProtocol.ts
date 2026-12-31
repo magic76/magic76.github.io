@@ -138,15 +138,27 @@ export interface TipsBeatLike{
 
 const LOCAL_HOSTS=new Set(["localhost","127.0.0.1","[::1]"]);
 
-export function isGodotStageEnabled(search:string,hostname:string,eligible=true):boolean{
-  if(!eligible||!LOCAL_HOSTS.has(hostname))return false;
-  const params=new URLSearchParams(search);
-  return params.get("duckStage")==="godot"||params.get("godotStage")==="1";
+export function isLoopbackHost(hostname:string):boolean{
+  return LOCAL_HOSTS.has(hostname);
 }
 
-export function resolveGodotStageCoat(search:string):GodotStageCoat{
-  const params=new URLSearchParams(search);
-  return params.get("coat")==="classic"?"classic":"star";
+function readStageParam(search:string,hash:string,key:string):string|null{
+  const direct=new URLSearchParams(search).get(key);
+  if(direct!==null)return direct;
+  const queryIndex=hash.indexOf("?");
+  if(queryIndex>=0){
+    return new URLSearchParams(hash.slice(queryIndex+1)).get(key);
+  }
+  return null;
+}
+
+export function isGodotStageEnabled(search:string,_hostname:string,eligible=true,hash=""):boolean{
+  if(!eligible)return false;
+  return readStageParam(search,hash,"duckStage")==="godot"||readStageParam(search,hash,"godotStage")==="1";
+}
+
+export function resolveGodotStageCoat(search:string,hash=""):GodotStageCoat{
+  return readStageParam(search,hash,"coat")==="classic"?"classic":"star";
 }
 
 export function duckActionSpriteUrl(action:DuckAction):string{
