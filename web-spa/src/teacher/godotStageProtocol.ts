@@ -1,9 +1,18 @@
 import type {DuckAction} from "../components/KooloDuckBuddy";
 import {PROP_BASE,SPRITE_BASE} from "./duckCanvasShared";
 import type {TheaterPoseId,TheaterPropKind} from "./duckTheaterScenes";
+import {
+  CAT_V2_POSE_MAP,
+  DUCK_V2_POSE_MAP,
+  PROP_URLS,
+  SCENE_BG_URLS,
+  SHEET_URLS,
+  type SheetFrameRef,
+} from "./duckTheaterV2/assets";
 import type {
   CatV2Pose,
   DuckV2Pose,
+  TheaterBeat,
   TheaterCue,
   TheaterFxId,
   TheaterPropsState,
@@ -93,13 +102,19 @@ export interface GodotTheaterDirective{
   catPose:CatV2Pose;
   duckSheet:GodotSheetRef;
   catSheet:GodotSheetRef;
+  duckLoopPoses?:readonly DuckV2Pose[];
+  duckLoopFps?:number;
   duckX:number;
   catX:number;
   camZoom:number;
   camX:number;
+  camShake?:number;
+  durationMs:number;
   speaker:TheaterSpeaker;
   fx:TheaterFxId;
   props:TheaterPropsState;
+  propUrls:Record<string,string>;
+  cueSheets:Record<string,GodotSheetRef>;
   cues:readonly TheaterCue[];
 }
 
@@ -227,6 +242,86 @@ export function buildTipsDirective(input:{
     subtitleEn:input.beat.subtitleEn,
     subtitleZh:input.beat.subtitleZh,
     ...(input.customPlugin?{customPlugin:input.customPlugin}:{}),
+  };
+}
+
+export function resolveTheaterSheetRef(ref:SheetFrameRef):GodotSheetRef{
+  return {
+    url:SHEET_URLS[ref.sheet]??"",
+    frame:ref.frame,
+    cols:ref.cols,
+    rows:ref.rows,
+    ...(ref.animateAll?{animateAll:true}:{}),
+    ...(ref.loop!==undefined?{loop:ref.loop}:{}),
+  };
+}
+
+export function buildTheaterDirective(input:{
+  episodeId:string;
+  beat:TheaterBeat;
+  playing:boolean;
+  restart:boolean;
+  speaking:boolean;
+  choosing:boolean;
+  reducedMotion:boolean;
+  coat:GodotStageCoat;
+}):GodotTheaterDirective{
+  const {beat}=input;
+  const props=beat.props??{};
+  const propUrls:Record<string,string>={};
+  if(props.billOnTable&&PROP_URLS.bill)propUrls.bill=PROP_URLS.bill;
+  if(props.longBillLength&&PROP_URLS.long_bill)propUrls.long_bill=PROP_URLS.long_bill;
+  if(props.cakeCount&&PROP_URLS.cake)propUrls.cake=PROP_URLS.cake;
+  if(props.centerProp&&PROP_URLS[props.centerProp])propUrls[props.centerProp]=PROP_URLS[props.centerProp];
+  if(beat.scene==="cafe"&&props.billOnTable!==undefined&&PROP_URLS.coffee)propUrls.coffee=PROP_URLS.coffee;
+
+  const cueSheets:Record<string,GodotSheetRef>={};
+  const registerDuck=(pose:DuckV2Pose)=>{
+    const key=`duck:${pose}`;
+    if(!cueSheets[key])cueSheets[key]=resolveTheaterSheetRef(DUCK_V2_POSE_MAP[pose]);
+  };
+  const registerCat=(pose:CatV2Pose)=>{
+    const key=`cat:${pose}`;
+    if(!cueSheets[key])cueSheets[key]=resolveTheaterSheetRef(CAT_V2_POSE_MAP[pose]);
+  };
+  registerDuck(beat.duckPose);
+  registerCat(beat.catPose);
+  for(const pose of beat.duckLoopPoses??[])registerDuck(pose);
+  for(const cue of beat.cues??[]){
+    if(cue.duck)registerDuck(cue.duck);
+    if(cue.cat)registerCat(cue.cat);
+  }
+
+  return {
+    version:GODOT_STAGE_PROTOCOL_VERSION,
+    mode:"theater",
+    episodeId:input.episodeId,
+    beatId:beat.id,
+    scene:beat.scene,
+    bgUrl:SCENE_BG_URLS[beat.scene]??"",
+    playing:input.playing,
+    restart:input.restart,
+    speaking:input.speaking,
+    choosing:input.choosing,
+    reducedMotion:input.reducedMotion,
+    coat:input.coat,
+    duckPose:beat.duckPose,
+    catPose:beat.catPose,
+    duckSheet:resolveTheaterSheetRef(DUCK_V2_POSE_MAP[beat.duckPose]),
+    catSheet:resolveTheaterSheetRef(CAT_V2_POSE_MAP[beat.catPose]),
+    ...(beat.duckLoopPoses?.length?{duckLoopPoses:beat.duckLoopPoses,duckLoopFps:beat.duckLoopFps??4}:{}),
+    duckX:beat.duckX??0.36,
+    catX:beat.catX??0.74,
+    camZoom:beat.camZoom??1,
+    camX:beat.camX??0.5,
+    ...(beat.camShake?{camShake:beat.camShake}:{}),
+    durationMs:beat.durationMs,
+    speaker:beat.speaker,
+    fx:beat.fx??"none",
+    props,
+    propUrls,
+    cueSheets,
+    cues:beat.cues??[],
   };
 }
 

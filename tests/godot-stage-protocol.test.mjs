@@ -7,9 +7,24 @@ import vm from "node:vm";
 
 const ROOT = process.cwd();
 const PROTOCOL_PATH = path.join(ROOT, "web-spa/src/teacher/godotStageProtocol.ts");
+const V2_ASSETS_PATH = path.join(ROOT, "web-spa/src/teacher/duckTheaterV2/assets.ts");
 const STAGE_DIR = path.join(ROOT, "experiments/godot-stage");
 
+function loadV2Assets() {
+  const raw = fs.readFileSync(V2_ASSETS_PATH, "utf8");
+  const stripped = stripTypeScriptTypes(raw, { mode: "strip" })
+    .replace(/^import\s+[\s\S]*?from\s+["'][^"']+["'];?\s*$/gm, "")
+    .replace(/\bexport\s+(?=(?:const|async|function|let|var)\b)/g, "");
+  const api = {};
+  vm.runInNewContext(
+    `${stripped}\nObject.assign(api, { DUCK_V2_POSE_MAP, CAT_V2_POSE_MAP, SCENE_BG_URLS, SHEET_URLS, PROP_URLS });`,
+    { loadCanvasImage: async () => null, api },
+  );
+  return api;
+}
+
 function loadProtocolModule() {
+  const v2 = loadV2Assets();
   const raw = fs.readFileSync(PROTOCOL_PATH, "utf8");
   const stripped = stripTypeScriptTypes(raw, { mode: "strip" })
     .replace(/^import\s+[\s\S]*?from\s+["'][^"']+["'];?\s*$/gm, "")
@@ -28,6 +43,8 @@ function loadProtocolModule() {
       tipsPropUrls,
       tipsPoseLayout,
       buildTipsDirective,
+      resolveTheaterSheetRef,
+      buildTheaterDirective,
       stageCueKey,
       serializeStageDirective,
       parseStageGuestMessage,
@@ -35,6 +52,11 @@ function loadProtocolModule() {
     {
       PROP_BASE: "/images/picture-english/duck-props",
       SPRITE_BASE: "/images/picture-english/duck-sprites",
+      DUCK_V2_POSE_MAP: v2.DUCK_V2_POSE_MAP,
+      CAT_V2_POSE_MAP: v2.CAT_V2_POSE_MAP,
+      SCENE_BG_URLS: v2.SCENE_BG_URLS,
+      SHEET_URLS: v2.SHEET_URLS,
+      PROP_URLS: v2.PROP_URLS,
       URLSearchParams,
       Set,
       JSON,
@@ -126,6 +148,55 @@ test("tipsPropUrls and tipsPoseLayout cover all English Tips props and 20 spatia
   assert.equal(protocol.tipsPoseLayout("under_box").depth, "under");
 });
 
+test("buildTheaterDirective resolves scene bg, character sheets, cueSheets, and active props", () => {
+  const directive = protocol.buildTheaterDirective({
+    episodeId: "whos-paying",
+    beat: {
+      id: "cafe-bill-1",
+      scene: "cafe",
+      duckPose: "wallet_shock",
+      catPose: "present_bill",
+      duckLoopPoses: ["pocket_left", "pocket_right"],
+      duckLoopFps: 5,
+      duckX: 0.34,
+      catX: 0.72,
+      camZoom: 1.15,
+      camX: 0.45,
+      camShake: 4,
+      durationMs: 3200,
+      speaker: "duck",
+      fx: "sweat",
+      props: {
+        billOnTable: true,
+        longBillLength: 0.8,
+        cakeCount: 3,
+      },
+      cues: [
+        { ms: 900, duck: "grateful_handshake", cat: "smirk", zoom: 1.22 },
+      ],
+    },
+    playing: true,
+    restart: true,
+    speaking: true,
+    choosing: false,
+    reducedMotion: false,
+    coat: "star",
+  });
+
+  assert.equal(directive.mode, "theater");
+  assert.equal(directive.bgUrl, "/images/picture-english/duck-props/bg_cafe.webp");
+  assert.match(directive.duckSheet.url, /duck_acting\.webp$/);
+  assert.match(directive.catSheet.url, /cat_waiter_f6_220x220\.webp$/);
+  assert.match(directive.propUrls.bill, /prop_bill\.webp$/);
+  assert.match(directive.propUrls.long_bill, /prop_long_bill\.webp$/);
+  assert.match(directive.propUrls.cake, /prop_cake\.webp$/);
+  assert.match(directive.propUrls.coffee, /prop_coffee\.webp$/);
+  assert.match(directive.cueSheets["duck:grateful_handshake"].url, /handshake\.webp$/);
+  assert.match(directive.cueSheets["duck:pocket_left"].url, /duck_pockets_wallet_f6_320x320\.webp$/);
+  assert.match(directive.cueSheets["cat:smirk"].url, /waiter_acting\.webp$/);
+  assert.equal(protocol.stageCueKey(directive, 1), "theater:whos-paying:cafe-bill-1:1");
+});
+
 test("parseStageGuestMessage handles both universal and legacy morning handshakes", () => {
   const norm = (v) => (v === null ? null : JSON.parse(JSON.stringify(v)));
   assert.deepEqual(norm(protocol.parseStageGuestMessage("koolo-morning-ready")), {
@@ -180,6 +251,8 @@ test("experiments/godot-stage skeleton defines dynamic WebP cache, dual-mode con
   assert.match(controllerGd, /_mode == "tips"/);
   assert.match(controllerGd, /_draw_tips_stage/);
   assert.match(controllerGd, /_draw_theater_stage/);
+  assert.match(controllerGd, /_sample_theater_shot/);
+  assert.match(controllerGd, /_draw_theater_fx/);
   assert.match(controllerGd, /_prop_depth == "inside"/);
   assert.match(controllerGd, /_spawn_confetti/);
 

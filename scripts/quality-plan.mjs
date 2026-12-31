@@ -76,7 +76,7 @@ export function plan(paths, available) {
     ['english-vocabulary-review.test.js']);
   selectFor(/^(?:web-spa\/src\/teacher\/duckTheaterV2\/|web-spa\/public\/images\/duck-theater-v2\/)/,
     ['duck-theater-v2.test.mjs']);
-  selectFor(/^(?:web-spa\/src\/teacher\/(?:godotStageProtocol|useGodotStage|PictureEnglishDuckShow)\.|experiments\/godot-stage\/)/,
+  selectFor(/^(?:web-spa\/src\/teacher\/(?:godotStageProtocol|useGodotStage|PictureEnglishDuckShow)\.|web-spa\/src\/teacher\/duckTheaterV2\/DuckTheaterV2Stage\.|experiments\/godot-stage\/)/,
     ['godot-stage-protocol.test.mjs']);
   if (paths.some(p=>/^web-spa\/src\/(?:pages\/(?:LearnSectionPage|learnHub)|teacher\/(?:dailyMilestones|learningToday|learnStartOptions))\./.test(p))) {
     for (const name of ["learn-daily-milestones.test.mjs"]) {
