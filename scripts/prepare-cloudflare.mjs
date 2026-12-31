@@ -1,6 +1,7 @@
 import {COURSE_SEO} from "./course-seo.mjs";
 import {addBootRecovery} from "./prepare-cloudflare-boot-recovery.mjs";
 import {buildTvCompat} from "./build-tv-compat.mjs";
+import {includeGodotStagePreview} from "./fetch-godot-stage-preview.mjs";
 import {prerenderPublicRoutes} from "./ssg-renderer.mjs";
 import {hasPublicHomeShell} from "./ssg-home-shell.mjs";
 import {CORE_SEO_ROUTES,BASE_SEO_LOCALES,PUBLIC_HUB_PAGES,internationalRedirectRules,publishInternationalPages,localizedSeoHead,htmlLanguage,publicPath} from "./seo-publication.mjs";
@@ -691,3 +692,5 @@ for(const name of ["site.webmanifest","sw.js","offline.html","favicon.svg","favi
 addPwaHeadToHtml(out);
 // Copy only the isolated TV subtree after the normal site is completely prepared.
 await buildTvCompat(root,out);
+// Optionally include the opt-in Godot stage preview bundle after PWA head injection.
+await includeGodotStagePreview(root,out);

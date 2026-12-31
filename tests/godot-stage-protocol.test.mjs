@@ -38,6 +38,7 @@ function loadProtocolModule() {
       LEGACY_MORNING_BASE,
       LEGACY_MORNING_MARKER,
       isGodotStageEnabled,
+      isLoopbackHost,
       resolveGodotStageCoat,
       duckActionSpriteUrl,
       tipsPropUrls,
@@ -68,19 +69,23 @@ function loadProtocolModule() {
 
 const protocol = loadProtocolModule();
 
-test("isGodotStageEnabled restricts preview to loopback hosts and explicit query flags", () => {
+test("isGodotStageEnabled supports opt-in query flags on localhost and public domains, including hash queries", () => {
   assert.equal(protocol.isGodotStageEnabled("?duckStage=godot", "localhost", true), true);
   assert.equal(protocol.isGodotStageEnabled("?godotStage=1", "127.0.0.1", true), true);
-  assert.equal(protocol.isGodotStageEnabled("?duckStage=godot", "[::1]", true), true);
-  assert.equal(protocol.isGodotStageEnabled("?duckStage=godot", "koolo.app", true), false);
+  assert.equal(protocol.isGodotStageEnabled("?duckStage=godot", "koolo.app", true), true);
+  assert.equal(protocol.isGodotStageEnabled("", "koolo.app", true, "#/demo/duck-theater?duckStage=godot"), true);
+  assert.equal(protocol.isGodotStageEnabled("", "koolo.app", true, "#/demo/duck-theater"), false);
   assert.equal(protocol.isGodotStageEnabled("?duckStage=canvas", "localhost", true), false);
   assert.equal(protocol.isGodotStageEnabled("?duckStage=godot", "localhost", false), false);
+  assert.equal(protocol.isLoopbackHost("localhost"), true);
+  assert.equal(protocol.isLoopbackHost("koolo.app"), false);
 });
 
-test("resolveGodotStageCoat defaults to star hood and honors coat=classic", () => {
+test("resolveGodotStageCoat defaults to star hood and honors coat=classic in search or hash", () => {
   assert.equal(protocol.resolveGodotStageCoat(""), "star");
   assert.equal(protocol.resolveGodotStageCoat("?duckStage=godot"), "star");
   assert.equal(protocol.resolveGodotStageCoat("?duckStage=godot&coat=classic"), "classic");
+  assert.equal(protocol.resolveGodotStageCoat("", "#/demo/duck-theater?duckStage=godot&coat=classic"), "classic");
 });
 
 test("buildTipsDirective produces structured JSON directive with sprite URL, props, layout and cue key", () => {
