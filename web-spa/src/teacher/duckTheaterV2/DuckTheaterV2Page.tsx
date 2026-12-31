@@ -63,6 +63,9 @@ export function DuckTheaterV2Player({
   const [speaking, setSpeaking] = useState(false);
   const [slowReview, setSlowReview] = useState(false);
   const [choicesReady, setChoicesReady] = useState(false);
+  const [showChoiceHelp, setShowChoiceHelp] = useState(false);
+  const [pendingChoice, setPendingChoice] = useState<{ id: string; token: number } | null>(null);
+  const choicePendingRef = useRef<number | null>(null);
   const [polaroidUrl, setPolaroidUrl] = useState<string | null>(null);
 
   const reducedMotion = useMemo(() => {
@@ -81,6 +84,7 @@ export function DuckTheaterV2Player({
   // Cleanup speech on unmount
   useEffect(() => {
     return () => {
+      choicePendingRef.current = null;
       stopLearningSpeech();
     };
   }, []);
@@ -112,12 +116,7 @@ export function DuckTheaterV2Player({
     return () => window.clearTimeout(timer);
   }, [node.choiceDelayMs, reducedMotion, state.nodeId, state.phase, state.runToken]);
 
-  // Wait for the first drawing before starting the opening line. Don't hang on a stalled image.
-  useEffect(() => {
-    if (ready) return undefined;
-    const fallback = window.setTimeout(() => setReadyEpisode(episode.id), 4000);
-    return () => window.clearTimeout(fallback);
-  }, [episode.id, ready]);
+  // The stage reports readiness after Godot preparation or the fallback canvas assets load.
 
   // Beat playback loop (visual timing + synchronized SFX + device TTS with safe fallback)
   useEffect(() => {
@@ -197,23 +196,50 @@ export function DuckTheaterV2Player({
 
   const handleChoose = useCallback(
     (optionId: string) => {
+      const option = node.choices?.find((item) => item.id === optionId);
+      const token = state.runToken;
+      if (!option || state.phase !== "choosing" || choicePendingRef.current === token) return;
+      choicePendingRef.current = token;
+      setPendingChoice({ id: optionId, token });
       stopLearningSpeech();
-      setState((prev) => selectChoice(episode, prev, optionId));
+      void (async () => {
+        if (!mutedRef.current) {
+          let timer: number | undefined;
+          try {
+            await Promise.race([
+              speakLearningText(option.labelEn, "en-US", { speed: "normal" }),
+              new Promise<void>((resolve) => { timer = window.setTimeout(resolve, 4000); }),
+            ]);
+          } catch { /* A device voice failure must not block the story. */ }
+          finally { window.clearTimeout(timer); }
+        }
+        if (choicePendingRef.current !== token || runTokenRef.current !== token) return;
+        stopLearningSpeech();
+        choicePendingRef.current = null;
+        setPendingChoice(null);
+        setState((prev) => prev.runToken === token ? selectChoice(episode, prev, optionId) : prev);
+      })();
     },
-    [episode],
+    [episode, node.choices, state.phase, state.runToken],
   );
 
   const handleBackChoice = useCallback(() => {
+    choicePendingRef.current = null;
+    setPendingChoice(null);
     stopLearningSpeech();
     setState((prev) => goBackToPreviousChoice(episode, prev));
   }, [episode]);
 
   const handleExploreOthers = useCallback(() => {
+    choicePendingRef.current = null;
+    setPendingChoice(null);
     stopLearningSpeech();
     setState((prev) => exploreOtherEndings(episode, prev));
   }, [episode]);
 
   const handleRestart = useCallback(() => {
+    choicePendingRef.current = null;
+    setPendingChoice(null);
     stopLearningSpeech();
     setState((prev) => restartEpisode(episode, prev));
   }, [episode]);
@@ -358,16 +384,18 @@ export function DuckTheaterV2Player({
                   {node.choicePrompt}
                 </p>
               )}
+              <button type="button" className="dtv2-choice-help" aria-pressed={showChoiceHelp} onClick={() => setShowChoiceHelp((v) => !v)}>中文提示</button>
               {node.choices.map((opt, idx) => (
                 <button
                   key={opt.id}
                   type="button"
                   className="dtv2-choice-btn"
-                  disabled={state.choiceLocked}
+                  disabled={state.choiceLocked || pendingChoice?.token === state.runToken}
+                   aria-pressed={pendingChoice?.token === state.runToken && pendingChoice?.id === opt.id}
                   data-testid={`dtv2-choice-${opt.id}`}
                   onClick={() => handleChoose(opt.id)}
                 >
-                  <span>{opt.labelEn}</span>
+                  <span>{opt.labelEn}{showChoiceHelp&&<small className="dtv2-choice-zh">{opt.labelZh}</small>}</span>
                   <span className="dtv2-choice-key" aria-hidden="true">
                     {idx + 1}
                   </span>
@@ -437,21 +465,14 @@ export function DuckTheaterV2Player({
                       </button>
                     </li>
                   ))}
-                  <li className="dtv2-review-item">
-                    <button
-                      type="button"
-                      className="dtv2-speak-line-btn"
-                      onClick={() => handleSpeakReviewLine(node.ending!.closingLineEn)}
-                    >
-                      <span className="dtv2-review-en">"{node.ending.closingLineEn}"</span>
-                      <span className="dtv2-review-zh">{node.ending.closingLineZh}</span>
-                    </button>
-                  </li>
                 </ul>
-                <p className="dtv2-review-note">{node.ending.highlightNoteZh}</p>
-
                 <details className="dtv2-compare-details">
-                  <summary>關鍵句型對照（點擊可聽發音）</summary>
+                  <summary>劇場金句與關鍵句型（點擊可聽發音）</summary>
+                  <button type="button" className="dtv2-speak-line-btn" onClick={() => handleSpeakReviewLine(node.ending!.closingLineEn)}>
+                    <span className="dtv2-review-en">"{node.ending.closingLineEn}"</span>
+                    <span className="dtv2-review-zh">{node.ending.closingLineZh}</span>
+                  </button>
+                  <p className="dtv2-review-note">{node.ending.highlightNoteZh}</p>
                   <ul className="dtv2-compare-list">
                     {episode.phraseComparisons.map((item) => (
                       <li key={item.en} className="dtv2-compare-item">

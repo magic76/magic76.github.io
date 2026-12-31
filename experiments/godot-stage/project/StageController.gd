@@ -24,6 +24,8 @@ var _mode := "tips"
 var _coat := "star"
 var _outfit := "star"
 var _duck_action := "idle"
+var _tips_lesson := ""
+var _tips_beat := 0
 var _reduced := false
 var _playing := true
 var _speaking := false
@@ -78,6 +80,8 @@ var _particles: Array = []
 
 var _sample_start := 0
 var _frames := 0
+var _received_directive := false
+var _initial_prepared := false
 
 func _ready() -> void:
 	_cache = AssetCache.new()
@@ -151,6 +155,9 @@ func apply_directive(d: Dictionary) -> void:
 	else:
 		_apply_theater_directive(d)
 
+	_received_directive = true
+	if _reduced:
+		_step_actors(0.0)
 	queue_redraw()
 
 func _outfit_to_shader_id(outfit: String) -> int:
@@ -166,6 +173,9 @@ func _outfit_to_shader_id(outfit: String) -> int:
 
 func _apply_tips_directive(d: Dictionary) -> void:
 	_guided = bool(d.get("guided", false))
+	_tips_lesson = str(d.get("lessonId", ""))
+	_tips_beat = int(d.get("beatIndex", 0))
+	_speaker = str(d.get("speaker", "none"))
 	_classroom_bg_url = str(d.get("classroomBgUrl", ""))
 	_cat_student_url = str(d.get("catStudentUrl", ""))
 	if not _classroom_bg_url.is_empty():
@@ -302,6 +312,64 @@ func _spawn_confetti(norm_origin: Vector2, count: int) -> void:
 			"color": CONFETTI_COLORS[i % CONFETTI_COLORS.size()],
 		})
 
+# The bridge can be ready long before the first visible background and actors are.
+# Do not start the parent timeline until the initial directive is actually drawable.
+func _initial_scene_ready() -> bool:
+	if not _received_directive:
+		return false
+	var bg_url := _classroom_bg_url if _mode == "tips" and _guided and not _classroom_bg_url.is_empty() else _bg_url
+	if not bg_url.is_empty() and _cache.get_cached(bg_url) == null:
+		return false
+	if _coat == "classic":
+		if _cache.get_cached(str(_duck_sheet.get("url", ""))) == null:
+			return false
+		if _mode == "theater" and _cache.get_cached(str(_cat_sheet.get("url", ""))) == null:
+			return false
+		if _mode == "tips" and _guided and _cache.get_cached(_cat_student_url) == null:
+			return false
+	else:
+		if not _duck_rig.is_ready(_cache):
+			return false
+		if (_mode == "theater" or _guided) and not _cat_rig.is_ready(_cache):
+			return false
+	if _mode == "theater":
+		for url in _theater_prop_urls.values():
+			if not str(url).is_empty() and _cache.get_cached(str(url)) == null:
+				return false
+	elif not _guided and _prop_kind != "card":
+		for url in _prop_urls.values():
+			if not str(url).is_empty() and _cache.get_cached(str(url)) == null:
+				return false
+	return true
+
+func _notify_initial_prepared() -> void:
+	_initial_prepared = true
+	_step_actors(0.0)
+	queue_redraw()
+	if _browser:
+		await RenderingServer.frame_post_draw
+		_browser.kooloStagePrepared()
+
+func _step_actors(delta: float) -> void:
+	var duck_pose := _duck_action
+	var cat_pose := "student"
+	if _mode == "theater":
+		var shot := _sample_theater_shot()
+		duck_pose = str(shot["duck"])
+		cat_pose = str(shot["cat"])
+	elif _picked_state == "correct" and (_hop > 0.0 or not _particles.is_empty()):
+		duck_pose = "celebrate"
+		cat_pose = "cheer"
+	elif _picked_state == "incorrect":
+		duck_pose = "think"
+		cat_pose = "shared_think"
+	if _mode == "tips" and _tips_lesson == "get" and not _choosing and _tips_beat in [1, 2, 3, 5]:
+		duck_pose = "point"
+		cat_pose = "greet"
+	var waiting := _choosing and (_picked_state == "none" or (_hop <= 0.0 and _wobble <= 0.0 and _particles.is_empty()))
+	_duck_rig.step(delta, duck_pose, _speaking and _speaker == "duck", waiting, _reduced)
+	_cat_rig.step(delta, cat_pose, _speaking and _speaker == "cat", waiting, _reduced)
+
 func _process(delta: float) -> void:
 	_frames += 1
 	var now := Time.get_ticks_msec()
@@ -311,11 +379,14 @@ func _process(delta: float) -> void:
 		_frames = 0
 		_sample_start = now
 
+	if not _initial_prepared and _initial_scene_ready():
+		_notify_initial_prepared()
 	if _reduced or not _playing:
 		return
 
 	_elapsed += delta
-	_beat_age += delta
+	if not _choosing:
+		_beat_age += delta
 	if _hop > 0.0:
 		_hop = max(0.0, _hop - delta * 2.8)
 	if _wobble > 0.0:
@@ -332,10 +403,7 @@ func _process(delta: float) -> void:
 	_cam_zoom = lerpf(_cam_zoom, _target_zoom, min(1.0, delta * 5.0))
 	_cam_focus = lerpf(_cam_focus, _target_focus, min(1.0, delta * 5.0))
 
-	var rig_action := _duck_action if _mode == "tips" else _base_duck_pose
-	_duck_rig.step(delta, rig_action, _speaking, _choosing, _reduced)
-	var cat_pose := ("cheer" if _picked_state == "correct" else "student") if _mode == "tips" else _base_cat_pose
-	_cat_rig.step(delta, cat_pose, _mode == "theater" and _speaker == "cat", _choosing, _reduced)
+	_step_actors(delta)
 
 	if _particles.size() > 0:
 		var next_particles: Array = []
@@ -456,7 +524,43 @@ func _draw_tips_stage(view: Vector2) -> void:
 			var cat_spec := {"url": _cat_student_url, "frame": 0, "cols": 3, "rows": 2, "animateAll": true, "loop": true}
 			_draw_sheet(cat_spec, Vector2(view.x * 0.86, view.y * 0.80), view.y * 0.28, false)
 
+	# One pilot: the pizza changes hands as the words change meaning. Keep the
+	# language on the chalkboard and the physical explanation in the lower stage.
+	if _tips_lesson == "get":
+		_draw_pizza_handoff(view)
 	_draw_tips_fx(duck_pos, view)
+
+func _draw_pizza_handoff(view: Vector2) -> void:
+	var t := 1.0 if _reduced else smoothstep(0.0, 0.85, _beat_age)
+	var x := 0.55
+	var is_crust := false
+	match _tips_beat:
+		1:
+			x = lerpf(0.55, 0.43, t)
+		2:
+			x = lerpf(0.43, 0.67, t)
+		3, 5:
+			x = lerpf(0.67, 0.43, t)
+			is_crust = true
+		4:
+			x = 0.67
+			is_crust = true
+		6:
+			x = 0.43
+			is_crust = true
+	var travel := sin(t * PI) * view.y * 0.035 if not _reduced else 0.0
+	var center := Vector2(view.x * x, view.y * 0.69 - travel)
+	var r := view.y * 0.045
+	# Small, warm illustrated prop, scaled in stage coordinates (not a UI icon).
+	var crust := PackedVector2Array([center + Vector2(-r, -r * 0.6), center + Vector2(r, -r * 0.6), center + Vector2(r * 0.82, -r * 0.23), center + Vector2(-r * 0.82, -r * 0.23)])
+	draw_colored_polygon(crust, Color("#a76b38"))
+	if not is_crust:
+		var cheese := PackedVector2Array([center + Vector2(-r * 0.82, -r * 0.26), center + Vector2(r * 0.82, -r * 0.26), center + Vector2(0.0, r * 1.05)])
+		draw_colored_polygon(cheese, Color("#edc867"))
+		draw_polyline(PackedVector2Array([cheese[0], cheese[2], cheese[1]]), Color("#b8763c"), maxf(1.5, r * 0.05), true)
+		for offset in [Vector2(-0.32, -0.05), Vector2(0.31, -0.02), Vector2(0.0, 0.47)]:
+			draw_circle(center + offset * r, r * 0.15, Color("#ad563e"))
+	draw_line(center + Vector2(-r * 0.85, -r * 0.54), center + Vector2(r * 0.85, -r * 0.54), Color("#e3a65f"), maxf(2.0, r * 0.09), true)
 
 func _sample_theater_shot() -> Dictionary:
 	var shot := {
@@ -520,24 +624,34 @@ func _draw_theater_stage(view: Vector2) -> void:
 
 	if not close_up:
 		var cat_pos := Vector2(view.x * _cat_x, view.y * 0.54 + breath * 0.65) + shake_vec
-		_draw_cat_character(view, cat_pos, view.y * 0.40, _speaker == "cat")
+		if _theater_scene == "dishwash" or _coat == "classic" or not _cat_rig.is_ready(_cache):
+			_draw_sheet(cat_spec, cat_pos, view.y * 0.40, _speaker == "cat" and _speaking)
+		else:
+			_draw_cat_character(view, cat_pos, view.y * 0.40, _speaker == "cat" and _speaking)
 
 	var duck_x := 0.5 if close_up else _duck_x
 	var duck_y := 0.44 if close_up else (0.50 if duck_pose == "lunge" else 0.54)
 	var duck_h := view.y * (0.60 if close_up else 0.46)
 	var duck_pos := Vector2(view.x * duck_x, view.y * duck_y + breath) + shake_vec
-	_draw_duck_character(view, duck_pos, duck_h, _speaker == "duck", not close_up)
+	if close_up or _theater_scene == "dishwash" or _coat == "classic" or not _duck_rig.is_ready(_cache):
+		_draw_sheet(duck_spec, duck_pos, duck_h, _speaker == "duck" and _speaking)
+	else:
+		_draw_duck_character(view, duck_pos, duck_h, _speaker == "duck" and _speaking, true)
 
 	# Foreground counter / tabletop occludes feet cleanly
 	var table_y := view.y * 0.69
 	if _theater_scene == "dishwash":
 		draw_rect(Rect2(0.0, table_y, view.x, view.y - table_y), Color("#d8e3e6"), true)
 		draw_line(Vector2(0.0, table_y), Vector2(view.x, table_y), Color("#46606b"), 3.0)
+		# A drawn sink anchors the action; use authored dish artwork for the growing pile.
+		var sink := Rect2(view.x * 0.11, table_y + view.y * 0.018, view.x * 0.48, view.y * 0.095)
+		draw_rect(sink, Color("#8ebbc5"), true)
+		draw_rect(Rect2(sink.position + Vector2(4.0, 8.0), sink.size - Vector2(8.0, 12.0)), Color("#d9eff0"), true)
 		var plates := int(_theater_props.get("dirtyDishesCount", 0))
-		for i in range(plates):
-			var py := table_y + view.y * 0.04 - float(i) * view.y * 0.016
-			draw_rect(Rect2(view.x * 0.62, py, view.x * 0.24, view.y * 0.014), Color("#fffaf0"), true)
-			draw_rect(Rect2(view.x * 0.62, py, view.x * 0.24, view.y * 0.014), Color("#5c4a3c"), false, 2.0)
+		var stack_url := str(_theater_prop_urls.get("dishes_stack", ""))
+		if plates > 0:
+			var stack_h: float = view.y * (0.055 + 0.016 * mini(plates, 7))
+			_draw_prop_texture(stack_url, Vector2(view.x * 0.72, table_y + view.y * 0.065 - stack_h * 0.26), stack_h)
 	else:
 		draw_rect(Rect2(0.0, table_y, view.x, view.y - table_y), Color("#c89a6a"), true)
 		draw_line(Vector2(0.0, table_y), Vector2(view.x, table_y), Color("#4d3626"), 3.0)

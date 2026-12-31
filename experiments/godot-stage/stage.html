@@ -62,12 +62,19 @@ if (window.kooloStageConfig.mode === 'theater') {
 }
 
 window.kooloStageReady = function () {
-  statusEl.hidden = true;
+  if (!embedded) statusEl.hidden = true;
   if (embedded) {
     window.parent.postMessage(
-      { type: 'koolo-stage-ready', version: 1, bootMs: Math.round(performance.now() - bootStart) },
+      { type: 'koolo-stage-ready', version: 2, bootMs: Math.round(performance.now() - bootStart) },
       location.origin
     );
+  }
+};
+
+window.kooloStagePrepared = function () {
+  statusEl.hidden = true;
+  if (embedded) {
+    window.parent.postMessage({ type: 'koolo-stage-prepared' }, location.origin);
   }
 };
 
@@ -94,6 +101,11 @@ try {
   const nativeFetch = window.fetch.bind(window);
   window.fetch = function (input, init) {
     const url = typeof input === 'string' ? input : (input && input.url) || '';
+    if (typeof input === 'string' && /(?:^|\/)index\.pck(?:$|\?)/.test(url)) {
+      const versioned = new URL(url, location.href);
+      if (params.has('v')) versioned.searchParams.set('v', params.get('v'));
+      return nativeFetch(versioned.toString(), init);
+    }
     if (/(?:^|\/)index\.wasm(?:$|\?)/.test(url)) {
       const gzUrl = url.replace(/index\.wasm/, 'index.wasm.gz');
       return nativeFetch(gzUrl, init).then(async (res) => {

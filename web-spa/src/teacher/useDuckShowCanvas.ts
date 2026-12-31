@@ -160,6 +160,7 @@ type DuckShowAnimState={
 };
 type DuckShowCanvasInput={
  suspended?:boolean;
+ onReady?:(drawn:boolean)=>void;
  guided:boolean;storyImage?:string;canvasRef:Ref<HTMLCanvasElement|null>;beatRef:Ref<ShowSceneBeat>;beatIdxRef:Ref<number>;
  finishedRef:Ref<boolean>;pickedStateRef:Ref<"none"|"correct"|"incorrect">;
  pokeRef:Ref<{until:number;action:DuckAction}>;catPokeRef:Ref<{until:number}>;
@@ -188,6 +189,11 @@ export function useDuckShowCanvas(input:DuckShowCanvasInput){
     }
     void ensureChalkFont()?.then(()=>{if(active)redraw.current?.()});
 
+    const fallbackTimer=window.setTimeout(()=>{
+      if(!active)return;
+      active=false;
+      latest.current.onReady?.(false);
+    },8000);
     const start=async()=>{
       const ready=await loadDuckTheaterAssets({
         propFiles:PROP_FILES,
@@ -196,11 +202,12 @@ export function useDuckShowCanvas(input:DuckShowCanvasInput){
         propCache,
         isActive:()=>active
       });
-      if(!ready)return;
+      window.clearTimeout(fallbackTimer);
+      if(!ready){if(active)latest.current.onReady?.(false);return;}
 
       const W=460,H=350;
       const ctx=initTheaterCanvas(canvasRef.current,W,H);
-      if(!ctx)return;
+      if(!ctx){if(active)latest.current.onReady?.(false);return;}
 
       let lastTs=performance.now();
       let chalkBeat:ShowSceneBeat|undefined;
@@ -847,10 +854,11 @@ export function useDuckShowCanvas(input:DuckShowCanvasInput){
       };
       if(reducedMotion)redraw.current=()=>render(performance.now());
       render(performance.now());
+      latest.current.onReady?.(true);
     };
 
     void start();
-    return()=>{active=false;redraw.current=null;if(rafId)cancelAnimationFrame(rafId)};
+    return()=>{active=false;window.clearTimeout(fallbackTimer);redraw.current=null;if(rafId)cancelAnimationFrame(rafId)};
   },[guided,storyImage,suspended]);
 
 }

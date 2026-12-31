@@ -133,6 +133,7 @@ export const PROP_URLS: Record<string, string> = {
   bill: `${V2_ASSET_BASE}/prop_bill.webp`,
   cake: `${V2_ASSET_BASE}/prop_cake.webp`,
   long_bill: `${V2_ASSET_BASE}/prop_long_bill.webp`,
+  dishes_stack: `${V2_ASSET_BASE}/prop_dishes_stack.webp`,
 };
 
 export interface LoadedTheaterV2Assets {
