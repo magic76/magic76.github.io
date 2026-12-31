@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { speakLearningText, stopLearningSpeech } from "../learningSpeech";
+import { PIPER_CAT_VOICE_ID } from "../learningPiper";
 import {
   advanceBeat,
   createInitialPlayerState,
@@ -128,8 +129,19 @@ export function DuckTheaterV2Player({
       setSpeaking(true);
       const voiceOpts =
         beat.speaker === "cat"
-          ? { voiceIndex: 1, pitch: 1.12, rateScale: 1.0 }
-          : { voiceIndex: 0, pitch: 0.94, rateScale: 0.96 };
+          ? {
+              voiceIndex: 1,
+              pitch: 0.72,
+              rateScale: 0.94,
+              piperPitchScale: 0.9,
+              piperVoiceId: PIPER_CAT_VOICE_ID,
+            }
+          : {
+              voiceIndex: 0,
+              pitch: 1.35,
+              rateScale: 1.04,
+              piperPitchScale: 1,
+            };
       const safetyCap = new Promise<void>((resolve) => {
         const id = window.setTimeout(resolve, Math.max(4200, minDuration + 2500));
         timers.push(id);
