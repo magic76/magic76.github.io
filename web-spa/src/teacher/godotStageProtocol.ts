@@ -316,7 +316,7 @@ export function buildTheaterDirective(input:{
     camX:beat.camX??0.5,
     ...(beat.camShake?{camShake:beat.camShake}:{}),
     durationMs:beat.durationMs,
-    speaker:beat.speaker,
+    speaker:beat.speaker??"none",
     fx:beat.fx??"none",
     props,
     propUrls,
