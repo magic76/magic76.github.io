@@ -25,12 +25,15 @@ function loadProtocolModule() {
       isGodotStageEnabled,
       resolveGodotStageCoat,
       duckActionSpriteUrl,
+      tipsPropUrls,
+      tipsPoseLayout,
       buildTipsDirective,
       stageCueKey,
       serializeStageDirective,
       parseStageGuestMessage,
     });`,
     {
+      PROP_BASE: "/images/picture-english/duck-props",
       SPRITE_BASE: "/images/picture-english/duck-sprites",
       URLSearchParams,
       Set,
@@ -58,38 +61,69 @@ test("resolveGodotStageCoat defaults to star hood and honors coat=classic", () =
   assert.equal(protocol.resolveGodotStageCoat("?duckStage=godot&coat=classic"), "classic");
 });
 
-test("buildTipsDirective produces structured JSON directive with sprite URL and cue key", () => {
+test("buildTipsDirective produces structured JSON directive with sprite URL, props, layout and cue key", () => {
   const directive = protocol.buildTipsDirective({
-    lessonId: "wake-up",
-    beatIndex: 5,
+    lessonId: "in-on-at",
+    guided: true,
+    beatIndex: 2,
     beat: {
-      id: "b5",
-      subtitleEn: "I get up at seven ten.",
-      subtitleZh: "我七點十分起床。",
+      id: "b2",
+      subtitleEn: "The duck is in the box.",
+      subtitleZh: "小鴨在箱子裡面。",
       duckAction: "wave",
-      prop: "none",
-      pose: "center",
+      prop: "box",
+      pose: "in_box",
+      cardText: "in the box",
       fx: "star",
     },
-    bgUrl: "/images/picture-english/duck/wake-up.webp",
+    bgUrl: "/images/picture-english/duck/in-on-at.webp",
     playing: true,
     restart: true,
     speaking: true,
     reducedMotion: false,
     coat: "star",
     pickedState: "correct",
-    customPlugin: "morning-wake-up",
   });
 
   assert.equal(directive.version, protocol.GODOT_STAGE_PROTOCOL_VERSION);
   assert.equal(directive.mode, "tips");
+  assert.equal(directive.guided, true);
+  assert.equal(directive.classroomBgUrl, "/images/picture-english/duck-props/bg_classroom.webp");
+  assert.equal(directive.catStudentUrl, "/images/picture-english/duck-props/prop_cat_student_f6_220x220.webp");
   assert.equal(directive.duckSpriteUrl, "/images/picture-english/duck-sprites/duck_wave_f6_320x320.webp");
-  assert.equal(directive.customPlugin, "morning-wake-up");
-  assert.equal(protocol.stageCueKey(directive, 2), "tips:wake-up:5:b5:2");
+  assert.equal(directive.propUrls.back, "/images/picture-english/duck-props/prop_box_back.webp");
+  assert.equal(directive.propUrls.front, "/images/picture-english/duck-props/prop_box_front.webp");
+  assert.equal(directive.layout.depth, "inside");
+  assert.equal(directive.cardText, "in the box");
+  assert.equal(protocol.stageCueKey(directive, 2), "tips:in-on-at:2:b2:2");
 
   const parsed = JSON.parse(protocol.serializeStageDirective(directive));
-  assert.equal(parsed.lessonId, "wake-up");
+  assert.equal(parsed.lessonId, "in-on-at");
   assert.equal(parsed.pickedState, "correct");
+});
+
+test("tipsPropUrls and tipsPoseLayout cover all English Tips props and 20 spatial poses", () => {
+  for (const prop of ["box", "coffee", "book", "key", "card"]) {
+    const urls = protocol.tipsPropUrls(prop);
+    assert.match(urls.main, /^\/images\/picture-english\/duck-props\/prop_.*\.webp$/);
+  }
+  const allPoses = [
+    "in_box", "on_box", "at_box", "behind_box", "in_front_box",
+    "over_box", "under_box", "between_boxes", "into_box", "out_of_box",
+    "hold_prop", "pick_prop", "give_prop", "bring_prop", "take_prop",
+    "find_prop", "drop_prop", "card_focus", "card_ok", "card_warn",
+  ];
+  for (const pose of allPoses) {
+    const layout = protocol.tipsPoseLayout(pose);
+    assert.ok(layout.duckX >= 0 && layout.duckX <= 1, `${pose} duckX in bounds`);
+    assert.ok(layout.duckY >= 0 && layout.duckY <= 1, `${pose} duckY in bounds`);
+    assert.ok(layout.duckScale > 0 && layout.propScale > 0, `${pose} positive scales`);
+  }
+  assert.equal(protocol.tipsPoseLayout("in_box").depth, "inside");
+  assert.equal(protocol.tipsPoseLayout("behind_box").depth, "behind");
+  assert.equal(protocol.tipsPoseLayout("between_boxes").depth, "between");
+  assert.equal(protocol.tipsPoseLayout("on_box").depth, "over");
+  assert.equal(protocol.tipsPoseLayout("under_box").depth, "under");
 });
 
 test("parseStageGuestMessage handles both universal and legacy morning handshakes", () => {
@@ -144,7 +178,10 @@ test("experiments/godot-stage skeleton defines dynamic WebP cache, dual-mode con
   assert.match(controllerGd, /applyStageDirective/);
   assert.match(controllerGd, /kooloStageReady/);
   assert.match(controllerGd, /_mode == "tips"/);
-  assert.match(controllerGd, /_mode == "theater"/);
+  assert.match(controllerGd, /_draw_tips_stage/);
+  assert.match(controllerGd, /_draw_theater_stage/);
+  assert.match(controllerGd, /_prop_depth == "inside"/);
+  assert.match(controllerGd, /_spawn_confetti/);
 
   const stageHtml = fs.readFileSync(path.join(STAGE_DIR, "stage.html"), "utf8");
   assert.match(stageHtml, /koolo-stage-ready/);
