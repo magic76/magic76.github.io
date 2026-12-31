@@ -221,3 +221,16 @@ test("processed V2 WebP assets and manifest exist on disk", () => {
     assert.ok(fs.existsSync(path.join(assetDir, filename)), `Missing asset file: ${filename}`);
   }
 });
+
+test("Route A integrates V2 interactive short into TheaterShelf, EnglishScenariosPage, and bridges back to café practice", () => {
+  const shelfSrc = fs.readFileSync(path.join(ROOT, "web-spa/src/teacher/TheaterShelf.tsx"), "utf8");
+  const scenariosSrc = fs.readFileSync(path.join(ROOT, "web-spa/src/teacher/EnglishScenariosPage.tsx"), "utf8");
+  const pageSrc = fs.readFileSync(path.join(V2_DIR, "DuckTheaterV2Page.tsx"), "utf8");
+
+  assert.match(shelfSrc, /to="\/demo\/duck-theater"/);
+  assert.match(shelfSrc, /loadDiscoveredEndings/);
+  assert.match(scenariosSrc, /to="\/demo\/duck-theater"/);
+  assert.match(scenariosSrc, /loadDiscoveredEndings/);
+  assert.match(pageSrc, /to="\/teacher\/scenarios"/);
+  assert.match(pageSrc, /to="\/teacher\/scenarios\/cafe-order"/);
+});

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { speakLearningText, stopLearningSpeech } from "../learningSpeech";
 import {
   advanceBeat,
@@ -216,6 +217,9 @@ export function DuckTheaterV2Page() {
       <section className="dtv2-frame" aria-label={`${episode.titleZh} ${episode.titleEn}`}>
         <header className="dtv2-topbar">
           <div className="dtv2-title-group">
+            <Link to="/teacher/scenarios" className="dtv2-back-link" aria-label="返回情境劇場">
+              ←
+            </Link>
             <span className="dtv2-ep-title">{episode.titleZh}</span>
             <span className="dtv2-progress-pill" data-testid="dtv2-discovery-count">
               {state.discoveredEndings.length}/{episode.endingIds.length}
@@ -429,6 +433,13 @@ export function DuckTheaterV2Page() {
                 >
                   重新開始
                 </button>
+                <Link
+                  to="/teacher/scenarios/cafe-order"
+                  className="dtv2-action-btn dtv2-practice-link"
+                  data-testid="dtv2-practice-cafe"
+                >
+                  去咖啡廳實戰開口練 →
+                </Link>
               </div>
             </article>
           </div>

@@ -55,6 +55,26 @@
   min-width: 0;
 }
 
+.dtv2-back-link {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid rgba(77, 54, 38, 0.2);
+  background: #fffaf0;
+  color: #3b2d23;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.dtv2-back-link:hover {
+  background: #f3e6cf;
+}
+
 .dtv2-ep-title {
   font-size: 14px;
   font-weight: 700;
@@ -496,6 +516,17 @@
 
 .dtv2-action-btn:hover {
   filter: brightness(0.97);
+}
+
+.dtv2-practice-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  box-sizing: border-box;
+  background: #f4e6cf;
+  border-color: #9c5236;
+  color: #5c2e1c;
 }
 
 @media (max-width: 340px) {

@@ -22,3 +22,4 @@
 .theater-strip strong,.theater-strip small{display:block;line-height:1.4;overflow-wrap:anywhere}
 .theater-strip strong{margin:7px 0 2px;font-size:var(--koolo-text-body)}
 .theater-strip small{color:var(--muted);font-size:var(--koolo-text-sm)}
+.theater-v2-badge{position:absolute;top:7px;left:7px;padding:2px 8px;border-radius:999px;background:rgba(43,35,32,.84);color:#f8d88b;font-size:11px;font-weight:700;line-height:1.35;z-index:2}
