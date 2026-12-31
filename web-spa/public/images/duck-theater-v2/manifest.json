@@ -1,0 +1,68 @@
+{
+  "episode": "whos-paying-v1",
+  "files": {
+    "bg_dishwash.webp": {
+      "bytes": 94658,
+      "sha256": "14c9e2858b75de38b195c74b2ef939a4476d806242054b86f60a35e44547976f"
+    },
+    "duck_reach_cake_f6_320x320.webp": {
+      "bytes": 84144,
+      "sha256": "2ea1bd8449c0deeded50184e6c42f02ad4106addaf80ea79c4655c8b8b5e7d38",
+      "cols": 3,
+      "rows": 2,
+      "cell": 320
+    },
+    "duck_pockets_wallet_f6_320x320.webp": {
+      "bytes": 81670,
+      "sha256": "58dd8750b4372def3b5aa2ab3ecfe4a1c9c2fef8ac77d6e84e12477d3e3c2029",
+      "cols": 3,
+      "rows": 2,
+      "cell": 320
+    },
+    "duck_dishwash_f6_320x320.webp": {
+      "bytes": 88900,
+      "sha256": "a5053af35bfeb15928442e4ab3732d8e984fbe9d87dd7340bdd22aa0319654a2",
+      "cols": 3,
+      "rows": 2,
+      "cell": 320
+    },
+    "cat_waiter_f6_220x220.webp": {
+      "bytes": 53200,
+      "sha256": "ec440f45c3fe84e7589148c58ec2615ebc38532be3e17721ccd487590fc9c48d",
+      "cols": 3,
+      "rows": 2,
+      "cell": 220
+    },
+    "prop_bill.webp": {
+      "bytes": 8478,
+      "sha256": "acc7202dd1aaeec2337427200acd77cf28539c584b58070250668db7e2e63779",
+      "size": 192
+    },
+    "prop_cake.webp": {
+      "bytes": 8808,
+      "sha256": "6c9da726442a56cb6fde5050ab04ce1e99ba7483f70fe94ce71c23a4b52be8ce",
+      "size": 192
+    },
+    "prop_wallet.webp": {
+      "bytes": 9812,
+      "sha256": "a7ca5d360d4028f75aac4a1a8cef0341ee6dd374f52c9f24ea26b2ee79d042c7",
+      "size": 192
+    },
+    "prop_dishes_stack.webp": {
+      "bytes": 11450,
+      "sha256": "61c381cd1bc22c56cfa085c0210adf893d8817e738f6b438a1f5b1366105eff8",
+      "size": 192
+    },
+    "prop_player_hand.webp": {
+      "bytes": 8856,
+      "sha256": "bc8c1f7685f4aeed085b00dab2cf44ffbfed824c5df27c44f99d75ee5717fc2c",
+      "size": 192
+    },
+    "prop_long_bill.webp": {
+      "bytes": 6246,
+      "sha256": "4aba47153b932a3622589953ed8c96e8d1c4d1b0e30ddf8dff16cdf7b96f6677",
+      "size": 192
+    }
+  },
+  "totalBytes": 456222
+}
