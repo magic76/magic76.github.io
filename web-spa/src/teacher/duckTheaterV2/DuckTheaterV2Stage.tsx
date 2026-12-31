@@ -1,7 +1,9 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from "react";
 import { actingAt, handshakeFrame, progress } from "./acting";
 import { drawCakes, drawPlates, drawSpeech } from "./stageDetails";
 import { initTheaterCanvas, roundRect } from "../duckCanvasShared";
+import { buildTheaterDirective, resolveGodotStageCoat } from "../godotStageProtocol";
+import { useGodotStage } from "../useGodotStage";
 import {
   CAT_V2_POSE_MAP,
   DUCK_V2_POSE_MAP,
@@ -249,6 +251,21 @@ export const DuckTheaterV2Stage = forwardRef<DuckTheaterV2StageHandle, DuckTheat
     const assetsRef = useRef<LoadedTheaterV2Assets>({ scenes: {}, sheets: {}, props: {} });
     const propsRef = useRef({ beat, runToken, choosing, paused, speaking, reducedMotion });
     propsRef.current = { beat, runToken, choosing, paused, speaking, reducedMotion };
+    const theaterDirective = useMemo(() => buildTheaterDirective({
+      episodeId: episode?.id ?? "whos-paying",
+      beat,
+      playing: !paused,
+      restart: false,
+      speaking,
+      choosing: Boolean(choosing),
+      reducedMotion,
+      coat: typeof window !== "undefined" ? resolveGodotStageCoat(window.location.search) : "star",
+    }), [episode?.id, beat, paused, speaking, choosing, reducedMotion]);
+    const godotStage = useGodotStage({
+      mode: "theater",
+      directive: theaterDirective,
+      replay: runToken ?? 0,
+    });
 
     const animRef = useRef({
       duckX: beat.duckX ?? 0.36,
@@ -292,6 +309,7 @@ export const DuckTheaterV2Stage = forwardRef<DuckTheaterV2StageHandle, DuckTheat
     }));
 
     useEffect(() => {
+      if (godotStage.ready) return undefined;
       let active = true;
       let rafId = 0;
 
@@ -502,14 +520,32 @@ export const DuckTheaterV2Stage = forwardRef<DuckTheaterV2StageHandle, DuckTheat
         observer?.disconnect();
         cancelAnimationFrame(rafId);
       };
-    }, [episode, onReady]);
+    }, [episode, onReady, godotStage.ready]);
 
     return (
-      <canvas
-        ref={canvasRef}
-        className="dtv2-canvas"
-        aria-label="Koolo Duck Interactive Theater Stage"
-      />
+      <>
+        {!godotStage.ready && (
+          <canvas
+            ref={canvasRef}
+            className="dtv2-canvas"
+            aria-label="Koolo Duck Interactive Theater Stage"
+          />
+        )}
+        {godotStage.src && (
+          <iframe
+            ref={godotStage.frame}
+            title="Koolo Duck Interactive Theater Stage"
+            src={godotStage.src}
+            className="dtv2-canvas"
+            tabIndex={-1}
+            style={{
+              border: 0,
+              pointerEvents: "none",
+              ...(!godotStage.ready ? { position: "absolute", inset: 0, visibility: "hidden" } as const : {}),
+            }}
+          />
+        )}
+      </>
     );
   },
 );

@@ -50,13 +50,24 @@ var _prop_y := 0.74
 var _target_prop_x := 0.64
 var _target_prop_y := 0.74
 var _cat_x := 0.74
+var _target_cat_x := 0.74
 var _cam_zoom := 1.0
 var _cam_focus := 0.5
 var _target_zoom := 1.0
 var _target_focus := 0.5
+var _cam_shake := 0.0
+var _shake_timer := 0.0
 var _speaker := "none"
 var _fx := "none"
 var _picked_state := "none"
+var _theater_scene := "cafe"
+var _base_duck_pose := ""
+var _base_cat_pose := ""
+var _duck_loop_poses: Array = []
+var _duck_loop_fps := 4.0
+var _theater_props: Dictionary = {}
+var _theater_prop_urls: Dictionary = {}
+var _cue_sheets: Dictionary = {}
 var _cues: Array = []
 var _particles: Array = []
 
@@ -189,6 +200,9 @@ func _apply_tips_directive(d: Dictionary) -> void:
 	_cues = []
 
 func _apply_theater_directive(d: Dictionary) -> void:
+	_theater_scene = str(d.get("scene", "cafe"))
+	_base_duck_pose = str(d.get("duckPose", ""))
+	_base_cat_pose = str(d.get("catPose", ""))
 	var ds = d.get("duckSheet", {})
 	var cs = d.get("catSheet", {})
 	if typeof(ds) == TYPE_DICTIONARY:
@@ -197,12 +211,46 @@ func _apply_theater_directive(d: Dictionary) -> void:
 	if typeof(cs) == TYPE_DICTIONARY:
 		_cat_sheet = cs
 		_cache.request_texture(str(cs.get("url", "")))
-	_duck_x = float(d.get("duckX", 0.36))
-	_cat_x = float(d.get("catX", 0.74))
+
+	var raw_loop = d.get("duckLoopPoses", [])
+	_duck_loop_poses = raw_loop if typeof(raw_loop) == TYPE_ARRAY else []
+	_duck_loop_fps = float(d.get("duckLoopFps", 4.0))
+
+	_target_duck_x = float(d.get("duckX", 0.36))
+	_target_cat_x = float(d.get("catX", 0.74))
+	if bool(d.get("restart", false)):
+		if _base_cat_pose == "walk_in" and not _reduced:
+			_cat_x = 1.14
+		else:
+			_cat_x = _target_cat_x
+		_duck_x = _target_duck_x
+		var shake := float(d.get("camShake", 0.0))
+		if shake > 0.0 and not _reduced:
+			_cam_shake = shake
+			_shake_timer = 0.28
+	if _reduced:
+		_duck_x = _target_duck_x
+		_cat_x = _target_cat_x
+
 	_target_zoom = 1.0 if _reduced else float(d.get("camZoom", 1.0))
 	_target_focus = float(d.get("camX", 0.5))
 	_speaker = str(d.get("speaker", "none"))
 	_fx = str(d.get("fx", "none"))
+
+	var raw_props = d.get("props", {})
+	_theater_props = raw_props if typeof(raw_props) == TYPE_DICTIONARY else {}
+	var raw_prop_urls = d.get("propUrls", {})
+	_theater_prop_urls = raw_prop_urls if typeof(raw_prop_urls) == TYPE_DICTIONARY else {}
+	for k in _theater_prop_urls:
+		_cache.request_texture(str(_theater_prop_urls[k]))
+
+	var raw_cue_sheets = d.get("cueSheets", {})
+	_cue_sheets = raw_cue_sheets if typeof(raw_cue_sheets) == TYPE_DICTIONARY else {}
+	for k in _cue_sheets:
+		var spec = _cue_sheets[k]
+		if typeof(spec) == TYPE_DICTIONARY:
+			_cache.request_texture(str(spec.get("url", "")))
+
 	var raw_cues = d.get("cues", [])
 	_cues = raw_cues if typeof(raw_cues) == TYPE_ARRAY else []
 
@@ -239,10 +287,13 @@ func _process(delta: float) -> void:
 		_hop = max(0.0, _hop - delta * 2.8)
 	if _wobble > 0.0:
 		_wobble = max(0.0, _wobble - delta * 3.2)
+	if _shake_timer > 0.0:
+		_shake_timer = max(0.0, _shake_timer - delta)
 
 	var t: float = min(1.0, delta * 7.5)
 	_duck_x = lerpf(_duck_x, _target_duck_x, t)
 	_duck_y = lerpf(_duck_y, _target_duck_y, t)
+	_cat_x = lerpf(_cat_x, _target_cat_x, t)
 	_prop_x = lerpf(_prop_x, _target_prop_x, t)
 	_prop_y = lerpf(_prop_y, _target_prop_y, t)
 	_cam_zoom = lerpf(_cam_zoom, _target_zoom, min(1.0, delta * 5.0))
@@ -318,12 +369,125 @@ func _draw_tips_stage(view: Vector2) -> void:
 
 	_draw_tips_fx(duck_pos, view)
 
+func _sample_theater_shot() -> Dictionary:
+	var shot := {
+		"duck": _base_duck_pose,
+		"cat": _base_cat_pose,
+		"zoom": _target_zoom,
+		"focus": _target_focus,
+		"duckX": _target_duck_x,
+		"catX": _target_cat_x,
+	}
+	if _reduced:
+		return shot
+	var ms := _beat_age * 1000.0
+	if _duck_loop_poses.size() > 0 and not _choosing:
+		var idx := int(floor(ms * _duck_loop_fps / 1000.0)) % _duck_loop_poses.size()
+		shot["duck"] = str(_duck_loop_poses[idx])
+	for cue in _cues:
+		if typeof(cue) != TYPE_DICTIONARY:
+			continue
+		if float(cue.get("ms", 0.0)) > ms:
+			break
+		if cue.has("duck"):
+			shot["duck"] = str(cue["duck"])
+		if cue.has("cat"):
+			shot["cat"] = str(cue["cat"])
+		if cue.has("zoom"):
+			shot["zoom"] = float(cue["zoom"])
+		if cue.has("focus"):
+			shot["focus"] = float(cue["focus"])
+		if cue.has("duckX"):
+			shot["duckX"] = float(cue["duckX"])
+		if cue.has("catX"):
+			shot["catX"] = float(cue["catX"])
+	return shot
+
 func _draw_theater_stage(view: Vector2) -> void:
+	var shot := _sample_theater_shot()
+	_target_zoom = 1.0 if _reduced else float(shot["zoom"])
+	_target_focus = float(shot["focus"])
+	_target_duck_x = float(shot["duckX"])
+	_target_cat_x = float(shot["catX"])
+
+	var shake_vec := Vector2.ZERO
+	if _shake_timer > 0.0 and not _reduced:
+		shake_vec = Vector2(sin(_elapsed * 55.0), cos(_elapsed * 48.0)) * (_cam_shake * 2.5 * (_shake_timer / 0.28))
+
 	var bg := _cache.get_cached(_bg_url)
 	if bg:
 		_draw_cover(bg, view)
-	_draw_sheet(_cat_sheet, Vector2(view.x * _cat_x, view.y * 0.56), view.y * 0.42, _speaker == "cat")
-	_draw_sheet(_duck_sheet, Vector2(view.x * _duck_x, view.y * 0.60), view.y * 0.46, _speaker == "duck")
+
+	var duck_pose := str(shot["duck"])
+	var cat_pose := str(shot["cat"])
+	var close_up := duck_pose == "grateful_handshake"
+	var duck_spec: Dictionary = _cue_sheets.get("duck:" + duck_pose, _duck_sheet)
+	var cat_spec: Dictionary = _cue_sheets.get("cat:" + cat_pose, _cat_sheet)
+	var breath := 0.0 if _reduced else sin(_elapsed * 3.2) * view.y * 0.008
+
+	if not close_up:
+		var cat_pos := Vector2(view.x * _cat_x, view.y * 0.54 + breath * 0.65) + shake_vec
+		_draw_sheet(cat_spec, cat_pos, view.y * 0.37, _speaker == "cat")
+
+	var duck_x := 0.5 if close_up else _duck_x
+	var duck_y := 0.44 if close_up else (0.50 if duck_pose == "lunge" else 0.54)
+	var duck_h := view.y * (0.60 if close_up else 0.46)
+	var duck_pos := Vector2(view.x * duck_x, view.y * duck_y + breath) + shake_vec
+	_draw_sheet(duck_spec, duck_pos, duck_h, _speaker == "duck")
+
+	# Foreground counter / tabletop occludes feet cleanly
+	var table_y := view.y * 0.69
+	if _theater_scene == "dishwash":
+		draw_rect(Rect2(0.0, table_y, view.x, view.y - table_y), Color("#d8e3e6"), true)
+		draw_line(Vector2(0.0, table_y), Vector2(view.x, table_y), Color("#46606b"), 3.0)
+		var plates := int(_theater_props.get("dirtyDishesCount", 0))
+		for i in range(plates):
+			var py := table_y + view.y * 0.04 - float(i) * view.y * 0.016
+			draw_rect(Rect2(view.x * 0.62, py, view.x * 0.24, view.y * 0.014), Color("#fffaf0"), true)
+			draw_rect(Rect2(view.x * 0.62, py, view.x * 0.24, view.y * 0.014), Color("#5c4a3c"), false, 2.0)
+	else:
+		draw_rect(Rect2(0.0, table_y, view.x, view.y - table_y), Color("#c89a6a"), true)
+		draw_line(Vector2(0.0, table_y), Vector2(view.x, table_y), Color("#4d3626"), 3.0)
+		var center_prop := str(_theater_props.get("centerProp", ""))
+		if not center_prop.is_empty() and _theater_prop_urls.has(center_prop):
+			var cx := float(_theater_props.get("centerPropX", 0.52))
+			_draw_prop_texture(str(_theater_prop_urls[center_prop]), Vector2(view.x * cx, table_y + view.y * 0.05), view.y * 0.17)
+		if _theater_props.has("billOnTable") and not close_up and _theater_prop_urls.has("coffee"):
+			_draw_prop_texture(str(_theater_prop_urls["coffee"]), Vector2(view.x * 0.11, table_y + view.y * 0.06), view.y * 0.10)
+			_draw_prop_texture(str(_theater_prop_urls["coffee"]), Vector2(view.x * 0.20, table_y + view.y * 0.14), view.y * 0.09)
+		var cake_count := int(_theater_props.get("cakeCount", 0))
+		if cake_count > 0 and _theater_prop_urls.has("cake"):
+			var slide := float(_theater_props.get("cakeSlideOut", 0.0))
+			var cake_x := view.x * (0.48 + slide * 0.36)
+			for i in range(min(cake_count, 8)):
+				_draw_prop_texture(str(_theater_prop_urls["cake"]), Vector2(cake_x + (i % 2) * 14.0, table_y + view.y * 0.04 - float(i) * view.y * 0.028), view.y * 0.11)
+		if bool(_theater_props.get("billOnTable", false)) and not close_up and cat_pose != "present_bill":
+			var long_len := float(_theater_props.get("longBillLength", 0.0))
+			if long_len > 0.04 and _theater_prop_urls.has("long_bill"):
+				_draw_prop_texture(str(_theater_prop_urls["long_bill"]), Vector2(view.x * 0.80, table_y + view.y * (0.08 + long_len * 0.10)), view.y * (0.14 + long_len * 0.22))
+			elif _theater_prop_urls.has("bill"):
+				_draw_prop_texture(str(_theater_prop_urls["bill"]), Vector2(view.x * 0.78, table_y + view.y * 0.07), view.y * 0.13)
+
+	_draw_theater_fx(duck_pos, view)
+
+func _draw_theater_fx(anchor: Vector2, view: Vector2) -> void:
+	if _fx == "none":
+		return
+	var bob := 0.0 if _reduced else sin(_elapsed * 5.0) * view.y * 0.012
+	var pos := anchor + Vector2(view.x * 0.16, -view.y * 0.20 + bob)
+	var r := view.y * 0.024
+	if _fx == "sweat":
+		draw_circle(pos, r, Color("#6ec6f5"))
+	elif _fx == "sparkle":
+		draw_circle(pos, r, Color("#f7d154"))
+		draw_circle(pos + Vector2(r * 1.4, -r), r * 0.5, Color("#fff5cc"))
+	elif _fx == "shock":
+		draw_line(pos + Vector2(-r, -r), pos + Vector2(r, r), Color("#e0533c"), 4.0)
+		draw_line(pos + Vector2(r, -r), pos + Vector2(-r, r), Color("#e0533c"), 4.0)
+	elif _fx == "bubbles":
+		for i in range(4):
+			var by := -float(i) * r * 1.8 - (0.0 if _reduced else fmod(_elapsed * 40.0 + i * 18.0, 48.0))
+			draw_circle(pos + Vector2((i - 1.5) * r, by), r * 0.65, Color(0.85, 0.96, 1.0, 0.65))
 
 func _draw_prop_texture(url: String, center: Vector2, height: float) -> void:
 	if url.is_empty():
