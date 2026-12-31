@@ -367,7 +367,10 @@ export function PictureEnglishDuckShow({
       {godotStage.active&&<button type="button" aria-label={beat.subtitleEn}
         onClick={fullscreen?()=>toggleControls():()=>togglePlayback()}
         style={{position:"absolute",inset:0,width:"100%",height:"100%",border:0,background:"transparent",cursor:"pointer"}}>
-        {!showSubtitles&&<span style={{position:"absolute",bottom:"5%",left:"5%",width:"90%",background:"#fff9edee",borderRadius:10,color:"#064f45",fontWeight:700,padding:"6px 0"}}>{beat.subtitleEn}</span>}
+        {(guided||beat.prop==="card")?<span style={{position:"absolute",top:"11.5%",left:"10%",width:"80%",height:"31%",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:6,padding:"6px 12px",textAlign:"center",pointerEvents:"none"}}>
+          <span lang="en" style={{color:"#fffdf2",fontFamily:'"KooloChalk",Georgia,serif',fontSize:"clamp(15px,4.2vw,22px)",fontWeight:700,lineHeight:1.28,textShadow:"0 1px 2px rgba(0,0,0,0.28)"}}>{beat.subtitleEn}</span>
+          {(!guided||revealed===beat)&&beat.subtitleZh&&<span style={{color:"#ffe7a0",fontSize:"clamp(12px,3.2vw,15px)",fontWeight:600,lineHeight:1.3}}>{beat.subtitleZh}</span>}
+        </span>:(!showSubtitles&&<span style={{position:"absolute",bottom:"4%",left:"5%",width:"90%",background:"#fff9edee",borderRadius:10,color:"#064f45",fontWeight:700,padding:"6px 10px"}}>{beat.subtitleEn}</span>)}
       </button>}
       <div className="duck-show-progress" aria-hidden="true"><span style={{width:`${((beatIdx+1)/Math.max(1,beats.length))*100}%`}}/></div>
       <button type="button" className="duck-expand" onClick={toggleFullscreen} aria-label={fullscreen?label("退出全螢幕","全画面を終了","전체 화면 종료","Exit fullscreen"):label("全螢幕","全画面","전체 화면","Fullscreen")}><DuckPlayerIcon name={fullscreen?"shrink":"expand"}/></button>

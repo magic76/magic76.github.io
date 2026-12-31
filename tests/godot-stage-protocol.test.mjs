@@ -246,6 +246,7 @@ test("experiments/godot-stage skeleton defines dynamic WebP cache, dual-mode con
     "project/Hood.gdshader",
     "project/AssetCache.gd",
     "project/DuckRig.gd",
+    "project/CatRig.gd",
     "project/StageController.gd",
   ];
   for (const rel of required) {
@@ -254,6 +255,10 @@ test("experiments/godot-stage skeleton defines dynamic WebP cache, dual-mode con
   const rigDir = path.join(ROOT, "web-spa/public/images/duck-rig");
   for (const part of ["head", "body", "star", "wing_l", "wing_r", "foot_l", "foot_r", "charm_berry", "charm_leaf", "charm_crown", "charm_sakura"]) {
     assert.equal(fs.existsSync(path.join(rigDir, `${part}.webp`)), true, `missing duck-rig/${part}.webp`);
+  }
+  const catRigDir = path.join(ROOT, "web-spa/public/images/cat-rig");
+  for (const part of ["head", "body", "tail", "paw_l", "paw_r", "foot_l", "foot_r"]) {
+    assert.equal(fs.existsSync(path.join(catRigDir, `${part}.webp`)), true, `missing cat-rig/${part}.webp`);
   }
 
   const cacheGd = fs.readFileSync(path.join(STAGE_DIR, "project/AssetCache.gd"), "utf8");
