@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Koolo Universal Godot Stage</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}
+canvas{width:100%!important;height:100%!important;display:block;pointer-events:none}
+#status{position:fixed;inset:0;display:grid;place-content:center;font:600 14px system-ui,sans-serif;color:#544f43;background:#fbf5e8}
+#status[hidden]{display:none}
+</style>
+</head>
+<body>
+<canvas id="canvas" width="1000" height="1000" aria-label="Koolo Godot Stage"></canvas>
+<div id="status" role="status">Loading Koolo stage…</div>
+<script src="index.js"></script>
+<script>
+const params = new URLSearchParams(location.search);
+const embedded = window.parent !== window && params.has('stage');
+const canvas = document.getElementById('canvas');
+const statusEl = document.getElementById('status');
+const bootStart = performance.now();
+
+window.kooloStageConfig = {
+  mode: params.get('mode') === 'theater' ? 'theater' : 'tips',
+  coat: params.get('coat') === 'classic' ? 'classic' : 'star',
+  reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+  gzipBytes: GZIP_BYTES
+};
+
+const dpr = Math.min(window.devicePixelRatio || 1, 2);
+if (window.kooloStageConfig.mode === 'theater') {
+  canvas.width = Math.round(390 * dpr);
+  canvas.height = Math.round(500 * dpr);
+} else {
+  const side = Math.min(1000, Math.max(360, Math.round((canvas.clientWidth || 460) * dpr)));
+  canvas.width = side;
+  canvas.height = side;
+}
+
+window.kooloStageReady = function () {
+  statusEl.hidden = true;
+  if (embedded) {
+    window.parent.postMessage(
+      { type: 'koolo-stage-ready', version: 1, bootMs: Math.round(performance.now() - bootStart) },
+      location.origin
+    );
+  }
+};
+
+window.kooloStageTelemetry = function (fps) {
+  if (embedded) {
+    window.parent.postMessage(
+      { type: 'koolo-stage-telemetry', fps: Number(fps) || 0 },
+      location.origin
+    );
+  }
+};
+
+function fail(reason) {
+  const text = reason instanceof Error ? reason.message : String(reason || 'Godot boot failed');
+  statusEl.hidden = false;
+  statusEl.textContent = 'Stage unavailable';
+  if (embedded) {
+    window.parent.postMessage({ type: 'koolo-stage-failed', reason: text }, location.origin);
+  }
+  console.error('[koolo-stage]', reason);
+}
+
+try {
+  const engine = new Engine(GODOT_SETTINGS);
+  if (Engine.getMissingFeatures({ threads: false }).length) {
+    throw new Error('Missing WebGL 2 or fetch');
+  }
+  engine.startGame({ canvas }).catch(fail);
+  canvas.addEventListener('webglcontextlost', () => fail('webglcontextlost'));
+} catch (error) {
+  fail(error);
+}
+</script>
+</body>
+</html>

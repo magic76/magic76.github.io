@@ -1,4 +1,5 @@
-import {useMorningStage} from "./useMorningStage";
+import {buildTipsDirective,resolveGodotStageCoat} from "./godotStageProtocol";
+import {useGodotStage} from "./useGodotStage";
 import {useDuckFocus} from "./duckFocus";
 import {DuckPlayerIcon} from "./duckPlayerIcons";
 import {DuckVoiceStatus} from "./DuckVoiceStatus";
@@ -275,9 +276,29 @@ export function PictureEnglishDuckShow({
   useEffect(()=>()=>stopLearningSpeech(),[]);
 
   const storyImage=lesson.anchor?.image||`/images/picture-english/duck/${lesson.id}.webp`;
-  const morning=useMorningStage(zh&&!row&&!!pilot&&lesson.id==="wake-up"&&allBeats.length===20,
-    partStart+beatIdx,playing&&!responding&&!finished,replay);
-  useDuckShowCanvas({suspended:morning.ready,guided,storyImage,canvasRef,beatRef,beatIdxRef,finishedRef,pickedStateRef,pokeRef,catPokeRef,catAsideRef,writing,playbackRef,animRef,speaking,redraw,setRevealed});
+  const stagePlaying=playing&&!responding&&!finished;
+  const legacyMorningEligible=zh&&!row&&!!pilot&&lesson.id==="wake-up"&&allBeats.length===20;
+  const pickedState:"none"|"correct"|"incorrect"=pickedChoice===null?"none":beat.answerChoices?.[pickedChoice]?.correct?"correct":"incorrect";
+  const stageDirective=useMemo(()=>beat?buildTipsDirective({
+    lessonId:lesson.id,
+    beatIndex:partStart+beatIdx,
+    beat,
+    bgUrl:storyImage,
+    playing:stagePlaying,
+    restart:false,
+    speaking:stagePlaying,
+    reducedMotion:typeof window!=="undefined"&&typeof window.matchMedia==="function"?window.matchMedia("(prefers-reduced-motion: reduce)").matches:false,
+    coat:typeof window!=="undefined"?resolveGodotStageCoat(window.location.search):"star",
+    pickedState,
+    customPlugin:legacyMorningEligible?"morning-wake-up":undefined,
+  }):null,[lesson.id,partStart,beatIdx,beat,storyImage,stagePlaying,pickedState,legacyMorningEligible]);
+  const godotStage=useGodotStage({
+    mode:"tips",
+    directive:stageDirective,
+    replay,
+    legacyMorningFallback:{eligible:legacyMorningEligible,line:partStart+beatIdx,playing:stagePlaying},
+  });
+  useDuckShowCanvas({suspended:godotStage.ready,guided,storyImage,canvasRef,beatRef,beatIdxRef,finishedRef,pickedStateRef,pokeRef,catPokeRef,catAsideRef,writing,playbackRef,animRef,speaking,redraw,setRevealed});
 
   function playLine(index:number){
     setPosition({id:lesson.id,index});
@@ -332,12 +353,12 @@ export function PictureEnglishDuckShow({
   };
   return <section ref={rootRef} className="duck-show-shell" data-focus={fullscreen||undefined} data-hidden={!controlsVisible||undefined} role="region" aria-label={label("小鴨教學劇場","アヒル劇場","오리 극장","Koolo Duck Cinema Show")} onKeyDown={event=>{if(event.key==="Escape")setMore(false);wakeControls()}}>
     <div className="duck-show-stage">
-      {!morning.ready&&<canvas ref={canvasRef} className="duck-show-canvas" width={460} height={350} aria-label={beat.subtitleEn+" — "+beat.subtitleZh} onClick={handleStageClick}/>}
-      {morning.src&&<iframe ref={morning.frame} title={beat.subtitleEn} src={morning.src}
+      {!godotStage.ready&&<canvas ref={canvasRef} className="duck-show-canvas" width={460} height={350} aria-label={beat.subtitleEn+" — "+beat.subtitleZh} onClick={handleStageClick}/>}
+      {godotStage.src&&<iframe ref={godotStage.frame} title={beat.subtitleEn} src={godotStage.src}
         className="duck-show-canvas" tabIndex={-1}
         style={{border:0,pointerEvents:"none",aspectRatio:"1",height:"auto",margin:"auto",
-          width:fullscreen?"min(100%,100cqh)":"100%",...(!morning.ready?{position:"absolute",inset:0,visibility:"hidden"} as const:{})}}/>}
-      {morning.ready&&<button type="button" aria-label={beat.subtitleEn}
+          width:fullscreen?"min(100%,100cqh)":"100%",...(!godotStage.ready?{position:"absolute",inset:0,visibility:"hidden"} as const:{})}}/>}
+      {godotStage.ready&&<button type="button" aria-label={beat.subtitleEn}
         onClick={fullscreen?()=>toggleControls():()=>togglePlayback()}
         style={{position:"absolute",inset:0,width:"100%",height:"100%",border:0,background:"transparent",cursor:"pointer"}}>
         {!showSubtitles&&<span style={{position:"absolute",bottom:"5%",left:"5%",width:"90%",background:"#fff9edee",borderRadius:10,color:"#064f45",fontWeight:700,padding:"6px 0"}}>{beat.subtitleEn}</span>}
