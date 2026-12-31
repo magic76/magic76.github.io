@@ -26,6 +26,7 @@
 
 .dtv2-frame {
   position: relative;
+  height: 100dvh;
   width: 100%;
   max-width: 440px;
   min-height: 100dvh;
@@ -42,6 +43,7 @@
     align-items: center;
   }
   .dtv2-frame {
+    height: calc(100dvh - 32px);
     min-height: min(820px, calc(100dvh - 32px));
     max-height: 860px;
     border-radius: 26px;
@@ -153,8 +155,8 @@
 /* Stage wrapper */
 .dtv2-stage-wrap {
   position: relative;
-  flex: 1 1 auto;
-  min-height: 320px;
+  flex: 1 1 0;
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -163,18 +165,23 @@
 }
 
 .dtv2-canvas {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
 }
 
-/* Non-obstructive caption strip pinned cleanly at bottom of stage */
-.dtv2-caption-bar {
+/* Use the empty controls area while speaking. Keep the final line above the actors during choices. */
+.dtv2-stage-wrap .dtv2-caption-bar {
   position: absolute;
   left: 12px;
   right: 12px;
-  bottom: 12px;
+  top: 12px;
+}
+
+.dtv2-caption-bar {
   padding: 10px 14px;
   border-radius: 14px;
   background: rgba(36, 27, 21, 0.84);
@@ -205,14 +212,17 @@
 
 /* Fixed-height bottom interaction dock (prevents CLS when choices appear) */
 .dtv2-dock {
+  box-sizing: border-box;
   flex: 0 0 auto;
-  min-height: 148px;
+  max-height: 47dvh;
+  overflow-y: auto;
+  min-height: min(148px, 42dvh);
   padding: 12px 14px 16px;
   background: #fbf6eb;
   border-top: 1px solid rgba(77, 54, 38, 0.14);
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: safe center;
   gap: 10px;
   z-index: 4;
 }

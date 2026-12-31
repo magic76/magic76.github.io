@@ -1,6 +1,22 @@
 export type TheaterSceneId = "cafe" | "dishwash" | "travel" | "office" | "daily";
 
 export type DuckV2Pose =
+  | "check_bill"
+  | "cheer"
+  | "point_menu"
+  | "two_please"
+  | "hungry"
+  | "ready_reach"
+  | "lunge"
+  | "sulk"
+  | "both_pockets"
+  | "peek_wallet"
+  | "wallet_shock"
+  | "guilty_grin"
+  | "soap_left"
+  | "soap_right"
+  | "proud_plate"
+  | "look_up"
   | "belly_rub"
   | "side_eye"
   | "wide_shock"
@@ -30,6 +46,14 @@ export type DuckV2Pose =
   | "shared_shrug";
 
 export type CatV2Pose =
+  | "nod"
+  | "greet"
+  | "set_down"
+  | "smirk"
+  | "squint"
+  | "notice"
+  | "accuse"
+  | "hold_cup"
   | "walk_in"
   | "present_bill"
   | "carry_cakes"
@@ -71,8 +95,6 @@ export interface TheaterPropsState {
   longBillLength?: number; // 0..1 drape length (A1 floor-draping receipt)
   cakeCount?: number; // 0..8 stacked cakes on table
   cakeSlideOut?: number; // 0..1 cat whisking cakes away (A2)
-  playerHand?: boolean; // B1 outstretched first-person hand
-  walletPeek?: boolean; // B1 sneaky wallet visible
   dirtyDishesCount?: number; // B2 stacked plates next to sink
   cleanPlateSparkle?: boolean; // B2 one sparkling clean plate
   /** Generic scenario prop key (coffee, passport, suitcase, laptop, book, box, key, apple, star, chalkboard, pointer, menu_board). */
@@ -80,7 +102,20 @@ export interface TheaterPropsState {
   centerPropX?: number; // 0..1 normalized X on table/counter
 }
 
+/** A one-shot change within a line. All offsets are measured from the beat start. */
+export interface TheaterCue {
+  ms: number;
+  duck?: DuckV2Pose;
+  cat?: CatV2Pose;
+  zoom?: number;
+  focus?: number;
+  duckX?: number;
+  catX?: number;
+}
+
 export interface TheaterBeat {
+  /** Resting key pose and framing also tell the story with reduced motion. */
+  cues?: readonly TheaterCue[];
   id: string;
   scene: TheaterSceneId;
   durationMs: number;

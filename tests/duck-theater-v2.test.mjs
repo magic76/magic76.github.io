@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { createHash } from "node:crypto";
 import { stripTypeScriptTypes } from "node:module";
 import path from "node:path";
 import test from "node:test";
@@ -8,14 +9,14 @@ import vm from "node:vm";
 const ROOT = process.cwd();
 const V2_DIR = path.join(ROOT, "web-spa/src/teacher/duckTheaterV2");
 
-function loadTsModule(relPath, exportNames) {
+function loadTsModule(relPath, exportNames, imports = {}) {
   const fullPath = path.join(V2_DIR, relPath);
   const raw = fs.readFileSync(fullPath, "utf8");
   const stripped = stripTypeScriptTypes(raw, { mode: "strip" })
     .replace(/^import\s+[\s\S]*?from\s+["'][^"']+["'];?\s*$/gm, "")
-    .replace(/\bexport\s+(?=(?:const|function|let|var)\b)/g, "");
+    .replace(/\bexport\s+(?=(?:const|async|function|let|var)\b)/g, "");
   const api = {};
-  vm.runInNewContext(`${stripped}\nObject.assign(api, { ${exportNames} });`, { api });
+  vm.runInNewContext(`${stripped}\nObject.assign(api, { ${exportNames} });`, { ...imports, api });
   return api;
 }
 
@@ -221,9 +222,15 @@ test("processed V2 WebP assets and manifest exist on disk", () => {
   assert.ok(fs.existsSync(manifestPath), "Missing duck-theater-v2 manifest.json");
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
   assert.ok(manifest.totalBytes > 0 && manifest.totalBytes < 1024 * 1024, `Unexpected V2 totalBytes: ${manifest.totalBytes}`);
-  for (const filename of Object.keys(manifest.files)) {
+  let total = 0;
+  for (const [filename, meta] of Object.entries(manifest.files)) {
     assert.ok(fs.existsSync(path.join(assetDir, filename)), `Missing asset file: ${filename}`);
+    const data = fs.readFileSync(path.join(assetDir, filename));
+    assert.equal(data.length, meta.bytes, filename);
+    assert.equal(createHash("sha256").update(data).digest("hex"), meta.sha256, filename);
+    total += data.length;
   }
+  assert.equal(total, manifest.totalBytes);
 });
 
 test("Route A integrates V2 interactive short into TheaterShelf, EnglishScenariosPage, and bridges back to café practice", () => {
@@ -246,4 +253,109 @@ test("Route A integrates V2 interactive short into TheaterShelf, EnglishScenario
   assert.match(pageSrc, /createPortal\(content,\s*document\.body\)/);
   assert.match(pageSrc, /node\.choicePrompt/);
   assert.match(cssSrc, /z-index:\s*200/);
+});
+
+const movement = loadTsModule("acting.ts", "actingAt, handshakeFrame, plateTop, progress");
+const { actingAt, handshakeFrame, plateTop } = movement;
+const { ENGLISH_SCENARIOS } = loadTsModule("../englishScenarios.ts", "ENGLISH_SCENARIOS");
+const sceneActions = loadTsModule(
+  "../scenarioTheaterScenes.ts", "resolveLineChoreography, resolveLineReactions, resolveScenarioStageTheme",
+);
+const { scenarioToTheaterEpisode } = loadTsModule("scenarioToEpisode.ts", "scenarioToTheaterEpisode", sceneActions);
+const { loadTheaterV2Assets, DUCK_V2_POSE_MAP, CAT_V2_POSE_MAP } = loadTsModule(
+  "assets.ts", "loadTheaterV2Assets, DUCK_V2_POSE_MAP, CAT_V2_POSE_MAP", { loadCanvasImage: async (src) => ({ src }) },
+);
+
+function beatsFor(episode) {
+  return Object.values(episode.nodes).flatMap((node) => node.beats);
+}
+
+test("all cues are in time, load their art and keep still key poses under reduced motion", async () => {
+  for (const ep of [EPISODE_WHOS_PAYING, ...ENGLISH_SCENARIOS.map((s) => scenarioToTheaterEpisode(s))]) {
+    const loaded = await loadTheaterV2Assets(() => true, ep);
+    const special = ep === EPISODE_WHOS_PAYING;
+    for (const key of ["duck_acting", "waiter_acting", "handshake"]) {
+      assert.equal(Boolean(loaded.sheets[key]), special, ep.id);
+    }
+    assert.equal(Boolean(loaded.props.wallet || loaded.props.player_hand || loaded.props.dishes_stack), false);
+    for (const b of beatsFor(ep)) {
+      let last = -1;
+      assert.ok(loaded.scenes[b.scene], b.id);
+      if (b.props?.centerProp) assert.ok(loaded.props[b.props.centerProp], b.id);
+      for (const cue of b.cues ?? []) {
+        assert.ok(last < cue.ms && cue.ms < b.durationMs, b.id);
+        last = cue.ms;
+        const shot = actingAt(b, cue.ms, false);
+        if (cue.duck) assert.equal(shot.duck, cue.duck, b.id);
+        if (cue.cat) assert.equal(shot.cat, cue.cat, b.id);
+      }
+      for (const ms of [0, ...(b.cues ?? []).map(c => c.ms), b.durationMs + 1000]) {
+        const shot = actingAt(b, ms, false);
+        assert.ok(loaded.sheets[DUCK_V2_POSE_MAP[shot.duck].sheet], b.id);
+        assert.ok(loaded.sheets[CAT_V2_POSE_MAP[shot.cat].sheet], b.id);
+        if (b.speaker === "cat") assert.notEqual(shot.duck, "shared_talk", b.id);
+        if (b.speaker === "duck") assert.notEqual(shot.cat, "shared_talk", b.id);
+        const still = actingAt(b, ms, true);
+        assert.equal(still.duck, b.duckPose);
+        assert.equal(still.cat, b.catPose);
+        assert.equal(still.zoom, 1);
+      }
+    }
+  }
+});
+
+test("cake order, missed grab, shared handshake, delayed discovery and individual dish landings", () => {
+  const nodes = EPISODE_WHOS_PAYING.nodes;
+  const byID = Object.fromEntries(beatsFor(EPISODE_WHOS_PAYING).map((b) => [b.id, b]));
+  const at = (id, ms) => actingAt(byID[id], ms, false);
+  assert.equal(at("a_two_cakes", 550).duck, "point_menu");
+  assert.equal(at("a_two_cakes", 1200).duck, "two_please");
+  assert.equal(at("a_cat_tease", 2250).duck, "hungry");
+  assert.equal(nodes.ending_A1.beats.at(-1).props.cakeCount, 8);
+  assert.deepEqual([0, 190, 400, 1130].map(ms => at("a2_duck_reach", ms).duck),
+    ["ready_reach", "reach_cake", "lunge", "sulk"]);
+  assert.deepEqual([0, 450, 630, 820, 1060, 2100, 5500].map(handshakeFrame), [0, 2, 3, 4, 5, 6, 7]);
+  assert.equal(at("b1_sneaky_wallet", 580).duck, "peek_wallet");
+  assert.equal(at("b1_sneaky_wallet", 1450).cat, "notice");
+  assert.equal(at("b1_sneaky_wallet", 1450).duck, "sneaky_wallet");
+  assert.equal(at("b1_sneaky_wallet", 1700).duck, "wallet_shock");
+  assert.equal(at("b1_caught_hide", 275).duck, "hide_wallet");
+  assert.equal(at("b1_caught_hide", 5000).duck, "guilty_grin");
+  assert.deepEqual(Array.from(nodes.ending_B2.beats, b => b.props.dirtyDishesCount), [2, 1, 7, 7]);
+  assert.equal(plateTop(0, 7, 0, false), plateTop(0, 1, 0, false));
+  assert.ok(plateTop(4, 7, 300, false) < plateTop(4, 7, 1000, false));
+  assert.equal(plateTop(6, 7, 0, true), plateTop(6, 7, 1000, false));
+});
+
+test("every lesson keeps its original question and answers, with distinct reactions and a spoken evidence replay", () => {
+  const positions = new Set();
+  const reactions = new Set();
+  let catLines = 0;
+  for (const scenario of ENGLISH_SCENARIOS) {
+    const ep = scenarioToTheaterEpisode(scenario);
+    assert.equal(validateEpisodeGraph(ep).valid, true, scenario.slug);
+    const { scene_act: scene, ending_oops: oops, ending_smooth: smooth } = ep.nodes;
+    const question = scenario.questions[0];
+    assert.equal(scene.choicePrompt, question.prompt);
+    const correct = scene.choices.findIndex(c => c.nextNodeId === "ending_smooth");
+    assert.equal(scene.choices[correct].labelEn, question.options[question.correctIndex]);
+    positions.add(correct);
+    const act = scene.beats.slice(1);
+    for (const [i, b] of act.entries()) {
+      assert.equal(b.lineEn, scenario.lines[i][1]);
+      if (b.speaker === "cat") catLines++;
+      else assert.equal(actingAt(b, b.durationMs - 1, false).duck, "shared_talk", b.id);
+    }
+    for (const ending of [smooth, oops]) {
+      const spoken = ending.beats.find(b => b.lineEn);
+      assert.ok(spoken.lineEn && spoken.lineZh);
+      reactions.add(spoken.lineEn);
+    }
+    const quote = oops.beats.at(-1);
+    assert.ok(act.some(b => b.speaker === quote.speaker && b.lineEn === quote.lineEn && b.lineZh === quote.lineZh));
+    assert.equal(oops.ending.chosenPath.at(-1).en, question.options[question.correctIndex]);
+  }
+  assert.equal(positions.size, 2);
+  assert.ok(catLines >= 90);
+  assert.equal(reactions.size, ENGLISH_SCENARIOS.length * 2);
 });
