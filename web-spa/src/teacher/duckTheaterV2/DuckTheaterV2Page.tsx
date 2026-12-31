@@ -52,6 +52,8 @@ export function DuckTheaterV2Player({
   const [state, setState] = useState<TheaterPlayerState>(() =>
     createInitialPlayerState(episode, loadDiscoveredEndings(episode.id, episode.endingIds)),
   );
+  const [readyEpisode, setReadyEpisode] = useState("");
+  const ready = readyEpisode === episode.id;
   const [muted, setMuted] = useState(false);
   const [showCaptions, setShowCaptions] = useState(true);
   const [speaking, setSpeaking] = useState(false);
@@ -106,9 +108,16 @@ export function DuckTheaterV2Player({
     return () => window.clearTimeout(timer);
   }, [node.choiceDelayMs, reducedMotion, state.nodeId, state.phase, state.runToken]);
 
+  // Wait for the first drawing before starting the opening line. Don't hang on a stalled image.
+  useEffect(() => {
+    if (ready) return undefined;
+    const fallback = window.setTimeout(() => setReadyEpisode(episode.id), 4000);
+    return () => window.clearTimeout(fallback);
+  }, [episode.id, ready]);
+
   // Beat playback loop (visual timing + synchronized SFX + device TTS with safe fallback)
   useEffect(() => {
-    if (state.phase !== "playing" || state.paused) {
+    if (!ready || state.phase !== "playing" || state.paused) {
       setSpeaking(false);
       return undefined;
     }
@@ -127,7 +136,7 @@ export function DuckTheaterV2Player({
 
     const speechWait = (async () => {
       if (mutedRef.current || !beat.lineEn) return;
-      setSpeaking(true);
+
       const voiceOpts =
         beat.speaker === "cat"
           ? {
@@ -148,7 +157,15 @@ export function DuckTheaterV2Player({
         timers.push(id);
       });
       try {
-        await Promise.race([speakLearningText(beat.lineEn, "en-US", voiceOpts), safetyCap]);
+        await Promise.race([
+          speakLearningText(beat.lineEn, "en-US", {
+            ...voiceOpts,
+            onPlayback: () => {
+              if (!cancelled && runTokenRef.current === token && !mutedRef.current) setSpeaking(true);
+            },
+          }),
+          safetyCap,
+        ]);
       } catch {
         // TTS unavailable/failed: gracefully continue on subtitle pacing
       } finally {
@@ -172,7 +189,7 @@ export function DuckTheaterV2Player({
       stopLearningSpeech();
       setSpeaking(false);
     };
-  }, [beat, episode, reducedMotion, state.paused, state.phase, state.runToken]);
+  }, [beat, episode, ready, reducedMotion, state.paused, state.phase, state.runToken]);
 
   const handleChoose = useCallback(
     (optionId: string) => {
@@ -247,6 +264,17 @@ export function DuckTheaterV2Player({
   const catName = episode.speakerNames?.cat ?? "Cat Waiter";
   const duckName = episode.speakerNames?.duck ?? "Koolo Duck";
 
+  const caption = showCaptions && beat.lineEn && ready && state.phase !== "ending" && (
+    <div className="dtv2-caption-bar" role="status" aria-live="polite" data-testid="dtv2-caption">
+      {beat.speaker && beat.speaker !== "none" && (
+        <span className="dtv2-caption-speaker">
+          {beat.speaker === "cat" ? catName : duckName}
+        </span>
+      )}
+      <p className="dtv2-caption-en">{beat.lineEn}</p>
+    </div>
+  );
+
   const content = (
     <main className={`dtv2-shell${immersive ? " is-immersive" : ""}`} data-testid="duck-theater-v2-page">
       <section className="dtv2-frame" aria-label={`${episode.titleZh} ${episode.titleEn}`}>
@@ -305,21 +333,15 @@ export function DuckTheaterV2Player({
             ref={stageRef}
             episode={episode}
             beat={beat}
-            paused={state.paused}
-            speaking={speaking}
+            runToken={state.runToken}
+            onReady={setReadyEpisode}
+            paused={!ready || state.paused || state.phase === "ending"}
+            choosing={state.phase === "choosing"}
+            speaking={state.phase === "playing" && (speaking || (muted && Boolean(beat.lineEn)))}
             reducedMotion={reducedMotion}
           />
 
-          {showCaptions && beat.lineEn && state.phase !== "ending" && (
-            <div className="dtv2-caption-bar" role="status" aria-live="polite" data-testid="dtv2-caption">
-              {beat.speaker && beat.speaker !== "none" && (
-                <span className="dtv2-caption-speaker">
-                  {beat.speaker === "cat" ? catName : duckName}
-                </span>
-              )}
-              <p className="dtv2-caption-en">{beat.lineEn}</p>
-            </div>
-          )}
+          {state.phase === "choosing" && caption}
         </div>
 
         <footer className="dtv2-dock" aria-label="互動選項區">
@@ -346,9 +368,11 @@ export function DuckTheaterV2Player({
                 </button>
               ))}
             </div>
+          ) : state.phase === "playing" && caption && !state.paused ? (
+            caption
           ) : (
             <p className="dtv2-dock-hint">
-              {state.paused
+              {!ready ? "準備開演……" : state.paused
                 ? "已暫停演出，點擊上方「繼續」接續播放"
                 : state.phase === "choosing"
                   ? "輪到你回應了……"

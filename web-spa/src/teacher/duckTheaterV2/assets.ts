@@ -15,6 +15,22 @@ export interface SheetFrameRef {
 }
 
 export const DUCK_V2_POSE_MAP: Record<DuckV2Pose, SheetFrameRef> = {
+  check_bill: { sheet: "duck_acting", frame: 0, cols: 4, rows: 3 },
+  cheer: { sheet: "duck_acting", frame: 1, cols: 4, rows: 3 },
+  point_menu: { sheet: "duck_acting", frame: 2, cols: 4, rows: 3 },
+  two_please: { sheet: "duck_acting", frame: 3, cols: 4, rows: 3 },
+  hungry: { sheet: "duck_acting", frame: 4, cols: 4, rows: 3 },
+  ready_reach: { sheet: "duck_acting", frame: 5, cols: 4, rows: 3 },
+  lunge: { sheet: "duck_acting", frame: 6, cols: 4, rows: 3 },
+  sulk: { sheet: "duck_acting", frame: 7, cols: 4, rows: 3 },
+  both_pockets: { sheet: "duck_acting", frame: 8, cols: 4, rows: 3 },
+  peek_wallet: { sheet: "duck_acting", frame: 9, cols: 4, rows: 3 },
+  wallet_shock: { sheet: "duck_acting", frame: 10, cols: 4, rows: 3 },
+  guilty_grin: { sheet: "duck_acting", frame: 11, cols: 4, rows: 3 },
+  soap_left: { sheet: "waiter_acting", frame: 8, cols: 4, rows: 3 },
+  soap_right: { sheet: "waiter_acting", frame: 9, cols: 4, rows: 3 },
+  proud_plate: { sheet: "waiter_acting", frame: 10, cols: 4, rows: 3 },
+  look_up: { sheet: "waiter_acting", frame: 11, cols: 4, rows: 3 },
   belly_rub: { sheet: "duck_reach_cake", frame: 0, cols: 3, rows: 2 },
   side_eye: { sheet: "duck_reach_cake", frame: 1, cols: 3, rows: 2 },
   wide_shock: { sheet: "duck_reach_cake", frame: 2, cols: 3, rows: 2 },
@@ -25,7 +41,7 @@ export const DUCK_V2_POSE_MAP: Record<DuckV2Pose, SheetFrameRef> = {
   pocket_left: { sheet: "duck_pockets_wallet", frame: 0, cols: 3, rows: 2 },
   pocket_right: { sheet: "duck_pockets_wallet", frame: 1, cols: 3, rows: 2 },
   apology_step_back: { sheet: "duck_pockets_wallet", frame: 2, cols: 3, rows: 2 },
-  grateful_handshake: { sheet: "duck_pockets_wallet", frame: 3, cols: 3, rows: 2 },
+  grateful_handshake: { sheet: "handshake", frame: 4, cols: 4, rows: 2 },
   sneaky_wallet: { sheet: "duck_pockets_wallet", frame: 4, cols: 3, rows: 2 },
   hide_wallet: { sheet: "duck_pockets_wallet", frame: 5, cols: 3, rows: 2 },
 
@@ -48,6 +64,14 @@ export const DUCK_V2_POSE_MAP: Record<DuckV2Pose, SheetFrameRef> = {
 };
 
 export const CAT_V2_POSE_MAP: Record<CatV2Pose, SheetFrameRef> = {
+  nod: { sheet: "waiter_acting", frame: 0, cols: 4, rows: 3 },
+  greet: { sheet: "waiter_acting", frame: 1, cols: 4, rows: 3 },
+  set_down: { sheet: "waiter_acting", frame: 2, cols: 4, rows: 3 },
+  smirk: { sheet: "waiter_acting", frame: 3, cols: 4, rows: 3 },
+  squint: { sheet: "waiter_acting", frame: 4, cols: 4, rows: 3 },
+  notice: { sheet: "waiter_acting", frame: 5, cols: 4, rows: 3 },
+  accuse: { sheet: "waiter_acting", frame: 6, cols: 4, rows: 3 },
+  hold_cup: { sheet: "waiter_acting", frame: 7, cols: 4, rows: 3 },
   walk_in: { sheet: "cat_walk", frame: 0, cols: 3, rows: 2, animateAll: true },
   present_bill: { sheet: "cat_waiter", frame: 0, cols: 3, rows: 2 },
   carry_cakes: { sheet: "cat_waiter", frame: 1, cols: 3, rows: 2 },
@@ -70,6 +94,9 @@ export const SCENE_BG_URLS: Record<TheaterSceneId, string> = {
 };
 
 export const SHEET_URLS: Record<string, string> = {
+  duck_acting: `${V2_ASSET_BASE}/duck_acting.webp`,
+  waiter_acting: `${V2_ASSET_BASE}/waiter_acting.webp`,
+  handshake: `${V2_ASSET_BASE}/handshake.webp`,
   duck_reach_cake: `${V2_ASSET_BASE}/duck_reach_cake_f6_320x320.webp`,
   duck_pockets_wallet: `${V2_ASSET_BASE}/duck_pockets_wallet_f6_320x320.webp`,
   duck_dishwash: `${V2_ASSET_BASE}/duck_dishwash_f6_320x320.webp`,
@@ -103,9 +130,6 @@ export const PROP_URLS: Record<string, string> = {
   menu_board: `${SHARED_PROP_BASE}/prop_menu_board.webp`,
   bill: `${V2_ASSET_BASE}/prop_bill.webp`,
   cake: `${V2_ASSET_BASE}/prop_cake.webp`,
-  wallet: `${V2_ASSET_BASE}/prop_wallet.webp`,
-  dishes_stack: `${V2_ASSET_BASE}/prop_dishes_stack.webp`,
-  player_hand: `${V2_ASSET_BASE}/prop_player_hand.webp`,
   long_bill: `${V2_ASSET_BASE}/prop_long_bill.webp`,
 };
 
@@ -139,23 +163,24 @@ export async function loadTheaterV2Assets(
           for (const p of beat.duckLoopPoses) neededSheets.add(DUCK_V2_POSE_MAP[p].sheet);
         }
         neededSheets.add(CAT_V2_POSE_MAP[beat.catPose].sheet);
+        for (const cue of beat.cues ?? []) {
+          if (cue.duck) neededSheets.add(DUCK_V2_POSE_MAP[cue.duck].sheet);
+          if (cue.cat) neededSheets.add(CAT_V2_POSE_MAP[cue.cat].sheet);
+        }
         if (beat.props?.billOnTable) neededProps.add("bill");
         if (beat.props?.longBillLength) neededProps.add("long_bill");
         if (beat.props?.cakeCount) neededProps.add("cake");
-        if (beat.props?.playerHand) neededProps.add("player_hand");
-        if (beat.props?.walletPeek) neededProps.add("wallet");
-        if (beat.props?.dirtyDishesCount) neededProps.add("dishes_stack");
         if (beat.props?.centerProp) neededProps.add(beat.props.centerProp);
-        if (beat.scene === "cafe") neededProps.add("coffee");
+        if (beat.scene === "cafe" && beat.props?.billOnTable !== undefined) neededProps.add("coffee");
       }
     }
   } else {
     neededScenes.add("cafe");
     neededScenes.add("dishwash");
-    for (const k of ["duck_reach_cake", "duck_pockets_wallet", "duck_dishwash", "cat_waiter", "cat_walk"]) {
+    for (const k of ["duck_reach_cake", "duck_pockets_wallet", "duck_dishwash", "cat_waiter", "cat_walk", "duck_acting", "waiter_acting", "handshake"]) {
       neededSheets.add(k);
     }
-    for (const k of ["coffee", "bill", "cake", "wallet", "dishes_stack", "player_hand", "long_bill"]) {
+    for (const k of ["coffee", "bill", "cake", "long_bill"]) {
       neededProps.add(k);
     }
   }
