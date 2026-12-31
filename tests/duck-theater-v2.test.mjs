@@ -209,6 +209,10 @@ test("standalone /demo/duck-theater route is lazy-loaded in App.tsx and cleans u
   const pageSrc = fs.readFileSync(path.join(V2_DIR, "DuckTheaterV2Page.tsx"), "utf8");
   assert.match(pageSrc, /stopLearningSpeech\(\)/);
   assert.match(pageSrc, /prefers-reduced-motion:\s*reduce/);
+  assert.match(pageSrc, /PIPER_CAT_VOICE_ID/);
+  assert.match(pageSrc, /piperPitchScale:\s*0\.9/);
+  assert.match(pageSrc, /pitch:\s*0\.72/);
+  assert.match(pageSrc, /pitch:\s*1\.35/);
 });
 
 test("processed V2 WebP assets and manifest exist on disk", () => {
