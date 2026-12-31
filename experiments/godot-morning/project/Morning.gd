@@ -1,5 +1,12 @@
 extends Node2D
 
+const STAR = preload("res://Star.svg")
+var classic := false
+var lesson_callback
+var paused := false
+var sitting := false
+var six := false
+var compare := false
 const QUILT = preload("res://quilt.svg")
 const CLOCK = preload("res://clock.svg")
 const INK = Color("#613022")
@@ -28,6 +35,9 @@ func read_sheet(action: String) -> Texture2D:
 	return ImageTexture.create_from_image(image)
 
 func _ready():
+	var fabric := ShaderMaterial.new()
+	fabric.shader = preload("res://Hood.gdshader")
+	material = fabric
 	var room := $"../Room"
 	room.scale = Vector2(1000, 1000) / room.texture.get_size()
 	if OS.has_feature("web"):
@@ -35,9 +45,35 @@ func _ready():
 		reduced = browser.lessMotion
 		advance_callback = JavaScriptBridge.create_callback(advance)
 		browser.nextBeat = advance_callback
+		classic = browser.originalCoat
+		fabric.set_shader_parameter("original",classic)
+		lesson_callback = JavaScriptBridge.create_callback(sync_lesson)
+		browser.lessonCue = lesson_callback
 		await RenderingServer.frame_post_draw
 		browser.morningReady()
 	sample_start = Time.get_ticks_msec()
+
+# React owns narration, quizzes and navigation. Seek directly on replay or skip.
+func sync_lesson(args):
+	paused = not args[1]
+	if not args[2]:
+		return
+	var line := int(args[0])
+	sitting = line == 4
+	six = line >= 7 and line <= 12
+	compare = line in [0,6,7,9,19] and not reduced
+	if sitting:
+		change(Beat.JUMP)
+		age = 0.42
+	elif line == 5 and not reduced:
+		change(Beat.JUMP)
+		age = 0.43
+	elif line in [5,8,10,11,12] or (reduced and line in [6,7,9,19]):
+		change(Beat.UP)
+	elif line in [0,1,13,14] and not reduced:
+		change(Beat.RING)
+	else:
+		change(Beat.AWAKE)
 
 func advance(_args = []):
 	match beat:
@@ -58,12 +94,14 @@ func _unhandled_input(event):
 		advance()
 
 func _process(delta):
-	if reduced:
+	if reduced or paused or sitting:
 		return
 	age += delta
 	time += delta
 	if beat == Beat.RING and age >= 1.65:
 		change(Beat.AWAKE)
+	elif compare and beat == Beat.AWAKE and age >= 1.15:
+		change(Beat.JUMP)
 	elif beat == Beat.JUMP and age >= 1.65:
 		change(Beat.UP)
 	frames += 1
@@ -96,6 +134,10 @@ func alarm(ring, up):
 	oval(Vector2(875,554),72,9,Color("#7a382753"))
 	art(CLOCK,p,Vector2(160,160),shake*0.19)
 	draw_set_transform(p,shake*0.19)
+	if six:
+		draw_line(Vector2.ZERO,Vector2(-12,20),Color("#fff6d6"),9,true)
+		draw_line(Vector2.ZERO,Vector2(0,24),INK,6,true)
+		draw_circle(Vector2.ZERO,5,INK)
 	draw_line(Vector2.ZERO, Vector2(0,-32).rotated(PI/3 if up else 0.0),INK,6,true)
 	if ring > 0.15:
 		draw_set_transform(p)
@@ -115,9 +157,25 @@ const HOOD := [Vector2(73,18), Vector2(241,18), Vector2(241,122),
 func frame_origin(index: int) -> Vector2:
 	return Vector2(index % 3, floori(index / 3.0)) * CELL
 
+func signature_star(point: Vector2, rotation: float, zoom: float):
+	if classic:
+		return
+	var spring := sin(5*time)*0.065
+	if beat == Beat.JUMP:
+		spring += sin(age*14)*0.30
+	var tip := point + Vector2(-11,-13).rotated(rotation+spring)*zoom
+	draw_set_transform(Vector2.ZERO)
+	draw_line(point,tip,Color("#653735"),5.0,true)
+	art(STAR,tip,Vector2(42,40)*zoom,rotation-0.26+spring)
+
 func full_pose(sheet: Texture2D, index: int, feet: Vector2, angle: float, zoom: float):
 	draw_set_transform(feet, angle, Vector2.ONE * zoom)
 	draw_texture_rect_region(sheet, Rect2(-160, -307, 320, 320), Rect2(frame_origin(index), CELL))
+
+	var crown := Vector2(0,-273) if sheet == blink_sheet else Vector2(-4,-288)
+	if sheet == jump_sheet and index == 1:
+		crown.y += 10
+	signature_star(feet+crown.rotated(angle)*zoom,angle,zoom)
 
 func sleepy_eyes() -> int:
 	if beat == Beat.SLEEP:
@@ -167,6 +225,8 @@ func in_bed(breath: float, wake: float, rise: float, tuck: float):
 		points.append(vertex - NECK)
 		uv.append((vertex + origin) / blink_sheet.get_size())
 	draw_colored_polygon(points, Color.WHITE, uv, blink_sheet)
+
+	signature_star(collar+Vector2(-2,-94).rotated(tilt)*zoom,tilt,zoom)
 
 func out_of_bed(flight: float, lift: float, land: float, breath: float):
 	# Anchor boots to the rug. Change cels at anticipation, takeoff, apex and contact.

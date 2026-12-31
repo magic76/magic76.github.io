@@ -9,3 +9,11 @@ godot --headless --path project --import
 godot --headless --path project --check-only --script Morning.gd
 godot --headless --path project --export-release Web ../output/index.html
 python3 package.py
+
+if [ "${1:-}" = "--preview" ]; then
+  dest=../../web-spa/godot-morning-preview
+  mkdir -p "$dest"
+  printf '*\n' > "$dest/.gitignore"
+  cp output/index.* "$dest/"
+  printf 'morning-v3' > "$dest/ready.txt"
+fi
