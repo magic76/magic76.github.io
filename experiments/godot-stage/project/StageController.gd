@@ -382,11 +382,11 @@ func _draw_duck_character(view: Vector2, pos: Vector2, height: float, active: bo
 		_draw_sheet(_duck_sheet, pos, height, active)
 
 func _draw_wall_chalkboard(view: Vector2) -> void:
-	var bx: float = view.x * 0.07
-	var by: float = view.y * 0.09
-	var bw: float = view.x * 0.86
-	var bh: float = view.y * 0.36
-	var frame: float = maxf(6.0, view.x * 0.014)
+	var bx: float = view.x * 0.03
+	var by: float = view.y * 0.04
+	var bw: float = view.x * 0.94
+	var bh: float = view.y * 0.50
+	var frame: float = maxf(6.0, view.x * 0.012)
 	# Soft drop shadow on classroom wall
 	draw_rect(Rect2(bx + 4.0, by + 7.0, bw, bh), Color(0.18, 0.13, 0.09, 0.18), true)
 	# Warm oak wooden frame
@@ -398,9 +398,9 @@ func _draw_wall_chalkboard(view: Vector2) -> void:
 	draw_rect(Rect2(slate.position + Vector2(10.0, 10.0), slate.size - Vector2(20.0, 20.0)), Color(0.24, 0.40, 0.33, 0.45), true)
 	# Bottom wooden chalk tray + pastel chalk sticks
 	var tray_y: float = by + bh - frame * 0.35
-	draw_rect(Rect2(bx + bw * 0.18, tray_y, bw * 0.64, frame * 0.85), Color("#7e5330"), true)
-	draw_rect(Rect2(bx + bw * 0.24, tray_y - 4.0, 26.0, 6.0), Color("#fffdf2"), true)
-	draw_rect(Rect2(bx + bw * 0.30, tray_y - 4.0, 22.0, 6.0), Color("#ffe7a0"), true)
+	draw_rect(Rect2(bx + bw * 0.16, tray_y, bw * 0.68, frame * 0.85), Color("#7e5330"), true)
+	draw_rect(Rect2(bx + bw * 0.22, tray_y - 4.0, 28.0, 6.0), Color("#fffdf2"), true)
+	draw_rect(Rect2(bx + bw * 0.28, tray_y - 4.0, 24.0, 6.0), Color("#ffe7a0"), true)
 
 func _draw_cat_character(view: Vector2, pos: Vector2, height: float, active: bool) -> void:
 	if _coat != "classic" and _cat_rig.is_ready(_cache):
@@ -425,9 +425,9 @@ func _draw_tips_stage(view: Vector2) -> void:
 
 	var bounce := sin(_hop * PI) * view.y * 0.065 if _hop > 0.0 else 0.0
 	var shake := sin(_wobble * PI * 4.0) * view.x * 0.022 if _wobble > 0.0 else 0.0
-	var duck_pos := Vector2(view.x * _duck_x + shake, view.y * (0.72 if use_wall_board else _duck_y) - bounce)
+	var duck_pos := Vector2(view.x * _duck_x + shake, view.y * (0.77 if use_wall_board else _duck_y) - bounce)
 	var prop_pos := Vector2(view.x * _prop_x, view.y * _prop_y)
-	var duck_h := view.y * (0.42 if use_wall_board else 0.44 * _duck_scale)
+	var duck_h := view.y * (0.39 if use_wall_board else 0.44 * _duck_scale)
 	var prop_h := view.y * 0.28 * _prop_scale
 
 	if use_wall_board:
@@ -449,9 +449,9 @@ func _draw_tips_stage(view: Vector2) -> void:
 		_draw_duck_character(view, duck_pos, duck_h, _speaking, true)
 
 	if _guided:
-		var cat_pos := Vector2(view.x * 0.74, view.y * 0.74)
+		var cat_pos := Vector2(view.x * 0.74, view.y * 0.79)
 		if _coat != "classic" and _cat_rig.is_ready(_cache):
-			_cat_rig.draw_puppet(self, _cache, cat_pos, view.y * 0.37, _current_cam_xform(view))
+			_cat_rig.draw_puppet(self, _cache, cat_pos, view.y * 0.35, _current_cam_xform(view))
 		elif not _cat_student_url.is_empty():
 			var cat_spec := {"url": _cat_student_url, "frame": 0, "cols": 3, "rows": 2, "animateAll": true, "loop": true}
 			_draw_sheet(cat_spec, Vector2(view.x * 0.86, view.y * 0.80), view.y * 0.28, false)
