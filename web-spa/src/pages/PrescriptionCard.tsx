@@ -17,6 +17,7 @@ export default function PrescriptionCard(){
  const zh=(i18n.resolvedLanguage||i18n.language)==="zh-TW";
  const copy=copyFor(zh),navigate=useNavigate();
  const [plan,setPlan]=useState<Prescription|null>(()=>readPrescription());
+ const [expanded,setExpanded]=useState(false);
  const [open,setOpen]=useState<Field|null>(null);
  const [reply,setReply]=useState("");
  const [memory,setMemory]=useState(()=>{try{return personalMemoryEnabled()}catch{return true}});
@@ -95,11 +96,23 @@ export default function PrescriptionCard(){
   const script=(scenario(plan,zh).slice(0,500-tail.length)+tail).slice(0,500);
   navigate(CUSTOM_SCENARIO_PATH,{state:{customScenario:script}});
  }
- return <section className="pc-card" aria-label={t.title}>
-  <div className="pc-head"><img src={zoe} width="48" height="48" alt="Zoe"/>
-   <div><h2>{plan?t.title:t.empty}</h2>{!plan&&<p>{t.emptySub}</p>}</div></div>
+ const summary=plan
+  ?([fieldValues.scene.indexOf(plan.scene),fieldValues.style.indexOf(plan.style)]
+    .map((idx,k)=>idx>=0?(k===0?fieldLabels.scene[idx]:fieldLabels.style[idx]):"")
+    .filter(Boolean).join(" · ")||t.source)
+  :(zh?"還沒設定口說練習方式 · 點此設定":"No speaking plan yet · Tap to set up");
+ return <section className={"pc-card"+(expanded?" is-open":"")} aria-label={t.title}>
+  <button type="button" className="pc-toggle" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>
+   <img src={zoe} width="36" height="36" alt="Zoe"/>
+   <span className="pc-toggle-copy">
+    <strong>{t.title}</strong>
+    <small>{summary}</small>
+   </span>
+   <span className="pc-chevron" aria-hidden="true">▾</span>
+  </button>
+  {expanded&&<div className="pc-body">
   {reply&&<div className="pc-reply"><img src={zoe} width="36" height="36" alt=""/><p>{reply}</p></div>}
-  {!plan&&<Link className="pc-main" to="/first-sentence">{t.start}</Link>}
+  {!plan&&<><p className="pc-empty-sub">{t.emptySub}</p><Link className="pc-main" to="/first-sentence">{t.start}</Link></>}
   {plan&&<>
    <div className="pc-fields">
     {fieldKeys.map((field,i)=>{
@@ -156,6 +169,7 @@ export default function PrescriptionCard(){
     {!confirmDelete?<button onClick={()=>setConfirmDelete(true)}>{t.del}</button>
      :<span>{t.delAsk} <button onClick={remove}>{t.delYes}</button> <button onClick={()=>setConfirmDelete(false)}>{t.cancel}</button></span>}
    </div>
+  </div>}
   </div>}
  </section>;
 }
