@@ -14,12 +14,14 @@ const CONFETTI_COLORS := [
 ]
 
 var _cache: AssetCache
+var _duck_rig: DuckRig
 var _hood_material: ShaderMaterial
 var _browser
 var _directive_callback
 
 var _mode := "tips"
 var _coat := "star"
+var _duck_action := "idle"
 var _reduced := false
 var _playing := true
 var _speaking := false
@@ -79,6 +81,9 @@ func _ready() -> void:
 	_cache = AssetCache.new()
 	add_child(_cache)
 	_cache.texture_loaded.connect(_on_texture_loaded)
+
+	_duck_rig = DuckRig.new()
+	_duck_rig.prefetch(_cache)
 
 	_hood_material = ShaderMaterial.new()
 	_hood_material.shader = preload("res://Hood.gdshader")
@@ -142,6 +147,7 @@ func _apply_tips_directive(d: Dictionary) -> void:
 	if not _cat_student_url.is_empty():
 		_cache.request_texture(_cat_student_url)
 
+	_duck_action = str(d.get("duckAction", "idle"))
 	_duck_sheet = {
 		"url": str(d.get("duckSpriteUrl", "")),
 		"frame": 0,
@@ -300,6 +306,9 @@ func _process(delta: float) -> void:
 	_cam_zoom = lerpf(_cam_zoom, _target_zoom, min(1.0, delta * 5.0))
 	_cam_focus = lerpf(_cam_focus, _target_focus, min(1.0, delta * 5.0))
 
+	var rig_action := _duck_action if _mode == "tips" else _base_duck_pose
+	_duck_rig.step(delta, rig_action, _speaking, _choosing, _reduced)
+
 	if _particles.size() > 0:
 		var next_particles: Array = []
 		for p in _particles:
@@ -332,6 +341,18 @@ func _draw() -> void:
 	_draw_particles(view)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
+func _current_cam_xform(view: Vector2) -> Transform2D:
+	var zoom: float = 1.0 if _reduced else _cam_zoom
+	var focus_x: float = view.x * _cam_focus
+	var origin := Vector2(view.x * 0.5 - focus_x * zoom, view.y * 0.5 - view.y * 0.5 * zoom)
+	return Transform2D(0.0, origin).scaled_local(Vector2(zoom, zoom))
+
+func _draw_duck_character(view: Vector2, pos: Vector2, height: float, active: bool, allow_rig: bool) -> void:
+	if allow_rig and _coat != "classic" and _duck_rig.is_ready(_cache):
+		_duck_rig.draw_puppet(self, _cache, pos, height, _current_cam_xform(view))
+	else:
+		_draw_sheet(_duck_sheet, pos, height, active)
+
 func _draw_tips_stage(view: Vector2) -> void:
 	var bg_tex := _cache.get_cached(_classroom_bg_url if (_guided and not _classroom_bg_url.is_empty()) else _bg_url)
 	if bg_tex == null and _guided and not _bg_url.is_empty():
@@ -352,19 +373,19 @@ func _draw_tips_stage(view: Vector2) -> void:
 
 	if _prop_depth == "inside":
 		_draw_prop_texture(str(_prop_urls.get("back", "")), prop_pos, prop_h)
-		_draw_sheet(_duck_sheet, duck_pos, duck_h, _speaking)
+		_draw_duck_character(view, duck_pos, duck_h, _speaking, true)
 		_draw_prop_texture(str(_prop_urls.get("front", "")), prop_pos, prop_h)
 	elif _prop_depth == "behind" or _prop_depth == "under":
-		_draw_sheet(_duck_sheet, duck_pos, duck_h, _speaking)
+		_draw_duck_character(view, duck_pos, duck_h, _speaking, true)
 		_draw_prop_texture(str(_prop_urls.get("main", "")), prop_pos, prop_h)
 	elif _prop_depth == "between":
 		var main_url := str(_prop_urls.get("main", ""))
 		_draw_prop_texture(main_url, Vector2(view.x * 0.24, prop_pos.y), prop_h)
-		_draw_sheet(_duck_sheet, duck_pos, duck_h, _speaking)
+		_draw_duck_character(view, duck_pos, duck_h, _speaking, true)
 		_draw_prop_texture(main_url, Vector2(view.x * 0.76, prop_pos.y), prop_h)
 	else:
 		_draw_prop_texture(str(_prop_urls.get("main", "")), prop_pos, prop_h)
-		_draw_sheet(_duck_sheet, duck_pos, duck_h, _speaking)
+		_draw_duck_character(view, duck_pos, duck_h, _speaking, true)
 
 	if _guided and not _cat_student_url.is_empty():
 		var cat_spec := {"url": _cat_student_url, "frame": 0, "cols": 3, "rows": 2, "animateAll": true, "loop": true}
@@ -440,7 +461,7 @@ func _draw_theater_stage(view: Vector2) -> void:
 	var duck_y := 0.44 if close_up else (0.50 if duck_pose == "lunge" else 0.54)
 	var duck_h := view.y * (0.60 if close_up else 0.46)
 	var duck_pos := Vector2(view.x * duck_x, view.y * duck_y + breath) + shake_vec
-	_draw_sheet(duck_spec, duck_pos, duck_h, _speaker == "duck")
+	_draw_duck_character(view, duck_pos, duck_h, _speaker == "duck", not close_up)
 
 	# Foreground counter / tabletop occludes feet cleanly
 	var table_y := view.y * 0.69
