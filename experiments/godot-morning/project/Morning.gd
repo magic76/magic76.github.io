@@ -1,8 +1,5 @@
 extends Node2D
 
-const HEAD = preload("res://head.svg")
-const BODY = preload("res://body.svg")
-const WING = preload("res://wing.svg")
 const QUILT = preload("res://quilt.svg")
 const CLOCK = preload("res://clock.svg")
 const INK = Color("#613022")
@@ -15,6 +12,20 @@ var browser
 var advance_callback
 var sample_start := 0
 var frames := 0
+
+# Use the original encoded sheets. Reimporting decoded art into the pack
+# would quadruple these assets and discard the shared WebP compression.
+var blink_sheet := read_sheet("blink")
+var jump_sheet := read_sheet("surprised")
+var wave_sheet := read_sheet("wave")
+
+func read_sheet(action: String) -> Texture2D:
+	var image := Image.new()
+	var bytes := FileAccess.get_file_as_bytes("res://duck/%s.bin" % action)
+	if image.load_webp_from_buffer(bytes) != OK or image.get_size() != Vector2i(960,640):
+		push_error("Invalid Koolo sprite sheet: " + action)
+		return null
+	return ImageTexture.create_from_image(image)
 
 func _ready():
 	var room := $"../Room"
@@ -53,7 +64,7 @@ func _process(delta):
 	time += delta
 	if beat == Beat.RING and age >= 1.65:
 		change(Beat.AWAKE)
-	elif beat == Beat.JUMP and age >= 1.48:
+	elif beat == Beat.JUMP and age >= 1.65:
 		change(Beat.UP)
 	frames += 1
 	var now := Time.get_ticks_msec()
@@ -78,32 +89,6 @@ func sparkle(p, r, color):
 		points.append(Vector2.from_angle(i * PI / 4) * r * (1 if i % 2 == 0 else 0.33))
 	draw_colored_polygon(points, color)
 
-func face(p, angle, open, smile, look, stretch):
-	var scale_xy := Vector2(1.0 / stretch, stretch)
-	draw_set_transform(p, angle, scale_xy)
-	draw_texture_rect(HEAD, Rect2(-150,-150,300,300), false)
-	var tr := Transform2D(angle, scale_xy, 0, p)
-	for side in [-1, 1]:
-		var cheek = tr * Vector2(look + side * 73,32)
-		oval(cheek, 22, 12, Color("#ffa35b"), angle)
-		var eye = tr * Vector2(look + side * 48,5)
-		if open < 0.17:
-			draw_set_transform(eye, angle)
-			draw_arc(Vector2(0,-10 if not smile else 12), 18, 0.62 if not smile else 3.76,
-				2.52 if not smile else 5.66, 16, INK, 7, true)
-		else:
-			oval(eye, 12, 17 * open, Color("#442419"), angle)
-			oval(eye + Vector2(3,-6)*open,4.6,4.6*open,Color.WHITE)
-			oval(eye + Vector2(-4,6)*open,2,2*open,Color("#eeae6e"))
-	var bill = tr * Vector2(look,26)
-	var gap = 12 if smile else 1
-	oval(bill + Vector2(0,7), 25, 12+gap, INK, angle)
-	oval(bill + Vector2(0,7), 21, 8+gap, Color("#a13823"), angle)
-	oval(bill + Vector2(0,11+gap), 14, 5, Color("#ff9170"), angle)
-	oval(bill, 34, 15, INK, angle)
-	oval(bill, 30, 11, Color("#ff9325"), angle)
-	oval(bill + Vector2(4,-5), 12, 3, Color("#ffdb77"), angle)
-
 func alarm(ring, up):
 	var p = Vector2(875,488)
 	var shake = sin(age*58) * ring
@@ -120,66 +105,118 @@ func alarm(ring, up):
 				draw_line(Vector2.UP.rotated(a)*87, Vector2.UP.rotated(a)*(101+9*shake), Color("#fffddd"), 9, true)
 
 
+const CELL := Vector2(320, 320)
+const NECK := Vector2(160, 130)
+# Follow the inside edge of the hood so the collar overlaps the shoulders.
+const HOOD := [Vector2(73,18), Vector2(241,18), Vector2(241,122),
+	Vector2(211,132), Vector2(191,141), Vector2(171,160), Vector2(136,143),
+	Vector2(103,134), Vector2(73,124)]
+
+func frame_origin(index: int) -> Vector2:
+	return Vector2(index % 3, floori(index / 3.0)) * CELL
+
+func full_pose(sheet: Texture2D, index: int, feet: Vector2, angle: float, zoom: float):
+	draw_set_transform(feet, angle, Vector2.ONE * zoom)
+	draw_texture_rect_region(sheet, Rect2(-160, -307, 320, 320), Rect2(frame_origin(index), CELL))
+
+func sleepy_eyes() -> int:
+	if beat == Beat.SLEEP:
+		return 2
+	if beat == Beat.RING:
+		if age < 0.30: return 2
+		if age < 0.44: return 1
+		if age < 0.76: return 3
+		if age < 1.03: return 2
+		return 3
+	if beat == Beat.JUMP:
+		return 2 if age < 0.15 else 3
+	var glance := fmod(age, 4.8)
+	if glance < 0.65: return 3
+	if glance > 2.7 and glance < 2.84: return 2
+	return 0
+
+func in_bed(breath: float, wake: float, rise: float, tuck: float):
+	# The coat pivots at the collar. The duck can look at the clock without
+	# moving its boots. The quilt hides the legs until the duck sits up.
+	var zoom := lerpf(1.61, 1.30, rise)
+	var collar := Vector2(273+12*wake,502-19*wake+4*breath+12*tuck)
+	collar = collar.lerp(Vector2(369,359), rise)
+	var turn := lerpf(-1.54, 0.0, rise)
+	var tilt := lerpf(-0.42+0.28*wake+0.022*breath, 0.0, rise)
+	collar.y -= 44*sin(PI*rise)
+	# Tuck the far sleeve behind the pillow. Lift the coat as the duck
+	# rolls forward, so the boots meet the mattress instead of crossing it.
+	var shoulder := collar + Vector2(-12,-28) * (1-rise)
+	shoulder.y -= 17*sin(PI*rise)
+	var scale_coat := lerpf(1.08,1.30,rise)
+	var far_side := lerpf(200.0,272.0,smoothstep(0.25,0.85,rise))
+	draw_set_transform(shoulder,turn,Vector2.ONE*scale_coat)
+	var coat := PackedVector2Array([Vector2(45,156),Vector2(100,137),
+		Vector2(162,130),Vector2(far_side,140),Vector2(far_side,317),Vector2(45,317)])
+	var outline := PackedVector2Array()
+	var tex_coords := PackedVector2Array()
+	for pos in coat:
+		outline.append(pos - NECK)
+		tex_coords.append(pos / blink_sheet.get_size())
+	draw_colored_polygon(outline,Color.WHITE,tex_coords,blink_sheet)
+	draw_set_transform(collar, tilt, Vector2.ONE*zoom)
+	var origin := frame_origin(sleepy_eyes())
+	var points := PackedVector2Array()
+	var uv := PackedVector2Array()
+	for vertex in HOOD:
+		points.append(vertex - NECK)
+		uv.append((vertex + origin) / blink_sheet.get_size())
+	draw_colored_polygon(points, Color.WHITE, uv, blink_sheet)
+
+func out_of_bed(flight: float, lift: float, land: float, breath: float):
+	# Anchor boots to the rug. Change cels at anticipation, takeoff, apex and contact.
+	var feet := Vector2(369 + 225*flight, 589 + 301*flight - 325*lift)
+	var zoom := lerpf(1.30, 1.44, flight)
+	if beat == Beat.JUMP:
+		var frame := 1
+		if flight > 0.02: frame = 2
+		if flight > 0.51: frame = 3
+		if flight >= 1.0: frame = 4 if land > 0.12 else 5
+		full_pose(jump_sheet,frame,feet,0.14*sin(flight*TAU),zoom)
+		return
+	var index := 0
+	if not reduced and age < 1.08:
+		var wave := [0, 1, 2, 3, 2, 3, 2, 4, 5]
+		index = wave[mini(int(age/0.12), wave.size()-1)]
+	if reduced:
+		index = 2
+	var idle := fmod(age,3.7)
+	if age >= 1.17 and not reduced:
+		var eyes := 2 if idle > 2.52 and idle < 2.68 else 0
+		full_pose(blink_sheet,eyes,feet,0.016*breath,zoom*1.05)
+	else:
+		full_pose(wave_sheet,index,feet,0.016*breath,zoom)
+
 func _draw():
 	var jumping := beat == Beat.JUMP
 	var up := beat == Beat.UP
-	var wake := 0.0
 	var ring := 0.0
+	var wake := float(beat >= Beat.AWAKE)
 	if beat == Beat.RING:
-		ring = 1.0-smoothstep(0.85,1.25,age)
-		wake = smoothstep(0.34,0.66,age)
-	elif beat >= Beat.AWAKE:
-		wake = 1
-	var launch := clampf((age-0.28)/0.88,0,1) if jumping else float(up)
-	var lift := 4 * launch * (1-launch)
-	var stand := smoothstep(0.0,0.46,age) if jumping else float(up)
-	var tuck := smoothstep(0.0,0.16,age)-smoothstep(0.16,0.32,age) if jumping else 0.0
-	var land := sin(PI * clampf((age-1.16)/0.27,0,1)) if jumping else 0.0
+		ring = 1.0-smoothstep(1.09,1.38,age)
+		wake = smoothstep(0.26,0.5,age)-smoothstep(0.74,0.93,age)+smoothstep(0.98,1.17,age)
+	var flight := clampf((age-0.49)/0.88,0,1) if jumping else float(up)
+	var lift := 4 * flight * (1-flight)
+	var rise := smoothstep(0.09,0.43,age) if jumping else float(up)
+	var tuck := smoothstep(0.0,0.10,age)-smoothstep(0.10,0.26,age) if jumping else 0.0
+	var land := sin(PI * clampf((age-1.37)/0.26,0,1)) if jumping else 0.0
 	var breath := sin(time*2.65)
-	var blink := 1.0-smoothstep(0.0,0.09,absf(fmod(time,3.4)-2.7))
-	var shift := smoothstep(0.06,0.61,age) if jumping else float(up)
-	var quilt_size := Vector2(407-90*shift,258+6*breath-87*shift+48*lift)
+	var shift := smoothstep(0.06,0.64,age) if jumping else float(up)
+	var quilt_size := Vector2(397-80*shift,264+5*breath-93*shift+40*lift)
 	var quilt_pos := Vector2(742-quilt_size.x/2,666-quilt_size.y/2-36*lift)
-	if (jumping and launch > 0) or up:
-		art(QUILT,quilt_pos,quilt_size,-0.08*lift)
-	var body := Vector2(382,508-4*breath).lerp(Vector2(395,501),stand)
-	body += Vector2(208*launch,301*launch-326*lift+35*land)
-	var head_pos := Vector2(261+13*wake,459-18*wake-4*breath+30*tuck)
-	head_pos = head_pos.lerp(body+Vector2(-10*lift,-128+24*land),stand)
-	var pose := lerpf(-1.23,0,stand) + 0.20*lift
-	var scale_y := 1.0 + 0.09*lift-0.15*land-0.11*tuck
-	var wave := sin(time*6)*0.37 if up else 0.0
-	var happy := (up and (reduced or age < 1.0)) or (jumping and launch>0.88)
-	alarm(ring,up)
-	oval(Vector2(603,889),120-48*lift,19-10*lift,Color(0.36,0.13,0.08,launch*0.36))
-	oval(Vector2(355,570),167,21,Color(0.45,0.25,0.1,(1-stand)*0.32))
-	for side in [-1,1]:
-		var foot = body + Vector2(side*43,77+side*lift*15).rotated(pose)
-		oval(foot,38,16,INK,side*lift*0.45)
-		oval(foot,33,12,Color("#ff9227"),side*lift*0.45)
-	art(BODY,body,Vector2(250/scale_y,200*scale_y),pose)
-	for side in [-1,1]:
-		var pin = body + Vector2(side*69,-25).rotated(pose)
-		if side == -1:
-			pin = Vector2(313,538).lerp(pin,stand)
-		if side == 1 and stand < 0.25:
-			continue
-		var flap = 0.45+lift*(1.6+sin(age*24)*0.48)
-		if up and side==1:
-			flap = 2.15+wave
-		var rot = pose-side*flap
-		if side == -1:
-			rot = lerpf(-1.4+0.16*wake,rot,stand)
-		art(WING,pin+Vector2(0,35).rotated(rot),Vector2(120,150),rot)
-	var angle := lerpf(-0.21+0.15*wake,0.07,stand)+lift*0.18
-	if up:
-		angle += wave*0.18
-	var eyes := wake*(1-blink)*(1-tuck)
-	if happy:
-		eyes = 0
-	face(head_pos,angle,eyes, happy or lift>0.15, (1-stand)*16,scale_y)
-	if launch == 0:
-		art(QUILT,quilt_pos,quilt_size)
+	alarm(ring,up or jumping)
+	oval(Vector2(594,890),123-48*lift,19-10*lift,Color(0.36,0.13,0.08,flight*0.36))
+	oval(Vector2(335,564),155,21,Color(0.45,0.25,0.1,(1-rise)*0.32))
+	if rise < 1.0:
+		in_bed(breath,wake,rise,tuck)
+	art(QUILT,quilt_pos,quilt_size,-0.08*lift)
+	if rise >= 1.0:
+		out_of_bed(flight,lift,land,breath)
 	if beat == Beat.SLEEP:
 		for i in 3:
 			var t = fmod(time*0.32+i/3.0,1.0)
@@ -188,13 +225,15 @@ func _draw():
 			var size := int(28+32*t)
 			draw_string_outline(font,Vector2.ZERO,"Z",HORIZONTAL_ALIGNMENT_LEFT,-1,size,8,Color("#553e42"))
 			draw_string(font,Vector2.ZERO,"Z",HORIZONTAL_ALIGNMENT_LEFT,-1,size,Color.WHITE)
-	if jumping and age>1.16:
+	if jumping and age>1.37:
 		for i in 8:
-			var t = (age-1.16)/0.32
+			var t = (age-1.37)/0.28
 			oval(Vector2(603+(-1 if i%2 else 1)*(79+t*(78+i*8)),883-45*sin(t*PI)-i*4),21*(1-t),16*(1-t),Color("#fff5db"))
 	if up:
 		for i in 5:
 			var r = 15+9*sin(time*5+i*8)
-			sparkle(Vector2(603,687)+Vector2.from_angle(PI+i*PI/4)*192,r,Color("#fffce3"))
+			sparkle(Vector2(594,665)+Vector2.from_angle(PI+i*PI/4)*213,r,Color("#fffce3"))
 	draw_set_transform(Vector2.ZERO)
-	draw_rect(Rect2(0,0,1000,1000),Color(0.14,0.17,0.42,0.21*(1-wake)))
+	var daylight := smoothstep(0.30,1.20,age) if beat == Beat.RING else wake
+	if daylight < 1:
+		draw_rect(Rect2(0,0,1000,1000), Color(0.14,0.17,0.42,0.21*(1-daylight)))

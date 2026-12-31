@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="300" height="240" viewBox="-125 -100 250 200">
- <defs><radialGradient id="b" cy=".37" r=".68"><stop stop-color="#fff587"/><stop offset=".7" stop-color="#ffda39"/><stop offset="1" stop-color="#ff9a2c"/></radialGradient></defs>
- <path d="M-84-4 Q-76-74 0-77 C63-76 78-34 86-7Q121-21 100 23Q82 83 0 81C-69 81-97 47-84-4Z" fill="url(#b)" stroke="#813e1d" stroke-width="6"/>
- <ellipse cy="33" rx="56" ry="39" fill="#fff4ae"/>
- <path d="M-74-44Q-94-60-110-39L-84-30Q-104-20-99-3L-63-26Q-4 3 36-6L75-42Z" fill="#da4233" stroke="#803828" stroke-width="5" stroke-linejoin="round"/>
- <path d="M-72-45Q-20-24 71-47Q50-17 6-13T-72-45" fill="#ff7556"/>
-</svg>
