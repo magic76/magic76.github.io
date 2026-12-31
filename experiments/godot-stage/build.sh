@@ -10,6 +10,7 @@ python3 package.py
 
 if [ "${1:-}" = "--preview" ]; then
   dest=../../web-spa/godot-stage-preview
+  rm -rf "$dest"
   mkdir -p "$dest"
   printf '*\n' > "$dest/.gitignore"
   cp output/index.* "$dest/"

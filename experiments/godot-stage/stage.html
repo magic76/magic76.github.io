@@ -70,6 +70,25 @@ function fail(reason) {
 }
 
 try {
+  const nativeFetch = window.fetch.bind(window);
+  window.fetch = function (input, init) {
+    const url = typeof input === 'string' ? input : (input && input.url) || '';
+    if (/(?:^|\/)index\.wasm(?:$|\?)/.test(url)) {
+      if (typeof DecompressionStream !== 'function') {
+        return Promise.reject(new Error('DecompressionStream unavailable'));
+      }
+      const gzUrl = url.replace(/index\.wasm/, 'index.wasm.gz');
+      return nativeFetch(gzUrl, init).then((res) => {
+        if (!res.ok || !res.body) throw new Error('Failed loading ' + gzUrl + ' (' + res.status + ')');
+        const stream = res.body.pipeThrough(new DecompressionStream('gzip'));
+        return new Response(stream, {
+          status: 200,
+          headers: { 'Content-Type': 'application/wasm' }
+        });
+      });
+    }
+    return nativeFetch(input, init);
+  };
   const engine = new Engine(GODOT_SETTINGS);
   if (Engine.getMissingFeatures({ threads: false }).length) {
     throw new Error('Missing WebGL 2 or fetch');
