@@ -2,9 +2,7 @@ import {useEffect,useRef,useState} from "react";
 import {Link,useNavigate} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {Icon} from "../components/Icon";
-import {fetchAccountSession} from "../lib/accountSession";
 import {isCrewStandalone} from "../runtime/pwa";
-import {hasPreviousCrewActivity} from "../lib/previousCrewActivity";
 import {trackUsageEvent} from "../analytics/usage";
 import {HOME_PHOTO_ROUTE,stageHomePhoto} from "./homePhotoHandoff";
 import "./homePhotoEntry.css";
@@ -15,13 +13,16 @@ export function HomePhotoEntry({strangerIntro=false}:{strangerIntro?:boolean}){
  const navigate=useNavigate(),input=useRef<HTMLInputElement>(null);
  const choose=()=>{trackUsageEvent("home_entry_click","learn");input.current?.click()};
  useEffect(()=>{
-  if(!strangerIntro||isCrewStandalone()||hasPreviousCrewActivity())return;
+  if(!strangerIntro||isCrewStandalone())return;
   let active=true;
-  void fetchAccountSession().then(session=>{
-   if(!active||!session.enabled||session.user)return;
+  void Promise.all([import("../lib/accountSession"),import("../lib/previousCrewActivity")]).then(([account,activity])=>{
+   if(!active||activity.hasPreviousCrewActivity())return null;
+   return account.fetchAccountSession();
+  }).then(session=>{
+   if(!active||!session?.enabled||session.user)return;
    setShowStranger(true);
    trackUsageEvent("home_stranger_view","home_stranger");
-  }).catch(()=>{/* Do not show a first-visit claim when account state is unknown. */});
+  }).catch(()=>{/* Unknown account state must not show a first-visit claim. */});
   return()=>{active=false};
  },[strangerIntro]);
  return <div className={"home-photo-entry"+(showStranger?" has-stranger-intro":"")}>
