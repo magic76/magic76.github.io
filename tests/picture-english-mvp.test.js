@@ -208,7 +208,7 @@ test("Picture English supports hands-free Duck Auto-Class with a manual lesson b
  assert.match(hook,/stopLearningSpeech/);
 });
 
-test("Picture English Cinema Show puts bilingual lesson text on the board and keeps subtitles optional",()=>{
+test("Picture English Cinema Show puts English on the board and keeps immediate translation optional",()=>{
  const page=fs.readFileSync("web-spa/src/teacher/PictureEnglishPage.tsx","utf8");
  const show=fs.readFileSync("web-spa/src/teacher/PictureEnglishDuckShow.tsx","utf8");
  const canvas=fs.readFileSync("web-spa/src/teacher/useDuckShowCanvas.ts","utf8");
@@ -216,12 +216,12 @@ test("Picture English Cinema Show puts bilingual lesson text on the board and ke
  const css=fs.readFileSync("web-spa/src/teacher/pictureEnglish.css","utf8")+fs.readFileSync("web-spa/src/teacher/duckShowPlayer.css","utf8");
  assert.match(page,/lazy\(\(\)=>import\("\.\/PictureEnglishDuckShow"\)/);
  assert.match(page,/<PictureEnglishDuckShow /);
- assert.match(show,/showSubtitles&&/);
+ assert.match(show,/showSubtitles&&beat\.subtitleZh&&/);
  assert.match(show,/duck-show-subtitle-toggle/);
- assert.match(cinema,/cur\.subtitleZh/);
+ assert.doesNotMatch(canvas,/cur\.subtitleZh/);
  assert.match(cinema,/const bw=344,bh=224/);
  assert.ok(cinema.includes("fontSize*(weight===700?1.23:1.15)"));
- assert.ok(cinema.includes("underlineY+22"));assert.ok(cinema.includes("slateY+38,slateW,22"));assert.ok(cinema.includes("underlineY+22,slateW,13.5"));assert.ok(cinema.includes("slateY+22+english.count*english.lineHeight"));assert.ok(cinema.includes("text.split(/\\r?\\n/)"));
+ assert.ok(cinema.includes("slateY+38,slateW,22"));assert.ok(cinema.includes("text.split(/\\r?\\n/)"));
  assert.ok(cinema.includes("patrick-hand-latin.woff2")&&fs.existsSync("web-spa/public/fonts/patrick-hand-latin.woff2"));
  assert.ok(cinema.includes("storyCardImg")&&cinema.includes("boardWipe"));
  assert.ok(css.includes(".duck-show-shell{display:flex;flex-direction:column;gap:8px"));
@@ -229,7 +229,7 @@ test("Picture English Cinema Show puts bilingual lesson text on the board and ke
  assert.match(cinema,/fitWrappedLines/);
  assert.match(cinema,/minSize:number/);
  assert.ok(cinema.includes('last+"…"'));
- assert.match(show,/aria-label=\{beat\.subtitleEn\+" — "\+beat\.subtitleZh\}/);
+ assert.match(show,/aria-label=\{beat\.subtitleEn\}/);
  assert.match(cinema,/prop_chalkboard\.webp/);
  assert.match(cinema,/bg_classroom\.webp/);
  assert.match(cinema,/prop_cat_act_f6_220x220\.webp/);
@@ -547,7 +547,7 @@ test("compact English tip quiz uses the actual rendered Godot duck poses and cur
  }
 });
 
-test("board types English before showing the translation, with timed and audio playback",()=>{
+test("board types English with timed audio playback; translation no longer waits for typing",()=>{
  const show=fs.readFileSync("web-spa/src/teacher/useDuckShowCanvas.ts","utf8");
  const helpers=show.slice(show.indexOf("function boardProgress("),show.indexOf("type DuckShowAnimState="));
  const {boardLetterCount,boardProgress,chalkSpans,boardTokens}=vm.runInNewContext(stripTypeScriptTypes(helpers+fs.readFileSync("web-spa/src/teacher/duckChalk.ts","utf8").replace("export function","function"),{mode:"strip"})+"\n;({boardLetterCount,boardProgress,chalkSpans,boardTokens})");
@@ -560,12 +560,16 @@ test("board types English before showing the translation, with timed and audio p
  assert.equal(boardProgress(.5,10,500,null),.5);
  assert.equal(boardLetterCount(10,.999),9);
  assert.equal(boardLetterCount(10,boardProgress(0,501,500,null)),10);
- assert.ok(show.includes("if(written&&cur.subtitleZh)")&&show.includes("fitWrappedLines(cur.subtitleZh"));
- assert.ok(show.includes("if(written)ctx.fillText(cur.subtitleZh"));
- assert.ok(fs.readFileSync("web-spa/src/teacher/PictureEnglishDuckShow.tsx","utf8").includes("revealed===beat"));
+ assert.doesNotMatch(show,/setRevealed|cur\.subtitleZh/);
+ const dom=fs.readFileSync("web-spa/src/teacher/PictureEnglishDuckShow.tsx","utf8");
+ assert.doesNotMatch(dom,/revealed===beat|setRevealed|duck-godot-board-translation/);
+ assert.match(dom,/showSubtitles&&beat\.subtitleZh&&/);
+ assert.match(dom,/<p className="duck-show-sub-zh">\{beat\.subtitleZh\}<\/p>/);
+ assert.match(dom,/\[showSubtitles,setShowSubtitles\]=useState\(true\)/);
+ assert.match(dom,/onClick=\{\(\)=>setShowSubtitles\(value=>!value\)\}/);
 });
 
-test("Godot blackboard and optional captions emphasize whole contrasting phrases with accessible motion",()=>{
+test("Godot blackboard emphasizes whole contrasting phrases; CC does not duplicate English",()=>{
  const matchSource=fs.readFileSync("web-spa/src/teacher/duckChalk.ts","utf8").replace("export function","function");
  const chalkSpans=vm.runInNewContext(stripTypeScriptTypes(matchSource,{mode:"strip"})+";chalkSpans");
  const line="I work hard, but you hardly work. Actually, she works hardly at all.";
@@ -585,12 +589,15 @@ test("Godot blackboard and optional captions emphasize whole contrasting phrases
  assert.match(show,/const focusPhrases=lesson.blocks.map/);
  assert.match(show,/quiz=\{beat.cue==="answer"\}/);
  assert.match(show,/className="duck-godot-board-en" lang="en">\{chalkText\}/);
- assert.match(show,/className="duck-show-sub-en" lang="en">\{chalkText\}/);
- assert.match(show,/\(!guided\|\|revealed===beat\)&&beat.subtitleZh/);
+ assert.doesNotMatch(show,/className="duck-show-sub-en"|revealed===beat/);
+ assert.match(show,/:<span className="duck-godot-caption" lang="en">\{chalkText\}/);
  const css=fs.readFileSync("web-spa/src/teacher/duckChalk.css","utf8")+fs.readFileSync("web-spa/src/teacher/duckShowPlayer.css","utf8");
  assert.match(css,/@keyframes duck-chalk-sweep/);
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{\.duck-chalk-highlight\{animation:none\}\}/);
- assert.match(css,/\.duck-godot-board-en,\.duck-godot-board-translation\{[^}]*overflow-wrap:anywhere/);
+ assert.match(css,/\.duck-godot-board-en\{[^}]*overflow-wrap:anywhere/);
+ assert.match(css,/\.duck-show-board-translation \.duck-show-sub-zh\{[^}]*white-space:pre-line;overflow-wrap:anywhere/);
+ assert.match(show,/data-board-cc=\{showSubtitles&&!!beat\.subtitleZh\|\|undefined\}/);
+ assert.match(css,/\[data-hidden\]\[data-board-cc\] \.duck-deck>:not\(\.duck-show-board-translation\)\{display:none\}/);
 });
 
 test("manual recall and speaking prompts wait for the learner without a timer",async()=>{

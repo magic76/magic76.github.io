@@ -27,7 +27,6 @@ export interface ShowSceneBeat{
 }
 
 const CHALK_FONT_EN='"KooloChalk", Georgia, serif';
-const CHALK_FONT_ZH='"PingFang TC", "Hiragino Maru Gothic ProN", "Noto Sans TC", sans-serif';
 let chalkFontLoad:Promise<void>|null=null;
 function ensureChalkFont(){
   if(chalkFontLoad||typeof FontFace==="undefined"||typeof document==="undefined"||!document.fonts)return chalkFontLoad;
@@ -131,7 +130,7 @@ type DuckShowCanvasInput={
  catAsideRef?:Ref<string|null>;
  writing:Ref<{start:number;duration:number;fraction:number;audio:HTMLAudioElement|null}>;
  playbackRef:Ref<{muted:boolean;playing:boolean}>;animRef:Ref<DuckShowAnimState>;
- speaking:Ref<boolean>;redraw:Ref<(()=>void)|null>;setRevealed:(beat:ShowSceneBeat|null)=>void;
+ speaking:Ref<boolean>;redraw:Ref<(()=>void)|null>;
 };
 
 export function useDuckShowCanvas(input:DuckShowCanvasInput){
@@ -140,7 +139,7 @@ export function useDuckShowCanvas(input:DuckShowCanvasInput){
   // Canvas 2D Cinema Renderer
   useEffect(()=>{
     if(suspended)return;
-    const {canvasRef,beatRef,beatIdxRef,finishedRef,pickedStateRef,pokeRef,catPokeRef,catAsideRef,writing,playbackRef,animRef,speaking,redraw,setRevealed}=latest.current;
+    const {canvasRef,beatRef,beatIdxRef,finishedRef,pickedStateRef,pokeRef,catPokeRef,catAsideRef,writing,playbackRef,animRef,speaking,redraw}=latest.current;
     let active=true;
     let rafId=0;
     const reducedMotion=typeof window!=="undefined"&&window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -192,7 +191,6 @@ export function useDuckShowCanvas(input:DuckShowCanvasInput){
         if(reducedMotion||!guided)type.fraction=1;
         if(playbackRef.current.playing&&type.fraction<1){
           type.fraction=boardProgress(type.fraction,now-type.start,type.duration,type.audio);
-          if(type.fraction===1)setRevealed(cur);
         }
         const written=type.fraction===1;
         if(boardWipe>0)boardWipe=Math.max(0,boardWipe-dt*4.5);
@@ -596,24 +594,7 @@ export function useDuckShowCanvas(input:DuckShowCanvasInput){
             ctx.fillStyle=cur.pose==="card_warn"?"#ffb4bc":cur.pose==="card_ok"?"#b9f5d2":"#fffdf6";
             ctx.shadowColor="rgba(255,253,246,0.22)";
             ctx.shadowBlur=1.4;
-            const english=fitWrappedLines(mainTxt,slateX,slateY+38,slateW,22,15,3,700,CHALK_FONT_EN,count);
-
-            // Hand-drawn chalk dashed divider + learner-language translation
-            const underlineY=slateY+22+english.count*english.lineHeight;
-            if(written&&cur.subtitleZh){
-              ctx.save();
-              ctx.shadowBlur=0;
-              ctx.strokeStyle="rgba(255,250,238,0.28)";
-              ctx.lineWidth=1.3;
-              ctx.setLineDash([5,5]);
-              ctx.beginPath();
-              ctx.moveTo(slateX,underlineY+5);
-              ctx.quadraticCurveTo(slateX+slateW*0.5,underlineY+7,slateX+slateW*0.86,underlineY+5);
-              ctx.stroke();
-              ctx.restore();
-              ctx.fillStyle="rgba(255,250,238,0.92)";
-              fitWrappedLines(cur.subtitleZh,slateX,underlineY+22,slateW,13.5,11,cur.cue==="recap"?3:4,600,CHALK_FONT_ZH);
-            }
+            fitWrappedLines(mainTxt,slateX,slateY+38,slateW,22,15,3,700,CHALK_FONT_EN,count);
             ctx.shadowBlur=0;
 
             // Three-color chalk formula strip at the bottom of the board on recap beats (e.g. get -> give -> give back)
@@ -735,8 +716,6 @@ export function useDuckShowCanvas(input:DuckShowCanvasInput){
             ctx.fillStyle="#fffdf6";
             ctx.font="700 20px Georgia, serif";
             ctx.fillText(mainTxt.slice(0,count), -cw/2+22,-ch/2+68,cw-44);
-            ctx.font="600 13px sans-serif";
-            if(written)ctx.fillText(cur.subtitleZh||"", -cw/2+22,-ch/2+98,cw-44);
             ctx.restore();
           }
         };
