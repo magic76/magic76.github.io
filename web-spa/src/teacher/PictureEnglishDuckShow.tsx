@@ -357,7 +357,9 @@ export function PictureEnglishDuckShow({
 
   useEffect(()=>()=>stopLearningSpeech(),[]);
 
-  useDuckShowCanvas({suspended:godotStage.active,guided,storyImage,canvasRef,beatRef,beatIdxRef,finishedRef,pickedStateRef,pokeRef,catPokeRef,catAsideRef,writing,playbackRef,animRef,speaking,redraw,onReady:drawn=>setCanvasStatus({lessonId:lesson.id,drawn})});
+  useDuckShowCanvas({suspended:godotStage.active,showTranslation:showSubtitles,guided,storyImage,canvasRef,beatRef,beatIdxRef,finishedRef,pickedStateRef,pokeRef,catPokeRef,catAsideRef,writing,playbackRef,animRef,speaking,redraw,onReady:drawn=>setCanvasStatus({lessonId:lesson.id,drawn})});
+
+  useEffect(()=>{redraw.current?.()},[showSubtitles]);
 
   function playLine(index:number){
     setSpeechBlocked(false);
@@ -382,6 +384,8 @@ export function PictureEnglishDuckShow({
   const nextLine=()=>playLine(beatIdx+1);
   const focusPhrases=lesson.blocks.map(block=>block.text);
   const chalkText=<DuckChalkText key={voiceCueKey} text={beat.subtitleEn} phrases={focusPhrases} quiz={beat.cue==="answer"}/>;
+  const translation=showSubtitles&&beat.subtitleZh?<span className="duck-board-translation" lang={locale} aria-live="polite">{beat.subtitleZh}</span>:null;
+  const stageLabel=translation?beat.subtitleEn+" — "+beat.subtitleZh:beat.subtitleEn;
   const handleStageClick=(event:React.MouseEvent<HTMLCanvasElement>)=>{
     if(speechBlocked){playLine(beatIdx);return}
     const rect=event.currentTarget.getBoundingClientRect();
@@ -415,11 +419,11 @@ export function PictureEnglishDuckShow({
     }
     (fullscreen?toggleControls:togglePlayback)();
   };
-  return <section ref={rootRef} className="duck-show-shell" data-focus={fullscreen||undefined} data-hidden={!controlsVisible||undefined} data-board-cc={showSubtitles&&!!beat.subtitleZh||undefined} role="region" aria-label={label("小鴨教學劇場","アヒル劇場","오리 극장","Koolo Duck Cinema Show")} onKeyDown={event=>{if(event.key==="Escape")setMore(false);wakeControls()}}>
+  return <section ref={rootRef} className="duck-show-shell" data-focus={fullscreen||undefined} data-hidden={!controlsVisible||undefined} role="region" aria-label={label("小鴨教學劇場","アヒル劇場","오리 극장","Koolo Duck Cinema Show")} onKeyDown={event=>{if(event.key==="Escape")setMore(false);wakeControls()}}>
     <div className="duck-show-stage">
       {!godotStage.active&&!playbackReady&&<span role="status" className="duck-stage-loading">{label("小鴨準備中…","準備中…","준비 중…","Getting the stage ready…")}</span>}
-      {!godotStage.active&&!textFallback&&<canvas ref={canvasRef} className="duck-show-canvas" width={460} height={350} aria-label={beat.subtitleEn} onClick={handleStageClick}/>}
-      {textFallback&&<div className="duck-show-text-fallback" role="status"><strong>{chalkText}</strong></div>}
+      {!godotStage.active&&!textFallback&&<canvas ref={canvasRef} className="duck-show-canvas" width={460} height={350} aria-label={stageLabel} onClick={handleStageClick}/>}
+      {textFallback&&<div className="duck-show-text-fallback" role="status"><strong lang="en">{chalkText}</strong>{translation}</div>}
       {godotStage.active&&<div className="duck-show-canvas" style={{position:"relative",background:"#fbf5e8",display:"grid",placeItems:"center",aspectRatio:"1",height:"auto",margin:"auto",width:fullscreen?"min(100%,100cqh)":"100%",containerType:"inline-size"}}>
         {!godotStage.ready&&<span role="status" className="duck-stage-loading">{label("小鴨準備中…","準備中…","준비 중…","Getting the stage ready…")}</span>}
         {godotStage.src&&<iframe ref={godotStage.frame} title={beat.subtitleEn} src={godotStage.src}
@@ -428,9 +432,9 @@ export function PictureEnglishDuckShow({
         {godotStage.ready&&<button type="button" aria-label={beat.subtitleEn}
           onClick={speechBlocked?togglePlayback:fullscreen?()=>toggleControls():()=>togglePlayback()}
           className="duck-godot-touch">
-          {(guided||beat.prop==="card")?<span className="duck-godot-board">
-            <span className="duck-godot-board-en" lang="en">{chalkText}</span>
-          </span>:<span className="duck-godot-caption" lang="en">{chalkText}</span>}
+          {(guided||beat.prop==="card")?<span className="duck-godot-board" data-translated={!!translation||undefined} data-dense={beat.subtitleEn.length+beat.subtitleZh.length>175||undefined}>
+            <span className="duck-godot-board-en" lang="en">{chalkText}</span>{translation}
+          </span>:<span className="duck-godot-caption"><span lang="en">{chalkText}</span>{translation}</span>}
         </button>}
       </div>}
       {speechBlocked&&<button type="button" className="duck-show-start-audio" onClick={()=>playLine(beatIdx)}><DuckPlayerIcon name="play"/>{label("點一下開始","タップして開始","탭하여 시작","Tap to start")}</button>}
@@ -448,11 +452,6 @@ export function PictureEnglishDuckShow({
       <DuckOutfitPicker outfit={duckOutfit} onChange={setDuckOutfit} locale={locale} compact/>
       <button type="button" aria-expanded={more} onClick={()=>setMore(v=>!v)} aria-label={label("更多播放選項","その他","더 보기","More controls")}><DuckPlayerIcon name="more"/></button>
     </div>
-    {showSubtitles&&beat.subtitleZh&&<div className="duck-show-subtitles duck-show-board-translation" data-class={guided||undefined} aria-live="polite">
-      {partCount>1&&<span className="duck-show-part-label">{zh?"第 "+(part+1)+" 段 · "+["先猜","看懂","換你用"][part]:ja?["予想","気づく","使ってみる"][part]:ko?["먼저 추측","이해하기","직접 써보기"][part]:["Guess","Get it","Use it"][part]}</span>}
-      <span className="duck-show-act">{responding?(zh?"現在換你開口":ja?"今度はあなた":ko?"이제 말해 보세요":"Your turn"):beat.actLabel} · {beatIdx+1}/{beats.length}</span>
-      <p className="duck-show-sub-zh">{beat.subtitleZh}</p>
-    </div>}
     {more&&<div className="duck-more">
       <button type="button" aria-pressed={muted} onClick={()=>setMuted(m=>!m)}>{label("靜音","ミュート","음소거","Mute")}</button>
       <button type="button" onClick={()=>{setMore(false);onPrevLesson()}}>{label("上一堂","前のレッスン","이전 수업","Previous lesson")}</button>

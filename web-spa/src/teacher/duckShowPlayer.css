@@ -5,7 +5,6 @@
 .duck-show-act.is-cat{background:rgba(130,196,236,.24);color:#b7e3ff}
 .duck-show-sub-en{margin:0;font-size:18px;line-height:1.3;font-weight:800;color:#fffdf7}
 .duck-show-sub-zh{margin:4px 0 0;font-size:13.5px;line-height:1.4;color:rgba(255,250,238,.9)}
-.duck-show-board-translation .duck-show-sub-zh{font-size:16px;font-weight:650;white-space:pre-line;overflow-wrap:anywhere}
 .duck-show-stage{position:relative;width:100%;border-radius:16px;overflow:hidden;border:1.5px solid #dccbb1;background:#fdf9ef}
 .duck-show-canvas{display:block;width:100%;aspect-ratio:460/350;cursor:pointer}
 .duck-show-progress{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(109,31,82,.16)}
@@ -48,9 +47,6 @@
 .duck-show-shell[data-hidden] :is(.duck-deck,.duck-expand){display:none}
 .duck-show-shell[data-hidden]{grid-template-rows:minmax(0,1fr)}
 /* Keep the selected translation readable when fullscreen hides the controls. */
-.duck-show-shell[data-hidden][data-board-cc]{grid-template-rows:minmax(0,1fr) auto}
-.duck-show-shell[data-hidden][data-board-cc] .duck-deck{display:grid;background:transparent;padding:4px 12px 8px}
-.duck-show-shell[data-hidden][data-board-cc] .duck-deck>:not(.duck-show-board-translation){display:none}
 @media(orientation:landscape){
  .duck-show-shell[data-focus]:not([data-hidden]){grid-template-columns:minmax(0,1fr) clamp(284px,38vw,440px);grid-template-rows:minmax(0,1fr)}
  .duck-show-shell[data-focus] .duck-deck{max-height:100%;align-self:center;padding:8px;border-radius:16px}
@@ -74,3 +70,11 @@
 .duck-godot-board-en{color:#fffdf2;font-family:"KooloChalk",Georgia,serif;font-size:clamp(18px,5vw,26px);font-size:clamp(14px,5cqw,26px);font-weight:700;line-height:1.3;text-shadow:0 1px 2px #0005}
 .duck-godot-board-en{max-width:100%;overflow-wrap:anywhere;white-space:pre-line}
 .duck-godot-caption{position:absolute;bottom:4%;left:5%;width:90%;box-sizing:border-box;background:#fff9edee;border-radius:10px;color:#064f45;font-weight:700;padding:6px 10px;overflow-wrap:anywhere}
+
+.duck-board-translation{display:block;max-width:100%;color:#ffe7a0;font-weight:600;line-height:1.25;white-space:pre-line;overflow-wrap:anywhere;text-align:center}
+.duck-godot-board[data-translated] .duck-godot-board-en{font-size:clamp(13px,4.5cqw,23px);line-height:1.22}
+.duck-godot-board .duck-board-translation{font-size:clamp(11px,3.7cqw,18px)}
+.duck-godot-board[data-dense][data-translated] .duck-godot-board-en{font-size:clamp(12px,3.9cqw,20px)}
+.duck-godot-board[data-dense] .duck-board-translation{font-size:clamp(10px,3.4cqw,16px)}
+.duck-godot-caption .duck-board-translation{color:#31584a;margin-top:3px;font-size:13px}
+.duck-show-text-fallback .duck-board-translation{font-size:clamp(14px,4vw,20px)}
