@@ -17,6 +17,7 @@ var _lift := 0.0
 var _stride := 0.0
 var _breath := 0.0
 var _accent := 0.0
+var _pop := 0.0
 var _velocity := 0.0
 var _charm := ""
 var grip := Vector2.ZERO
@@ -42,6 +43,13 @@ func is_ready(cache: AssetCache) -> bool:
 func _beat(start: float, peak: float, hold: float, finish: float) -> float:
 	return smoothstep(start, peak, _age) * (1.0 - smoothstep(hold, finish, _age))
 
+# Stagger the wing strokes. Leave a wide, readable silhouette on landing.
+func _stroke(t: float) -> float:
+	return (smoothstep(0.24, 0.42, t) - smoothstep(0.47, 0.68, t)
+		+ smoothstep(0.68, 0.90, t) - smoothstep(1.00, 1.18, t)
+		+ smoothstep(1.18, 1.34, t) - smoothstep(1.40, 1.58, t)
+		+ 0.59 * smoothstep(1.58, 1.84, t))
+
 func _gesture(pose: String, speaking: bool, choosing: bool) -> String:
 	if choosing:
 		return "listen"
@@ -59,6 +67,7 @@ func _gesture(pose: String, speaking: bool, choosing: bool) -> String:
 		"walk", "walk_in", "apology_step_back": return "walk"
 		"fold", "pocket_left", "pocket_right", "both_pockets", "arms_crossed", "hide_wallet", "belly_rub": return "fold"
 		"sulk", "sleep", "sad_slump", "clean_plate_sigh", "shake": return "shake"
+		"flap", "wind", "stuck", "inspect_fit": return pose
 		"nod": return "nod"
 		_: return "talk" if speaking else "idle"
 
@@ -72,6 +81,8 @@ func step(delta: float, pose: String, speaking: bool, choosing: bool, reduced: b
 		_age = 0.0
 		_action = action
 	_age = 0.42 if reduced else _age + dt
+	if reduced and action in ["flap", "stuck", "wind", "inspect_fit"]:
+		_age = 2.15
 	_time = 0.0 if reduced else _time + dt
 	face.step(dt, speaking and not choosing, reduced)
 	var look := 1.0 if duck else -1.0
@@ -83,7 +94,36 @@ func step(delta: float, pose: String, speaking: bool, choosing: bool, reduced: b
 	var rest := Vector3(0.70, 0.10, -0.07)
 	var front := rest
 	var back := Vector3(0.64, 0.14, -0.06)
+	_pop = 0.0
 	match action:
+		"flap":
+			var load := _beat(0.0, 0.20, 0.26, 0.41) + _beat(1.45, 1.58, 1.63, 1.82)
+			lift = 53 * _beat(0.30, 0.48, 0.54, 0.75) + 86 * _beat(0.74, 0.96, 1.05, 1.33)
+			lift += 32 * _beat(1.30, 1.41, 1.44, 1.57) - 16 * load
+			head = 0.14 * load - 0.15 * _beat(0.34, 0.54, 1.42, 1.76)
+			front = front.lerp(near.solve(60, -48, 0.12, true), _stroke(_age))
+			back = back.lerp(far.solve(60, -48, 0.12, true), _stroke(_age - 0.08))
+			face.squeeze(_beat(0.48, 0.65, 1.35, 1.56))
+		"wind":
+			var gust := _beat(0.49, 0.77, 1.43, 1.99)
+			head = -0.23 * gust
+			body = -0.13 * gust
+			front = front.lerp(near.solve(54, -36, 0.12, true), gust)
+			back = back.lerp(far.solve(56, -32, 0.12, true), gust)
+			face.squeeze(gust)
+		"stuck":
+			var strain := _beat(0.26, 0.44, 0.66, 0.80) + _beat(0.88, 1.12, 1.42, 1.58)
+			front = Vector3(0.42, -0.12, -0.09)
+			back = front
+			head = -0.13 * strain + 0.20 * smoothstep(1.53, 1.85, _age)
+			body = 0.045 * sin(_age * 46.0) * strain
+			lift = 7 * strain - 11 * smoothstep(1.46, 1.77, _age)
+			_pop = 14 * _beat(0.57, 0.68, 0.70, 0.85) + 40 * _beat(1.31, 1.48, 1.51, 1.78)
+			face.squeeze(strain)
+		"inspect_fit":
+			back = back.lerp(far.solve(60, 24, 0.08, true), _beat(0.71, 1.01, 1.47, 1.82))
+			head = 0.23 * smoothstep(1.41, 1.76, _age)
+			face.squeeze(_beat(1.63, 1.80, 1.93, 2.11))
 		"listen":
 			head = -0.095 + 0.105 * _beat(0.08, 0.26, 0.30, 0.53)
 			body = 0.025
@@ -153,7 +193,7 @@ func step(delta: float, pose: String, speaking: bool, choosing: bool, reduced: b
 	_lift = lerpf(_lift, lift, ease)
 	_stride = lerpf(_stride, stride, ease)
 	# Different response times let the shoulder lead and the wrist settle last.
-	var speed := 23.0 if action == "shock" else 13.0
+	var speed := 23.0 if action in ["shock", "flap"] else 13.0
 	var follow := Vector3.ONE if reduced else Vector3(
 		1.0 - exp(-dt * speed), 1.0 - exp(-dt * speed * 0.80), 1.0 - exp(-dt * speed * 0.63))
 	near.angles += (front - near.angles) * follow
@@ -191,11 +231,22 @@ func draw_puppet(canvas: CanvasItem, cache: AssetCache, center: Vector2, height:
 	canvas.draw_set_transform_matrix(actor)
 	near.draw(canvas, cache.get_cached(_parts.wing_l if duck else _parts.paw_r))
 	if duck:
+		if _action == "flap" or _action == "stuck":
+			_draw_tag(canvas, actor, _action == "flap")
 		var star := cache.get_cached(_charm)
 		if star == null:
 			star = cache.get_cached(_parts.star)
-		_part(canvas, head, star, Vector2(0, -152), _accent, Vector2(0, -26), 0.34)
+		_part(canvas, head, star, Vector2(0, -152 - _pop), _accent + _pop * 0.006, Vector2(0, -26), 0.34)
 	canvas.draw_set_transform_matrix(cam)
+
+func _draw_tag(canvas: CanvasItem, actor: Transform2D, medium: bool) -> void:
+	canvas.draw_set_transform_matrix(actor * Transform2D(-0.14 if medium else 0.09, Vector2(2, 14)))
+	var tag := Rect2(-25, -26, 50, 58)
+	canvas.draw_rect(tag, Color("12665c") if medium else Color("b74e36"))
+	canvas.draw_rect(tag, Color("fff3cb"), false, 3.0, true)
+	canvas.draw_circle(Vector2(0, -19), 2.5, Color("fff3cb"))
+	canvas.draw_string(ThemeDB.fallback_font, Vector2(-25, 21), "M" if medium else "S",
+		HORIZONTAL_ALIGNMENT_CENTER, 50, 38, Color("fff9eb"))
 
 func _part(canvas: CanvasItem, parent: Transform2D, tex: Texture2D, pivot: Vector2,
 		angle: float, offset: Vector2, sc: float) -> void:

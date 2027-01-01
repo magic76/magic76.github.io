@@ -41,6 +41,9 @@ func step(delta: float, speaking: bool, reduced: bool) -> void:
 	var target := lerpf(JAW[idx], JAW[(idx + 1) % JAW.size()], smoothstep(0.0, 1.0, _speech - idx))
 	_jaw = move_toward(_jaw, target, delta * 14.0)
 
+func squeeze(amount: float) -> void:
+	_blink = maxf(_blink, amount)
+
 func draw(canvas: CanvasItem, tex: Texture2D, scale_factor: float, is_duck: bool) -> void:
 	if tex == null:
 		return

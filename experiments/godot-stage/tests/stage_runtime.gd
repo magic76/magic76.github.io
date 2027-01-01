@@ -50,9 +50,10 @@ func _run() -> void:
 	assert(stage._duck_rig._action == "shock" and stage._duck_rig.near.wrist().y < 20.0, "Duck must lift its wing on the timed shock cue")
 	assert(stage._cat_rig._action == "point" and stage._cat_rig.far.wrist().x < -90.0, "Cat must extend its paw on the timed accusation")
 	assert(_check_acting(stage._duck_rig, stage._cat_rig))
+	assert(_check_fitting(stage))
 	stage._cache.free()
 	stage.free()
-	print("Godot readiness, quiz, timed cues, arm reach, acting and facial motion passed")
+	print("Godot readiness, quiz, timed cues, arm reach, acting, facial motion and fitting endings passed")
 	quit()
 
 func _check_acting(duck: DuckRig, cat: CatRig) -> bool:
@@ -87,4 +88,51 @@ func _check_acting(duck: DuckRig, cat: CatRig) -> bool:
 			duck.step(dt, "shared_think", false, true, false)
 			cat.step(dt, "shared_talk", true, true, false)
 		assert(duck._action == "listen" and cat._action == "listen" and cat.face._jaw == 0.0)
+	return true
+
+func _check_fitting(stage) -> bool:
+	var duck: DuckRig = stage._duck_rig
+	var cat: CatRig = stage._cat_rig
+	var line := {"mode": "theater", "speaker": "duck", "speaking": true, "restart": true,
+		"duckPose": "shared_talk", "catPose": "shared_think", "cues": [{"ms": 850, "cat": "shared_happy"}]}
+	for fps: int in [24, 30, 60, 120]:
+		var dt := 1.0 / fps
+		line.beatId = "shopping-clothes_good_line"
+		stage.apply_directive(line)
+		for frame in fps:
+			stage._process(dt)
+			if frame == int(0.4 * fps):
+				assert(cat.far.wrist().y > 0, "Cat reacts after the first stroke")
+		assert(duck._lift > 65 and duck.near.wrist().y < -45 and duck.far.wrist().y < -40)
+		assert(cat._action == "wind" and cat.far.wrist().y < -50 and cat.face._blink > 0.9)
+		stage._playing = false
+		var frozen := duck._age
+		stage._process(dt)
+		assert(duck._age == frozen)
+		stage.apply_directive(line)
+		assert(duck._age == 0 and cat._age == 0, "Replay restarts both gestures")
+		line.beatId = "shopping-clothes_oops_mixup"
+		stage.apply_directive(line)
+		var peak := 0.0
+		for frame in 2 * fps:
+			stage._process(dt)
+			peak = maxf(peak, duck._pop)
+			if frame > fps / 2.0:
+				assert(duck.near.wrist().y > 35 and duck.far.wrist().y > 35)
+				assert(duck._lift < 9, "The charm pops instead of the duck")
+		assert(peak > 37 and duck._pop == 0 and cat._action == "inspect_fit")
+		line.beatId = "shopping-clothes_oops_replay"
+		stage.apply_directive(line)
+		assert(stage._fitting.is_empty() and duck._action == "talk" and cat._action == "think")
+	line.beatId = "shopping-clothes_good_line"
+	line.reducedMotion = true
+	stage.apply_directive(line)
+	assert(duck._lift == 0 and duck.face._blink == 0 and cat.face._blink == 0)
+	line.choosing = true
+	stage.apply_directive(line)
+	assert(stage._fitting.is_empty() and duck._action == "listen")
+	line.choosing = false
+	line.coat = "classic"
+	stage.apply_directive(line)
+	assert(stage._fitting.is_empty())
 	return true
