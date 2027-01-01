@@ -35,11 +35,10 @@ vec3 outfit_color(int id, float light) {
 void fragment() {
 	vec3 c = COLOR.rgb;
 	bool is_rig_hoodie =
-		is_size(TEXTURE_PIXEL_SIZE, 270.0, 230.0) ||
-		is_size(TEXTURE_PIXEL_SIZE, 336.0, 327.0) ||
-		is_size(TEXTURE_PIXEL_SIZE, 325.0, 316.0) ||
-		is_size(TEXTURE_PIXEL_SIZE, 204.0, 242.0) ||
-		is_size(TEXTURE_PIXEL_SIZE, 201.0, 241.0);
+		is_size(TEXTURE_PIXEL_SIZE, 320.0, 320.0) ||
+		is_size(TEXTURE_PIXEL_SIZE, 282.0, 316.0) ||
+		is_size(TEXTURE_PIXEL_SIZE, 238.0, 221.0) ||
+		is_size(TEXTURE_PIXEL_SIZE, 232.0, 218.0);
 	if (is_rig_hoodie && outfit_id > 0) {
 		float navy_cloth = smoothstep(0.04, 0.14, c.b - c.r) * smoothstep(0.0, 0.06, c.b - c.g * 0.88);
 		float light = dot(c, vec3(0.28, 0.52, 0.20));

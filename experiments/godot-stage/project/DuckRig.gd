@@ -5,14 +5,13 @@ class_name DuckRig
 ## Fetches modular WebP parts dynamically from /images/duck-rig/*.webp via AssetCache.
 
 const PART_URLS := {
-	"head": "/images/duck-rig/head.webp?v=2",
-	"body": "/images/duck-rig/body.webp?v=2",
-	"scarf": "/images/duck-rig/scarf.webp?v=2",
-	"star": "/images/duck-rig/star.webp?v=2",
-	"wing_l": "/images/duck-rig/wing_l.webp?v=2",
-	"wing_r": "/images/duck-rig/wing_r.webp?v=2",
-	"foot_l": "/images/duck-rig/foot_l.webp?v=2",
-	"foot_r": "/images/duck-rig/foot_r.webp?v=2",
+	"head": "/images/duck-rig/head.webp?v=3",
+	"body": "/images/duck-rig/body.webp?v=3",
+	"star": "/images/duck-rig/star.webp?v=3",
+	"wing_l": "/images/duck-rig/wing_l.webp?v=3",
+	"wing_r": "/images/duck-rig/wing_r.webp?v=3",
+	"foot_l": "/images/duck-rig/foot_l.webp?v=3",
+	"foot_r": "/images/duck-rig/foot_r.webp?v=3",
 }
 
 const CHARM_URLS := {
@@ -181,7 +180,6 @@ func _pose_targets(action: String, speaking: bool, choosing: bool, reduced: bool
 func draw_puppet(canvas: CanvasItem, cache: AssetCache, center: Vector2, height: float, cam_xform: Transform2D) -> void:
 	var tex_head := cache.get_cached(str(PART_URLS["head"]))
 	var tex_body := cache.get_cached(str(PART_URLS["body"]))
-	var tex_scarf := cache.get_cached(str(PART_URLS["scarf"]))
 	var tex_star := cache.get_cached(str(PART_URLS["star"]))
 	var tex_wl := cache.get_cached(str(PART_URLS["wing_l"]))
 	var tex_wr := cache.get_cached(str(PART_URLS["wing_r"]))
@@ -190,57 +188,53 @@ func draw_puppet(canvas: CanvasItem, cache: AssetCache, center: Vector2, height:
 	if tex_head == null or tex_body == null:
 		return
 
-	# Reference unit matches our 440px fluffy duo QA assembly height
-	var u: float = height / 440.0
+	# Reference unit matches our 460px Hoodie Duck QA assembly height
+	var u: float = height / 460.0
 	var root_pos := center + Vector2(0.0, 12.0 * u)
 
-	# 1. Cute webbed orange feet
-	_draw_part(canvas, cam_xform, tex_fl, root_pos + Vector2(-34.0 * u, 130.0 * u), _cur_foot_l, Vector2(0.0, 26.0 * u), 0.50 * u)
-	_draw_part(canvas, cam_xform, tex_fr, root_pos + Vector2(36.0 * u, 130.0 * u), _cur_foot_r, Vector2(0.0, 26.0 * u), 0.50 * u)
+	# 1. Bare cute orange webbed feet
+	_draw_part(canvas, cam_xform, tex_fl, root_pos + Vector2(-34.0 * u, 134.0 * u), _cur_foot_l, Vector2(0.0, 28.0 * u), 0.50 * u)
+	_draw_part(canvas, cam_xform, tex_fr, root_pos + Vector2(36.0 * u, 134.0 * u), _cur_foot_r, Vector2(0.0, 28.0 * u), 0.50 * u)
 
 	# Body pivot transform
-	var body_origin := root_pos + Vector2(0.0, 56.0 * u)
+	var body_origin := root_pos + Vector2(0.0, 52.0 * u)
 	var body_xform := Transform2D(_cur_body_rot, body_origin).scaled_local(Vector2(_cur_squash_x, _cur_squash_y))
 
-	# 2. Right wing positioned cleanly outward so BOTH wings stay clearly visible
-	var wr_pivot := body_xform * Vector2(64.0 * u, -12.0 * u)
-	_draw_part(canvas, cam_xform, tex_wr, wr_pivot, _cur_body_rot + _cur_wing_r, Vector2(28.0 * u, 18.0 * u), 0.52 * u)
+	# 2. Right hoodie sleeve positioned clearly outward so BOTH hands are always visible
+	var wr_pivot := body_xform * Vector2(58.0 * u, -18.0 * u)
+	_draw_part(canvas, cam_xform, tex_wr, wr_pivot, _cur_body_rot + _cur_wing_r, Vector2(34.0 * u, 28.0 * u), 0.54 * u)
 
-	# 3. Fluffy chubby pear-shaped duck body
+	# 3. Cozy pullover hoodie torso with kangaroo pocket
 	_draw_part_xform(canvas, cam_xform, tex_body, body_xform, Vector2.ZERO, 0.58 * u)
 
-	# 4. Left wing positioned cleanly outward
-	var wl_pivot := body_xform * Vector2(-60.0 * u, -10.0 * u)
-	_draw_part(canvas, cam_xform, tex_wl, wl_pivot, _cur_body_rot + _cur_wing_l, Vector2(-28.0 * u, 18.0 * u), 0.52 * u)
+	# 4. Left hoodie sleeve positioned clearly outward
+	var wl_pivot := body_xform * Vector2(-56.0 * u, -16.0 * u)
+	_draw_part(canvas, cam_xform, tex_wl, wl_pivot, _cur_body_rot + _cur_wing_l, Vector2(-32.0 * u, 28.0 * u), 0.54 * u)
 
-	# 5. Round fluffy duck head (child of body)
-	var head_pivot := body_xform * Vector2(4.0 * u, -72.0 * u)
+	# 5. Hooded duck head (child of body)
+	var head_pivot := body_xform * Vector2(2.0 * u, -76.0 * u)
 	var head_rot: float = _cur_body_rot + _cur_head_rot
 	var head_xform := Transform2D(head_rot, head_pivot)
-	_draw_part_xform(canvas, cam_xform, tex_head, head_xform, Vector2(0.0, -56.0 * u), 0.64 * u)
-
-	# 6. Cozy knitted neck scarf (re-tinted live by Hood.gdshader for all 5 outfits)
-	if tex_scarf != null:
-		_draw_part_xform(canvas, cam_xform, tex_scarf, body_xform, Vector2(8.0 * u, -42.0 * u), 0.56 * u)
+	_draw_part_xform(canvas, cam_xform, tex_head, head_xform, Vector2(0.0, -58.0 * u), 0.66 * u)
 
 	# Subtle soft blink eyelids when blinking or sleeping
 	if _blink_amt > 0.5:
 		canvas.draw_set_transform_matrix(cam_xform)
-		var eye_l := head_xform * Vector2(-22.0 * u, -52.0 * u)
-		var eye_r := head_xform * Vector2(30.0 * u, -54.0 * u)
+		var eye_l := head_xform * Vector2(-24.0 * u, -56.0 * u)
+		var eye_r := head_xform * Vector2(28.0 * u, -60.0 * u)
 		canvas.draw_circle(eye_l, 11.0 * u, Color("#f4dc84"))
 		canvas.draw_circle(eye_r, 10.5 * u, Color("#f4dc84"))
 		canvas.draw_line(eye_l + Vector2(-9.0 * u, 2.0 * u), eye_l + Vector2(9.0 * u, 2.0 * u), Color("#3a281d"), maxf(2.0, 3.0 * u))
 		canvas.draw_line(eye_r + Vector2(-8.0 * u, 2.0 * u), eye_r + Vector2(8.0 * u, 2.0 * u), Color("#3a281d"), maxf(2.0, 3.0 * u))
 
-	# 7. Head charm with spring-pendulum physics (switches per outfit, falls back to star while loading)
+	# 6. Hood charm with spring-pendulum physics
 	var charm_url := str(CHARM_URLS.get(_outfit, PART_URLS["star"]))
 	var tex_charm := cache.get_cached(charm_url)
 	if tex_charm == null:
 		tex_charm = tex_star
 	if tex_charm != null:
-		var star_pivot := head_xform * Vector2(0.0, -142.0 * u)
-		_draw_part(canvas, cam_xform, tex_charm, star_pivot, head_rot + _star_angle, Vector2(0.0, -24.0 * u), 0.32 * u)
+		var star_pivot := head_xform * Vector2(0.0, -152.0 * u)
+		_draw_part(canvas, cam_xform, tex_charm, star_pivot, head_rot + _star_angle, Vector2(0.0, -26.0 * u), 0.34 * u)
 
 	canvas.draw_set_transform_matrix(cam_xform)
 
