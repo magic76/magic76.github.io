@@ -1,5 +1,5 @@
 import {Arrow} from "../components/Arrow";
-import {lazy,Suspense,useEffect,useState} from "react";
+import {lazy,useEffect,useState} from "react";
 const HomePhotoEntry=lazy(()=>import("./HomePhotoEntry").then(module=>({default:module.HomePhotoEntry})));
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
