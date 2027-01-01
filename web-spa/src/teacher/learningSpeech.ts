@@ -65,7 +65,7 @@ export function isLearningSpeechAutoplayBlocked(error:unknown):boolean{
  return typeof error==="object"&&error!==null&&"name" in error&&error.name==="NotAllowedError";
 }
 
-export async function speakLearningText(text:string,languageValue:string,options:{speed?:LearningSpeechSpeed;pitch?:number;voiceIndex?:number;rateScale?:number;piperPitchScale?:number;piperVoiceId?:string;stopOnAutoplayBlock?:boolean;onPlayback?:(audio?:HTMLAudioElement)=>void}={}):Promise<void>{
+export async function speakLearningText(text:string,languageValue:string,options:{speed?:LearningSpeechSpeed;pitch?:number;voiceIndex?:number;rateScale?:number;piperPitchScale?:number;piperVoiceId?:string;expressive?:boolean;stopOnAutoplayBlock?:boolean;onPlayback?:(audio?:HTMLAudioElement)=>void}={}):Promise<void>{
  const value=text.trim();if(!value)throw Error("EMPTY_SPEECH_TEXT");
  stopLearningSpeech();
  const requestId=++speechRequestId;
@@ -82,7 +82,8 @@ export async function speakLearningText(text:string,languageValue:string,options
    try{
     const scale=typeof options.rateScale==="number"&&Number.isFinite(options.rateScale)?options.rateScale:1;
     const pitch=customReady?1:options.piperPitchScale;
-    if(customReady)await speakWithPiper(value,speed,scale,pitch,options.onPlayback,options.piperVoiceId);
+    if(options.expressive)await speakWithPiper(value,speed,scale,options.piperPitchScale,options.onPlayback,customReady?options.piperVoiceId:undefined,true);
+    else if(customReady)await speakWithPiper(value,speed,scale,pitch,options.onPlayback,options.piperVoiceId);
     else await speakWithPiper(value,speed,scale,options.piperPitchScale,options.onPlayback);
     return;
    }catch(error){

@@ -864,3 +864,5 @@ export function useDuckShowCanvas(input:DuckShowCanvasInput){
   },[guided,storyImage,suspended]);
 
 }
+
+export {chalkSpans};

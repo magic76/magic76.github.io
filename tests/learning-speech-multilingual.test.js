@@ -88,3 +88,60 @@ test("browser speech not-allowed is distinguishable from unrelated synthesis err
  const failure=load({synthError:"synthesis-failed"});
  await assert.rejects(failure.speakLearningText("First line","en"),e=>!failure.isLearningSpeechAutoplayBlocked(e)&&/synthesis-failed/.test(e.message));
 });
+
+test("duck acting uses the same Kitten voices, explicit tempo and pitch, and a matching browser fallback",async()=>{
+ const raw=source.replace(/^import .*;$/gm,"").replace(/\bexport\s+/g,"");
+ const args=[],said=[];
+ class Utterance{constructor(text){this.text=text}}
+ const synth={getVoices:()=>[],cancel(){},speak(u){said.push(u);u.onend()}};
+ const ctx={console,TARGET_LANGUAGES:[],window:{speechSynthesis:synth},SpeechSynthesisUtterance:Utterance,
+  getDeviceCapabilities:()=>({tts:"browser"}),speakText:async()=>{},
+  isPiperVoiceInstalled:async()=>true,speakWithPiper:async(...values)=>{args.push(values)},stopPiperSpeech(){}};
+ const speak=vm.runInNewContext(stripTypeScriptTypes(raw,{mode:"strip"})+";speakLearningText",ctx);
+ await speak("So do I!","en",{rateScale:1.1,piperPitchScale:1.03,piperVoiceId:"kitten-frank",expressive:true});
+ assert.deepEqual(args[0],["So do I!","normal",1.1,1.03,undefined,"kitten-frank",true]);
+ assert.equal(said.length,0);
+ ctx.isPiperVoiceInstalled=async()=>false;
+ await speak("A mouse?","en",{rateScale:1.04,pitch:1.053,expressive:true,speed:"slow"});
+ assert.equal(said[0].rate,.83);
+ assert.equal(said[0].pitch,1.053);
+});
+
+test("Kitten acting preserves punctuation within a full sentence and trims only silence",()=>{
+ const worker=fs.readFileSync("web-spa/src/teacher/learningPiper.worker.ts","utf8");
+ const section=worker.slice(worker.indexOf("type ProsodyClause="),worker.indexOf("function concatClausesWithFades"));
+ const api=vm.runInNewContext(stripTypeScriptTypes(section,{mode:"strip"})+";({splitProsodyClauses,trimActingSilence})",{SAMPLE_RATE:24000,Float32Array});
+ const text="Actually, I caught a mouse. It had a USB cable.";
+ const acting=api.splitProsodyClauses(text,true);
+ assert.deepEqual(Array.from(acting,x=>x.text),["Actually, I caught a mouse.","It had a USB cable."]);
+ assert.equal(acting[0].pauseMs,140);
+ assert.ok(api.splitProsodyClauses(text).length>acting.length);
+ const pcm=new Float32Array(24000);pcm.fill(.1,4800,16800);
+ const result=api.trimActingSilence(pcm);
+ assert.ok(result.length>12000&&result.length<16000);
+ assert.equal(Array.from(result).filter(x=>x>.09).length,12000);
+});
+
+test("acting pre-renders only one next utterance and consumes it without another synthesis",async()=>{
+ const piper=fs.readFileSync("web-spa/src/teacher/learningPiper.ts","utf8").replace(/import\.meta\.url/g,JSON.stringify("http://example.test")).replace(/\bexport\s+/g,"");
+ const messages=[],audios=[];
+ class WorkerMock{
+  postMessage(message){messages.push(message);queueMicrotask(()=>this.onmessage({data:{id:message.id,type:"result",value:message.type==="status"?true:new Blob(["wav"])}}))}
+ }
+ class AudioMock{
+  constructor(src){this.src=src;audios.push(this)}
+  pause(){} removeAttribute(){} load(){}
+  async play(){this.onplaying?.();this.onended?.()}
+ }
+ const context={Worker:WorkerMock,Audio:AudioMock,URL,Blob,window:{speechSynthesis:{cancel(){}}},queueMicrotask};
+ const api=vm.runInNewContext(stripTypeScriptTypes(piper,{mode:"strip"})+";({isPiperVoiceInstalled,preparePiperSpeech,speakWithPiper,piperDelivery})",context);
+ await api.isPiperVoiceInstalled();
+ api.preparePiperSpeech("So do I!","normal",1.1,1.03,"kitten-frank");
+ api.preparePiperSpeech("So do I!","normal",1.1,1.03,"kitten-frank");
+ await api.speakWithPiper("So do I!","normal",1.1,1.03,undefined,"kitten-frank",true);
+ assert.equal(messages.filter(x=>x.type==="speak").length,1);
+ assert.equal(messages.find(x=>x.type==="speak").expressive,true);
+ assert.equal(audios[0].playbackRate,1.03);
+ assert.ok(Math.abs(messages.find(x=>x.type==="speak").speed*audios[0].playbackRate-1.1)<1e-6);
+ assert.equal(api.piperDelivery("slow",1.1,1.03,false).modelSpeed,.86);
+});
