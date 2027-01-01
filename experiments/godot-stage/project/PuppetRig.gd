@@ -5,6 +5,8 @@ extends RefCounted
 ## centre of the stage. The nearer arm always crosses in front of the torso.
 const FITTING_ACTIONS := ["measure", "try_on", "dodge_sleeve", "wrong_card", "quote_price",
 	"flap", "wind", "stuck", "inspect_fit"]
+const WAKEUP_ACTIONS := ["wake_alarm", "wake_awake", "wake_blink", "wake_throw", "wake_getup",
+	"wake_stand", "cat_alarm", "cat_wait", "cat_point_eyes", "cat_catch_quilt", "cat_fold_lie"]
 var duck: bool
 var near: ArmRig
 var far: ArmRig
@@ -16,6 +18,7 @@ var _action := ""
 var _head := 0.0
 var _body := 0.0
 var _lift := 0.0
+var _recline := 0.0
 var _stride := 0.0
 var _breath := 0.0
 var _accent := 0.0
@@ -53,6 +56,8 @@ func _stroke(t: float) -> float:
 		+ 0.59 * smoothstep(1.58, 1.84, t))
 
 func _gesture(pose: String, speaking: bool, choosing: bool) -> String:
+	if pose in WAKEUP_ACTIONS:
+		return pose
 	if choosing:
 		return "listen"
 	if pose in FITTING_ACTIONS:
@@ -93,12 +98,90 @@ func step(delta: float, pose: String, speaking: bool, choosing: bool, reduced: b
 	var head := _breath * 0.014
 	var body := _breath * 0.009
 	var lift := 0.0
+	var recline := 0.0
 	var stride := 0.0
 	var rest := Vector3(0.70, 0.10, -0.07)
 	var front := rest
 	var back := Vector3(0.64, 0.14, -0.06)
 	_pop = 0.0
 	match action:
+		"wake_alarm":
+			recline = 1.0
+			body = 0.0
+			if not reduced and _age < 0.28:
+				face.squeeze(1.0)
+				head = 0.0
+			else:
+				face.open_wide()
+				head = -0.14 * _beat(0.82, 1.02, 1.18, 1.38) + 0.14 * _beat(1.32, 1.52, 1.72, 1.98)
+				front = front.lerp(near.solve(-20, 26, -0.10), smoothstep(0.82, 1.12, _age))
+		"wake_awake":
+			recline = 1.0
+			body = 0.0
+			face.open_wide()
+		"wake_blink":
+			recline = 1.0
+			body = 0.0
+			face.squeeze(_beat(0.45, 0.56, 0.64, 0.78))
+		"wake_throw":
+			var sit := 1.0 if reduced else smoothstep(0.48, 0.94, _age)
+			recline = lerpf(0.85, 0.0, sit)
+			var toss := _beat(0.48, 0.68, 0.86, 1.18)
+			body = -0.16 * _beat(0.68, 0.86, 0.96, 1.24)
+			front = front.lerp(near.solve(48, 20, 0.10, true), 1.0 - sit)
+			front = front.lerp(near.solve(74, -36, 0.15, true), toss)
+			back = back.lerp(far.solve(74, -34, 0.15, true), toss)
+		"wake_getup":
+			if reduced:
+				recline = 0.0
+				body = 0.0
+			elif _age < 0.31:
+				body = 0.14
+				front = front.lerp(near.solve(44, 24, 0.08, true), 0.7)
+			elif _age < 0.46:
+				# 150 ms ground-contact hold before moving horizontally.
+				lift = -14.0
+				body = 0.10
+			else:
+				var walk_env := _beat(0.56, 0.66, 1.32, 1.50)
+				stride = 0.34 * sin((_age - 0.56) * 9.0) * walk_env
+				lift = -14.0 * (1.0 - smoothstep(0.46, 0.56, _age)) + absf(stride) * 10.0
+				front += Vector3.ONE * stride
+				back -= Vector3.ONE * stride
+				head = -0.22 * smoothstep(1.58, 1.82, _age)
+		"wake_stand":
+			recline = 0.0
+			body = _breath * 0.008
+		"cat_alarm":
+			var place := _beat(0.0, 0.12, 0.24, 0.36)
+			var press := _beat(0.28, 0.40, 0.54, 0.74)
+			var peek_down := smoothstep(0.82, 1.08, _age)
+			back = back.lerp(far.solve(58, 18, 0.10, true), place)
+			back = back.lerp(far.solve(66, 38, -0.10, true), press)
+			head = 0.22 * peek_down
+			body = 0.14 * peek_down
+		"cat_point_eyes":
+			back = far.solve(70, -8, -0.12, true)
+			head = -0.06
+		"cat_catch_quilt":
+			var ready_catch := 1.0 - smoothstep(0.48, 0.66, _age)
+			front = front.lerp(near.solve(58, 8, 0.15, true), ready_catch)
+			back = back.lerp(far.solve(62, 6, 0.15, true), ready_catch)
+			lift = -6.0 * _beat(0.48, 0.60, 0.72, 0.90)
+		"cat_fold_lie":
+			if not reduced and _age >= 1.58:
+				recline = 1.0
+				body = 0.0
+				face.open_wide()
+			elif not reduced and _age >= 0.56:
+				var fold_amt := _beat(0.56, 0.74, 1.24, 1.46)
+				front = front.lerp(near.solve(48, 22, 0.10, true), fold_amt)
+				back = back.lerp(far.solve(52, 20, 0.10, true), fold_amt)
+			elif not reduced and _age >= 0.31:
+				head = 0.18
+		"cat_wait":
+			head = -0.08
+			body = 0.02
 		"measure":
 			var spread := _beat(0.22, 0.43, 1.02, 1.35)
 			lift = 17 * spread - 9 * _beat(0.0, 0.15, 0.21, 0.34)
@@ -228,6 +311,7 @@ func step(delta: float, pose: String, speaking: bool, choosing: bool, reduced: b
 	_head = lerpf(_head, head * look, ease)
 	_body = lerpf(_body, body * look, ease)
 	_lift = lerpf(_lift, lift, ease)
+	_recline = recline if reduced or action in ["wake_alarm", "wake_awake", "wake_blink", "wake_stand", "cat_fold_lie"] else lerpf(_recline, recline, ease)
 	_stride = lerpf(_stride, stride, ease)
 	# Different response times let the shoulder lead and the wrist settle last.
 	var speed := 23.0 if action in ["shock", "flap"] else 13.0
@@ -248,6 +332,8 @@ func step(delta: float, pose: String, speaking: bool, choosing: bool, reduced: b
 func draw_puppet(canvas: CanvasItem, cache: AssetCache, center: Vector2, height: float, cam: Transform2D) -> void:
 	var u := height / (460.0 if duck else 420.0)
 	var root := Transform2D(0.0, center).scaled_local(Vector2.ONE * u)
+	if _recline > 0.001:
+		root = root.rotated_local((-PI * 0.48 if duck else PI * 0.48) * _recline)
 	root = root.translated_local(Vector2(0, 12 - _lift))
 	var torso := Transform2D(_body, Vector2(0, 52 if duck else 48))
 	torso = torso.scaled_local(Vector2(1.0 + 0.009 * _breath, 1.0 - 0.012 * _breath))

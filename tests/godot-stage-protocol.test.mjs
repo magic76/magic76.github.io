@@ -312,3 +312,15 @@ test("quiz reaction stays animated, and wrong answers cannot use the continue co
   assert.match(controller, /_draw_pizza_handoff/);
   assert.match(controller, /_theater_scene == "dishwash"/);
 });
+
+test("wake-up stage is double-gated by lessonId and full-lesson beatIndex with quiz pose hold", () => {
+  const controller = fs.readFileSync(path.join(STAGE_DIR, "project/StageController.gd"), "utf8");
+  const scripts = fs.readFileSync(path.join(ROOT, "web-spa/src/teacher/duckClassScripts.ts"), "utf8");
+  const lesson = fs.readFileSync(path.join(ROOT, "web-spa/src/teacher/PictureEnglishDuckShow.tsx"), "utf8");
+  assert.match(scripts, /"wake-up":\[0,7,14,20\]/);
+  assert.match(scripts, /id==="wake-up"&&\[2,8,18\]\.includes\(index\)/);
+  assert.match(lesson, /beatIndex:partStart\+beatIdx/);
+  assert.match(controller, /_tips_lesson == "wake-up" and _coat != "classic" and _tips_beat >= 0 and _tips_beat < 20/);
+  assert.match(controller, /_draw_wakeup_stage/);
+  assert.match(controller, /_tips_beat in \[2, 8, 18\] or _choosing/);
+});
