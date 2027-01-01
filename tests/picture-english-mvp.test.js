@@ -407,7 +407,7 @@ test("Duck board and subtitles translate every story beat without changing spoke
   assert.equal(Object.keys(pack).length,55,code);
   for(const row of pictureStories){
    const lines=pack[row.id],key=code+"/"+row.id;
-   const authoredSlots={take:[6,1,7,2,8,3,9,10],put:[6,7,1,8,2,9,3,10],keep:[6,7,1,8,2,9,3,10],want:[6,7,1,2,8,3,9,10]};
+   const authoredSlots={"take":[6,1,7,2,8,3,9,10],"put":[6,7,1,8,2,9,3,10],"keep":[6,7,1,8,2,9,3,10],"want":[6,7,1,2,8,3,9,10],"think":[6,1,7,2,8,3,9,10],"feel":[6,7,1,8,2,9,3,10],"bring-vs-take":[6,1,7,2,8,3,9,10],"turn":[6,1,7,2,8,3,9,10],"make-vs-do":[6,1,7,2,8,3,9,10],"job-vs-work":[6,7,1,8,2,9,3,10],"by-with":[6,1,7,2,8,3,9,10],"to-for":[6,1,7,2,8,3,9,10]};
    assert.equal(lines.length,row.id==="get"?12:row.id==="hard-vs-hardly"?21:row.id==="wake-up"?8:authoredSlots[row.id]?11:6,key);
    assert.ok(lines.every(s=>typeof s==="string"&&s.trim()),key);
    const beats=storyBeats(row,code==="zh-CN",lines);
@@ -447,14 +447,14 @@ test("pizza pilot authors natural actor turns, stable cues and a transfer quiz w
  assert.equal(quiz.answerChoices.filter(c=>c.correct).length,1);
  assert.equal(quiz.answerChoices.find(c=>c.correct).label,"give back");
  assert.equal(beats.find(b=>b.cue==="repeat").cardText,"give back");
- const authoredIds=["take","put","keep","want"];
+ const authoredIds=["take","put","keep","want","think","feel","bring-vs-take","turn","make-vs-do","job-vs-work","by-with","to-for"];
  for(const id of authoredIds){
   const scene=pictureStories.find(r=>r.id===id),turns=storyBeats(scene,true);
   assert.equal(turns.length,11,id);
   assert.equal(new Set(turns.map(b=>b.id)).size,11,id);
   assert.ok(turns.every(b=>b.id.startsWith(id+"-scene-")&&b.speaker&&b.subtitleZh&&b.speechText.split(/\s+/).length<=24),id);
   assert.ok(turns.slice(0,8).every((b,i,a)=>!i||b.speaker!==a[i-1].speaker),id);
-  assert.ok(scene.examples.every(([,en])=>turns.slice(0,8).some(b=>b.speechText===en)),id);
+  assert.ok(scene.examples.every(([,en])=>turns.slice(0,8).some(b=>b.speechText===(id==="make-vs-do"?en.replace(/^I make /,"I made "):en))),id);
   const question=turns.find(b=>b.cue==="answer");
   assert.equal(question.speechText,scene.question,id);
   assert.equal(question.answerChoices.filter(c=>c.correct).length,1,id);
@@ -538,8 +538,8 @@ test("compact English tip quiz uses the actual rendered Godot duck poses and cur
   const pack=JSON.parse(fs.readFileSync("web-spa/src/teacher/storySubtitles/"+code+".json","utf8"));
   assert.deepEqual(Array.from(quick("get",pack.get)),[0,1,3,6,9,11].map(index=>pack.get[index]),code);
   assert.deepEqual(Array.from(quick("hard-vs-hardly",pack["hard-vs-hardly"])),pack["hard-vs-hardly"].slice(0,6),code);
-  for(const id of ["take","put","keep","want"])assert.deepEqual(Array.from(quick(id,pack[id])),pack[id].slice(0,6),code);
-  assert.equal(quick("think",pack.think),pack.think,code);
+  for(const id of ["take","put","keep","want","think","feel","bring-vs-take","turn","make-vs-do","job-vs-work","by-with","to-for"])assert.deepEqual(Array.from(quick(id,pack[id])),pack[id].slice(0,6),code);
+  assert.equal(quick("ask",pack.ask),pack.ask,code);
  }
 });
 
@@ -569,6 +569,7 @@ test("Godot blackboard and optional captions emphasize whole contrasting phrases
  assert.deepEqual(hits.map(({start,end,color})=>[line.slice(start,end),color]),[["work hard","#ffdf75"],["hardly work","#82f3da"],["Actually","#ffb9d4"]]);
  assert.equal(chalkSpans("Hardly!",["hard"]).length,0);
  assert.equal(chalkSpans("I got the last slice!",["get"]).length,1);
+ assert.equal(chalkSpans("I made dinner for two.",["make dinner"]).length,1);
  assert.equal(chalkSpans("You’re giving it back?",["give back"]).length,2);
  const split="Can you give the cake back?";
  assert.deepEqual(Array.from(chalkSpans(split,["give back"]),hit=>split.slice(hit.start,hit.end)),["give","back"]);

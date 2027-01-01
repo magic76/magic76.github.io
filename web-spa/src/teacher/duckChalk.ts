@@ -2,7 +2,7 @@
 // Keep particles separate when an object comes between them ("gives the crust back").
 export function chalkSpans(text:string,phrases:string[]){
   const words=Array.from(text.toLowerCase().replace(/’/g,"'").matchAll(/[a-z]+(?:'[a-z]+)?/g));
-  const forms:Record<string,string>={got:"get",giving:"give",meant:"mean",gives:"give",gets:"get",costs:"cost",running:"run",heard:"hear",scored:"score",won:"win",checked:"check",missed:"miss"};
+  const forms:Record<string,string>={got:"get",giving:"give",made:"make",meant:"mean",gives:"give",gets:"get",costs:"cost",running:"run",heard:"hear",scored:"score",won:"win",checked:"check",missed:"miss"};
   const colors=["#ffdf75","#82f3da","#ffb9d4"];
   const result:{start:number;end:number;color:string}[]=[];
   const used=new Set<number>();
