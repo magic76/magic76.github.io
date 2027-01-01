@@ -16,7 +16,7 @@ export function HomePhotoEntry({strangerIntro=false}:{strangerIntro?:boolean}){
   if(!strangerIntro||isCrewStandalone())return;
   let active=true;
   void Promise.all([import("../lib/accountSession"),import("../lib/previousCrewActivity")]).then(([account,activity])=>{
-   if(!active||activity.hasPreviousCrewActivity())return null;
+   if(activity.hasPreviousCrewActivity())return null;
    return account.fetchAccountSession();
   }).then(session=>{
    if(!active||!session?.enabled||session.user)return;
