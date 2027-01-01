@@ -70,6 +70,25 @@ function boardTokens(paragraph:string){
   return paragraph.match(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u0e00-\u0e7f]|\s+|[^\s\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u0e00-\u0e7f]+/gu)??[];
 }
 
+// Translation is displayed in full independently of the English typing/audio clock.
+function drawBoardTranslation(ctx:CanvasRenderingContext2D,text:string,x:number,y:number,width:number,height:number){
+  for(let size=16;size>=8;size--){
+    ctx.font=`600 ${size}px sans-serif`;
+    const lines:string[]=[];
+    let line="";
+    for(const token of boardTokens(text)){
+      if(line.trim()&&ctx.measureText(line+token).width>width){lines.push(line.trimEnd());line=""}
+      if(line||token.trim())line+=token;
+    }
+    if(line)lines.push(line.trimEnd());
+    const spacing=Math.ceil(size*1.25);
+    if(lines.length*spacing<=height||size===8){
+      lines.forEach((value,index)=>ctx.fillText(value,x,y+index*spacing,width));
+      return;
+    }
+  }
+}
+
 interface StageLayout{
   duckX:number;duckY:number;duckScale:number;facing:1|-1;
   propX:number;propY:number;propScale:number;
@@ -123,6 +142,7 @@ type DuckShowAnimState={
 };
 type DuckShowCanvasInput={
  suspended?:boolean;
+ showTranslation?:boolean;
  onReady?:(drawn:boolean)=>void;
  guided:boolean;storyImage?:string;canvasRef:Ref<HTMLCanvasElement|null>;beatRef:Ref<ShowSceneBeat>;beatIdxRef:Ref<number>;
  finishedRef:Ref<boolean>;pickedStateRef:Ref<"none"|"correct"|"incorrect">;
@@ -465,6 +485,7 @@ export function useDuckShowCanvas(input:DuckShowCanvasInput){
 
         const drawCard=()=>{
           const mainTxt=cur.subtitleEn||cur.cardText||"";
+          const translation=latest.current.showTranslation?cur.subtitleZh:"";
           const count=boardLetterCount(mainTxt.length,type.fraction);
           const boardImg=propCache.get("chalkboard");
           if(chalkBeat!==cur){
@@ -594,7 +615,11 @@ export function useDuckShowCanvas(input:DuckShowCanvasInput){
             ctx.fillStyle=cur.pose==="card_warn"?"#ffb4bc":cur.pose==="card_ok"?"#b9f5d2":"#fffdf6";
             ctx.shadowColor="rgba(255,253,246,0.22)";
             ctx.shadowBlur=1.4;
-            fitWrappedLines(mainTxt,slateX,slateY+38,slateW,22,15,3,700,CHALK_FONT_EN,count);
+            fitWrappedLines(mainTxt,slateX,slateY+38,slateW,translation?18:22,translation?13:15,3,700,CHALK_FONT_EN,count);
+            if(translation){
+              ctx.shadowBlur=0;ctx.fillStyle="#ffe7a0";
+              drawBoardTranslation(ctx,translation,slateX,slateY+91,slateW,66);
+            }
             ctx.shadowBlur=0;
 
             // Three-color chalk formula strip at the bottom of the board on recap beats (e.g. get -> give -> give back)
@@ -715,7 +740,8 @@ export function useDuckShowCanvas(input:DuckShowCanvasInput){
             ctx.fill();ctx.stroke();
             ctx.fillStyle="#fffdf6";
             ctx.font="700 20px Georgia, serif";
-            ctx.fillText(mainTxt.slice(0,count), -cw/2+22,-ch/2+68,cw-44);
+            ctx.fillText(mainTxt.slice(0,count), -cw/2+22,-ch/2+(translation?42:68),cw-44);
+            if(translation){ctx.fillStyle="#ffe7a0";drawBoardTranslation(ctx,translation,-cw/2+22,-ch/2+78,cw-44,62)}
             ctx.restore();
           }
         };
