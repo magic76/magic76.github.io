@@ -6,14 +6,14 @@ const {stripTypeScriptTypes}=require("node:module");
 const source=fs.readFileSync("web-spa/src/teacher/learningSpeech.ts","utf8");
 const code=stripTypeScriptTypes(source.replace(/^import .*;$/gm,"").replace(/\bexport\s+/g,""),{mode:"strip"});
 const voice=(lang,localService=true,isDefault=false)=>({lang,localService,default:isDefault});
-function load({mode="browser",voices=[],autoEnd=true,piperInstalled=false}={}){
+function load({mode="browser",voices=[],autoEnd=true,piperInstalled=false,piperError,synthError}={}){
  const said=[],native=[],piper=[];
- const synth={getVoices:()=>voices,cancel(){},speak(u){said.push(u);if(autoEnd)u.onend()}};
+ const synth={getVoices:()=>voices,cancel(){},speak(u){said.push(u);if(synthError)u.onerror({error:synthError});else if(autoEnd)u.onend()}};
  class Utterance{constructor(text){this.text=text}}
- const context={TARGET_LANGUAGES:[{code:"ja",value:"日文",spoken:"Japanese"}],window:{speechSynthesis:synth},SpeechSynthesisUtterance:Utterance,
+ const context={console,TARGET_LANGUAGES:[{code:"ja",value:"日文",spoken:"Japanese"}],window:{speechSynthesis:synth},SpeechSynthesisUtterance:Utterance,
   getDeviceCapabilities:()=>({tts:mode}),speakText:async(text,options)=>native.push([text,options.speed]),
-  isPiperVoiceInstalled:async()=>piperInstalled,speakWithPiper:async(text,speed,scale)=>piper.push([text,speed,scale]),stopPiperSpeech(){}};
- const api=vm.runInNewContext(code+";({normalizeLearningLanguage,selectLearningVoice,speakLearningText,stopLearningSpeech})",context);
+  isPiperVoiceInstalled:async()=>piperInstalled,speakWithPiper:async(text,speed,scale)=>{piper.push([text,speed,scale]);if(piperError)throw piperError},stopPiperSpeech(){}};
+ const api=vm.runInNewContext(code+";({normalizeLearningLanguage,selectLearningVoice,speakLearningText,stopLearningSpeech,isLearningSpeechAutoplayBlocked})",context);
  return {...api,said,native,piper};
 }
 test("all learning languages use explicit locale and matching device voice, never an unrelated voice",async()=>{
@@ -70,4 +70,21 @@ test("multi-character dialogue selects distinct voice, pitch and rateScale per s
  await api.speakLearningText("Hi there","en",{speed:"normal",voiceIndex:1,pitch:0.72,rateScale:0.94});
  assert.equal(api.said[0].voice,female);assert.equal(api.said[0].pitch,1.35);assert.equal(api.said[0].rate,1.04);
  assert.equal(api.said[1].voice,male);assert.equal(api.said[1].pitch,0.72);assert.equal(api.said[1].rate,0.94);
+});
+
+test("lesson autoplay block survives Kitten error without losing the current utterance",async()=>{
+ const blocked=Object.assign(Error("Gesture required"),{name:"NotAllowedError"});
+ const api=load({piperInstalled:true,piperError:blocked});
+ await assert.rejects(api.speakLearningText("First line","en",{stopOnAutoplayBlock:true}),e=>api.isLearningSpeechAutoplayBlocked(e));
+ assert.equal(api.said.length,0);assert.equal(api.piper[0][0],"First line");
+ // Existing callers still get native/browser fallback.
+ const ordinary=load({piperInstalled:true,piperError:blocked});
+ await ordinary.speakLearningText("Vocabulary","en");
+ assert.equal(ordinary.said[0].text,"Vocabulary");
+});
+test("browser speech not-allowed is distinguishable from unrelated synthesis errors",async()=>{
+ const blocked=load({synthError:"not-allowed"});
+ await assert.rejects(blocked.speakLearningText("First line","en"),e=>blocked.isLearningSpeechAutoplayBlocked(e));
+ const failure=load({synthError:"synthesis-failed"});
+ await assert.rejects(failure.speakLearningText("First line","en"),e=>!failure.isLearningSpeechAutoplayBlocked(e)&&/synthesis-failed/.test(e.message));
 });

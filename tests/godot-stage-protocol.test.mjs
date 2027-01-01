@@ -324,3 +324,13 @@ test("wake-up stage is double-gated by lessonId and full-lesson beatIndex with q
   assert.match(controller, /_draw_wakeup_stage/);
   assert.match(controller, /_tips_beat in \[2, 8, 18\] or _choosing/);
 });
+
+test("tips pauses the current beat on autoplay denial and retries it only on a user action", () => {
+  const lesson = fs.readFileSync(path.join(ROOT, "web-spa/src/teacher/PictureEnglishDuckShow.tsx"), "utf8");
+  assert.match(lesson, /stopOnAutoplayBlock:true/);
+  assert.match(lesson, /if\(current\(\)&&isLearningSpeechAutoplayBlocked\(error\)\)\{\s*setSpeechBlocked\(true\);\s*setPlaying\(false\);\s*return;/);
+  assert.match(lesson, /if\(current\(\)&&!playbackStarted&&navigator.userActivation\?\.hasBeenActive===false\)\{\s*setSpeechBlocked\(true\);\s*setPlaying\(false\);\s*return;/);
+  assert.match(lesson, /speechBlocked&&<button[^>]*onClick=\{\(\)=>playLine\(beatIdx\)\}/);
+  assert.match(lesson, /function playLine\(index:number\)\{\s*setSpeechBlocked\(false\);\s*setPosition\(\{id:lesson.id,index\}\);/);
+  assert.match(lesson, /const togglePlayback=\(\)=>speechBlocked\?playLine\(beatIdx\)/);
+});
