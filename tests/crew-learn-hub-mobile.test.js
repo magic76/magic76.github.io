@@ -329,7 +329,7 @@ test("Learn paths and picture lesson use the updated names in both supported Chi
 test("Learn Study entries are compact rows and preserve picture lesson progress",()=>{
  const page=read("web-spa/src/pages/LearnSectionPage.tsx"),entry=read("web-spa/src/teacher/PictureEnglishEntryCard.tsx"),css=read("web-spa/src/pages/learnHub.css");
  assert.match(page,/className="learn-study-card" to="\/teacher\/textbook\?entry=camera"/);assert.match(page,/PictureEnglishEntryCard compactRow/);
- assert.match(entry,/className=\{"learn-slim-path-card picture-english-entry"\+\(compactRow\?/);assert.match(entry,/src=\{"\/images\/picture-english\/"\+lesson\.id\+"\.webp"\}/);assert.match(entry,/role="progressbar"/);assert.match(entry,/\{done\}/);
+ assert.match(entry,/className=\{"learn-slim-path-card picture-english-entry"\+\(compactRow\?/);assert.match(entry,/!compactRow&&<LearnDuckBadge outfit=\{outfit\} pose=\{count\?"celebrate":"point"\}/);assert.doesNotMatch(entry,/duck-sprites|KooloDuckBuddy/);assert.match(entry,/role="progressbar"/);assert.match(entry,/\{done\}/);
  assert.match(css,/learn-study-list>\.picture-english-entry/);assert.match(css,/grid-template-columns:36px minmax\(0,1fr\) 16px/);
 });
 
@@ -352,7 +352,7 @@ test("Learn discovery shows the story first and both tips links play the same co
  const shelf=src("teacher/TheaterShelf");
  assert.match(shelf,/theaterPosition\(scenes\)/);
  assert.match(shelf,/scene.slug\+"\?mode=show"/);
- assert.match(shelf,/resolveScenarioStageTheme\(scene\)/);
+ assert.match(shelf,/\/images\/theater-covers\/";?\+scene.slug\+"\.webp"/);
  assert.match(shelf,/to="\/teacher\/scenarios"/);
 });
 
@@ -362,7 +362,10 @@ test("The lazy theater shelf owns its horizontal layout and reserves scene space
  assert.match(shelf,/import "\.\/theaterShelf\.css"/);
  assert.match(css,/\.theater-strip\{[^}]*display:flex[^}]*overflow-x:auto/);
  assert.match(css,/\.theater-strip>a\{[^}]*flex:0 0 /);
- assert.match(css,/\.theater-still\{[^}]*position:relative[^}]*aspect-ratio:/);
+ assert.match(css,/\.theater-still\{[^}]*position:relative[^}]*aspect-ratio:16\/10/);
+ assert.match(shelf,/<img loading="lazy" decoding="async" width=\{480\} height=\{300\}/);
+ assert.doesNotMatch(shelf,/data-pose|resolveScenarioStageTheme|canvas|Godot/);
+ assert.doesNotMatch(css,/theater-still::(?:before|after)|duck_wave|prop_cat_talk/);
  for(const [,asset] of css.matchAll(/url\("(\/images\/[^"]+)"\)/g)){
   assert.ok(fs.existsSync(path.join(__dirname,"../web-spa/public",asset)),asset);
  }

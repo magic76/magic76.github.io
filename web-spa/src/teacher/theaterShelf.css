@@ -7,18 +7,6 @@
 .theater-strip>a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:14px}
 .theater-still{display:block;position:relative;aspect-ratio:16/10;overflow:hidden;border-radius:14px;background:var(--accent-soft)}
 .theater-still img{display:block;width:100%;height:100%;object-fit:cover}
-.theater-still::before,.theater-still::after{content:"";position:absolute;bottom:3%;aspect-ratio:1}
-.theater-still::before{left:9%;height:78%;background:url("/images/picture-english/duck-sprites/duck_wave_f6_320x320.webp") 0 0/300% 200% no-repeat}
-.theater-still::after{right:11%;height:61%;background:url("/images/picture-english/duck-props/prop_cat_talk_f4_220x220.webp") 0 0/200% 200% no-repeat}
-/* Use the six wave frames and four cat reactions without fetching extra sprites. */
-.theater-still:is([data-pose="1"],[data-pose="4"])::before{background-position-x:50%}
-.theater-still:is([data-pose="2"],[data-pose="5"])::before{background-position-x:100%}
-.theater-still:is([data-pose="3"],[data-pose="4"],[data-pose="5"])::before{background-position-y:100%}
-.theater-still:is([data-pose="1"],[data-pose="4"])::after{background-position:100% 100%}
-.theater-still:is([data-pose="2"],[data-pose="5"])::after{background-position:0 100%}
-.theater-still[data-pose="3"]::after{background-position:100% 0}
-.theater-strip>a:nth-child(even) .theater-still::before{left:auto;right:9%;transform:scaleX(-1)}
-.theater-strip>a:nth-child(even) .theater-still::after{right:auto;left:11%;transform:scaleX(-1)}
 .theater-strip strong,.theater-strip small{display:block;line-height:1.4;overflow-wrap:anywhere}
 .theater-strip strong{margin:7px 0 2px;font-size:var(--koolo-text-body)}
 .theater-strip small{color:var(--muted);font-size:var(--koolo-text-sm)}

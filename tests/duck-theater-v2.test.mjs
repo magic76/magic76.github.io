@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import { stripTypeScriptTypes } from "node:module";
 import path from "node:path";
 import test from "node:test";
@@ -444,4 +445,41 @@ test("theater waits for actual audio progress, recovers blocked or stalled audio
   const cancelled = startTheaterSpeech("Paused or muted", () => new Promise(() => {}), stop);
   cancelled.cancel(); await cancelled.done;
   tick(60000); assert.equal(stops, 3); assert.equal(timers.size, 0);
+});
+
+
+test("all 30 theater covers are distinct optimized 16:10 WebPs rendered with current Godot rigs", () => {
+  const folder = path.join(ROOT, "web-spa/public/images/theater-covers");
+  const slugs = ENGLISH_SCENARIOS.map(s => s.slug);
+  const expected = Array.from(slugs, slug => slug + ".webp").sort();
+  assert.deepEqual(fs.readdirSync(folder).sort(), expected);
+  const directives = JSON.parse(execFileSync(process.execPath, ["scripts/theater-cover-directives.mjs"], {
+    cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"],
+  }));
+  assert.deepEqual(Object.keys(directives), Array.from(slugs));
+  const digests = new Set();
+  let total = 0;
+  for (const scenario of ENGLISH_SCENARIOS) {
+    const bytes = fs.readFileSync(path.join(folder, scenario.slug + ".webp"));
+    assert.equal(bytes.toString("ascii", 0, 4), "RIFF");
+    assert.equal(bytes.toString("ascii", 8, 16), "WEBPVP8 ");
+    assert.equal(bytes.readUInt16LE(26) & 0x3fff, 480);
+    assert.equal(bytes.readUInt16LE(28) & 0x3fff, 300);
+    assert.ok(bytes.length <= 40 * 1024, scenario.slug);
+    total += bytes.length;
+    digests.add(createHash("sha256").update(bytes).digest("hex"));
+    const shot = directives[scenario.slug];
+    assert.equal(shot.coat, "star");
+    assert.equal(shot.outfit, "star");
+    assert.equal(shot.scene, sceneActions.resolveScenarioStageTheme(scenario).backdrop);
+    assert.equal(shot.reducedMotion, true);
+    assert.equal(shot.playing, false);
+    for (const url of [shot.bgUrl, ...Object.values(shot.propUrls)]) {
+      assert.ok(fs.existsSync(path.join(ROOT, "web-spa/public", url)), url);
+    }
+  }
+  assert.equal(digests.size, ENGLISH_SCENARIOS.length);
+  assert.ok(total <= 800 * 1024, `Cover budget: ${total} bytes`);
+  assert.equal(directives["online-meeting"].props.centerProp, "laptop");
+  assert.equal(directives.rescheduling.props.centerProp, "laptop");
 });
