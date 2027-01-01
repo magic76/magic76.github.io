@@ -31,6 +31,7 @@ export function loadStorySubtitles(locale:string):Promise<Subtitles>|null{
  * before the separate 15-beat dialogue track. New scenes append their extra turns. */
 export function storyQuickQuizLines(id:string,lines?:string[]):string[]|undefined{
  if(id==="get"&&lines?.length===12)return [0,1,3,6,9,11].map(index=>lines[index]);
- if(id!=="wake-up"&&lines&&lines.length>6)return lines.slice(0,6);
+ if(id==="wake-up"&&lines)return lines.slice(0,8);
+ if(lines&&lines.length>6)return lines.slice(0,6);
  return lines;
 }

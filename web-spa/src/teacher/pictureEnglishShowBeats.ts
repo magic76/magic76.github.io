@@ -457,22 +457,166 @@ export function storyBeats(row:PictureStory,zh:boolean,lines?:string[]):ShowScen
    ["slice","cat",9,"Did anyone get a piece without a hat on it?","有沒有人分到沒沾帽子的蛋糕？"],
    ["hat-flavor","duck",10,"Everyone else did. I got the hat-flavored slice!","其他人都有，我拿到的是帽子口味！"],
   ],
+  "a-vs-the":[
+   ["apron","cat",6,"Why are you wearing an apron?","你怎麼穿著圍裙？"],
+   ["make","duck",1],
+   ["where","cat",7,"Where did you put it?","你把它放哪了？"],
+   ["table","duck",2],
+   ["dog","cat",8,"Uh-oh. The dog's licking his nose.","糟糕，狗狗在舔鼻子。"],
+   ["left","duck",3],
+   ["candle","cat",9,"I see one candle under his paw.","我看到牠腳掌下有根蠟燭。"],
+   ["birthday","duck",10,"Happy birthday, Dad. We have candles!","爸，生日快樂。我們還有蠟燭！"],
+  ],
+  "ed-vs-ing":[
+   ["waiting","cat",6,"We've been waiting for ages.","我們等超久了。"],
+   ["bored","duck",1],
+   ["story","cat",7,"You could tell a story instead.","不然你可以講個故事。"],
+   ["boring","duck",2],
+   ["sound","cat",8,"Wait. Did he just make that sound?","等等，那聲音是牠發出的嗎？"],
+   ["funny","duck",3],
+   ["break","cat",9,"Even the parrot wants a break!","連鸚鵡都想休息了！"],
+   ["microphone","duck",10,"Let's give him the microphone.","把麥克風交給牠吧。"],
+  ],
+  "say-vs-tell":[
+   ["fed","cat",6,"I fed the fish. Look!","我餵過魚了，你看！"],
+   ["say","duck",1],
+   ["pizza","cat",7,"But I had pizza for lunch.","可是我午餐吃的是披薩。"],
+   ["tell","duck",2],
+   ["food","cat",8,"Oh! You meant its own food.","喔！你是說牠自己的食物。"],
+   ["mean","duck",3],
+   ["bag","cat",9,"I'll get the right bag.","我去拿正確的那包。"],
+   ["slice","duck",10,"And I'll order myself another slice.","那我再幫自己點一片披薩。"],
+  ],
+  "borrow-vs-lend":[
+   ["forgot","cat",6,"You forgot your umbrella?","你忘記帶傘了？"],
+   ["borrow","duck",1],
+   ["lend","cat",2],
+   ["share","duck",7,"I'll bring it back tomorrow.","我明天拿回來還你。"],
+   ["tomorrow","cat",8,"Morning! Back so soon?","早安！這麼快就回來啦？"],
+   ["return","duck",3],
+   ["own","cat",9,"Yes. But bring your own umbrella!","好啊，但記得帶自己的傘！"],
+   ["deal","duck",10,"Deal. Rain or shine.","說定了，風雨無阻。"],
+  ],
+  "house-vs-home":[
+   ["finish","cat",6,"Did you finish the dog's new place?","狗狗的新家蓋好了嗎？"],
+   ["house","duck",1],
+   ["walk","cat",7,"What happened after your walk?","散步完發生什麼事？"],
+   ["go","duck",2],
+   ["sleep","cat",8,"Where does he actually sleep?","那牠到底睡在哪裡？"],
+   ["come","duck",3],
+   ["mansion","cat",9,"So the mansion is for you?","所以那間豪宅是給你的嗎？"],
+   ["door","duck",10,"Apparently. I'd better fit through the door.","看來是喔，但我最好能鑽進門。"],
+  ],
+  "see-watch-look":[
+   ["gone","cat",6,"Another sock is gone!","又少了一隻襪子！"],
+   ["look","duck",1],
+   ["see","cat",2],
+   ["running","duck",7,"Wait, he's running toward Dad.","等等，牠正朝爸爸跑去。"],
+   ["pause","cat",8,"Pause it! What's Dad holding?","暫停！爸爸手上拿什麼？"],
+   ["watch","duck",3],
+   ["paid","cat",9,"He's getting paid for stealing?","牠偷東西還有工錢？"],
+   ["treats","duck",10,"I demand half the treats.","我要分一半零食。"],
+  ],
+  "listen-vs-hear":[
+   ["pipes","cat",6,"Do you think the pipes are broken?","你覺得水管壞掉了嗎？"],
+   ["hear","duck",1],
+   ["whale","cat",7,"Sounds like a whale.","聽起來像一頭鯨魚。"],
+   ["listen","duck",2],
+   ["text","cat",8,"Should we text the neighbors?","要不要傳訊息給鄰居？"],
+   ["hear-from","duck",3],
+   ["liked","cat",9,"They liked it?","他們竟然喜歡？"],
+   ["fans","duck",10,"Apparently Dad has fans.","看來爸爸有粉絲了。"],
+  ],
+  "will-vs-going-to":[
+   ["ring","cat",6,"Why is there a ring in that sandwich?","那個三明治裡怎麼有戒指？"],
+   ["plan","duck",1],
+   ["incoming","cat",7,"Wait, something's flying straight at us.","等等，有東西直直朝我們飛來。"],
+   ["prediction","duck",2],
+   ["stolen","cat",8,"Oh no, there goes the sandwich!","糟糕，三明治被叼走了！"],
+   ["offer","duck",3],
+   ["safe","cat",9,"It's safe! The ring fell onto the picnic blanket.","沒事了！戒指掉在野餐墊上。"],
+   ["ring-box","duck",10,"Next time I'll use a ring box.","下次我還是用戒指盒好了。"],
+  ],
+  "win-vs-beat":[
+   ["match-recap","cat",6,"How was ping-pong with Grandpa?","和阿公打桌球打得怎麼樣？"],
+   ["score","duck",1],
+   ["go-easy","cat",7,"So you let him score a few points?","所以你有讓他幾球嗎？"],
+   ["win","duck",2],
+   ["paddle","cat",8,"Eleven to one?! What kind of paddle did he use?","十一比一？！他用什麼球拍啊？"],
+   ["beat","duck",3],
+   ["magic-pan","cat",9,"Can I borrow that magic pan?","那我可以借那個魔法平底鍋嗎？"],
+   ["pancakes","duck",10,"Only if you promise to use it for pancakes.","只要你保證拿來煎鬆餅就好。"],
+  ],
+  "miss":[
+   ["cafe","cat",6,"I waited for you at the café. Did you forget?","我在咖啡廳等了你很久。你忘了嗎？"],
+   ["date","duck",1],
+   ["calendar","cat",7,"My calendar says last month. Did you save the wrong date?","我的行事曆顯示是上個月。你是不是記錯日期了？"],
+   ["miss-date","duck",2],
+   ["fix-it","cat",8,"Oh, I was there last month. We can still fix this.","喔，我上個月有去。我們還是可以補救。"],
+   ["miss-you","duck",3],
+   ["link","cat",9,"Deal. I'll send you the link.","好啊。我傳連結給你。"],
+   ["check-month","duck",10,"And this time I'll check the month!","這次我一定會確認月份！"],
+  ],
+  "right":[
+   ["turn","cat",1],
+   ["wrong-barn","duck",6,"Yes—wait! That's the wrong barn!","對——等等！是另一間穀倉啦！"],
+   ["cornfield","cat",7,"We're stuck in a cornfield. Remember what you said?","我們卡在玉米田了。還記得你剛說什麼嗎？"],
+   ["correct","duck",2],
+   ["cow","cat",8,"Well, at least the cow knows where we are.","嗯，至少那頭牛知道我們在哪。"],
+   ["immediate","duck",3],
+   ["way-home","cat",9,"Do you think she knows the way home?","你覺得牠認得回家的路嗎？"],
+   ["map","duck",10,"Only if she has a map.","除非牠有地圖。"],
+  ],
+  "fine":[
+   ["ticket","cat",6,"Why is there a piece of paper on your windshield?","你擋風玻璃上怎麼有張單子？"],
+   ["free","duck",1],
+   ["receipt","cat",7,"So that's not a parking receipt?","所以那不是停車收據喔？"],
+   ["fine","duck",2],
+   ["okay","cat",8,"Oh no. Are you okay?","天啊，你還好嗎？"],
+   ["im-fine","duck",3],
+   ["coffee","cat",9,"I'll buy you a coffee.","我請你喝杯咖啡。"],
+   ["free-coffee","duck",10,"Make it a free one, please.","拜託，讓我免費喝一杯吧。"],
+  ],
+  "light":[
+   ["gift","cat",6,"Here's your birthday present. Guess what's inside!","這是你的生日禮物。猜猜裡面有什麼！"],
+   ["weight","duck",1],
+   ["dark-room","cat",7,"Open it and turn off the room lights.","打開它，再把房間的燈關掉。"],
+   ["lamp","duck",2],
+   ["button","cat",8,"Now press the button.","現在按下按鈕。"],
+   ["cool","duck",3],
+   ["night-sky","cat",9,"You can have a night sky even when it's cloudy.","這樣就算陰天，你也有一片星空。"],
+   ["keep-it","duck",10,"I'm keeping this up after my birthday!","生日過了我也要繼續用它！"],
+  ],
+  "wake-up":[
+   ["late","cat",8,"Why are you still in your pajamas? You're late!","你怎麼還穿著睡衣？你遲到了！"],
+   ["wake-up","duck",1],
+   ["stand-up","cat",9,"Then why didn't you stand up?","那你為什麼不爬起來？"],
+   ["stay-in-bed","duck",2],
+   ["long-video","cat",10,"That's one very long video.","那支影片還真長。"],
+   ["get-up","duck",3],
+   ["bus","cat",11,"And your bus left at six fifty!","而且你的公車六點五十就開走了！"],
+   ["phone","duck",12,"Tomorrow my phone sleeps outside the bedroom.","明天我的手機要睡在房間外。"],
+  ],
  };
  const turns=sceneTurns[row.id];
  if(turns){
   const quizTurns:DialogueTurn[]=[["quiz","duck",4],["repeat","duck",1+row.answer],["recap","duck",5]];
-  return [...turns,...quizTurns].map(([id,speaker,slot,authoredEn,authoredZh,exampleSlot])=>{
+  const earlyQuizTurns:DialogueTurn[]=row.id==="wake-up"?[
+   ["quiz-wake","duck",6,"My eyes just opened. What did I do?","眼睛剛睜開，發生了哪個動作？"],
+   ["quiz-bed","duck",7,"One more video under the blanket. What do I do next?","還窩在被子裡滑手機，我繼續做什麼？"]
+  ]:[];
+  return [...turns,...earlyQuizTurns,...quizTurns].map(([id,speaker,slot,authoredEn,authoredZh,exampleSlot])=>{
    const example=slot>=1&&slot<=3?row.examples[slot-1]:exampleSlot?row.examples[exampleSlot-1]:undefined;
    const en=authoredEn??(slot===4?row.question:slot===5?row.recap:example?.[1]??"");
    const translation=authoredZh??(slot===4?row.questionZh:slot===5?row.recapZh:example?.[2]??"");
-   const cue:ShowSceneBeat["cue"]=id==="quiz"?"answer":id==="repeat"?"repeat":id==="recap"?"recap":"teach";
+   const cue:ShowSceneBeat["cue"]=id.startsWith("quiz")?"answer":id==="repeat"?"repeat":id==="recap"?"recap":"teach";
    const pauseMs=cue==="answer"?10000:cue==="repeat"?3500:500;
    const cardText=cue==="recap"?row.examples.map(item=>item[0]).join(" / "):example?.[0]??"";
    const duckAction:DuckAction=cue==="answer"?"think":cue==="recap"?"celebrate":speaker==="cat"?"idle":example?"point":/[!?]$/.test(en)?"surprised":"talk";
    return {id:row.id+"-scene-"+id,speaker,subtitleEn:en,subtitleZh:lines?.[slot]??(zh?translation:""),
     actLabel:speaker==="cat"?(zh?"小貓":"Cat"):(zh?"小鴨老師":"Duck tutor"),speechText:en,speechLang:"en",cue,
     cardText,duckAction,pose:"card_focus",prop:"card",pauseMs,holdMs:Math.max(2200,en.split(/\s+/).length*440)+pauseMs,
-    ...(cue==="answer"?{answerChoices:row.examples.map(([label],i)=>({label,correct:i===row.answer}))}:{})};
+    ...(cue==="answer"?{answerChoices:row.examples.map(([label],i)=>({label,correct:i===(id==="quiz-wake"?0:id==="quiz-bed"?1:row.answer)}))}:{})};
   });
  }
  const beats:ShowSceneBeat[]=[];

@@ -407,11 +407,11 @@ test("Duck board and subtitles translate every story beat without changing spoke
   assert.equal(Object.keys(pack).length,55,code);
   for(const row of pictureStories){
    const lines=pack[row.id],key=code+"/"+row.id;
-   const authoredSlots={"take":[6,1,7,2,8,3,9,10],"put":[6,7,1,8,2,9,3,10],"keep":[6,7,1,8,2,9,3,10],"want":[6,7,1,2,8,3,9,10],"think":[6,1,7,2,8,3,9,10],"feel":[6,7,1,8,2,9,3,10],"bring-vs-take":[6,1,7,2,8,3,9,10],"turn":[6,1,7,2,8,3,9,10],"make-vs-do":[6,1,7,2,8,3,9,10],"job-vs-work":[6,7,1,8,2,9,3,10],"by-with":[6,1,7,2,8,3,9,10],"to-for":[6,1,7,2,8,3,9,10],"pick-up":[6,7,1,8,2,9,3,10],"go-out":[6,1,7,2,8,3,9,10],"give-up":[6,1,7,2,8,3,9,10],"look-after":[6,1,7,2,8,3,9,10],"sit-down":[6,1,7,2,8,11,9,10],"run":[6,1,7,2,8,3,9,10],"ask":[6,7,8,2,9,10,11,12],"try":[6,7,8,9,10,11,12,13],"find":[6,7,8,9,10,11,12,13],"play":[6,1,7,8,9,10,11,12],"put-on":[6,7,8,9,10,3,11,12],"pay-for":[6,1,7,2,8,9,3,10],"put-off":[6,1,7,2,8,3,9,10],"turn-on":[6,7,8,9,10,11,12,13],"come-back":[6,7,8,9,10,11,12,13],"get-out":[6,7,8,9,10,11,12,13],"get-over":[6,7,1,8,9,10,11,12],"run-out-of":[6,1,7,8,9,10,11,12],"work-out":[6,1,7,2,8,9,3,10],"in-on-at":[6,1,7,2,8,3,9,10],"into-vs-out-of":[6,1,7,2,8,3,9,10],"over-vs-under":[6,1,7,2,8,3,9,10],"behind-vs-in-front-of":[6,1,7,2,8,3,9,10],"between":[6,1,7,2,8,3,9,10],"through":[6,1,7,2,8,3,9,10],"about":[6,1,7,2,8,3,9,10],"before-vs-after":[6,1,7,2,8,3,9,10]};
-   assert.equal(lines.length,row.id==="get"?12:row.id==="hard-vs-hardly"?21:row.id==="wake-up"?8:authoredSlots[row.id]?Math.max(6,...authoredSlots[row.id])+1:6,key);
+   const authoredSlots={"take":[6,1,7,2,8,3,9,10],"put":[6,7,1,8,2,9,3,10],"keep":[6,7,1,8,2,9,3,10],"want":[6,7,1,2,8,3,9,10],"think":[6,1,7,2,8,3,9,10],"feel":[6,7,1,8,2,9,3,10],"bring-vs-take":[6,1,7,2,8,3,9,10],"turn":[6,1,7,2,8,3,9,10],"make-vs-do":[6,1,7,2,8,3,9,10],"job-vs-work":[6,7,1,8,2,9,3,10],"by-with":[6,1,7,2,8,3,9,10],"to-for":[6,1,7,2,8,3,9,10],"pick-up":[6,7,1,8,2,9,3,10],"go-out":[6,1,7,2,8,3,9,10],"give-up":[6,1,7,2,8,3,9,10],"look-after":[6,1,7,2,8,3,9,10],"sit-down":[6,1,7,2,8,11,9,10],"run":[6,1,7,2,8,3,9,10],"ask":[6,7,8,2,9,10,11,12],"try":[6,7,8,9,10,11,12,13],"find":[6,7,8,9,10,11,12,13],"play":[6,1,7,8,9,10,11,12],"put-on":[6,7,8,9,10,3,11,12],"pay-for":[6,1,7,2,8,9,3,10],"put-off":[6,1,7,2,8,3,9,10],"turn-on":[6,7,8,9,10,11,12,13],"come-back":[6,7,8,9,10,11,12,13],"get-out":[6,7,8,9,10,11,12,13],"get-over":[6,7,1,8,9,10,11,12],"run-out-of":[6,1,7,8,9,10,11,12],"work-out":[6,1,7,2,8,9,3,10],"in-on-at":[6,1,7,2,8,3,9,10],"into-vs-out-of":[6,1,7,2,8,3,9,10],"over-vs-under":[6,1,7,2,8,3,9,10],"behind-vs-in-front-of":[6,1,7,2,8,3,9,10],"between":[6,1,7,2,8,3,9,10],"through":[6,1,7,2,8,3,9,10],"about":[6,1,7,2,8,3,9,10],"before-vs-after":[6,1,7,2,8,3,9,10],"a-vs-the":[6,1,7,2,8,3,9,10],"ed-vs-ing":[6,1,7,2,8,3,9,10],"say-vs-tell":[6,1,7,2,8,3,9,10],"borrow-vs-lend":[6,1,2,7,8,3,9,10],"house-vs-home":[6,1,7,2,8,3,9,10],"see-watch-look":[6,1,2,7,8,3,9,10],"listen-vs-hear":[6,1,7,2,8,3,9,10],"will-vs-going-to":[6,1,7,2,8,3,9,10],"win-vs-beat":[6,1,7,2,8,3,9,10],"miss":[6,1,7,2,8,3,9,10],"right":[1,6,7,2,8,3,9,10],"fine":[6,1,7,2,8,3,9,10],"light":[6,1,7,2,8,3,9,10],"wake-up":[8,1,9,2,10,3,11,12]};
+   assert.equal(lines.length,row.id==="get"?12:row.id==="hard-vs-hardly"?21:authoredSlots[row.id]?Math.max(6,...authoredSlots[row.id])+1:6,key);
    assert.ok(lines.every(s=>typeof s==="string"&&s.trim()),key);
    const beats=storyBeats(row,code==="zh-CN",lines);
-   const expected=row.id==="get"?lines.map((_,i)=>i):row.id==="hard-vs-hardly"?lines.slice(6).map((_,i)=>i+6):authoredSlots[row.id]?[...authoredSlots[row.id],4,1+row.answer,5]:[0,...(row.id==="wake-up"?[6,7]:[]),1,2,3,4,1+row.answer,5];
+   const expected=row.id==="get"?lines.map((_,i)=>i):row.id==="hard-vs-hardly"?lines.slice(6).map((_,i)=>i+6):authoredSlots[row.id]?[...authoredSlots[row.id],...(row.id==="wake-up"?[6,7]:[]),4,1+row.answer,5]:[0,...(row.id==="wake-up"?[6,7]:[]),1,2,3,4,1+row.answer,5];
    assert.deepEqual(Array.from(beats,b=>b.subtitleZh),expected.map(i=>lines[i]),key);
    assert.deepEqual(beats.map(b=>b.speechText),storyBeats(row,true).map(b=>b.subtitleEn),key);
    for(const beat of beats){
@@ -448,15 +448,16 @@ test("pizza pilot authors natural actor turns, stable cues and a transfer quiz w
  assert.equal(quiz.answerChoices.find(c=>c.correct).label,"give back");
  assert.equal(beats.find(b=>b.cue==="repeat").cardText,"give back");
  const spokenOverrides={"ask":{"1":"I came to ask for help.","3":"Of course. Help yourself!"},"try":{"1":"I'm trying to open the can, but it's stuck.","2":"Try using a spoon.","3":"Let's use the can opener. Dinner!"},"find":{"1":"I'm looking for my keys everywhere.","2":"I found them in my shoe!","3":"Let's check the camera to find out who hid them."},"play":{"2":"Maybe he wants to play the guitar while we practise.","3":"It just wants to play with the ball."},"put-on":{"1":"I put on my coat before I left home.","2":"Yes! Can I try on this jacket?"},"turn-on":{"1":"I turned on the TV by mistake.","2":"I'll turn down the volume.","3":"One song. Then I'll turn off the TV."},"come-back":{"1":"Yes! The barista said, 'Can you come back to the café?'","2":"I need to go back to the café.","3":"Bring back a brownie!"},"get-out":{"1":"I got in a taxi with my suitcase.","2":"I got out of the taxi without it.","3":"I got on a bus."},"get-over":{"2":"You always cheer me up with that silly dance.","3":"A little. It takes time to get over a loss."},"run-out-of":{"2":"Oh no! I've run out of power.","3":"Thanks! I'll charge up my phone."}};
- const authoredIds=["take","put","keep","want","think","feel","bring-vs-take","turn","make-vs-do","job-vs-work","by-with","to-for","pick-up","go-out","give-up","look-after","sit-down","run","ask","try","find","play","put-on","pay-for","put-off","turn-on","come-back","get-out","get-over","run-out-of","work-out","in-on-at","into-vs-out-of","over-vs-under","behind-vs-in-front-of","between","through","about","before-vs-after"];
+ const authoredIds=["take","put","keep","want","think","feel","bring-vs-take","turn","make-vs-do","job-vs-work","by-with","to-for","pick-up","go-out","give-up","look-after","sit-down","run","ask","try","find","play","put-on","pay-for","put-off","turn-on","come-back","get-out","get-over","run-out-of","work-out","in-on-at","into-vs-out-of","over-vs-under","behind-vs-in-front-of","between","through","about","before-vs-after","a-vs-the","ed-vs-ing","say-vs-tell","borrow-vs-lend","house-vs-home","see-watch-look","listen-vs-hear","will-vs-going-to","win-vs-beat","miss","right","fine","light","wake-up"];
  for(const id of authoredIds){
   const scene=pictureStories.find(r=>r.id===id),turns=storyBeats(scene,true);
-  assert.equal(turns.length,11,id);
-  assert.equal(new Set(turns.map(b=>b.id)).size,11,id);
+  assert.equal(turns.length,id==="wake-up"?13:11,id);
+  assert.equal(new Set(turns.map(b=>b.id)).size,turns.length,id);
   assert.ok(turns.every(b=>b.id.startsWith(id+"-scene-")&&b.speaker&&b.subtitleZh&&b.speechText.split(/\s+/).length<=24),id);
   assert.ok(turns.slice(0,8).every((b,i,a)=>!i||b.speaker!==a[i-1].speaker),id);
   assert.ok(scene.examples.every(([label,en],i)=>turns.slice(0,8).some(b=>b.cardText===label&&b.speechText===(spokenOverrides[id]?.[i+1]??(id==="make-vs-do"?en.replace(/^I make /,"I made "):id==="sit-down"&&en===scene.examples[2][1]?"Can I stay seated for this round?":en)))),id);
-  const question=turns.find(b=>b.cue==="answer");
+  const question=turns.find(b=>b.id===id+"-scene-quiz");
+  if(id==="wake-up")assert.deepEqual(Array.from(turns.filter(b=>b.cue==="answer"),b=>b.answerChoices.find(c=>c.correct).label),["wake up","stay in bed","get up"]);
   assert.equal(question.speechText,scene.question,id);
   assert.equal(question.answerChoices.filter(c=>c.correct).length,1,id);
   assert.equal(question.answerChoices.find(c=>c.correct).label,scene.examples[scene.answer][0],id);
@@ -466,7 +467,9 @@ test("pizza pilot authors natural actor turns, stable cues and a transfer quiz w
    assert.equal(catBanterForBeat(b,i,id,true),null,id);
   }
  }
- assert.ok(pictureStories.filter(r=>!["get","hard-vs-hardly",...authoredIds].includes(r.id)).every(r=>storyBeats(r,true).every(b=>!b.speaker)));
+ assert.equal(authoredIds.length,53);
+ assert.deepEqual(new Set(["get","hard-vs-hardly",...authoredIds]),new Set(pictureStories.map(r=>r.id)));
+ assert.ok(pictureStories.every(r=>storyBeats(r,true).every(b=>b.speaker)));
  const show=read("PictureEnglishDuckShow.tsx");
  assert.match(show,/stageClockPlaying=stagePlaying&&\(!beat.speechText\|\|muted\|\|stageStartedKey===voiceCueKey\)/);
  assert.match(show,/onPlayback:audio=>\{if\(current\(\)\)\{playbackStarted=true;speaking.current=true;setStageSpeaker\(cur.speaker\?\?"duck"\);setStageStartedKey\(voiceCueKey\)/);
@@ -539,7 +542,8 @@ test("compact English tip quiz uses the actual rendered Godot duck poses and cur
   const pack=JSON.parse(fs.readFileSync("web-spa/src/teacher/storySubtitles/"+code+".json","utf8"));
   assert.deepEqual(Array.from(quick("get",pack.get)),[0,1,3,6,9,11].map(index=>pack.get[index]),code);
   assert.deepEqual(Array.from(quick("hard-vs-hardly",pack["hard-vs-hardly"])),pack["hard-vs-hardly"].slice(0,6),code);
-  for(const id of ["take","put","keep","want","think","feel","bring-vs-take","turn","make-vs-do","job-vs-work","by-with","to-for","pick-up","go-out","give-up","look-after","sit-down","run","ask","try","find","play","put-on","pay-for","put-off","turn-on","come-back","get-out","get-over","run-out-of","work-out","in-on-at","into-vs-out-of","over-vs-under","behind-vs-in-front-of","between","through","about","before-vs-after"])assert.deepEqual(Array.from(quick(id,pack[id])),pack[id].slice(0,6),code);
+  assert.deepEqual(Array.from(quick("wake-up",pack["wake-up"])),pack["wake-up"].slice(0,8),code);
+  for(const id of ["take","put","keep","want","think","feel","bring-vs-take","turn","make-vs-do","job-vs-work","by-with","to-for","pick-up","go-out","give-up","look-after","sit-down","run","ask","try","find","play","put-on","pay-for","put-off","turn-on","come-back","get-out","get-over","run-out-of","work-out","in-on-at","into-vs-out-of","over-vs-under","behind-vs-in-front-of","between","through","about","before-vs-after","a-vs-the","ed-vs-ing","say-vs-tell","borrow-vs-lend","house-vs-home","see-watch-look","listen-vs-hear","will-vs-going-to","win-vs-beat","miss","right","fine","light"])assert.deepEqual(Array.from(quick(id,pack[id])),pack[id].slice(0,id==="wake-up"?8:6),code);
  }
 });
 
