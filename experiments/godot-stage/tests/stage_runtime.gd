@@ -51,6 +51,7 @@ func _run() -> void:
 	assert(stage._cat_rig._action == "point" and stage._cat_rig.far.wrist().x < -90.0, "Cat must extend its paw on the timed accusation")
 	assert(_check_acting(stage._duck_rig, stage._cat_rig))
 	assert(_check_fitting(stage))
+	assert(_check_shopping(stage))
 	stage._cache.free()
 	stage.free()
 	print("Godot readiness, quiz, timed cues, arm reach, acting, facial motion and fitting endings passed")
@@ -135,4 +136,49 @@ func _check_fitting(stage) -> bool:
 	line.coat = "classic"
 	stage.apply_directive(line)
 	assert(stage._fitting.is_empty())
+	return true
+
+func _check_shopping(stage) -> bool:
+	var duck: DuckRig = stage._duck_rig
+	var cat: CatRig = stage._cat_rig
+	var line := {"mode": "theater", "coat": "star", "reducedMotion": false, "restart": true,
+		"duckPose": "shared_talk", "catPose": "shared_think", "camZoom": 1.12,
+		"cues": [{"ms": 800, "duck": "shared_talk"}]}
+	for fps: int in [24, 30, 60, 120]:
+		var dt := 1.0 / fps
+		line.beatId = "shopping-clothes_line_0"
+		stage.apply_directive(line)
+		for frame in 2 * fps:
+			stage._process(dt)
+			if frame == roundi(0.85 * fps):
+				assert(duck.near.wrist().x < -120 and duck.far.wrist().x > 120)
+			if frame == roundi(1.75 * fps):
+				assert(absf(duck.near.wrist().x) < 22, "Chest tap")
+		line.beatId = "shopping-clothes_line_4"
+		stage.apply_directive(line)
+		for frame in fps:
+			stage._process(dt)
+		assert(duck._lift > 15 and cat._action == "dodge_sleeve")
+		assert(duck.face._blink > 0.9 and stage._target_zoom == 1.0)
+		line.beatId = "shopping-clothes_line_5"
+		stage.apply_directive(line)
+		for frame in 2 * fps:
+			stage._process(dt)
+			if frame == roundi(0.54 * fps):
+				assert(duck._lift > 19 and cat.far.wrist().x < -103)
+			if frame == fps:
+				assert(duck._lift < -10 and duck.far.wrist().x < 48)
+		assert(duck._action == "wrong_card" and cat._action == "quote_price")
+		assert(duck.far.wrist().x > 114)
+		line.choosing = true
+		stage.apply_directive(line)
+		assert(stage._fitting.is_empty() and duck._action == "listen" and cat._action == "listen")
+		assert(stage._target_zoom == 1.0 and stage._target_duck_x == 0.32, "Hold framing during the quiz")
+		line.choosing = false
+	line.beatId = "other_line_5"
+	line.speaker = "duck"
+	line.speaking = true
+	stage.apply_directive(line)
+	stage._process(0.05)
+	assert(stage._fitting.is_empty() and duck._action == "talk" and cat._action == "think")
 	return true

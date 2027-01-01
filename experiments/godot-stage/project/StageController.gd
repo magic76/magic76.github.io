@@ -4,6 +4,14 @@ extends Node2D
 ## React owns audio, subtitles, quizzes, choices and navigation; Godot renders the stage.
 
 const STAGE_SIZE := Vector2(1000.0, 1000.0)
+# Exact line IDs keep the same poses from leaking into the evidence replay.
+const FITTING_SHOTS := {
+	"shopping-clothes_line_0": ["measure", "inspect_fit"],
+	"shopping-clothes_line_4": ["try_on", "dodge_sleeve"],
+	"shopping-clothes_line_5": ["wrong_card", "quote_price"],
+	"shopping-clothes_good_line": ["flap", "wind"],
+	"shopping-clothes_oops_mixup": ["stuck", "inspect_fit"],
+}
 const DUCK_FPS := 6.0
 const CAFE_TABLE_URL := "/images/picture-english/duck-props/fg_cafe_table.webp"
 const CONFETTI_COLORS := [
@@ -22,7 +30,7 @@ var _browser
 var _directive_callback
 
 var _mode := "tips"
-var _fitting := ""
+var _fitting: Array = []
 var _coat := "star"
 var _outfit := "star"
 var _duck_action := "idle"
@@ -156,7 +164,7 @@ func apply_directive(d: Dictionary) -> void:
 		_hop = 0.75 if not _reduced else 0.0
 
 	var previous_fit := _fitting
-	_fitting = ""
+	_fitting = []
 	if _mode == "tips":
 		_apply_tips_directive(d)
 	else:
@@ -266,8 +274,13 @@ func _apply_theater_directive(d: Dictionary) -> void:
 	_duck_loop_poses = raw_loop if typeof(raw_loop) == TYPE_ARRAY else []
 	_duck_loop_fps = float(d.get("duckLoopFps", 4.0))
 
-	_target_duck_x = float(d.get("duckX", 0.36))
-	_target_cat_x = float(d.get("catX", 0.74))
+	# Keep the last two-shot on the quiz, but release both gestures and props.
+	var beat_id := str(d.get("beatId", ""))
+	var fitting := _coat != "classic" and FITTING_SHOTS.has(beat_id)
+	if fitting and not _choosing:
+		_fitting = FITTING_SHOTS[beat_id]
+	_target_duck_x = 0.32 if fitting else float(d.get("duckX", 0.36))
+	_target_cat_x = 0.70 if fitting else float(d.get("catX", 0.74))
 	if bool(d.get("restart", false)):
 		if _base_cat_pose == "walk_in" and not _reduced:
 			_cat_x = 1.14
@@ -282,24 +295,10 @@ func _apply_theater_directive(d: Dictionary) -> void:
 		_duck_x = _target_duck_x
 		_cat_x = _target_cat_x
 
-	_target_zoom = 1.0 if _reduced else float(d.get("camZoom", 1.0))
-	_target_focus = float(d.get("camX", 0.5))
+	_target_zoom = 1.0 if _reduced or fitting else float(d.get("camZoom", 1.0))
+	_target_focus = 0.5 if fitting else float(d.get("camX", 0.5))
 	_speaker = str(d.get("speaker", "none"))
 	_fx = str(d.get("fx", "none"))
-
-	# Only the two spoken payoffs get the costume. Keep the quiz and replay clean.
-	if not _choosing and _coat != "classic":
-		match str(d.get("beatId", "")):
-			"shopping-clothes_good_line": _fitting = "flap"
-			"shopping-clothes_oops_mixup": _fitting = "stuck"
-	if not _fitting.is_empty():
-		_target_zoom = 1.0
-		_target_focus = 0.5
-		_target_duck_x = 0.32
-		_target_cat_x = 0.70
-		if _reduced:
-			_duck_x = _target_duck_x
-			_cat_x = _target_cat_x
 
 	var raw_props = d.get("props", {})
 	_theater_props = raw_props if typeof(raw_props) == TYPE_DICTIONARY else {}
@@ -606,8 +605,8 @@ func _sample_theater_shot() -> Dictionary:
 	}
 	# Keep both silhouettes in the frame through the usual mid-line camera cue.
 	if not _fitting.is_empty():
-		shot["duck"] = _fitting
-		shot["cat"] = "wind" if _fitting == "flap" else "inspect_fit"
+		shot["duck"] = _fitting[0]
+		shot["cat"] = _fitting[1]
 		return shot
 	if _reduced:
 		return shot
