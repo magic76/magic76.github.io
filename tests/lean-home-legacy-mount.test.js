@@ -18,8 +18,8 @@ test("legacy home uses matching media coverage and a deterministic SSG snapshot"
  assert.ok(home.includes('return "legacy"'));
  assert.ok(home.includes("useSyncExternalStore(subscribeHomeLayout,homeLayoutSnapshot,homeLayoutServerSnapshot)"));
  assert.ok(home.includes('renderDesktop=layout!=="mobile",renderMobile=layout!=="desktop"'));
- assert.match(home,/\{renderDesktop&&<DesktopHomePage/);
- assert.match(home,/\{renderMobile&&<MobileHomePage/);
+ assert.match(home,/\{renderDesktop&&<Suspense fallback=\{null\}><DesktopHomePage/);
+ assert.match(home,/\{renderMobile&&<Suspense fallback=\{null\}><MobileHomePage/);
  assert.ok(home.includes('useGuestTrialQuota(!renderLegacy||!ready||configured)'));
  assert.ok(home.includes('import.meta.env.MODE==="tv-compat"'));
  assert.ok(home.includes("isCrewAndroidShell())return null"));
