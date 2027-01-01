@@ -36,6 +36,7 @@ var _outfit := "star"
 var _duck_action := "idle"
 var _tips_lesson := ""
 var _tips_beat := 0
+var _tips_beat_id := ""
 var _reduced := false
 var _playing := true
 var _speaking := false
@@ -190,6 +191,7 @@ func _apply_tips_directive(d: Dictionary) -> void:
 	_guided = bool(d.get("guided", false))
 	_tips_lesson = str(d.get("lessonId", ""))
 	_tips_beat = int(d.get("beatIndex", 0))
+	_tips_beat_id = str(d.get("beatId", ""))
 	_speaker = str(d.get("speaker", "none"))
 	_classroom_bg_url = str(d.get("classroomBgUrl", ""))
 	_cat_student_url = str(d.get("catStudentUrl", ""))
@@ -491,9 +493,10 @@ func _step_actors(delta: float) -> void:
 	elif _picked_state == "incorrect":
 		duck_pose = "shake"
 		cat_pose = "shared_think"
-	if _mode == "tips" and _tips_lesson == "get" and not _choosing and _tips_beat in [1, 2, 3, 5]:
-		duck_pose = "pickup" if _tips_beat != 2 else "point"
-		cat_pose = "pickup" if _tips_beat == 2 else "point"
+	if _mode == "tips" and _tips_lesson == "get" and not _choosing:
+		var pizza := _pizza_state()
+		duck_pose = str(pizza["duck"])
+		cat_pose = str(pizza["cat"])
 	var waiting := _choosing and not wakeup and (_picked_state == "none" or (_hop <= 0.0 and _wobble <= 0.0 and _particles.is_empty()))
 	_duck_rig.step(delta, duck_pose, _speaking and _speaker == "duck", waiting, _reduced)
 	_cat_rig.step(delta, cat_pose, _speaking and _speaker == "cat", waiting, _reduced)
@@ -631,7 +634,7 @@ func _draw_tips_stage(view: Vector2) -> void:
 	var prop_h := view.y * 0.28 * _prop_scale
 
 	if use_wall_board:
-		_draw_duck_character(view, duck_pos, duck_h, _speaking, true)
+		_draw_duck_character(view, duck_pos, duck_h, _speaking and _speaker != "cat", true)
 	elif _prop_depth == "inside":
 		_draw_prop_texture(str(_prop_urls.get("back", "")), prop_pos, prop_h)
 		_draw_duck_character(view, duck_pos, duck_h, _speaking, true)
@@ -654,7 +657,7 @@ func _draw_tips_stage(view: Vector2) -> void:
 			_cat_rig.draw_puppet(self, _cache, cat_pos, view.y * 0.35, _current_cam_xform(view))
 		elif not _cat_student_url.is_empty():
 			var cat_spec := {"url": _cat_student_url, "frame": 0, "cols": 3, "rows": 2, "animateAll": true, "loop": true}
-			_draw_sheet(cat_spec, Vector2(view.x * 0.86, view.y * 0.80), view.y * 0.28, false)
+			_draw_sheet(cat_spec, Vector2(view.x * 0.86, view.y * 0.80), view.y * 0.28, _tips_lesson == "get" and _speaker == "cat" and _speaking)
 
 	# One pilot: the pizza changes hands as the words change meaning. Keep the
 	# language on the chalkboard and the physical explanation in the lower stage.
@@ -731,37 +734,49 @@ func _draw_wakeup_stage(view: Vector2) -> void:
 	_draw_tips_fx(duck_pos, view)
 	_draw_ambient_light(view)
 
+# The prop and acting cues share authored semantic beat IDs, not lesson
+# array positions. Old cached clients retain their previous seven-beat cues.
+func _pizza_state() -> Dictionary:
+	var beat := _tips_beat_id
+	if beat.begins_with("get-") or beat.is_empty():
+		beat = str({0: "pizza-last-slice", 1: "pizza-get", 2: "pizza-give", 3: "pizza-return", 4: "pizza-offer-crust", 5: "pizza-return", 6: "pizza-recap"}.get(_tips_beat, "pizza-last-slice"))
+	var state := {"from": "table", "to": "table", "crust": false, "duck": "idle", "cat": "student"}
+	match beat:
+		"pizza-last-slice":
+			state.merge({"duck": "shared_surprised", "cat": "point"}, true)
+		"pizza-get":
+			state.merge({"from": "table", "to": "duck", "duck": "pickup", "cat": "shared_surprised"}, true)
+		"pizza-ask":
+			state.merge({"from": "duck", "to": "duck", "duck": "pickup", "cat": "wave"}, true)
+		"pizza-give":
+			state.merge({"from": "duck", "to": "cat", "duck": "point", "cat": "pickup"}, true)
+		"pizza-eat":
+			state.merge({"from": "cat", "to": "cat", "duck": "idle", "cat": "pickup"}, true)
+		"pizza-offer-crust":
+			state.merge({"from": "cat", "to": "cat", "crust": true, "duck": "shared_surprised", "cat": "pickup"}, true)
+		"pizza-return":
+			state.merge({"from": "cat", "to": "duck", "crust": true, "duck": "pickup", "cat": "point"}, true)
+		"pizza-contrast", "pizza-meaning", "pizza-quiz", "pizza-repeat", "pizza-recap":
+			state.merge({"from": "duck", "to": "duck", "crust": true, "duck": _duck_action, "cat": "student"}, true)
+	return state
+
 func _draw_pizza_handoff(view: Vector2) -> void:
+	var pizza := _pizza_state()
 	var t := 1.0 if _reduced else smoothstep(0.0, 0.85, _beat_age)
-	var x := 0.55
-	var is_crust := false
-	match _tips_beat:
-		1:
-			x = lerpf(0.55, 0.43, t)
-		2:
-			x = lerpf(0.43, 0.67, t)
-		3, 5:
-			x = lerpf(0.67, 0.43, t)
-			is_crust = true
-		4:
-			x = 0.67
-			is_crust = true
-		6:
-			x = 0.43
-			is_crust = true
-	var travel := sin(t * PI) * view.y * 0.035 if not _reduced else 0.0
-	var center := Vector2(view.x * x, view.y * 0.69 - travel)
+	var positions := {
+		"table": Vector2(view.x * 0.55, view.y * 0.69),
+		"duck": Vector2(view.x * 0.43, view.y * 0.69),
+		"cat": Vector2(view.x * 0.67, view.y * 0.69)
+	}
 	if _guided and _coat != "classic" and _duck_rig.is_ready(_cache) and _cat_rig.is_ready(_cache):
-		var duck_hand := _duck_rig.grip
-		var cat_hand := _cat_rig.grip
-		match _tips_beat:
-			1: center = Vector2(view.x * 0.55, view.y * 0.69).lerp(duck_hand, t)
-			2: center = duck_hand.lerp(cat_hand, t)
-			3, 5: center = cat_hand.lerp(duck_hand, t)
-			4: center = cat_hand
-			6: center = duck_hand
-		if _tips_beat in [1, 2, 3, 5]:
-			center.y -= travel
+		positions["duck"] = _duck_rig.grip
+		positions["cat"] = _cat_rig.grip
+	var from: Vector2 = positions[pizza["from"]]
+	var to: Vector2 = positions[pizza["to"]]
+	var center := from.lerp(to, t)
+	if pizza["from"] != pizza["to"] and not _reduced:
+		center.y -= sin(t * PI) * view.y * 0.035
+	var is_crust: bool = pizza["crust"]
 	var r := view.y * 0.045
 	# Small, warm illustrated prop, scaled in stage coordinates (not a UI icon).
 	var crust := PackedVector2Array([center + Vector2(-r, -r * 0.6), center + Vector2(r, -r * 0.6), center + Vector2(r * 0.82, -r * 0.23), center + Vector2(-r * 0.82, -r * 0.23)])

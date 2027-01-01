@@ -406,19 +406,49 @@ test("Duck board and subtitles translate every story beat without changing spoke
   assert.equal(Object.keys(pack).length,55,code);
   for(const row of pictureStories){
    const lines=pack[row.id],key=code+"/"+row.id;
-   assert.equal(lines.length,row.id==="wake-up"?8:6,key);
+   assert.equal(lines.length,row.id==="get"?12:row.id==="wake-up"?8:6,key);
    assert.ok(lines.every(s=>typeof s==="string"&&s.trim()),key);
    const beats=storyBeats(row,code==="zh-CN",lines);
-   const expected=[0,...(row.id==="wake-up"?[6,7]:[]),1,2,3,4,1+row.answer,5];
+   const expected=row.id==="get"?lines.map((_,i)=>i):[0,...(row.id==="wake-up"?[6,7]:[]),1,2,3,4,1+row.answer,5];
    assert.deepEqual(Array.from(beats,b=>b.subtitleZh),expected.map(i=>lines[i]),key);
    assert.deepEqual(beats.map(b=>b.speechText),storyBeats(row,true).map(b=>b.subtitleEn),key);
    for(const beat of beats){
     assert.equal(beat.speechLang,"en",key);
     assert.notEqual(beat.subtitleZh,beat.cardText,key);
    }
-   if(code==="ja"&&row.id==="get")assert.match(beats[3].subtitleZh,/ピザの耳/);
+   if(code==="ja"&&row.id==="get")assert.match(beats[6].subtitleZh,/ピザの耳/);
   }
  }
+});
+
+test("pizza pilot authors natural actor turns, stable cues and a transfer quiz without generic chatter",()=>{
+ const read=file=>fs.readFileSync("web-spa/src/teacher/"+file,"utf8");
+ const strip=code=>stripTypeScriptTypes(code,{mode:"strip"}).replace(/^export /gm,"");
+ const source=read("pictureEnglishShowBeats.ts");
+ const script=source.slice(source.indexOf("export function storyBeats("),source.indexOf("type Series="));
+ const humanizers=source.slice(source.indexOf("export function seedFor("),source.indexOf("export function buildShowBeats("));
+ const {pictureStories,storyBeats,humanizeDuckSpeech,catBanterForBeat}=vm.runInNewContext(strip(read("pictureStoryData.ts")+"\n"+script+"\n"+humanizers)+"\n;({pictureStories,storyBeats,humanizeDuckSpeech,catBanterForBeat})");
+ const row=pictureStories.find(r=>r.id==="get"),beats=storyBeats(row,true);
+ assert.equal(beats.length,12);
+ assert.equal(new Set(beats.map(b=>b.id)).size,12);
+ assert.equal(beats.filter(b=>b.speaker==="cat").length,5);
+ assert.deepEqual(Array.from(beats.slice(0,4),b=>b.speaker),["cat","duck","cat","duck"]);
+ for(const [index,b] of beats.entries()){
+  assert.ok(b.id.startsWith("pizza-"));
+  assert.equal(humanizeDuckSpeech(b,index,row.id,true),b.speechText);
+  assert.equal(catBanterForBeat(b,index,row.id,true),null);
+  assert.ok(b.speechText.split(/\s+/).length<=16,b.id);
+ }
+ const quiz=beats.find(b=>b.cue==="answer");
+ assert.equal(quiz.id,"pizza-quiz");
+ assert.match(quiz.speechText,/pencil/);
+ assert.equal(quiz.answerChoices.filter(c=>c.correct).length,1);
+ assert.equal(quiz.answerChoices.find(c=>c.correct).label,"give back");
+ assert.equal(beats.find(b=>b.cue==="repeat").cardText,"give back");
+ assert.ok(pictureStories.filter(r=>r.id!=="get").every(r=>storyBeats(r,true).every(b=>!b.speaker)));
+ const show=read("PictureEnglishDuckShow.tsx");
+ assert.match(show,/stageClockPlaying=stagePlaying&&\(!beat.speaker\|\|muted\|\|stageStartedKey===voiceCueKey\)/);
+ assert.match(show,/onPlayback:audio=>\{if\(current\(\)\)\{playbackStarted=true;speaking.current=true;setStageSpeaker\(cur.speaker\?\?"duck"\);if\(cur.speaker\)setStageStartedKey\(voiceCueKey\)/);
 });
 
 test("board types English before showing the translation, with timed and audio playback",()=>{
