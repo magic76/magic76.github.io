@@ -184,19 +184,19 @@ func draw_puppet(canvas: CanvasItem, cache: AssetCache, center: Vector2, height:
 	_draw_part(canvas, cam_xform, tex_fl, root_pos + Vector2(-34.0 * u, 122.0 * u), _cur_foot_l, Vector2(0.0, 26.0 * u), 0.50 * u)
 	_draw_part(canvas, cam_xform, tex_fr, root_pos + Vector2(34.0 * u, 122.0 * u), _cur_foot_r, Vector2(0.0, 26.0 * u), 0.50 * u)
 
-	# 3. Left tabby paw (tucked into T-shirt shoulder, soft-mesh bendable elbow!)
-	var pl_lift: float = clampf(_cur_paw_l * 6.0, -4.0, 10.0) * u
-	var pl_pivot := body_xform * Vector2(-46.0 * u, -18.0 * u - pl_lift)
-	var pl_stretch: float = 1.0 + clampf(absf(_pl_vel) * 0.015, 0.0, 0.08)
+	# 3. Left tabby paw attached cleanly at T-shirt shoulder height (-48*u)
+	var pl_lift: float = clampf(_cur_paw_l * 4.0, -3.0, 6.0) * u
+	var pl_pivot := body_xform * Vector2(-40.0 * u, -48.0 * u - pl_lift)
+	var pl_stretch: float = 1.0 + clampf(absf(_pl_vel) * 0.012, 0.0, 0.06)
 	_draw_bent_arm(canvas, cam_xform, tex_pl, pl_pivot, _cur_body_rot + _cur_paw_l, _cur_elbow_l, 0.52 * u, pl_stretch, -1.0)
 
 	# 4. Casual boyish striped T-shirt torso
 	_draw_part_xform(canvas, cam_xform, tex_body, body_xform, Vector2.ZERO, 0.58 * u)
 
-	# 5. Right tabby paw (tucked into T-shirt shoulder, soft-mesh bendable elbow!)
-	var pr_lift: float = clampf(-_cur_paw_r * 6.0, -4.0, 10.0) * u
-	var pr_pivot := body_xform * Vector2(46.0 * u, -18.0 * u - pr_lift)
-	var pr_stretch: float = 1.0 + clampf(absf(_pr_vel) * 0.015, 0.0, 0.08)
+	# 5. Right tabby paw attached cleanly at T-shirt shoulder height (-48*u)
+	var pr_lift: float = clampf(-_cur_paw_r * 4.0, -3.0, 6.0) * u
+	var pr_pivot := body_xform * Vector2(40.0 * u, -48.0 * u - pr_lift)
+	var pr_stretch: float = 1.0 + clampf(absf(_pr_vel) * 0.012, 0.0, 0.06)
 	_draw_bent_arm(canvas, cam_xform, tex_pr, pr_pivot, _cur_body_rot + _cur_paw_r, _cur_elbow_r, 0.52 * u, pr_stretch, 1.0)
 
 	# 6. Round tabby kitten head
@@ -225,23 +225,22 @@ func _draw_bent_arm(
 	var h: float = sz.y * stretch
 	var segs: int = 5
 	var step_h: float = h / float(segs)
-
-	var left_off: float = -w * 0.24 if side_sign > 0.0 else -w * 0.76
-	var right_off: float = left_off + w
+	var safe_bend: float = clampf(elbow_bend, -0.42, 0.42)
+	var half_w: float = w * 0.5
 
 	var left_pts: Array[Vector2] = []
 	var right_pts: Array[Vector2] = []
-	var pos := Vector2.ZERO
+	var pos := Vector2(side_sign * w * 0.22, 0.0)
 	var cur_ang: float = 0.0
 	for i in range(segs + 1):
 		var t: float = float(i) / float(segs)
-		cur_ang = elbow_bend * t * t
+		cur_ang = safe_bend * t * t
 		var perp := Vector2(cos(cur_ang), sin(cur_ang))
-		left_pts.append(pos + perp * left_off)
-		right_pts.append(pos + perp * right_off)
+		left_pts.append(pos - perp * half_w)
+		right_pts.append(pos + perp * half_w)
 		if i < segs:
 			var next_t: float = float(i + 1) / float(segs)
-			var mid_ang: float = elbow_bend * ((t + next_t) * 0.5) * ((t + next_t) * 0.5)
+			var mid_ang: float = safe_bend * ((t + next_t) * 0.5) * ((t + next_t) * 0.5)
 			pos += Vector2(-sin(mid_ang), cos(mid_ang)) * step_h
 
 	var local := Transform2D(base_rot, shoulder)
