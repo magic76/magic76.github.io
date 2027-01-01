@@ -273,14 +273,8 @@ function syncVisitDay(){
  return true;
 }
 /** Safe acquisition label for the /start -> login -> first voice funnel. */
-export function funnelSourceDetail():"home_stranger"|""{
- try{
-  if(new URLSearchParams(location.search).get("utm_source")==="home_stranger"){
-   sessionStorage.setItem("crew_funnel_source_v1","home_stranger");
-   return "home_stranger";
-  }
-  return sessionStorage.getItem("crew_funnel_source_v1")==="home_stranger"?"home_stranger":"";
- }catch{return ""}
+function firstVoiceFunnelSource():"home_stranger"|""{
+ try{return sessionStorage.getItem("crew_funnel_source_v1")==="home_stranger"?"home_stranger":""}catch{return ""}
 }
 
 export function trackUsageEvent(event:UsageEvent,detail:Detail=""){
@@ -298,7 +292,7 @@ export function trackUsageEvent(event:UsageEvent,detail:Detail=""){
  const collectFirstParty=syncVisitDay();
  sendUsageEvent(event,detail,collectFirstParty);
  if(["ai_voice_exchange","teacher_conversation","friend_conversation","guest_trial_voice_exchange","pronunciation_exchange"].includes(event)&&local("crew_first_voice_exchange_v1")!=="1"&&store("crew_first_voice_exchange_v1","1")){
-  sendUsageEvent("first_voice_exchange",funnelSourceDetail(),collectFirstParty);
+  sendUsageEvent("first_voice_exchange",firstVoiceFunnelSource(),collectFirstParty);
  }
  if(!collectFirstParty)return;
  const today=taipeiUsageDay();
