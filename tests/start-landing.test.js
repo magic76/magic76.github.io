@@ -141,12 +141,14 @@ test("homepage stranger intro is first-visit-only and leaves the camera flow int
  const page=read("web-spa/src/pages/HomePhotoEntry.tsx");
  const activity=read("web-spa/src/lib/previousCrewActivity.ts");
  assert.match(page,/strangerIntro=false/);
- assert.match(page,/isCrewStandalone\(\)/);
- assert.match(page,/hasPreviousCrewActivity\(\)/);
- assert.match(page,/fetchAccountSession\(\)/);
- assert.match(page,/home_stranger_view/);
- assert.match(page,/home_stranger_click/);
- assert.match(page,/to="\/start\?utm_source=home_stranger"/);
+ assert.match(page,/lazy\(\(\)=>import\("\.\/HomeStrangerIntro"\)/);
+ const intro=read("web-spa/src/pages/HomeStrangerIntro.tsx");
+ assert.match(intro,/isCrewStandalone\(\)/);
+ assert.match(intro,/hasPreviousCrewActivity\(\)/);
+ assert.match(intro,/fetchAccountSession\(\)/);
+ assert.match(intro,/home_stranger_view/);
+ assert.match(intro,/home_stranger_click/);
+ assert.match(intro,/to="\/start\?utm_source=home_stranger"/);
  assert.match(activity,/crew_teacher_/);
  assert.match(activity,/koolo_prescription_v1/);
  for(const home of ["web-spa/src/pages/MobileHomePage.tsx","web-spa/src/pages/DesktopHomePage.tsx"])
