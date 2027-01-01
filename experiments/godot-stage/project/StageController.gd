@@ -370,13 +370,144 @@ func _notify_initial_prepared() -> void:
 		await RenderingServer.frame_post_draw
 		_browser.kooloStagePrepared()
 
+func _is_wakeup_stage() -> bool:
+	return _mode == "tips" and _tips_lesson == "wake-up" and _coat != "classic" and _tips_beat >= 0 and _tips_beat < 20
+
+func _wakeup_state() -> Dictionary:
+	var t := 0.0 if _reduced else _beat_age
+	var wide_focus := Vector2(0.50, 0.77)
+	var state := {
+		"duck_action": "wake_awake",
+		"cat_action": "cat_wait",
+		"duck_pos": Vector2(0.28, 0.79),
+		"cat_pos": Vector2(0.70, 0.79),
+		"duck_grounded": false,
+		"cam_zoom": 1.0,
+		"cam_focus": wide_focus,
+		"quilt_mode": "bed",
+		"quilt_t": 0.0,
+		"alarm_ring": 0.0,
+		"alarm_pos": Vector2(0.56, 0.76),
+		"clock_time": "6:00",
+		"hide_keywords": _tips_beat in [2, 8, 18] or _choosing,
+		"slippers_empty": true,
+	}
+	match _tips_beat:
+		1:
+			state["duck_action"] = "wake_alarm"
+			state["cat_action"] = "cat_alarm"
+			state["alarm_pos"] = Vector2(lerpf(0.72, 0.56, 1.0 if _reduced else smoothstep(0.0, 0.24, t)), 0.76)
+			if not _reduced and t < 0.28:
+				state["quilt_mode"] = "high"
+			elif not _reduced and t < 0.82:
+				state["alarm_ring"] = 1.0 - smoothstep(0.46, 0.68, t)
+				state["cam_zoom"] = lerpf(1.0, 1.48, smoothstep(0.28, 0.42, t))
+				state["cam_focus"] = wide_focus.lerp(Vector2(0.24, 0.77), smoothstep(0.28, 0.42, t))
+			elif not _reduced:
+				var pull := smoothstep(0.82, 1.05, t)
+				state["cam_zoom"] = lerpf(1.48, 1.0, pull)
+				state["cam_focus"] = Vector2(0.24, 0.77).lerp(wide_focus, pull)
+		2, 18:
+			state["duck_action"] = "wake_awake"
+			state["cat_action"] = "cat_wait"
+			state["clock_time"] = "6:00"
+		3:
+			state["duck_action"] = "wake_blink"
+			state["cat_action"] = "cat_point_eyes"
+		4:
+			state["duck_action"] = "wake_throw"
+			state["cat_action"] = "cat_catch_quilt"
+			state["clock_time"] = "6:05"
+			if _reduced or t >= 0.90:
+				state["duck_pos"] = Vector2(0.45, 0.72)
+				state["quilt_mode"] = "on_cat"
+				state["quilt_t"] = 1.0 if _reduced else smoothstep(1.22, 1.38, t)
+			elif t >= 0.48:
+				var rise := smoothstep(0.48, 0.90, t)
+				state["duck_pos"] = Vector2(0.28, 0.79).lerp(Vector2(0.45, 0.72), rise)
+				state["quilt_mode"] = "fly"
+				state["quilt_t"] = rise
+			else:
+				state["duck_pos"] = Vector2(0.32, 0.78)
+		5:
+			state["duck_action"] = "wake_getup"
+			state["cat_action"] = "cat_fold_lie"
+			state["clock_time"] = "6:10"
+			if _reduced:
+				state["duck_pos"] = Vector2(0.64, 0.79)
+				state["duck_grounded"] = true
+				state["cat_pos"] = Vector2(0.30, 0.79)
+				state["quilt_mode"] = "cat_bed"
+			elif t < 0.31:
+				state["duck_pos"] = Vector2(0.45, 0.72)
+				state["duck_grounded"] = false
+				state["cam_zoom"] = 1.45
+				state["cam_focus"] = Vector2(0.49, 0.85)
+				state["quilt_mode"] = "on_cat"
+				state["quilt_t"] = 1.0
+			elif t < 0.46:
+				# 150 ms ground-contact hold before moving horizontally.
+				state["duck_pos"] = Vector2(0.48, 0.79)
+				state["duck_grounded"] = true
+				state["cam_zoom"] = 1.45
+				state["cam_focus"] = Vector2(0.49, 0.85)
+				state["quilt_mode"] = "on_cat"
+				state["quilt_t"] = 1.0
+			elif t < 1.58:
+				var pull := smoothstep(0.46, 0.62, t)
+				var walk_x := lerpf(0.48, 0.65, smoothstep(0.56, 1.42, t))
+				state["duck_pos"] = Vector2(walk_x, 0.79)
+				state["duck_grounded"] = true
+				state["cam_zoom"] = lerpf(1.45, 1.0, pull)
+				state["cam_focus"] = Vector2(0.49, 0.85).lerp(wide_focus, pull)
+				state["quilt_mode"] = "folded" if t >= 0.56 else "on_cat"
+				state["quilt_t"] = 1.0
+			else:
+				state["duck_pos"] = Vector2(0.65, 0.79)
+				state["duck_grounded"] = true
+				state["cat_pos"] = Vector2(0.30, 0.79)
+				state["quilt_mode"] = "cat_bed"
+		0, 6, 7, 9, 19:
+			if _reduced or t >= 1.38:
+				state["duck_action"] = "wake_stand"
+				state["cat_action"] = "cat_wait"
+				state["duck_pos"] = Vector2(0.64, 0.79)
+				state["duck_grounded"] = true
+				state["cat_pos"] = Vector2(0.30, 0.79)
+				state["quilt_mode"] = "cat_bed"
+				state["clock_time"] = "6:10"
+			else:
+				state["duck_action"] = "wake_awake"
+				state["cat_action"] = "cat_wait"
+				state["clock_time"] = "6:00"
+		8, 10, 11, 12:
+			state["duck_action"] = "wake_stand"
+			state["cat_action"] = "cat_wait"
+			state["duck_pos"] = Vector2(0.58, 0.79)
+			state["duck_grounded"] = true
+			state["quilt_mode"] = "folded"
+			state["clock_time"] = "6:10"
+		13, 14, 15, 16, 17:
+			state["duck_action"] = "wake_awake"
+			state["cat_action"] = "cat_alarm"
+			state["clock_time"] = "7:00"
+			if not _reduced and _tips_beat in [13, 14] and t < 0.65:
+				state["alarm_ring"] = 1.0 - smoothstep(0.35, 0.65, t)
+	state["slippers_empty"] = (not bool(state["duck_grounded"])) or Vector2(state["duck_pos"]).x > 0.55
+	return state
+
 func _step_actors(delta: float) -> void:
 	var duck_pose := _duck_action
 	var cat_pose := "student"
+	var wakeup := _is_wakeup_stage()
 	if _mode == "theater":
 		var shot := _sample_theater_shot()
 		duck_pose = str(shot["duck"])
 		cat_pose = str(shot["cat"])
+	elif wakeup:
+		var ws := _wakeup_state()
+		duck_pose = str(ws["duck_action"])
+		cat_pose = str(ws["cat_action"])
 	elif _picked_state == "correct" and (_hop > 0.0 or not _particles.is_empty()):
 		duck_pose = "celebrate"
 		cat_pose = "cheer"
@@ -386,7 +517,7 @@ func _step_actors(delta: float) -> void:
 	if _mode == "tips" and _tips_lesson == "get" and not _choosing and _tips_beat in [1, 2, 3, 5]:
 		duck_pose = "pickup" if _tips_beat != 2 else "point"
 		cat_pose = "pickup" if _tips_beat == 2 else "point"
-	var waiting := _choosing and (_picked_state == "none" or (_hop <= 0.0 and _wobble <= 0.0 and _particles.is_empty()))
+	var waiting := _choosing and not wakeup and (_picked_state == "none" or (_hop <= 0.0 and _wobble <= 0.0 and _particles.is_empty()))
 	_duck_rig.step(delta, duck_pose, _speaking and _speaker == "duck", waiting, _reduced)
 	_cat_rig.step(delta, cat_pose, _speaking and _speaker == "cat", waiting, _reduced)
 
@@ -507,6 +638,10 @@ func _draw_tips_stage(view: Vector2) -> void:
 	if bg_tex:
 		_draw_cover(bg_tex, view)
 
+	if _is_wakeup_stage():
+		_draw_wakeup_stage(view)
+		return
+
 	var use_wall_board := _guided or _prop_kind == "card"
 	if use_wall_board:
 		_draw_wall_chalkboard(view)
@@ -550,6 +685,121 @@ func _draw_tips_stage(view: Vector2) -> void:
 		_draw_pizza_handoff(view)
 	_draw_tips_fx(duck_pos, view)
 	_draw_ambient_light(view)
+
+func _draw_wakeup_stage(view: Vector2) -> void:
+	var ws := _wakeup_state()
+	var zoom := 1.0 if _reduced else float(ws["cam_zoom"])
+	var focus: Vector2 = ws["cam_focus"]
+	var anchor := Vector2(view.x * 0.5, view.y * 0.77)
+	var cam := Transform2D(0.0, anchor - Vector2(view.x * focus.x, view.y * focus.y) * zoom).scaled_local(Vector2(zoom, zoom))
+	draw_set_transform_matrix(cam)
+
+	# Warm bedroom backdrop & floor below the fixed wall chalkboard.
+	draw_rect(Rect2(0.0, view.y * 0.52, view.x, view.y * 0.37), Color("#f6ebd5"), true)
+	draw_rect(Rect2(0.0, view.y * 0.89, view.x, view.y * 0.14), Color("#d7b48a"), true)
+	draw_line(Vector2(0.0, view.y * 0.89), Vector2(view.x, view.y * 0.89), Color("#a88259"), 3.0)
+
+	# Fixed bed frame, headboard, pillow and mattress (same position across class-1 & class-5).
+	var bed_x := view.x * 0.08
+	var bed_w := view.x * 0.41
+	var mat_y := view.y * 0.81
+	draw_rect(Rect2(bed_x, view.y * 0.67, view.x * 0.032, view.y * 0.25), Color("#8c5c38"), true)
+	draw_rect(Rect2(bed_x + bed_w - view.x * 0.025, view.y * 0.78, view.x * 0.025, view.y * 0.14), Color("#8c5c38"), true)
+	draw_rect(Rect2(bed_x + view.x * 0.025, mat_y, bed_w - view.x * 0.04, view.y * 0.065), Color("#fffaf0"), true)
+	draw_rect(Rect2(bed_x + view.x * 0.025, mat_y, bed_w - view.x * 0.04, view.y * 0.065), Color("#c9b08e"), false, 2.5)
+	draw_rect(Rect2(bed_x + view.x * 0.02, mat_y + view.y * 0.055, bed_w - view.x * 0.03, view.y * 0.028), Color("#9d6b43"), true)
+	# Pillow on the left end of the bed.
+	draw_rect(Rect2(bed_x + view.x * 0.04, mat_y - view.y * 0.032, view.x * 0.11, view.y * 0.036), Color("#fff6e3"), true)
+	draw_rect(Rect2(bed_x + view.x * 0.04, mat_y - view.y * 0.032, view.x * 0.11, view.y * 0.036), Color("#cbb395"), false, 2.0)
+
+	# Empty slippers on the floor right beside the bed edge.
+	if bool(ws["slippers_empty"]):
+		var sy := view.y * 0.925
+		for sx in [view.x * 0.50, view.x * 0.555]:
+			draw_rect(Rect2(sx - 18.0, sy - 8.0, 36.0, 14.0), Color("#d98b6c"), true)
+			draw_rect(Rect2(sx - 18.0, sy - 8.0, 36.0, 14.0), Color("#6b3c2c"), false, 2.0)
+			draw_rect(Rect2(sx - 10.0, sy - 5.0, 20.0, 6.0), Color("#f5d7c4"), true)
+
+	# Bedside alarm clock (only shows time, never "wake up" / "get up" keywords).
+	var alarm_p: Vector2 = ws["alarm_pos"]
+	var ring := float(ws["alarm_ring"])
+	var clk := Vector2(view.x * alarm_p.x, view.y * alarm_p.y)
+	if ring > 0.05 and not _reduced:
+		clk += Vector2(sin(_beat_age * 52.0) * 5.0 * ring, -absf(sin(_beat_age * 24.0)) * 9.0 * ring)
+	draw_circle(clk, 26.0, Color("#e86c52"), true)
+	draw_circle(clk, 20.0, Color("#fff8e7"), true)
+	draw_circle(clk, 26.0, Color("#5c3224"), false, 2.5)
+	var clock_text := str(ws["clock_time"])
+	if not clock_text.is_empty():
+		draw_string(ThemeDB.fallback_font, clk + Vector2(-22.0, 5.0), clock_text, HORIZONTAL_ALIGNMENT_CENTER, 44, 13, Color("#4b2e21"))
+	if ring > 0.15 and not _reduced:
+		for side in [-1.0, 1.0]:
+			draw_line(clk + Vector2(side * 28.0, -18.0), clk + Vector2(side * 38.0, -28.0), Color("#e69528"), 3.0, true)
+
+	# Draw Cat and Duck using the existing watercolor rigs.
+	var bounce := sin(_hop * PI) * view.y * 0.05 if _hop > 0.0 else 0.0
+	var duck_p: Vector2 = ws["duck_pos"]
+	var cat_p: Vector2 = ws["cat_pos"]
+	var duck_pos := Vector2(view.x * duck_p.x, view.y * duck_p.y - bounce)
+	var cat_pos := Vector2(view.x * cat_p.x, view.y * cat_p.y)
+	var duck_h := view.y * 0.36
+	var cat_h := view.y * 0.33
+
+	var quilt_mode := str(ws["quilt_mode"])
+	var quilt_t := float(ws["quilt_t"])
+	if quilt_mode == "cat_bed":
+		_cat_rig.draw_puppet(self, _cache, cat_pos, cat_h, cam)
+		_draw_wakeup_quilt(view, quilt_mode, quilt_t, cat_pos)
+		_duck_rig.draw_puppet(self, _cache, duck_pos, duck_h, cam)
+	else:
+		_duck_rig.draw_puppet(self, _cache, duck_pos, duck_h, cam)
+		if quilt_mode in ["high", "bed", "folded"]:
+			_draw_wakeup_quilt(view, quilt_mode, quilt_t, cat_pos)
+		_cat_rig.draw_puppet(self, _cache, cat_pos, cat_h, cam)
+		if quilt_mode in ["fly", "on_cat"]:
+			_draw_wakeup_quilt(view, quilt_mode, quilt_t, cat_pos)
+
+	# Reset to screen space so the wall chalkboard & React subtitles never shift on close-ups.
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	draw_rect(Rect2(0.0, 0.0, view.x, view.y * 0.545), Color("#fbf5e8"), true)
+	_draw_wall_chalkboard(view)
+	_draw_tips_fx(duck_pos, view)
+	_draw_ambient_light(view)
+
+func _draw_wakeup_quilt(view: Vector2, mode: String, t: float, cat_pos: Vector2) -> void:
+	var fill := Color("#4f8a8b")
+	var trim := Color("#ffe7a0")
+	var ink := Color("#294d50")
+	if mode == "high" or mode == "bed" or mode == "cat_bed":
+		var left_x := view.x * (0.20 if mode == "high" else (0.14 if mode == "cat_bed" else 0.25))
+		var top_y := view.y * (0.735 if mode == "high" else 0.76)
+		var w := view.x * (0.285 if mode == "high" else (0.24 if mode == "cat_bed" else 0.24))
+		var rect := Rect2(left_x, top_y, w, view.y * 0.115)
+		draw_rect(rect, fill, true)
+		draw_rect(Rect2(rect.position.x, rect.position.y, rect.size.x, 12.0), trim, true)
+		draw_rect(rect, ink, false, 3.0)
+	elif mode == "fly":
+		var start := Vector2(view.x * 0.36, view.y * 0.78)
+		var dest := cat_pos + Vector2(0.0, -view.y * 0.09)
+		var p := start.lerp(dest, t) + Vector2(0.0, -sin(t * PI) * view.y * 0.14)
+		var rect := Rect2(p - Vector2(view.x * 0.09, view.y * 0.045), Vector2(view.x * 0.18, view.y * 0.09))
+		draw_rect(rect, fill, true)
+		draw_rect(rect, ink, false, 3.0)
+	elif mode == "on_cat":
+		var rect := Rect2(cat_pos.x - view.x * 0.08, cat_pos.y - view.y * 0.14, view.x * 0.16, view.y * 0.11)
+		draw_rect(rect, fill, true)
+		draw_rect(Rect2(rect.position.x, rect.position.y, rect.size.x, 10.0), trim, true)
+		draw_rect(rect, ink, false, 3.0)
+		if t > 0.5:
+			# Cat peeks two eyes out from beneath the quilt.
+			for dx in [-14.0, 14.0]:
+				draw_circle(Vector2(cat_pos.x + dx, rect.position.y + rect.size.y * 0.62), 6.0, Color("#fffdf5"), true)
+				draw_circle(Vector2(cat_pos.x + dx, rect.position.y + rect.size.y * 0.62), 3.0, Color("#3a241b"), true)
+	elif mode == "folded":
+		var rect := Rect2(view.x * 0.16, view.y * 0.765, view.x * 0.14, view.y * 0.05)
+		draw_rect(rect, fill, true)
+		draw_rect(Rect2(rect.position.x, rect.position.y + 8.0, rect.size.x, 8.0), trim, true)
+		draw_rect(rect, ink, false, 2.5)
 
 func _draw_pizza_handoff(view: Vector2) -> void:
 	var t := 1.0 if _reduced else smoothstep(0.0, 0.85, _beat_age)

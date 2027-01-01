@@ -52,9 +52,10 @@ func _run() -> void:
 	assert(_check_acting(stage._duck_rig, stage._cat_rig))
 	assert(_check_fitting(stage))
 	assert(_check_shopping(stage))
+	assert(_check_wakeup(stage))
 	stage._cache.free()
 	stage.free()
-	print("Godot readiness, quiz, timed cues, arm reach, acting, facial motion and fitting endings passed")
+	print("Godot readiness, quiz, timed cues, arm reach, acting, facial motion, fitting and wake-up passed")
 	quit()
 
 func _check_acting(duck: DuckRig, cat: CatRig) -> bool:
@@ -181,4 +182,96 @@ func _check_shopping(stage) -> bool:
 	stage.apply_directive(line)
 	stage._process(0.05)
 	assert(stage._fitting.is_empty() and duck._action == "talk" and cat._action == "think")
+	return true
+
+func _check_wakeup(stage) -> bool:
+	var duck: DuckRig = stage._duck_rig
+	var cat: CatRig = stage._cat_rig
+	var base := {"mode": "tips", "lessonId": "wake-up", "guided": true, "coat": "star",
+		"reducedMotion": false, "playing": true, "restart": true, "choosing": false,
+		"duckAction": "talk", "prop": "card", "beatIndex": 1}
+	for fps: int in [24, 30, 60, 120]:
+		var dt := 1.0 / fps
+		base.beatIndex = 1
+		stage.apply_directive(base)
+		assert(stage._is_wakeup_stage())
+		for frame in roundi(1.3 * fps):
+			stage._process(dt)
+			if frame == roundi(0.10 * fps):
+				var s0: Dictionary = stage._wakeup_state()
+				assert(duck.face._blink > 0.9 and str(s0["quilt_mode"]) == "high" and not bool(s0["duck_grounded"]))
+			if frame == roundi(0.45 * fps):
+				var s1: Dictionary = stage._wakeup_state()
+				assert(duck.face._blink == 0.0 and absf(duck._lift) < 0.05 and absf(duck._stride) < 0.01)
+				assert(duck._recline > 0.95 and float(s1["cam_zoom"]) > 1.3)
+		var wide1: Dictionary = stage._wakeup_state()
+		assert(float(wide1["cam_zoom"]) == 1.0 and bool(wide1["slippers_empty"]))
+
+		base.beatIndex = 5
+		stage.apply_directive(base)
+		var ground_x := 0.0
+		for frame in roundi(1.8 * fps):
+			stage._process(dt)
+			if frame == roundi(0.15 * fps):
+				var pre: Dictionary = stage._wakeup_state()
+				assert(not bool(pre["duck_grounded"]) and float(pre["cam_zoom"]) > 1.3)
+			if frame == roundi(0.38 * fps):
+				var hold: Dictionary = stage._wakeup_state()
+				ground_x = Vector2(hold["duck_pos"]).x
+				assert(bool(hold["duck_grounded"]) and duck._lift < -5.0 and absf(ground_x - 0.48) < 0.01)
+			if frame == roundi(1.00 * fps):
+				var walk: Dictionary = stage._wakeup_state()
+				assert(bool(walk["duck_grounded"]) and Vector2(walk["duck_pos"]).x > ground_x + 0.05)
+				assert(float(walk["cam_zoom"]) == 1.0 and Vector2(walk["cam_focus"]) == Vector2(wide1["cam_focus"]))
+		var end5: Dictionary = stage._wakeup_state()
+		assert(cat._recline > 0.95 and cat.face._blink == 0.0 and str(end5["quilt_mode"]) == "cat_bed")
+
+	base.beatIndex = 4
+	stage.apply_directive(base)
+	for i in 90:
+		stage._process(1.0 / 60.0)
+	var s4: Dictionary = stage._wakeup_state()
+	assert(duck._recline < 0.05 and not bool(s4["duck_grounded"]) and str(s4["quilt_mode"]) == "on_cat")
+
+	base.beatIndex = 6
+	stage.apply_directive(base)
+	assert(not bool(stage._wakeup_state()["duck_grounded"]) and str(stage._wakeup_state()["clock_time"]) == "6:00")
+	for i in 90:
+		stage._process(1.0 / 60.0)
+	assert(bool(stage._wakeup_state()["duck_grounded"]) and str(stage._wakeup_state()["clock_time"]) == "6:10")
+
+	for quiz_beat in [2, 8, 18]:
+		base.beatIndex = quiz_beat
+		base.choosing = true
+		stage.apply_directive(base)
+		stage._process(0.05)
+		var sq: Dictionary = stage._wakeup_state()
+		assert(bool(sq["hide_keywords"]))
+		if quiz_beat == 8:
+			assert(duck._action == "wake_stand" and bool(sq["duck_grounded"]) and duck._recline < 0.05)
+		else:
+			assert(duck._action == "wake_awake" and not bool(sq["duck_grounded"]) and duck._recline > 0.95 and bool(sq["slippers_empty"]))
+
+	base.choosing = false
+	base.reducedMotion = true
+	base.beatIndex = 1
+	stage.apply_directive(base)
+	assert(float(stage._wakeup_state()["cam_zoom"]) == 1.0 and not bool(stage._wakeup_state()["duck_grounded"]))
+	base.beatIndex = 5
+	stage.apply_directive(base)
+	assert(float(stage._wakeup_state()["cam_zoom"]) == 1.0 and bool(stage._wakeup_state()["duck_grounded"]))
+
+	base.reducedMotion = false
+	base.coat = "classic"
+	stage.apply_directive(base)
+	assert(not stage._is_wakeup_stage(), "Classic coat keeps sprite fallback")
+	base.coat = "star"
+	base.lessonId = "get"
+	base.beatIndex = 1
+	stage.apply_directive(base)
+	assert(not stage._is_wakeup_stage(), "Other lessons must not enter wake-up stage")
+	base.lessonId = "wake-up"
+	base.beatIndex = 20
+	stage.apply_directive(base)
+	assert(not stage._is_wakeup_stage(), "Out-of-range beatIndex must not enter wake-up stage")
 	return true

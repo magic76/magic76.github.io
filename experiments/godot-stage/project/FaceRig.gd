@@ -44,6 +44,9 @@ func step(delta: float, speaking: bool, reduced: bool) -> void:
 func squeeze(amount: float) -> void:
 	_blink = maxf(_blink, amount)
 
+func open_wide() -> void:
+	_blink = 0.0
+
 func draw(canvas: CanvasItem, tex: Texture2D, scale_factor: float, is_duck: bool) -> void:
 	if tex == null:
 		return
