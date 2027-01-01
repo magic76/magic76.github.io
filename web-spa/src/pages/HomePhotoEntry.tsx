@@ -25,3 +25,5 @@ export function HomePhotoEntry({strangerIntro=false}:{strangerIntro?:boolean}){
   </button>
  </div>;
 }
+
+export default HomePhotoEntry;
