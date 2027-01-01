@@ -49,6 +49,7 @@ func _run() -> void:
 	stage._step_actors(0.05)
 	assert(stage._duck_rig._action == "shock" and stage._duck_rig.near.wrist().y < 20.0, "Duck must lift its wing on the timed shock cue")
 	assert(stage._cat_rig._action == "point" and stage._cat_rig.far.wrist().x < -90.0, "Cat must extend its paw on the timed accusation")
+	assert(_check_cat_shoulders(stage._duck_rig, stage._cat_rig))
 	assert(_check_acting(stage._duck_rig, stage._cat_rig))
 	assert(_check_fitting(stage))
 	assert(_check_shopping(stage))
@@ -57,6 +58,21 @@ func _run() -> void:
 	stage.free()
 	print("Godot readiness, quiz, timed cues, arm reach, acting, facial motion, fitting and wake-up passed")
 	quit()
+
+func _check_cat_shoulders(duck: DuckRig, cat: CatRig) -> bool:
+	# Both lowered cat sleeves must stay mirrored; the duck skeleton is unchanged.
+	assert(cat.near.shoulder.is_equal_approx(Vector2(53, -31)))
+	assert(cat.far.shoulder.is_equal_approx(Vector2(-53, -31)))
+	assert(duck.near.shoulder.is_equal_approx(Vector2(-54, -31)))
+	assert(duck.far.shoulder.is_equal_approx(Vector2(54, -31)))
+	# Authored target (x=30, y=18) originally relative to y=-41 must
+	# still reach torso y=-23 even after the shoulder anchor is lowered.
+	for arm: ArmRig in [cat.near, cat.far]:
+		var old_angles := arm.angles
+		arm.angles = arm.solve(30, 18, 0.0, true)
+		assert(arm.wrist().is_equal_approx(Vector2(arm.side * 83, -23)))
+		arm.angles = old_angles
+	return true
 
 func _check_acting(duck: DuckRig, cat: CatRig) -> bool:
 	for fps: int in [24, 30, 60, 120]:

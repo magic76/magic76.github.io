@@ -7,6 +7,7 @@ var side: float
 var shoulder: Vector2
 var length: float
 var angles := Vector3(0.60, 0.10, -0.06)
+var _target_y_offset := 0.0
 var _origin: Vector2
 var _along: Vector2
 var _across: Vector2
@@ -27,7 +28,10 @@ func _init(duck: bool, left: bool) -> void:
 		_end = 246.0
 		_hand_scale = 0.49
 	else:
-		shoulder = Vector2(side * 53, -41)
+		# Lower the cat sleeves away from its cheek and onto the painted shirt.
+		# Keep existing gesture targets in torso-space while the joint moves down.
+		_target_y_offset = 10.0
+		shoulder = Vector2(side * 53, -41 + _target_y_offset)
 		length = 36.0
 		_origin = Vector2(124, 50) if left else Vector2(37, 50)
 		_along = Vector2(side * 0.47, 0.88).normalized()
@@ -40,6 +44,7 @@ func _init(duck: bool, left: bool) -> void:
 ## Equal-length two-link IK. Solve before blending so opposite elbow branches
 ## never flip on crossing a target, and no bone changes length in transition.
 func solve(x: float, y: float, roll: float, raised := false) -> Vector3:
+	y -= _target_y_offset
 	var direction := atan2(x, y)
 	var bend := acos(clampf(Vector2(x, y).length() / (2.0 * length), 0.34, 1.0))
 	if raised:
