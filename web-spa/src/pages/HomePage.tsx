@@ -14,11 +14,11 @@ import {PlayStoreLink} from "../components/PlayStoreLink";
 import {isCrewAndroidShell} from "../lib/platform";
 import {probeNativeDeviceCapabilities} from "../lib/deviceCapabilities";
 const HomePhotoEntry=lazy(()=>import("./HomePhotoEntry").then(module=>({default:module.HomePhotoEntry})));
+const MobileHomePage=lazy(()=>import("./MobileHomePage").then(module=>({default:module.MobileHomePage})));
+const DesktopHomePage=lazy(()=>import("./DesktopHomePage").then(module=>({default:module.DesktopHomePage})));
 const HomePortal=lazy(()=>import("./HomePortal").then(m=>({default:m.HomePortal})));
 import {formatResumePreview} from "./formatResumePreview";
 const HomeLiveBubble=lazy(()=>import("./HomeLiveBubble").then(m=>({default:m.HomeLiveBubble})));
-import {MobileHomePage} from "./MobileHomePage";
-import {DesktopHomePage} from "./DesktopHomePage";
 import {readLatestFriendActivity} from "../live/sessionTranscript";
 import {readUnfinishedNumberRound} from "../games/unfinishedNumberRound";
 import {fetchShortsFeed,shuffleShortsPosts,type ShortFeed} from "../teacher/shortsFeed";
@@ -203,7 +203,7 @@ export function HomePage(){
   })().catch(()=>{/* Book progress is optional when browser storage is unavailable. */});
   return()=>{live=false};
  },[renderDesktop]);
- return <><h1 className="sr-only">{t("showcase29.firstPractice")}</h1>{renderDesktop&&<DesktopHomePage recents={recents} featuredGame={featuredGame}/>}<div className="crew-home-legacy" aria-hidden="true" inert>{renderLegacy&&<Suspense fallback={null}><div className="crew-home">
+ return <><h1 className="sr-only">{t("showcase29.firstPractice")}</h1>{renderDesktop&&<Suspense fallback={null}><DesktopHomePage recents={recents} featuredGame={featuredGame}/></Suspense>}<div className="crew-home-legacy" aria-hidden="true" inert>{renderLegacy&&<Suspense fallback={null}><div className="crew-home">
   {orbAvailable&&<div className="crew-home-content"><Link to="/orb" className="crew-home-orb-quick">
    <span className="crew-home-orb-icon" aria-hidden="true">◉</span>
    <span className="crew-home-orb-quick-copy"><strong>Cyber Orb</strong><small>{market?.orb??(locale.language.startsWith("zh")?"選角色，開始背景語音聊天":"Choose a character for hands-free chat")}</small></span>
@@ -275,6 +275,6 @@ export function HomePage(){
   </div>
   <HomeLiveBubble/>
  </div></Suspense>}</div>
- {renderMobile&&<MobileHomePage/>}
+ {renderMobile&&<Suspense fallback={null}><MobileHomePage/></Suspense>}
  </>;
 }
