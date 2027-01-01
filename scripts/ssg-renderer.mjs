@@ -111,7 +111,9 @@ export async function prerenderPublicRoutes(root){
     articles.set(path,{day,item,seed});
    }
   }
-  return {pages:result,articles,research,related,guides,internationalPages,confusingPages};
+  const {lessons}=await vite.ssrLoadModule("/src/teacher/lessonLandings.ts");
+  for(const {path} of lessons)result.set("zh-TW:"+path,await renderStaticRoute(path,"zh-TW"));
+  return {lessons,pages:result,articles,research,related,guides,internationalPages,confusingPages};
  }finally{
   if(vite)await vite.close();
   for(const [key,value] of Object.entries(saved)){

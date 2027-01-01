@@ -305,6 +305,11 @@ export function trackAppOpen(){
 }
 
 /** Manual GA4 pageviews for React Router navigation (only safe campaign labels). */
+export function trackLessonLanding(step:"open"|"answer"|"speak",slug:string){
+ const {pathname,search}=window.location;
+ withGa4(ga=>ga.sendGa4Event("lesson_"+step,slug,pathname,search));
+}
+
 export function trackPageView(pathname:string){
  const at=Date.now();
  withGa4(ga=>ga.sendGa4PageView(pathname,at));

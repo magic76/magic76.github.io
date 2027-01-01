@@ -10,7 +10,7 @@ import react from "@vitejs/plugin-react";
 
 /** Build the same React source for Chromium 79 without modifying the normal
  * Vite configuration, root HTML, main manifest or modern hashed assets. */
-export async function buildTvCompat(root,out){
+export async function buildTvCompat(root,out,lessons=[]){
  const temporary=mkdtempSync(join(tmpdir(),"koolo-tv-"));
  try{
   const webRoot=join(root,"web-spa");
@@ -23,7 +23,7 @@ export async function buildTvCompat(root,out){
    mode:"tv-compat",
    publicDir:false,
    plugins:[react()],
-   define:{__CREW_BUILD_INFO__:JSON.stringify(info)},
+   define:{__LESSON_SLUGS__:JSON.stringify(lessons.map(l=>l.slug)),__LESSON_LANDINGS__:JSON.stringify(lessons),__CREW_BUILD_INFO__:JSON.stringify(info)},
    build:{
     target:"chrome79",
     cssTarget:"chrome79",

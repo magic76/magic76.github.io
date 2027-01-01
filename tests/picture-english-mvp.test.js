@@ -561,3 +561,34 @@ test("fullscreen duck dock and recap chips pair foreground with their own surfac
  assert.match(player,/\.duck-recap-item\{[^}]*background:var\(--surface\);color:var\(--text\)/);
  assert.match(tips,/\.duck-show-subtitles \.duck-show-part-label\{[^}]*color:#f7d26a/);
 });
+
+test("lesson landing projects the original story, bilingual prompt and chunks without bundling the catalog",()=>{
+ const context=vm.createContext({});
+ const project=["web-spa/src/teacher/duckWordStories.ts","scripts/lessonLandings.ts"].map(file=>
+  stripTypeScriptTypes(fs.readFileSync(file,"utf8")).replace(/^import[^\n]*\n/gm,"").replace(/^export /gm,"")).join("\n");
+ vm.runInContext(source+"\n"+project+"\nglobalThis.entries=landings",context);
+ const [take]=context.entries;
+ const original=api().PICTURE_ENGLISH_LESSONS.find(item=>item.id==="take");
+ assert.equal(take.path,"/learn/take");
+ assert.equal(take.image,original.anchor.image);
+ assert.equal(take.story,original.anchor.story);
+ assert.equal(take.prompt+" "+take.reply,"Take your time. I'll take a seat.");
+ assert.match(take.choices[take.answer],/慢慢來/);
+ assert.deepEqual(Array.from(take.blocks,b=>b.text),["take a seat","take a break"]);
+ assert.ok(fs.existsSync("web-spa/public"+take.image));
+ assert.ok(JSON.stringify(take).length<1600);
+});
+
+test("lesson OAuth return is short-lived, single-use and limited to published slugs",()=>{
+ const store=new Map();
+ const context=vm.createContext({__LESSON_SLUGS__:["take"],sessionStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)}});
+ vm.runInContext(stripTypeScriptTypes(fs.readFileSync("web-spa/src/lib/lessonContinuation.ts","utf8")).replace(/^export /gm,""),context);
+ context.rememberLesson("take");
+ assert.equal(context.takeLesson(),"/learn/take?step=speak");
+ assert.equal(context.takeLesson(),undefined);
+ context.rememberLesson("//example.org");
+ assert.equal(context.takeLesson(),undefined);
+ context.rememberLesson("take");
+ store.forEach((v,k)=>store.set(k,JSON.stringify({slug:"take",at:Date.now()-610000})));
+ assert.equal(context.takeLesson(),undefined);
+});

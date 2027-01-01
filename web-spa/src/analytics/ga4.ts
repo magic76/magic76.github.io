@@ -135,7 +135,7 @@ export function sendGa4PageView(pathname:string,now=Date.now()){
  pageReferrer=referral;
 }
 
-export function sendGa4Event(event:string,detail:string,pathname=window.location.pathname){
+export function sendGa4Event(event:string,detail:string,pathname=window.location.pathname,campaign=""){
  if(enabledState===false||!setGa4Enabled(true))return;
  // Event and detail are fixed allowlisted enums from usage.ts.
  const path=safeGa4Path(pathname);
@@ -148,6 +148,7 @@ export function sendGa4Event(event:string,detail:string,pathname=window.location
   page_location:window.location.origin+path+
    (!lastViewPath&&path===landingPath?landingCampaign:""),
   ...(aiSource?{crew_ai_source:aiSource}:{}),
+  ...(campaign?Object.fromEntries(new URLSearchParams(safeGa4CampaignQuery(campaign))):{}),
   ...(detail?{crew_detail:detail}:{})
  });
 }

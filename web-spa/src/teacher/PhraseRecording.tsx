@@ -4,7 +4,7 @@ import{Link}from"react-router-dom";
 import{speakLearningText,stopLearningSpeech}from"./learningSpeech";
 
 /** One phrase at a time; recordings never leave browser memory. */
-export function PhraseRecording({text,language}:{text:string;language:string}){
+export function PhraseRecording({text,language,onRecordStart,onRecorded}:{text:string;language:string;onRecordStart?:()=>void;onRecorded?:()=>void}){
  const{t}=useTranslation("teacher");
  const[status,setStatus]=useState<"idle"|"requesting"|"recording">("idle"),[audio,setAudio]=useState<string|null>(null),[error,setError]=useState(""),[playing,setPlaying]=useState(false);
  const generation=useRef(0),recorder=useRef<MediaRecorder|null>(null),stream=useRef<MediaStream|null>(null),url=useRef<string|null>(null),playback=useRef<HTMLAudioElement|null>(null),speaking=useRef(false);
@@ -34,6 +34,7 @@ export function PhraseRecording({text,language}:{text:string;language:string}){
     media.getTracks().forEach(track=>track.stop());if(stream.current===media)stream.current=null;
     if(session!==generation.current)return;
     recorder.current=null;setStatus("idle");
+    if(chunks.length&&onRecorded){onRecorded();return}
     if(chunks.length){const next=URL.createObjectURL(new Blob(chunks,{type:r.mimeType||"audio/webm"}));url.current=next;setAudio(next)}
     else setError(t("phrasebook.recordError"));
    };
@@ -41,6 +42,12 @@ export function PhraseRecording({text,language}:{text:string;language:string}){
    r.start();setStatus("recording");
   }catch{if(session===generation.current){release();setStatus("idle");setError(t("phrasebook.recordError"))}}
  }
+ if(onRecorded)return <>
+  <button type="button" disabled={status==="requesting"} onClick={()=>{if(status==="recording")recorder.current?.stop();else{onRecordStart?.();void record()}}}>
+   {status==="recording"?"唸完了":status==="requesting"?"請允許使用麥克風":"開始說"}
+  </button>
+  {error&&<small role="alert">{error}</small>}
+ </>;
  const busy=status!=="idle";
  return <div className="crew-phrase-recording">
   <small>{t("phrasebook.recordIntro")}</small>

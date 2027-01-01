@@ -1,0 +1,44 @@
+.lesson-landing {
+ min-height:100svh; display:grid; place-items:center; padding: max(16px,env(safe-area-inset-top)) 18px max(16px,env(safe-area-inset-bottom));
+ background:var(--koolo-cream); color:var(--koolo-ink); font-size:var(--koolo-text-body); line-height:1.55;
+}
+.landing-stage {width:min(100%,460px); display:grid; gap:clamp(14px,3svh,28px)}
+.landing-stage figure {margin:0; overflow:hidden; border-radius:var(--koolo-radius); background:var(--surface)}
+.landing-stage img {display:block; width:100%; height:auto}
+.landing-stage figcaption {padding:12px; text-align:center; color:var(--koolo-plum); font-weight:700}
+.landing-stage section {display:grid; align-content:center; gap:clamp(10px,1.7svh,16px)}
+.landing-stage :is(h1,p,dl,dd) {margin:0}
+.landing-stage h1 {font-size:clamp(28px,7.8vw,38px); line-height:1.2; letter-spacing:-.025em; color:var(--koolo-ink)}
+.landing-stage strong,.landing-stage dt {font-size:var(--koolo-text-lg);font-weight:700}
+.landing-stage :is(p,dd,small) {color:var(--koolo-plum)}
+.landing-stage small {font-size:var(--koolo-text-sm)}
+.landing-stage button {
+ display:flex; align-items:center; justify-content:center; gap:14px; min-height:54px; width:100%;
+ cursor:pointer; font:inherit; font-weight:700; text-decoration:none; border:1px solid transparent;
+ background:var(--koolo-primary); color:var(--surface); border-radius:var(--koolo-radius); transition:transform 160ms;
+}
+.landing-stage :is(.landing-choice,.landing-save) {background:var(--surface); color:var(--koolo-ink); border-color:var(--koolo-line)}
+.landing-stage .landing-choice {justify-content:flex-start; padding:8px 16px; font-size:var(--koolo-text-lg)}
+.landing-choice span {color:var(--koolo-plum); font-size:var(--koolo-text-body); width:30px; line-height:30px; background:var(--surface-alt);border-radius:50%}
+.landing-stage dl {background:var(--surface); border-radius:var(--koolo-radius); padding:2px 16px}
+.landing-stage dl div {display:flex; justify-content:space-between; align-items:center; padding:12px 0; gap:8px}
+.landing-stage dl div+div {border-top:1px solid var(--koolo-line)}
+.landing-actions {display:flex;gap:10px}
+.landing-mic {position:relative}
+.landing-mic svg {position:absolute; top:16px; left:20px; width:22px;height:22px;pointer-events:none; color:var(--surface);fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+@media(min-width:900px){.landing-stage{width:min(100%,1100px);grid-template-columns:1.4fr 1fr;align-items:center;gap:48px}}
+@media(prefers-reduced-motion:no-preference){
+ .landing-stage button:active {transform:scale(.98)}
+ .landing-stage figcaption {animation:landing-pop 220ms ease-out}
+ @keyframes landing-pop {from{transform:translateY(8px);opacity:0}}
+}
+.landing-scene {position:relative;overflow:hidden}
+.landing-clock {position:absolute;left:44%;top:56%;width:14%;aspect-ratio:1;border:4px solid var(--koolo-plum);background:var(--surface);border-radius:50%;transform:rotate(-15deg)}
+.landing-clock::before {content:"";position:absolute;left:46%;bottom:46%;width:26%;height:36%;border:solid var(--koolo-ink);border-width:0 0 3px 3px}
+.landing-steam {position:absolute;left:72%;bottom:45%;height:14%;width:3%;border-left:3px solid var(--surface);border-radius:50%;box-shadow:-8px 4px 2px -3px var(--surface)}
+@media(prefers-reduced-motion:no-preference){
+ .landing-clock {animation:landing-catch 240ms ease-out}
+ .landing-steam {animation:landing-sip 1.6s ease-out infinite}
+ @keyframes landing-catch {from{transform:translate(200%,-240%) rotate(100deg)}}
+ @keyframes landing-sip {to{transform:translate(-6px,-70%);opacity:0}}
+}

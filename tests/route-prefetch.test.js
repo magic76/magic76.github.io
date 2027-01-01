@@ -5,7 +5,7 @@ const vm=require("node:vm");
 const {stripTypeScriptTypes}=require("node:module");
 const path=require("node:path");
 const read=file=>fs.readFileSync(path.resolve(__dirname,"../",file),"utf8");
-const source=read("web-spa/src/runtime/routePrefetch.ts");
+const source=read("web-spa/src/runtime/canPrefetch.ts")+read("web-spa/src/runtime/routePrefetch.ts").replace(/^import[^\n]+/gm,"");
 const code=stripTypeScriptTypes(source,{mode:"strip"}).replace(/\bexport\s+/g,"");
 const {routePrefetchPlan,scheduleRoutePrefetch}=vm.runInNewContext(code+"\n({routePrefetchPlan,scheduleRoutePrefetch})");
 const turn=()=>new Promise(resolve=>setImmediate(resolve));
