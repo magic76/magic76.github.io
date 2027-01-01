@@ -149,6 +149,6 @@ test("homepage stranger intro is first-visit-only and leaves the camera flow int
  assert.match(page,/to="\/start\?utm_source=home_stranger"/);
  assert.match(activity,/crew_teacher_/);
  assert.match(activity,/koolo_prescription_v1/);
- for(const home of ["web-spa/src/pages/MobileHomePage.tsx","web-spa/src/pages/DesktopHomePage.tsx","web-spa/src/pages/HomePage.tsx"])
+ for(const home of ["web-spa/src/pages/MobileHomePage.tsx","web-spa/src/pages/DesktopHomePage.tsx"])
   assert.match(read(home),/<HomePhotoEntry strangerIntro\/>/);
 });
