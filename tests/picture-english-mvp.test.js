@@ -448,8 +448,8 @@ test("pizza pilot authors natural actor turns, stable cues and a transfer quiz w
  assert.equal(beats.find(b=>b.cue==="repeat").cardText,"give back");
  assert.ok(pictureStories.filter(r=>r.id!=="get"&&r.id!=="hard-vs-hardly").every(r=>storyBeats(r,true).every(b=>!b.speaker)));
  const show=read("PictureEnglishDuckShow.tsx");
- assert.match(show,/stageClockPlaying=stagePlaying&&\(!beat.speaker\|\|muted\|\|stageStartedKey===voiceCueKey\)/);
- assert.match(show,/onPlayback:audio=>\{if\(current\(\)\)\{playbackStarted=true;speaking.current=true;setStageSpeaker\(cur.speaker\?\?"duck"\);if\(cur.speaker\)setStageStartedKey\(voiceCueKey\)/);
+ assert.match(show,/stageClockPlaying=stagePlaying&&\(!beat.speechText\|\|muted\|\|stageStartedKey===voiceCueKey\)/);
+ assert.match(show,/onPlayback:audio=>\{if\(current\(\)\)\{playbackStarted=true;speaking.current=true;setStageSpeaker\(cur.speaker\?\?"duck"\);setStageStartedKey\(voiceCueKey\)/);
 });
 
 test("hard vs hardly pilot keeps the approved B dialogue and a real quiz before the answer",()=>{
@@ -526,7 +526,7 @@ test("compact English tip quiz uses the actual rendered Godot duck poses and cur
 test("board types English before showing the translation, with timed and audio playback",()=>{
  const show=fs.readFileSync("web-spa/src/teacher/useDuckShowCanvas.ts","utf8");
  const helpers=show.slice(show.indexOf("function boardProgress("),show.indexOf("type DuckShowAnimState="));
- const {boardLetterCount,boardProgress,chalkSpans,boardTokens}=vm.runInNewContext(stripTypeScriptTypes(helpers,{mode:"strip"})+"\n;({boardLetterCount,boardProgress,chalkSpans,boardTokens})");
+ const {boardLetterCount,boardProgress,chalkSpans,boardTokens}=vm.runInNewContext(stripTypeScriptTypes(helpers+fs.readFileSync("web-spa/src/teacher/duckChalk.ts","utf8").replace("export function","function"),{mode:"strip"})+"\n;({boardLetterCount,boardProgress,chalkSpans,boardTokens})");
  const line="He gives the crust back to me.";
  assert.deepEqual(Array.from(chalkSpans(line,["","","give back"]),hit=>line.slice(hit.start,hit.end)),["gives","back"]);
  assert.ok(boardTokens("我用 give back。").includes("give"));
@@ -542,13 +542,14 @@ test("board types English before showing the translation, with timed and audio p
 });
 
 test("Godot blackboard and optional captions emphasize whole contrasting phrases with accessible motion",()=>{
- const canvas=fs.readFileSync("web-spa/src/teacher/useDuckShowCanvas.ts","utf8");
- const matchSource=canvas.slice(canvas.indexOf("function chalkSpans("),canvas.indexOf("function boardTokens("));
+ const matchSource=fs.readFileSync("web-spa/src/teacher/duckChalk.ts","utf8").replace("export function","function");
  const chalkSpans=vm.runInNewContext(stripTypeScriptTypes(matchSource,{mode:"strip"})+";chalkSpans");
  const line="I work hard, but you hardly work. Actually, she works hardly at all.";
  const hits=Array.from(chalkSpans(line,["work hard","hardly work","actually"])).sort((a,b)=>a.start-b.start);
  assert.deepEqual(hits.map(({start,end,color})=>[line.slice(start,end),color]),[["work hard","#ffdf75"],["hardly work","#82f3da"],["Actually","#ffb9d4"]]);
  assert.equal(chalkSpans("Hardly!",["hard"]).length,0);
+ assert.equal(chalkSpans("I got the last slice!",["get"]).length,1);
+ assert.equal(chalkSpans("You’re giving it back?",["give back"]).length,2);
  const split="Can you give the cake back?";
  assert.deepEqual(Array.from(chalkSpans(split,["give back"]),hit=>split.slice(hit.start,hit.end)),["give","back"]);
  const component=fs.readFileSync("web-spa/src/teacher/DuckChalkText.tsx","utf8");
@@ -561,7 +562,7 @@ test("Godot blackboard and optional captions emphasize whole contrasting phrases
  assert.match(show,/className="duck-godot-board-en" lang="en">\{chalkText\}/);
  assert.match(show,/className="duck-show-sub-en" lang="en">\{chalkText\}/);
  assert.match(show,/\(!guided\|\|revealed===beat\)&&beat.subtitleZh/);
- const css=fs.readFileSync("web-spa/src/teacher/duckShowPlayer.css","utf8");
+ const css=fs.readFileSync("web-spa/src/teacher/duckChalk.css","utf8")+fs.readFileSync("web-spa/src/teacher/duckShowPlayer.css","utf8");
  assert.match(css,/@keyframes duck-chalk-sweep/);
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{\.duck-chalk-highlight\{animation:none\}\}/);
  assert.match(css,/\.duck-godot-board-en,\.duck-godot-board-translation\{[^}]*overflow-wrap:anywhere/);

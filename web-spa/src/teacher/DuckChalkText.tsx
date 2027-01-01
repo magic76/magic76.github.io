@@ -1,5 +1,6 @@
+import "./duckChalk.css";
 import type {ReactElement} from "react";
-import {chalkSpans} from "./useDuckShowCanvas";
+import {chalkSpans} from "./duckChalk";
 
 /** Keep the full sentence readable; only the syllabus phrases receive chalk ink. */
 export function DuckChalkText({text,phrases,quiz=false}:{text:string;phrases:string[];quiz?:boolean}){

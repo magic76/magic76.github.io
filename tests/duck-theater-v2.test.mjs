@@ -212,9 +212,12 @@ test("standalone /demo/duck-theater route is lazy-loaded in App.tsx and cleans u
   assert.match(pageSrc, /stopLearningSpeech\(\)/);
   assert.match(pageSrc, /prefers-reduced-motion:\s*reduce/);
   assert.match(pageSrc, /PIPER_CAT_VOICE_ID/);
-  assert.match(pageSrc, /piperPitchScale:\s*0\.9/);
-  assert.match(pageSrc, /pitch:\s*0\.72/);
-  assert.match(pageSrc, /pitch:\s*1\.35/);
+  assert.match(pageSrc, /duckSpeechDelivery\(\{ id: beat.id, speaker: cat \? "cat" : "duck" \}/);
+  assert.match(pageSrc, /const syncVoiceTimeline = Boolean\(beat.lineEn\)/);
+  assert.match(pageSrc, /preparePiperSpeech\(next.lineEn, "normal", direction.rateScale, direction.piperPitchScale, direction.piperVoiceId\)/);
+  assert.match(pageSrc, /<DuckChalkText key=\{beatKey\} text=\{beat.lineEn\} phrases=\{episode.phraseComparisons.map\(\(item\) => item.en\)\} quiz=\{state.phase === "choosing"\}/);
+  assert.match(pageSrc, /voiceIndex: cat \? 1 : 0/);
+  assert.match(pageSrc, /piperVoiceId: cat \? PIPER_CAT_VOICE_ID : undefined/);
 });
 
 test("processed V2 WebP assets and manifest exist on disk", () => {
