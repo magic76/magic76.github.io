@@ -78,6 +78,9 @@
 .duck-show-subtitles[data-class] .duck-show-sub-en{font-size:clamp(16px,4.4vw,18px);text-wrap:balance}
 .duck-show-subtitles[data-class] .duck-show-sub-zh{font-size:15px;text-wrap:pretty}
 
+/* Match the theater's focused player from the moment the show page mounts;
+   the lesson header itself keeps the Back, picker and reading controls. */
+body:has(.picture-english-page[data-show]) :is(.app-header,.crew-mobile-dock,.global-nav){display:none}
 .picture-english-page[data-show]{width:min(100%,1040px);padding-inline:clamp(4px,1vw,10px);padding-top:2px}
 .picture-english-page[data-show] .picture-english-head{gap:4px;margin-bottom:4px}
 .picture-english-page[data-show] .picture-english-back,.picture-english-read{width:44px;box-sizing:border-box}
