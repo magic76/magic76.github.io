@@ -1,7 +1,6 @@
 // Speculative route resources only: never mount a page or start a session.
 type Task=()=>Promise<unknown>;
-type NetworkInfo={saveData?:boolean;effectiveType?:string;downlink?:number};
-type PrefetchWindow=Window&{navigator:Navigator&{connection?:NetworkInfo}};
+import {canPrefetch,type PrefetchWindow} from "./canPrefetch";
 const hubs=["/learn","/notes","/me","/"] as const;
 const next:Record<string,readonly string[]>={
  // Warm the most likely next destination only. Pronunciation, experimental
@@ -16,18 +15,13 @@ export function routePrefetchPlan(pathname:string):string[]{
 }
 const complete=new WeakSet<Task>();
 let inFlight:Promise<void>|undefined;
-function allowed(browser:PrefetchWindow){
- const connection=browser.navigator.connection;
- return browser.document.visibilityState==="visible"&&browser.navigator.onLine!==false&&
-  !connection?.saveData&&connection?.effectiveType==="4g"&&(connection.downlink??0)>=5;
-}
 /** Wait for the current document and route to settle, then warm one route at a time.
  * Dynamic imports already underway cannot be aborted; navigation cancels the rest.
  */
 export function scheduleRoutePrefetch(tasks:readonly Task[],browser:PrefetchWindow=window){
  if(!tasks.length)return ()=>{};
  let cancelled=false,index=0,timer:number|undefined,idle:number|undefined;
- const pending=()=>!cancelled&&allowed(browser);
+ const pending=()=>!cancelled&&canPrefetch(browser);
  function schedule(delay=600){
   if(!pending())return;
   timer=browser.setTimeout(()=>{

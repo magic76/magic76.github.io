@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, rmSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
+import {landings} from "./scripts/lessonLandings";
 import react from "@vitejs/plugin-react";
 import {createCrewPwaIcon,createCrewShortcutIcon} from "./scripts/pwa-icons.mjs";
 
@@ -133,7 +134,7 @@ export default defineConfig(({ command }) => {
         }
       }
     }],
-    define: { __CREW_BUILD_INFO__: JSON.stringify(buildInfo) },
+    define: { __LESSON_SLUGS__:JSON.stringify(landings.map(l=>l.slug)), __LESSON_LANDINGS__:JSON.stringify(landings), __CREW_BUILD_INFO__: JSON.stringify(buildInfo) },
     build: {
       manifest: true,
       outDir: isCloudflareBuild ? "../dist" : "../crew-app",

@@ -1,3 +1,4 @@
+import {lessonReturn,rememberLesson,takeLesson} from "../lib/lessonContinuation";
 import {rememberTeacherVoiceSignIn,takeTeacherVoiceSignIn,TEACHER_VOICE_CONTINUATION,TEACHER_VOICE_ROUTE} from "../lib/teacherVoiceSignIn";
 import {clearLegacySpeakingLevels} from "../teacher/speakingLevelMemory";
 import {invalidateAdminDisplayAccess} from "../lib/adminDisplayAccess";
@@ -75,9 +76,13 @@ export function AccountPage({onTeacherVoiceSignIn}:{onTeacherVoiceSignIn?:()=>vo
   }catch{setError(t("auth.signOutFailed"))}
   finally{setBusy(false)}
  }
+ const lessonSlug=query.get("continue")?.match(/^lesson-([a-z0-9-]+)$/)?.[1]||"";
+ const lessonContinuation=lessonReturn(lessonSlug);
  const cameraContinuation=query.get("continue")==="camera-companion";
  const teacherContinuation=Boolean(onTeacherVoiceSignIn)||query.get("continue")===TEACHER_VOICE_CONTINUATION;
  const rememberContinuation=()=>{
+  takeLesson();
+  if(lessonContinuation){takeTeacherVoiceSignIn();takeCameraCompanionSignIn();rememberLesson(lessonSlug)}
   if(cameraContinuation){takeTeacherVoiceSignIn();rememberCameraCompanionSignIn();}
   if(teacherContinuation){takeCameraCompanionSignIn();rememberTeacherVoiceSignIn();}
  };
@@ -90,15 +95,18 @@ export function AccountPage({onTeacherVoiceSignIn}:{onTeacherVoiceSignIn?:()=>vo
  };
  useEffect(()=>{
   if(geminiFirst||loading)return;
-  if(authNotice){takeCameraCompanionSignIn();takeTeacherVoiceSignIn();return}
+  if(authNotice){takeLesson();takeCameraCompanionSignIn();takeTeacherVoiceSignIn();return}
   if(!state?.enabled||!state.user?.id)return;
   const pendingCamera=takeCameraCompanionSignIn(),pendingTeacher=takeTeacherVoiceSignIn();
-  if(cameraContinuation||(!teacherContinuation&&pendingCamera))navigate(CAMERA_COMPANION_HOME_ROUTE,{replace:true});
+  const pendingLesson=takeLesson();
+  const lesson=lessonContinuation||(!teacherContinuation&&!cameraContinuation&&pendingLesson);
+  if(lesson)navigate(lesson,{replace:true});
+  else if(cameraContinuation||(!teacherContinuation&&pendingCamera))navigate(CAMERA_COMPANION_HOME_ROUTE,{replace:true});
   else if(teacherContinuation||pendingTeacher){
    navigate(TEACHER_VOICE_ROUTE,{replace:true,state:{confirmVoiceStart:true}});
    onTeacherVoiceSignIn?.();
   }
- },[authNotice,cameraContinuation,teacherContinuation,geminiFirst,loading,navigate,onTeacherVoiceSignIn,state]);
+ },[lessonContinuation,authNotice,cameraContinuation,teacherContinuation,geminiFirst,loading,navigate,onTeacherVoiceSignIn,state]);
  const noticeKey=!loading&&state?accountAuthNoticeKey(authNotice,Boolean(state.user)):null;
  const lastMethod=!loading&&state?.enabled&&!state.user?readLastSignInMethod():null;
  const lastBadge=<span className="crew-account-last-provider">{t("auth.lastProvider")}</span>;

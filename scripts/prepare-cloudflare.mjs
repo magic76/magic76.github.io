@@ -163,7 +163,7 @@ cpSync(briefing,join(out,"briefings"),{recursive:true});
 // The actual React App is rendered at build time for public routes. Vite handles
 // TSX/assets; we reuse the old SEO files ONLY for their head metadata (title,
 // canonical, hreflang, social images and JSON-LD). No marketing HTML is shipped.
-const {pages:prerendered,articles,research,related,guides,internationalPages,confusingPages}=await prerenderPublicRoutes(root);
+const {lessons,pages:prerendered,articles,research,related,guides,internationalPages,confusingPages}=await prerenderPublicRoutes(root);
 // Put the public hydration seed AFTER the visible markup so it does not delay
 // discovery of the LCP photo. No new runtime request or JS bundle import.
 // Static 1200x630 OG PNGs, emitted at build time only.
@@ -307,6 +307,8 @@ for(const prefix of ["","/en"]){
 // Use two exact-depth placeholder rules; /en/research/ hub remains untouched.
 // Cloudflare Pages _redirects supports these dynamic placeholder 301 rules.
 const rules=[
+ // Only published lesson slugs redirect. Keep /en/learn and /en/learn/plan intact.
+ ...lessons.flatMap(({path})=>["","/"].map(suffix=>"/en"+path+suffix+" "+path+"/ 301")),
  ...["","/en"].flatMap(prefix=>[["/play","/games/"],["/fortune/ecpay/test","/fortune/"]].flatMap(([route,target])=>[prefix+route+" "+prefix+target+" 301",prefix+route+"/ "+prefix+target+" 301"])),
  ...["","/en"].flatMap(prefix=>["/timeline","/timeline/compare","/timeline/live"].flatMap(route=>[prefix+route+" "+prefix+"/explore/ 301",prefix+route+"/ "+prefix+"/explore/ 301"])),
  ...["","/en"].flatMap(prefix=>["/timeline/simulate","/timeline/observe","/timeline/observe/classic"].flatMap(route=>[prefix+route+" "+prefix+"/games/ 301",prefix+route+"/ "+prefix+"/games/ 301"])),
@@ -604,6 +606,16 @@ const makeLocalizedHtml=(entry,body,htmlLinks)=>{
  const heroPreload=path==="/start"?newline+'<link rel="preload" as="image" href="/brand/start-hero-bg-mobile.webp" media="(max-width:859px)" fetchpriority="high">'+newline+'<link rel="preload" as="image" href="/brand/start-hero-bg.webp" media="(min-width:860px)" fetchpriority="high">':"";
  return head+routeCssLinks(path)+heroPreload+newline+localizedSeoHead(entry,htmlLinks)+newline+dynamicGuard+'</head><body'+(theme?' class="'+theme+'"':"")+'><div id="root" data-crew-ssg-path="'+ssgPath+'">'+page+'</div>'+bootMarkup+'</body></html>';
 };
+for(const {path,title,story,image} of lessons){
+ ssgRouteEntries[path]=["src/teacher/LessonLanding.tsx"];
+ const body=prerendered.get("zh-TW:"+path);
+ if(!body?.includes('class="lesson-landing"'))throw Error("Missing lesson SSG: "+path);
+ const html=makeLocalizedHtml({locale:"zh-TW",path,title,description:story},body,
+  '<meta property="og:image" content="https://koolo.app'+escapeHtml(image)+'">\n<meta name="twitter:card" content="summary_large_image">\n<meta name="twitter:image" content="https://koolo.app'+escapeHtml(image)+'">');
+ const target=join(out,path.slice(1),"index.html");
+ mkdirSync(dirname(target),{recursive:true});
+ writeFileSync(target,html);
+}
 // The base-locale word lessons share the same validated HTML publisher and reciprocal alternates.
 const wordSitemap=publishInternationalPages({out,pages:confusingPages.map(entry=>({...entry,lastmod:seoLastmod(entry.path.slice(1))})),rendered:prerendered,sitemap:fullSitemap,makeHtml:makeLocalizedHtml});
 const hubSitemap=publishInternationalPages({out,pages:PUBLIC_HUB_PAGES.map(entry=>({...entry,lastmod:seoLastmod(entry.path.slice(1))})),rendered:prerendered,sitemap:wordSitemap,makeHtml:makeLocalizedHtml});
@@ -691,6 +703,6 @@ for(const name of ["site.webmanifest","sw.js","offline.html","favicon.svg","favi
 }
 addPwaHeadToHtml(out);
 // Copy only the isolated TV subtree after the normal site is completely prepared.
-await buildTvCompat(root,out);
+await buildTvCompat(root,out,lessons);
 // Optionally include the opt-in Godot stage preview bundle after PWA head injection.
 await includeGodotStagePreview(root,out);

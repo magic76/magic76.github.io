@@ -1,3 +1,5 @@
+declare const __LESSON_SLUGS__:string[];
+const lessonSlugs=__LESSON_SLUGS__;
 import {isLearningLanguageEntry} from "./onboarding/learningLanguagePreference";
 import{Navigate,Route,Routes,useLocation,useParams}from"react-router-dom";
 import {useAndroidBackNavigation} from "./runtime/androidBack";
@@ -6,7 +8,7 @@ import{useFortuneDomainRedirect}from"./lib/useFortuneDomainRedirect";
 import{useEffect,useLayoutEffect,use,lazy as reactLazy,Suspense,type ReactNode}from"react";
 import{useTranslation}from"react-i18next";
 import{uiLocaleFailedToLoad,loadUiNamespace,pendingProductCatalogs,warmProductCatalogs,usesSharedBaseCatalogs,type RouteNamespace}from"./i18n";
-import{routePrefetchPlan,scheduleRoutePrefetch}from"./runtime/routePrefetch";
+import {canPrefetch} from "./runtime/canPrefetch";
 // The same lazy loader serves navigation and speculation. A background failure
 // must not poison the loader before the user actually visits the page.
 type LazyComponent=Awaited<ReturnType<Parameters<typeof reactLazy>[0]>>["default"];
@@ -78,6 +80,7 @@ const LearningLanguageGate=lazy(()=>import("./onboarding/LearningLanguageGate"),
 const AdventurePage=lazy(()=>import("./pages/AdventurePage"));
 const ChatSectionPage=lazy(()=>import("./pages/ChatSectionPage"));
 const CustomFriendsPage=lazy(()=>withNamespace("voice",import("./souls/CustomFriendsPage")));
+const LessonLanding=lazy(()=>import("./teacher/LessonLanding"));
 const LearnSectionPage=lazy(()=>withNamespace("lesson",import("./pages/LearnSectionPage")));
 const NotesPage=lazy(()=>withNamespace("photoNoteClass",import("./pages/NotesPage")).then(m=>({default:m.NotesPage})));
 const LearningPlanPage=lazy(()=>import("./pages/LearningPlanPage"));
@@ -94,25 +97,24 @@ export const preloadInitialHome=VoicePortalPage.preload;
 // catalog gate and lazy chunk as the single source of loading truth.
 const routeWarmers:Record<string,()=>Promise<unknown>>={
  "/":preloadInitialHome,
- "/portal":VoicePortalPage.preload,
  "/learn":LearnSectionPage.preload,
  "/notes":NotesPage.preload,
- "/chat":ChatSectionPage.preload,
- "/adventure":AdventurePage.preload,
- "/explore":ExploreSectionPage.preload,
  "/me":MeSectionPage.preload,
  "/teacher/live":TeacherLivePage.preload,
- "/teacher/pronunciation":()=>Promise.all([TeacherLayout.preload(),PronunciationPage.preload()]),
  "/friend/live":()=>Promise.all([warmProductCatalogs(),FriendLivePage.preload()]),
- "/lab/ai-talk":()=>Promise.all([warmProductCatalogs(),AiTalkLab.preload()]),
  "/games":()=>Promise.all([warmProductCatalogs(),CrewPlayHubPage.preload()]),
- "/explore/translate":()=>Promise.all([warmProductCatalogs(),LiveTranslationPage.preload()]),
- "/fortune":()=>Promise.all([warmProductCatalogs(),FortuneLayout.preload(),FortuneHomePage.preload()])
 };
 function RoutePrefetch({pathname}:{pathname:string}){
  // This component is inside the route Suspense boundary; its layout effect
  // starts only when the route is committed and is cleaned up when hidden.
- useLayoutEffect(()=>scheduleRoutePrefetch(routePrefetchPlan(pathname).map(route=>routeWarmers[route])),[pathname]);
+ useLayoutEffect(()=>{
+  if(!canPrefetch(window)||!/^\/(?:learn|notes|me|adventure)?\/*$/.test(pathname))return;
+  let cancelled=false,stop:(()=>void)|undefined;
+  void import("./runtime/routePrefetch").then(({routePrefetchPlan,scheduleRoutePrefetch})=>{
+   if(!cancelled)stop=scheduleRoutePrefetch(routePrefetchPlan(pathname).map(route=>routeWarmers[route]));
+  }).catch(()=>{/* Navigation loads routes independently. */});
+  return ()=>{cancelled=true;stop?.()};
+ },[pathname]);
  return null;
 }
 // zh-TW is the canonical *unprefixed* locale; old prefixed bookmarks still work.
@@ -172,6 +174,7 @@ export function App(){const {t}=useTranslation("common");useEffect(()=>{trackApp
 <Route path="/town" element={<Navigate to="/explore" replace/>}/>
 <Route path="/magic" element={<Navigate to="/explore" replace/>}/>
  <Route path="/souls" element={<Navigate to="/" replace/>}/>
+<Route path="/learn/:slug" element={<LessonLanding/>}/>
 <Route path="/learn" element={<AppChrome product="teacher"><LearnSectionPage languageGate={languageGate}/></AppChrome>}/>
 <Route path="/notes" element={<AppChrome product="home"><NotesPage/></AppChrome>}/>
 <Route path="/learn/plan" element={<AppChrome product="teacher"><LearningPlanPage/></AppChrome>}/>
@@ -233,4 +236,4 @@ export function App(){const {t}=useTranslation("common");useEffect(()=>{trackApp
 <Route path="/fortune/live" element={<FortuneLivePage/>}/>
 <Route path="/zh-TW/*" element={<ZhTwCanonicalRedirect/>}/>
 <Route path="*" element={<Navigate to="/" replace/>}/>
-</Routes><RoutePrefetch pathname={pathname}/>{/^\/teacher\/(?:live|pronunciation)\/*$/.test(pathname)&&<VoiceRouteReady/>}</ProductCatalogGateForPath></Suspense></GameRouteMonitor></RouteErrorBoundary>{!isFortuneDomain()&&!privateBoardRoute&&!/^\/first-sentence\/*$/.test(pathname)&&!/^\/features\/*$/.test(pathname)&&!/^\/start(?:\/.*)?$/.test(pathname)&&!pathname.endsWith("/live")&&pathname!=="/teacher/board"&&pathname!=="/lab/ai-talk"&&pathname!=="/lab/ai-talk/"&&!pathname.startsWith("/demo/")&&!/^\/explore\/translate\/*$/.test(pathname)&&<GlobalNav active={active} mobileImmersive={false} portalPreview={portalPreview} dark={portalPreview&&/^\/portal\/*$/.test(pathname)}/>}{(pathname==="/"||pathname==="/settings")&&<OptionalWidgetBoundary><Suspense fallback={null}><OnboardingGate pathname={pathname}/></Suspense></OptionalWidgetBoundary>}{/^\/teacher\/practice\/*$/.test(pathname)&&languageGate}<OptionalWidgetBoundary><Suspense fallback={null}><CrewUpdateNotice pathname={pathname}/></Suspense></OptionalWidgetBoundary>{pathname==="/"&&<OptionalWidgetBoundary><Suspense fallback={null}><CrewInstallNudge/></Suspense></OptionalWidgetBoundary>}</>}
+</Routes><RoutePrefetch pathname={pathname}/>{/^\/teacher\/(?:live|pronunciation)\/*$/.test(pathname)&&<VoiceRouteReady/>}</ProductCatalogGateForPath></Suspense></GameRouteMonitor></RouteErrorBoundary>{!isFortuneDomain()&&!lessonSlugs.some(slug=>pathname.replace(/\/$/,"")==="/learn/"+slug)&&!privateBoardRoute&&!/^\/first-sentence\/*$/.test(pathname)&&!/^\/features\/*$/.test(pathname)&&!/^\/start(?:\/.*)?$/.test(pathname)&&!pathname.endsWith("/live")&&pathname!=="/teacher/board"&&pathname!=="/lab/ai-talk"&&pathname!=="/lab/ai-talk/"&&!pathname.startsWith("/demo/")&&!/^\/explore\/translate\/*$/.test(pathname)&&<GlobalNav active={active} mobileImmersive={false} portalPreview={portalPreview} dark={portalPreview&&/^\/portal\/*$/.test(pathname)}/>}{(pathname==="/"||pathname==="/settings")&&<OptionalWidgetBoundary><Suspense fallback={null}><OnboardingGate pathname={pathname}/></Suspense></OptionalWidgetBoundary>}{/^\/teacher\/practice\/*$/.test(pathname)&&languageGate}<OptionalWidgetBoundary><Suspense fallback={null}><CrewUpdateNotice pathname={pathname}/></Suspense></OptionalWidgetBoundary>{pathname==="/"&&<OptionalWidgetBoundary><Suspense fallback={null}><CrewInstallNudge/></Suspense></OptionalWidgetBoundary>}</>}

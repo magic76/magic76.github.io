@@ -36,9 +36,9 @@ test("translation uses a black immersive session and never mounts global navigat
  const css=read("web-spa/src/translation/liveTranslation.css");
  const condition=app.match(/\{([^{}]+)&&<GlobalNav/);
  assert.ok(condition,"global navigation mount condition");
- const visible=(pathname,privateBoardRoute=false,fortuneDomain=false)=>Function("pathname","privateBoardRoute","isFortuneDomain","return "+condition[1])(pathname,privateBoardRoute,()=>fortuneDomain);
- for(const path of ["/explore/translate","/explore/translate/","/friend/live","/teacher/live","/lab/ai-talk","/teacher/board"])assert.equal(visible(path),false,path);
- for(const path of ["/","/explore","/chat","/learn","/me"])assert.equal(visible(path),true,path);
+ const visible=(pathname,privateBoardRoute=false,fortuneDomain=false)=>Function("pathname","privateBoardRoute","isFortuneDomain","lessonSlugs","return "+condition[1])(pathname,privateBoardRoute,()=>fortuneDomain,["take"]);
+ for(const path of ["/learn/take","/learn/take/","/explore/translate","/explore/translate/","/friend/live","/teacher/live","/lab/ai-talk","/teacher/board"])assert.equal(visible(path),false,path);
+ for(const path of ["/","/explore","/chat","/learn","/learn/plan","/me"])assert.equal(visible(path),true,path);
  assert.equal(visible("/circle",true),false);
  for(const path of ["/fortune","/fortune/reading","/fortune/purchases","/account","/","/explore/translate"])assert.equal(visible(path,false,true),false,path);
  assert.match(page,/useLayoutEffect\(\(\)=>\{document\.body\.classList\.add\("teacher-theme","session-page","translation-session-page"\)/);

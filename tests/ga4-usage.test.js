@@ -230,3 +230,17 @@ test("GA4 queued views use navigation timestamps rather than flush time",()=>{
  const views=ga.window.dataLayer.filter(row=>row[0]==="event"&&row[1]==="page_view");
  assert.deepEqual(views.map(row=>row[2].page_path),["/learn","/learn","/teacher/live"]);
 });
+
+test("lesson funnel retains only safe UTM labels and the published slug",()=>{
+ const ga=harness();
+ ga.setGa4Enabled(true);
+ for(const step of ["open","answer","speak"]){
+  ga.sendGa4Event("lesson_"+step,"take","/learn/take","?utm_source=threads&utm_campaign=rain&utm_term=private&token=secret");
+  const [,event,payload]=ga.window.dataLayer.at(-1);
+  assert.equal(event,"crew_lesson_"+step);
+  assert.equal(payload.crew_detail,"take");
+  assert.equal(payload.utm_source,"threads");
+  assert.equal(payload.utm_campaign,"rain");
+  assert.doesNotMatch(JSON.stringify(payload),/private|secret/);
+ }
+});
