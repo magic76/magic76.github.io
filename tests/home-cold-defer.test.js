@@ -50,7 +50,8 @@ test("portal home photo capture preserves confirmation and teacher handoff",()=>
  assert.match(call,/!shortsPost&&!homeFirstAction&&\(!homePhoto\.file\|\|homePhoto\.confirmed\)\?voiceStart:null/);
  assert.match(call,/useFriendHomePhoto\(friend\.id==="zoe"&&params\.get\("from"\)==="home-photo"/);
  assert.equal((entry.match(/<button\b/g)||[]).length,1);
- for(const name of ["MobileHomePage","DesktopHomePage","HomePage"])assert.match(read("web-spa/src/pages/"+name+".tsx"),/<HomePhotoEntry\/>/);
+ for(const name of ["MobileHomePage","DesktopHomePage"])assert.match(read("web-spa/src/pages/"+name+".tsx"),/<HomePhotoEntry strangerIntro\/>/);
+ assert.match(read("web-spa/src/pages/HomePage.tsx"),/<HomePhotoEntry\/>/);
  const portal=read("web-spa/src/pages/VoicePortalPage.tsx");
  assert.doesNotMatch(portal,/HomePhotoEntry/);
  assert.match(portal,/stageHomePhoto\(file\)/);
