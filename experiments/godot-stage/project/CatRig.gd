@@ -5,13 +5,13 @@ class_name CatRig
 ## Fetches modular WebP parts dynamically from /images/cat-rig/*.webp via AssetCache.
 
 const PART_URLS := {
-	"head": "/images/cat-rig/head.webp",
-	"body": "/images/cat-rig/body.webp",
-	"tail": "/images/cat-rig/tail.webp",
-	"paw_l": "/images/cat-rig/paw_l.webp",
-	"paw_r": "/images/cat-rig/paw_r.webp",
-	"foot_l": "/images/cat-rig/foot_l.webp",
-	"foot_r": "/images/cat-rig/foot_r.webp",
+	"head": "/images/cat-rig/head.webp?v=2",
+	"body": "/images/cat-rig/body.webp?v=2",
+	"tail": "/images/cat-rig/tail.webp?v=2",
+	"paw_l": "/images/cat-rig/paw_l.webp?v=2",
+	"paw_r": "/images/cat-rig/paw_r.webp?v=2",
+	"foot_l": "/images/cat-rig/foot_l.webp?v=2",
+	"foot_r": "/images/cat-rig/foot_r.webp?v=2",
 }
 
 var _time: float = 0.0
