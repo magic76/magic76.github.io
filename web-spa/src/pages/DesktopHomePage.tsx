@@ -1,6 +1,6 @@
-import {HomePhotoEntry} from "./HomePhotoEntry";
 import {Arrow} from "../components/Arrow";
-import {useEffect,useState} from "react";
+import {lazy,Suspense,useEffect,useState} from "react";
+const HomePhotoEntry=lazy(()=>import("./HomePhotoEntry").then(module=>({default:module.HomePhotoEntry})));
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {Icon} from "../components/Icon";
@@ -77,7 +77,7 @@ export function DesktopHomePage({recents,featuredGame}:{
     </Link>
    </div>
   </section>
-  <HomePhotoEntry strangerIntro/>
+  <Suspense fallback={null}><HomePhotoEntry strangerIntro/></Suspense>
   <HomeProductLinks/>
   <Link className="kdh-pronunciation-banner" to="/teacher/pronunciation" onClick={()=>track("learn")}>
    <span className="kdh-pronunciation-icon" aria-hidden="true"><Icon name="audio-lines"/></span>
