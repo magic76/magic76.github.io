@@ -1,4 +1,4 @@
-import {lazy,Suspense,useEffect,useRef,useState,type TouchEvent} from "react";
+import {lazy,useEffect,useRef,useState,type TouchEvent} from "react";
 const HomePhotoEntry=lazy(()=>import("./HomePhotoEntry").then(module=>({default:module.HomePhotoEntry})));
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
