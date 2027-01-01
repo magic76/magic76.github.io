@@ -5,7 +5,7 @@ export const PIPER_MODEL_BYTES=13_464_000;
 export type PiperVoicePhase="idle"|"downloading"|"ready"|"error";
 export type PiperVoiceSnapshot={phase:PiperVoicePhase;percent:number};
 
-type PiperWorkerRequest={id:number;type:"status"|"install"|"remove"|"speak";voiceId?:string;text?:string;speed?:number};
+type PiperWorkerRequest={id:number;type:"status"|"install"|"warm"|"remove"|"speak";voiceId?:string;text?:string;speed?:number};
 type PiperWorkerReply={id:number;type:"result";value?:unknown}|{id:number;type:"progress";loaded:number;total:number}|{id:number;type:"error";message:string};
 type Pending={resolve:(value:unknown)=>void;reject:(error:Error)=>void;progress?:(loaded:number,total:number)=>void};
 
@@ -75,7 +75,10 @@ export async function isPiperVoiceInstalled(_voiceId=PIPER_VOICE_ID):Promise<boo
 
 export function installPiperVoice(onProgress:(loaded:number,total:number)=>void,_voiceId=PIPER_VOICE_ID):Promise<void>{
  void _voiceId;
- if(installedCache)return Promise.resolve();
+ if(installedCache){
+  void request<boolean>("warm").catch(()=>{});
+  return Promise.resolve();
+ }
  if(installPromise)return installPromise;
  emitVoiceState({phase:"downloading",percent:0});
  const task=(async()=>{

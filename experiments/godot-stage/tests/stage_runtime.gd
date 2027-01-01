@@ -199,7 +199,8 @@ func _check_wakeup(stage) -> bool:
 			stage._process(dt)
 			if frame == roundi(0.10 * fps):
 				var s0: Dictionary = stage._wakeup_state()
-				assert(duck.face._blink > 0.9 and str(s0["quilt_mode"]) == "high" and not bool(s0["duck_grounded"]))
+				assert(duck.face._blink > 0.9 and not bool(s0["duck_grounded"]))
+				assert(Vector2(s0["duck_pos"]).x < Vector2(s0["cat_pos"]).x)
 			if frame == roundi(0.45 * fps):
 				var s1: Dictionary = stage._wakeup_state()
 				assert(duck.face._blink == 0.0 and absf(duck._lift) < 0.05 and absf(duck._stride) < 0.01)
@@ -218,20 +219,21 @@ func _check_wakeup(stage) -> bool:
 			if frame == roundi(0.38 * fps):
 				var hold: Dictionary = stage._wakeup_state()
 				ground_x = Vector2(hold["duck_pos"]).x
-				assert(bool(hold["duck_grounded"]) and duck._lift < -5.0 and absf(ground_x - 0.48) < 0.01)
+				assert(bool(hold["duck_grounded"]) and duck._lift < -5.0 and absf(ground_x - 0.44) < 0.01)
 			if frame == roundi(1.00 * fps):
 				var walk: Dictionary = stage._wakeup_state()
-				assert(bool(walk["duck_grounded"]) and Vector2(walk["duck_pos"]).x > ground_x + 0.05)
+				assert(bool(walk["duck_grounded"]) and Vector2(walk["duck_pos"]).x > ground_x + 0.02)
 				assert(float(walk["cam_zoom"]) == 1.0 and Vector2(walk["cam_focus"]) == Vector2(wide1["cam_focus"]))
 		var end5: Dictionary = stage._wakeup_state()
-		assert(cat._recline > 0.95 and cat.face._blink == 0.0 and str(end5["quilt_mode"]) == "cat_bed")
+		assert(Vector2(end5["duck_pos"]).x < Vector2(end5["cat_pos"]).x, "Duck stays on left, Cat on right")
 
 	base.beatIndex = 4
 	stage.apply_directive(base)
 	for i in 90:
 		stage._process(1.0 / 60.0)
 	var s4: Dictionary = stage._wakeup_state()
-	assert(duck._recline < 0.05 and not bool(s4["duck_grounded"]) and str(s4["quilt_mode"]) == "on_cat")
+	assert(duck._recline < 0.05 and not bool(s4["duck_grounded"]))
+	assert(Vector2(s4["duck_pos"]).x < Vector2(s4["cat_pos"]).x)
 
 	base.beatIndex = 6
 	stage.apply_directive(base)

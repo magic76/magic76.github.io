@@ -11,7 +11,7 @@ const LICENSE_FILE="README.md";
 const MODEL_MIN_BYTES=7_950_000;
 const TOTAL_BYTES=13_464_000;
 
-type RequestMessage={id:number;type:"status"|"install"|"remove"|"speak";voiceId?:string;text?:string;speed?:number};
+type RequestMessage={id:number;type:"status"|"install"|"warm"|"remove"|"speak";voiceId?:string;text?:string;speed?:number};
 type WorkerScope={onmessage:((event:MessageEvent<RequestMessage>)=>void)|null;postMessage(message:unknown):void};
 const scope=self as unknown as WorkerScope;
 
@@ -19,6 +19,7 @@ let session:ort.InferenceSession|null=null;
 let vocabMap:Record<string,number>|null=null;
 let cmuDict:Record<string,string>|null=null;
 let voiceMatrices:Map<string,Float32Array>|null=null;
+let enginePromise:Promise<void>|null=null;
 let legacyCleaned=false;
 
 function resolveVoiceKey(voiceId?:string):string{
@@ -296,26 +297,40 @@ function encodeWav16(samples:Float32Array,sampleRate:number):Blob{
 
 async function ensureEngine(){
  if(session&&vocabMap&&cmuDict&&voiceMatrices)return;
- const dir=await kittenDirectory();
- const [vocabTxt,cmuTxt,voicesBuf,modelBuf]=await Promise.all([
-  (await (await dir.getFileHandle(VOCAB_FILE)).getFile()).text(),
-  (await (await dir.getFileHandle(CMU_FILE)).getFile()).text(),
-  (await (await dir.getFileHandle(VOICES_FILE)).getFile()).arrayBuffer(),
-  (await (await dir.getFileHandle(MODEL_FILE)).getFile()).arrayBuffer()
- ]);
- vocabMap=JSON.parse(vocabTxt) as Record<string,number>;
- cmuDict=JSON.parse(cmuTxt) as Record<string,string>;
- voiceMatrices=parseStoredNpz(voicesBuf);
- ort.env.wasm.wasmPaths=ORT_WASM_BASE;
- ort.env.wasm.numThreads=1;
- session=await ort.InferenceSession.create(new Uint8Array(modelBuf),{executionProviders:["wasm"]});
+ if(enginePromise)return enginePromise;
+ enginePromise=(async()=>{
+  const dir=await kittenDirectory();
+  const [vocabTxt,cmuTxt,voicesBuf,modelBuf]=await Promise.all([
+   (await (await dir.getFileHandle(VOCAB_FILE)).getFile()).text(),
+   (await (await dir.getFileHandle(CMU_FILE)).getFile()).text(),
+   (await (await dir.getFileHandle(VOICES_FILE)).getFile()).arrayBuffer(),
+   (await (await dir.getFileHandle(MODEL_FILE)).getFile()).arrayBuffer()
+  ]);
+  vocabMap=JSON.parse(vocabTxt) as Record<string,number>;
+  cmuDict=JSON.parse(cmuTxt) as Record<string,string>;
+  voiceMatrices=parseStoredNpz(voicesBuf);
+  ort.env.wasm.wasmPaths=ORT_WASM_BASE;
+  ort.env.wasm.numThreads=1;
+  session=await ort.InferenceSession.create(new Uint8Array(modelBuf),{executionProviders:["wasm"]});
+ })().finally(()=>{enginePromise=null});
+ return enginePromise;
 }
 
 scope.onmessage=async(event:MessageEvent<RequestMessage>)=>{
  const {id,type,voiceId,text,speed}=event.data;
  try{
   if(type==="status"){scope.postMessage({id,type:"result",value:await hasModel()});return}
-  if(type==="install"){scope.postMessage({id,type:"result",value:await install(id)});return}
+  if(type==="install"){
+   const ok=await install(id);
+   if(ok)void ensureEngine().catch(()=>{});
+   scope.postMessage({id,type:"result",value:ok});
+   return;
+  }
+  if(type==="warm"){
+   if(await hasModel())await ensureEngine();
+   scope.postMessage({id,type:"result",value:Boolean(session)});
+   return;
+  }
   if(type==="remove"){
    const dir=await kittenDirectory();
    for(const name of [MODEL_FILE,VOICES_FILE,VOCAB_FILE,CMU_FILE,LICENSE_FILE,`${MODEL_FILE}.partial`,`${VOICES_FILE}.partial`,`${CMU_FILE}.partial`]){

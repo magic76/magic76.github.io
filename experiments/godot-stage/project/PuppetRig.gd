@@ -6,7 +6,7 @@ extends RefCounted
 const FITTING_ACTIONS := ["measure", "try_on", "dodge_sleeve", "wrong_card", "quote_price",
 	"flap", "wind", "stuck", "inspect_fit"]
 const WAKEUP_ACTIONS := ["wake_alarm", "wake_awake", "wake_blink", "wake_throw", "wake_getup",
-	"wake_stand", "cat_alarm", "cat_wait", "cat_point_eyes", "cat_catch_quilt", "cat_fold_lie"]
+	"wake_stand", "cat_alarm", "cat_wait", "cat_point_eyes"]
 var duck: bool
 var near: ArmRig
 var far: ArmRig
@@ -163,22 +163,6 @@ func step(delta: float, pose: String, speaking: bool, choosing: bool, reduced: b
 		"cat_point_eyes":
 			back = far.solve(70, -8, -0.12, true)
 			head = -0.06
-		"cat_catch_quilt":
-			var ready_catch := 1.0 - smoothstep(0.48, 0.66, _age)
-			front = front.lerp(near.solve(58, 8, 0.15, true), ready_catch)
-			back = back.lerp(far.solve(62, 6, 0.15, true), ready_catch)
-			lift = -6.0 * _beat(0.48, 0.60, 0.72, 0.90)
-		"cat_fold_lie":
-			if not reduced and _age >= 1.58:
-				recline = 1.0
-				body = 0.0
-				face.open_wide()
-			elif not reduced and _age >= 0.56:
-				var fold_amt := _beat(0.56, 0.74, 1.24, 1.46)
-				front = front.lerp(near.solve(48, 22, 0.10, true), fold_amt)
-				back = back.lerp(far.solve(52, 20, 0.10, true), fold_amt)
-			elif not reduced and _age >= 0.31:
-				head = 0.18
 		"cat_wait":
 			head = -0.08
 			body = 0.02
@@ -312,7 +296,7 @@ func step(delta: float, pose: String, speaking: bool, choosing: bool, reduced: b
 	_head = lerpf(_head, head * look, ease)
 	_body = lerpf(_body, body * look, ease)
 	_lift = 0.0 if still_bed else lerpf(_lift, lift, ease)
-	_recline = recline if reduced or still_bed or action in ["wake_stand", "cat_fold_lie"] else lerpf(_recline, recline, ease)
+	_recline = recline if reduced or still_bed or action == "wake_stand" else lerpf(_recline, recline, ease)
 	_stride = 0.0 if still_bed else lerpf(_stride, stride, ease)
 	# Different response times let the shoulder lead and the wrist settle last.
 	var speed := 23.0 if action in ["shock", "flap"] else 13.0
