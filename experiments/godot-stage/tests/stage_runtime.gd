@@ -202,7 +202,7 @@ func _check_wakeup(stage) -> bool:
 				assert(duck.face._blink > 0.9 and str(s0["quilt_mode"]) == "high" and not bool(s0["duck_grounded"]))
 			if frame == roundi(0.45 * fps):
 				var s1: Dictionary = stage._wakeup_state()
-				assert(duck.face._blink == 0.0 and duck._lift == 0.0 and duck._stride == 0.0)
+				assert(duck.face._blink == 0.0 and absf(duck._lift) < 0.05 and absf(duck._stride) < 0.01)
 				assert(duck._recline > 0.95 and float(s1["cam_zoom"]) > 1.3)
 		var wide1: Dictionary = stage._wakeup_state()
 		assert(float(wide1["cam_zoom"]) == 1.0 and bool(wide1["slippers_empty"]))

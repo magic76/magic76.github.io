@@ -308,11 +308,12 @@ func step(delta: float, pose: String, speaking: bool, choosing: bool, reduced: b
 
 	var old_head := _head
 	var ease := 1.0 if reduced else 1.0 - exp(-dt * 15.0)
+	var still_bed := action in ["wake_alarm", "wake_awake", "wake_blink"]
 	_head = lerpf(_head, head * look, ease)
 	_body = lerpf(_body, body * look, ease)
-	_lift = lerpf(_lift, lift, ease)
-	_recline = recline if reduced or action in ["wake_alarm", "wake_awake", "wake_blink", "wake_stand", "cat_fold_lie"] else lerpf(_recline, recline, ease)
-	_stride = lerpf(_stride, stride, ease)
+	_lift = 0.0 if still_bed else lerpf(_lift, lift, ease)
+	_recline = recline if reduced or still_bed or action in ["wake_stand", "cat_fold_lie"] else lerpf(_recline, recline, ease)
+	_stride = 0.0 if still_bed else lerpf(_stride, stride, ease)
 	# Different response times let the shoulder lead and the wrist settle last.
 	var speed := 23.0 if action in ["shock", "flap"] else 13.0
 	var follow := Vector3.ONE if reduced else Vector3(
