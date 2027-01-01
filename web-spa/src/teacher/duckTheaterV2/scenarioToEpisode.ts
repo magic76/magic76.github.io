@@ -5,7 +5,7 @@ import type { CatV2Pose, DuckV2Pose, TheaterBeat, TheaterEpisode, TheaterSceneId
 // The first quiz asks about a detail in the dialogue. A mix-up cuts back to that
 // exact line, in the original voice. The options themselves are not spoken replies.
 type Reaction = [pose: Extract<DuckV2Pose, `shared_${string}`>, en: string, zh: string];
-type Callback = [evidenceIndex: number, understood: Reaction, mixUp: Reaction, propOverride?: ScenarioPropKey | null];
+type Callback = [evidenceIndex: number | string, understood: Reaction, mixUp: Reaction, propOverride?: ScenarioPropKey | null];
 
 const callbacks: Partial<Record<string, Callback>> = {
   "cafe-order": [0,
@@ -26,9 +26,9 @@ const callbacks: Partial<Record<string, Callback>> = {
   "weekend-plans": [1,
     ["shared_wave", "See you after lunch. I'll bring the popcorn!", "午餐後見。我帶爆米花！"],
     ["shared_shrug", "This morning? I watched the movie alone!", "早上？難怪只有我一個人看電影！"]],
-  "rescheduling": [2,
-    ["shared_aha", "Work tonight. See you Friday at six!", "今晚加班，星期五六點見！"],
-    ["shared_shrug", "Traveling? I'm still at my desk!", "旅行？我還坐在辦公桌前耶！"], "laptop"],
+  "rescheduling": ["work_late",
+    ["shared_aha", "Right, I have to work late tonight.", "沒錯，我今晚得加班到很晚。"],
+    ["shared_shrug", "Traveling? I wish!", "旅行？我倒希望是！"], "laptop"],
   "project-update": [0,
     ["shared_point", "Design done. Now we need access to the test server!", "設計完成，接著就需要測試伺服器的使用權限！"],
     ["shared_surprised", "Deployed already? We just started testing!", "已經部署了？我們才剛開始測試！"]],
@@ -132,9 +132,18 @@ function toBeat(
   centerProp: ScenarioPropKey | undefined,
   idx: number,
 ): TheaterBeat {
-  const [speaker, lineEn, lineZh] = scenario.lines[idx];
+  const [speaker, lineEn, lineZh, beatId] = scenario.lines[idx];
   const reactions = resolveLineReactions(lineEn, speaker, idx, scenario.lines.length);
-  const choreo = resolveLineChoreography(scenario, idx);
+  // The original six-position choreography must not turn every new line after
+  // index five into a victory dance. The pilot's stable IDs mark story phases.
+  const reschedulePhases: Record<string, number> = {
+    check_in: 0, dinner_plan: 1, cancel_tonight: 2, concern: 1,
+    work_late: 2, empathy: 1, ask_reschedule: 2, suggest_friday: 3,
+    suggest_six: 4, confirm_place: 3, book_table: 4, farewell: 5,
+  };
+  const choreographyIndex = scenario.slug === "rescheduling" && beatId
+    ? reschedulePhases[beatId] ?? idx : idx;
+  const choreo = resolveLineChoreography(scenario, choreographyIndex);
   // The linear player dances on the last line. This player still has a question to ask.
   const last = idx === scenario.lines.length - 1;
   const listening = speaker === 1;
@@ -146,7 +155,7 @@ function toBeat(
   const durationMs = Math.max(2100, Math.min(3600, 1400 + lineEn.length * 36));
   // Speakers gesture then talk. Listeners wait for the clue before reacting.
   return {
-    id: `${scenario.slug}_line_${idx}`,
+    id: `${scenario.slug}_line_${beatId ?? idx}`,
     scene,
     durationMs,
     duckPose: listening ? basePose : gesture,
@@ -183,7 +192,10 @@ export function scenarioToTheaterEpisode(scenario: EnglishScenario, locale = "zh
   const override = callback?.[3];
   const centerProp = override === null ? undefined : override ?? theme.centerProp;
   const lines = scenario.lines.map((_, idx) => toBeat(scenario, scene, centerProp, idx));
-  const evidence = lines[callback?.[0] ?? lines.length - 1] ?? lines[lines.length - 1];
+  const evidenceKey = callback?.[0];
+  const evidence = (typeof evidenceKey === "string"
+    ? lines.find((line) => line.id === `${scenario.slug}_line_${evidenceKey}`)
+    : lines[evidenceKey ?? lines.length - 1]) ?? lines[lines.length - 1];
   const lastLine = scenario.lines[scenario.lines.length - 1];
   const correctOpt = q?.options[q.correctIndex] ?? lastLine[1];
   const altOpt = q?.options.find((_, i) => i !== q.correctIndex) ?? "Wait... let me check again.";
@@ -207,6 +219,13 @@ export function scenarioToTheaterEpisode(scenario: EnglishScenario, locale = "zh
     scene, duckX: 0.36, catX: 0.72, catVisible: true,
     camX: 0.43, camY: 0.49, props: { centerProp, centerPropX: 0.5 },
   };
+  const rescheduling = scenario.slug === "rescheduling";
+  const branchBeat = (id: string, speaker: "duck" | "cat", lineEn: string, lineZh: string): TheaterBeat => ({
+    ...reaction, id: `${scenario.slug}_${id}`, durationMs: 2300, camZoom: 1.06,
+    duckPose: speaker === "duck" ? "shared_talk" : "shared_think",
+    catPose: speaker === "cat" ? "shared_talk" : "shared_happy",
+    speaker, lineEn, lineZh,
+  });
   const review = {
     closingLineEn: evidence.lineEn ?? lastLine[1],
     closingLineZh: evidence.lineZh ?? lastLine[2],
@@ -270,6 +289,10 @@ export function scenarioToTheaterEpisode(scenario: EnglishScenario, locale = "zh
             camZoom: 1.06, speaker: "duck", lineEn: goodEn, lineZh: goodZh,
             cues: [{ ms: 850, cat: "shared_happy", zoom: 1.1, focus: 0.59 }],
           },
+          ...(rescheduling ? [
+            branchBeat("good_confirm", "cat", "Friday at six it is. Don't forget the table!", "就星期五六點。別忘了訂位喔！"),
+            branchBeat("good_promise", "duck", "I won't. Dinner's on me this time!", "不會忘記啦。這次晚餐我請客！"),
+          ] : []),
         ],
         ending: {
           ...review,
@@ -297,6 +320,9 @@ export function scenarioToTheaterEpisode(scenario: EnglishScenario, locale = "zh
             camZoom: 1.08, speaker: "duck", lineEn: mixUpEn, lineZh: mixUpZh, fx: "sweat",
             cues: [{ ms: 950, cat: "shared_shock", zoom: 1.15, focus: 0.66 }],
           },
+          ...(rescheduling ? [
+            branchBeat("oops_clarify", "cat", "Oops, I got that wrong. Why can't you come?", "哎呀，我聽錯了。你為什麼不能來？"),
+          ] : []),
           {
             ...evidence,
             id: `${scenario.slug}_oops_replay`, sfx: "whoosh", fx: "none",

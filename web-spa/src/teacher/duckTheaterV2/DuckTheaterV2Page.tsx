@@ -18,6 +18,7 @@ import {
 import { EPISODE_WHOS_PAYING } from "./episodeWhosPaying";
 import { SCENE_BG_URLS } from "./assets";
 import { playTheaterV2Sfx } from "./sfx";
+import { startTheaterSpeech } from "./playback";
 import { loadDiscoveredEndings, recordDiscoveredEnding } from "./storage";
 import { DuckOutfitPicker } from "../DuckOutfitPicker";
 import { useDuckOutfit } from "../duckWardrobe";
@@ -61,11 +62,13 @@ export function DuckTheaterV2Player({
   const [muted, setMuted] = useState(false);
   const [showCaptions, setShowCaptions] = useState(true);
   const [speaking, setSpeaking] = useState(false);
+  const [startedBeatKey, setStartedBeatKey] = useState("");
   const [slowReview, setSlowReview] = useState(false);
   const [choicesReady, setChoicesReady] = useState(false);
   const [showChoiceHelp, setShowChoiceHelp] = useState(false);
   const [pendingChoice, setPendingChoice] = useState<{ id: string; token: number } | null>(null);
   const choicePendingRef = useRef<number | null>(null);
+  const activeSpeechRef = useRef<ReturnType<typeof startTheaterSpeech> | null>(null);
   const [polaroidUrl, setPolaroidUrl] = useState<string | null>(null);
   useEffect(() => {
     void installPiperVoice(() => {}).catch(() => {});
@@ -78,6 +81,9 @@ export function DuckTheaterV2Player({
 
   const node = getCurrentNode(episode, state);
   const beat = getCurrentBeat(episode, state);
+  const syncVoiceTimeline = episode.id === "scenario-rescheduling" && Boolean(beat.lineEn);
+  const beatKey = `${episode.id}:${state.runToken}:${beat.id}`;
+  const waitingForSpeech = syncVoiceTimeline && !muted && state.phase === "playing" && startedBeatKey !== beatKey;
 
   const mutedRef = useRef(muted);
   mutedRef.current = muted;
@@ -88,6 +94,7 @@ export function DuckTheaterV2Player({
   useEffect(() => {
     return () => {
       choicePendingRef.current = null;
+      activeSpeechRef.current?.cancel();
       stopLearningSpeech();
     };
   }, []);
@@ -132,13 +139,20 @@ export function DuckTheaterV2Player({
     const token = state.runToken;
     const timers: number[] = [];
 
-    playTheaterV2Sfx(beat.sfx, mutedRef.current);
-
     const minDuration = reducedMotion ? Math.min(beat.durationMs, 1400) : beat.durationMs;
-    const minWait = new Promise<void>((resolve) => {
-      const id = window.setTimeout(resolve, minDuration);
-      timers.push(id);
-    });
+    let resolveMin: (() => void) | undefined;
+    const minWait = new Promise<void>((resolve) => { resolveMin = resolve; });
+    let visualStarted = false;
+    const startVisual = () => {
+      if (visualStarted || cancelled || runTokenRef.current !== token) return;
+      visualStarted = true;
+      if (syncVoiceTimeline) setStartedBeatKey(beatKey);
+      playTheaterV2Sfx(beat.sfx, mutedRef.current);
+      timers.push(window.setTimeout(() => resolveMin?.(), minDuration));
+    };
+    // For the pilot, gestures begin with real speech rather than TTS loading.
+    // Other scenarios retain their existing visual/SFX pacing.
+    if (!syncVoiceTimeline || mutedRef.current) startVisual();
 
     const speechWait = (async () => {
       if (mutedRef.current || !beat.lineEn) return;
@@ -158,24 +172,25 @@ export function DuckTheaterV2Player({
               rateScale: 1.04,
               piperPitchScale: 1,
             };
-      const safetyCap = new Promise<void>((resolve) => {
-        const id = window.setTimeout(resolve, Math.max(4200, minDuration + 2500));
-        timers.push(id);
-      });
+      const playback = startTheaterSpeech(
+        beat.lineEn,
+        (onPlayback) => speakLearningText(beat.lineEn!, "en-US", { ...voiceOpts, onPlayback }),
+        stopLearningSpeech,
+        () => {
+          if (!cancelled && runTokenRef.current === token && !mutedRef.current) {
+            startVisual();
+            setSpeaking(true);
+          }
+        },
+      );
+      activeSpeechRef.current = playback;
       try {
-        await Promise.race([
-          speakLearningText(beat.lineEn, "en-US", {
-            ...voiceOpts,
-            onPlayback: () => {
-              if (!cancelled && runTokenRef.current === token && !mutedRef.current) setSpeaking(true);
-            },
-          }),
-          safetyCap,
-        ]);
-      } catch {
-        // TTS unavailable/failed: gracefully continue on subtitle pacing
+        await playback.done;
       } finally {
+        if (activeSpeechRef.current === playback) activeSpeechRef.current = null;
         if (!cancelled && runTokenRef.current === token) {
+          // A muted/failed/blocked request still receives full subtitle time.
+          startVisual();
           setSpeaking(false);
         }
       }
@@ -192,10 +207,12 @@ export function DuckTheaterV2Player({
     return () => {
       cancelled = true;
       for (const id of timers) window.clearTimeout(id);
+      resolveMin?.();
+      activeSpeechRef.current?.cancel();
       stopLearningSpeech();
       setSpeaking(false);
     };
-  }, [beat, episode, ready, reducedMotion, state.paused, state.phase, state.runToken]);
+  }, [beat, beatKey, episode, ready, reducedMotion, state.paused, state.phase, state.runToken, syncVoiceTimeline]);
 
   const handleChoose = useCallback(
     (optionId: string) => {
@@ -207,14 +224,14 @@ export function DuckTheaterV2Player({
       stopLearningSpeech();
       void (async () => {
         if (!mutedRef.current) {
-          let timer: number | undefined;
-          try {
-            await Promise.race([
-              speakLearningText(option.labelEn, "en-US", { speed: "normal" }),
-              new Promise<void>((resolve) => { timer = window.setTimeout(resolve, 4000); }),
-            ]);
-          } catch { /* A device voice failure must not block the story. */ }
-          finally { window.clearTimeout(timer); }
+          const playback = startTheaterSpeech(
+            option.labelEn,
+            (onPlayback) => speakLearningText(option.labelEn, "en-US", { speed: "normal", onPlayback }),
+            stopLearningSpeech,
+          );
+          activeSpeechRef.current = playback;
+          await playback.done;
+          if (activeSpeechRef.current === playback) activeSpeechRef.current = null;
         }
         if (choicePendingRef.current !== token || runTokenRef.current !== token) return;
         stopLearningSpeech();
@@ -229,6 +246,7 @@ export function DuckTheaterV2Player({
   const handleBackChoice = useCallback(() => {
     choicePendingRef.current = null;
     setPendingChoice(null);
+    activeSpeechRef.current?.cancel();
     stopLearningSpeech();
     setState((prev) => goBackToPreviousChoice(episode, prev));
   }, [episode]);
@@ -236,6 +254,7 @@ export function DuckTheaterV2Player({
   const handleExploreOthers = useCallback(() => {
     choicePendingRef.current = null;
     setPendingChoice(null);
+    activeSpeechRef.current?.cancel();
     stopLearningSpeech();
     setState((prev) => exploreOtherEndings(episode, prev));
   }, [episode]);
@@ -243,11 +262,14 @@ export function DuckTheaterV2Player({
   const handleRestart = useCallback(() => {
     choicePendingRef.current = null;
     setPendingChoice(null);
+    activeSpeechRef.current?.cancel();
     stopLearningSpeech();
     setState((prev) => restartEpisode(episode, prev));
   }, [episode]);
 
   const handleTogglePause = useCallback(() => {
+    setStartedBeatKey("");
+    activeSpeechRef.current?.cancel();
     stopLearningSpeech();
     setState((prev) => togglePause(prev));
   }, []);
@@ -255,7 +277,10 @@ export function DuckTheaterV2Player({
   const handleToggleMute = useCallback(() => {
     setMuted((prev) => {
       const next = !prev;
-      if (next) stopLearningSpeech();
+      if (next) {
+        activeSpeechRef.current?.cancel();
+        stopLearningSpeech();
+      }
       return next;
     });
   }, []);
@@ -369,7 +394,7 @@ export function DuckTheaterV2Player({
             beat={beat}
             runToken={state.runToken}
             onReady={setReadyEpisode}
-            paused={!ready || state.paused || state.phase === "ending"}
+            paused={!ready || state.paused || waitingForSpeech || state.phase === "ending"}
             choosing={state.phase === "choosing"}
             speaking={state.phase === "playing" && (speaking || (muted && Boolean(beat.lineEn)))}
             reducedMotion={reducedMotion}

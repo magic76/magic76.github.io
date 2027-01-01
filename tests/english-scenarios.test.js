@@ -22,7 +22,7 @@ test("thirty free English scenarios contain original bilingual dialogue, five ph
   assert.match(s.level,/^(A1|A2|B1)$/);
   assert.ok(s.titleZh.trim()&&s.titleEn.trim());
   assert.equal(s.roles.length,2);assert.equal(s.rolesZh.length,2);
-  assert.equal(s.lines.length,6);assert.equal(s.phrases.length,5);
+  assert.equal(s.lines.length,s.slug==="rescheduling"?12:6);assert.equal(s.phrases.length,5);
   for(const [speaker,en,zh] of s.lines){
    assert.ok(speaker===0||speaker===1);assert.ok(en.trim()&&zh.trim());
    assert.ok(!lines.has(en),en);lines.add(en);
@@ -44,7 +44,7 @@ test("thirty free English scenarios contain original bilingual dialogue, five ph
   assert.equal(quiz.quizResult(quiz.createQuizState(),s.questions).answered,0);
  }
  assert.deepEqual(tracks,{daily:10,travel:11,business:9});
- assert.equal(slugs.size,30);assert.equal(lines.size,180);assert.equal(ids.size,90);
+ assert.equal(slugs.size,30);assert.equal(lines.size,186);assert.equal(ids.size,90);
  for(const id of ["","unknown","__proto__","constructor"])assert.equal(bank.englishScenario(id),undefined);
  const prep=fs.readFileSync("scripts/prepare-cloudflare.mjs","utf8");
  const shellSlugs=JSON.parse(prep.match(/const scenarioSlugs=(\[[^\n]+\]);/)[1]);
