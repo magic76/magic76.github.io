@@ -18,8 +18,8 @@ test("legacy home uses matching media coverage and a deterministic SSG snapshot"
  assert.ok(home.includes('return "legacy"'));
  assert.ok(home.includes("useSyncExternalStore(subscribeHomeLayout,homeLayoutSnapshot,homeLayoutServerSnapshot)"));
  assert.ok(home.includes('renderDesktop=layout!=="mobile",renderMobile=layout!=="desktop"'));
- assert.match(home,/\{renderDesktop&&<Suspense fallback=\{null\}><DesktopHomePage/);
- assert.match(home,/\{renderMobile&&<Suspense fallback=\{null\}><MobileHomePage/);
+ assert.match(home,/\{renderDesktop&&<DesktopHomePage/);
+ assert.match(home,/\{renderMobile&&<MobileHomePage/);
  assert.ok(home.includes('useGuestTrialQuota(!renderLegacy||!ready||configured)'));
  assert.ok(home.includes('import.meta.env.MODE==="tv-compat"'));
  assert.ok(home.includes("isCrewAndroidShell())return null"));
@@ -28,6 +28,6 @@ test("legacy home uses matching media coverage and a deterministic SSG snapshot"
  assert.ok(home.includes("media.removeListener(notify)"));
  assert.ok(home.includes("<HomeLiveBubble/>\n </div></Suspense>}</div>"));
  assert.match(home,/HomePortal=lazy\(\(\)=>import\("\.\/HomePortal"\)/);
- assert.match(home,/HomeLiveBubble=lazy\(\(\)=>import\("\.\/HomeLiveBubble"\)/);
+ assert.match(home,/HomeLiveBubble=lazy\(\(\)=>import\("\.\/HomeLiveBubble"\)/);\n assert.match(home,/DesktopHomePage=lazy\(\(\)=>import\("\.\/DesktopHomePage"\)/);\n assert.match(home,/MobileHomePage=lazy\(\(\)=>import\("\.\/MobileHomePage"\)/);
  assert.doesNotMatch(home,/import "\.\/(?:homePortal|homeWorld|homeLayout2)\.css"/);
 });
