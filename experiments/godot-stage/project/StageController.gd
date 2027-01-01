@@ -150,6 +150,8 @@ func apply_directive(d: Dictionary) -> void:
 	var restart := bool(d.get("restart", false))
 	if restart:
 		_beat_age = 0.0
+		_duck_rig.restart_gesture()
+		_cat_rig.restart_gesture()
 		_hop = 0.75 if not _reduced else 0.0
 
 	if _mode == "tips":
@@ -363,11 +365,11 @@ func _step_actors(delta: float) -> void:
 		duck_pose = "celebrate"
 		cat_pose = "cheer"
 	elif _picked_state == "incorrect":
-		duck_pose = "think"
+		duck_pose = "shake"
 		cat_pose = "shared_think"
 	if _mode == "tips" and _tips_lesson == "get" and not _choosing and _tips_beat in [1, 2, 3, 5]:
-		duck_pose = "point"
-		cat_pose = "greet"
+		duck_pose = "pickup" if _tips_beat != 2 else "point"
+		cat_pose = "pickup" if _tips_beat == 2 else "point"
 	var waiting := _choosing and (_picked_state == "none" or (_hop <= 0.0 and _wobble <= 0.0 and _particles.is_empty()))
 	_duck_rig.step(delta, duck_pose, _speaking and _speaker == "duck", waiting, _reduced)
 	_cat_rig.step(delta, cat_pose, _speaking and _speaker == "cat", waiting, _reduced)
@@ -553,6 +555,17 @@ func _draw_pizza_handoff(view: Vector2) -> void:
 			is_crust = true
 	var travel := sin(t * PI) * view.y * 0.035 if not _reduced else 0.0
 	var center := Vector2(view.x * x, view.y * 0.69 - travel)
+	if _guided and _coat != "classic" and _duck_rig.is_ready(_cache) and _cat_rig.is_ready(_cache):
+		var duck_hand := _duck_rig.grip
+		var cat_hand := _cat_rig.grip
+		match _tips_beat:
+			1: center = Vector2(view.x * 0.55, view.y * 0.69).lerp(duck_hand, t)
+			2: center = duck_hand.lerp(cat_hand, t)
+			3, 5: center = cat_hand.lerp(duck_hand, t)
+			4: center = cat_hand
+			6: center = duck_hand
+		if _tips_beat in [1, 2, 3, 5]:
+			center.y -= travel
 	var r := view.y * 0.045
 	# Small, warm illustrated prop, scaled in stage coordinates (not a UI icon).
 	var crust := PackedVector2Array([center + Vector2(-r, -r * 0.6), center + Vector2(r, -r * 0.6), center + Vector2(r * 0.82, -r * 0.23), center + Vector2(-r * 0.82, -r * 0.23)])
@@ -634,6 +647,9 @@ func _draw_theater_stage(view: Vector2) -> void:
 
 	var duck_x := 0.5 if close_up else _duck_x
 	var duck_y := 0.44 if close_up else (0.50 if duck_pose == "lunge" else 0.54)
+	# Leave room for the resting fingertips at the crest of the breathing cycle.
+	if not close_up and _theater_scene != "dishwash" and _coat != "classic" and _duck_rig.is_ready(_cache):
+		duck_y -= 0.012
 	var duck_h := view.y * (0.60 if close_up else 0.46)
 	var duck_pos := Vector2(view.x * duck_x, view.y * duck_y + breath) + shake_vec
 	if close_up or _theater_scene == "dishwash" or _coat == "classic" or not _duck_rig.is_ready(_cache):
@@ -683,7 +699,14 @@ func _draw_theater_stage(view: Vector2) -> void:
 			_draw_contact_shadow(Vector2(cake_x, table_y + view.y * 0.09), view.x * 0.065, view.y * 0.015)
 			for i in range(min(cake_count, 8)):
 				_draw_prop_texture(str(_theater_prop_urls["cake"]), Vector2(cake_x + (i % 2) * 14.0, table_y + view.y * 0.04 - float(i) * view.y * 0.028), view.y * 0.11)
-		if bool(_theater_props.get("billOnTable", false)) and not close_up and cat_pose != "present_bill":
+		var on_table := bool(_theater_props.get("billOnTable", false)) and not close_up
+		var pass_bill := (on_table and _coat != "classic" and _cat_rig.is_ready(_cache)
+			and _base_cat_pose == "set_down" and _theater_prop_urls.has("bill") and not _reduced)
+		if pass_bill and cat_pose in ["present_bill", "set_down"]:
+			var drop := 0.0 if cat_pose == "present_bill" else smoothstep(0.37, 0.74, _beat_age)
+			var destination := Vector2(view.x * 0.78, table_y + view.y * 0.08)
+			_draw_prop_texture(str(_theater_prop_urls["bill"]), _cat_rig.grip.lerp(destination, drop), view.y * 0.13)
+		elif on_table and cat_pose != "present_bill":
 			var long_len := float(_theater_props.get("longBillLength", 0.0))
 			if long_len > 0.04 and _theater_prop_urls.has("long_bill"):
 				_draw_prop_texture(str(_theater_prop_urls["long_bill"]), Vector2(view.x * 0.80, table_y + view.y * (0.08 + long_len * 0.10)), view.y * (0.14 + long_len * 0.22))
