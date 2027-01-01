@@ -63,6 +63,7 @@ export function PictureEnglishDuckShow({
   const wakeWaitRef=useRef<(()=>void)|null>(null);
   const speaking=useRef(false);
   const [stageSpeaker,setStageSpeaker]=useState<"duck"|"cat"|"none">("none");
+  const [stageStartedKey,setStageStartedKey]=useState<string|null>(null);
   const redraw=useRef<(()=>void)|null>(null);
   const [position,setPosition]=useState({id:lesson.id,index:0});
   const beatIdx=position.id===lesson.id?position.index:0;
@@ -166,6 +167,9 @@ export function PictureEnglishDuckShow({
   const storyImage=lesson.anchor?.image||`/images/picture-english/duck/${lesson.id}.webp`;
   const [duckOutfit,setDuckOutfit]=useDuckOutfit();
   const stagePlaying=playing&&!finished;
+  // Authored acting waits for audible speech, not the time spent synthesizing it.
+  const voiceCueKey=beat.id+":"+replay;
+  const stageClockPlaying=stagePlaying&&(!beat.speaker||muted||stageStartedKey===voiceCueKey);
   const legacyMorningEligible=zh&&!row&&!!pilot&&lesson.id==="wake-up"&&allBeats.length===20;
   const pickedState:"none"|"correct"|"incorrect"=pickedChoice===null?"none":beat.answerChoices?.[pickedChoice]?.correct?"correct":"incorrect";
   const stageDirective=useMemo(()=>beat?buildTipsDirective({
@@ -174,9 +178,9 @@ export function PictureEnglishDuckShow({
     beatIndex:partStart+beatIdx,
     beat,
     bgUrl:storyImage,
-    playing:stagePlaying,
+    playing:stageClockPlaying,
     restart:false,
-    speaking:stagePlaying&&!responding&&stageSpeaker!=="none",
+    speaking:stageClockPlaying&&!responding&&stageSpeaker!=="none",
     speaker:stageSpeaker,
     reducedMotion:typeof window!=="undefined"&&typeof window.matchMedia==="function"?window.matchMedia("(prefers-reduced-motion: reduce)").matches:false,
     coat:typeof window!=="undefined"?resolveGodotStageCoat(window.location.search):"star",
@@ -184,7 +188,7 @@ export function PictureEnglishDuckShow({
     pickedState,
     choosing:responding,
     customPlugin:legacyMorningEligible?"morning-wake-up":undefined,
-  }):null,[lesson.id,guided,partStart,beatIdx,beat,storyImage,stagePlaying,responding,stageSpeaker,duckOutfit,pickedState,legacyMorningEligible]);
+  }):null,[lesson.id,guided,partStart,beatIdx,beat,storyImage,stageClockPlaying,responding,stageSpeaker,duckOutfit,pickedState,legacyMorningEligible]);
   const godotStage=useGodotStage({
     mode:"tips",
     directive:stageDirective,
@@ -201,6 +205,7 @@ export function PictureEnglishDuckShow({
   useEffect(()=>{
     setResponding(false);
     setStageSpeaker("none");
+    setStageStartedKey(null);
     if(!playing||!playbackReady){stopLearningSpeech();setStageSpeaker("none");return}
     const myRun=++runIdRef.current;
     let timer:number|undefined;
@@ -247,11 +252,15 @@ export function PictureEnglishDuckShow({
       let voiced=false;
       const spokenText=humanizeDuckSpeech(cur,beatIdx,lesson.id,Boolean(row));
       if(!muted&&spokenText){
-        speaking.current=true;
+        speaking.current=!cur.speaker;
         const speechStarted=performance.now();
         let playbackStarted=false;
         try{
-          await speakLearningText(spokenText,cur.speechLang,{speed,stopOnAutoplayBlock:true,onPlayback:audio=>{if(current()){playbackStarted=true;setStageSpeaker("duck");begin(audio)}}});
+          await speakLearningText(spokenText,cur.speechLang,{
+            speed,stopOnAutoplayBlock:true,
+            ...(cur.speaker==="cat"?{voiceIndex:1,pitch:0.72,rateScale:0.96,piperPitchScale:0.9,piperVoiceId:PIPER_CAT_VOICE_ID}:{}),
+            onPlayback:audio=>{if(current()){playbackStarted=true;speaking.current=true;setStageSpeaker(cur.speaker??"duck");if(cur.speaker)setStageStartedKey(voiceCueKey);begin(audio)}}
+          });
           // Do not mistake synthesis time for audible playback.
           if(playbackStarted&&performance.now()-speechStarted>=400)voiced=true;
           if(current()&&!playbackStarted&&navigator.userActivation?.hasBeenActive===false){
@@ -272,7 +281,10 @@ export function PictureEnglishDuckShow({
         speaking.current=false;
         setStageSpeaker("none");
       }
-      if(!voiced)begin();
+      if(!voiced){
+        if(cur.speaker)setStageStartedKey(voiceCueKey);
+        begin();
+      }
       if(voiced)reveal();
       const catLine=catBanterForBeat(cur,beatIdx,lesson.id,Boolean(row));
       if(!muted&&catLine&&voiced){
@@ -328,7 +340,7 @@ export function PictureEnglishDuckShow({
       if(current())runIdRef.current+=1;
       stopLearningSpeech();
     };
-  },[playing,beatIdx,beats,muted,speed,replay,lesson.id,guided,row,playbackReady]);
+  },[playing,beatIdx,beats,muted,speed,replay,lesson.id,guided,row,playbackReady,voiceCueKey]);
 
   useEffect(()=>()=>stopLearningSpeech(),[]);
 

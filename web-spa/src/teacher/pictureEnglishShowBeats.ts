@@ -6,6 +6,33 @@ import {resolveDuckTheaterScene} from "./duckTheaterScenes";
 import type {Story} from "./duckClassScripts";
 
 export function storyBeats(row:PictureStory,zh:boolean,lines?:string[]):ShowSceneBeat[]{
+ if(row.id==="get"){
+  const [get,give,giveBack]=row.examples;
+  const script:[
+    id:string,speaker:"duck"|"cat",en:string,translation:string,card:string,cue?:ShowSceneBeat["cue"]
+  ][]=[
+   ["last-slice","cat",row.hook,row.hookZh,"The last slice"],
+   ["get","duck",get[1],get[2],get[0]],
+   ["ask","cat","Can I have it, please?","可以給我吃嗎？",""],
+   ["give","duck",give[1],give[2],give[0]],
+   ["eat","cat","Thanks! Mmm, delicious.","謝啦！嗯，好好吃。",""],
+   ["offer-crust","cat","Here. You can have the crust.","來，餅皮給你。",""],
+   ["return","duck",giveBack[1],giveBack[2],giveBack[0]],
+   ["contrast","duck","Get means receive. Give means let someone else have it.","get 是拿到，give 是給別人。","get / give"],
+   ["meaning","cat","And give back means return it to the owner!","而 give back 就是還給原本的主人！","give back"],
+   ["quiz","duck",row.question,row.questionZh,"","answer"],
+   ["repeat","duck","Give it back to me, please.","請把它還給我。","give back","repeat"],
+   ["recap","duck",row.recap,row.recapZh,"get / give / give back","recap"],
+  ];
+  return script.map(([id,speaker,en,translation,cardText,cue="teach"],index)=>{
+   const pauseMs=cue==="answer"?10000:cue==="repeat"?3500:700;
+   return {id:"pizza-"+id,speaker,subtitleEn:en,subtitleZh:lines?.[index]??(zh?translation:""),
+    actLabel:speaker==="cat"?(zh?"小貓":"Cat"):(zh?"小鴨老師":"Duck tutor"),speechText:en,speechLang:"en",cue,
+    cardText,duckAction:cue==="answer"?"think":cue==="recap"?"celebrate":speaker==="cat"?"idle":"talk",
+    pose:"card_focus",prop:"card",pauseMs,holdMs:Math.max(2200,en.split(/\s+/).length*440)+pauseMs,
+    ...(cue==="answer"?{answerChoices:row.examples.map(([label],i)=>({label,correct:i===row.answer}))}:{})};
+  });
+ }
  const beats:ShowSceneBeat[]=[];
  function add(index:number,en:string,translation:string,cue:ShowSceneBeat["cue"]="teach",cardText=en){
   const pauseMs=cue==="answer"?10000:cue==="repeat"?3500:1200;
@@ -61,7 +88,7 @@ const CAT_RECAP_ASIDES=["Ooh, that makes sense!","Aha, got it now!","Easy peasy!
 
 export function humanizeDuckSpeech(cur:ShowSceneBeat,beatIdx:number,lessonId:string,isStory:boolean):string{
   const base=cur.speechText?.trim();
-  if(!base||!isStory)return base||"";
+  if(!base||!isStory||cur.speaker)return base||"";
   const s=seedFor(lessonId+":"+beatIdx);
   if(beatIdx===0)return HOOK_INTROS[s%HOOK_INTROS.length]+base;
   if(cur.cue==="answer")return QUIZ_LEADS[s%QUIZ_LEADS.length]+base;
@@ -72,7 +99,7 @@ export function humanizeDuckSpeech(cur:ShowSceneBeat,beatIdx:number,lessonId:str
 }
 
 export function catBanterForBeat(cur:ShowSceneBeat,beatIdx:number,lessonId:string,isStory:boolean):string|null{
-  if(!isStory)return null;
+  if(!isStory||cur.speaker)return null;
   const s=seedFor(lessonId);
   if(beatIdx===0)return CAT_HOOK_ASIDES[s%CAT_HOOK_ASIDES.length];
   if(cur.cue==="recap")return CAT_RECAP_ASIDES[(s+1)%CAT_RECAP_ASIDES.length];

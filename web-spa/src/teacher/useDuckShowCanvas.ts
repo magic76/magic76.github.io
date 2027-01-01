@@ -7,6 +7,7 @@ import {DUCK_THEATER_ACTIONS,initTheaterCanvas,loadCanvasImage,loadDuckTheaterAs
 type Ref<T>={current:T};
 
 export interface ShowSceneBeat{
+  speaker?:"duck"|"cat";
   cue?:"teach"|"repeat"|"answer"|"recap";
   answerChoices?:readonly {label:string;correct:boolean}[];
   pauseMs?:number;
@@ -371,12 +372,13 @@ export function useDuckShowCanvas(input:DuckShowCanvasInput){
           if(!catImg&&!catActImg)return;
           const catPoked=now<catPokeRef.current.until;
           const catAside=catAsideRef?.current||null;
+          const catSpeaking=cur.speaker==="cat"&&speaking.current;
           const isHappy=effectiveAction==="dance"||cur.duckAction==="celebrate"||cur.pose==="card_ok"||cur.cue==="recap"||pickedState==="correct";
           const isConfused=cur.id==="snag"||effectiveAction==="shrug"||cur.duckAction==="think"||cur.pose==="card_warn"||cur.cue==="answer";
           const isSurprised=effectiveAction==="surprised"||pickedState==="incorrect";
           const cx=W*0.86,cy=H*0.96;
           const catSize=96;
-          const happyHop=(isHappy||catPoked||Boolean(catAside))&&!reducedMotion?-Math.abs(Math.sin(st.time*6.4))*6:0;
+          const happyHop=(isHappy||catPoked||Boolean(catAside)||catSpeaking)&&!reducedMotion?-Math.abs(Math.sin(st.time*6.4))*6:0;
           const breathY=reducedMotion?1:1+Math.sin(st.time*2.6)*0.015;
 
           ctx.fillStyle="rgba(74,52,36,0.16)";
@@ -387,7 +389,7 @@ export function useDuckShowCanvas(input:DuckShowCanvasInput){
           ctx.save();
           ctx.translate(cx,cy+happyHop);
           ctx.scale(1,breathY);
-          if((catPoked||catAside)&&catActImg){
+          if((catPoked||catAside||catSpeaking)&&catActImg){
             // Friendly high paw wave when poked or chiming in!
             ctx.drawImage(catActImg,2*220,1*220,220,220,-catSize*0.5,-catSize*0.95,catSize,catSize);
           }else if(isHappy&&catActImg){
@@ -446,7 +448,7 @@ export function useDuckShowCanvas(input:DuckShowCanvasInput){
           if(!sprite)return;
           const sprSize=cur.prop==="card"?144:172*target.duckScale;
           const dx=st.duckX*W;
-          const talkBob=speaking.current&&!reducedMotion?-Math.abs(Math.sin(st.time*6.4))*3.2:0;
+          const talkBob=cur.speaker!=="cat"&&speaking.current&&!reducedMotion?-Math.abs(Math.sin(st.time*6.4))*3.2:0;
           const danceBob=effectiveAction==="dance"&&!reducedMotion?-Math.abs(Math.sin(st.time*7.2))*5:0;
           const dy=st.duckY*H+hopArc+talkBob+danceBob;
           const idx=reducedMotion?0:st.frameIdx%sprite.meta.frames;
@@ -482,7 +484,7 @@ export function useDuckShowCanvas(input:DuckShowCanvasInput){
           }
 
           // Subtle speaking sound-wave arcs near Duck's beak while talking
-          if(speaking.current&&!playbackRef.current.muted&&!reducedMotion){
+          if(cur.speaker!=="cat"&&speaking.current&&!playbackRef.current.muted&&!reducedMotion){
             const wx=dx+travelFacing*(sprSize*0.36);
             const wy=dy-sprSize*0.58;
             ctx.save();
@@ -507,7 +509,7 @@ export function useDuckShowCanvas(input:DuckShowCanvasInput){
           if(chalkBeat!==cur){
             chalkBeat=cur;
             if(!reducedMotion)boardWipe=1;
-            const story=pictureStory(cur.id.replace(/-\d+$/,""));
+            const story=pictureStory(cur.id.startsWith("pizza-")?"get":cur.id.replace(/-\d+$/,""));
             storyPhrases=story?.examples.map(([phrase])=>phrase)??[];
             spans=chalkSpans(mainTxt,storyPhrases.map(p=>cur.cardText===mainTxt||p===cur.cardText?p:""));
           }

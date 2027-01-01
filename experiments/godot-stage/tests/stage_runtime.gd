@@ -54,6 +54,7 @@ func _run() -> void:
 	assert(_check_fitting(stage))
 	assert(_check_shopping(stage))
 	assert(_check_wakeup(stage))
+	assert(_check_pizza(stage))
 	stage._cache.free()
 	stage.free()
 	print("Godot readiness, quiz, timed cues, arm reach, acting, facial motion, fitting and wake-up passed")
@@ -292,4 +293,31 @@ func _check_wakeup(stage) -> bool:
 	base.beatIndex = 20
 	stage.apply_directive(base)
 	assert(not stage._is_wakeup_stage(), "Out-of-range beatIndex must not enter wake-up stage")
+	return true
+
+
+func _check_pizza(stage) -> bool:
+	stage._mode = "tips"
+	stage._tips_lesson = "get"
+	stage._choosing = false
+	# Deliberately use the wrong positional index: authored IDs own choreography.
+	stage._tips_beat = 6
+	for spec in [
+		["pizza-last-slice", "table", "table", false],
+		["pizza-get", "table", "duck", false],
+		["pizza-ask", "duck", "duck", false],
+		["pizza-give", "duck", "cat", false],
+		["pizza-eat", "cat", "cat", false],
+		["pizza-offer-crust", "cat", "cat", true],
+		["pizza-return", "cat", "duck", true],
+		["pizza-quiz", "duck", "duck", true],
+		["pizza-repeat", "duck", "duck", true],
+		["pizza-recap", "duck", "duck", true]
+	]:
+		stage._tips_beat_id = spec[0]
+		var pizza: Dictionary = stage._pizza_state()
+		assert(pizza["from"] == spec[1] and pizza["to"] == spec[2] and pizza["crust"] == spec[3], "Pizza ownership must follow semantic IDs")
+	stage._tips_beat_id = "pizza-give"
+	stage._step_actors(0.1)
+	assert(stage._duck_rig._action == "point" and stage._cat_rig._action == "pickup", "Give uses existing handoff rigs")
 	return true
