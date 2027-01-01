@@ -274,7 +274,7 @@ function syncVisitDay(){
 }
 /** Safe acquisition label for the /start -> login -> first voice funnel. */
 function firstVoiceFunnelSource():"home_stranger"|""{
- try{const source=sessionStorage.getItem("crew_funnel_v1");return source==="home_stranger"?source:""}catch{return ""}
+ try{return sessionStorage.getItem("funnel_v1")==="home_stranger"?"home_stranger":""}catch{return ""}
 }
 
 export function trackUsageEvent(event:UsageEvent,detail:Detail=""){
