@@ -162,7 +162,8 @@ test("Picture English integrates lazy Koolo Duck tutor companion with 8 WebP spr
  assert.match(page,/picture-english-duck-check/);
  assert.match(buddy,/prefers-reduced-motion: reduce/);
  assert.match(buddy,/\/images\/picture-english\/duck-sprites/);
- assert.match(entry,/KooloDuckBuddy/);
+ assert.match(entry,/LearnDuckBadge/);
+ assert.doesNotMatch(entry,/KooloDuckBuddy|useGodotStage|duck-sprites/);
  assert.match(quiz,/KooloDuckBuddy/);
  assert.match(css,/\.picture-english-duck-buddy\{/);
  const manifestPath="web-spa/public/images/picture-english/duck-sprites/manifest.json";
@@ -449,6 +450,31 @@ test("pizza pilot authors natural actor turns, stable cues and a transfer quiz w
  const show=read("PictureEnglishDuckShow.tsx");
  assert.match(show,/stageClockPlaying=stagePlaying&&\(!beat.speaker\|\|muted\|\|stageStartedKey===voiceCueKey\)/);
  assert.match(show,/onPlayback:audio=>\{if\(current\(\)\)\{playbackStarted=true;speaking.current=true;setStageSpeaker\(cur.speaker\?\?"duck"\);if\(cur.speaker\)setStageStartedKey\(voiceCueKey\)/);
+});
+
+test("compact English tip quiz uses the actual rendered Godot duck poses and current outfit",()=>{
+ const root="web-spa/public/images/duck-learn/";
+ const entry=fs.readFileSync("web-spa/src/teacher/PictureEnglishEntryCard.tsx","utf8");
+ assert.match(entry,/const \[duckOutfit\]=useDuckOutfit\(\)/);
+ assert.match(entry,/pose=\{choice===null\?"point":correct\?"celebrate":"think"\}/);
+ assert.match(entry,/\/images\/duck-learn\/\$\{outfit\}-\$\{pose\}\.webp/);
+ assert.match(entry,/storyQuickQuizLines\(story.id,rows\[story.id\]\)/);
+ for(const outfit of ["star","berry","matcha","sunny","sakura"]){
+  for(const pose of ["point","think","celebrate"]){
+   const image=fs.readFileSync(root+outfit+"-"+pose+".webp");
+   assert.equal(image.toString("ascii",0,4),"RIFF");
+   assert.equal(image.toString("ascii",8,12),"WEBP");
+   assert.ok(image.length<28*1024,outfit+"-"+pose);
+  }
+ }
+ const file=fs.readFileSync("web-spa/src/teacher/pictureStorySubtitles.ts","utf8");
+ const fn=stripTypeScriptTypes(file.slice(file.indexOf("export function storyQuickQuizLines")), {mode:"strip"}).replace("export function","function");
+ const quick=vm.runInNewContext(fn+";storyQuickQuizLines");
+ for(const code of ["ja","ko","vi","es","pt-BR","de","fr","id","th","zh-CN"]){
+  const pack=JSON.parse(fs.readFileSync("web-spa/src/teacher/storySubtitles/"+code+".json","utf8"));
+  assert.deepEqual(Array.from(quick("get",pack.get)),[0,1,3,6,9,11].map(index=>pack.get[index]),code);
+  assert.equal(quick("take",pack.take),pack.take,code);
+ }
 });
 
 test("board types English before showing the translation, with timed and audio playback",()=>{

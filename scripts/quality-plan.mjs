@@ -76,6 +76,8 @@ export function plan(paths, available) {
     ['english-vocabulary-review.test.js']);
   selectFor(/^(?:web-spa\/src\/teacher\/duckTheaterV2\/|web-spa\/public\/images\/duck-theater-v2\/)/,
     ['duck-theater-v2.test.mjs']);
+  selectFor(/^(?:web-spa\/src\/teacher\/(?:TheaterShelf|theaterShelf)\.|web-spa\/public\/images\/theater-covers\/|scripts\/(?:theater-cover-directives|render-theater-covers)\.)/,
+    ['duck-theater-v2.test.mjs','crew-learn-hub-mobile.test.js']);
   selectFor(/^(?:web-spa\/src\/teacher\/(?:godotStageProtocol|useGodotStage|PictureEnglishDuckShow)\.|web-spa\/src\/teacher\/duckTheaterV2\/DuckTheaterV2Stage\.|experiments\/godot-stage\/)/,
     ['godot-stage-protocol.test.mjs']);
   if (paths.some(p=>/^web-spa\/src\/(?:pages\/(?:LearnSectionPage|learnHub)|teacher\/(?:dailyMilestones|learningToday|learnStartOptions))\./.test(p))) {

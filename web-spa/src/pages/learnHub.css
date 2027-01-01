@@ -202,8 +202,8 @@
 .tips-question{display:grid;min-width:0}
 .tips-prompt{display:flex;align-items:center;gap:6px;min-height:88px;line-height:1.45;font-size:clamp(16px,3.8vw,20px)}
 .tips-prompt strong{font-weight:600;overflow-wrap:anywhere;text-wrap:pretty}
-.tips-prompt .koolo-duck-badge,.tips-duck-placeholder{border:0;background:none;margin-inline:-8px 0}
-.tips-duck-placeholder{flex:none;width:88px;height:88px}
+.tips-duck-badge{display:block;flex:none;object-fit:contain;border:0;background:none}
+.tips-prompt .tips-duck-badge{margin-inline:-8px 0}
 .learn-theater-fallback{min-height:215px;margin:0;display:grid;place-items:center;color:var(--muted)}
 .tips-options{display:flex;flex-wrap:wrap;gap:8px}
 .tips-options button,.tips-recall>button{min-height:46px;font:inherit;cursor:pointer;overflow-wrap:anywhere}

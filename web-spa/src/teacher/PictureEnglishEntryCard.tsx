@@ -1,19 +1,27 @@
-import {lazy,Suspense,useEffect,useState} from "react";
+import {useEffect,useState} from "react";
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {pictureCourse,pictureStory,recallStory} from "./pictureStoryCourse";
 import type {PictureStory} from "./pictureStoryData";
-import {loadStorySubtitles} from "./pictureStorySubtitles";
+import {loadStorySubtitles,storyQuickQuizLines} from "./pictureStorySubtitles";
+import {useDuckOutfit,type DuckOutfitId} from "./duckWardrobe";
 import {Icon} from "../components/Icon";
 import {useClientReady} from "../lib/useClientReady";
 import "../pages/learnHub.css";
 
-const KooloDuckBuddy=lazy(()=>import("../components/KooloDuckBuddy").then(m=>({default:m.KooloDuckBuddy})));
+type LearnDuckPose="point"|"think"|"celebrate";
+function LearnDuckBadge({outfit,pose,size}:{outfit:DuckOutfitId|null;pose:LearnDuckPose;size:number}){
+ return outfit?
+  <img className="tips-duck-badge" src={`/images/duck-learn/${outfit}-${pose}.webp`} width={size} height={size} alt="" decoding="async"/>:
+  <span className="tips-duck-badge" style={{width:size,height:size}} aria-hidden="true"/>;
+}
 
 export default function PictureEnglishEntryCard({compactRow=false}:{compactRow?:boolean}){
  const {t,i18n}=useTranslation("teacher"),locale=i18n.resolvedLanguage||i18n.language;
  const {getNextPictureEnglishLesson,PICTURE_ENGLISH_LESSONS,readPictureEnglishProgress}=pictureCourse(locale);
  const ready=useClientReady();
+ const [duckOutfit]=useDuckOutfit();
+ const outfit=ready?duckOutfit:null;
  const [,refresh]=useState(0);
  useEffect(()=>{
   if(!compactRow)return;
@@ -36,9 +44,7 @@ export default function PictureEnglishEntryCard({compactRow=false}:{compactRow?:
  const story=compactRow&&pictureStory(lesson.id);
  return <>
   <Link className={"learn-slim-path-card picture-english-entry"+(compactRow?" picture-english-entry-row":"")} to={href}>
-   {!compactRow&&<Suspense fallback={<img className="learn-slim-path-art picture-english-entry-thumb" src={"/images/picture-english/"+lesson.id+".webp"} alt="" loading="eager" decoding="async"/>}>
-    <KooloDuckBuddy variant="badge" interactive={false} size={64} action={count?"celebrate":"point"} actionNonce={count} locale={locale}/>
-   </Suspense>}
+   {!compactRow&&<LearnDuckBadge outfit={outfit} pose={count?"celebrate":"point"} size={64}/>}
    <span className="learn-slim-path-card-copy">
     <small>{today}{t("learnSlim.pictureTitle")}</small>
     <strong lang={locale.startsWith("zh")?locale:"en"}>{lesson.word}</strong>
@@ -47,7 +53,7 @@ export default function PictureEnglishEntryCard({compactRow=false}:{compactRow?:
    </span>
    <span className="learn-slim-path-card-arrow">{compactRow&&t("lesson:quickLesson.watchLesson")}<span aria-hidden="true">▶</span></span>
   </Link>
-  {story&&<StoryQuestion key={story.id+locale} story={story} locale={locale}/>}
+  {story&&<StoryQuestion key={story.id+locale} story={story} locale={locale} outfit={outfit}/>}
   {previous&&<StoryRecall key={previous.id+locale+recall.yesterday} yesterday={recall.yesterday} story={previous} locale={locale}/>}
  </>;
 }
@@ -69,13 +75,13 @@ function StoryRecall({story,locale,yesterday}:StoryProps&{yesterday:boolean}){
 
 // A guess is a preview, never a course completion. Reuse the episode's own
 // question, example order, answer and subtitle track in both modes.
-function StoryQuestion({story,locale,review=false}:StoryProps&{review?:boolean}){
+function StoryQuestion({story,locale,review=false,outfit=null}:StoryProps&{review?:boolean;outfit?:DuckOutfitId|null}){
  const {t}=useTranslation("teacher");
  const [choice,setChoice]=useState<number|null>(null);
  const [lines,setLines]=useState<string[]>();
  useEffect(()=>{
   let active=true;
-  loadStorySubtitles(locale)?.then(rows=>{if(active)setLines(rows[story.id])});
+  loadStorySubtitles(locale)?.then(rows=>{if(active)setLines(storyQuickQuizLines(story.id,rows[story.id]))});
   return ()=>{active=false};
  },[locale,story.id]);
  const zh=locale.startsWith("zh");
@@ -84,9 +90,7 @@ function StoryQuestion({story,locale,review=false}:StoryProps&{review?:boolean})
  const question=lines?.[4]||(zh?story.questionZh:story.question);
  return <div className="tips-question" data-result={choice===null?"waiting":correct?"correct":"retry"}>
   <div className="tips-prompt">
-   {!review&&<Suspense fallback={<span className="tips-duck-placeholder" aria-hidden="true"/>}>
-    <KooloDuckBuddy variant="badge" interactive={false} size={88} action={choice===null?"point":correct?"celebrate":"think"} actionNonce={choice??-1} locale={locale}/>
-   </Suspense>}
+   {!review&&<LearnDuckBadge outfit={outfit} pose={choice===null?"point":correct?"celebrate":"think"} size={88}/>}
    <strong lang={lines||zh?locale:"en"}>{question}</strong>
   </div>
   <div className="tips-options" role="group" aria-label={question}>

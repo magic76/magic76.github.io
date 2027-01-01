@@ -1,6 +1,5 @@
 import {Link} from "react-router-dom";
 import {ENGLISH_SCENARIOS as scenes} from "./englishScenarios";
-import {resolveScenarioStageTheme} from "./scenarioTheaterScenes";
 import {theaterPosition} from "./theaterPosition";
 import "./theaterShelf.css";
 
@@ -15,12 +14,11 @@ export default function TheaterShelf({title,locale}:{title:string;locale:string}
   <div className="theater-strip">
    {scenes.slice(0,6).map((_,offset)=>{
     const scene=scenes[(start+offset)%scenes.length];
-    const theme=resolveScenarioStageTheme(scene);
     const current=position&&offset===0;
     const line=scene.lines[current?position.line:0];
     return <Link key={scene.slug} to={"/teacher/scenarios/"+scene.slug+"?mode=show"}>
-     <span className="theater-still" data-pose={(start+offset)%6} aria-hidden="true">
-      <img loading="lazy" alt="" src={"/images/picture-english/duck-props/bg_"+theme.backdrop+".webp"}/>
+     <span className="theater-still" aria-hidden="true">
+      <img loading="lazy" decoding="async" width={480} height={300} alt="" src={"/images/theater-covers/"+scene.slug+".webp"}/>
      </span>
      <strong>{zh?scene.titleZh:scene.titleEn}</strong>
      <small>{current?resume+" · "+(position.line+1)+"/"+scene.lines.length:line[zh?2:1]}</small>
