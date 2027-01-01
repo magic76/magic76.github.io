@@ -368,10 +368,32 @@ test("every lesson keeps its original question and answers, with distinct reacti
   assert.equal(reactions.size, ENGLISH_SCENARIOS.length * 2);
 });
 
-test("rescheduling expands only this pilot, preserves the quiz and anchors replay by authored ID", () => {
+test("rescheduling and new everyday scenes expand dialogue, preserve the quiz and anchor replay by authored ID", () => {
   const scenario = ENGLISH_SCENARIOS.find(s => s.slug === "rescheduling");
   assert.equal(scenario.lines.length, 12);
-  assert.ok(ENGLISH_SCENARIOS.filter(s => s !== scenario).every(s => s.lines.length === 6 && s.lines.every(l => l.length === 3)));
+  const newScenes={"cafe-order":"small-latte","weekend-plans":"after-lunch","restaurant-booking":"table-two"};
+  assert.ok(ENGLISH_SCENARIOS.filter(s => s !== scenario && !newScenes[s.slug]).every(s => s.lines.length === 6 && s.lines.every(l => l.length === 3)));
+  for(const [slug,evidenceId] of Object.entries(newScenes)){
+    const authored=ENGLISH_SCENARIOS.find(s=>s.slug===slug);
+    assert.equal(authored.lines.length,10,slug);
+    assert.equal(new Set(authored.lines.map(l=>l[3])).size,10,slug);
+    assert.ok(authored.lines.every((l,i)=>l[0]===i%2&&l[1].trim()&&l[2].trim()),slug);
+    const expanded=scenarioToTheaterEpisode(authored);
+    const evidence=expanded.nodes.scene_act.beats.find(b=>b.id===slug+"_line_"+evidenceId);
+    assert.equal(expanded.nodes.ending_oops.beats.at(-1).lineEn,evidence.lineEn,slug);
+    assert.equal(expanded.nodes.ending_oops.ending.closingLineEn,evidence.lineEn,slug);
+    assert.equal(expanded.nodes.ending_smooth.beats.filter(b=>b.lineEn).length,3,slug);
+    assert.equal(expanded.nodes.ending_oops.beats.filter(b=>b.lineEn).length,3,slug);
+    const reorder={...authored,lines:[authored.lines.at(-1),...authored.lines.slice(0,-1)]};
+    assert.equal(scenarioToTheaterEpisode(reorder).nodes.ending_oops.beats.at(-1).lineEn,evidence.lineEn,slug);
+    for(const choice of ["opt_natural","opt_funny"]){
+      let st=playCurrentNodeToStop(expanded,createInitialPlayerState(expanded,[]));
+      assert.equal(st.phase,"choosing",slug);
+      st=playCurrentNodeToStop(expanded,selectChoice(expanded,st,choice));
+      assert.equal(st.phase,"ending",slug);
+      assert.equal(getCurrentNode(expanded,st).ending.chosenPath[0].en,expanded.nodes.scene_act.choices.find(c=>c.id===choice).labelEn,slug);
+    }
+  }
   assert.equal(new Set(scenario.lines.map(l => l[3])).size, 12);
   assert.ok(scenario.lines.every((line, i) => line[0] === i % 2 && line[1].trim() && line[2].trim()));
   const ep = scenarioToTheaterEpisode(scenario);

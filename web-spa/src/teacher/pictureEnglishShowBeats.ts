@@ -63,6 +63,68 @@ export function storyBeats(row:PictureStory,zh:boolean,lines?:string[]):ShowScen
    ...(cue==="answer"?{answerChoices:row.examples.slice(0,2).map(([label],i)=>({label,correct:i===row.answer}))}:{})
   }));
  }
+ // Authored scenes keep the existing examples, quiz and recap slots. Extra
+ // dialogue subtitles are appended to the locale tracks, leaving quick quizzes unchanged.
+ type DialogueTurn=[id:string,speaker:"duck"|"cat",slot:number,en?:string,zh?:string];
+ const sceneTurns:Partial<Record<string,DialogueTurn[]>>={
+  "take":[
+   ["offer","cat",6,"Is that cake for me?","那個蛋糕是給我的嗎？"],
+   ["hold","duck",1],
+   ["upstairs","cat",7,"Sure! I'll take it upstairs.","好呀！我把它拿上樓。"],
+   ["take","duck",2],
+   ["stay","cat",8,"Okay, I'll stay right here.","好啦，我就待在這裡。"],
+   ["bite","duck",3],
+   ["too-late","cat",9,"Too late. Just one tiny bite!","太晚了。只咬了一小口啦！"],
+   ["lunch","duck",10,"Hey! That's my lunch!","欸！那是我的午餐！"],
+  ],
+  "put":[
+   ["arrival","duck",6,"The new sofa is here!","新沙發到了！"],
+   ["stuck","cat",7,"Great! Wait, I can't open the door.","太好了！等等，門打不開。"],
+   ["put","duck",1],
+   ["room","cat",8,"I did. I made room for my chair.","我放的。我想空個位置放椅子。"],
+   ["move","duck",2],
+   ["chair","cat",9,"Sure. I'll move your chair, too.","好。我也把你的椅子搬走。"],
+   ["return","duck",3],
+   ["best-spot","cat",10,"Fine. But the sofa gets the best spot.","好啦。不過沙發要放最好的位置。"],
+  ],
+  "keep":[
+   ["birthday","duck",6,"Look at my birthday cake!","看看我的生日蛋糕！"],
+   ["paws","cat",7,"Wait. Those are paw prints.","等等，那些是小腳印。"],
+   ["keep","duck",1],
+   ["door","cat",8,"I thought the door was closed.","我還以為門關著。"],
+   ["let-in","duck",2],
+   ["sister","cat",9,"Oops, my little sister followed me in.","糟糕，我妹妹跟著我進來了。"],
+   ["let-out","duck",3],
+   ["exit","cat",10,"All right. Come on, little sis!","好啦。來吧，妹妹！"],
+  ],
+  "want":[
+   ["zip","cat",6,"Can you zip my backpack?","你可以幫我把背包拉鍊拉起來嗎？"],
+   ["huge","duck",7,"What's inside? It's huge!","裡面裝了什麼？好大一包！"],
+   ["want","cat",1],
+   ["need","duck",2],
+   ["show","cat",8,"But what about my favorite show?","可是我最愛的節目呢？"],
+   ["without","duck",3],
+   ["remote","cat",9,"Okay. I'll bring the remote instead!","好吧。那我帶遙控器就好！"],
+   ["no-tv","duck",10,"That won't help without the TV!","沒電視，遙控器也沒用呀！"],
+  ],
+ };
+ const turns=sceneTurns[row.id];
+ if(turns){
+  const quizTurns:DialogueTurn[]=[["quiz","duck",4],["repeat","duck",1+row.answer],["recap","duck",5]];
+  return [...turns,...quizTurns].map(([id,speaker,slot,authoredEn,authoredZh])=>{
+   const example=slot>=1&&slot<=3?row.examples[slot-1]:undefined;
+   const en=authoredEn??(slot===4?row.question:slot===5?row.recap:example?.[1]??"");
+   const translation=authoredZh??(slot===4?row.questionZh:slot===5?row.recapZh:example?.[2]??"");
+   const cue:ShowSceneBeat["cue"]=id==="quiz"?"answer":id==="repeat"?"repeat":id==="recap"?"recap":"teach";
+   const pauseMs=cue==="answer"?10000:cue==="repeat"?3500:500;
+   const cardText=cue==="recap"?row.examples.map(item=>item[0]).join(" / "):example?.[0]??"";
+   const duckAction:DuckAction=cue==="answer"?"think":cue==="recap"?"celebrate":speaker==="cat"?"idle":example?"point":/[!?]$/.test(en)?"surprised":"talk";
+   return {id:row.id+"-scene-"+id,speaker,subtitleEn:en,subtitleZh:lines?.[slot]??(zh?translation:""),
+    actLabel:speaker==="cat"?(zh?"小貓":"Cat"):(zh?"小鴨老師":"Duck tutor"),speechText:en,speechLang:"en",cue,
+    cardText,duckAction,pose:"card_focus",prop:"card",pauseMs,holdMs:Math.max(2200,en.split(/\s+/).length*440)+pauseMs,
+    ...(cue==="answer"?{answerChoices:row.examples.map(([label],i)=>({label,correct:i===row.answer}))}:{})};
+  });
+ }
  const beats:ShowSceneBeat[]=[];
  function add(index:number,en:string,translation:string,cue:ShowSceneBeat["cue"]="teach",cardText=en){
   const pauseMs=cue==="answer"?10000:cue==="repeat"?3500:1200;

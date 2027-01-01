@@ -407,10 +407,11 @@ test("Duck board and subtitles translate every story beat without changing spoke
   assert.equal(Object.keys(pack).length,55,code);
   for(const row of pictureStories){
    const lines=pack[row.id],key=code+"/"+row.id;
-   assert.equal(lines.length,row.id==="get"?12:row.id==="hard-vs-hardly"?21:row.id==="wake-up"?8:6,key);
+   const authoredSlots={take:[6,1,7,2,8,3,9,10],put:[6,7,1,8,2,9,3,10],keep:[6,7,1,8,2,9,3,10],want:[6,7,1,2,8,3,9,10]};
+   assert.equal(lines.length,row.id==="get"?12:row.id==="hard-vs-hardly"?21:row.id==="wake-up"?8:authoredSlots[row.id]?11:6,key);
    assert.ok(lines.every(s=>typeof s==="string"&&s.trim()),key);
    const beats=storyBeats(row,code==="zh-CN",lines);
-   const expected=row.id==="get"?lines.map((_,i)=>i):row.id==="hard-vs-hardly"?lines.slice(6).map((_,i)=>i+6):[0,...(row.id==="wake-up"?[6,7]:[]),1,2,3,4,1+row.answer,5];
+   const expected=row.id==="get"?lines.map((_,i)=>i):row.id==="hard-vs-hardly"?lines.slice(6).map((_,i)=>i+6):authoredSlots[row.id]?[...authoredSlots[row.id],4,1+row.answer,5]:[0,...(row.id==="wake-up"?[6,7]:[]),1,2,3,4,1+row.answer,5];
    assert.deepEqual(Array.from(beats,b=>b.subtitleZh),expected.map(i=>lines[i]),key);
    assert.deepEqual(beats.map(b=>b.speechText),storyBeats(row,true).map(b=>b.subtitleEn),key);
    for(const beat of beats){
@@ -446,7 +447,25 @@ test("pizza pilot authors natural actor turns, stable cues and a transfer quiz w
  assert.equal(quiz.answerChoices.filter(c=>c.correct).length,1);
  assert.equal(quiz.answerChoices.find(c=>c.correct).label,"give back");
  assert.equal(beats.find(b=>b.cue==="repeat").cardText,"give back");
- assert.ok(pictureStories.filter(r=>r.id!=="get"&&r.id!=="hard-vs-hardly").every(r=>storyBeats(r,true).every(b=>!b.speaker)));
+ const authoredIds=["take","put","keep","want"];
+ for(const id of authoredIds){
+  const scene=pictureStories.find(r=>r.id===id),turns=storyBeats(scene,true);
+  assert.equal(turns.length,11,id);
+  assert.equal(new Set(turns.map(b=>b.id)).size,11,id);
+  assert.ok(turns.every(b=>b.id.startsWith(id+"-scene-")&&b.speaker&&b.subtitleZh&&b.speechText.split(/\s+/).length<=24),id);
+  assert.ok(turns.slice(0,8).every((b,i,a)=>!i||b.speaker!==a[i-1].speaker),id);
+  assert.ok(scene.examples.every(([,en])=>turns.slice(0,8).some(b=>b.speechText===en)),id);
+  const question=turns.find(b=>b.cue==="answer");
+  assert.equal(question.speechText,scene.question,id);
+  assert.equal(question.answerChoices.filter(c=>c.correct).length,1,id);
+  assert.equal(question.answerChoices.find(c=>c.correct).label,scene.examples[scene.answer][0],id);
+  assert.equal(turns.find(b=>b.cue==="repeat").speechText,scene.examples[scene.answer][1],id);
+  for(const [i,b] of turns.entries()){
+   assert.equal(humanizeDuckSpeech(b,i,id,true),b.speechText,id);
+   assert.equal(catBanterForBeat(b,i,id,true),null,id);
+  }
+ }
+ assert.ok(pictureStories.filter(r=>!["get","hard-vs-hardly",...authoredIds].includes(r.id)).every(r=>storyBeats(r,true).every(b=>!b.speaker)));
  const show=read("PictureEnglishDuckShow.tsx");
  assert.match(show,/stageClockPlaying=stagePlaying&&\(!beat.speechText\|\|muted\|\|stageStartedKey===voiceCueKey\)/);
  assert.match(show,/onPlayback:audio=>\{if\(current\(\)\)\{playbackStarted=true;speaking.current=true;setStageSpeaker\(cur.speaker\?\?"duck"\);setStageStartedKey\(voiceCueKey\)/);
@@ -519,7 +538,8 @@ test("compact English tip quiz uses the actual rendered Godot duck poses and cur
   const pack=JSON.parse(fs.readFileSync("web-spa/src/teacher/storySubtitles/"+code+".json","utf8"));
   assert.deepEqual(Array.from(quick("get",pack.get)),[0,1,3,6,9,11].map(index=>pack.get[index]),code);
   assert.deepEqual(Array.from(quick("hard-vs-hardly",pack["hard-vs-hardly"])),pack["hard-vs-hardly"].slice(0,6),code);
-  assert.equal(quick("take",pack.take),pack.take,code);
+  for(const id of ["take","put","keep","want"])assert.deepEqual(Array.from(quick(id,pack[id])),pack[id].slice(0,6),code);
+  assert.equal(quick("think",pack.think),pack.think,code);
  }
 });
 

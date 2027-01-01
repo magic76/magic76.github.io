@@ -8,7 +8,7 @@ type Reaction = [pose: Extract<DuckV2Pose, `shared_${string}`>, en: string, zh: 
 type Callback = [evidenceIndex: number | string, understood: Reaction, mixUp: Reaction, propOverride?: ScenarioPropKey | null];
 
 const callbacks: Partial<Record<string, Callback>> = {
-  "cafe-order": [0,
+  "cafe-order": ["small-latte",
     ["shared_point", "One small latte. Just my size!", "一杯小拿鐵，跟我一樣小巧！"],
     ["shared_surprised", "A large latte? I'd be up all night!", "大杯拿鐵？我會整晚睡不著！"]],
   "airport-check-in": [0,
@@ -23,8 +23,8 @@ const callbacks: Partial<Record<string, Callback>> = {
   "shopping-clothes": [0,
     ["shared_celebrate", "A medium! I can flap my wings!", "中號！翅膀可以揮了！"],
     ["shared_surprised", "Small? My wings are stuck!", "小號？我的翅膀卡住了！"]],
-  "weekend-plans": [1,
-    ["shared_wave", "See you after lunch. I'll bring the popcorn!", "午餐後見。我帶爆米花！"],
+  "weekend-plans": ["after-lunch",
+    ["shared_wave", "See you after lunch. I'll buy the popcorn!", "午餐後見。我來買爆米花！"],
     ["shared_shrug", "This morning? I watched the movie alone!", "早上？難怪只有我一個人看電影！"]],
   "rescheduling": ["work_late",
     ["shared_aha", "Right, I have to work late tonight.", "沒錯，我今晚得加班到很晚。"],
@@ -38,7 +38,7 @@ const callbacks: Partial<Record<string, Callback>> = {
   "job-interview": [1,
     ["shared_point", "Three years of coding! Tell me about your first project.", "寫了三年程式！說說你的第一個專案吧。"],
     ["shared_surprised", "One year? I missed two whole years!", "一年？我漏聽了整整兩年！"], "laptop"],
-  "restaurant-booking": [0,
+  "restaurant-booking": ["table-two",
     ["shared_wave", "A table for two. I'll save you a seat!", "兩人桌。我幫你留個位置！"],
     ["shared_point", "Three seats? Is my bag a guest now?", "三個位子？我的包包也算一位嗎？"], "menu_board"],
   "train-tickets": [0,
@@ -136,13 +136,16 @@ function toBeat(
   const reactions = resolveLineReactions(lineEn, speaker, idx, scenario.lines.length);
   // The original six-position choreography must not turn every new line after
   // index five into a victory dance. The pilot's stable IDs mark story phases.
-  const reschedulePhases: Record<string, number> = {
+  const authoredPhases: Record<string, number> = {
     check_in: 0, dinner_plan: 1, cancel_tonight: 2, concern: 1,
     work_late: 2, empathy: 1, ask_reschedule: 2, suggest_friday: 3,
     suggest_six: 4, confirm_place: 3, book_table: 4, farewell: 5,
+    "cafe-order:small-latte": 0, "cafe-order:hot-iced": 1, "cafe-order:oat-milk": 2, "cafe-order:extra-cost": 1, "cafe-order:long-day": 2, "cafe-order:here-to-go": 3, "cafe-order:to-go": 4, "cafe-order:price": 4, "cafe-order:card": 4, "cafe-order:tap": 5,
+    "weekend-plans:free-saturday": 0, "weekend-plans:after-lunch": 1, "weekend-plans:movie": 2, "weekend-plans:meet-time": 3, "weekend-plans:sold-out": 2, "weekend-plans:later-show": 3, "weekend-plans:two-oclock": 4, "weekend-plans:see-you": 4, "weekend-plans:popcorn": 4, "weekend-plans:tickets": 5,
+    "restaurant-booking:table-two": 0, "restaurant-booking:time": 1, "restaurant-booking:window": 2, "restaurant-booking:preference": 3, "restaurant-booking:birthday": 2, "restaurant-booking:dessert": 3, "restaurant-booking:surprise": 4, "restaurant-booking:name": 3, "restaurant-booking:under-lin": 4, "restaurant-booking:thank-you": 5,
   };
-  const choreographyIndex = scenario.slug === "rescheduling" && beatId
-    ? reschedulePhases[beatId] ?? idx : idx;
+  const choreographyIndex = beatId
+    ? authoredPhases[scenario.slug === "rescheduling" ? beatId : scenario.slug + ":" + beatId] ?? idx : idx;
   const choreo = resolveLineChoreography(scenario, choreographyIndex);
   // The linear player dances on the last line. This player still has a question to ask.
   const last = idx === scenario.lines.length - 1;
@@ -220,6 +223,25 @@ export function scenarioToTheaterEpisode(scenario: EnglishScenario, locale = "zh
     camX: 0.43, camY: 0.49, props: { centerProp, centerPropX: 0.5 },
   };
   const rescheduling = scenario.slug === "rescheduling";
+  type BranchLines = { confirm: [string, string]; payoff: [string, string]; clarify: [string, string] };
+  const expandedBranches: Partial<Record<string, BranchLines>> = {
+    "cafe-order": {
+      confirm: ["Here is your small iced latte.", "這是你的小杯冰拿鐵。"],
+      payoff: ["Thanks! Just what I needed.", "謝謝！正是我需要的。"],
+      clarify: ["Let's check your order one more time.", "我們再確認一次你的餐點吧。"],
+    },
+    "weekend-plans": {
+      confirm: ["I'll book the tickets for two.", "我來訂兩張票。"],
+      payoff: ["Great. See you at the cinema!", "太棒了。電影院見！"],
+      clarify: ["Think back. When am I free?", "回想一下。我什麼時候有空？"],
+    },
+    "restaurant-booking": {
+      confirm: ["I'll note the birthday on your booking.", "我會在你的訂位上註記生日。"],
+      payoff: ["Thanks! It'll be a lovely surprise.", "謝謝！一定會是個很棒的驚喜。"],
+      clarify: ["One more time. How many guests?", "再確認一次。有幾位客人？"],
+    },
+  };
+  const branchLines = expandedBranches[scenario.slug];
   const branchBeat = (id: string, speaker: "duck" | "cat", lineEn: string, lineZh: string): TheaterBeat => ({
     ...reaction, id: `${scenario.slug}_${id}`, durationMs: 2300, camZoom: 1.06,
     duckPose: speaker === "duck" ? "shared_talk" : "shared_think",
@@ -292,6 +314,9 @@ export function scenarioToTheaterEpisode(scenario: EnglishScenario, locale = "zh
           ...(rescheduling ? [
             branchBeat("good_confirm", "cat", "Friday at six it is. Don't forget the table!", "就星期五六點。別忘了訂位喔！"),
             branchBeat("good_promise", "duck", "I won't. Dinner's on me this time!", "不會忘記啦。這次晚餐我請客！"),
+          ] : branchLines ? [
+            branchBeat("good_confirm", "cat", ...branchLines.confirm),
+            branchBeat("good_payoff", "duck", ...branchLines.payoff),
           ] : []),
         ],
         ending: {
@@ -322,6 +347,8 @@ export function scenarioToTheaterEpisode(scenario: EnglishScenario, locale = "zh
           },
           ...(rescheduling ? [
             branchBeat("oops_clarify", "cat", "Oops, I got that wrong. Why can't you come?", "哎呀，我聽錯了。你為什麼不能來？"),
+          ] : branchLines ? [
+            branchBeat("oops_clarify", "cat", ...branchLines.clarify),
           ] : []),
           {
             ...evidence,
