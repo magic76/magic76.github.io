@@ -15,7 +15,7 @@ const PART_URLS := {
 	"foot_r": "/images/cat-rig/foot_r.webp?v=3",
 }
 
-const WHITE_4 := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
+var _white_4 := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
 
 var _time: float = 0.0
 var _cur_head_rot: float = 0.0
@@ -251,7 +251,7 @@ func _draw_bent_arm(
 		var v1: float = float(i + 1) / float(segs)
 		var quad := PackedVector2Array([left_pts[i], right_pts[i], right_pts[i + 1], left_pts[i + 1]])
 		var uvs := PackedVector2Array([Vector2(0.0, v0), Vector2(1.0, v0), Vector2(1.0, v1), Vector2(0.0, v1)])
-		canvas.draw_polygon(quad, WHITE_4, uvs, tex)
+		canvas.draw_polygon(quad, _white_4, uvs, tex)
 
 func _draw_part(canvas: CanvasItem, cam_xform: Transform2D, tex: Texture2D, pivot: Vector2, rot: float, offset: Vector2, sc: float) -> void:
 	if tex == null:
