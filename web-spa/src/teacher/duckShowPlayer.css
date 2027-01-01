@@ -62,3 +62,5 @@ body:has(.picture-english-page[data-show] .duck-show-shell) :is(.crew-mobile-doc
 .duck-stage-loading{position:absolute;inset:0;display:grid;place-items:center;color:#74583e;font-weight:750;pointer-events:none;z-index:1}
 
 .duck-show-text-fallback{min-height:210px;padding:28px;display:grid;align-content:center;gap:12px;text-align:center;background:#2c4a3e;color:#fffaf0}.duck-show-text-fallback strong{font-size:clamp(20px,5vw,32px)}.duck-show-text-fallback span{color:#ffe7a0}
+
+.duck-show-start-audio{position:absolute;z-index:2;left:50%;top:57%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;max-width:90%;padding:10px 18px;border:1px solid #fff9ed;border-radius:24px;background:#752354;color:#fff;font:inherit;font-weight:800;box-shadow:0 4px 15px #35220c66;cursor:pointer;touch-action:manipulation;white-space:nowrap}

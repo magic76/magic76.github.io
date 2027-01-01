@@ -61,7 +61,11 @@ export function selectLearningVoice(voices:SpeechSynthesisVoice[],locale:string,
 }
 
 /** Installed Piper voices (LJSpeech / Bryce) for English learning; otherwise native/browser speech remains the zero-download fallback. */
-export async function speakLearningText(text:string,languageValue:string,options:{speed?:LearningSpeechSpeed;pitch?:number;voiceIndex?:number;rateScale?:number;piperPitchScale?:number;piperVoiceId?:string;onPlayback?:(audio?:HTMLAudioElement)=>void}={}):Promise<void>{
+export function isLearningSpeechAutoplayBlocked(error:unknown):boolean{
+ return typeof error==="object"&&error!==null&&"name" in error&&error.name==="NotAllowedError";
+}
+
+export async function speakLearningText(text:string,languageValue:string,options:{speed?:LearningSpeechSpeed;pitch?:number;voiceIndex?:number;rateScale?:number;piperPitchScale?:number;piperVoiceId?:string;stopOnAutoplayBlock?:boolean;onPlayback?:(audio?:HTMLAudioElement)=>void}={}):Promise<void>{
  const value=text.trim();if(!value)throw Error("EMPTY_SPEECH_TEXT");
  stopLearningSpeech();
  const requestId=++speechRequestId;
@@ -82,6 +86,7 @@ export async function speakLearningText(text:string,languageValue:string,options
     else await speakWithPiper(value,speed,scale,options.piperPitchScale,options.onPlayback);
     return;
    }catch(error){
+    if(options.stopOnAutoplayBlock&&isLearningSpeechAutoplayBlocked(error))throw error;
     if(!(error instanceof Error)||!error.message.includes("cancel"))console.warn("Piper learning voice playback failed; using device speech",error);
    }
   }
@@ -127,7 +132,7 @@ export async function speakLearningText(text:string,languageValue:string,options
   finishCurrent=cancel;
   utterance.onstart=()=>{if(requestId===speechRequestId)options.onPlayback?.()};
   utterance.onend=()=>finish();
-  utterance.onerror=event=>finish(event.error==="canceled"||event.error==="interrupted"?undefined:Error("Speech synthesis failed: "+event.error));
-  try{synth.speak(utterance)}catch(error){finish(error instanceof Error?error:Error(String(error)))}
+  utterance.onerror=event=>finish(event.error==="canceled"||event.error==="interrupted"?undefined:event.error==="not-allowed"?Object.assign(Error("Speech playback requires a user gesture"),{name:"NotAllowedError"}):Error("Speech synthesis failed: "+event.error));
+  try{synth.speak(utterance)}catch(error){finish(isLearningSpeechAutoplayBlocked(error)?Object.assign(Error("Speech playback requires a user gesture"),{name:"NotAllowedError"}):error instanceof Error?error:Error(String(error)))}
  });
 }

@@ -11,7 +11,7 @@ import "./duckShowPlayer.css";
 import {lazy,Suspense,use,useEffect,useMemo,useRef,useState} from "react";
 import type {DuckAction} from "../components/KooloDuckBuddy";
 import type {PictureEnglishLesson} from "./pictureEnglishTypes";
-import {speakLearningText,stopLearningSpeech,type LearningSpeechSpeed} from "./learningSpeech";
+import {isLearningSpeechAutoplayBlocked,speakLearningText,stopLearningSpeech,type LearningSpeechSpeed} from "./learningSpeech";
 import {installPiperVoice,PIPER_CAT_VOICE_ID} from "./learningPiper";
 import {playDuckSfx} from "./duckShowSfx";
 import {pictureStory} from "./pictureStoryCourse";
@@ -67,6 +67,7 @@ export function PictureEnglishDuckShow({
   const [position,setPosition]=useState({id:lesson.id,index:0});
   const beatIdx=position.id===lesson.id?position.index:0;
   const [playing,setPlaying]=useState(true);
+  const [speechBlocked,setSpeechBlocked]=useState(false);
   const [speed,setSpeed]=useState<LearningSpeechSpeed>("normal");
   const [muted,setMuted]=useState(false);
   const [showSubtitles,setShowSubtitles]=useState(false);
@@ -118,6 +119,7 @@ export function PictureEnglishDuckShow({
     setPosition({id:lesson.id,index:0});
     setPartState({lessonId:lesson.id,index:0});
     setFinished(false);
+    setSpeechBlocked(false);
     setPlaying(true);
     // Start each episode with the duck walking in from off-stage left!
     animRef.current.duckX=-0.14;
@@ -247,11 +249,25 @@ export function PictureEnglishDuckShow({
       if(!muted&&spokenText){
         speaking.current=true;
         const speechStarted=performance.now();
+        let playbackStarted=false;
         try{
-          await speakLearningText(spokenText,cur.speechLang,{speed,onPlayback:audio=>{if(current())setStageSpeaker("duck");begin(audio)}});
-          // Guard against native bridge dispatch or blocked autoplay resolving instantly (<400ms)
-          if(performance.now()-speechStarted>=400)voiced=true;
-        }catch{ /* Keep a readable silent lesson if TTS is unavailable. */ }
+          await speakLearningText(spokenText,cur.speechLang,{speed,stopOnAutoplayBlock:true,onPlayback:audio=>{if(current()){playbackStarted=true;setStageSpeaker("duck");begin(audio)}}});
+          // Do not mistake synthesis time for audible playback.
+          if(playbackStarted&&performance.now()-speechStarted>=400)voiced=true;
+          if(current()&&!playbackStarted&&navigator.userActivation?.hasBeenActive===false){
+            setSpeechBlocked(true);
+            setPlaying(false);
+            return;
+          }
+        }catch(error){
+          // A blocked autoplay requires a real tap. Never consume this beat silently.
+          if(current()&&isLearningSpeechAutoplayBlocked(error)){
+            setSpeechBlocked(true);
+            setPlaying(false);
+            return;
+          }
+          /* Other TTS failures retain the existing readable lesson fallback. */
+        }
         if(!current())return;
         speaking.current=false;
         setStageSpeaker("none");
@@ -319,14 +335,16 @@ export function PictureEnglishDuckShow({
   useDuckShowCanvas({suspended:godotStage.active,guided,storyImage,canvasRef,beatRef,beatIdxRef,finishedRef,pickedStateRef,pokeRef,catPokeRef,catAsideRef,writing,playbackRef,animRef,speaking,redraw,setRevealed,onReady:drawn=>setCanvasStatus({lessonId:lesson.id,drawn})});
 
   function playLine(index:number){
+    setSpeechBlocked(false);
     setPosition({id:lesson.id,index});
     setFinished(false);
     setReplay(v=>v+1);
     setPlaying(true);
   }
-  const togglePlayback=()=>finished?playLine(0):setPlaying(p=>!p);
+  const togglePlayback=()=>speechBlocked?playLine(beatIdx):finished?playLine(0):setPlaying(p=>!p);
   const continuePart=()=>{
     if(part+1>=partCount)return;
+    setSpeechBlocked(false);
     setPosition({id:lesson.id,index:0});
     setPartState({lessonId:lesson.id,index:part+1});
     setFinished(false);
@@ -338,6 +356,7 @@ export function PictureEnglishDuckShow({
   const label=(tw:string,jp:string,kr:string,english:string)=>zh?tw:ja?jp:ko?kr:english;
   const nextLine=()=>playLine(beatIdx+1);
   const handleStageClick=(event:React.MouseEvent<HTMLCanvasElement>)=>{
+    if(speechBlocked){playLine(beatIdx);return}
     const rect=event.currentTarget.getBoundingClientRect();
     if(rect.width>0&&rect.height>0){
       const x=(event.clientX-rect.left)/rect.width;
@@ -381,13 +400,14 @@ export function PictureEnglishDuckShow({
           style={{display:"block",border:0,pointerEvents:"none",width:"100%",height:"100%",opacity:godotStage.ready?1:0,transition:"opacity 160ms ease"}}/>}
       </div>}
       {godotStage.ready&&<button type="button" aria-label={beat.subtitleEn}
-        onClick={fullscreen?()=>toggleControls():()=>togglePlayback()}
+        onClick={speechBlocked?togglePlayback:fullscreen?()=>toggleControls():()=>togglePlayback()}
         style={{position:"absolute",inset:0,width:"100%",height:"100%",border:0,background:"transparent",cursor:"pointer"}}>
         {(guided||beat.prop==="card")?<span style={{position:"absolute",top:"6.5%",left:"5.5%",width:"89%",height:"44%",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:8,padding:"8px 14px",textAlign:"center",overflow:"hidden",pointerEvents:"none"}}>
           <span lang="en" style={{color:"#fffdf2",fontFamily:'"KooloChalk",Georgia,serif',fontSize:"clamp(18px,5vw,26px)",fontWeight:700,lineHeight:1.28,textShadow:"0 1px 2px rgba(0,0,0,0.28)"}}>{beat.subtitleEn}</span>
           {(!guided||revealed===beat)&&beat.subtitleZh&&<span style={{color:"#ffe7a0",fontSize:"clamp(14px,3.8vw,18px)",fontWeight:600,lineHeight:1.32}}>{beat.subtitleZh}</span>}
         </span>:(!showSubtitles&&<span style={{position:"absolute",bottom:"4%",left:"5%",width:"90%",background:"#fff9edee",borderRadius:10,color:"#064f45",fontWeight:700,padding:"6px 10px"}}>{beat.subtitleEn}</span>)}
       </button>}
+      {speechBlocked&&<button type="button" className="duck-show-start-audio" onClick={()=>playLine(beatIdx)}><DuckPlayerIcon name="play"/>{label("點一下開始","タップして開始","탭하여 시작","Tap to start")}</button>}
       <div className="duck-show-progress" aria-hidden="true"><span style={{width:`${((beatIdx+1)/Math.max(1,beats.length))*100}%`}}/></div>
       <button type="button" className="duck-expand" onClick={toggleFullscreen} aria-label={fullscreen?label("退出全螢幕","全画面を終了","전체 화면 종료","Exit fullscreen"):label("全螢幕","全画面","전체 화면","Fullscreen")}><DuckPlayerIcon name={fullscreen?"shrink":"expand"}/></button>
     </div>
