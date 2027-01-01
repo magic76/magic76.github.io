@@ -307,6 +307,8 @@ for(const prefix of ["","/en"]){
 // Use two exact-depth placeholder rules; /en/research/ hub remains untouched.
 // Cloudflare Pages _redirects supports these dynamic placeholder 301 rules.
 const rules=[
+ // Only published lesson slugs redirect. Keep /en/learn and /en/learn/plan intact.
+ ...lessons.flatMap(({path})=>["","/"].map(suffix=>"/en"+path+suffix+" "+path+"/ 301")),
  ...["","/en"].flatMap(prefix=>[["/play","/games/"],["/fortune/ecpay/test","/fortune/"]].flatMap(([route,target])=>[prefix+route+" "+prefix+target+" 301",prefix+route+"/ "+prefix+target+" 301"])),
  ...["","/en"].flatMap(prefix=>["/timeline","/timeline/compare","/timeline/live"].flatMap(route=>[prefix+route+" "+prefix+"/explore/ 301",prefix+route+"/ "+prefix+"/explore/ 301"])),
  ...["","/en"].flatMap(prefix=>["/timeline/simulate","/timeline/observe","/timeline/observe/classic"].flatMap(route=>[prefix+route+" "+prefix+"/games/ 301",prefix+route+"/ "+prefix+"/games/ 301"])),

@@ -546,7 +546,17 @@ check("every SPA route has a built direct-entry contract in both published local
   const {confusingWordsSeoPages}=await vite.ssrLoadModule("/src/teacher/confusingWordsSeo.ts");
   const {ENGLISH_SCENARIOS}=await vite.ssrLoadModule("/src/teacher/englishScenarios.ts");
   const {days}=readPublishedResearch(ROOT);
+  const {lessons}=await vite.ssrLoadModule("/src/teacher/lessonLandings.ts");
+  for(const {path:route,title,image} of lessons){
+   const html=read(route.slice(1)+"/index.html");
+   assert.ok(html.includes("<title>"+title+"</title>"));
+   assert.ok(html.includes('property="og:image" content="https://koolo.app'+image+'"'));
+   assert.ok(html.includes('data-crew-ssg-path="'+route+'"'));
+   assert.equal((html.match(/class="landing-choice"/g)||[]).length,3);
+   for(const suffix of ["","/"])assert.ok(rules.some(([from,to,status])=>from==="/en"+route+suffix&&to===route+"/"&&status==="301"));
+  }
   const families=new Map([
+   ["/learn/:slug",lessons.map(lesson=>lesson.path)],
    ["/games/:gameId",GAME_SEO_SLUGS.map(slug=>"/games/"+slug)],
    ["/teacher/course/:slug",[...COURSE_SEO.map(course=>"/teacher/course/"+course.slug),"/teacher/course/picture-english"]],
    ["/guides/:slug",guideSlugs.map(slug=>"/guides/"+slug)],
