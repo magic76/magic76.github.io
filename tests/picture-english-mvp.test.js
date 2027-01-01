@@ -114,6 +114,18 @@ test("picture English hides only the shared contact footer",()=>{
  assert.match(chrome,/fortuneHome\?<footer className="fortune-home-footer"[^]*:hideContactFooter\?null:<footer className="crew-contact-footer shell"/);
 });
 
+test("picture English playback hides shared navigation but retains lesson controls and reading mode",()=>{
+ const page=fs.readFileSync("web-spa/src/teacher/PictureEnglishPage.tsx","utf8");
+ const css=fs.readFileSync("web-spa/src/teacher/pictureEnglish.css","utf8");
+ const player=fs.readFileSync("web-spa/src/teacher/duckShowPlayer.css","utf8");
+ assert.match(page,/data-show=\{showMode\|\|undefined\}/);
+ assert.match(page,/const showMode=params.get\("mode"\)==="show"/);
+ assert.match(css,/body:has\(\.picture-english-page\[data-show\]\) :is\(\.app-header,\.crew-mobile-dock,\.global-nav\)\{display:none\}/);
+ assert.doesNotMatch(player,/body:has\(\.picture-english-page\[data-show\]/);
+ assert.match(page,/<header className="picture-english-head">/);
+ assert.match(page,/className="picture-english-read"[^>]*onClick=\{\(\)=>setShowMode\(false\)\}/);
+});
+
 test("duck contrast anchors cover all 101 lessons",()=>{
  const {PICTURE_ENGLISH_LESSONS:lessons}=api();
  const anchored=lessons.filter(lesson=>lesson.anchor);

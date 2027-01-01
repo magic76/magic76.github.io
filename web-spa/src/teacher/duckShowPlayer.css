@@ -56,9 +56,6 @@
 .crew-scenarios .duck-show-teacher-cta+.duck-show-next-lesson,
 .picture-english-page .duck-deck .duck-show-teacher-cta~.duck-show-teacher-cta{background:var(--surface);color:var(--text);border:1px solid var(--line);box-shadow:none;min-height:44px;font-size:14px}
 
-/* In the dedicated lesson player, the back button already exits to Learn.
-   Avoid putting the global dock on top of quiz / continue / completion controls. */
-body:has(.picture-english-page[data-show] .duck-show-shell) :is(.crew-mobile-dock,.global-nav){display:none}
 .duck-stage-loading{position:absolute;inset:0;display:grid;place-items:center;color:#74583e;font-weight:750;pointer-events:none;z-index:1}
 
 .duck-show-text-fallback{min-height:210px;padding:28px;display:grid;align-content:center;gap:12px;text-align:center;background:#2c4a3e;color:#fffaf0}.duck-show-text-fallback strong{font-size:clamp(20px,5vw,32px)}.duck-show-text-fallback span{color:#ffe7a0}
