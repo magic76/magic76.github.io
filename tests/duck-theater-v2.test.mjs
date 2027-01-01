@@ -363,3 +363,85 @@ test("every lesson keeps its original question and answers, with distinct reacti
   assert.ok(catLines >= 90);
   assert.equal(reactions.size, ENGLISH_SCENARIOS.length * 2);
 });
+
+test("rescheduling expands only this pilot, preserves the quiz and anchors replay by authored ID", () => {
+  const scenario = ENGLISH_SCENARIOS.find(s => s.slug === "rescheduling");
+  assert.equal(scenario.lines.length, 12);
+  assert.ok(ENGLISH_SCENARIOS.filter(s => s !== scenario).every(s => s.lines.length === 6 && s.lines.every(l => l.length === 3)));
+  assert.equal(new Set(scenario.lines.map(l => l[3])).size, 12);
+  assert.ok(scenario.lines.every((line, i) => line[0] === i % 2 && line[1].trim() && line[2].trim()));
+  const ep = scenarioToTheaterEpisode(scenario);
+  const {scene_act, ending_smooth, ending_oops} = ep.nodes;
+  const evidence = scene_act.beats.find(b => b.id === "rescheduling_line_work_late");
+  assert.equal(evidence.lineEn, "Yes, I have to work late.");
+  assert.equal(scene_act.beats.find(b => b.id === "rescheduling_line_suggest_six").lineEn, "Friday works for me. Shall we meet at six?");
+  assert.equal(ending_oops.beats.at(-1).lineEn, evidence.lineEn);
+  assert.equal(ending_oops.ending.closingLineEn, evidence.lineEn);
+  const reordered = {...scenario, lines: [scenario.lines[4], ...scenario.lines.slice(0,4), ...scenario.lines.slice(5)]};
+  assert.equal(scenarioToTheaterEpisode(reordered).nodes.ending_oops.beats.at(-1).lineEn, evidence.lineEn);
+  for (const [choiceId, expected] of [["opt_natural", ending_smooth], ["opt_funny", ending_oops]]) {
+    let state = playCurrentNodeToStop(ep, createInitialPlayerState(ep, []));
+    state = selectChoice(ep, state, choiceId);
+    state = playCurrentNodeToStop(ep, state);
+    assert.equal(state.phase, "ending");
+    assert.equal(getCurrentNode(ep, state), expected);
+    const spoken = expected.beats.filter(b => b.lineEn);
+    assert.deepEqual(Array.from(spoken, b => b.speaker), ["duck", "cat", "duck"]);
+    assert.equal(scene_act.choices.find(c => c.id === choiceId).labelEn, expected.ending.chosenPath[0].en);
+  }
+  assert.match(ending_oops.beats[1].lineEn, /Traveling/);
+  assert.match(ending_smooth.beats[2].lineEn, /Friday at six/);
+});
+
+test("theater waits for actual audio progress, recovers blocked or stalled audio and cancels old requests", async () => {
+  let now = 0, nextId = 0;
+  const timers = new Map();
+  const clock = {
+    setTimeout: (fn, delay) => { timers.set(++nextId, {fn, time: now + delay}); return nextId; },
+    clearTimeout: id => timers.delete(id),
+    Date: {now: () => now},
+  };
+  const tick = ms => {
+    const end = now + ms;
+    for (;;) {
+      const upcoming = [...timers].sort((a,b) => a[1].time-b[1].time)[0];
+      if (!upcoming || upcoming[1].time > end) break;
+      now = upcoming[1].time;
+      timers.delete(upcoming[0]);
+      upcoming[1].fn();
+    }
+    now = end;
+  };
+  const { startTheaterSpeech } = loadTsModule("playback.ts", "startTheaterSpeech", clock);
+  let stops = 0, speaking = 0;
+  const stop = () => { stops++; };
+  const audio = {currentTime: 0, ended: false};
+  let endAudio;
+  const speech = startTheaterSpeech("A substantially longer sentence", onPlayback => {
+    onPlayback(audio); return new Promise(resolve => { endAudio = resolve; });
+  }, stop, () => speaking++);
+  let finished = false;
+  void speech.done.then(() => { finished = true; });
+  for (let i=0; i<20; i++) { audio.currentTime++; tick(1000); }
+  await Promise.resolve();
+  assert.equal(finished, false);
+  assert.equal(stops, 0);
+  audio.ended = true;
+  endAudio();
+  await speech.done;
+  assert.equal(speaking, 1);
+  // No playback callback (a blocked browser or a stalled worker).
+  let late;
+  const blocked = startTheaterSpeech("Blocked", onPlayback => {
+    late = onPlayback; return new Promise(() => {});
+  }, stop, () => speaking++);
+  tick(12000); await blocked.done;
+  late(); assert.equal(speaking, 1); assert.equal(stops, 1);
+  const stalled = startTheaterSpeech("Stalled", onPlayback => {
+    onPlayback({currentTime: 0, ended: false}); return new Promise(() => {});
+  }, stop);
+  tick(8000); await stalled.done; assert.equal(stops, 2);
+  const cancelled = startTheaterSpeech("Paused or muted", () => new Promise(() => {}), stop);
+  cancelled.cancel(); await cancelled.done;
+  tick(60000); assert.equal(stops, 3); assert.equal(timers.size, 0);
+});
