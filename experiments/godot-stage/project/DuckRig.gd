@@ -217,16 +217,6 @@ func draw_puppet(canvas: CanvasItem, cache: AssetCache, center: Vector2, height:
 	var head_xform := Transform2D(head_rot, head_pivot)
 	_draw_part_xform(canvas, cam_xform, tex_head, head_xform, Vector2(0.0, -58.0 * u), 0.66 * u)
 
-	# Subtle soft blink eyelids when blinking or sleeping
-	if _blink_amt > 0.5:
-		canvas.draw_set_transform_matrix(cam_xform)
-		var eye_l := head_xform * Vector2(-24.0 * u, -56.0 * u)
-		var eye_r := head_xform * Vector2(28.0 * u, -60.0 * u)
-		canvas.draw_circle(eye_l, 11.0 * u, Color("#f4dc84"))
-		canvas.draw_circle(eye_r, 10.5 * u, Color("#f4dc84"))
-		canvas.draw_line(eye_l + Vector2(-9.0 * u, 2.0 * u), eye_l + Vector2(9.0 * u, 2.0 * u), Color("#3a281d"), maxf(2.0, 3.0 * u))
-		canvas.draw_line(eye_r + Vector2(-8.0 * u, 2.0 * u), eye_r + Vector2(8.0 * u, 2.0 * u), Color("#3a281d"), maxf(2.0, 3.0 * u))
-
 	# 6. Hood charm with spring-pendulum physics
 	var charm_url := str(CHARM_URLS.get(_outfit, PART_URLS["star"]))
 	var tex_charm := cache.get_cached(charm_url)

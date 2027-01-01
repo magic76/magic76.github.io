@@ -167,15 +167,6 @@ func draw_puppet(canvas: CanvasItem, cache: AssetCache, center: Vector2, height:
 	var head_xform := Transform2D(head_rot, head_pivot)
 	_draw_part_xform(canvas, cam_xform, tex_head, head_xform, Vector2(0.0, -52.0 * u), 0.64 * u)
 
-	if _blink_amt > 0.5:
-		canvas.draw_set_transform_matrix(cam_xform)
-		var eye_l := head_xform * Vector2(-34.0 * u, -46.0 * u)
-		var eye_r := head_xform * Vector2(20.0 * u, -46.0 * u)
-		canvas.draw_circle(eye_l, 12.0 * u, Color("#d4cabd"))
-		canvas.draw_circle(eye_r, 12.0 * u, Color("#d4cabd"))
-		canvas.draw_line(eye_l + Vector2(-9.0 * u, 2.0 * u), eye_l + Vector2(9.0 * u, 2.0 * u), Color("#3b2b22"), maxf(2.0, 3.0 * u))
-		canvas.draw_line(eye_r + Vector2(-9.0 * u, 2.0 * u), eye_r + Vector2(9.0 * u, 2.0 * u), Color("#3b2b22"), maxf(2.0, 3.0 * u))
-
 	canvas.draw_set_transform_matrix(cam_xform)
 
 func _draw_part(canvas: CanvasItem, cam_xform: Transform2D, tex: Texture2D, pivot: Vector2, rot: float, offset: Vector2, sc: float) -> void:

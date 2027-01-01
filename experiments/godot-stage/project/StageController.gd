@@ -5,6 +5,7 @@ extends Node2D
 
 const STAGE_SIZE := Vector2(1000.0, 1000.0)
 const DUCK_FPS := 6.0
+const CAFE_TABLE_URL := "/images/picture-english/duck-props/fg_cafe_table.webp"
 const CONFETTI_COLORS := [
 	Color("#e69528"),
 	Color("#8e2a63"),
@@ -92,6 +93,7 @@ func _ready() -> void:
 	_duck_rig.prefetch(_cache)
 	_cat_rig = CatRig.new()
 	_cat_rig.prefetch(_cache)
+	_cache.request_texture(CAFE_TABLE_URL)
 
 	_hood_material = ShaderMaterial.new()
 	_hood_material.shader = preload("res://Hood.gdshader")
@@ -529,6 +531,7 @@ func _draw_tips_stage(view: Vector2) -> void:
 	if _tips_lesson == "get":
 		_draw_pizza_handoff(view)
 	_draw_tips_fx(duck_pos, view)
+	_draw_ambient_light(view)
 
 func _draw_pizza_handoff(view: Vector2) -> void:
 	var t := 1.0 if _reduced else smoothstep(0.0, 0.85, _beat_age)
@@ -598,10 +601,10 @@ func _sample_theater_shot() -> Dictionary:
 
 func _draw_theater_stage(view: Vector2) -> void:
 	var shot := _sample_theater_shot()
-	_target_zoom = 1.0 if _reduced else float(shot["zoom"])
-	_target_focus = float(shot["focus"])
-	_target_duck_x = float(shot["duckX"])
-	_target_cat_x = float(shot["catX"])
+	_target_zoom = 1.0 if _reduced else clampf(float(shot["zoom"]), 1.0, 1.14)
+	_target_focus = clampf(float(shot["focus"]), 0.44, 0.56)
+	_target_duck_x = clampf(float(shot["duckX"]), 0.28, 0.44)
+	_target_cat_x = clampf(float(shot["catX"]), 0.56, 0.72)
 
 	var shake_vec := Vector2.ZERO
 	if _shake_timer > 0.0 and not _reduced:
@@ -653,19 +656,31 @@ func _draw_theater_stage(view: Vector2) -> void:
 			var stack_h: float = view.y * (0.055 + 0.016 * mini(plates, 7))
 			_draw_prop_texture(stack_url, Vector2(view.x * 0.72, table_y + view.y * 0.065 - stack_h * 0.26), stack_h)
 	else:
-		draw_rect(Rect2(0.0, table_y, view.x, view.y - table_y), Color("#c89a6a"), true)
-		draw_line(Vector2(0.0, table_y), Vector2(view.x, table_y), Color("#4d3626"), 3.0)
+		var table_tex := _cache.get_cached(CAFE_TABLE_URL)
+		if table_tex != null:
+			# Extend horizontally beyond 0..view.x so camera zoom/shake never exposes an edge
+			draw_texture_rect(table_tex, Rect2(-view.x * 0.10, table_y - view.y * 0.015, view.x * 1.20, view.y * 0.34), false)
+		else:
+			draw_rect(Rect2(-view.x * 0.10, table_y, view.x * 1.20, view.y - table_y + 40.0), Color("#c89a6a"), true)
+			draw_line(Vector2(-view.x * 0.10, table_y), Vector2(view.x * 1.10, table_y), Color("#4d3626"), 3.0)
 		var center_prop := str(_theater_props.get("centerProp", ""))
 		if not center_prop.is_empty() and _theater_prop_urls.has(center_prop):
-			var cx := float(_theater_props.get("centerPropX", 0.52))
-			_draw_prop_texture(str(_theater_prop_urls[center_prop]), Vector2(view.x * cx, table_y + view.y * 0.05), view.y * 0.17)
+			var cx := float(_theater_props.get("centerPropX", 0.50))
+			var cp := Vector2(view.x * cx, table_y + view.y * 0.07)
+			_draw_contact_shadow(cp + Vector2(0.0, view.y * 0.06), view.x * 0.075, view.y * 0.016)
+			_draw_prop_texture(str(_theater_prop_urls[center_prop]), cp, view.y * 0.17)
 		if _theater_props.has("billOnTable") and not close_up and _theater_prop_urls.has("coffee"):
-			_draw_prop_texture(str(_theater_prop_urls["coffee"]), Vector2(view.x * 0.11, table_y + view.y * 0.06), view.y * 0.10)
-			_draw_prop_texture(str(_theater_prop_urls["coffee"]), Vector2(view.x * 0.20, table_y + view.y * 0.14), view.y * 0.09)
+			var c1 := Vector2(view.x * 0.16, table_y + view.y * 0.07)
+			var c2 := Vector2(view.x * 0.25, table_y + view.y * 0.15)
+			_draw_contact_shadow(c1 + Vector2(0.0, view.y * 0.042), view.x * 0.045, view.y * 0.012)
+			_draw_prop_texture(str(_theater_prop_urls["coffee"]), c1, view.y * 0.10)
+			_draw_contact_shadow(c2 + Vector2(0.0, view.y * 0.038), view.x * 0.040, view.y * 0.011)
+			_draw_prop_texture(str(_theater_prop_urls["coffee"]), c2, view.y * 0.09)
 		var cake_count := int(_theater_props.get("cakeCount", 0))
 		if cake_count > 0 and _theater_prop_urls.has("cake"):
 			var slide := float(_theater_props.get("cakeSlideOut", 0.0))
 			var cake_x := view.x * (0.48 + slide * 0.36)
+			_draw_contact_shadow(Vector2(cake_x, table_y + view.y * 0.09), view.x * 0.065, view.y * 0.015)
 			for i in range(min(cake_count, 8)):
 				_draw_prop_texture(str(_theater_prop_urls["cake"]), Vector2(cake_x + (i % 2) * 14.0, table_y + view.y * 0.04 - float(i) * view.y * 0.028), view.y * 0.11)
 		if bool(_theater_props.get("billOnTable", false)) and not close_up and cat_pose != "present_bill":
@@ -673,9 +688,45 @@ func _draw_theater_stage(view: Vector2) -> void:
 			if long_len > 0.04 and _theater_prop_urls.has("long_bill"):
 				_draw_prop_texture(str(_theater_prop_urls["long_bill"]), Vector2(view.x * 0.80, table_y + view.y * (0.08 + long_len * 0.10)), view.y * (0.14 + long_len * 0.22))
 			elif _theater_prop_urls.has("bill"):
-				_draw_prop_texture(str(_theater_prop_urls["bill"]), Vector2(view.x * 0.78, table_y + view.y * 0.07), view.y * 0.13)
+				var bp := Vector2(view.x * 0.78, table_y + view.y * 0.08)
+				_draw_contact_shadow(bp + Vector2(0.0, view.y * 0.048), view.x * 0.055, view.y * 0.013)
+				_draw_prop_texture(str(_theater_prop_urls["bill"]), bp, view.y * 0.13)
 
 	_draw_theater_fx(duck_pos, view)
+	_draw_ambient_light(view)
+
+func _draw_contact_shadow(center: Vector2, rx: float, ry: float) -> void:
+	var pts := PackedVector2Array()
+	for i in range(16):
+		var a: float = float(i) * TAU / 16.0
+		pts.append(center + Vector2(cos(a) * rx, sin(a) * ry))
+	draw_colored_polygon(pts, Color(0.24, 0.15, 0.08, 0.22))
+
+func _draw_ambient_light(view: Vector2) -> void:
+	# Soft warm diagonal sunlight shaft from top-left window
+	var ray1 := PackedVector2Array([
+		Vector2(-view.x * 0.05, 0.0),
+		Vector2(view.x * 0.28, 0.0),
+		Vector2(view.x * 0.62, view.y * 0.85),
+		Vector2(view.x * 0.22, view.y * 0.85),
+	])
+	draw_colored_polygon(ray1, Color(1.0, 0.96, 0.82, 0.085))
+	var ray2 := PackedVector2Array([
+		Vector2(view.x * 0.10, 0.0),
+		Vector2(view.x * 0.22, 0.0),
+		Vector2(view.x * 0.48, view.y * 0.75),
+		Vector2(view.x * 0.34, view.y * 0.75),
+	])
+	draw_colored_polygon(ray2, Color(1.0, 0.98, 0.88, 0.06))
+	if _reduced:
+		return
+	# Gentle drifting golden dust motes in the sunbeam
+	for i in range(6):
+		var phase: float = float(i) * 1.37
+		var mx: float = view.x * (0.14 + fmod(float(i) * 0.11 + _elapsed * 0.012, 0.44))
+		var my: float = view.y * (0.16 + fmod(float(i) * 0.13 + sin(_elapsed * 0.6 + phase) * 0.04, 0.52))
+		var alpha: float = 0.22 + 0.16 * sin(_elapsed * 1.7 + phase)
+		draw_circle(Vector2(mx, my), maxf(2.0, view.x * 0.0042), Color(1.0, 0.97, 0.84, alpha))
 
 func _draw_theater_fx(anchor: Vector2, view: Vector2) -> void:
 	if _fx == "none":
