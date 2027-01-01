@@ -171,7 +171,7 @@ export function PictureEnglishDuckShow({
   const stagePlaying=playing&&!finished;
   // Authored acting waits for audible speech, not the time spent synthesizing it.
   const voiceCueKey=beat.id+":"+replay;
-  const stageClockPlaying=stagePlaying&&(!beat.speaker||muted||stageStartedKey===voiceCueKey);
+  const stageClockPlaying=stagePlaying&&(!beat.speechText||muted||stageStartedKey===voiceCueKey);
   const legacyMorningEligible=zh&&!row&&!!pilot&&lesson.id==="wake-up"&&allBeats.length===20;
   const pickedState:"none"|"correct"|"incorrect"=pickedChoice===null?"none":beat.answerChoices?.[pickedChoice]?.correct?"correct":"incorrect";
   const stageDirective=useMemo(()=>beat?buildTipsDirective({
@@ -195,7 +195,7 @@ export function PictureEnglishDuckShow({
     mode:"tips",
     directive:stageDirective,
     replay,
-    legacyMorningFallback:{eligible:legacyMorningEligible,line:partStart+beatIdx,playing:stagePlaying},
+    legacyMorningFallback:{eligible:legacyMorningEligible,line:partStart+beatIdx,playing:stageClockPlaying},
   });
   const fallbackReady=canvasStatus?.lessonId===lesson.id;
   const textFallback=!godotStage.active&&fallbackReady&&!canvasStatus?.drawn;
@@ -269,7 +269,7 @@ export function PictureEnglishDuckShow({
         }else prepareNext();
       };
       if(!muted&&spokenText){
-        speaking.current=!cur.speaker;
+        speaking.current=false;
         const speechStarted=performance.now();
         let playbackStarted=false;
         try{
@@ -277,7 +277,7 @@ export function PictureEnglishDuckShow({
             speed,stopOnAutoplayBlock:true,
             ...(cur.speaker==="cat"?{voiceIndex:1,piperVoiceId:PIPER_CAT_VOICE_ID}:{}),
             ...duckSpeechDelivery(cur,spokenText),
-            onPlayback:audio=>{if(current()){playbackStarted=true;speaking.current=true;setStageSpeaker(cur.speaker??"duck");if(cur.speaker)setStageStartedKey(voiceCueKey);begin(audio);prepareFollowing()}}
+            onPlayback:audio=>{if(current()){playbackStarted=true;speaking.current=true;setStageSpeaker(cur.speaker??"duck");setStageStartedKey(voiceCueKey);begin(audio);prepareFollowing()}}
           });
           // Do not mistake synthesis time for audible playback.
           if(playbackStarted&&performance.now()-speechStarted>=400)voiced=true;
@@ -300,7 +300,7 @@ export function PictureEnglishDuckShow({
         setStageSpeaker("none");
       }
       if(!voiced){
-        if(cur.speaker)setStageStartedKey(voiceCueKey);
+        setStageStartedKey(voiceCueKey);
         begin();
       }
       if(voiced)reveal();

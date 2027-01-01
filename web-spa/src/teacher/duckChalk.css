@@ -1,0 +1,10 @@
+/* Sweep a thin underline beneath a stable, high-contrast colour. No bounce,
+   flashing, text reflow or duplicated spoken content. */
+.duck-chalk-highlight{color:#ffdf75;background:linear-gradient(currentColor,currentColor) left bottom/100% 2px no-repeat;padding-bottom:2px;box-decoration-break:clone;-webkit-box-decoration-break:clone;animation:duck-chalk-sweep .48s ease-out;font:inherit}
+.duck-chalk-highlight[data-tone=mint]{color:#82f3da}
+.duck-chalk-highlight[data-tone=rose]{color:#ffb9d4}
+.duck-godot-caption .duck-chalk-highlight{color:#7b4c00}
+.duck-godot-caption .duck-chalk-highlight[data-tone=mint]{color:#00644f}
+.duck-godot-caption .duck-chalk-highlight[data-tone=rose]{color:#922450}
+@keyframes duck-chalk-sweep{from{background-size:0 2px}to{background-size:100% 2px}}
+@media(prefers-reduced-motion:reduce){.duck-chalk-highlight{animation:none}}

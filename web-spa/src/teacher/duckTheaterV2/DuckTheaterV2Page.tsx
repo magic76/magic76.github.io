@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { speakLearningText, stopLearningSpeech } from "../learningSpeech";
-import { installPiperVoice, PIPER_CAT_VOICE_ID } from "../learningPiper";
+import { installPiperVoice, PIPER_CAT_VOICE_ID, preparePiperSpeech } from "../learningPiper";
 import {
   advanceBeat,
   createInitialPlayerState,
@@ -18,13 +18,24 @@ import {
 import { EPISODE_WHOS_PAYING } from "./episodeWhosPaying";
 import { SCENE_BG_URLS } from "./assets";
 import { playTheaterV2Sfx } from "./sfx";
+import { duckSpeechDelivery } from "../duckSpeechDelivery";
 import { startTheaterSpeech } from "./playback";
 import { loadDiscoveredEndings, recordDiscoveredEnding } from "./storage";
+import { DuckChalkText } from "../DuckChalkText";
 import { DuckOutfitPicker } from "../DuckOutfitPicker";
 import { useDuckOutfit } from "../duckWardrobe";
 import { DuckTheaterV2Stage, type DuckTheaterV2StageHandle } from "./DuckTheaterV2Stage";
-import type { TheaterEpisode } from "./types";
+import type { TheaterBeat, TheaterEpisode } from "./types";
 import "./duckTheaterV2.css";
+
+function theaterVoiceOptions(beat: TheaterBeat) {
+  const cat = beat.speaker === "cat";
+  return {
+    ...duckSpeechDelivery({ id: beat.id, speaker: cat ? "cat" : "duck" }, beat.lineEn ?? ""),
+    voiceIndex: cat ? 1 : 0,
+    piperVoiceId: cat ? PIPER_CAT_VOICE_ID : undefined,
+  };
+}
 
 const DEFAULT_ENDING_SLOTS = [
   { id: "A1_bankrupt_friendship", code: "A1", titleZh: "破產的友誼" },
@@ -81,7 +92,7 @@ export function DuckTheaterV2Player({
 
   const node = getCurrentNode(episode, state);
   const beat = getCurrentBeat(episode, state);
-  const syncVoiceTimeline = episode.id === "scenario-rescheduling" && Boolean(beat.lineEn);
+  const syncVoiceTimeline = Boolean(beat.lineEn);
   const beatKey = `${episode.id}:${state.runToken}:${beat.id}`;
   const waitingForSpeech = syncVoiceTimeline && !muted && state.phase === "playing" && startedBeatKey !== beatKey;
 
@@ -150,28 +161,14 @@ export function DuckTheaterV2Player({
       playTheaterV2Sfx(beat.sfx, mutedRef.current);
       timers.push(window.setTimeout(() => resolveMin?.(), minDuration));
     };
-    // For the pilot, gestures begin with real speech rather than TTS loading.
-    // Other scenarios retain their existing visual/SFX pacing.
+    // Every spoken beat synchronizes gestures with the actual audible playback.
     if (!syncVoiceTimeline || mutedRef.current) startVisual();
 
     const speechWait = (async () => {
       if (mutedRef.current || !beat.lineEn) return;
 
-      const voiceOpts =
-        beat.speaker === "cat"
-          ? {
-              voiceIndex: 1,
-              pitch: 0.72,
-              rateScale: 0.94,
-              piperPitchScale: 0.9,
-              piperVoiceId: PIPER_CAT_VOICE_ID,
-            }
-          : {
-              voiceIndex: 0,
-              pitch: 1.35,
-              rateScale: 1.04,
-              piperPitchScale: 1,
-            };
+      const voiceOpts = theaterVoiceOptions(beat);
+      const next = node.beats[state.beatIndex + 1];
       const playback = startTheaterSpeech(
         beat.lineEn,
         (onPlayback) => speakLearningText(beat.lineEn!, "en-US", { ...voiceOpts, onPlayback }),
@@ -180,6 +177,10 @@ export function DuckTheaterV2Player({
           if (!cancelled && runTokenRef.current === token && !mutedRef.current) {
             startVisual();
             setSpeaking(true);
+            if (next?.lineEn) {
+              const direction = theaterVoiceOptions(next);
+              preparePiperSpeech(next.lineEn, "normal", direction.rateScale, direction.piperPitchScale, direction.piperVoiceId);
+            }
           }
         },
       );
@@ -212,7 +213,7 @@ export function DuckTheaterV2Player({
       stopLearningSpeech();
       setSpeaking(false);
     };
-  }, [beat, beatKey, episode, ready, reducedMotion, state.paused, state.phase, state.runToken, syncVoiceTimeline]);
+  }, [beat, beatKey, episode, ready, reducedMotion, state.paused, state.phase, state.runToken, syncVoiceTimeline, node.beats, state.beatIndex]);
 
   const handleChoose = useCallback(
     (optionId: string) => {
@@ -329,7 +330,7 @@ export function DuckTheaterV2Player({
           {beat.speaker === "cat" ? catName : duckName}
         </span>
       )}
-      <p className="dtv2-caption-en">{beat.lineEn}</p>
+      <p className="dtv2-caption-en"><DuckChalkText key={beatKey} text={beat.lineEn} phrases={episode.phraseComparisons.map((item) => item.en)} quiz={state.phase === "choosing"} /></p>
     </div>
   );
 
