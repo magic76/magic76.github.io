@@ -22,6 +22,7 @@ var _browser
 var _directive_callback
 
 var _mode := "tips"
+var _fitting := ""
 var _coat := "star"
 var _outfit := "star"
 var _duck_action := "idle"
@@ -154,13 +155,15 @@ func apply_directive(d: Dictionary) -> void:
 		_cat_rig.restart_gesture()
 		_hop = 0.75 if not _reduced else 0.0
 
+	var previous_fit := _fitting
+	_fitting = ""
 	if _mode == "tips":
 		_apply_tips_directive(d)
 	else:
 		_apply_theater_directive(d)
 
 	_received_directive = true
-	if _reduced:
+	if _reduced or previous_fit != _fitting:
 		_step_actors(0.0)
 	queue_redraw()
 
@@ -283,6 +286,20 @@ func _apply_theater_directive(d: Dictionary) -> void:
 	_target_focus = float(d.get("camX", 0.5))
 	_speaker = str(d.get("speaker", "none"))
 	_fx = str(d.get("fx", "none"))
+
+	# Only the two spoken payoffs get the costume. Keep the quiz and replay clean.
+	if not _choosing and _coat != "classic":
+		match str(d.get("beatId", "")):
+			"shopping-clothes_good_line": _fitting = "flap"
+			"shopping-clothes_oops_mixup": _fitting = "stuck"
+	if not _fitting.is_empty():
+		_target_zoom = 1.0
+		_target_focus = 0.5
+		_target_duck_x = 0.32
+		_target_cat_x = 0.70
+		if _reduced:
+			_duck_x = _target_duck_x
+			_cat_x = _target_cat_x
 
 	var raw_props = d.get("props", {})
 	_theater_props = raw_props if typeof(raw_props) == TYPE_DICTIONARY else {}
@@ -587,6 +604,11 @@ func _sample_theater_shot() -> Dictionary:
 		"duckX": _target_duck_x,
 		"catX": _target_cat_x,
 	}
+	# Keep both silhouettes in the frame through the usual mid-line camera cue.
+	if not _fitting.is_empty():
+		shot["duck"] = _fitting
+		shot["cat"] = "wind" if _fitting == "flap" else "inspect_fit"
+		return shot
 	if _reduced:
 		return shot
 	var ms := _beat_age * 1000.0
