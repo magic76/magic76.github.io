@@ -751,6 +751,12 @@ check("production SEO metadata, sitemap and preview noindex are consistent",asyn
   }
  }
  for(const entry of readInternationalPages(ROOT))if(entry.indexable!==false)expected.push(canonicalUrl(entry.locale,entry.path));
+ const {createServer}=await import("vite");
+ const lessonVite=await createServer({configFile:path.join(ROOT,"vite.web.config.ts"),server:{middlewareMode:true},appType:"custom",logLevel:"warn"});
+ try{
+  const {lessons}=await lessonVite.ssrLoadModule("/src/teacher/lessonLandings.ts");
+  for(const lesson of lessons)expected.push(canonicalUrl("zh-TW",lesson.path));
+ }finally{await lessonVite.close()}
  assert.equal(urls.length,expected.length,"sitemap should enumerate all public and playable game routes");
  assert.deepEqual([...urls].sort(),expected.sort(),"sitemap URLs do not match SSG routes");
  // Read actual host-scoped rules from the deployed artifact, not comments.
@@ -1237,6 +1243,41 @@ check("Learn SSG exposes the teacher, collection wall section and accessible no-
   for(const route of ["/learn/plan","/teacher/course/grammar","/teacher/course/writing","/teacher/textbook","/teacher/reading-library","/teacher/confusing-words"])assert.ok(fallback.includes(route),file+" "+route);
   assert.doesNotMatch(html,/<a\b[^>]*href="[^"]*\/teacher\/level-check"/);
  }
+});
+
+check("AEO published learning HTML is fully readable before JavaScript and has public reading links",()=>{
+ const sitemap=read("sitemap.xml"),llms=read("llms.txt");
+ for(const file of ["index.html","en/index.html","learn/index.html","en/learn/index.html","teacher/index.html","en/teacher/index.html"]){
+  const html=read(file);
+  assert.match(html,/<noscript><section class="seo-reading-fallback"/,file);
+  assert.doesNotMatch(html,/<!--\$\?-->|<div hidden id="S:/,file+" no script-dependent streamed React segments");
+  if(/(?:learn|teacher)\/index\.html$/.test(file)){
+   assert.match(html,/class="tips-question"/,file);
+   assert.match(html,/class="theater-shelf"/,file);
+   const manifest=JSON.parse(read(".vite/manifest.json"));
+   for(const key of ["src/pages/LearnSectionPage.tsx","src/teacher/TheaterShelf.tsx"]){
+    for(const css of manifest[key].css||[])assert.ok(html.includes('rel="stylesheet" href="/'+css+'"'),file+" no-JS styles "+css);
+   }
+   for(const key of ["src/teacher/PictureEnglishEntryCard.tsx","src/teacher/TheaterShelf.tsx"]){
+    assert.ok(!html.includes('rel="modulepreload" crossorigin href="/'+manifest[key].file+'"'),file+" keep lesson JS lazy");
+   }
+  }
+ }
+ const lesson=read("learn/take/index.html");
+ assert.match(lesson,/<noscript><section class="seo-reading-fallback"[\s\S]*Take your time\.[\s\S]*<dt lang="en">/);
+ assert.equal((lesson.match(/class="landing-choice"/g)||[]).length,3);
+ assert.match(sitemap,/<loc>https:\/\/koolo\.app\/learn\/take\/<\/loc>/);
+ assert.doesNotMatch(sitemap,/<loc>https:\/\/koolo\.app\/en\/learn\/take/);
+ const urls=[...llms.matchAll(/\]\((https:\/\/koolo\.app[^)]+)\)/g)].map(m=>m[1]);
+ assert.ok(urls.length>=10);
+ for(const url of urls){
+  assert.ok(sitemap.includes("<loc>"+url+"</loc>"),url);
+  const pathName=new URL(url).pathname.slice(1);
+  const html=read(pathName+"index.html");
+  assert.ok(html.includes('<link rel="canonical" href="'+url+'">'),url);
+  assert.ok(html.includes('name="robots" content="index,follow"'),url);
+ }
+ for(const file of ["teacher/live.html","friend/live.html","ja/index.html","_app-noindex.html"])assert.doesNotMatch(read(file),/class="seo-reading-fallback"/,file);
 });
 
 check("Cloudflare SPA documents install one boot recovery guard before the entry module",()=>{

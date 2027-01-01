@@ -32,7 +32,8 @@ export function seoLastmod(slug){
   slug.startsWith("fortune/bazi")?"scripts/bazi-seo.mjs":
   slug.startsWith("guides/")?"web-spa/src/guides/catalog.ts":
   (slug==="teacher/confusing-words"||slug.startsWith("teacher/confusing-words/"))?"web-spa/src/teacher/confusingWords.ts":
-   slug.startsWith("teacher/course/")?"scripts/course-seo.mjs":SOURCE_PATHS[slug];
+   slug.startsWith("teacher/course/")?"scripts/course-seo.mjs":
+   slug.startsWith("learn/")?"scripts/lessonLandings.ts":SOURCE_PATHS[slug];
  if(!source)throw Error("Missing lastmod source mapping: "+slug);
  if(cache.has(source))return cache.get(source);
  let date;

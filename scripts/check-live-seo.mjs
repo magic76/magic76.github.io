@@ -53,7 +53,13 @@ export function inspectPublicPage(html,url,headers={}){
   const published=internationalPages.find(({locale,path:route})=>path==='/'+locale+(route==='/'?'':route)+'/');
   const base=published?(published.path==='/'?'/':published.path+'/'):path.startsWith('/en/')?path.slice(3):path;
   const alternates=alternateLinks(html);
-  if(!published){
+  // The public duck micro-lessons are currently published only in zh-Hant.
+  // Their /en/ counterpart intentionally redirects; require self + x-default
+  // instead of manufacturing an alternate to a redirect or an unpublished page.
+  const singleLocaleLesson=/^\/learn\/[a-z0-9-]+\/$/.test(path)&&html.includes('class="lesson-landing"')&&html.includes('<html lang="zh-Hant">');
+  if(singleLocaleLesson){
+   assertThat(alternates.size===2&&alternates.get('zh-Hant')===url&&alternates.get('x-default')===url,'Missing or invalid single-locale lesson hreflang');
+  }else if(!published){
    assertThat(alternates.get('zh-Hant')===current.origin+base,'Missing Chinese hreflang');
    assertThat(alternates.get('en')===current.origin+'/en'+base,'Missing English hreflang');
   }
