@@ -47,9 +47,44 @@ func _run() -> void:
 	var shot: Dictionary = stage._sample_theater_shot()
 	assert(shot["duck"] == "dishes_shock" and shot["cat"] == "accuse", "Timed cues must select both actor poses")
 	stage._step_actors(0.05)
-	assert(stage._duck_rig._cur_wing_l < -0.4, "Duck rig must consume timed shock pose")
-	assert(stage._cat_rig._cur_paw_l > 0.4, "Cat rig must consume timed accuse pose")
+	assert(stage._duck_rig._action == "shock" and stage._duck_rig.near.wrist().y < 20.0, "Duck must lift its wing on the timed shock cue")
+	assert(stage._cat_rig._action == "point" and stage._cat_rig.far.wrist().x < -90.0, "Cat must extend its paw on the timed accusation")
+	assert(_check_acting(stage._duck_rig, stage._cat_rig))
 	stage._cache.free()
 	stage.free()
-	print("Godot initial readiness, quiz motion, and timed actor cues passed")
+	print("Godot readiness, quiz, timed cues, arm reach, acting and facial motion passed")
 	quit()
+
+func _check_acting(duck: DuckRig, cat: CatRig) -> bool:
+	for fps: int in [24, 30, 60, 120]:
+		var dt := 1.0 / fps
+		for actor: PuppetRig in [duck, cat]:
+			for pose in ["idle", "shared_talk", "listen", "nod", "shake", "wave", "explain", "point", "shared_think", "shared_surprised", "celebrate", "pickup"]:
+				var previous := actor.near.wrist()
+				var max_lift := 0.0
+				var max_jaw := 0.0
+				for frame in fps:
+					actor.step(dt, pose, pose == "shared_talk", false, false)
+					var wrist := actor.near.wrist()
+					assert(wrist.is_finite() and actor.far.wrist().is_finite())
+					assert(wrist.distance_to(actor.near.shoulder) <= actor.near.length * 2.0 + 0.001)
+					assert(wrist.distance_to(previous) < 100.0, "No single-frame arm flip")
+					max_lift = maxf(actor._lift, max_lift)
+					max_jaw = maxf(actor.face._jaw, max_jaw)
+					previous = wrist
+				if pose == "shared_think":
+					var palm := actor.near.wrist() + actor.near.palm_offset()
+					assert(absf(palm.x) < 35 and palm.y < -34, "Thinking hand rests at chin, not below counter")
+				if pose == "shared_talk":
+					assert(max_jaw > 0.55)
+				if pose == "celebrate":
+					assert(max_lift > 18)
+			actor.step(0.0, "wave", true, false, true)
+			var frozen := actor.far.angles
+			actor.step(dt, "wave", true, false, true)
+			assert(actor.far.angles.is_equal_approx(frozen) and actor.face._jaw == 0 and actor.face._blink == 0)
+		for i in fps:
+			duck.step(dt, "shared_think", false, true, false)
+			cat.step(dt, "shared_talk", true, true, false)
+		assert(duck._action == "listen" and cat._action == "listen" and cat.face._jaw == 0.0)
+	return true

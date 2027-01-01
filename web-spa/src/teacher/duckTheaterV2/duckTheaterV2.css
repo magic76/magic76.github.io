@@ -179,6 +179,9 @@
   left: 12px;
   right: 12px;
   top: 12px;
+  box-sizing: border-box;
+  max-height: min(calc(100% - 24px), max(76px, 32%));
+  overflow-y: auto;
 }
 
 .dtv2-caption-bar {
@@ -188,7 +191,7 @@
   color: #fffaf0;
   backdrop-filter: blur(6px);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
-  pointer-events: none;
+  overflow-wrap: anywhere;
   z-index: 3;
 }
 
@@ -210,13 +213,13 @@
   letter-spacing: 0.01em;
 }
 
-/* Fixed-height bottom interaction dock (prevents CLS when choices appear) */
+/* Reserve the same space for dialogue, the response delay and choices so Godot never resizes between beats. */
 .dtv2-dock {
   box-sizing: border-box;
-  flex: 0 0 auto;
-  max-height: 47dvh;
+  flex: 0 0 min(196px, 42%);
+  min-height: 0;
   overflow-y: auto;
-  min-height: min(148px, 42dvh);
+  overflow-wrap: anywhere;
   padding: 12px 14px 16px;
   background: #fbf6eb;
   border-top: 1px solid rgba(77, 54, 38, 0.14);
@@ -236,8 +239,10 @@
 }
 
 .dtv2-choices {
-  display: flex;
-  flex-direction: column;
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
   gap: 9px;
 }
 
@@ -250,6 +255,7 @@
 }
 
 .dtv2-choice-btn {
+  grid-column: 1 / -1;
   width: 100%;
   min-height: 50px;
   padding: 12px 16px;
@@ -574,7 +580,7 @@
   }
 }
 
-.dtv2-choice-help{align-self:flex-end;min-height:32px;border:0;background:transparent;color:#78512f;font-size:13px;font-weight:750;cursor:pointer}
+.dtv2-choice-help{grid-column:2;min-height:32px;border:0;background:transparent;color:#78512f;font-size:13px;font-weight:750;cursor:pointer}
 .dtv2-choice-help[aria-pressed="true"]{text-decoration:underline}
 .dtv2-choice-zh{display:block;font-size:13px;font-weight:500;color:#6b5646;margin-top:3px}
 .dtv2-choice-btn[aria-pressed="true"]{background:#ffe5ae;opacity:1}

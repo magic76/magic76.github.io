@@ -137,7 +137,8 @@ try {
   if (Engine.getMissingFeatures({ threads: false }).length) {
     throw new Error('Missing WebGL 2 or fetch');
   }
-  engine.startGame({ canvas }).catch(fail);
+  // React owns speech and sound. The visual stage needs no audio worklet downloads.
+  engine.startGame({ canvas, args: ["--audio-driver", "Dummy"] }).catch(fail);
   canvas.addEventListener('webglcontextlost', () => fail('webglcontextlost'));
 } catch (error) {
   fail(error);
