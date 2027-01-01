@@ -85,7 +85,7 @@ test("lesson picker overlays fixed navigation and keeps the final lesson reachab
 test("every lesson image is lazy, descriptive, fixed-ratio and falls back to its SVG scene",()=>{
  const page=fs.readFileSync("web-spa/src/teacher/PictureEnglishPage.tsx","utf8"),diagrams=fs.readFileSync("web-spa/src/teacher/PictureEnglishDiagrams.tsx","utf8");
  assert.ok(page.includes("id={lesson.id}"));assert.ok(diagrams.includes("/images/picture-english/${lessonId}.webp"));
- assert.ok(page.includes("image={lesson.anchor?.image}"));assert.ok(diagrams.includes('src={image||`/images/picture-english/${lessonId}.webp`}'));
+ assert.ok(page.includes("image={lesson.anchor?.image}"));assert.ok(diagrams.includes('godotReadingCovers.has(id)?`/images/picture-english/godot-covers/${id}.webp`:image||`/images/picture-english/${lessonId}.webp`'));
  assert.match(diagrams,/loading="lazy"/);assert.match(diagrams,/alt=\{alt\}/);assert.match(diagrams,/onError=\{\(\)=>setFailed\(true\)\}/);
  assert.match(diagrams,/Scene\?<svg/);assert.match(diagrams,/picture-english-diagram-placeholder/);assert.match(diagrams,/picture-english-visual-label/);
 });
@@ -151,15 +151,21 @@ test("duck contrast anchors cover all 101 lessons",()=>{
  assert.match(css,/\.picture-english-chunks article\.is-hidden[^{]*\{[^}]*filter:blur\(7px\)/);
 });
 
-test("Picture English integrates lazy Koolo Duck tutor companion with 8 WebP sprite sheets",()=>{
+test("Picture English reading tutor uses canonical Godot outfit poses without loading legacy sprites",()=>{
  const page=fs.readFileSync("web-spa/src/teacher/PictureEnglishPage.tsx","utf8");
  const buddy=fs.readFileSync("web-spa/src/components/KooloDuckBuddy.tsx","utf8");
  const entry=fs.readFileSync("web-spa/src/teacher/PictureEnglishEntryCard.tsx","utf8");
+ const readingBuddy=fs.readFileSync("web-spa/src/teacher/PictureEnglishDuckBuddy.tsx","utf8");
  const quiz=fs.readFileSync("web-spa/src/teacher/SelfStudyQuiz.tsx","utf8");
  const css=fs.readFileSync("web-spa/src/teacher/pictureEnglish.css","utf8")+fs.readFileSync("web-spa/src/teacher/duckShowPlayer.css","utf8");
  assert.match(page,/lazy\(\(\)=>import\("\.\/PictureEnglishDuckBuddy"\)/);
  assert.match(page,/<PictureEnglishDuckBuddy /);
  assert.match(page,/picture-english-duck-check/);
+ assert.match(readingBuddy,/useDuckOutfit/);
+ assert.match(readingBuddy,/images\/duck-learn/);
+ assert.doesNotMatch(readingBuddy,/export \{KooloDuckBuddy|duck-sprites|<canvas|useGodotStage/);
+ assert.match(readingBuddy,/onClick=\{onPoke\}/);
+ for(const outfit of ["star","berry","matcha","sunny","sakura"])for(const pose of ["point","think","celebrate"])assert.ok(fs.existsSync(`web-spa/public/images/duck-learn/${outfit}-${pose}.webp`));
  assert.match(buddy,/prefers-reduced-motion: reduce/);
  assert.match(buddy,/\/images\/picture-english\/duck-sprites/);
  assert.match(entry,/LearnDuckBadge/);
@@ -699,4 +705,15 @@ test("lesson OAuth return is short-lived, single-use and limited to published sl
  context.rememberLesson("take");
  store.forEach((v,k)=>store.set(k,JSON.stringify({slug:"take",at:Date.now()-610000})));
  assert.equal(context.takeLesson(),undefined);
+});
+
+
+test("Reading hero uses only authored Godot story covers and preserves legacy pedagogical illustrations elsewhere",()=>{
+ const diagrams=fs.readFileSync("web-spa/src/teacher/PictureEnglishDiagrams.tsx","utf8");
+ assert.match(diagrams,/const godotReadingCovers=new Set\(\["light","pay-for"\]\)/);
+ for(const id of ["light","pay-for"]){
+  const bytes=fs.readFileSync(`web-spa/public/images/picture-english/godot-covers/${id}.webp`);
+  assert.equal(bytes.toString("ascii",0,4),"RIFF");assert.ok(bytes.length<45000,id);
+ }
+ assert.match(diagrams,/image\|\|/);
 });

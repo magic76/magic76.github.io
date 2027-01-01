@@ -43,7 +43,9 @@
 /* Animated Koolo Duck tutor companion */
 .picture-english-duck-buddy{display:flex;align-items:center;gap:10px;min-width:0;margin:0 0 8px;padding:6px 10px;border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--surface) 92%,#fbf6eb)}
 .picture-english-duck-avatar{flex:none;width:72px;height:72px;padding:0;border:0;border-radius:14px;background:transparent;cursor:pointer;display:grid;place-items:center}
-.picture-english-duck-avatar canvas{display:block;width:72px;height:72px}
+.picture-english-duck-avatar img{display:block;width:72px;height:72px;object-fit:contain;animation:picture-duck-react .25s ease-out}
+@keyframes picture-duck-react{from{transform:scale(.95)}to{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.picture-english-duck-avatar img{animation:none}}
 .picture-english-duck-bubble{min-width:0;flex:1;padding:8px 11px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
 .picture-english-duck-bubble p{margin:0;font-size:13.5px;line-height:1.45;color:var(--text);overflow-wrap:anywhere}
 .picture-english-duck-check{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}

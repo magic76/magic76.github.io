@@ -26,9 +26,10 @@ OUT = ROOT / "web-spa/public/images/theater-covers"
 WIDTH, HEIGHT = 640, 400
 
 
-def render(args):
-    directives = json.loads(subprocess.check_output(
-        ["node", "scripts/theater-cover-directives.mjs"], cwd=ROOT))
+def render(args, directives=None, output=OUT, crop=(112, 96, 528, 356), size=(480, 300)):
+    if directives is None:
+        directives = json.loads(subprocess.check_output(
+            ["node", "scripts/theater-cover-directives.mjs"], cwd=ROOT))
     if args.only:
         directives = {slug: directives[slug] for slug in args.only}
     stage = args.stage.resolve()
@@ -82,7 +83,7 @@ def render(args):
                     if r.status >= 400 else None)
             page.goto(f"http://127.0.0.1:{server.server_port}/stage/index.html?mode=theater")
             page.wait_for_function("typeof window.applyStageDirective === 'function'", timeout=30000)
-            OUT.mkdir(parents=True, exist_ok=True)
+            output.mkdir(parents=True, exist_ok=True)
             for slug, directive in directives.items():
                 page.evaluate("(d) => window.applyStageDirective(JSON.stringify(d))", directive)
                 page.wait_for_function("document.querySelector('#status').hidden", timeout=20000)
@@ -108,8 +109,8 @@ def render(args):
                 # Tighten composition without changing the rigs' proportions.
                 # Keep the table prop and both faces; resize to a card-friendly
                 # 480×300 for 2x density on the existing 212px maximum shelf card.
-                image = image.crop((112, 96, 528, 356)).resize((480, 300), Image.Resampling.LANCZOS)
-                destination = OUT / f"{slug}.webp"
+                image = image.crop(crop).resize(size, Image.Resampling.LANCZOS)
+                destination = output / f"{slug}.webp"
                 image.save(destination, format="WEBP", quality=80, method=6)
                 print(f"{slug}: {destination.stat().st_size} bytes", flush=True)
             browser.close()
