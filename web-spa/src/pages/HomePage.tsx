@@ -1,4 +1,3 @@
-import {HomePhotoEntry} from "./HomePhotoEntry";
 import {Arrow} from "../components/Arrow";
 import {lazy,Suspense,useEffect,useMemo,useState,useSyncExternalStore} from "react";
 import {Link,useLocation} from "react-router-dom";
@@ -14,6 +13,7 @@ import {internationalLearningCopy} from "../i18n/internationalLearningCopy";
 import {PlayStoreLink} from "../components/PlayStoreLink";
 import {isCrewAndroidShell} from "../lib/platform";
 import {probeNativeDeviceCapabilities} from "../lib/deviceCapabilities";
+const HomePhotoEntry=lazy(()=>import("./HomePhotoEntry").then(module=>({default:module.HomePhotoEntry})));
 const HomePortal=lazy(()=>import("./HomePortal").then(m=>({default:m.HomePortal})));
 import {formatResumePreview} from "./formatResumePreview";
 const HomeLiveBubble=lazy(()=>import("./HomeLiveBubble").then(m=>({default:m.HomeLiveBubble})));
@@ -211,7 +211,7 @@ export function HomePage(){
   </Link></div>}
   <div className="crew-home-world">
    <HomePortal shortsFeed={shortsFeed}/>
-   <HomePhotoEntry/>
+   <Suspense fallback={null}><HomePhotoEntry/></Suspense>
    <div className="crew-home-world-inner">
     {ready&&!configured&&trial.resolved&&(!trial.enabled||trial.remaining===0)&&(!trial.enabled||!(Number(trial.resumeUntil)>Date.now()))?<section className="crew-home-start" aria-label={t("start")}>
      <Link to="/account#settings-gemini" className="crew-home-start-option crew-home-start-byok" onClick={()=>trackUsageEvent("home_entry_click","settings")}>
