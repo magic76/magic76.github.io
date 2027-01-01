@@ -5,14 +5,14 @@ class_name DuckRig
 ## Fetches modular WebP parts dynamically from /images/duck-rig/*.webp via AssetCache.
 
 const PART_URLS := {
-	"head": "/images/duck-rig/head.webp",
-	"body": "/images/duck-rig/body.webp",
-	"scarf": "/images/duck-rig/scarf.webp",
-	"star": "/images/duck-rig/star.webp",
-	"wing_l": "/images/duck-rig/wing_l.webp",
-	"wing_r": "/images/duck-rig/wing_r.webp",
-	"foot_l": "/images/duck-rig/foot_l.webp",
-	"foot_r": "/images/duck-rig/foot_r.webp",
+	"head": "/images/duck-rig/head.webp?v=2",
+	"body": "/images/duck-rig/body.webp?v=2",
+	"scarf": "/images/duck-rig/scarf.webp?v=2",
+	"star": "/images/duck-rig/star.webp?v=2",
+	"wing_l": "/images/duck-rig/wing_l.webp?v=2",
+	"wing_r": "/images/duck-rig/wing_r.webp?v=2",
+	"foot_l": "/images/duck-rig/foot_l.webp?v=2",
+	"foot_r": "/images/duck-rig/foot_r.webp?v=2",
 }
 
 const CHARM_URLS := {
