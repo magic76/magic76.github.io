@@ -3,6 +3,8 @@ extends RefCounted
 
 ## Positions use the original v3 art's design units. Both actors face the
 ## centre of the stage. The nearer arm always crosses in front of the torso.
+const FITTING_ACTIONS := ["measure", "try_on", "dodge_sleeve", "wrong_card", "quote_price",
+	"flap", "wind", "stuck", "inspect_fit"]
 var duck: bool
 var near: ArmRig
 var far: ArmRig
@@ -53,6 +55,8 @@ func _stroke(t: float) -> float:
 func _gesture(pose: String, speaking: bool, choosing: bool) -> String:
 	if choosing:
 		return "listen"
+	if pose in FITTING_ACTIONS:
+		return pose
 	match pose.trim_prefix("shared_"):
 		"talk", "student", "idle", "blink", "":
 			return "talk" if speaking else "idle"
@@ -67,7 +71,6 @@ func _gesture(pose: String, speaking: bool, choosing: bool) -> String:
 		"walk", "walk_in", "apology_step_back": return "walk"
 		"fold", "pocket_left", "pocket_right", "both_pockets", "arms_crossed", "hide_wallet", "belly_rub": return "fold"
 		"sulk", "sleep", "sad_slump", "clean_plate_sigh", "shake": return "shake"
-		"flap", "wind", "stuck", "inspect_fit": return pose
 		"nod": return "nod"
 		_: return "talk" if speaking else "idle"
 
@@ -81,7 +84,7 @@ func step(delta: float, pose: String, speaking: bool, choosing: bool, reduced: b
 		_age = 0.0
 		_action = action
 	_age = 0.42 if reduced else _age + dt
-	if reduced and action in ["flap", "stuck", "wind", "inspect_fit"]:
+	if reduced and action in FITTING_ACTIONS:
 		_age = 2.15
 	_time = 0.0 if reduced else _time + dt
 	face.step(dt, speaking and not choosing, reduced)
@@ -96,6 +99,40 @@ func step(delta: float, pose: String, speaking: bool, choosing: bool, reduced: b
 	var back := Vector3(0.64, 0.14, -0.06)
 	_pop = 0.0
 	match action:
+		"measure":
+			var spread := _beat(0.22, 0.43, 1.02, 1.35)
+			lift = 17 * spread - 9 * _beat(0.0, 0.15, 0.21, 0.34)
+			front = front.lerp(near.solve(78, -7, 0.12, true), spread)
+			front = front.lerp(near.solve(-42, 31, -0.16), _beat(1.26, 1.50, 1.86, 2.20))
+			back = back.lerp(far.solve(78, -7, 0.12, true), spread)
+			back = back.lerp(far.solve(69, 22, 0.14, true), smoothstep(1.93, 2.22, _age))
+			head = 0.15 * _beat(1.27, 1.53, 1.80, 2.05)
+		"try_on":
+			var flourish := _beat(0.69, 0.93, 1.27, 1.55)
+			front = front.lerp(near.solve(69, -30, 0.08, true), _beat(0.0, 0.16, 0.25, 0.48) + flourish)
+			back = back.lerp(far.solve(69, -30, 0.08, true), _beat(0.28, 0.46, 0.54, 0.69) + flourish)
+			back = back.lerp(far.solve(66, 9, 0.25, true), smoothstep(1.49, 1.78, _age))
+			body = -0.13 * flourish
+			head = -0.11 * flourish + 0.14 * smoothstep(1.56, 1.86, _age)
+			lift = 23 * flourish
+			face.squeeze(flourish)
+		"dodge_sleeve":
+			var dodge := _beat(0.89, 1.10, 1.32, 1.63)
+			head = -0.20 * dodge
+			body = -0.14 * dodge
+			face.squeeze(dodge)
+		"wrong_card":
+			var shock := _beat(0.35, 0.45, 0.64, 0.82)
+			var pocket := _beat(0.66, 0.94, 1.16, 1.49)
+			head = -0.22 * shock + 0.22 * pocket - 0.09 * smoothstep(1.40, 1.68, _age)
+			lift = 29 * shock - 18 * pocket + 18 * _beat(1.32, 1.55, 1.64, 1.91)
+			front = front.lerp(near.solve(58, -12, 0.1, true), shock)
+			back = back.lerp(far.solve(-24, 55, 0.0), pocket)
+			back = back.lerp(far.solve(68, 4, 0.0, true), smoothstep(1.26, 1.59, _age))
+		"quote_price":
+			back = back.lerp(far.solve(61, 6, 0.12, true), _beat(0.0, 0.22, 1.02, 1.30))
+			head = 0.19 * _beat(1.78, 2.03, 2.25, 2.54)
+			face.squeeze(_beat(2.22, 2.37, 2.46, 2.66))
 		"flap":
 			var load := _beat(0.0, 0.20, 0.26, 0.41) + _beat(1.45, 1.58, 1.63, 1.82)
 			lift = 53 * _beat(0.30, 0.48, 0.54, 0.75) + 86 * _beat(0.74, 0.96, 1.05, 1.33)
@@ -230,6 +267,8 @@ func draw_puppet(canvas: CanvasItem, cache: AssetCache, center: Vector2, height:
 	face.draw(canvas, cache.get_cached(_parts.head), 0.66 if duck else 0.64, duck)
 	canvas.draw_set_transform_matrix(actor)
 	near.draw(canvas, cache.get_cached(_parts.wing_l if duck else _parts.paw_r))
+	if _action == "quote_price" or _action == "wrong_card":
+		_draw_checkout(canvas, cam * Transform2D(0.0, grip), u)
 	if duck:
 		if _action == "flap" or _action == "stuck":
 			_draw_tag(canvas, actor, _action == "flap")
@@ -238,6 +277,30 @@ func draw_puppet(canvas: CanvasItem, cache: AssetCache, center: Vector2, height:
 			star = cache.get_cached(_parts.star)
 		_part(canvas, head, star, Vector2(0, -152 - _pop), _accent + _pop * 0.006, Vector2(0, -26), 0.34)
 	canvas.draw_set_transform_matrix(cam)
+
+# Both props follow the solved palm. Clear the price before the card enters.
+func _draw_checkout(canvas: CanvasItem, palm: Transform2D, unit: float) -> void:
+	var price := _action == "quote_price"
+	var reveal := _beat(0.08, 0.29, 1.01, 1.24) if price else smoothstep(1.43, 1.64, _age)
+	if reveal < 0.01:
+		return
+	var turn := 1.0 if price else 1.0 - 2.0 * smoothstep(1.79, 2.05, _age)
+	var local := palm.scaled_local(Vector2.ONE * unit * reveal).translated_local(Vector2(0, -29))
+	canvas.draw_set_transform_matrix(local.scaled_local(Vector2(maxf(0.035, absf(turn)), 1)))
+	var rect := Rect2(-55, -32, 110, 64)
+	var ink := Color("5c3923")
+	canvas.draw_rect(rect, Color("fff0bf") if price else Color("176763"))
+	canvas.draw_rect(rect, ink if price else Color("ffedc6"), false, 4, true)
+	if price:
+		canvas.draw_string(ThemeDB.fallback_font, Vector2(-55, 15), "$40", HORIZONTAL_ALIGNMENT_CENTER, 110, 43, ink)
+	elif turn > 0:
+		canvas.draw_rect(Rect2(-53, -19, 106, 13), Color("223b40"))
+	else:
+		# Open book on the library card.
+		for side in [-1, 1]:
+			var page := PackedVector2Array([Vector2(side * 2, -12), Vector2(side * 31, -20),
+				Vector2(side * 31, 12), Vector2(side * 2, 20)])
+			canvas.draw_colored_polygon(page, Color("fff3cb"))
 
 func _draw_tag(canvas: CanvasItem, actor: Transform2D, medium: bool) -> void:
 	canvas.draw_set_transform_matrix(actor * Transform2D(-0.14 if medium else 0.09, Vector2(2, 14)))
