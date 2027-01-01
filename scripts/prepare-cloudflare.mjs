@@ -1,10 +1,11 @@
 import {COURSE_SEO} from "./course-seo.mjs";
+import {hubReadingFallback,lessonReadingFallback,addLessonSitemapEntries,writeAiDiscovery} from "./seo-ai-discovery.mjs";
 import {addBootRecovery} from "./prepare-cloudflare-boot-recovery.mjs";
 import {buildTvCompat} from "./build-tv-compat.mjs";
 import {includeGodotStagePreview} from "./fetch-godot-stage-preview.mjs";
 import {prerenderPublicRoutes} from "./ssg-renderer.mjs";
 import {hasPublicHomeShell} from "./ssg-home-shell.mjs";
-import {CORE_SEO_ROUTES,BASE_SEO_LOCALES,PUBLIC_HUB_PAGES,internationalRedirectRules,publishInternationalPages,localizedSeoHead,htmlLanguage,publicPath} from "./seo-publication.mjs";
+import {CORE_SEO_ROUTES,BASE_SEO_LOCALES,PUBLIC_HUB_PAGES,alternatesFor,alternateTags,internationalRedirectRules,publishInternationalPages,localizedSeoHead,htmlLanguage,publicPath} from "./seo-publication.mjs";
 import {articleHead,articlePath,escapeHtml,safeJson,indexableArticle,decodeHtmlText} from "./research-seo.mjs";
 import {GAME_SEO_PAGES,GAME_SEO_SLUGS} from "./game-seo.mjs";
 import {writeBaziSeoPages,baziSitemapEntries} from "./bazi-seo.mjs";
@@ -98,7 +99,7 @@ const ssgRouteEntries={
  "/games/nonsense":["src/games/NonsenseLiveNewsPage.tsx"],
  "/games/connect4":["src/games/CrewPlayGamePage.tsx"],
  "/games/reversi":["src/games/CrewPlayGamePage.tsx"],
- "/teacher":["src/teacher/TeacherLayout.tsx","src/teacher/PracticePage.tsx"],
+ "/teacher":["src/teacher/TeacherLayout.tsx","src/pages/LearnSectionPage.tsx"],
  "/story":["src/story/StoryLayout.tsx","src/story/ShelfPage.tsx"],
  "/fortune":["src/fortune/FortuneLayout.tsx","src/fortune/HomePage.tsx"]
 };
@@ -115,6 +116,15 @@ function routeCssLinks(route){
  }
  const entries=/^\/research\/[^/]+\/[^/]+$/.test(route)?["src/briefing/BriefingDetailPage.tsx"]:route==="/teacher/confusing-words"||route.startsWith("/teacher/confusing-words/")?["src/teacher/TeacherLayout.tsx","src/teacher/ConfusingWordsPage.tsx"]:route.startsWith("/teacher/course/")?["src/teacher/TeacherLayout.tsx","src/teacher/CoursePage.tsx"]:route.startsWith("/guides/")?["src/guides/GuidePage.tsx"]:ssgRouteEntries[route]||[];
  for(const entry of entries)visit(entry);
+ // These two lazy children are now inline in the public snapshot. Link the
+ // needed styles, without eagerly preloading their large JS lesson catalogs.
+ if(route==="/learn"||route==="/teacher"){
+  for(const name of ["src/teacher/PictureEnglishEntryCard.tsx","src/teacher/TheaterShelf.tsx"]){
+   const component=viteManifest[name];
+   if(!component)throw Error("Missing SSG learning component "+name);
+   for(const asset of component.css||[])cssFiles.add(asset);
+  }
+ }
  let links="";
  for(const asset of cssFiles){
   if(linkedCssAssets.has(asset))continue; // Entry CSS is already linked for every public route.
@@ -215,7 +225,7 @@ for(const locale of ["zh","en"]){
    .replace('<link rel="stylesheet" href="/seo.css">',linkedAppStylesheet+routeCssLinks(path)+newline+"  "+appTags)
    .replace("</head>",seedTag+newline+dynamicGuard+newline+"</head>")
    .replace(/<body>[\s\S]*?<\/body>/,()=>
-    '<body'+(bodyTheme?' class="'+bodyTheme+'"':"")+'><div id="root" data-crew-ssg-path="'+publicPath+'">'+page+'</div>'+bootMarkup+'</body>');
+    '<body'+(bodyTheme?' class="'+bodyTheme+'"':"")+'><div id="root" data-crew-ssg-path="'+publicPath+'">'+page+'</div>'+bootMarkup+hubReadingFallback(locale==="en"?"en":"zh-TW",path,lessons)+'</body>');
   const target=join(out,relative);
   mkdirSync(dirname(target),{recursive:true});
   writeFileSync(target,html);
@@ -594,7 +604,7 @@ writeIntentSeoPages(out);
 const editorialItems=readEditorial(root);
 writeEditorialPages(root,out);
 const fullSitemap=sitemap.replace("</urlset>",guideSitemapEntries+newline+baziSitemapEntries(seoLastmod)+newline+numerologySitemapEntries(seoLastmod)+newline+intentSitemapEntries(seoLastmod)+newline+editorialSitemapEntries(editorialItems)+newline+sitemapEntries+newline+"</urlset>");
-const makeLocalizedHtml=(entry,body,htmlLinks)=>{
+const makeLocalizedHtml=(entry,body,htmlLinks,readingFallback=hubReadingFallback(entry.locale,entry.path,lessons))=>{
  const path=entry.path,ssgPath=normalizePath(publicPath(entry.locale,path));
  if(path==="/"&&!hasPublicHomeShell(body))throw Error("Localized home SSG failed: "+ssgPath);
  const page=body.replace(/\/@fs\/[^"'\s<>)]*?\/assets\/([A-Za-z0-9_.\/-]+)/g,(_match,asset)=>"/assets/"+asset);
@@ -604,14 +614,16 @@ const makeLocalizedHtml=(entry,body,htmlLinks)=>{
   .replace(/<meta name="robots" content="noindex,follow"\s*\/?\s*>/,'<meta name="robots" content="'+(entry.indexable===false?'noindex,follow':'index,follow')+'">')
   .replace(/<title>[^<]*<\/title>/,"<title>"+escapeHtml(entry.title)+"</title>");
  const heroPreload=path==="/start"?newline+'<link rel="preload" as="image" href="/brand/start-hero-bg-mobile.webp" media="(max-width:859px)" fetchpriority="high">'+newline+'<link rel="preload" as="image" href="/brand/start-hero-bg.webp" media="(min-width:860px)" fetchpriority="high">':"";
- return head+routeCssLinks(path)+heroPreload+newline+localizedSeoHead(entry,htmlLinks)+newline+dynamicGuard+'</head><body'+(theme?' class="'+theme+'"':"")+'><div id="root" data-crew-ssg-path="'+ssgPath+'">'+page+'</div>'+bootMarkup+'</body></html>';
+ return head+routeCssLinks(path)+heroPreload+newline+localizedSeoHead(entry,htmlLinks)+newline+dynamicGuard+'</head><body'+(theme?' class="'+theme+'"':"")+'><div id="root" data-crew-ssg-path="'+ssgPath+'">'+page+'</div>'+bootMarkup+readingFallback+'</body></html>';
 };
-for(const {path,title,story,image} of lessons){
+for(const lesson of lessons){
+ const {path,title,story,image}=lesson;
  ssgRouteEntries[path]=["src/teacher/LessonLanding.tsx"];
  const body=prerendered.get("zh-TW:"+path);
  if(!body?.includes('class="lesson-landing"'))throw Error("Missing lesson SSG: "+path);
  const html=makeLocalizedHtml({locale:"zh-TW",path,title,description:story},body,
-  '<meta property="og:image" content="https://koolo.app'+escapeHtml(image)+'">\n<meta name="twitter:card" content="summary_large_image">\n<meta name="twitter:image" content="https://koolo.app'+escapeHtml(image)+'">');
+  alternateTags(alternatesFor(path,["zh-TW"])).join(newline)+newline+
+  '<meta property="og:image" content="https://koolo.app'+escapeHtml(image)+'">\n<meta name="twitter:card" content="summary_large_image">\n<meta name="twitter:image" content="https://koolo.app'+escapeHtml(image)+'">',lessonReadingFallback(lesson));
  const target=join(out,path.slice(1),"index.html");
  mkdirSync(dirname(target),{recursive:true});
  writeFileSync(target,html);
@@ -629,9 +641,10 @@ for(const scene of ["restaurant","smalltalk","directions","photo"])for(const pre
  mkdirSync(dirname(target),{recursive:true});
  writeFileSync(target,readFileSync(join(out,prefix+"start","index.html")));
 }
-const publishedSitemap=publishInternationalPages({out,pages:internationalPages,rendered:prerendered,sitemap:hubSitemap,makeHtml:makeLocalizedHtml});
+const publishedSitemap=addLessonSitemapEntries(publishInternationalPages({out,pages:internationalPages,rendered:prerendered,sitemap:hubSitemap,makeHtml:makeLocalizedHtml}),lessons,seoLastmod);
 writeFileSync(join(out,"sitemap.xml"),publishedSitemap);
 normalizePublicSeoImages(out,publishedSitemap,seoV2Ready);
+writeAiDiscovery(out,publishedSitemap,lessons);
 // Scope unknown word slugs to a real noindex 404, never the indexable homepage fallback.
 for(const prefix of ["","en/"]){
  const folder=join(out,prefix+"teacher/confusing-words");

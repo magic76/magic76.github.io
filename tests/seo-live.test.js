@@ -53,3 +53,13 @@ test('alternate links must resolve to sitemap URLs with reciprocal language mapp
  pages.set(en,new Map([['en',en]]));
  assert.throws(()=>checkReciprocalAlternates(pages,[zh,en]),/Non-reciprocal/);
 });
+
+test('single-locale duck micro-lessons require self hreflang without an unpublished English URL',async()=>{
+ const {inspectPublicPage}=await load();
+ const url=ORIGIN+'/learn/take/';
+ const lesson=html(url,{alternate:false}).replace('<html>','<html lang="zh-Hant">').replace('<h1>Test</h1>','<main class="lesson-landing"><h1>Take your time.</h1></main>');
+ const correct=lesson.replace('</head>','<link rel="alternate" hreflang="zh-Hant" href="'+url+'"><link rel="alternate" hreflang="x-default" href="'+url+'"></head>');
+ assert.doesNotThrow(()=>inspectPublicPage(correct,url));
+ assert.throws(()=>inspectPublicPage(lesson,url),/single-locale lesson hreflang/);
+ assert.throws(()=>inspectPublicPage(correct.replace('</head>','<link rel="alternate" hreflang="en" href="'+ORIGIN+'/en/learn/take/"></head>'),url),/single-locale lesson hreflang/);
+});

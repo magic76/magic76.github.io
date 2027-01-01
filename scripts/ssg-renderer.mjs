@@ -36,6 +36,14 @@ export async function prerenderPublicRoutes(root){
    logLevel:"warn"
   });
   const {renderStaticRoute}=await vite.ssrLoadModule("/src/ssg-entry.tsx");
+  // Public learning content must be in its actual DOM position; a hidden
+  // React streaming segment requires JavaScript to replace the loading state.
+  async function renderPublicRoute(path,locale,seed){
+   const html=await renderStaticRoute(path,locale,seed);
+   if((path==="/learn"||path==="/teacher")&&(html.includes("<!--$?-->")||/<div hidden id="S:/i.test(html)))
+    throw Error("Learning SSG still has streamed placeholders: "+locale+" "+path);
+   return html;
+  }
   const {guideSlugs,getGuide}=await vite.ssrLoadModule("/src/guides/catalog.ts");
   const {confusingWordsSeoPages}=await vite.ssrLoadModule("/src/teacher/confusingWordsSeo.ts");
   const confusingPages=confusingWordsSeoPages();
@@ -46,7 +54,7 @@ export async function prerenderPublicRoutes(root){
   for(const locale of BASE_SEO_LOCALES){
    for(const path of [...CORE_SEO_ROUTES,...PUBLIC_HUB_ROUTES]){
     const seed=path==="/research"&&latest?{index:research.index,day:latest}:null;
-    const html=await renderStaticRoute(path,locale,seed);
+    const html=await renderPublicRoute(path,locale,seed);
     if(path==="/features"?!html.includes('class="koolo-ad-header"')||html.includes('class="global-nav"')||!html.includes('class="koolo-ad-end"'):path==="/start"?!html.includes("crew-section-start")||html.includes('class="global-nav"'):path==="/"? !hasPublicHomeShell(html):!html.includes("class=\"app-header\"")||!html.includes("class=\"global-nav\"")){
      throw Error("React SSG output missing app shell: "+locale+" "+path);
     }
@@ -96,7 +104,7 @@ export async function prerenderPublicRoutes(root){
   }
   const internationalPages=readInternationalPages(root);
   for(const {locale,path} of internationalPages){
-   const html=await renderStaticRoute(path,locale);
+   const html=await renderPublicRoute(path,locale);
    if(!(path==="/features"?html.includes('class="koolo-ad-header"')&&!html.includes('class="global-nav"'):path==="/"?hasPublicHomeShell(html):html.includes('class="app-header"'))||!html.includes("<h1"))throw Error("International SSG missing UI: "+locale+" "+path);
    result.set(locale+":"+path,html);
   }
