@@ -13,7 +13,7 @@ import {internationalLearningCopy} from "../i18n/internationalLearningCopy";
 import {PlayStoreLink} from "../components/PlayStoreLink";
 import {isCrewAndroidShell} from "../lib/platform";
 import {probeNativeDeviceCapabilities} from "../lib/deviceCapabilities";
-const HomePhotoEntry=lazy(()=>import("./HomePhotoEntry").then(module=>({default:module.HomePhotoEntry})));
+const HomePhotoEntry=lazy(()=>import("./HomePhotoEntry"));
 const MobileHomePage=lazy(()=>import("./MobileHomePage").then(module=>({default:module.MobileHomePage})));
 const DesktopHomePage=lazy(()=>import("./DesktopHomePage").then(module=>({default:module.DesktopHomePage})));
 const HomePortal=lazy(()=>import("./HomePortal").then(m=>({default:m.HomePortal})));
