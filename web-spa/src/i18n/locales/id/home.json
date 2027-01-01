@@ -488,7 +488,10 @@
     }
   },
   "sectionExplore": {
-    "friends": {"title":"Teman AI","desc":"Ceritakan keseharian, curhat, dan saling mengenal seiring waktu."},
+    "friends": {
+      "title": "Teman AI",
+      "desc": "Ceritakan keseharian, curhat, dan saling mengenal seiring waktu."
+    },
     "title": "Jelajahi",
     "intro": "Di luar belajar, berbagi cerita, bersantai, dan bersenang-senang.",
     "destinations": "Pilihan eksplorasi",
@@ -799,5 +802,8 @@
     "resume": "Lanjut ngobrol",
     "fresh": "Bahas hal baru",
     "about": "Yuk, lanjut ngobrol soal {{topic}}."
-  }
+  },
+  "strangerTitle": "Bagaimana mengatakannya dalam bahasa Inggris?",
+  "strangerDescription": "Foto benda di depanmu. Guru AI akan menemanimu mengucapkannya dalam bahasa Inggris, gratis 10 menit setiap hari.",
+  "strangerStart": "Temukan kalimat pertamaku dalam 30 detik →"
 }

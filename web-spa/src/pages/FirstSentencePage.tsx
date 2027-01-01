@@ -59,7 +59,7 @@ function Playback({line,label}:{line:string;label:string}){
  </>;
 }
 
-export function FirstSentenceFlow({presetScene=null,embedded=false,onFirstAnswer}:{presetScene?:number|null;embedded?:boolean;onFirstAnswer?:()=>void}){
+export function FirstSentenceFlow({presetScene=null,embedded=false,onFirstAnswer,onComplete}:{presetScene?:number|null;embedded?:boolean;onFirstAnswer?:()=>void;onComplete?:()=>void}){
  const {i18n}=useTranslation("common");
  const zh=(i18n.resolvedLanguage||i18n.language)==="zh-TW";
  const copy=copyFor(zh),navigate=useNavigate();
@@ -80,7 +80,7 @@ export function FirstSentenceFlow({presetScene=null,embedded=false,onFirstAnswer
  function update(next:number[]){
   if(!started.current&&next.length>answers.length){started.current=true;onFirstAnswer?.()}
   const done=next.length===4;
-  if(done)savePrescription({...prescription(next),...(life?{life}:{}),...(remind?{remind}:{})});
+  if(done){savePrescription({...prescription(next),...(life?{life}:{}),...(remind?{remind}:{})});onComplete?.()}
   try{
    if(done)sessionStorage.removeItem(progressKey);
    else sessionStorage.setItem(progressKey,JSON.stringify(next));

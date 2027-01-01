@@ -3,7 +3,7 @@ import {Link,useLocation,useParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {Icon} from "../components/Icon";
 import {loadUiNamespace} from "../i18n";
-import {trackUsageEvent} from "../analytics/usage";
+import {trackUsageEvent,funnelSourceDetail} from "../analytics/usage";
 import {useClientReady} from "../lib/useClientReady";
 import {useTeacherStore} from "../store/teacherStore";
 import {FirstSentenceFlow} from "./FirstSentencePage";
@@ -46,10 +46,7 @@ function StartDemoCard({line,caption,compact=false,name="Zoe",face=zoeFace}:{lin
    ?<p className="start-demo-head"><img src={face} alt="" width="34" height="34"/><span>{name}</span></p>
    :<p className="start-demo-caption">{caption}</p>}
   <div className="start-demo-bubble" lang="en">
-   {phase==="typing"
-    ?<span className="start-demo-dots" aria-hidden="true"><i/><i/><i/></span>
-    :<span className="start-demo-words">{words.map((word,i)=>
-      <span key={i} style={{transitionDelay:(i*90)+"ms"}} className={phase==="words"||phase==="listen"?"is-on":""}>{word} </span>)}</span>}
+   <span className="start-demo-words">{words.map((word,i)=><span key={i} style={{transitionDelay:(i*90)+"ms"}} className="is-on">{word} </span>)}</span>
   </div>
   <div className={"start-demo-wave"+(phase==="listen"?" is-live":"")} aria-hidden="true">
    {[0,1,2,3,4,5,6,7,8,9,10,11].map(i=><i key={i} style={{animationDelay:(i*70)+"ms"}}/>)}
@@ -91,6 +88,10 @@ export default function StartLandingPage(){
  const heroRef=useRef<HTMLElement>(null);
  const tryRef=useRef<HTMLElement>(null);
  const tryVisible=useRef(false);
+
+ useEffect(()=>{
+  trackUsageEvent("start_view",funnelSourceDetail()||"start");
+ },[]);
 
  useEffect(()=>{
   const title=seo.find(item=>item.path==="/start"&&item.locale===(zh?"zh-TW":"en"))?.title;
@@ -182,6 +183,7 @@ export default function StartLandingPage(){
  };
  const startQuiz=(scene:number|null)=>{
   trackUsageEvent("start_cta_click","quiz");
+  trackUsageEvent("quiz_start",funnelSourceDetail()||"start");
   if(scene!==null){setPresetScene(scene);setFlowKey(key=>key+1)}
   scrollToTry();
  };
@@ -303,7 +305,8 @@ export default function StartLandingPage(){
     <p className="start-section-sub">{copy.trySub}</p>
     <div className="start-try-card">
      <FirstSentenceFlow key={flowKey} embedded presetScene={presetScene}
-      onFirstAnswer={()=>trackUsageEvent("start_quiz_started")}/>
+      onFirstAnswer={()=>trackUsageEvent("start_quiz_started")}
+      onComplete={()=>trackUsageEvent("quiz_complete",funnelSourceDetail()||"start")}/>
     </div>
     <button type="button" className={"start-photo-card"+(shutter?" is-shutter":"")} onClick={startPhoto}
      onPointerDown={()=>{if(reducedMotion())return;setShutter(true);window.setTimeout(()=>setShutter(false),700)}}

@@ -488,7 +488,10 @@
     }
   },
   "sectionExplore": {
-    "friends": {"title":"AI 朋友","desc":"分享生活、聽你抱怨，慢慢更了解你。"},
+    "friends": {
+      "title": "AI 朋友",
+      "desc": "分享生活、聽你抱怨，慢慢更了解你。"
+    },
     "title": "探索",
     "intro": "學習之外，聊聊生活、放鬆一下，發現更多樂趣。",
     "destinations": "探索功能",
@@ -799,5 +802,8 @@
     "resume": "接著聊",
     "fresh": "聊點新的",
     "about": "我們接著聊上次的「{{topic}}」吧。"
-  }
+  },
+  "strangerTitle": "眼前這個，英文怎麼說？",
+  "strangerDescription": "拍下眼前的東西，AI 老師陪你把那句英文說出口，每天免費 10 分鐘",
+  "strangerStart": "30 秒找到我的第一句 →"
 }

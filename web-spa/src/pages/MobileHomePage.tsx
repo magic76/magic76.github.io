@@ -205,7 +205,7 @@ export function MobileHomePage(){
      onClick={()=>manualSlide(index)}><span aria-hidden="true"/></button>)}
    </div>
   </div>
-  <HomePhotoEntry/>
+  <HomePhotoEntry strangerIntro/>
   <HomeProductLinks/>
   <section className="cmh-apps" aria-labelledby="cmh-apps-title">
    <div className="cmh-section-heading"><h2 id="cmh-apps-title">{t("showcase29.heading")}</h2></div>

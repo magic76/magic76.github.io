@@ -488,7 +488,10 @@
     }
   },
   "sectionExplore": {
-    "friends": {"title":"AI friends","desc":"Share your day, vent and get to know each other over time."},
+    "friends": {
+      "title": "AI friends",
+      "desc": "Share your day, vent and get to know each other over time."
+    },
     "title": "Explore",
     "intro": "Beyond learning, share life, unwind and discover more fun.",
     "destinations": "Explore destinations",
@@ -799,5 +802,8 @@
     "resume": "Pick up where we left off",
     "fresh": "Talk about something new",
     "about": "Let’s pick up where we left off about {{topic}}."
-  }
+  },
+  "strangerTitle": "How do you say this in English?",
+  "strangerDescription": "Take a photo of what’s in front of you. An AI teacher helps you say it in English, with 10 free minutes every day.",
+  "strangerStart": "Find my first line in 30 seconds →"
 }

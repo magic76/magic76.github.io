@@ -25,7 +25,7 @@ test("start landing copy is complete in both languages without invented proof",(
   const copy=startCopy(zh);
   assert.equal(copy.awkward.length,3);
   assert.equal(copy.steps.length,3);
-  assert.equal(copy.faq.length,4);
+  assert.equal(copy.faq.length,6);
   const all=JSON.stringify(copy);
   assert.ok(!all.includes("不打分數"));
   assert.ok(!/\d+\s*(位學習者|learners|users)/.test(all));
@@ -33,8 +33,9 @@ test("start landing copy is complete in both languages without invented proof",(
  assert.ok(startCopy(true).heroTitle.includes("英文怎麼說"));
  assert.ok(startCopy(false).ctaQuiz.includes("30 seconds"));
  const zhCopy=JSON.stringify(startCopy(true)),enCopy=JSON.stringify(startCopy(false));
- assert.ok(!zhCopy.includes("登入")&&zhCopy.includes("免費試第一句 · 不用下載"));
- assert.ok(!/sign[- ]in/i.test(enCopy)&&enCopy.includes("Try your first line free · No download"));
+ assert.ok(zhCopy.includes("免費試第一句")&&zhCopy.includes("登入後每天有免費語音 10 分鐘"));
+ assert.ok(enCopy.includes("10 free minutes of voice practice every day"));
+ assert.ok(zhCopy.includes("每天免費語音 10 分鐘")&&zhCopy.includes("台灣午夜重置"));
 });
 
 test("start route is a no-nav landing reusing the real questionnaire and photo flow",()=>{
@@ -49,11 +50,15 @@ test("start route is a no-nav landing reusing the real questionnaire and photo f
  assert.ok(page.includes('import("./PhotoNoteClass")'));
  assert.ok(page.includes('trackUsageEvent("start_cta_click","quiz")'));
  assert.ok(page.includes('trackUsageEvent("start_cta_click","photo")'));
+ assert.ok(page.includes('trackUsageEvent("start_view",funnelSourceDetail()||"start")'));
+ assert.ok(page.includes('trackUsageEvent("quiz_start",funnelSourceDetail()||"start")'));
+ assert.ok(page.includes('trackUsageEvent("quiz_complete",funnelSourceDetail()||"start")'));
  assert.ok(page.includes('trackUsageEvent("start_quiz_started")'));
  assert.ok(!page.includes("GlobalNav"));
  const flow=read("web-spa/src/pages/FirstSentencePage.tsx");
  assert.ok(flow.includes("export function FirstSentenceFlow"));
  assert.ok(flow.includes("savePrescription"));
+ assert.ok(flow.includes("onComplete?.()"));
  assert.ok(flow.includes("CUSTOM_SCENARIO_PATH"));
 });
 
@@ -78,10 +83,12 @@ test("start analytics events stay in sync across client, server and dashboard",(
   const source=read(path);
   assert.ok(source.includes('"start_cta_click"'),path);
   assert.ok(source.includes('"start_quiz_started"'),path);
+  for(const event of ["start_view","quiz_start","quiz_complete","login_complete","first_voice_exchange","home_stranger_view","home_stranger_click"]){assert.ok(source.includes('"'+event+'"'),path)}
  }
  const dashboard=read("web-spa/src/analytics/usageDashboardDefinitions.ts");
  assert.ok(dashboard.includes('start_cta_click:"推廣頁 CTA 點擊"'));
  assert.ok(dashboard.includes('start_quiz_started:"推廣頁問卷開始"'));
+ for(const event of ["start_view","quiz_start","quiz_complete","login_complete","first_voice_exchange","home_stranger_view","home_stranger_click"])assert.ok(dashboard.includes(event));
 });
 
 test("start hero uses polaroid-wall artwork, preload, OG crop and reduced-motion-safe effects",()=>{
@@ -98,6 +105,8 @@ test("start hero uses polaroid-wall artwork, preload, OG crop and reduced-motion
  assert.match(css,/start-hero-push 8s/);
  assert.match(css,/prefers-reduced-motion:reduce/);
  assert.match(page,/StartDemoCard/);
+ assert.match(page,/className="start-demo-words"/);
+ assert.match(page,/utm_source=home_stranger/);
  assert.match(page,/prefers-reduced-motion: reduce/);
 });
 
@@ -126,4 +135,20 @@ test("start install card pushes Google Play first on Android, PWA stays secondar
  assert.ok(entry.includes("<strong>{title}</strong>"));
  const copy=read("web-spa/src/components/crewInstallCopy.ts");
  assert.equal((copy.match(/play:"/g)||[]).length,12);
+});
+
+test("homepage stranger intro is first-visit-only and leaves the camera flow intact",()=>{
+ const page=read("web-spa/src/pages/HomePhotoEntry.tsx");
+ const activity=read("web-spa/src/lib/previousCrewActivity.ts");
+ assert.match(page,/strangerIntro=false/);
+ assert.match(page,/isCrewStandalone\(\)/);
+ assert.match(page,/hasPreviousCrewActivity\(\)/);
+ assert.match(page,/fetchAccountSession\(\)/);
+ assert.match(page,/home_stranger_view/);
+ assert.match(page,/home_stranger_click/);
+ assert.match(page,/to="\/start\?utm_source=home_stranger"/);
+ assert.match(activity,/crew_teacher_/);
+ assert.match(activity,/koolo_prescription_v1/);
+ for(const home of ["web-spa/src/pages/MobileHomePage.tsx","web-spa/src/pages/DesktopHomePage.tsx","web-spa/src/pages/HomePage.tsx"])
+  assert.match(read(home),/<HomePhotoEntry strangerIntro\/>/);
 });

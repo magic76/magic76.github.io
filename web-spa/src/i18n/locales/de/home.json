@@ -488,7 +488,10 @@
     }
   },
   "sectionExplore": {
-    "friends": {"title":"KI-Freunde","desc":"Erzähle von deinem Alltag, lass Frust raus und lernt euch besser kennen."},
+    "friends": {
+      "title": "KI-Freunde",
+      "desc": "Erzähle von deinem Alltag, lass Frust raus und lernt euch besser kennen."
+    },
     "title": "Entdecken",
     "intro": "Auch abseits des Lernens: plaudern, entspannen und Neues entdecken.",
     "destinations": "Entdeckungsbereiche",
@@ -799,5 +802,8 @@
     "resume": "Weiterreden",
     "fresh": "Über etwas Neues reden",
     "about": "Lass uns weiter über {{topic}} reden."
-  }
+  },
+  "strangerTitle": "Wie sagt man das auf Englisch?",
+  "strangerDescription": "Fotografiere, was vor dir liegt. Eine KI-Lehrkraft hilft dir, es auf Englisch zu sagen – täglich 10 Minuten kostenlos.",
+  "strangerStart": "Meinen ersten Satz in 30 Sekunden finden →"
 }

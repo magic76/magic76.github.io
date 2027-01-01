@@ -488,7 +488,10 @@
     }
   },
   "sectionExplore": {
-    "friends": {"title":"Amis IA","desc":"Racontez votre journée, confiez vos frustrations et apprenez à vous connaître."},
+    "friends": {
+      "title": "Amis IA",
+      "desc": "Racontez votre journée, confiez vos frustrations et apprenez à vous connaître."
+    },
     "title": "Explorer",
     "intro": "Au-delà de l’apprentissage, discutez, détendez-vous et amusez-vous.",
     "destinations": "Destinations à explorer",
@@ -799,5 +802,8 @@
     "resume": "Reprenons le fil",
     "fresh": "Parlons d’autre chose",
     "about": "Reprenons notre conversation sur {{topic}}."
-  }
+  },
+  "strangerTitle": "Comment dire ça en anglais ?",
+  "strangerDescription": "Photographiez ce qui est devant vous. Un professeur IA vous aide à le dire en anglais, avec 10 minutes gratuites par jour.",
+  "strangerStart": "Trouver ma première phrase en 30 secondes →"
 }

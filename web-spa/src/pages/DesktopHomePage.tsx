@@ -77,7 +77,7 @@ export function DesktopHomePage({recents,featuredGame}:{
     </Link>
    </div>
   </section>
-  <HomePhotoEntry/>
+  <HomePhotoEntry strangerIntro/>
   <HomeProductLinks/>
   <Link className="kdh-pronunciation-banner" to="/teacher/pronunciation" onClick={()=>track("learn")}>
    <span className="kdh-pronunciation-icon" aria-hidden="true"><Icon name="audio-lines"/></span>

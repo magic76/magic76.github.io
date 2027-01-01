@@ -23,8 +23,8 @@ const tw={
  ctaQuiz:"30 秒找到我的第一句",
  ctaPhoto:"拍一張試試",
  photoCaption:"拍下你眼前的東西",
- heroNote:"免費試第一句 · 不用下載",
- trust:["免費試第一句","不用下載","免費開始"],
+ heroNote:"你的第一句，從眼前開始",
+ trust:["免費試第一句","不用下載","每天免費練 10 分鐘"],
  trustTeachers:"16 位 AI 老師與朋友陪你開口",
  polaroidNote:"不要洋蔥，怎麼說？",
  polaroidLine:"Could I get this without onions, please?",
@@ -32,7 +32,7 @@ const tw={
  zoeName:"Zoe 老師",
  zoeLine:"先說這一句就好，我陪你。",
  awkwardTitle:"你是不是也這樣",
- awkwardSub:"不是拍照認單字，是聊這個情境、怎麼開口、平常怎麼用。點一個最像你的，我們就從那一刻開始。",
+ awkwardSub:"聊的是這個情境：怎麼開口、平常怎麼用。點一個最像你的，我們就從那一刻開始。",
  awkward:[
   ["點餐時，腦袋只剩 “This one.”","想客製化，又不知道怎麼開口"],
   ["同事問 “How was your weekend?”","只會回 “Fine.”，然後句點"],
@@ -58,7 +58,9 @@ const tw={
   ["英文很差，可以嗎？","可以。我們不問程度，先從你卡住的那一刻給你一句，說得出口最重要。"],
   ["一定要拍照嗎？","不用。答四個小問題一樣能拿到第一句；拍照只是讓老師看著你的情境陪你聊。"],
   ["要下載嗎？","不用下載，瀏覽器打開就能免費試第一句。Android 可以到 Google Play 下載 App，iPhone 可以把 Koolo 加入主畫面，下次直接開啟。"],
-  ["照片會被拿去做什麼？","照片會存進你的便利貼，通話時老師看著它陪你聊這個情境、練那一句話，之後也能回來複習。"]
+  ["照片會被拿去做什麼？","照片會存進你的便利貼，通話時老師看著它陪你聊這個情境、練那一句話，之後也能回來複習。"],
+  ["免費到什麼程度？之後要付錢嗎？","登入後每天有免費語音 10 分鐘，台灣午夜重置；額度用完可以購買，不買也能每天練。"],
+  ["一定要開口說話嗎？我很害羞。","可以先打字。第一句成功不打分，跟朋友聊天永遠不打分，講錯老師會陪你改。"]
  ],
  installTitle:"把 Koolo 放到主畫面",
  installDesc:"明天直接打開接著練，不用再找網址。第一句不用等裝好，現在就能試。",
@@ -81,8 +83,8 @@ const en:typeof tw={
  ctaQuiz:"Find my first line in 30 seconds",
  ctaPhoto:"Try snapping a photo",
  photoCaption:"Snap what is right in front of you",
- heroNote:"Try your first line free · No download",
- trust:["First line free","No download","Free to start"],
+ heroNote:"Start with the words you need today",
+ trust:["First line free","No download","10 free minutes of speaking every day"],
  trustTeachers:"16 AI tutors and friends to talk with",
  polaroidNote:"No onions — how do I say that?",
  polaroidLine:"Could I get this without onions, please?",
@@ -90,7 +92,7 @@ const en:typeof tw={
  zoeName:"Zoe, your tutor",
  zoeLine:"Just say this one line first. I’ll be with you.",
  awkwardTitle:"Sound familiar?",
- awkwardSub:"Not photo vocabulary drills — the situation, how to open, how people actually say it. Tap the moment that feels most like you.",
+ awkwardSub:"It’s about the situation: how to start, and how people use the line day to day. Tap the moment that feels most like you.",
  awkward:[
   ["At the counter, all I’ve got is “This one.”","I’d like to change my order, but how do I ask?"],
   ["A coworker asks “How was your weekend?”","I say “Fine.” And that’s the end of that."],
@@ -116,7 +118,9 @@ const en:typeof tw={
   ["My English is really weak. Is this for me?","Yes. We don’t ask your level. We start from the moment you freeze and give you one line you can say."],
   ["Do I have to take a photo?","No. Four quick questions get you a first line too. A photo just lets your tutor chat through your actual situation."],
   ["Do I need to download?","No download — open it in your browser and try your first line free. Android can get the app on Google Play; iPhone can add Koolo to the home screen to open it directly next time."],
-  ["What happens to my photo?","It’s saved to your notes so your tutor can look at it during the call, chat through that situation, and you can revisit it later."]
+  ["What happens to my photo?","It’s saved to your notes so your tutor can look at it during the call, chat through that situation, and you can revisit it later."],
+  ["How much is free? Will I have to pay later?","After signing in, you get 10 free minutes of voice practice every day, reset at Taiwan midnight. You can buy more after using them, or practice again the next day without buying."],
+  ["Do I have to speak out loud? I’m shy.","You can start by typing. Your first line is not graded, chats with friends are never graded, and your teacher will help you fix mistakes."]
  ],
  installTitle:"Keep Koolo on your home screen",
  installDesc:"Open it tomorrow and pick up right where you left off — no hunting for the link. Your first line doesn’t wait for this.",
