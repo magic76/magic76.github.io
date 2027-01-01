@@ -236,19 +236,19 @@ func draw_puppet(canvas: CanvasItem, cache: AssetCache, center: Vector2, height:
 	var body_origin := root_pos + Vector2(0.0, 52.0 * u)
 	var body_xform := Transform2D(_cur_body_rot, body_origin).scaled_local(Vector2(_cur_squash_x, _cur_squash_y))
 
-	# 2. Right hoodie sleeve (tucked cleanly into shoulder, soft-mesh bendable elbow!)
-	var wr_lift: float = clampf(-_cur_wing_r * 6.0, -4.0, 10.0) * u
-	var wr_pivot := body_xform * Vector2(48.0 * u, -22.0 * u - wr_lift)
-	var wr_stretch: float = 1.0 + clampf(absf(_wr_vel) * 0.015, 0.0, 0.08)
+	# 2. Right hoodie sleeve attached at real shoulder height (-54*u)
+	var wr_lift: float = clampf(-_cur_wing_r * 4.0, -3.0, 6.0) * u
+	var wr_pivot := body_xform * Vector2(40.0 * u, -54.0 * u - wr_lift)
+	var wr_stretch: float = 1.0 + clampf(absf(_wr_vel) * 0.012, 0.0, 0.06)
 	_draw_bent_arm(canvas, cam_xform, tex_wr, wr_pivot, _cur_body_rot + _cur_wing_r, _cur_elbow_r, 0.54 * u, wr_stretch, 1.0)
 
 	# 3. Cozy pullover hoodie torso with kangaroo pocket
 	_draw_part_xform(canvas, cam_xform, tex_body, body_xform, Vector2.ZERO, 0.58 * u)
 
-	# 4. Left hoodie sleeve (tucked cleanly into shoulder, soft-mesh bendable elbow!)
-	var wl_lift: float = clampf(-_cur_wing_l * 6.0, -4.0, 10.0) * u
-	var wl_pivot := body_xform * Vector2(-46.0 * u, -20.0 * u - wl_lift)
-	var wl_stretch: float = 1.0 + clampf(absf(_wl_vel) * 0.015, 0.0, 0.08)
+	# 4. Left hoodie sleeve attached at real shoulder height (-54*u)
+	var wl_lift: float = clampf(-_cur_wing_l * 4.0, -3.0, 6.0) * u
+	var wl_pivot := body_xform * Vector2(-40.0 * u, -54.0 * u - wl_lift)
+	var wl_stretch: float = 1.0 + clampf(absf(_wl_vel) * 0.012, 0.0, 0.06)
 	_draw_bent_arm(canvas, cam_xform, tex_wl, wl_pivot, _cur_body_rot + _cur_wing_l, _cur_elbow_l, 0.54 * u, wl_stretch, -1.0)
 
 	# 5. Hooded duck head (child of body)
@@ -287,24 +287,23 @@ func _draw_bent_arm(
 	var h: float = sz.y * stretch
 	var segs: int = 5
 	var step_h: float = h / float(segs)
-
-	# Shoulder anchor inside texture: top-left for right arm (side_sign > 0), top-right for left arm
-	var left_off: float = -w * 0.22 if side_sign > 0.0 else -w * 0.78
-	var right_off: float = left_off + w
+	# Clamp bend angle & center ribbon spine so quads can never self-intersect or clip fingertips
+	var safe_bend: float = clampf(elbow_bend, -0.42, 0.42)
+	var half_w: float = w * 0.5
 
 	var left_pts: Array[Vector2] = []
 	var right_pts: Array[Vector2] = []
-	var pos := Vector2.ZERO
+	var pos := Vector2(side_sign * w * 0.24, 0.0)
 	var cur_ang: float = 0.0
 	for i in range(segs + 1):
 		var t: float = float(i) / float(segs)
-		cur_ang = elbow_bend * t * t
+		cur_ang = safe_bend * t * t
 		var perp := Vector2(cos(cur_ang), sin(cur_ang))
-		left_pts.append(pos + perp * left_off)
-		right_pts.append(pos + perp * right_off)
+		left_pts.append(pos - perp * half_w)
+		right_pts.append(pos + perp * half_w)
 		if i < segs:
 			var next_t: float = float(i + 1) / float(segs)
-			var mid_ang: float = elbow_bend * ((t + next_t) * 0.5) * ((t + next_t) * 0.5)
+			var mid_ang: float = safe_bend * ((t + next_t) * 0.5) * ((t + next_t) * 0.5)
 			pos += Vector2(-sin(mid_ang), cos(mid_ang)) * step_h
 
 	var local := Transform2D(base_rot, shoulder)
