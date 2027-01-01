@@ -11,7 +11,7 @@ const LICENSE_FILE="README.md";
 const MODEL_MIN_BYTES=7_950_000;
 const TOTAL_BYTES=13_464_000;
 
-type RequestMessage={id:number;type:"status"|"install"|"warm"|"remove"|"speak";voiceId?:string;text?:string;speed?:number};
+type RequestMessage={id:number;type:"status"|"install"|"warm"|"remove"|"speak";voiceId?:string;text?:string;speed?:number;expressive?:boolean};
 type WorkerScope={onmessage:((event:MessageEvent<RequestMessage>)=>void)|null;postMessage(message:unknown):void};
 const scope=self as unknown as WorkerScope;
 
@@ -221,13 +221,13 @@ function textToTokenIds(text:string,dict:Record<string,string>,vocab:Record<stri
 
 type ProsodyClause={text:string;speedScale:number;pauseMs:number};
 
-function splitProsodyClauses(text:string):ProsodyClause[]{
+function splitProsodyClauses(text:string,expressive=false):ProsodyClause[]{
  let clean=text.replace(/\s+/g," ").trim();
  if(!clean)return [];
  // Short isolated words/phrases without ending punctuation clip less cleanly in StyleTTS2; add a soft terminal stop.
  if(!/[.!?—…:;]$/.test(clean)&&clean.split(/\s+/).length<=3)clean+=".";
  // Split on sentence-ending punctuation, em-dashes, ellipses, colons, semicolons, and commas in longer lines.
- const rawParts=clean.split(/(?<=[.!?—…:;])\s+|(?<=,)\s+(?=.{14,})/).map(s=>s.trim()).filter(Boolean);
+ const rawParts=clean.split(expressive?/(?<=[.!?])\s+/:/(?<=[.!?—…:;])\s+|(?<=,)\s+(?=.{14,})/).map(s=>s.trim()).filter(Boolean);
  const clauses:ProsodyClause[]=[];
  for(let i=0;i<rawParts.length;i++){
   const part=rawParts[i];
@@ -240,9 +240,28 @@ function splitProsodyClauses(text:string):ProsodyClause[]{
   else if(end==="—"||end==="…"){speedScale=0.93;pauseMs=isLast?0:210}
   else if(end===","||end===":"||end===";"){speedScale=0.99;pauseMs=isLast?0:130}
   else if(end==="."){speedScale=1;pauseMs=isLast?0:240}
+  if(expressive){speedScale=end==="?"?1.025:end==="!" ? .985 : 1;pauseMs=isLast?0:end==="!"?115:140}
   clauses.push({text:part,speedScale,pauseMs});
  }
  return clauses;
+}
+
+function trimActingSilence(pcm:Float32Array):Float32Array{
+ const window=Math.round(SAMPLE_RATE*.01),count=Math.floor(pcm.length/window);
+ if(count<2)return pcm;
+ const envelope=new Float32Array(count);let peak=0;
+ for(let i=0;i<count;i++){
+  let energy=0;
+  for(let j=0;j<window;j++){const value=pcm[i*window+j];if(Number.isFinite(value))energy+=value*value}
+  peak=Math.max(peak,envelope[i]=Math.sqrt(energy/window));
+ }
+ const threshold=Math.max(.0008,peak*.018);
+ let start=0,end=count-1;
+ while(start<count&&envelope[start]<=threshold)start++;
+ while(end>start&&envelope[end]<=threshold)end--;
+ if(start>=count)return pcm;
+ const margin=Math.round(SAMPLE_RATE*.055);
+ return pcm.subarray(Math.max(0,start*window-margin),Math.min(pcm.length,(end+1)*window+margin));
 }
 
 function concatClausesWithFades(chunks:Array<{pcm:Float32Array;pauseMs:number}>):Float32Array{
@@ -265,8 +284,8 @@ function concatClausesWithFades(chunks:Array<{pcm:Float32Array;pauseMs:number}>)
  return out;
 }
 
-function encodeWav16(samples:Float32Array,sampleRate:number):Blob{
- const pad=Math.round(sampleRate*0.06);
+function encodeWav16(samples:Float32Array,sampleRate:number,padSeconds=.06):Blob{
+ const pad=Math.round(sampleRate*padSeconds);
  const len=samples.length+pad*2;
  const buf=new ArrayBuffer(44+len*2);
  const view=new DataView(buf);
@@ -317,7 +336,7 @@ async function ensureEngine(){
 }
 
 scope.onmessage=async(event:MessageEvent<RequestMessage>)=>{
- const {id,type,voiceId,text,speed}=event.data;
+ const {id,type,voiceId,text,speed,expressive}=event.data;
  try{
   if(type==="status"){scope.postMessage({id,type:"result",value:await hasModel()});return}
   if(type==="install"){
@@ -347,7 +366,7 @@ scope.onmessage=async(event:MessageEvent<RequestMessage>)=>{
    const mat=voiceMatrices!.get(key)||voiceMatrices!.get("eleanor");
    if(!mat)throw Error("KITTEN_VOICE_NOT_FOUND");
    const baseRate=typeof speed==="number"&&Number.isFinite(speed)?Math.max(0.6,Math.min(1.5,speed)):1;
-   const clauses=splitProsodyClauses(text.trim());
+   const clauses=splitProsodyClauses(text.trim(),expressive);
    const rendered:Array<{pcm:Float32Array;pauseMs:number}>=[];
    for(const clause of clauses){
     const ids=textToTokenIds(clause.text,cmuDict!,vocabMap!);
@@ -360,17 +379,18 @@ scope.onmessage=async(event:MessageEvent<RequestMessage>)=>{
      style:new ort.Tensor("float32",styleVec,[1,256]),
      speed:new ort.Tensor("float32",Float32Array.from([rate]),[1])
     });
-    rendered.push({pcm:results[session!.outputNames[0]].data as Float32Array,pauseMs:clause.pauseMs});
+    const waveform=results[session!.outputNames[0]].data as Float32Array;
+    rendered.push({pcm:expressive?trimActingSilence(waveform):waveform,pauseMs:clause.pauseMs});
    }
    if(!rendered.length)throw Error("KITTEN_EMPTY_TOKENS");
-   const pcm=rendered.length===1?rendered[0].pcm:concatClausesWithFades(rendered);
+   const pcm=rendered.length===1&&!expressive?rendered[0].pcm:concatClausesWithFades(rendered);
    let peak=0;
    for(let i=0;i<pcm.length;i++){
     const a=Math.abs(pcm[i]);
     if(Number.isFinite(a)&&a>peak)peak=a;
    }
    if(peak<1e-5)throw Error("KITTEN_SILENT_WAVEFORM");
-   scope.postMessage({id,type:"result",value:encodeWav16(pcm,SAMPLE_RATE)});
+   scope.postMessage({id,type:"result",value:encodeWav16(pcm,SAMPLE_RATE,expressive ? .01 : .06)});
    return;
   }
  }catch(error){

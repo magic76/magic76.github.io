@@ -5,7 +5,7 @@ export const PIPER_MODEL_BYTES=13_464_000;
 export type PiperVoicePhase="idle"|"downloading"|"ready"|"error";
 export type PiperVoiceSnapshot={phase:PiperVoicePhase;percent:number};
 
-type PiperWorkerRequest={id:number;type:"status"|"install"|"warm"|"remove"|"speak";voiceId?:string;text?:string;speed?:number};
+type PiperWorkerRequest={id:number;type:"status"|"install"|"warm"|"remove"|"speak";voiceId?:string;text?:string;speed?:number;expressive?:boolean};
 type PiperWorkerReply={id:number;type:"result";value?:unknown}|{id:number;type:"progress";loaded:number;total:number}|{id:number;type:"error";message:string};
 type Pending={resolve:(value:unknown)=>void;reject:(error:Error)=>void;progress?:(loaded:number,total:number)=>void};
 
@@ -19,6 +19,7 @@ let currentAudio:HTMLAudioElement|null=null;
 let currentAudioUrl:string|null=null;
 let finishAudio:(()=>void)|null=null;
 let playbackId=0;
+let prepared:{key:string;promise:Promise<Blob>}|null=null;
 const pending=new Map<number,Pending>();
 
 function emitVoiceState(next:PiperVoiceSnapshot){
@@ -55,11 +56,11 @@ function ensureWorker(){
  return worker;
 }
 
-function request<T>(type:PiperWorkerRequest["type"],options:{voiceId?:string;text?:string;speed?:number;progress?:(loaded:number,total:number)=>void}={}):Promise<T>{
+function request<T>(type:PiperWorkerRequest["type"],options:{voiceId?:string;text?:string;speed?:number;expressive?:boolean;progress?:(loaded:number,total:number)=>void}={}):Promise<T>{
  const id=nextRequestId++;
  return new Promise<T>((resolve,reject)=>{
   pending.set(id,{resolve:resolve as (value:unknown)=>void,reject,progress:options.progress});
-  try{ensureWorker().postMessage({id,type,voiceId:options.voiceId,text:options.text,speed:options.speed} satisfies PiperWorkerRequest)}catch(error){pending.delete(id);reject(error instanceof Error?error:Error(String(error)))}
+  try{ensureWorker().postMessage({id,type,voiceId:options.voiceId,text:options.text,speed:options.speed,expressive:options.expressive} satisfies PiperWorkerRequest)}catch(error){pending.delete(id);reject(error instanceof Error?error:Error(String(error)))}
  });
 }
 
@@ -104,6 +105,7 @@ export function installPiperVoice(onProgress:(loaded:number,total:number)=>void,
 export async function removePiperVoice(_voiceId=PIPER_VOICE_ID):Promise<void>{
  void _voiceId;
  stopPiperSpeech();
+ prepared=null;
  await request<boolean>("remove");
  installedCache=false;
  emitVoiceState({phase:"idle",percent:0});
@@ -117,15 +119,38 @@ export function stopPiperSpeech(){
  try{window.speechSynthesis?.cancel()}catch{}
 }
 
-export async function speakWithPiper(text:string,speed:"normal"|"slow"="normal",_rateScale=1,pitchScale=1,onPlayback?:(audio:HTMLAudioElement)=>void,voiceId=PIPER_VOICE_ID):Promise<void>{
+function piperDelivery(speed:"normal"|"slow",rateScale:number,pitchScale:number,expressive:boolean){
+ const pitch=Number.isFinite(pitchScale)?Math.max(0.85,Math.min(1.15,pitchScale)):1;
+ const rate=Number.isFinite(rateScale)?Math.max(.85,Math.min(1.2,rateScale)):1;
+ const modelSpeed=(speed==="slow"?0.86:1)*(expressive?rate/pitch:1);
+ return {pitch,modelSpeed};
+}
+
+function speechKey(text:string,voiceId:string,modelSpeed:number,expressive:boolean){
+ return JSON.stringify([text,voiceId,modelSpeed,expressive]);
+}
+
+// Keep at most one prepared next turn in memory. Never starts playback or downloads a model.
+export function preparePiperSpeech(text:string,speed:"normal"|"slow",rateScale:number,pitchScale:number,voiceId=PIPER_VOICE_ID){
+ if(!installedCache||!text.trim())return;
+ const {modelSpeed}=piperDelivery(speed,rateScale,pitchScale,true);
+ const key=speechKey(text,voiceId,modelSpeed,true);
+ if(prepared?.key===key)return;
+ const promise=request<Blob>("speak",{voiceId,text,speed:modelSpeed,expressive:true});
+ prepared={key,promise};
+ void promise.catch(()=>{if(prepared?.promise===promise)prepared=null});
+}
+
+export async function speakWithPiper(text:string,speed:"normal"|"slow"="normal",rateScale=1,pitchScale=1,onPlayback?:(audio:HTMLAudioElement)=>void,voiceId=PIPER_VOICE_ID,expressive=false):Promise<void>{
  stopPiperSpeech();
- const modelSpeed=speed==="slow"?0.86:1;
- const id=playbackId,blob=await request<Blob>("speak",{voiceId,text,speed:modelSpeed});
+ const {pitch,modelSpeed}=piperDelivery(speed,rateScale,pitchScale,expressive);
+ const id=playbackId,key=speechKey(text,voiceId,modelSpeed,expressive);
+ const promise=prepared?.key===key?prepared.promise:request<Blob>("speak",{voiceId,text,speed:modelSpeed,expressive});
+ prepared=null;
+ const blob=await promise;
  if(id!==playbackId)return;
  const audio=new Audio(URL.createObjectURL(blob));
  currentAudio=audio;currentAudioUrl=audio.src;
- void _rateScale;
- const pitch=Number.isFinite(pitchScale)?Math.max(0.85,Math.min(1.15,pitchScale)):1;
  if(pitch!==1){audio.preservesPitch=false;audio.playbackRate=pitch}
  await new Promise<void>((resolve,reject)=>{
   let done=false;

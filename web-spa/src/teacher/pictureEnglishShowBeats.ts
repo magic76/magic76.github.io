@@ -33,6 +33,36 @@ export function storyBeats(row:PictureStory,zh:boolean,lines?:string[]):ShowScen
     ...(cue==="answer"?{answerChoices:row.examples.map(([label],i)=>({label,correct:i===row.answer}))}:{})};
   });
  }
+ if(row.id==="hard-vs-hardly"){
+  // Keep the approved two-character performance intact; the six quick-quiz
+  // translations are followed by these 15 authored dialogue subtitles.
+  const script:[
+   id:string,speaker:"duck"|"cat",en:string,translation:string,card:string,gap:number,cue?:ShowSceneBeat["cue"]
+  ][]=[
+   ["job","duck","Hey! How's your new job going?","嘿！新工作還順利嗎？","",190],
+   ["guard","cat","Great! I'm a security guard.","太棒了！我現在是個警衛。","",200],
+   ["other-guards","duck","The other guards work hard all night.","其他警衛整晚都賣力工作。","work hard",160],
+   ["so-do-i","cat","So do I!","我也是啊！","",240],
+   ["monitor","duck","You hardly work. You sleep on the monitor!","你幾乎沒在工作，還睡在螢幕上！","hardly work",190],
+   ["caught-mouse","cat","Actually, I caught a mouse.","其實，我抓到了一隻老鼠。","actually",180],
+   ["a-mouse","duck","A mouse?","一隻老鼠？","",280],
+   ["usb","cat","Yep. It had a USB cable.","嗯。它還連著一條 USB 線。","",380],
+   ["computer","duck","That's a computer mouse!","那是電腦滑鼠啦！","",250],
+   ["sleeping","cat","Well, I work hard at sleeping.","嗯，我可是很努力在睡覺呢。","work hard",470],
+   ["contrast","duck","Work hard means you put in effort. Hardly work means you do almost nothing.","work hard 是賣力工作；hardly work 是幾乎不工作。","work hard / hardly work",330],
+   ["quiz","duck","Quick check. If I sleep all day at work, do I work hard or hardly work?","考考你：如果上班整天睡覺，是 work hard 還是 hardly work？","",10000,"answer"],
+   ["answer","cat","Hardly work!","幾乎沒在工作，hardly work！","hardly work",180],
+   ["actually","duck","Exactly! And actually helps you correct someone.","答對了！用 actually 可以澄清別人的說法。","actually",230],
+   ["recap","cat","Actually, I'm very good at sleeping.","其實，我可擅長睡覺了。","work hard / hardly work / actually",220,"recap"]
+  ];
+  return script.map(([id,speaker,en,translation,cardText,pauseMs,cue="teach"],index)=>({
+   id:"hardly-"+id,speaker,subtitleEn:en,subtitleZh:lines?.[index+6]??(zh?translation:""),
+   actLabel:speaker==="cat"?(zh?"小貓":"Cat"):(zh?"小鴨老師":"Duck tutor"),speechText:en,speechLang:"en",cue,
+   cardText,duckAction:cue==="answer"?"think":cue==="recap"?"celebrate":speaker==="cat"?"idle":"talk",
+   pose:"card_focus",prop:"card",pauseMs,holdMs:Math.max(2200,en.split(/\s+/).length*440)+pauseMs,
+   ...(cue==="answer"?{answerChoices:row.examples.slice(0,2).map(([label],i)=>({label,correct:i===row.answer}))}:{})
+  }));
+ }
  const beats:ShowSceneBeat[]=[];
  function add(index:number,en:string,translation:string,cue:ShowSceneBeat["cue"]="teach",cardText=en){
   const pauseMs=cue==="answer"?10000:cue==="repeat"?3500:1200;

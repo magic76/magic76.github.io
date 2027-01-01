@@ -407,10 +407,10 @@ test("Duck board and subtitles translate every story beat without changing spoke
   assert.equal(Object.keys(pack).length,55,code);
   for(const row of pictureStories){
    const lines=pack[row.id],key=code+"/"+row.id;
-   assert.equal(lines.length,row.id==="get"?12:row.id==="wake-up"?8:6,key);
+   assert.equal(lines.length,row.id==="get"?12:row.id==="hard-vs-hardly"?21:row.id==="wake-up"?8:6,key);
    assert.ok(lines.every(s=>typeof s==="string"&&s.trim()),key);
    const beats=storyBeats(row,code==="zh-CN",lines);
-   const expected=row.id==="get"?lines.map((_,i)=>i):[0,...(row.id==="wake-up"?[6,7]:[]),1,2,3,4,1+row.answer,5];
+   const expected=row.id==="get"?lines.map((_,i)=>i):row.id==="hard-vs-hardly"?lines.slice(6).map((_,i)=>i+6):[0,...(row.id==="wake-up"?[6,7]:[]),1,2,3,4,1+row.answer,5];
    assert.deepEqual(Array.from(beats,b=>b.subtitleZh),expected.map(i=>lines[i]),key);
    assert.deepEqual(beats.map(b=>b.speechText),storyBeats(row,true).map(b=>b.subtitleEn),key);
    for(const beat of beats){
@@ -446,10 +446,55 @@ test("pizza pilot authors natural actor turns, stable cues and a transfer quiz w
  assert.equal(quiz.answerChoices.filter(c=>c.correct).length,1);
  assert.equal(quiz.answerChoices.find(c=>c.correct).label,"give back");
  assert.equal(beats.find(b=>b.cue==="repeat").cardText,"give back");
- assert.ok(pictureStories.filter(r=>r.id!=="get").every(r=>storyBeats(r,true).every(b=>!b.speaker)));
+ assert.ok(pictureStories.filter(r=>r.id!=="get"&&r.id!=="hard-vs-hardly").every(r=>storyBeats(r,true).every(b=>!b.speaker)));
  const show=read("PictureEnglishDuckShow.tsx");
  assert.match(show,/stageClockPlaying=stagePlaying&&\(!beat.speaker\|\|muted\|\|stageStartedKey===voiceCueKey\)/);
  assert.match(show,/onPlayback:audio=>\{if\(current\(\)\)\{playbackStarted=true;speaking.current=true;setStageSpeaker\(cur.speaker\?\?"duck"\);if\(cur.speaker\)setStageStartedKey\(voiceCueKey\)/);
+});
+
+test("hard vs hardly pilot keeps the approved B dialogue and a real quiz before the answer",()=>{
+ const read=file=>fs.readFileSync("web-spa/src/teacher/"+file,"utf8");
+ const strip=code=>stripTypeScriptTypes(code,{mode:"strip"}).replace(/^export /gm,"");
+ const source=read("pictureEnglishShowBeats.ts");
+ const script=source.slice(source.indexOf("export function storyBeats("),source.indexOf("type Series="));
+ const humanizers=source.slice(source.indexOf("export function seedFor("),source.indexOf("export function buildShowBeats("));
+ const {pictureStories,storyBeats,humanizeDuckSpeech,catBanterForBeat}=vm.runInNewContext(strip(read("pictureStoryData.ts")+"\n"+script+"\n"+humanizers)+"\n;({pictureStories,storyBeats,humanizeDuckSpeech,catBanterForBeat})");
+ const row=pictureStories.find(r=>r.id==="hard-vs-hardly"),beats=storyBeats(row,true);
+ const lines=[
+  ["duck","Hey! How's your new job going?"],
+  ["cat","Great! I'm a security guard."],
+  ["duck","The other guards work hard all night."],
+  ["cat","So do I!"],
+  ["duck","You hardly work. You sleep on the monitor!"],
+  ["cat","Actually, I caught a mouse."],
+  ["duck","A mouse?"],
+  ["cat","Yep. It had a USB cable."],
+  ["duck","That's a computer mouse!"],
+  ["cat","Well, I work hard at sleeping."],
+  ["duck","Work hard means you put in effort. Hardly work means you do almost nothing."],
+  ["duck","Quick check. If I sleep all day at work, do I work hard or hardly work?"],
+  ["cat","Hardly work!"],
+  ["duck","Exactly! And actually helps you correct someone."],
+  ["cat","Actually, I'm very good at sleeping."]
+ ];
+ assert.deepEqual(Array.from(beats,b=>[b.speaker,b.speechText]),lines);
+ assert.equal(new Set(beats.map(b=>b.id)).size,15);
+ for(const [index,b] of beats.entries()){
+  assert.ok(b.id.startsWith("hardly-"));
+  assert.equal(humanizeDuckSpeech(b,index,row.id,true),b.speechText);
+  assert.equal(catBanterForBeat(b,index,row.id,true),null);
+  assert.equal(b.speechLang,"en");
+  assert.ok(b.subtitleZh.trim());
+  if(b.cue!=="answer")assert.ok(b.pauseMs>0&&b.pauseMs<500,b.id);
+ }
+ const quiz=beats.find(b=>b.cue==="answer");
+ assert.equal(quiz.id,"hardly-quiz");
+ assert.ok(quiz.pauseMs>0);
+ assert.deepEqual(Array.from(quiz.answerChoices,c=>[c.label,c.correct]),[["work hard",false],["hardly work",true]]);
+ assert.equal(beats[beats.indexOf(quiz)+1].id,"hardly-answer");
+ assert.equal(beats.at(-1).cue,"recap");
+ assert.equal(beats.at(-1).cardText,"work hard / hardly work / actually");
+ assert.ok(storyBeats(row,false).every(b=>!b.subtitleZh));
 });
 
 test("compact English tip quiz uses the actual rendered Godot duck poses and current outfit",()=>{
@@ -473,6 +518,7 @@ test("compact English tip quiz uses the actual rendered Godot duck poses and cur
  for(const code of ["ja","ko","vi","es","pt-BR","de","fr","id","th","zh-CN"]){
   const pack=JSON.parse(fs.readFileSync("web-spa/src/teacher/storySubtitles/"+code+".json","utf8"));
   assert.deepEqual(Array.from(quick("get",pack.get)),[0,1,3,6,9,11].map(index=>pack.get[index]),code);
+  assert.deepEqual(Array.from(quick("hard-vs-hardly",pack["hard-vs-hardly"])),pack["hard-vs-hardly"].slice(0,6),code);
   assert.equal(quick("take",pack.take),pack.take,code);
  }
 });
@@ -493,6 +539,32 @@ test("board types English before showing the translation, with timed and audio p
  assert.ok(show.includes("if(written&&cur.subtitleZh)")&&show.includes("fitWrappedLines(cur.subtitleZh"));
  assert.ok(show.includes("if(written)ctx.fillText(cur.subtitleZh"));
  assert.ok(fs.readFileSync("web-spa/src/teacher/PictureEnglishDuckShow.tsx","utf8").includes("revealed===beat"));
+});
+
+test("Godot blackboard and optional captions emphasize whole contrasting phrases with accessible motion",()=>{
+ const canvas=fs.readFileSync("web-spa/src/teacher/useDuckShowCanvas.ts","utf8");
+ const matchSource=canvas.slice(canvas.indexOf("function chalkSpans("),canvas.indexOf("function boardTokens("));
+ const chalkSpans=vm.runInNewContext(stripTypeScriptTypes(matchSource,{mode:"strip"})+";chalkSpans");
+ const line="I work hard, but you hardly work. Actually, she works hardly at all.";
+ const hits=Array.from(chalkSpans(line,["work hard","hardly work","actually"])).sort((a,b)=>a.start-b.start);
+ assert.deepEqual(hits.map(({start,end,color})=>[line.slice(start,end),color]),[["work hard","#ffdf75"],["hardly work","#82f3da"],["Actually","#ffb9d4"]]);
+ assert.equal(chalkSpans("Hardly!",["hard"]).length,0);
+ const split="Can you give the cake back?";
+ assert.deepEqual(Array.from(chalkSpans(split,["give back"]),hit=>split.slice(hit.start,hit.end)),["give","back"]);
+ const component=fs.readFileSync("web-spa/src/teacher/DuckChalkText.tsx","utf8");
+ assert.match(component,/if\(quiz\)return text/);
+ assert.match(component,/chalkSpans\(text,phrases\)\.sort/);
+ assert.match(component,/<mark[^>]*data-tone=\{tone\}/);
+ const show=fs.readFileSync("web-spa/src/teacher/PictureEnglishDuckShow.tsx","utf8");
+ assert.match(show,/const focusPhrases=lesson.blocks.map/);
+ assert.match(show,/quiz=\{beat.cue==="answer"\}/);
+ assert.match(show,/className="duck-godot-board-en" lang="en">\{chalkText\}/);
+ assert.match(show,/className="duck-show-sub-en" lang="en">\{chalkText\}/);
+ assert.match(show,/\(!guided\|\|revealed===beat\)&&beat.subtitleZh/);
+ const css=fs.readFileSync("web-spa/src/teacher/duckShowPlayer.css","utf8");
+ assert.match(css,/@keyframes duck-chalk-sweep/);
+ assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{\.duck-chalk-highlight\{animation:none\}\}/);
+ assert.match(css,/\.duck-godot-board-en,\.duck-godot-board-translation\{[^}]*overflow-wrap:anywhere/);
 });
 
 test("manual recall and speaking prompts wait for the learner without a timer",async()=>{

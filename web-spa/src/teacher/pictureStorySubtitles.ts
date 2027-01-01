@@ -27,8 +27,10 @@ export function loadStorySubtitles(locale:string):Promise<Subtitles>|null{
 }
 
 /** Compact quiz display keeps the three examples and six semantic slots.
- * The authored pizza dialogue has its own 12-beat subtitle track. */
+ * Pizza has a 12-beat subtitle track; hardly preserves its six quiz slots
+ * before the separate 15-beat dialogue track. */
 export function storyQuickQuizLines(id:string,lines?:string[]):string[]|undefined{
  if(id==="get"&&lines?.length===12)return [0,1,3,6,9,11].map(index=>lines[index]);
+ if(id==="hard-vs-hardly"&&lines?.length===21)return lines.slice(0,6);
  return lines;
 }
