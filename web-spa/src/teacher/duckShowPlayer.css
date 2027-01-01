@@ -36,19 +36,19 @@
 .duck-voice-status.is-ready{background:#e7f5ef;color:#116947;font-weight:700}
 .duck-recap{justify-content:center;flex-wrap:wrap;gap:6px;padding-block:6px;font-weight:700}
 .duck-recap>span+span:not(.duck-recap-item):before{content:"→";margin-right:6px;opacity:.6}
-.duck-recap-item{display:inline-flex;align-items:center;gap:6px;padding:4px 8px 4px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:13px}
+.duck-recap-item{display:inline-flex;align-items:center;gap:6px;padding:4px 8px 4px 10px;border-radius:999px;background:var(--surface);color:var(--text);border:1px solid var(--line);font-size:13px}
 .duck-recap-item .btn{min-height:28px;padding:2px 8px;font-size:11.5px;border-radius:999px}
 
 .duck-show-shell[data-focus]{position:fixed;inset:0;z-index:2147483646;box-sizing:border-box;width:100%;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:#211d21;color:white;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:0;overscroll-behavior:contain}
 .duck-show-shell[data-focus] .duck-show-stage{align-self:center;width:min(100%,131dvh);height:100%;display:grid;place-items:center;background:none;border:0;border-radius:0;container-type:size}
 .duck-show-shell[data-focus] .duck-show-canvas{width:min(100%,131.42cqh);height:auto;max-height:100%;object-fit:contain}
-.duck-show-shell[data-focus] .duck-deck{box-sizing:border-box;width:min(100%,630px);max-height:48dvh;overflow:auto;padding:8px 12px}
+.duck-show-shell[data-focus] .duck-deck{box-sizing:border-box;width:min(100%,630px);max-height:48dvh;overflow:auto;padding:8px 12px;background:var(--surface);color:var(--text);border-radius:16px 16px 0 0}
 .duck-show-shell[data-focus] .duck-show-choice-panel{color:var(--text);background:var(--surface)}
 .duck-show-shell[data-hidden] :is(.duck-deck,.duck-expand){display:none}
 .duck-show-shell[data-hidden]{grid-template-rows:minmax(0,1fr)}
 @media(orientation:landscape){
  .duck-show-shell[data-focus]:not([data-hidden]){grid-template-columns:minmax(0,1fr) clamp(284px,38vw,440px);grid-template-rows:minmax(0,1fr)}
- .duck-show-shell[data-focus] .duck-deck{max-height:100%;align-self:center;padding:8px}
+ .duck-show-shell[data-focus] .duck-deck{max-height:100%;align-self:center;padding:8px;border-radius:16px}
 }
 
 /* Prioritize the next practice step while keeping episode navigation available. */

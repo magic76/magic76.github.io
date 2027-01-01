@@ -74,6 +74,7 @@
 
 /* Picture English specific cinema show extensions (shared player styles live in duckShowPlayer.css) */
 .duck-show-part-label{display:inline-block;margin-bottom:3px;padding:2px 8px;border-radius:999px;background:rgba(142,42,99,.1);color:#6d1f52;font-size:11px;font-weight:800}
+.duck-show-subtitles .duck-show-part-label{background:rgba(247,210,106,.18);color:#f7d26a}
 .duck-show-subtitles[data-class]{display:grid;align-content:center;justify-items:center;min-height:128px;box-sizing:border-box;padding:9px 10px}
 .duck-show-subtitles[data-class] .duck-show-sub-en{font-size:clamp(16px,4.4vw,18px);text-wrap:balance}
 .duck-show-subtitles[data-class] .duck-show-sub-zh{font-size:15px;text-wrap:pretty}

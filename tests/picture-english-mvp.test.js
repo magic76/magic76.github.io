@@ -526,3 +526,12 @@ test("manual recall prefers yesterday's last completed story without dating navi
  assert.match(page,/onEpisodeCompleted=\{id=>saveProgress\(.*?last:id\},id\)/);
  assert.match(page,/last:lesson.id\},lesson.id\);triggerDuck/);
 });
+
+// Fullscreen keeps the cinematic stage but uses readable theme surfaces in the dock.
+test("fullscreen duck dock and recap chips pair foreground with their own surfaces",()=>{
+ const player=fs.readFileSync("web-spa/src/teacher/duckShowPlayer.css","utf8");
+ const tips=fs.readFileSync("web-spa/src/teacher/pictureEnglish.css","utf8");
+ assert.match(player,/\.duck-show-shell\[data-focus\] \.duck-deck\{[^}]*background:var\(--surface\);color:var\(--text\)/);
+ assert.match(player,/\.duck-recap-item\{[^}]*background:var\(--surface\);color:var\(--text\)/);
+ assert.match(tips,/\.duck-show-subtitles \.duck-show-part-label\{[^}]*color:#f7d26a/);
+});
