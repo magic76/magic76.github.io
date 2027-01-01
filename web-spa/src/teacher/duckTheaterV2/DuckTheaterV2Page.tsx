@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { speakLearningText, stopLearningSpeech } from "../learningSpeech";
-import { PIPER_CAT_VOICE_ID } from "../learningPiper";
+import { installPiperVoice, PIPER_CAT_VOICE_ID } from "../learningPiper";
 import {
   advanceBeat,
   createInitialPlayerState,
@@ -67,6 +67,9 @@ export function DuckTheaterV2Player({
   const [pendingChoice, setPendingChoice] = useState<{ id: string; token: number } | null>(null);
   const choicePendingRef = useRef<number | null>(null);
   const [polaroidUrl, setPolaroidUrl] = useState<string | null>(null);
+  useEffect(() => {
+    void installPiperVoice(() => {}).catch(() => {});
+  }, []);
 
   const reducedMotion = useMemo(() => {
     if (typeof window === "undefined") return false;
