@@ -136,36 +136,36 @@ func draw_puppet(canvas: CanvasItem, cache: AssetCache, center: Vector2, height:
 	if tex_head == null or tex_body == null:
 		return
 
-	var u: float = height / 430.0
-	var root_pos := center + Vector2(0.0, 14.0 * u)
+	var u: float = height / 420.0
+	var root_pos := center + Vector2(0.0, 12.0 * u)
 	var body_origin := root_pos + Vector2(0.0, 48.0 * u)
 	var body_xform := Transform2D(_cur_body_rot, body_origin).scaled_local(Vector2(_cur_sx, _cur_sy))
 
-	# 1. Wagging tail behind body
+	# 1. Wagging fluffy tabby tail behind body
 	if tex_tail != null:
-		var tail_pivot := body_xform * Vector2(68.0 * u, 36.0 * u)
-		_draw_part(canvas, cam_xform, tex_tail, tail_pivot, _cur_body_rot + _cur_tail, Vector2(36.0 * u, -48.0 * u), 0.56 * u)
+		var tail_pivot := body_xform * Vector2(64.0 * u, 34.0 * u)
+		_draw_part(canvas, cam_xform, tex_tail, tail_pivot, _cur_body_rot + _cur_tail, Vector2(34.0 * u, -44.0 * u), 0.56 * u)
 
-	# 2. Grounded caramel boots
-	_draw_part(canvas, cam_xform, tex_fl, root_pos + Vector2(-34.0 * u, 128.0 * u), _cur_foot_l, Vector2(0.0, 28.0 * u), 0.52 * u)
-	_draw_part(canvas, cam_xform, tex_fr, root_pos + Vector2(34.0 * u, 128.0 * u), _cur_foot_r, Vector2(0.0, 28.0 * u), 0.52 * u)
+	# 2. Cute stubby white-tipped cat feet
+	_draw_part(canvas, cam_xform, tex_fl, root_pos + Vector2(-34.0 * u, 122.0 * u), _cur_foot_l, Vector2(0.0, 26.0 * u), 0.50 * u)
+	_draw_part(canvas, cam_xform, tex_fr, root_pos + Vector2(34.0 * u, 122.0 * u), _cur_foot_r, Vector2(0.0, 26.0 * u), 0.50 * u)
 
-	# 3. Far left paw (behind torso)
-	var pl_pivot := body_xform * Vector2(-58.0 * u, -18.0 * u)
-	_draw_part(canvas, cam_xform, tex_pl, pl_pivot, _cur_body_rot + _cur_paw_l, Vector2(-18.0 * u, 38.0 * u), 0.52 * u)
+	# 3. Left tabby paw (clearly visible outside body)
+	var pl_pivot := body_xform * Vector2(-58.0 * u, -14.0 * u)
+	_draw_part(canvas, cam_xform, tex_pl, pl_pivot, _cur_body_rot + _cur_paw_l, Vector2(-22.0 * u, 30.0 * u), 0.52 * u)
 
-	# 4. Cozy knit vest torso
-	_draw_part_xform(canvas, cam_xform, tex_body, body_xform, Vector2.ZERO, 0.60 * u)
+	# 4. Fluffy cream-bellied tabby torso (no clothes)
+	_draw_part_xform(canvas, cam_xform, tex_body, body_xform, Vector2.ZERO, 0.58 * u)
 
-	# 5. Near right paw (in front of torso)
-	var pr_pivot := body_xform * Vector2(56.0 * u, -18.0 * u)
-	_draw_part(canvas, cam_xform, tex_pr, pr_pivot, _cur_body_rot + _cur_paw_r, Vector2(18.0 * u, 38.0 * u), 0.52 * u)
+	# 5. Right tabby paw (clearly visible outside body)
+	var pr_pivot := body_xform * Vector2(58.0 * u, -14.0 * u)
+	_draw_part(canvas, cam_xform, tex_pr, pr_pivot, _cur_body_rot + _cur_paw_r, Vector2(22.0 * u, 30.0 * u), 0.52 * u)
 
 	# 6. Round tabby kitten head
-	var head_pivot := body_xform * Vector2(-4.0 * u, -72.0 * u)
+	var head_pivot := body_xform * Vector2(-2.0 * u, -72.0 * u)
 	var head_rot: float = _cur_body_rot + _cur_head_rot
 	var head_xform := Transform2D(head_rot, head_pivot)
-	_draw_part_xform(canvas, cam_xform, tex_head, head_xform, Vector2(0.0, -54.0 * u), 0.68 * u)
+	_draw_part_xform(canvas, cam_xform, tex_head, head_xform, Vector2(0.0, -52.0 * u), 0.64 * u)
 
 	if _blink_amt > 0.5:
 		canvas.draw_set_transform_matrix(cam_xform)

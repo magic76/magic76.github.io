@@ -35,6 +35,7 @@ vec3 outfit_color(int id, float light) {
 void fragment() {
 	vec3 c = COLOR.rgb;
 	bool is_rig_hoodie =
+		is_size(TEXTURE_PIXEL_SIZE, 270.0, 230.0) ||
 		is_size(TEXTURE_PIXEL_SIZE, 336.0, 327.0) ||
 		is_size(TEXTURE_PIXEL_SIZE, 325.0, 316.0) ||
 		is_size(TEXTURE_PIXEL_SIZE, 204.0, 242.0) ||
