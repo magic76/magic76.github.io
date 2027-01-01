@@ -371,13 +371,17 @@ test("every lesson keeps its original question and answers, with distinct reacti
 test("rescheduling and new everyday scenes expand dialogue, preserve the quiz and anchor replay by authored ID", () => {
   const scenario = ENGLISH_SCENARIOS.find(s => s.slug === "rescheduling");
   assert.equal(scenario.lines.length, 12);
-  const newScenes={"cafe-order":"small-latte","weekend-plans":"after-lunch","restaurant-booking":"table-two"};
+  const newScenes={"cafe-order":"small-latte","weekend-plans":"after-lunch","restaurant-booking":"table-two","airport-check-in":"london","hotel-check-in":"two-nights","asking-directions":"turn-left","shopping-clothes":"medium","train-tickets":"return-ticket","lost-suitcase":"carousel","pharmacy-sunscreen":"sunscreen","hotel-checkout":"room-305","museum-visit":"ten-am"};
   assert.ok(ENGLISH_SCENARIOS.filter(s => s !== scenario && !newScenes[s.slug]).every(s => s.lines.length === 6 && s.lines.every(l => l.length === 3)));
   for(const [slug,evidenceId] of Object.entries(newScenes)){
     const authored=ENGLISH_SCENARIOS.find(s=>s.slug===slug);
     assert.equal(authored.lines.length,10,slug);
     assert.equal(new Set(authored.lines.map(l=>l[3])).size,10,slug);
     assert.ok(authored.lines.every((l,i)=>l[0]===i%2&&l[1].trim()&&l[2].trim()),slug);
+    if(authored.track==="travel"&&!["cafe-order","restaurant-booking"].includes(slug)){
+      assert.ok(authored.lines.every(l=>Number.isInteger(l[4])&&l[4]>=0&&l[4]<=5),slug);
+      assert.ok(authored.lines.slice(0,-1).every(l=>l[4]<5),slug);
+    }
     const expanded=scenarioToTheaterEpisode(authored);
     const evidence=expanded.nodes.scene_act.beats.find(b=>b.id===slug+"_line_"+evidenceId);
     assert.equal(expanded.nodes.ending_oops.beats.at(-1).lineEn,evidence.lineEn,slug);

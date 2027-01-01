@@ -11,16 +11,16 @@ const callbacks: Partial<Record<string, Callback>> = {
   "cafe-order": ["small-latte",
     ["shared_point", "One small latte. Just my size!", "一杯小拿鐵，跟我一樣小巧！"],
     ["shared_surprised", "A large latte? I'd be up all night!", "大杯拿鐵？我會整晚睡不著！"]],
-  "airport-check-in": [0,
+  "airport-check-in": ["london",
     ["shared_wave", "London, here I come!", "倫敦，我來了！"],
     ["shared_point", "Paris? Am I at the wrong gate?", "巴黎？我走錯登機門了嗎？"]],
-  "hotel-check-in": [1,
+  "hotel-check-in": ["two-nights",
     ["shared_celebrate", "Two nights! I'll have breakfast here twice!", "住兩晚！可以在這裡吃兩次早餐！"],
     ["shared_shrug", "One night? But I packed two pairs of pajamas!", "一晚？可是我帶了兩套睡衣耶！"]],
-  "asking-directions": [1,
+  "asking-directions": ["turn-left",
     ["shared_point", "Two blocks, then left. I see the station!", "走兩個街區再左轉。我看到車站了！"],
     ["shared_point", "I turned right. Why am I back here?", "我右轉了。怎麼又回到原地？"]],
-  "shopping-clothes": [0,
+  "shopping-clothes": ["medium",
     ["shared_celebrate", "A medium! I can flap my wings!", "中號！翅膀可以揮了！"],
     ["shared_surprised", "Small? My wings are stuck!", "小號？我的翅膀卡住了！"]],
   "weekend-plans": ["after-lunch",
@@ -41,19 +41,19 @@ const callbacks: Partial<Record<string, Callback>> = {
   "restaurant-booking": ["table-two",
     ["shared_wave", "A table for two. I'll save you a seat!", "兩人桌。我幫你留個位置！"],
     ["shared_point", "Three seats? Is my bag a guest now?", "三個位子？我的包包也算一位嗎？"], "menu_board"],
-  "train-tickets": [0,
+  "train-tickets": ["return-ticket",
     ["shared_aha", "A return ticket. Back on the six o'clock train!", "來回票，搭六點的火車回來！"],
     ["shared_shrug", "A weekly pass? I'm coming back tonight!", "週票？我今晚就回來啦！"], "suitcase"],
-  "lost-suitcase": [0,
+  "lost-suitcase": ["carousel",
     ["shared_point", "I'll check the carousel for that green ribbon.", "我再去行李轉盤找找那條綠絲帶。"],
     ["shared_surprised", "My bag got to the hotel before me?", "我的行李比我先到飯店？"]],
-  "pharmacy-sunscreen": [0,
+  "pharmacy-sunscreen": ["sunscreen",
     ["shared_aha", "Travel-size sunscreen. It fits in my pocket!", "旅行裝防曬乳，放得進口袋！"],
     ["shared_shrug", "Shampoo? I'm going to the beach!", "洗髮精？我要去海邊耶！"], null],
-  "hotel-checkout": [0,
+  "hotel-checkout": ["room-305",
     ["shared_wave", "Goodbye, room three oh five!", "再見啦，305 房！"],
     ["shared_think", "Five oh three? I got the numbers backwards!", "503？我把數字念反了！"], "key"],
-  "museum-visit": [1,
+  "museum-visit": ["ten-am",
     ["shared_point", "It's ten. The doors are open!", "十點了，開門了！"],
     ["shared_think", "It's eight. Two hours to go?", "才八點，還要再等兩小時？"]],
   "grocery-shopping": [1,
@@ -132,10 +132,10 @@ function toBeat(
   centerProp: ScenarioPropKey | undefined,
   idx: number,
 ): TheaterBeat {
-  const [speaker, lineEn, lineZh, beatId] = scenario.lines[idx];
+  const [speaker, lineEn, lineZh, beatId, stagePhase] = scenario.lines[idx];
   const reactions = resolveLineReactions(lineEn, speaker, idx, scenario.lines.length);
-  // The original six-position choreography must not turn every new line after
-  // index five into a victory dance. The pilot's stable IDs mark story phases.
+  // Authored phase metadata decouples longer scripts from the original six-position
+  // choreography. Keep the earlier pilot mappings for existing stage cue IDs.
   const authoredPhases: Record<string, number> = {
     check_in: 0, dinner_plan: 1, cancel_tonight: 2, concern: 1,
     work_late: 2, empathy: 1, ask_reschedule: 2, suggest_friday: 3,
@@ -144,8 +144,8 @@ function toBeat(
     "weekend-plans:free-saturday": 0, "weekend-plans:after-lunch": 1, "weekend-plans:movie": 2, "weekend-plans:meet-time": 3, "weekend-plans:sold-out": 2, "weekend-plans:later-show": 3, "weekend-plans:two-oclock": 4, "weekend-plans:see-you": 4, "weekend-plans:popcorn": 4, "weekend-plans:tickets": 5,
     "restaurant-booking:table-two": 0, "restaurant-booking:time": 1, "restaurant-booking:window": 2, "restaurant-booking:preference": 3, "restaurant-booking:birthday": 2, "restaurant-booking:dessert": 3, "restaurant-booking:surprise": 4, "restaurant-booking:name": 3, "restaurant-booking:under-lin": 4, "restaurant-booking:thank-you": 5,
   };
-  const choreographyIndex = beatId
-    ? authoredPhases[scenario.slug === "rescheduling" ? beatId : scenario.slug + ":" + beatId] ?? idx : idx;
+  const choreographyIndex = stagePhase ?? (beatId
+    ? authoredPhases[scenario.slug === "rescheduling" ? beatId : scenario.slug + ":" + beatId] ?? idx : idx);
   const choreo = resolveLineChoreography(scenario, choreographyIndex);
   // The linear player dances on the last line. This player still has a question to ask.
   const last = idx === scenario.lines.length - 1;
@@ -234,6 +234,51 @@ export function scenarioToTheaterEpisode(scenario: EnglishScenario, locale = "zh
       confirm: ["I'll book the tickets for two.", "我來訂兩張票。"],
       payoff: ["Great. See you at the cinema!", "太棒了。電影院見！"],
       clarify: ["Think back. When am I free?", "回想一下。我什麼時候有空？"],
+    },
+    "airport-check-in": {
+      confirm: ["That's right. Your flight is to London.", "沒錯。你的航班是飛往倫敦。"],
+      payoff: ["Thanks! I'd better head to gate B12.", "謝謝！我得去 B12 登機門了。"],
+      clarify: ["Let's check the destination on your booking.", "我們再確認一下你訂位的目的地。"],
+    },
+    "hotel-check-in": {
+      confirm: ["Your room key will work for both nights.", "你的房卡這兩晚都能用。"],
+      payoff: ["Perfect. I can finally unpack!", "太好了。我終於可以整理行李了！"],
+      clarify: ["Let's confirm how many nights you're staying.", "我們再確認一下你要住幾晚。"],
+    },
+    "asking-directions": {
+      confirm: ["That's it. Turn left after two blocks.", "就是這樣。走兩個街區後左轉。"],
+      payoff: ["Thanks! I should arrive on time.", "謝謝！我應該能準時抵達。"],
+      clarify: ["Let's go over the directions again.", "我們把方向再確認一次。"],
+    },
+    "shopping-clothes": {
+      confirm: ["The medium is a good fit on you.", "中號很適合你。"],
+      payoff: ["I'll take it. The pockets sold me!", "我買了。口袋讓我下定決心！"],
+      clarify: ["Which size did you ask me for?", "你剛才問的是哪個尺寸？"],
+    },
+    "train-tickets": {
+      confirm: ["Your return journey is included.", "回程已經包含在車票裡。"],
+      payoff: ["Great. I'll keep the ticket safe.", "太好了。我會把票收好。"],
+      clarify: ["Let's check the kind of ticket you need.", "我們再確認一下你需要哪種車票。"],
+    },
+    "lost-suitcase": {
+      confirm: ["We'll check our baggage records as well.", "我們也會檢查行李紀錄。"],
+      payoff: ["Thank you. I hope it turns up soon.", "謝謝。希望行李很快就出現。"],
+      clarify: ["Where did you expect your suitcase to arrive?", "你原本預期在哪裡拿到行李箱？"],
+    },
+    "pharmacy-sunscreen": {
+      confirm: ["Enjoy the beach! Don't forget to reapply.", "祝你在海邊玩得開心！別忘了補擦。"],
+      payoff: ["I won't. I'm ready for the sun!", "不會忘記。我準備好享受陽光了！"],
+      clarify: ["What product did you come in for?", "你今天是來買什麼產品呢？"],
+    },
+    "hotel-checkout": {
+      confirm: ["Your receipt will show room three oh five.", "你的收據會標示 305 房。"],
+      payoff: ["Excellent. I'll check my inbox.", "太好了。我會查看收件匣。"],
+      clarify: ["Could we confirm your room number?", "我們可以再確認一下房號嗎？"],
+    },
+    "museum-visit": {
+      confirm: ["Yes, the doors open at ten on Monday.", "沒錯，星期一十點開門。"],
+      payoff: ["Great. We'll be there when it opens.", "太好了。我們會在開門時抵達。"],
+      clarify: ["Let's check Monday's opening time again.", "我們再確認一下星期一的開門時間。"],
     },
     "restaurant-booking": {
       confirm: ["I'll note the birthday on your booking.", "我會在你的訂位上註記生日。"],
