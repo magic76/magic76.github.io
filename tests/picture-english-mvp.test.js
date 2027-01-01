@@ -82,10 +82,13 @@ test("lesson picker overlays fixed navigation and keeps the final lesson reachab
  assert.match(page,/PICTURE_ENGLISH_PREPOSITION_LESSONS\.map\(drawLesson\)/);assert.match(page,/className="picture-english-sheet-lesson"[^]*onClick=\{\(\)=>choose\(item\)\}/);
  assert.match(page,/setSheetOpen\(false\)/);
 });
-test("every lesson image is lazy, descriptive, fixed-ratio and falls back to its SVG scene",()=>{
+test("reading story keeps its teaching text without mounting the shared diagram",()=>{
  const page=fs.readFileSync("web-spa/src/teacher/PictureEnglishPage.tsx","utf8"),diagrams=fs.readFileSync("web-spa/src/teacher/PictureEnglishDiagrams.tsx","utf8");
- assert.ok(page.includes("id={lesson.id}"));assert.ok(diagrams.includes("/images/picture-english/${lessonId}.webp"));
- assert.ok(page.includes("image={lesson.anchor?.image}"));assert.ok(diagrams.includes('godotReadingCovers.has(id)?`/images/picture-english/godot-covers/${id}.webp`:image||`/images/picture-english/${lessonId}.webp`'));
+ assert.doesNotMatch(page,/PictureEnglishDiagram|image=\{lesson.anchor\?\.image\}/);
+ assert.match(page,/<p className="picture-english-visual-label" lang="en">\{lesson.blocks\[0\]\.text\}<\/p>/);
+ assert.match(page,/renderIntro\(storyIntro\(row,zh\),!zh\)/);
+ assert.ok(diagrams.includes("/images/picture-english/${lessonId}.webp"));
+ assert.ok(diagrams.includes('godotReadingCovers.has(id)?`/images/picture-english/godot-covers/${id}.webp`:image||`/images/picture-english/${lessonId}.webp`'));
  assert.match(diagrams,/loading="lazy"/);assert.match(diagrams,/alt=\{alt\}/);assert.match(diagrams,/onError=\{\(\)=>setFailed\(true\)\}/);
  assert.match(diagrams,/Scene\?<svg/);assert.match(diagrams,/picture-english-diagram-placeholder/);assert.match(diagrams,/picture-english-visual-label/);
 });
@@ -142,8 +145,11 @@ test("duck contrast anchors cover all 101 lessons",()=>{
  const component=fs.readFileSync("web-spa/src/teacher/PictureEnglishChunks.tsx","utf8");
  assert.match(component,/anchor&&<>/);
  assert.match(component,/anchor\.markers\.map/);
- assert.match(component,/遮住文字，看圖想三句/);
- assert.match(component,/Hide the words, recall from the picture/);
+ assert.match(component,/遮住文字，想起三句/);
+ assert.doesNotMatch(component,/<img|src=\{anchor\.image\}|marker\.x|marker\.y/);
+ assert.match(component,/picture-english-anchor-choices/);
+ assert.match(component,/onClick=\{\(\)=>pick\(index\)\}/);
+ assert.match(component,/Hide the words, recall three phrases/);
  const page=fs.readFileSync("web-spa/src/teacher/PictureEnglishPage.tsx","utf8");
  assert.match(page,/PictureEnglishChunks key=\{lesson\.id\}/);
  const css=fs.readFileSync("web-spa/src/teacher/pictureEnglish.css","utf8")+fs.readFileSync("web-spa/src/teacher/duckShowPlayer.css","utf8");
@@ -274,7 +280,8 @@ test("Retired sentence links fall through to Picture English while Duck Show sta
  assert.doesNotMatch(page,/DuckRestaurant|DuckSentences|小鴨組句|["']sentences["']/);
  assert.match(page,/params.get\("mode"\)==="show"/);
  assert.match(page,/<PictureEnglishDuckShow /);
- assert.match(page,/<PictureEnglishDiagram /);
+ assert.doesNotMatch(page,/<PictureEnglishDiagram /);
+ assert.match(page,/className="picture-english-card picture-english-hero"/);
  assert.match(page,/<PictureEnglishDuckTheater /);
 });
 
@@ -708,7 +715,9 @@ test("lesson OAuth return is short-lived, single-use and limited to published sl
 });
 
 
-test("Reading hero uses only authored Godot story covers and preserves legacy pedagogical illustrations elsewhere",()=>{
+test("Shared Godot story assets are preserved even though the reading page no longer mounts them",()=>{
+ const page=fs.readFileSync("web-spa/src/teacher/PictureEnglishPage.tsx","utf8");
+ assert.doesNotMatch(page,/PictureEnglishDiagram|godot-covers|picture-english-diagram-frame/);
  const diagrams=fs.readFileSync("web-spa/src/teacher/PictureEnglishDiagrams.tsx","utf8");
  assert.match(diagrams,/const godotReadingCovers=new Set\(\["light","pay-for"\]\)/);
  for(const id of ["light","pay-for"]){
