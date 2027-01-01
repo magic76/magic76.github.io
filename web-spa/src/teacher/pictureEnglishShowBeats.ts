@@ -187,12 +187,72 @@ export function storyBeats(row:PictureStory,zh:boolean,lines?:string[]):ShowScen
    ["distinction","cat",9,"Oh! Giving it to Dad isn't the same as for Dad.","喔！交給爸爸跟為爸爸準備是不一樣的。"],
    ["slice","duck",10,"Exactly. Please save me a slice!","沒錯。拜託幫我留一片！"],
   ],
+  "pick-up":[
+   ["favor","duck",6,"Hey, can you do me a favor?","嘿，可以幫我個忙嗎？"],
+   ["sure","cat",7,"Sure. What's up?","當然。怎麼了？"],
+   ["station","duck",1],
+   ["on-way","cat",8,"I'm on my way.","我在路上了。"],
+   ["milk","duck",2],
+   ["got-it","cat",9,"Milk, got it. Anything else?","牛奶，了解了。還有嗎？"],
+   ["ticket","duck",3],
+   ["dropped","cat",10,"You dropped it again? Here you go!","你又掉了嗎？給你！"],
+  ],
+  "go-out":[
+   ["rain","cat",6,"I'm outside! It's pouring.","我在外面！雨下得好大。"],
+   ["go-out","duck",1],
+   ["popcorn","cat",7,"I brought popcorn. What now?","我帶了爆米花。現在怎麼辦？"],
+   ["come-in","duck",2],
+   ["film","cat",8,"Can we watch a film here?","我們可以在這裡看電影嗎？"],
+   ["hang-out","duck",3],
+   ["warm-up","cat",9,"Great. I'll warm up the popcorn.","太好了。我把爆米花加熱一下。"],
+   ["best-night","duck",10,"Best movie night ever!","最棒的電影之夜！"],
+  ],
+  "give-up":[
+   ["farther","cat",6,"How much farther to the top?","離山頂還有多遠？"],
+   ["give-up","duck",1],
+   ["hungry","cat",7,"Just a bit. Are you hungry?","就快了。你餓了嗎？"],
+   ["break","duck",2],
+   ["banana","cat",8,"Here's one. Take your time.","給你一根。慢慢吃。"],
+   ["keep-going","duck",3],
+   ["view","cat",9,"Yes! The view is amazing.","到了！風景好棒。"],
+   ["worth","duck",10,"Worth it. I'm glad we didn't stop.","值得。我很高興我們沒停下來放棄。"],
+  ],
+  "look-after":[
+   ["doors","cat",6,"Why are all the bedroom doors open?","為什麼所有臥室的門都開著？"],
+   ["look-after","duck",1],
+   ["where","cat",7,"Where is he now?","牠現在在哪裡？"],
+   ["look-for","duck",2],
+   ["curtains","cat",8,"Wait, something's moving behind the curtains.","等等，窗簾後面有東西在動。"],
+   ["take-care","duck",3],
+   ["plant","cat",9,"Oh no. He knocked over a plant!","糟糕。牠弄倒了一盆植物！"],
+   ["found","duck",10,"At least we found him.","至少我們找到牠了。"],
+  ],
+  "sit-down":[
+   ["ready","cat",6,"Ready for musical chairs?","準備玩大風吹了嗎？"],
+   ["stand-up","duck",1],
+   ["stop","cat",7,"The music stopped!","音樂停了！"],
+   ["sit-down","duck",2],
+   ["next-round","cat",8,"Okay, new round! On your feet.","好了，新的一輪！站起來。"],
+   ["stay-seated","duck",11,"Can I stay seated for this round?","這一輪我可以坐著不動嗎？"],
+   ["cheating","cat",9,"Hey, that's cheating!","嘿，那樣是作弊！"],
+   ["stand","duck",10,"Fine. I'll stand up.","好啦。我站起來。"],
+  ],
+  "run":[
+   ["apron","cat",6,"Why are you running in an apron?","你怎麼穿著圍裙跑步？"],
+   ["run-shop","duck",1],
+   ["runner","cat",7,"I thought you were a runner!","我還以為你是跑者！"],
+   ["run-out","duck",2],
+   ["then","cat",8,"What do you do then?","那你怎麼辦？"],
+   ["run-to","duck",3],
+   ["noodles","cat",9,"Can I have some noodles when you get back?","你回來時我可以吃點麵嗎？"],
+   ["bags","duck",10,"If you help carry the bags!","如果你幫我提袋子的話！"],
+  ],
  };
  const turns=sceneTurns[row.id];
  if(turns){
   const quizTurns:DialogueTurn[]=[["quiz","duck",4],["repeat","duck",1+row.answer],["recap","duck",5]];
   return [...turns,...quizTurns].map(([id,speaker,slot,authoredEn,authoredZh])=>{
-   const example=slot>=1&&slot<=3?row.examples[slot-1]:undefined;
+   const example=slot>=1&&slot<=3?row.examples[slot-1]:row.id==="sit-down"&&slot===11?row.examples[2]:undefined;
    const en=authoredEn??(slot===4?row.question:slot===5?row.recap:example?.[1]??"");
    const translation=authoredZh??(slot===4?row.questionZh:slot===5?row.recapZh:example?.[2]??"");
    const cue:ShowSceneBeat["cue"]=id==="quiz"?"answer":id==="repeat"?"repeat":id==="recap"?"recap":"teach";
