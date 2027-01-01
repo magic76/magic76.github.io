@@ -1,5 +1,6 @@
 import {Arrow} from "../components/Arrow";
 import {hasPreviousCrewActivity} from "../lib/previousCrewActivity";
+const previousCrewActivity=()=>hasPreviousCrewActivity();
 import {useCallback,useEffect,useRef,useState} from "react";
 import type {ReactNode} from "react";
 import {useNavigate} from "react-router-dom";
@@ -80,7 +81,7 @@ export function OnboardingGate({pathname}:{pathname:string}){
   dialog.current?.close();setOpen(false);
   try{
    if(localStorage.getItem(ONBOARDING_DONE_KEY))return;
-   if(hasPreviousCrewActivity())localStorage.setItem(ONBOARDING_DONE_KEY,"existing");
+   if(previousCrewActivity())localStorage.setItem(ONBOARDING_DONE_KEY,"existing");
   }catch{/* Private/blocked storage: leave the homepage usable. */}
  },[pathname]);
 
