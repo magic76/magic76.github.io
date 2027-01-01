@@ -203,7 +203,7 @@ export function HomePage(){
   })().catch(()=>{/* Book progress is optional when browser storage is unavailable. */});
   return()=>{live=false};
  },[renderDesktop]);
- return <><h1 className="sr-only">{t("showcase29.firstPractice")}</h1>{renderDesktop&&<Suspense fallback={null}><DesktopHomePage recents={recents} featuredGame={featuredGame}/></Suspense>}<div className="crew-home-legacy" aria-hidden="true" inert>{renderLegacy&&<Suspense fallback={null}><div className="crew-home">
+ return <><h1 className="sr-only">{t("showcase29.firstPractice")}</h1>{renderDesktop&&<DesktopHomePage recents={recents} featuredGame={featuredGame}/>}<div className="crew-home-legacy" aria-hidden="true" inert>{renderLegacy&&<Suspense fallback={null}><div className="crew-home">
   {orbAvailable&&<div className="crew-home-content"><Link to="/orb" className="crew-home-orb-quick">
    <span className="crew-home-orb-icon" aria-hidden="true">◉</span>
    <span className="crew-home-orb-quick-copy"><strong>Cyber Orb</strong><small>{market?.orb??(locale.language.startsWith("zh")?"選角色，開始背景語音聊天":"Choose a character for hands-free chat")}</small></span>
@@ -211,7 +211,7 @@ export function HomePage(){
   </Link></div>}
   <div className="crew-home-world">
    <HomePortal shortsFeed={shortsFeed}/>
-   <Suspense fallback={null}><HomePhotoEntry/></Suspense>
+   <HomePhotoEntry/>
    <div className="crew-home-world-inner">
     {ready&&!configured&&trial.resolved&&(!trial.enabled||trial.remaining===0)&&(!trial.enabled||!(Number(trial.resumeUntil)>Date.now()))?<section className="crew-home-start" aria-label={t("start")}>
      <Link to="/account#settings-gemini" className="crew-home-start-option crew-home-start-byok" onClick={()=>trackUsageEvent("home_entry_click","settings")}>
@@ -275,6 +275,6 @@ export function HomePage(){
   </div>
   <HomeLiveBubble/>
  </div></Suspense>}</div>
- {renderMobile&&<Suspense fallback={null}><MobileHomePage/></Suspense>}
+ {renderMobile&&<MobileHomePage/>}
  </>;
 }
