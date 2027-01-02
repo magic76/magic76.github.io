@@ -13,6 +13,7 @@ import {lazy,Suspense,use,useEffect,useMemo,useRef,useState} from "react";
 import type {DuckAction} from "../components/KooloDuckBuddy";
 import type {PictureEnglishLesson} from "./pictureEnglishTypes";
 import {isLearningSpeechAutoplayBlocked,speakLearningText,stopLearningSpeech,type LearningSpeechSpeed} from "./learningSpeech";
+import {primeLearningMedia,hasUnlockedLearningMedia} from "./learningMedia";
 import {installPiperVoice,preparePiperSpeech,PIPER_CAT_VOICE_ID} from "./learningPiper";
 import {duckSpeechDelivery,duckSpeechGap} from "./duckSpeechDelivery";
 import {playDuckSfx} from "./duckShowSfx";
@@ -274,11 +275,11 @@ export function PictureEnglishDuckShow({
             speed,stopOnAutoplayBlock:true,
             ...(cur.speaker==="cat"?{voiceIndex:1,piperVoiceId:PIPER_CAT_VOICE_ID}:{}),
             ...duckSpeechDelivery(cur,spokenText),
-            onPlayback:audio=>{if(current()){playbackStarted=true;speaking.current=true;setStageSpeaker(cur.speaker??"duck");setStageStartedKey(voiceCueKey);begin(audio);prepareFollowing()}}
+            onPlayback:audio=>{if(current()){playbackStarted=true;speaking.current=true;setStageSpeaker(cur.speaker??"duck");setStageStartedKey(voiceCueKey);setSpeechBlocked(false);begin(audio);prepareFollowing()}}
           });
           // Do not mistake synthesis time for audible playback.
           if(playbackStarted&&performance.now()-speechStarted>=400)voiced=true;
-          if(current()&&!playbackStarted&&navigator.userActivation?.hasBeenActive===false){
+          if(current()&&!playbackStarted&&!hasUnlockedLearningMedia()&&navigator.userActivation?.hasBeenActive===false){
             setSpeechBlocked(true);
             setPlaying(false);
             return;
@@ -362,15 +363,17 @@ export function PictureEnglishDuckShow({
   useEffect(()=>{redraw.current?.()},[showSubtitles]);
 
   function playLine(index:number){
+    if(!muted)primeLearningMedia();
     setSpeechBlocked(false);
     setPosition({id:lesson.id,index});
     setFinished(false);
     setReplay(v=>v+1);
     setPlaying(true);
   }
-  const togglePlayback=()=>speechBlocked?playLine(beatIdx):finished?playLine(0):setPlaying(p=>!p);
+  const togglePlayback=()=>{if(speechBlocked)playLine(beatIdx);else if(finished)playLine(0);else{if(!playing&&!muted)primeLearningMedia();setPlaying(p=>!p)}};
   const continuePart=()=>{
     if(part+1>=partCount)return;
+    if(!muted)primeLearningMedia();
     setSpeechBlocked(false);
     setPosition({id:lesson.id,index:0});
     setPartState({lessonId:lesson.id,index:part+1});

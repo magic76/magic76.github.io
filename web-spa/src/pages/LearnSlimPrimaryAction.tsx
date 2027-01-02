@@ -1,4 +1,5 @@
 import{useEffect,useState}from"react";
+import{primeLearningMedia}from"../teacher/learningMedia";
 import{Link}from"react-router-dom";
 import{useTranslation}from"react-i18next";
 import{ensureTeacherServices}from"../lib/runtime";
@@ -20,5 +21,5 @@ export function LearnSlimPrimaryAction({personalized,hasAssessment,pending,targe
  else if(fallback.kind==="level"){href=fallback.href;label=t("learnSlim.levelPlanLabel",{band:fallback.band});reason=t("learnSlim.levelPlanReason",{band:fallback.band})}
  else if(fallback.kind==="textbook"){href="/teacher/textbook?entry=resume";label=lesson("textbook.resume");reason=t("learnSlim.textbookReason",{title:fallback.title,page:fallback.page,total:fallback.total})}
  else if(fallback.kind==="picture"){href=fallback.href;label=t("learnSlim.pictureTitle");reason=t("learnSlim.pictureReason")}
- return <section className="learn-slim-primary"><p>{reason}</p><Link className="crew-learn-teacher-start" to={href}>{label}</Link></section>;
+ return <section className="learn-slim-primary"><p>{reason}</p><Link className="crew-learn-teacher-start" to={href} onClick={href.includes("/teacher/course/picture-english")?primeLearningMedia:undefined}>{label}</Link></section>;
 }
