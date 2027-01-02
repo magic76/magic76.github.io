@@ -8,7 +8,7 @@ const models={
  large:{path:'onnx-community/wav2vec2-lv-60-espeak-cv-ft-ONNX/resolve/c69750f5043e5e1f8a71ab95dd3b98338c280c92/onnx/model_int8.onnx',size:317712780,sha:'74174710e34035bbb7f611601d016c32fc575de7a6f53b1078107dc10a84e7ae'}
 } as const;
 type Model=keyof typeof models;
-type Request={id:number;type:'load'|'run'|'clear';model:Model;pcm?:Int16Array;target?:string};
+type Request={id:number;type:'load'|'run'|'clear';model:Model;pcm?:Int16Array;target?:string;carrier?:boolean};
 let session:ort.InferenceSession|null=null,loaded:Model|null=null,vocab:string[]=[];
 const cacheName='koolo-phoneme-model-v1';
 ort.env.wasm.numThreads=1;
@@ -49,7 +49,7 @@ async function load(model:Model,id:number){
  return source;
 }
 self.onmessage=async(event:MessageEvent<Request>)=>{
- const {id,type,model,pcm,target}=event.data;
+ const {id,type,model,pcm,target,carrier}=event.data;
  try{
   if(type==='clear'){if(session)await session.release();session=null;loaded=null;await caches.delete(cacheName);reply(id,{ok:true});return}
   if(type==='load'){const started=performance.now(),source=await load(model,id);reply(id,{ok:true,source,ms:Math.round(performance.now()-started)});return}
@@ -61,7 +61,7 @@ self.onmessage=async(event:MessageEvent<Request>)=>{
   const ms=Math.round(performance.now()-started),alignmentStarted=performance.now();
   let alignment;
   if(target!==undefined){
-   try{alignment=compareAlignedPair(result.logits.data as Float32Array,vocab,target,pcm)}
+   try{alignment=compareAlignedPair(result.logits.data as Float32Array,vocab,target,pcm,carrier)}
    catch{alignment={decision:'uncertain',reason:'invalid'}}
   }
   reply(id,{ok:true,...decoded,ms,alignment,alignmentMs:alignment?Math.round(performance.now()-alignmentStarted):undefined});

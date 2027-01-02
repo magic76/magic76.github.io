@@ -112,3 +112,43 @@ test('the two licensed reference WAVs are the pinned corpus PCM, without decoder
   assert.ok(pcm);assert.equal(await pcmSha256(pcm),sha);
  }
 });
+
+test('conservative A/B prep retains 250ms of leading/trailing weak sounds and does not modify the input',async()=>{
+ const {inspectRecording,prepareRecording}=await import('../tools/phoneme-lab/recording-quality.mjs');
+ const pcm=new Int16Array(48000);
+ // Edge silence, a quiet consonant before/after a stronger vowel.
+ for(let i=10000;i<12800;i++)pcm[i]=i%2?55:-55;
+ for(let i=12800;i<28000;i++)pcm[i]=i%2?3000:-3000;
+ for(let i=28000;i<30400;i++)pcm[i]=i%2?50:-50;
+ const original=pcm.slice(),q=inspectRecording(pcm),result=prepareRecording(pcm);
+ assert.deepEqual(pcm,original);assert.ok(q.noiseDbfs!==null);
+ assert.ok(result.applied);assert.equal(result.reason,'trimOnly');
+ assert.ok(q.startSample<=12800-4000&&q.endSample>=28000+4000);
+ assert.deepEqual(result.pcm,pcm.slice(q.startSample,q.endSample));
+ assert.ok(result.pcm.includes(55)&&result.pcm.includes(50));
+ const loud=Int16Array.from({length:8000},(_,i)=>i%2?32767:-32768);
+ assert.equal(prepareRecording(loud).reason,'clipping');
+ const constant=Int16Array.from({length:10000},(_,i)=>i%2?1000:-1000);
+ assert.equal(prepareRecording(constant).applied,false);
+ assert.deepEqual(prepareRecording(constant).pcm,constant);
+});
+
+test('mild spectral attenuation uses only reliably quiet boundary blocks, with finite bounded output',async()=>{
+ const {prepareRecording}=await import('../tools/phoneme-lab/recording-quality.mjs');
+ let seed=123;
+ const pcm=Int16Array.from({length:48000},(_,i)=>{
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+  const noise=(seed/2**32-.5)*300;
+  return Math.round(noise+(i>=12000&&i<30000?6000*Math.sin(i*2*Math.PI*220/16000):0));
+ });
+ const p=prepareRecording(pcm);
+ assert.equal(p.reason,'softSpectral');assert.equal(p.applied,true);
+ assert.ok(p.stats.noiseDbfs<-35&&p.stats.noiseDbfs>-65);
+ const raw=pcm.slice(p.stats.startSample,p.stats.endSample);
+ assert.equal(p.pcm.length,raw.length);
+ const energy=x=>x.reduce((sum,v)=>sum+v*v,0);
+ assert.ok(energy(p.pcm.slice(400,1800))<energy(raw.slice(400,1800)));
+ const speechSliceStart=12000-p.stats.startSample+1200;
+ const ratio=energy(p.pcm.slice(speechSliceStart,speechSliceStart+2000))/energy(raw.slice(speechSliceStart,speechSliceStart+2000));
+ assert.ok(ratio>.9&&ratio<1.05);
+});

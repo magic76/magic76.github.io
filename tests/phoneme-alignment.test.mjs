@@ -18,7 +18,7 @@ test('CTC forward sum agrees with brute force including repeated labels and blan
   assert.ok(result.spans.every((s,i)=>s.start<s.end&&(i===0||s.start>=result.spans[i-1].end)));
  }
 });
-const vocab=['<pad>','<unk>','θ','s','ɪ','ŋ','k','n','ɹ','l','aɪ','t','v','w','ɛ','i','f','o'];
+const vocab=['<pad>','<unk>','θ','s','ɪ','ŋ','k','n','ɹ','l','aɪ','t','v','w','ɛ','i','f','o','eɪ','ə','ɡ','e','ɐ'];
 function logits(phones){
  const frames=['<pad>',...phones.flatMap(p=>[p,p,'<pad>']),'<pad>'];
  return Float32Array.from(frames.flatMap(p=>vocab.map(x=>x===p?9:-6)));
@@ -56,4 +56,27 @@ test('quiet window retains a wide cushion for soft speech onsets; incompatible f
  assert.ok(w.start>0&&w.start*320<=8000-3200);assert.ok(w.end*320>=16000+3000&&w.end<frames);
  assert.deepEqual(quietFrameWindow(audio,12),{start:0,end:12});
  assert.deepEqual(quietFrameWindow(new Int16Array(32000),frames),{start:0,end:frames});
+});
+
+
+test('carrier phrase aligns the middle word, not the initial Say consonant',()=>{
+ const prefix=['s','eɪ'],tail=['ə','ɡ','ɛ','n'],rhyme=['ɪ','ŋ','k'];
+ for(const [onset,expected] of [['θ','match'],['s','contrast']]){
+  const raw=logits([...prefix,onset,...rhyme,...tail]);
+  const r=compareAlignedPair(raw,vocab,'think',undefined,true);
+  assert.equal(r.decision,expected);
+  assert.equal(r.carrier,'say-again');
+  assert.deepEqual(r.aligned.map(p=>p.expected),['θ',...rhyme]);
+  assert.equal(r.contextAligned.length,6);
+  assert.ok(r.aligned[0].startMs>=r.contextAligned[1].endMs);
+  assert.ok(r.aligned.at(-1).endMs<=r.contextAligned[2].startMs);
+ }
+ // Without the carrier, the first s is not accepted as the word onset.
+ assert.equal(compareAlignedPair(logits([...prefix,'θ',...rhyme,...tail]),vocab,'think').decision,'uncertain');
+ // Neither unrelated middle words nor missing context should be accepted.
+ for(const raw of [logits(['θ',...rhyme]),logits([...prefix,'t',...rhyme,...tail]),logits([...prefix,'v','ɛ','s','t',...tail])]){
+  assert.equal(compareAlignedPair(raw,vocab,'think',undefined,true).decision,'uncertain');
+ }
+ assert.equal(compareAlignedPair(logits([...prefix,'θ',...rhyme,'ə','ɡ','eɪ','n']),vocab,'think',undefined,true).decision,'match');
+ assert.equal(compareAlignedPair(logits([...prefix,'θ',...rhyme,'ɐ','ɡ','ɛ','n']),vocab,'think',undefined,true).decision,'match');
 });

@@ -12,12 +12,12 @@ export class PhonemeEngine{
   worker.onmessage=(event:MessageEvent<Reply>)=>{const message=event.data,p=this.pending.get(message.id);if(!p)return;if(!message.ok&&!message.error){p.progress?.(message);return}this.pending.delete(message.id);if(message.error)p.reject(Error(message.error));else p.resolve(message)};
   worker.onerror=()=>{this.dispose()};this.worker=worker;
  }
- private request(type:'load'|'run'|'clear',model:PhonemeModel,pcm?:Int16Array,progress?:(r:Reply)=>void,target?:string){
+ private request(type:'load'|'run'|'clear',model:PhonemeModel,pcm?:Int16Array,progress?:(r:Reply)=>void,target?:string,carrier?:boolean){
   this.start();const id=++this.nextId;
-  return new Promise<Reply>((resolve,reject)=>{this.pending.set(id,{resolve,reject,progress});this.worker!.postMessage({id,type,model,pcm,target})});
+  return new Promise<Reply>((resolve,reject)=>{this.pending.set(id,{resolve,reject,progress});this.worker!.postMessage({id,type,model,pcm,target,carrier})});
  }
  async load(model:PhonemeModel,progress?:(r:Reply)=>void){return this.request('load',model,undefined,progress)}
- async analyze(model:PhonemeModel,pcm:Int16Array,target?:string):Promise<PhonemeResult>{const r=await this.request('run',model,pcm,undefined,target);if(!r.phones||!r.confidence||r.ms===undefined)throw Error('模型結果不完整');return {phones:r.phones,confidence:r.confidence,ms:r.ms,alignment:r.alignment,alignmentMs:r.alignmentMs}}
+ async analyze(model:PhonemeModel,pcm:Int16Array,target?:string,carrier?:boolean):Promise<PhonemeResult>{const r=await this.request('run',model,pcm,undefined,target,carrier);if(!r.phones||!r.confidence||r.ms===undefined)throw Error('模型結果不完整');return {phones:r.phones,confidence:r.confidence,ms:r.ms,alignment:r.alignment,alignmentMs:r.alignmentMs}}
  async clear(){await this.request('clear','compact');this.dispose()}
  dispose(){this.worker?.terminate();this.worker=null;for(const p of this.pending.values())p.reject(Error('辨音已停止'));this.pending.clear()}
 }
