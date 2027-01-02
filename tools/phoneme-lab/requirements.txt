@@ -1,0 +1,4 @@
+# Python 3.12. Install a platform-appropriate PyTorch wheel first.
+openpronounce==1.1.0
+transformers==4.57.6
+numpy==2.3.5

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Koolo · 發音對照實驗室</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:700px;padding:26px 18px;background:#f5f6fa;color:#202030;font:16px/1.5 system-ui,sans-serif}
+main{background:white;padding:22px;border-radius:20px;border:1px solid #dddfea}
+h1{font-size:25px;margin:4px 0 16px}h2{font-size:17px}small,footer,p{font-size:14px;color:#5a5d74}
+label{display:block;font-size:14px;font-weight:600}label+label{margin-top:12px}
+button,select,input{font:inherit;max-width:100%;min-height:44px;border:1px solid #d8dae6;border-radius:12px;background:#fff;color:inherit;padding:10px}
+select,button{cursor:pointer}select{display:block;width:100%;margin:5px 0 12px}
+#word{font:bold 32px system-ui;text-align:center}button{font-weight:600}button:disabled{opacity:.55}
+#record{background:#5336bc;color:white;border:0}#record.active{background:#a23a35}
+nav{display:flex;flex-wrap:wrap;gap:8px}nav>*{flex:auto}
+article{border-top:1px solid #dadce8;padding:12px 0;white-space:pre-line;overflow-wrap:anywhere}
+strong{color:#5336bc;font-size:13px;letter-spacing:.09em}output{display:block;margin:16px 0;color:#453592;overflow-wrap:anywhere}
+footer{padding:16px 0}details{margin:14px 0}summary{cursor:pointer}
+</style>
+<strong>KOOLO　/　SPEECH LAB</strong>
+<h1>發音對照實驗室</h1>
+<main>
+<label>要測哪個字？<select id="word"></select></label>
+<label>推論方式<select id="engine">
+<option value="compact">C　瀏覽器精簡版 · 123 MB</option>
+<option value="large">C　瀏覽器完整版 · 318 MB</option>
+<option value="B">B　OpenPronounce 本機服務</option>
+<option value="both">B ＋ C 精簡版</option>
+<option value="all">B ＋ C 精簡版與完整版</option>
+</select></label>
+<p id="privacy"></p>
+<nav><button id="record">開始錄音</button><button id="upload">選擇錄音檔</button><input type="file" id="file" accept="audio/*" hidden></nav>
+<output id="status" aria-live="polite">只唸一個字，最長 4 秒。</output>
+<button id="cancel" hidden>停止測試</button>
+<section id="results"></section>
+<details>
+<summary>重跑公開語料</summary>
+<p>須先準備樣本。兩組測試分別檢查單字對比和句首辨識，結果分開列出。</p>
+<nav><button id="pairs">10 個單字</button><button id="corpus">200 句開頭</button></nav>
+</details>
+<button id="save" disabled>匯出本輪 JSON</button>
+</main>
+<footer>研究用途。結果只代表模型聽到的音，沒有校準成發音分數。報告含音素與耗時，不含錄音。</footer>
+<script type="module" src="./app.mjs"></script>
+</html>
