@@ -179,8 +179,20 @@ export async function suggestWithProvider(turns:LiveTurn[],language:string,nativ
 
 /** Analyze a completed learner turn asynchronously; never send audio or block the primary call. */
 export async function correctWithProvider(input:string,turns:LiveTurn[],language:string,nativeLanguage:string):Promise<LearningFeedback[]>{
- const recent=turns.slice(-3).map(turn=>({learner:(turn.input||"").slice(0,400),friend:(turn.output||"").slice(0,400)}));
  if(!input.trim()||input.length>4000)return [];
- const result=await requireAuxiliary().request({task:"correct",input,recent,language,nativeLanguage,instructions:"Call deliver_corrections with the exact requestId; never speak. Check only the completed input in the learning language. Return every clear grammar, tense, wording or flow issue separately. Copy the smallest unique, non-overlapping input span exactly and replace only that span; use the full short sentence only for sentence-level flow. Preserve names, facts, numbers, negation and intent. Never add missing words by guessing or complete unfinished speech. A clearly useful idiomatic alternative (including filler or repetition) is optional: mark it natural. Accept dialect and slang. Skip native-language speech, quotations, assessment answers, ambiguous ASR and uncertain intent. Never infer pronunciation from text or use the reply to guess what was said. Respect no-correction requests. Explain briefly in nativeLanguage. Return [] if nothing useful and grounded remains."});
+ const en=/^(?:en(?:[-_].*)?|english|英文|英語|英语)$/i.test(language.trim());
+ const simple=input.trim().toLowerCase().replace(/[.!?,…。！？]+$/u,"");
+ // These are valid complete acknowledgements, not two-word learner mistakes.
+ if(en&&(/^(?:yes|yep|yeah|no|nope|ok|okay|sure|thanks|thank you|hi|hello|bye|goodbye|uh|um|hmm|mm-hmm|all right|alright)$/u.test(simple)||!/[a-z]/i.test(input)))return [];
+ // Honor an explicit session preference without repeatedly sending old turns.
+ const stop=/^(?:please\s+)?(?:(?:do not|don't|don’t|stop) (?:correct(?:ing)? me|correct(?:ing)? my (?:english|grammar))|no (?:grammar )?corrections(?: please)?|(?:請)?不要(?:再)?(?:糾正|糾錯|訂正|修正)我?)(?:[.!。！]|$)/iu;
+ const resume=/^(?:please\s+)?(?:(?:start|resume) correcting me|correct me(?: again)?|(?:請)?(?:開始|繼續|可以)糾正我)(?:[.!。！]|$)/iu;
+ for(const phrase of [input,...turns.slice().reverse().map(turn=>turn.input||"")]){
+  if(resume.test(phrase.trim()))break;
+  if(stop.test(phrase.trim()))return [];
+ }
+ const previous=turns.at(-1);
+ const recent=previous?[{learner:(previous.input||"").slice(-160),friend:(previous.output||"").slice(-360)}]:[];
+ const result=await requireAuxiliary().request({task:"correct",input,recent,language,nativeLanguage,instructions:"Call deliver_corrections silently with requestId. Review the completed learner input, not the teacher. Prioritize up to THREE clear grammar, tense, agreement, article, preposition, missing function word or word-collocation fixes; do not skip an error merely because meaning is understandable. If awkward but valid, offer one useful natural alternative (natural, not an error); no manufactured advice for fluent speech. Quote the smallest unique exact non-overlapping original span; fix only it, including necessary grammar words. Preserve facts, names, numbers, negation, intent and valid dialect. Skip ambiguous meaning/ASR, incomplete speech, quotations, native-language speech and no-correction requests. Never infer pronunciation from text. Brief nativeLanguage explanation. Return [] only when genuinely no useful grounded improvement."});
  return (result as {corrections:LearningFeedback[]}).corrections;
 }

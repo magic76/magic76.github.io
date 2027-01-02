@@ -128,11 +128,16 @@ export function appendLearningFeedbackTool(tools=[]){
 export function parseAuxiliaryCorrections(input,raw,language){
  if(typeof input!=="string"||!Array.isArray(raw))return [];
  const accepted=[];
- for(const candidate of raw.slice(0,40)){
+ for(const candidate of raw.slice(0,40).sort((a,b)=>Number(a?.type==="natural")-Number(b?.type==="natural"))){
   const item=validateLearningFeedback(candidate);
   if(!item)continue;
-  const start=input.indexOf(item.original),end=start+item.original.length;
-  if(start<0||input.indexOf(item.original,start+1)>=0)continue;
+  // Capitalization from ASR/model formatting is not a substantive difference.
+  // Resolve only a unique case-insensitive ASCII span, then keep exact source text.
+  const fold=isEnglish(language)&&/^[\x20-\x7e]+$/.test(item.original)&&/^[\x20-\x7e]*$/.test(input);
+  const haystack=fold?input.toLowerCase():input,needle=fold?item.original.toLowerCase():item.original;
+  const start=haystack.indexOf(needle),end=start+item.original.length;
+  if(start<0||haystack.indexOf(needle,start+1)>=0)continue;
+  item.original=input.slice(start,end);
   // Do not highlight a substring of an unrelated Latin-script word.
   if(/[a-z0-9]/i.test(item.original[0])&&/[a-z0-9]/i.test(input[start-1]||"")||
      /[a-z0-9]/i.test(item.original.at(-1))&&/[a-z0-9]/i.test(input[end]||""))continue;
@@ -144,8 +149,10 @@ export function parseAuxiliaryCorrections(input,raw,language){
    const negatives=value=>englishTokens(value).filter(word=>word==="not"||word==="never"||word==="no"||word.endsWith("n't")).length;
    if(negatives(item.original)!==negatives(item.corrected))continue;
   }
+  if(item.type==="natural"&&accepted.some(other=>other.item.type==="natural"))continue;
   if(accepted.some(other=>start<other.end&&end>other.start))continue;
   accepted.push({start,end,item});
+  if(accepted.length===3)break;
  }
  return accepted.sort((a,b)=>a.start-b.start).map(value=>value.item);
 }

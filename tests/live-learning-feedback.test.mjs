@@ -45,7 +45,7 @@ test("guided and ordinary calls use one silent card instruction without changing
  assert.match(LEARNING_FEEDBACK_POLICY,/must not verbally repeat or explain the card/);
  assert.match(LEARNING_FEEDBACK_TOOL.description,/Follow the session's spoken correction policy/);
  const hook=readFileSync(new URL("../web-spa/src/live/useLiveSession.ts",import.meta.url),"utf8");
- assert.match(hook,/feedbackAllowed\?LEARNING_FEEDBACK_POLICY\+/);
+ assert.match(hook,/feedbackAllowed&&!auxiliaryFeedback\?LEARNING_FEEDBACK_POLICY\+/);
  assert.doesNotMatch(hook,/TEACHER_LEARNING_FEEDBACK_POLICY/);
 });
 test("reported school-to-cafe regression is rejected; tense-only repair is accepted",()=>{
@@ -172,4 +172,26 @@ test("optional fluency advice stays anchored to the actual request",()=>{
  const advice={original,corrected:"Could you check my receipt right away, please?",type:"natural",explanation:"A more polite request."};
  assert.deepEqual(parseAuxiliaryCorrections("I'm so glad. "+original,[advice],"en"),[advice]);
  assert.deepEqual(parseAuxiliaryCorrections("Please check my payment.",[advice],"en"),[]);
+});
+
+test("review limits visual corrections to three and prefers actual mistakes over overlapping natural edits",()=>{
+ const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
+ const input="Today was Saturday. She go to work. He have lunch. I am very happy.";
+ const make=(original,corrected,type="grammar")=>({original,corrected,type,explanation:"Check"});
+ const parsed=parseAuxiliaryCorrections(input,[
+  make("Today was Saturday.","It's Saturday today.","natural"),
+  make("was","is"),make("She go","She goes"),make("He have","He has"),
+  make("I am very happy.","I'm delighted.","natural")
+ ],"en");
+ assert.deepEqual(parsed.map(c=>c.original),["was","She go","He have"]);
+ assert.equal(parseAuxiliaryCorrections("Today was Saturday.",[make("Was","is")],"en")[0].original,"was");
+ assert.deepEqual(parseAuxiliaryCorrections("Go and go.",[make("Go","went")],"en"),[]);
+
+ const card=read("web-spa/src/live/LearningFeedbackCard.tsx");
+ assert.match(card,/className="live-feedback-summary"/);
+ assert.match(card,/item.original\} → \{item.corrected/);
+ const hook=read("web-spa/src/live/useLiveSession.ts");
+ assert.match(hook,/SILENT REVIEW OVERRIDE/);
+ assert.match(read("web-spa/src/teacher/LivePage.tsx"),/auxiliaryLearningFeedback:correctionMode!=="off"&&!guided&&!isReview/);
+ assert.match(hook,/if\(correction&&isActive\(\)&&sameCallScope\(\)\)setLearningFeedback/);
 });
