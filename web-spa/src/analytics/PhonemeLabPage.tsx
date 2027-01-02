@@ -1,11 +1,11 @@
 import {useEffect,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {checkAdminLiveAccess} from '../live/adminLiveModel';
-import {judge,pairs} from '../../../tools/phoneme-lab/phones.mjs';
+import {judge,pairs,practicePairs} from '../../../tools/phoneme-lab/phones.mjs';
 import {encodePcmWav,readExactPcmWav,pcmSha256} from '../../../tools/phoneme-lab/pcm-wav.mjs';
 import {prepareRecording,type RecordingPreparation,type RecordingQuality} from '../../../tools/phoneme-lab/recording-quality.mjs';
 import {PhonemeEngine,type PhonemeModel,type PhonemeResult} from './phonemeEngine';
-import {describePhonemeResult,describeCarrierPractice,createPronunciationRound,addPronunciationAttempt,advancePronunciationRound} from './phonemeFeedback.mjs';
+import {describePhonemeResult,describeTargetPractice,practiceTarget,createPronunciationRound,addPronunciationAttempt,advancePronunciationRound} from './phonemeFeedback.mjs';
 import {selectLocalEnglishVoice,readSpeechPreferences} from '../teacher/vocabularySpeech';
 import './usage-dashboard.css';
 import './phonemeLab.css';
@@ -34,7 +34,7 @@ const alignmentReasons={
  carrierMissing:'前後固定短句的音素證據不足，無法定位中間單字。',
  noSpeech:'沒有清楚辨識到語音。',
  invalid:'無法完成可靠的逐音對齊。',
- unsupported:'目前只實驗五組對比詞。'
+ unsupported:'此模式尚未支援該對比詞。'
 };
 function AlignmentResult({row}:{row:Row}){
  const a=row.alignment;
@@ -116,7 +116,7 @@ export default function PhonemeLabPage(){
  const [access,setAccess]=useState<'checking'|'allowed'|'denied'>('checking');
  const [model,setModel]=useState<PhonemeModel>('compact'),[target,setTarget]=useState('think');
  const [mode,setMode]=useState<'practice'|'carrier'|'word'>('practice'),[preset,setPreset]=useState<'default'|'raw'>('default');
- const guided=mode==='practice',carrier=mode!=='word';
+ const guided=mode==='practice',carrier=mode==='carrier';
  const [round,setRound]=useState(()=>createPronunciationRound());
  const currentWord=round.queue[round.index],lastAttempt=round.attempts.at(-1),previousAttempt=round.attempts.at(-2);
  const supportedTarget=pairs.some(([a,b])=>[a,b].includes(target.trim().toLowerCase()));
@@ -154,7 +154,7 @@ export default function PhonemeLabPage(){
  async function evaluate(blob:Blob,source:SampleSource,word=target.trim().toLowerCase(),phrase=carrier,capture?:CaptureSettings){
   setBusy(true);setStatus('正在解碼音檔');
   const clip:Sample={id:Date.now()+'-'+(++sequence.current),source,target:word,blob,carrier:phrase,capture};
-  const trackAttempt=guided&&phrase&&(source==='recording'||source==='file')&&word===currentWord;
+  const trackAttempt=guided&&!phrase&&(source==='recording'||source==='file')&&word===currentWord;
   try{
    if(blob.size>5_000_000)throw Error('音檔請小於 5 MB');
    if(audioRef.current)URL.revokeObjectURL(audioRef.current);
@@ -166,7 +166,7 @@ export default function PhonemeLabPage(){
    if(!mounted.current)return;
    const decoded={...clip,pcm,sha,quality,processed,processedSha,preprocessing};setSample(decoded);
    const row=await analyzeSample(decoded,model);
-   if(mounted.current){if(trackAttempt&&row)setRound(old=>addPronunciationAttempt(old,{sampleId:clip.id,model,tone:describeCarrierPractice(row).tone}));setStatus('辨音完成，可下載原音或比較另一個模型')}
+   if(mounted.current){if(trackAttempt&&row)setRound(old=>addPronunciationAttempt(old,{sampleId:clip.id,model,tone:describeTargetPractice(row).tone}));setStatus('辨音完成，可下載原音或比較另一個模型')}
   }catch(e){if(mounted.current){const error=e instanceof Error?e.message:'辨音失敗';setStatus(error);if(trackAttempt)setRound(old=>addPronunciationAttempt(old,{sampleId:clip.id,model,tone:'uncertain',error}))}}
   finally{if(mounted.current)setBusy(false)}
  }
@@ -246,16 +246,17 @@ export default function PhonemeLabPage(){
  }
  function changeModel(value:PhonemeModel){engine.current?.dispose();engine.current=null;setModel(value);setReady(false);setStatus('請載入選定模型')}
  async function clear(){setBusy(true);try{await getEngine().clear();engine.current=null;setReady(false);setStatus('已清除模型快取')}catch(e){setStatus(e instanceof Error?e.message:'清除失敗')}finally{setBusy(false)}}
- const practiceRow=lastAttempt&&rows.find(row=>row.sampleId===lastAttempt.sampleId&&row.model===lastAttempt.model&&row.arm==='C');
- const practiceFeedback=practiceRow&&describeCarrierPractice(practiceRow);
- const practicePair=pairs.find(([a,b])=>a===currentWord||b===currentWord);
+ const practiceRow=lastAttempt&&rows.find(row=>row.sampleId===lastAttempt.sampleId&&row.model===lastAttempt.model&&row.arm==='A');
+ const practiceFeedback=practiceRow&&describeTargetPractice(practiceRow);
+ const targetSound=practiceTarget(currentWord??'');
+ const practicePair=practicePairs.find(([a,b])=>a===currentWord||b===currentWord);
  const otherWord=practicePair?.[currentWord===practicePair?.[0]?1:0];
  function download(){saveFile(new Blob([JSON.stringify(rows,null,2)],{type:'application/json'}),'koolo-phoneme-results.json')}
  if(access==='checking')return <main className="shell"><p role="status">確認管理員權限中…</p></main>;
  if(access==='denied')return <main className="shell"><p role="alert">僅限管理員使用。</p><Link to="/me">返回我的頁面</Link></main>;
  return <main className="shell phoneme-lab" style={{display:'grid',gap:16,paddingBottom:32,gridTemplateColumns:'minmax(0,1fr)'}}>
   <Link to="/usage">← 返回管理後台</Link><h1>發音辨識實驗室</h1>
-  <label>練習方式 <select value={mode} disabled={busy||recording} onChange={e=>changeMode(e.target.value as typeof mode)}><option value="practice">發音刷題 · 即時回饋</option><option value="word">A / B · 單字原音與輕度處理</option><option value="carrier">C · 固定短句句中定位</option></select></label>
+  <label>練習方式 <select value={mode} disabled={busy||recording} onChange={e=>changeMode(e.target.value as typeof mode)}><option value="practice">發音刷題 · 單字目標音</option><option value="word">A / B · 單字原音與輕度處理</option><option value="carrier">C · 固定短句句中定位</option></select></label>
   <section className="panel section"><p>語音在裝置上分析，不會上傳。首次使用需下載模型，建議使用 Wi-Fi。</p>
    <label>模型 <select value={model} disabled={busy||recording} onChange={e=>changeModel(e.target.value as PhonemeModel)}><option value="compact">精簡版 · 123 MB</option><option value="large">大型版 · 318 MB</option></select></label>
    <div className="usage-toolbar"><button type="button" disabled={busy||recording} onClick={()=>void load()}>載入模型</button><button type="button" disabled={busy||recording} onClick={()=>void clear()}>清除模型快取</button></div>
@@ -264,19 +265,19 @@ export default function PhonemeLabPage(){
   {guided&&<section className="panel section phoneme-practice-flow" aria-label="發音刷題">
    <header><h2>發音刷題</h2><small>{!currentWord?'本輪結束':'第 '+(round.index+1)+' / '+round.queue.length+' 題'} · 待複習 {round.review.length}</small></header>
    {!currentWord?<div className="phoneme-result-practice"><strong>完成本輪練習，不必每題都過關</strong><p>{round.review.length?'待複習：'+round.review.join('、'):'本輪每個目標音都有匹配證據。'}</p><div className="usage-toolbar">{round.review.length>0&&<button type="button" onClick={()=>resetRound(round.review,round.review)}>再練待複習</button>}<button type="button" onClick={()=>resetRound()}>重新開始</button></div></div>:<>
-    <div className="phoneme-practice-prompt"><small>念出完整短句</small><p>Say <strong>{currentWord}</strong> again.</p><div className="usage-toolbar"><button type="button" disabled={busy||recording} onClick={()=>playingExample?stopExample():void playExample(currentWord)}>{playingExample?'停止示範':'聽標準音'}</button>{otherWord&&<button type="button" disabled={busy||recording||playingExample} onClick={()=>void playExample(otherWord)}>聽對比音 {otherWord}</button>}</div>{exampleError&&<small role="alert">{exampleError}</small>}<small>{currentWord==='think'||currentWord==='sink'?'公開標準錄音（下方研究診斷有授權資訊）':'裝置合成示範音，可能因裝置不同而異'}</small></div>
+    <div className="phoneme-practice-prompt"><small>只需念這個單字</small><p><strong>{currentWord}</strong></p><small>本題練習：/{targetSound.phone}/ · {targetSound.label}</small><small>{targetSound.tip}</small><div className="usage-toolbar"><button type="button" disabled={busy||recording} onClick={()=>playingExample?stopExample():void playExample(currentWord)}>{playingExample?'停止示範':'聽標準音'}</button>{otherWord&&<button type="button" disabled={busy||recording||playingExample} onClick={()=>void playExample(otherWord)}>聽對比音 {otherWord}</button>}</div>{exampleError&&<small role="alert">{exampleError}</small>}<small>{currentWord==='think'||currentWord==='sink'?'公開標準錄音（下方研究診斷有授權資訊）':'裝置合成示範音，可能因裝置不同而異'}</small></div>
     <div className="usage-toolbar"><button className="phoneme-practice-action" type="button" disabled={busy||playingExample} onClick={()=>ready?void toggleRecord():void load()}>{recording?'結束錄音':!ready?'載入模型開始練習':busy?'辨音中…':lastAttempt?'再念一次':'開始錄音'}</button><button type="button" disabled={busy||recording} onClick={nextPractice}>{lastAttempt?.tone==='match'?'下一題':'跳過／下一題'}</button></div>
     <label>匯入錄音（選填） <input type="file" accept="audio/*" disabled={!ready||busy||recording||playingExample} onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file){ownAudio.current?.pause();void evaluate(file,'file')}}} /></label>
-    <p role="status">{recording?'正在收音，念完可按結束錄音。':busy||status.startsWith('無法使用')?status:round.attempts.length?'已練習 '+round.attempts.length+' 次':'錄音最多四秒。'}</p>
+    <p role="status">{recording?'開始錄音後稍停，再念單字；念完稍停即可結束錄音。':busy||status.startsWith('無法使用')?status:round.attempts.length?'已練習 '+round.attempts.length+' 次':'錄音最多四秒。'}</p>
     {lastAttempt&&<article className="phoneme-result phoneme-practice-feedback" data-tone={lastAttempt.tone} aria-live="polite">
-     <header className="phoneme-result-heading"><strong>{practiceFeedback?.title??'這次尚未完成辨音'}</strong><span className="phoneme-result-status">{lastAttempt.tone==='match'?'較接近目標':lastAttempt.tone==='contrast'?'可能是對比音':'證據不足'}</span></header>
+     <header className="phoneme-result-heading"><strong>{practiceFeedback?.title??'這次尚未完成辨音'}</strong><span className="phoneme-result-status">{lastAttempt.tone==='match'?'較接近目標':lastAttempt.tone==='contrast'?'開頭音需調整':'尚未確認'}</span></header>
      <p>{practiceFeedback?.message??lastAttempt.error??'請重試或跳過。'}</p>
-     {practiceFeedback?.phones.length?<div className="phoneme-phone-strip">{practiceFeedback.phones.map((phone,i)=><div key={i} data-tone={phone.tone}><strong>/{phone.expected}/</strong><small>{phone.tone==='match'?'相符':phone.tone==='contrast'?'較像 /'+phone.heard+'/':'不確定'}</small></div>)}</div>:practiceFeedback&&<small>辨識到的音素：/{practiceFeedback.heard}/（不強制判成錯音）</small>}
-     {practiceFeedback&&<div className="phoneme-result-practice"><strong>怎麼調整</strong><p>{practiceFeedback.tip}</p></div>}
+     {practiceFeedback?.phones.length?<div className="phoneme-phone-strip">{practiceFeedback.phones.map((phone,i)=><div key={i} data-tone={phone.tone}><strong>/{phone.expected}/</strong><small>{phone.tone==='match'?'相符':phone.heard!=='?'?'可能聽到 /'+phone.heard+'/':'尚未確認'}</small></div>)}</div>:practiceFeedback&&<small>辨識到的音素：/{practiceFeedback.heard}/（不強制判成錯音）</small>}
+     <div className="phoneme-result-practice"><strong>怎麼調整</strong><p>{practiceFeedback?.tip??targetSound.tip}</p></div>
      {previousAttempt&&previousAttempt.model===lastAttempt.model&&<small>{previousAttempt.tone!=='match'&&lastAttempt.tone==='match'?'這次已有較明確的目標音證據。':previousAttempt.tone==='contrast'&&lastAttempt.tone==='contrast'?'兩次仍較接近對比音，先聽示範再決定是否繼續。':'已比較兩次結果；不確定時不換算成進步分數。'}</small>}
      {audio&&!recording&&!busy&&sample?.id===lastAttempt.sampleId&&<div><strong>聽自己的錄音</strong><audio ref={ownAudio} controls src={audio} onPlay={stopExample}/></div>}
      {round.attempts.length>=2&&lastAttempt.tone!=='match'&&<p>已練兩次以上，可以先跳下一題，這個音會加入本輪待複習。</p>}
-     <small>音素標記是實驗模型證據，不是已校準的正確率。</small>
+     <small>只評估本題目標音；提示是實驗模型證據，不是整字分數。</small>
     </article>}
    </>}
   </section>}
@@ -286,7 +287,7 @@ export default function PhonemeLabPage(){
     <label>收音方式 <select value={preset} disabled={busy||recording} onChange={e=>setPreset(e.target.value==='raw'?'raw':'default')}><option value="default">瀏覽器預設收音</option><option value="raw">要求關閉降噪、增益與回音消除</option></select></label>
     <small>以裝置實際回報為準。關閉處理也不保證取得未經硬體處理的聲音。</small>
    </div>
-   <p>支援對比判斷 {pairs.map(p=>p.slice(0,2).join(' / ')).join('、')}。其他內容只顯示辨識音素。下方會同時列出原判定與新版逐音對齊研究結果。</p>
+   <p>支援對比判斷 {(carrier?pairs:practicePairs).map(p=>p.slice(0,2).join(' / ')).join('、')}。其他內容只顯示辨識音素。下方會同時列出原判定與新版逐音對齊研究結果。</p>
    {!guided&&<div className="usage-toolbar"><button type="button" disabled={!ready||busy||(!recording&&carrier&&!supportedTarget)} onClick={()=>void toggleRecord()}>{recording?'結束錄音':'開始錄音'}</button>
    <label>選擇音檔 <input type="file" accept="audio/*" disabled={!ready||busy||recording||(carrier&&!supportedTarget)} onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void evaluate(file,'file')}} /></label></div>}
    <small>錄音最長 4 秒。結果只作研究，不作為通關依據。</small>
@@ -309,7 +310,7 @@ export default function PhonemeLabPage(){
    </div>
   </section>
   <section className="panel section"><h2>辨音結果</h2><button type="button" disabled={!rows.length} onClick={download}>匯出 JSON</button>
-   {rows.map((r,i)=><PhonemeResultCard key={rows.length-i} row={r}/>)}
+   {guided?<details className="phoneme-result-details"><summary>完整研究比較（非本題通過條件）</summary>{rows.map((r,i)=><PhonemeResultCard key={rows.length-i} row={r}/>)}</details>:rows.map((r,i)=><PhonemeResultCard key={rows.length-i} row={r}/>)}
   </section>
  </main>;
 }

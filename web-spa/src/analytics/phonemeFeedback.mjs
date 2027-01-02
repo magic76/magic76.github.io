@@ -1,5 +1,5 @@
 // Presentation only: the acoustic judge and exported observations stay unchanged.
-import {onset,pairs} from '../../../tools/phoneme-lab/phones.mjs';
+import {onset,pairs,practicePairs,pairEndings} from '../../../tools/phoneme-lab/phones.mjs';
 import {alignmentThresholds} from '../../../tools/phoneme-lab/alignment.mjs';
 
 const cues={
@@ -13,8 +13,8 @@ const cues={
 const tails={'ɪŋk':'ink','ɪn':'in','ɪk':'ick','aɪt':'ight','ɛst':'est'};
 
 export function describePhonemeResult(row){
- const pair=pairs.find(([a,b])=>row.target===a||row.target===b);
- if(!pair)return {tone:'uncertain',title:'尚未支援對比判斷',wordCheck:'此單字無對比規則',expected:'目前只測五組對比詞的開頭音',heard:row.phones.length?'有辨識到音素，詳見下方資料':'沒有辨識到音素',issue:'這個單字或句子沒有設計對比規則，不能判定發音正誤。',practice:'先試 think / sink、right / light 等支援的單字。'};
+ const pair=practicePairs.find(([a,b])=>row.target===a||row.target===b);
+ if(!pair)return {tone:'uncertain',title:'尚未支援對比判斷',wordCheck:'此單字無對比規則',expected:'目前只測支援對比詞的開頭音',heard:row.phones.length?'有辨識到音素，詳見下方資料':'沒有辨識到音素',issue:'這個單字或句子沒有設計對比規則，不能判定發音正誤。',practice:'先試 think / sink、right / light 等支援的單字。'};
  const [a,b,left,right,rhyme]=pair, isLeft=row.target===a;
  const intended=isLeft?left:right,alternated=isLeft?right:left,other=isLeft?b:a;
  const [label,tip]=cues[intended], [otherLabel]=cues[alternated];
@@ -40,7 +40,7 @@ export function describePhonemeResult(row){
   practice
  };
  const hasTail=row.phones.join('').includes(rhyme);
- return {tone:'uncertain',title:'這次還不能判定',wordCheck:'尚未確認',expected,heard:hasTail?'模型有辨識到像 '+tails[rhyme]+' 的尾音，開頭尚未確認':row.phones.length?'有辨識到一些聲音，但無法確認完整單字':'沒有辨識到清楚的音素',issue:'可能是開頭音不明確、其他聲音混入，或模型辨識不穩定。這不代表你唸錯。',practice:'找安靜的地方，按錄音後稍等一下再清楚唸出單字。'+practice};
+ return {tone:'uncertain',title:'這次還不能判定',wordCheck:'尚未確認',expected,heard:hasTail?'模型有辨識到像 '+(tails[rhyme]??'/'+rhyme+'/')+' 的尾音，開頭尚未確認':row.phones.length?'有辨識到一些聲音，但無法確認完整單字':'沒有辨識到清楚的音素',issue:'可能是開頭音不明確、其他聲音混入，或模型辨識不穩定。這不代表你唸錯。',practice:'找安靜的地方，按錄音後稍等一下再清楚唸出單字。'+practice};
 }
 
 // Guided carrier exercise: forced alignment alone is not a diagnosis.
@@ -73,7 +73,55 @@ export function describeCarrierPractice(row){
   heard:row.phones.join(' ')||'未辨識到清楚音素'
  };
 }
-export function createPronunciationRound(queue=pairs.flatMap(([a,b])=>[a,b]),review=[]){
+// Guided practice evaluates the sound being taught, not a whole-word
+// pronunciation score. Keep the stricter A/B/C diagnostics independent.
+const normalizePhone=p=>p.replaceAll('ː','').replace(/^r$/,'ɹ').replace(/^ɫ$/,'l');
+export function practiceTarget(word){
+ const pair=practicePairs.find(([a,b])=>word===a||word===b);
+ const phone=pair?.[word===pair?.[0]?2:3]??'';
+ return {phone,label:cues[phone]?.[0]??'目標音',tip:cues[phone]?.[1]??'先聽示範，再慢慢跟讀。'};
+}
+export function describeTargetPractice(row){
+ const {phone:expected,label,tip}=practiceTarget(row.target);
+ const pair=practicePairs.find(([a,b])=>row.target===a||row.target===b);
+ const confidence=row.confidence,decoded=row.phones.map(normalizePhone);
+ const heard=decoded[0]??'';
+ const valid=confidence?.length===decoded.length&&confidence.every(x=>Number.isFinite(x)&&x>=0&&x<=1);
+ const tail=pair?pairEndings[pair[4]]:[];
+ // Locate a plausible single-word attempt via an ordered partial rhyme.
+ // One non-target phone may differ or be missed; multiple unrelated words,
+ // silence and unsupported targets cannot be labelled as a successful onset.
+ let anchors=0,cursor=1;
+ if(valid)for(const p of tail){
+  const i=decoded.findIndex((x,i)=>i>=cursor&&x===p&&confidence[i]>=alignmentThresholds.phonePeak);
+  if(i>=0){anchors++;cursor=i+1}
+ }
+ const a=row.alignment;
+ const plausible=Boolean(expected&&valid&&decoded.length>=2&&decoded.length<=tail.length+2&&
+  anchors>=Math.max(1,tail.length-1)&&a?.reason!=='otherWord'&&a?.reason!=='invalid'&&a?.reason!=='noSpeech'&&!a?.carrier);
+ const alternate=pair?.[row.target===pair?.[0]?3:2];
+ const isPairSound=heard===expected||heard===alternate;
+ const strict=plausible&&a?.reason==='evidence'&&
+  ((a.decision==='match'&&heard===expected)||(a.decision==='contrast'&&heard===alternate));
+ // Retain the existing high-confidence free-onset threshold; the only
+ // change is that a plausible partial rhyme need not match every phone.
+ const strong=plausible&&isPairSound&&(strict||onset(row,heard)==='match');
+ const suggest=plausible&&confidence[0]>=alignmentThresholds.phonePeak;
+ const tone=strong?(heard===expected?'match':'contrast'):'uncertain';
+ const observed=suggest?heard:'';
+ let adjustment=tip;
+ if(observed==='t'&&expected==='θ')adjustment+=' 不要像 /t/ 一樣先堵住再放開氣流；把 th 的氣持續吹出來。';
+ else if(observed==='s'&&expected==='θ')adjustment+=' 不要讓舌尖縮回牙齒後面，先拉長 th 的氣流再接後面的音。';
+ return {
+  tone,
+  title:tone==='match'?label+' 接近目標':observed&&observed!==expected?label+' 可能偏向 /'+observed+'/':observed===expected?'已聽到 '+label+' 的部分證據':'這次未能確認 '+label,
+  message:tone==='match'?'這題只練習開頭 /'+expected+'/，已有匹配證據；不要求整個單字或口音完全相同。':observed&&observed!==expected?'模型在開頭聽到較像 /'+observed+'/ 的聲音，先調整 /'+expected+'/。這是發音提示，不是整字判錯。':observed===expected?'開頭有目標音的跡象，但尚不足以確認。保留這個嘴型，再自然地念一次。':'這次沒有足夠證據確認目標音，不代表你念錯。先練下面這個發音動作，或跳過稍後再練。',
+  tip:tone==='match'?'維持剛才的嘴型與氣流，下一題繼續練。':adjustment+' 先單獨練 /'+expected+'/，再念 '+row.target+'。',
+  phones:expected?[{expected,heard:observed||'?',tone}]:[],
+  heard:row.phones.join(' ')||'未辨識到清楚音素'
+ };
+}
+export function createPronunciationRound(queue=practicePairs.flatMap(([a,b])=>[a,b]),review=[]){
  return {queue:[...queue],index:0,review:[...review],attempts:[]};
 }
 export function addPronunciationAttempt(state,attempt){

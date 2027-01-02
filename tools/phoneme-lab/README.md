@@ -95,3 +95,5 @@ python tools/phoneme-lab/compare-b.py --wav recording-pcm16.wav --target think
 另外可要求瀏覽器停用 noiseSuppression/autoGainControl/echoCancellation 並記錄實際 getSettings 回報；不保証硬體或 OS 未處理。對同一段原音先跑 A，再點 A/B，兩者使用相同模型。C 為不同錄音：念完整固定短句 Say [word] again，支援現有五組對比詞；對齊 Say 與幾個常見 again 發音，以及中間的目標及對比詞。對兩個完整候選各選最佳的相同後綴集合，與自由音素序列比較；完整短句不匹配或前後音素證據不足時保留不確定。只輸出中間單字的對齊證據，不把句首 /s/ 當目標音，亦不使用舊單字判定。C 與 A/B 是不同音檔，不是同音檔因果對照。固定短句仍可能受語速、口音與語音模型限制。
 
 參考：[Silero VAD](https://github.com/snakers4/silero-vad/blob/master/src/silero_vad/utils_vad.py) 的前後保護、[WebRTC APM](https://webrtc.googlesource.com/src/+/f981cb3d2e2b053669c2827332574907128592f3/modules/audio_processing/g3doc/audio_processing_module.md) 的分離收音處理；摩擦音研究使用固定 Say ___ again 短句，見 [Jongman 等](https://www.isca-archive.org/icslp_2000/jongman00b_icslp.html)。本實驗並未引入 Silero/WebRTC 新模型，不是已驗證的發音通關系統。
+
+管理員頁面的預設發音刷題使用 15 組（30 個）單字，每題只練指定開頭音，直接念單字即可。完整 A/B 診斷仍列出嚴格音素序列，C 比較仍限原本五組固定短句。刷題以保守的局部首音證據及部分韻尾定位為依據，不要求其他音完全吻合；證據不足時提供帶有不確定性的發音提示和嘴型動作，不把不確定當成錯誤或分數。新增詞組沒有額外真人音源校準；除兩個既有公開錄音外，示範採用裝置語音合成。

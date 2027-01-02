@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {decode, input, judge, onset, pairs} from '../tools/phoneme-lab/phones.mjs';
+import {decode, input, judge, onset, pairs, practicePairs, pairEndings} from '../tools/phoneme-lab/phones.mjs';
 
 test('CTC collapses repeated frames but preserves repeats separated by blank', () => {
   const r = decode([0,3,1, 0,8,1, 8,0,1, 0,7,1, 0,1,7], ['<pad>','θ','s']);
@@ -180,4 +180,47 @@ test('guided round accepts retries, skips without rewarding uncertain attempts, 
  assert.deepEqual(round.review,['think']);round=advancePronunciationRound(round);assert.equal(round.index,3);assert.deepEqual(round.review,['think','right']);
  round=createPronunciationRound(round.review,round.review);round=addPronunciationAttempt(round,attempt('4','match'));round=advancePronunciationRound(round);
  assert.deepEqual(round.review,['right']);assert.equal(round.queue[round.index],'right');
+});
+
+test('single-word guided practice teaches local onset independently of complete word alignment',async()=>{
+ const {describeTargetPractice,practiceTarget}=await import('../web-spa/src/analytics/phonemeFeedback.mjs');
+ const raw=(phones,confidence,reason='poorFit')=>({target:'think',phones,confidence,alignment:{decision:'uncertain',reason}});
+ // vowel differs, but two ordered tail anchors identify a plausible attempt.
+ const correct=raw(['θ','i','ŋ','k'],[.88,.8,.9,.91]);
+ assert.equal(judge(correct,'think'),'uncertain');
+ const result=describeTargetPractice(correct);
+ assert.equal(result.tone,'match');assert.equal(result.phones.length,1);
+ assert.match(result.message,/不要求整個單字/);
+ const s=describeTargetPractice(raw(['s','ɪ','ŋ','k'],[.92,.7,.8,.9]));
+ assert.equal(s.tone,'contrast');assert.match(s.tip,/牙齒後面/);
+ const t=describeTargetPractice(raw(['t','i','ŋ','k'],[.46,.43,.58,.93]));
+ assert.equal(t.tone,'uncertain');assert.equal(t.phones[0].heard,'t');
+ assert.match(t.title,/偏向 \/t\//);assert.match(t.tip,/持續吹出來/);
+ const weak=describeTargetPractice(raw(['s','ɪ','ŋ','k'],[.53,.74,.78,.96],'weakPhone'));
+ assert.equal(weak.tone,'uncertain');assert.equal(weak.phones[0].heard,'s');
+ assert.match(weak.tip,/舌尖/);
+ const strict=describeTargetPractice({...raw(['θ','ɪ','ŋ','k'],[.65,.8,.9,.9]),alignment:{decision:'match',reason:'evidence'}});
+ assert.equal(strict.tone,'match');
+ assert.equal(practiceTarget('right').phone,'ɹ');
+ const {createPronunciationRound}=await import('../web-spa/src/analytics/phonemeFeedback.mjs');
+ assert.equal(createPronunciationRound().queue.length,30);
+ assert.equal(new Set(createPronunciationRound().queue).size,30);
+ for(const p of practicePairs)for(const [word,phone] of [[p[0],p[2]],[p[1],p[3]]]){
+  assert.equal(practiceTarget(word).phone,phone);
+  const phones=[phone,...pairEndings[p[4]]];
+  assert.equal(describeTargetPractice({target:word,phones,confidence:phones.map(()=>.95)}).tone,'match');
+ }
+ for(const bad of [
+  raw(['θ','a','b'],[.99,.9,.9]),
+  raw(['θ','ɪ','ŋ','k'],[.99,.9,.9,.9],'otherWord'),
+  raw(['θ','ɪ','ŋ','k'],[.1,.9,.9,.9]),
+  raw(['θ','ɪ','ŋ','k'],[.9]),
+  raw(['θ','ɪ','ŋ','k','a','b','c'],[.9,.9,.9,.9,.9,.9,.9]),
+  {...correct,alignment:{carrier:'say-again',decision:'match',reason:'evidence'}},
+  raw([],[],'noSpeech')
+ ]){
+  const feedback=describeTargetPractice(bad);
+  assert.equal(feedback.tone,'uncertain');assert.equal(feedback.phones[0].heard,'?');
+  assert.match(feedback.tip,/門牙/);
+ }
 });
