@@ -9,23 +9,23 @@
 
 html:not([data-call-immersive="false"]) .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage){
  --depth-x:0px;--depth-y:0px;--depth-rx:0deg;--depth-ry:0deg;
- --depth-glow:rgba(196,150,255,.34);--depth-glow-soft:rgba(196,150,255,.12);--depth-glow-peak:rgba(216,160,255,.55);
- --depth-edge:rgba(224,190,255,.42);--depth-breathe:5s;
+ --depth-glow:rgba(196,150,255,.27);--depth-glow-soft:rgba(196,150,255,.08);--depth-glow-peak:rgba(216,160,255,.44);
+ --depth-edge:rgba(224,190,255,.34);--depth-breathe:5.2s;
  touch-action:pan-y;
 }
 /* Teacher/friend speaking: violet-pink halo, quicker breath. */
 html:not([data-call-immersive="false"]) .friend-live-page .friend-phone-stage[data-state="speaking"]:not(.friend-shorts-voice-compact,.friend-text-first-stage){
- --depth-glow:rgba(232,140,255,.55);--depth-glow-soft:rgba(232,140,255,.22);--depth-glow-peak:rgba(255,170,240,.70);
- --depth-edge:rgba(255,205,250,.65);--depth-breathe:2.6s;
+ --depth-glow:rgba(232,140,255,.44);--depth-glow-soft:rgba(232,140,255,.10);--depth-glow-peak:rgba(255,170,240,.60);
+ --depth-edge:rgba(255,205,250,.50);--depth-breathe:3.4s;
 }
 /* User speaking / listening / thinking: warm, settled, slow. */
 html:not([data-call-immersive="false"]) .friend-live-page .friend-phone-stage[data-state="listening"]:not(.friend-shorts-voice-compact,.friend-text-first-stage){
- --depth-glow:rgba(255,190,115,.40);--depth-glow-soft:rgba(255,190,115,.14);--depth-glow-peak:rgba(255,205,140,.55);
- --depth-edge:rgba(255,220,175,.48);--depth-breathe:4.6s;
+ --depth-glow:rgba(255,190,115,.32);--depth-glow-soft:rgba(255,190,115,.07);--depth-glow-peak:rgba(255,205,140,.44);
+ --depth-edge:rgba(255,220,175,.38);--depth-breathe:5.2s;
 }
 html:not([data-call-immersive="false"]) .friend-live-page .friend-phone-stage:is([data-state="connecting"],[data-state="requesting-mic"]):not(.friend-shorts-voice-compact,.friend-text-first-stage){
- --depth-glow:rgba(165,175,255,.34);--depth-glow-soft:rgba(165,175,255,.12);--depth-glow-peak:rgba(185,195,255,.50);
- --depth-edge:rgba(200,208,255,.42);--depth-breathe:3.4s;
+ --depth-glow:rgba(165,175,255,.27);--depth-glow-soft:rgba(165,175,255,.08);--depth-glow-peak:rgba(185,195,255,.40);
+ --depth-edge:rgba(200,208,255,.34);--depth-breathe:4.2s;
 }
 
 @media(prefers-reduced-motion:no-preference){
@@ -37,7 +37,7 @@ html:not([data-call-immersive="false"]) .friend-live-page .friend-phone-stage:is
  }
  /* Breathing glow frame on the existing gradient layer. */
  html:not([data-call-immersive="false"]) .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage)::after{
-  animation:call-depth-breathe var(--depth-breathe) ease-in-out infinite alternate;
+  animation:call-depth-breathe var(--depth-breathe) ease-in-out infinite;
  }
  /* Foreground portrait tilt. Skipped while the opening reveal owns the
     portrait transform (data-opening), so dialing/answered stay untouched. */
@@ -69,12 +69,14 @@ html:not([data-call-immersive="false"]) .friend-live-page .friend-phone-stage:is
  from{transform:translate(calc(var(--depth-x)*-.55),calc(var(--depth-y)*-.55)) scale(1.10)}
  to{transform:translate(calc(var(--depth-x)*-.55),calc(var(--depth-y)*-.55)) scale(1.18)}
 }
-/* Soft edge light + wide inset wash; centre stays clean so the face is
-   never tinted. Mid strength between v1 (too weak to see) and v2 (hard
-   violet frame): the edge stays a glow, never a border. */
+/* Breathing, not a standing frame (LY: weaker, but with breath): the
+   trough nearly vanishes (soft wash only, no edge line), the peak
+   surfaces gently, so the relative swing reads as inhale/exhale even
+   though the average level sits below the previous mid-strength pass.
+   One var(--depth-breathe) is one full trough-peak-trough cycle. */
 @keyframes call-depth-breathe{
- from{box-shadow:inset 0 0 0 1.5px var(--depth-edge),inset 0 0 40px var(--depth-glow),inset 0 0 130px var(--depth-glow-soft)}
- to{box-shadow:inset 0 0 0 2px var(--depth-edge),inset 0 0 64px var(--depth-glow-peak),inset 0 0 165px var(--depth-glow)}
+ 0%,100%{box-shadow:inset 0 0 0 1px var(--depth-glow-soft),inset 0 0 26px var(--depth-glow-soft),inset 0 0 96px var(--depth-glow-soft)}
+ 50%{box-shadow:inset 0 0 0 1.5px var(--depth-edge),inset 0 0 56px var(--depth-glow-peak),inset 0 0 150px var(--depth-glow)}
 }
 
 @media(prefers-reduced-motion:reduce){
