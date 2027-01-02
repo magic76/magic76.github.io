@@ -19,7 +19,8 @@ export type LiveSessionOptions={
  createPlaybackRoute?:(context:AudioContext,onLost:()=>void)=>PlaybackRoute;
  separateCaptureContext?:boolean;
  guestAccessToken?:string; // one-use, memory-only v1beta credential
- compactContext?:boolean; // Eligible free teacher main session only.
+ compactContext?:boolean; // Eligible main session or isolated admin A/B only.
+ onContextUsage?:(usage:{counts:Partial<Record<"prompt"|"reply"|"total"|"cached"|"thoughts"|"tools",number>>;turnComplete:boolean})=>void;
  interpreterSwitchable?:boolean; // standalone interpreter can change model on the existing audio graph
  translationTargetLanguage?:string; // dedicated continuous audio translation, no conversation turns required
  rollingCaptionAudio?:boolean;

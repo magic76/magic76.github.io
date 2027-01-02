@@ -3253,3 +3253,16 @@ test("spoken render_reply protocol text is removed from output captions",async()
   assert.equal(turns[0].output,"To warm up, tell me about a hobby.");
  }finally{await session.stop({silentStatus:true,emitTerminal:false})}
 });
+
+test("opt-in context usage observer receives only validated counters and completion evidence",async()=>{
+ resetSockets();const {deps}=makeDeps([]),events=[];
+ const session=new CrewLive.Session({models:["gemini-4-live"],compactContext:true,onContextUsage:u=>events.push(u),deps});
+ const starting=session.start(),socket=await waitForSocket(0);socket.open();
+ socket.message({setupComplete:{}});await starting;
+ try{
+  socket.message({usageMetadata:{promptTokenCount:121,candidatesTokenCount:9,cachedContentTokenCount:0,thoughtsTokenCount:-1,ignored:"private"}});
+  socket.message({usage_metadata:{prompt_token_count:125,total_token_count:138,response_token_count:13},server_content:{turn_complete:true}});
+  assert.deepEqual(events,[{counts:{prompt:121,reply:9,cached:0},turnComplete:false},{counts:{prompt:125,reply:13,total:138},turnComplete:true}]);
+  assert.doesNotMatch(JSON.stringify(events),/private/);
+ }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+});
