@@ -390,7 +390,16 @@ export function PictureEnglishDuckShow({
     setReplay(v=>v+1);
     setPlaying(true);
   }
-  const togglePlayback=()=>{if(speechBlocked)playLine(beatIdx);else if(finished)playLine(0);else{if(!playing&&!muted)primeLearningMedia();if(playing&&consequence){setAnswerPick(null);consequenceRun.current+=1}setPlaying(p=>!p)}};
+  const restartLesson=()=>{
+    setPartState({lessonId:lesson.id,index:0});
+    setAnswerPick(null);
+    setFinishedConsequence(null);
+    setResponding(false);
+    animRef.current.duckX=-0.14;
+    animRef.current.particles=[];
+    playLine(0);
+  };
+  const togglePlayback=()=>{if(speechBlocked)playLine(beatIdx);else if(finished)restartLesson();else{if(!playing&&!muted)primeLearningMedia();if(playing&&consequence){setAnswerPick(null);consequenceRun.current+=1}setPlaying(p=>!p)}};
   const continuePart=()=>{
     if(part+1>=partCount)return;
     if(!muted)primeLearningMedia();
@@ -404,7 +413,6 @@ export function PictureEnglishDuckShow({
   const [more,setMore]=useState(false);
   const {rootRef,fullscreen,toggleFullscreen,controlsVisible,wakeControls,toggleControls}=useDuckFocus(playing,responding||finished||more);
   const label=(tw:string,jp:string,kr:string,english:string)=>zh?tw:ja?jp:ko?kr:english;
-  const nextLine=()=>playLine(beatIdx+1);
   const focusPhrases=lesson.blocks.map(block=>block.text);
   const chalkText=<DuckChalkText key={stageBeat.id+":"+replay} text={stageBeat.subtitleEn} phrases={focusPhrases} quiz={beat.cue==="answer"&&!consequence}/>;
   const translation=showSubtitles&&stageBeat.subtitleZh?<span className="duck-board-translation" lang={locale} aria-live="polite">{stageBeat.subtitleZh}</span>:null;
@@ -467,10 +475,10 @@ export function PictureEnglishDuckShow({
     </div>
     <div className="duck-deck" onPointerDown={wakeControls} onFocus={wakeControls}>
     <div className="duck-show-controls">
-      <button type="button" onClick={()=>playLine(beatIdx-1)} disabled={!beatIdx} aria-label={label("上一句","前の文","이전 문장","Previous line")}><DuckPlayerIcon name="previous"/></button>
-      <button type="button" onClick={()=>playLine(beatIdx)} aria-label={label("重聽這句","もう一度聞く","다시 듣기","Replay line")}><DuckPlayerIcon name="replay"/></button>
+      <button type="button" onClick={()=>{setMore(false);onPrevLesson()}} aria-label={label("上一堂","前のレッスン","이전 수업","Previous lesson")}><DuckPlayerIcon name="previous"/></button>
+      <button type="button" onClick={restartLesson} aria-label={label("重播整堂課","レッスンを最初から","수업 처음부터 재생","Restart lesson")}><DuckPlayerIcon name="replay"/></button>
       <button type="button" className="duck-show-play" onClick={togglePlayback} aria-label={finished?label("再上一次","もう一度","다시 보기","Replay lesson"):playing?label("暫停","一時停止","일시정지","Pause"):label("播放","再生","재생","Play")}><DuckPlayerIcon name={finished?"replay":playing?"pause":"play"}/></button>
-      <button type="button" onClick={nextLine} disabled={beatIdx+1===beats.length} aria-label={label("下一句","次の文","다음 문장","Next line")}><DuckPlayerIcon name="next"/></button>
+      <button type="button" onClick={()=>{setMore(false);onNextLesson()}} aria-label={label("下一堂","次のレッスン","다음 수업","Next lesson")}><DuckPlayerIcon name="next"/></button>
       <button type="button" aria-label={label("播放速度","再生速度","재생 속도","Playback speed")} aria-pressed={speed==="slow"} onClick={()=>setSpeed(speed==="slow"?"normal":"slow")}>{speed==="slow"?"0.8×":"1×"}</button>
       <button type="button" className="duck-show-subtitle-toggle" aria-label={label("黑板翻譯","黒板の翻訳","칠판 번역","Board translation")} aria-pressed={showSubtitles} onClick={()=>setShowSubtitles(value=>!value)}>CC</button>
       <DuckOutfitPicker outfit={duckOutfit} onChange={setDuckOutfit} locale={locale} compact/>
@@ -478,8 +486,6 @@ export function PictureEnglishDuckShow({
     </div>
     {more&&<div className="duck-more">
       <button type="button" aria-pressed={muted} onClick={()=>setMuted(m=>!m)}>{label("靜音","ミュート","음소거","Mute")}</button>
-      <button type="button" onClick={()=>{setMore(false);onPrevLesson()}}>{label("上一堂","前のレッスン","이전 수업","Previous lesson")}</button>
-      <button type="button" onClick={()=>{setMore(false);onNextLesson()}}>{label("下一堂","次のレッスン","다음 수업","Next lesson")}</button>
       <DuckVoiceStatus locale={locale}/>
     </div>}
     {guided&&responding&&beat.answerChoices&&<div className="duck-show-choice-panel" data-action-quiz={beat.answerChoices.some(choice=>choice.consequence)||undefined} role="group" aria-label={zh?"選擇答案":ja?"答えを選ぶ":ko?"답 고르기":"Choose an answer"}>
