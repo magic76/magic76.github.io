@@ -180,8 +180,18 @@ function normalizeForG2P(text:string):string{
   .replace(/\b(\d{1,2})\b/g,m=>smallNumberWords(Number(m)));
 }
 
+// Known English initialisms must be spoken letter by letter. The CMU/Misaki
+// dictionary has no TV entry (and its AI/ID entries are ordinary-word readings).
+// Do not expand every capitalized word: emphasis like MY must remain "my".
+const INITIALISMS:Record<string,string>={
+ TV:"tˈi vˈi",AI:"ˈA ˈI",ID:"ˈI dˈi",PC:"pˈi sˈi",GPS:"ʤˈi pˈi ˈɛs",
+ QR:"kjˈu ˈɑɹ",PDF:"pˈi dˈi ˈɛf",USB:"jˈu ˈɛs bˈi"
+};
 function lookupWord(word:string,dict:Record<string,string>):string{
  const lower=word.toLowerCase();
+ const initialism=word.match(/^([A-Z]{2,3})(s|'s)?$/);
+ const letters=INITIALISMS[initialism?.[1]??(lower==="tv"?"TV":"")];
+ if(letters)return letters+(initialism?.[2]?"z":"");
  if(dict[lower])return dict[lower];
  if(CONTRACTIONS[lower]){
   return CONTRACTIONS[lower].split(" ").map(p=>dict[p]||p).join(" ");

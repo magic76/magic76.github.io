@@ -196,3 +196,24 @@ test("a strict WebView's element-scoped audio permission survives asynchronous s
  assert.equal(audios.length,1);
  api.stopPiperSpeech();
 });
+
+test("Kitten pronounces TV and known initialisms as vowel-bearing letter names, not bare consonants",()=>{
+ const worker=fs.readFileSync("web-spa/src/teacher/learningPiper.worker.ts","utf8");
+ const section=worker.slice(worker.indexOf("const ONES="),worker.indexOf("type ProsodyClause="));
+ const api=vm.runInNewContext(stripTypeScriptTypes(section,{mode:"strip"})+";({lookupWord,textToTokenIds})");
+ // Mirror actual CMU/Misaki entries: tv is absent, while ai and id are ordinary words.
+ const dict={the:"ðə",my:"mˈI",i:"ˈI",ai:"ˈI",id:"ˈɪd",usb:"jˈuˈɛsbˈi",is:"ɪz"};
+ const vocab=Object.fromEntries(Array.from("tˈi vðəmIzAdɪj uɛsbpʤkjɑɹf").map((c,i)=>[c,i+1]));
+ assert.equal(api.lookupWord("TV",dict),"tˈi vˈi");
+ assert.equal(api.lookupWord("tv",dict),"tˈi vˈi");
+ assert.equal(api.lookupWord("TVs",dict),"tˈi vˈiz");
+ assert.equal(api.lookupWord("TV's",dict),"tˈi vˈiz");
+ assert.equal(api.lookupWord("AI",dict),"ˈA ˈI");
+ assert.equal(api.lookupWord("ID",dict),"ˈI dˈi");
+ assert.equal(api.lookupWord("MY",dict),"mˈI");
+ assert.equal(api.lookupWord("I",dict),"ˈI");
+ assert.equal(api.lookupWord("id",dict),"ˈɪd");
+ assert.equal(api.lookupWord("USB",dict),"jˈu ˈɛs bˈi");
+ const enc=s=>Array.from(s,c=>vocab[c]).filter(x=>typeof x==="number");
+ assert.deepEqual(Array.from(api.textToTokenIds("The TV is",dict,vocab)),[0,...enc("ðə tˈi vˈi ɪz"),0]);
+});
