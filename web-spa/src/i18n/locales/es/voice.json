@@ -310,6 +310,8 @@
     "focusView": "Destacar la última respuesta",
     "listenSlow": "Escuchar despacio",
     "closeWord": "Cerrar las opciones de la palabra",
+    "saveWord": "Guardar",
+    "wordCollectionFull": "Colección llena (200)",
     "aria": "Subtítulos bilingües",
     "more": "Más opciones",
     "closeMenu": "Cerrar opciones",

@@ -9,7 +9,7 @@ export interface WordCoachCopy{
  analyzing:string;micDenied:string;speechFailed:string;loadFailed:string;analyzeFailed:string;
  tooLarge:string;durationRange:string;tooLoud:string;tooQuiet:string;
  startRecord:string;stopRecord:string;modelLabel:string;compactModel:string;largeModel:string;
- practiceBtn:string;
+ practiceBtn:string;lookupSavedWord:string;lookupSavedWordFailed:string;lookupSavedWordReference:string;
 }
 
 const EN:WordCoachCopy={
@@ -31,7 +31,8 @@ const EN:WordCoachCopy={
  tooQuiet:"Audio is quiet — speak a little closer to the mic.",
  startRecord:"Start recording",stopRecord:"Stop recording",
  modelLabel:"Local model",compactModel:"Compact 123MB",largeModel:"Large 318MB",
- practiceBtn:"🎙 Practice"
+ practiceBtn:"🎙 Practice",
+  lookupSavedWord:"Look up meaning",lookupSavedWordFailed:"Lookup unavailable. Ask your teacher instead.",lookupSavedWordReference:"Reference translation"
 };
 
 const CATALOG:Record<string,WordCoachCopy>={
@@ -55,7 +56,8 @@ const CATALOG:Record<string,WordCoachCopy>={
   tooQuiet:"聲音有點小，可以稍微靠近一點再唸。",
   startRecord:"開始錄音跟念",stopRecord:"停止錄音",
   modelLabel:"本機模型",compactModel:"精簡 123MB",largeModel:"大型 318MB",
-  practiceBtn:"🎙 練發音"
+  practiceBtn:"🎙 練發音",
+  lookupSavedWord:"查字義",lookupSavedWordFailed:"目前無法查詢，可以請老師解說。",lookupSavedWordReference:"參考翻譯"
  },
  "zh-CN":{
   eyebrow:"发音练习",coachLabel:"单词发音教练",close:"关闭发音教练",
@@ -76,7 +78,8 @@ const CATALOG:Record<string,WordCoachCopy>={
   tooQuiet:"声音有点小，可以稍微靠近一点再读。",
   startRecord:"开始录音跟读",stopRecord:"停止录音",
   modelLabel:"本地模型",compactModel:"精简 123MB",largeModel:"大型 318MB",
-  practiceBtn:"🎙 练发音"
+  practiceBtn:"🎙 练发音",
+  lookupSavedWord:"查字义",lookupSavedWordFailed:"暂时无法查询，可以请老师解释。",lookupSavedWordReference:"参考翻译"
  },
  ja:{
   eyebrow:"発音練習",coachLabel:"単語発音コーチ",close:"発音コーチを閉じる",
@@ -97,7 +100,8 @@ const CATALOG:Record<string,WordCoachCopy>={
   tooQuiet:"音が小さいです。もう少し近づけて話してください。",
   startRecord:"録音開始",stopRecord:"録音停止",
   modelLabel:"端末モデル",compactModel:"軽量 123MB",largeModel:"大型 318MB",
-  practiceBtn:"🎙 発音練習"
+  practiceBtn:"🎙 発音練習",
+  lookupSavedWord:"意味を調べる",lookupSavedWordFailed:"検索できません。先生に聞いてみましょう。",lookupSavedWordReference:"参考訳"
  },
  ko:{
   eyebrow:"발음 연습",coachLabel:"단어 발음 코치",close:"발음 코치 닫기",
@@ -118,7 +122,8 @@ const CATALOG:Record<string,WordCoachCopy>={
   tooQuiet:"소리가 작습니다. 마이크에 조금 더 가까이 말해 보세요.",
   startRecord:"녹음 시작",stopRecord:"녹음 중지",
   modelLabel:"로컬 모델",compactModel:"경량 123MB",largeModel:"대형 318MB",
-  practiceBtn:"🎙 발음 연습"
+  practiceBtn:"🎙 발음 연습",
+  lookupSavedWord:"뜻 찾기",lookupSavedWordFailed:"검색할 수 없어요. 선생님에게 물어보세요.",lookupSavedWordReference:"참고 번역"
  },
  es:{
   eyebrow:"PRÁCTICA",coachLabel:"Entrenador de pronunciación",close:"Cerrar",
@@ -139,7 +144,8 @@ const CATALOG:Record<string,WordCoachCopy>={
   tooQuiet:"El audio está bajo; acércate un poco más al micrófono.",
   startRecord:"Empezar a grabar",stopRecord:"Detener grabación",
   modelLabel:"Modelo local",compactModel:"Ligero 123MB",largeModel:"Grande 318MB",
-  practiceBtn:"🎙 Pronunciar"
+  practiceBtn:"🎙 Pronunciar",
+  lookupSavedWord:"Consultar significado",lookupSavedWordFailed:"Consulta no disponible. Pregunta a tu profesor.",lookupSavedWordReference:"Traducción de referencia"
  },
  fr:{
   eyebrow:"PRATIQUE",coachLabel:"Coach de prononciation",close:"Fermer",
@@ -160,7 +166,8 @@ const CATALOG:Record<string,WordCoachCopy>={
   tooQuiet:"Le son est faible ; rapprochez-vous un peu du micro.",
   startRecord:"Démarrer l’enregistrement",stopRecord:"Arrêter l’enregistrement",
   modelLabel:"Modèle local",compactModel:"Léger 123Mo",largeModel:"Grand 318Mo",
-  practiceBtn:"🎙 Prononcer"
+  practiceBtn:"🎙 Prononcer",
+  lookupSavedWord:"Chercher le sens",lookupSavedWordFailed:"Recherche indisponible. Demandez à votre professeur.",lookupSavedWordReference:"Traduction indicative"
  },
  de:{
   eyebrow:"ÜBUNG",coachLabel:"Aussprache-Coach",close:"Schließen",
@@ -181,7 +188,8 @@ const CATALOG:Record<string,WordCoachCopy>={
   tooQuiet:"Sehr leise – sprich etwas näher am Mikrofon.",
   startRecord:"Aufnahme starten",stopRecord:"Aufnahme stoppen",
   modelLabel:"Lokales Modell",compactModel:"Kompakt 123MB",largeModel:"Groß 318MB",
-  practiceBtn:"🎙 Üben"
+  practiceBtn:"🎙 Üben",
+  lookupSavedWord:"Bedeutung nachschlagen",lookupSavedWordFailed:"Suche nicht verfügbar. Frage deine Lehrkraft.",lookupSavedWordReference:"Referenzübersetzung"
  },
  "pt-BR":{
   eyebrow:"PRÁTICA",coachLabel:"Treinador de pronúncia",close:"Fechar",
@@ -202,7 +210,8 @@ const CATALOG:Record<string,WordCoachCopy>={
   tooQuiet:"Áudio baixo — aproxime um pouco do microfone.",
   startRecord:"Iniciar gravação",stopRecord:"Parar gravação",
   modelLabel:"Modelo local",compactModel:"Leve 123MB",largeModel:"Grande 318MB",
-  practiceBtn:"🎙 Praticar"
+  practiceBtn:"🎙 Praticar",
+  lookupSavedWord:"Consultar significado",lookupSavedWordFailed:"Consulta indisponível. Pergunte ao professor.",lookupSavedWordReference:"Tradução de referência"
  },
  th:{
   eyebrow:"ฝึกออกเสียง",coachLabel:"โค้ชฝึกออกเสียงคำศัพท์",close:"ปิด",
@@ -223,7 +232,8 @@ const CATALOG:Record<string,WordCoachCopy>={
   tooQuiet:"เสียงเบาไปนิด ลองพูดใกล้ไมค์อีกหน่อย",
   startRecord:"เริ่มอัดเสียง",stopRecord:"หยุดอัดเสียง",
   modelLabel:"โมเดลบนเครื่อง",compactModel:"เล็ก 123MB",largeModel:"ใหญ่ 318MB",
-  practiceBtn:"🎙 ฝึกออกเสียง"
+  practiceBtn:"🎙 ฝึกออกเสียง",
+  lookupSavedWord:"ค้นหาความหมาย",lookupSavedWordFailed:"ไม่สามารถค้นหาได้ ลองถามครู",lookupSavedWordReference:"คำแปลอ้างอิง"
  },
  vi:{
   eyebrow:"LUYỆN PHÁT ÂM",coachLabel:"Trợ lý phát âm từ vựng",close:"Đóng",
@@ -244,7 +254,8 @@ const CATALOG:Record<string,WordCoachCopy>={
   tooQuiet:"Âm lượng hơi nhỏ — nói gần micro hơn một chút.",
   startRecord:"Bắt đầu ghi âm",stopRecord:"Dừng ghi âm",
   modelLabel:"Mô hình cục bộ",compactModel:"Gọn 123MB",largeModel:"Lớn 318MB",
-  practiceBtn:"🎙 Luyện phát âm"
+  practiceBtn:"🎙 Luyện phát âm",
+  lookupSavedWord:"Tra nghĩa",lookupSavedWordFailed:"Không thể tra cứu. Hãy hỏi giáo viên.",lookupSavedWordReference:"Bản dịch tham khảo"
  },
  id:{
   eyebrow:"LATIHAN",coachLabel:"Pelatih pelafalan kata",close:"Tutup",
@@ -265,7 +276,8 @@ const CATALOG:Record<string,WordCoachCopy>={
   tooQuiet:"Suara terlalu pelan — bicara sedikit lebih dekat ke mikrofon.",
   startRecord:"Mulai merekam",stopRecord:"Hentikan rekaman",
   modelLabel:"Model lokal",compactModel:"Ringkas 123MB",largeModel:"Besar 318MB",
-  practiceBtn:"🎙 Latih"
+  practiceBtn:"🎙 Latih",
+  lookupSavedWord:"Cari arti",lookupSavedWordFailed:"Pencarian tidak tersedia. Tanyakan kepada guru.",lookupSavedWordReference:"Terjemahan referensi"
  }
 };
 

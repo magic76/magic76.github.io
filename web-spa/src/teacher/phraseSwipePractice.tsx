@@ -5,6 +5,8 @@ import type {DeckItem} from "./learningDeck";
 import {dailyPhrases} from "./dailyPhrases";
 import {dialogueLeads} from "./phraseSwipeDialogues";
 import {vocabularyCatalog} from "./vocabularyCatalog";
+import {localizedVocabulary,hasLocalizedGloss} from "./vocabularyContent";
+import {useTeacherStore} from "../store/teacherStore";
 import {SwipeVocabularyChallenge,type StudyCard} from "./SwipeVocabularyChallenge";
 import {StudyMenu} from "./StudyMenu";
 
@@ -44,11 +46,19 @@ const Collocations=lazy(async()=>{
 
 export default function PhraseSwipePractice({code,saved,dueOnly=false,collocations}:Props){
  const {t}=useTranslation("teacher");
+ const native=useTeacherStore(s=>s.nativeLanguage);
  const pool=useMemo(()=>{
   if(collocations)return [];
   if(saved){
    const byExample=new Map(vocabularyCatalog(code).filter(w=>w[2]).map(w=>[w[2].trim().toLowerCase(),w]));
+   const byWord=new Map(localizedVocabulary(native,code).filter(w=>hasLocalizedGloss(native,w[0],code)).map(w=>[w[0].trim().toLowerCase(),w]));
    return saved.map(item=>{
+    if(item.category==="vocab"){
+     const match=byWord.get(item.originalText.trim().toLowerCase());
+     const notes=item.notes||"",hasExample=notes.toLowerCase().includes(item.originalText.toLowerCase());
+     const card=deckCard(item.originalText,item.translation||match?.[1]||"",hasExample?notes:match?.[2]||"","vocab");
+     card.savedId=item.id;if(!hasExample)card.notes=notes;return card;
+    }
     const match=!item.translation?byExample.get(item.originalText.trim().toLowerCase()):undefined;
     const card=phraseCard(code,item.originalText,item.translation||match?.[1]||"");
     card.savedId=item.id;
@@ -58,7 +68,7 @@ export default function PhraseSwipePractice({code,saved,dueOnly=false,collocatio
   }
   // Daily order starts with today's ten and continues through the other batches.
   return dailyPhrases(code,new Date(),100).map(item=>phraseCard(code,item.text,item.translation));
- },[code,saved,collocations]);
+ },[code,saved,collocations,native]);
  if(collocations)return <Suspense fallback={<p role="status">{t("common:loading")}</p>}><Collocations/></Suspense>;
  const source=saved?"saved":"phrase";
  return <SwipeVocabularyChallenge key={code+":"+source+":"+dueOnly} language={code} source={source} pool={pool} dueOnly={dueOnly}>

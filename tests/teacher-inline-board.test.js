@@ -314,7 +314,8 @@ test("actual React reply markup includes caption-derived teaching card before su
   const completedHtml=renderBubbles({output:"Latest reply",speaking:true});
   assert.equal(avatarCount(completedHtml),2);
   assert.equal(speakingCount(completedHtml),1);
-  assert.match(completedHtml,/data-speaking="true"[^>]*>[\s\S]*?Latest reply/);
+  assert.match(completedHtml,/data-speaking="true"[^>]*>[\s\S]*?<button[^>]*class="live-caption-word">Latest<\/button> <button[^>]*class="live-caption-word">reply<\/button>/);
+  assert.doesNotMatch(completedHtml,/live-word-pill/,"a completed turn does not save or show a tip until a word is picked");
   const idleHtml=renderBubbles({output:"Latest reply",speaking:false});
   assert.equal(avatarCount(idleHtml),2);
   assert.equal(speakingCount(idleHtml),0);
@@ -346,7 +347,7 @@ test("actual React reply markup includes caption-derived teaching card before su
   assert.match(formatted,/&lt;script&gt;/);assert.doesNotMatch(formatted,/<script>/);
   assert.equal(formatCaptionMarkdown("Ordinary speech","en"),null);
   const fallbackMarkdown=renderToStaticMarkup(React.createElement(FriendCallBubbleList,{...assistProps,speakerAvatar:React.createElement("img",{alt:""}),turns:[{output:markdown}],output:""}));
-  assert.match(fallbackMarkdown,/<h4>Topic<\/h4>/);
+  assert.match(fallbackMarkdown,/<h4><button[^>]*class="live-caption-word">Topic<\/button><\/h4>/);
   const {LiveCaptionText}=await server.ssrLoadModule("/src/teacher/PassiveTeacherReply.tsx");
   for(const structured of [true,false]){
    const visualMarkdown=renderToStaticMarkup(React.createElement(LiveCaptionText,{text:markdown,language:"en",structured,completed:true}));
@@ -442,11 +443,13 @@ test("actual React reply markup includes caption-derived teaching card before su
   assert.ok(completedTranscript.includes(actual),"the full spoken original stays visible after completion");
   assert.doesNotMatch(completedTranscript,/<details|<summary|\shidden(?:[\s=>])/);
   const completedBubble=renderToStaticMarkup(React.createElement(FriendCallBubbleList,{name:"Lina",turns:[{id:"native-0",input:"Airport",output:actual}],input:"",output:"",source:"en",nativeLanguage:"zh-TW",translationRows:[],historicalTranslations:new Map([["native-0",[{kind:"text",value:"翻譯測試"}]]]),suggestions:[],suggestionsEnabled:false,translationEnabled:true,needTranslation:true,speaking:false,waitingText:"Waiting",youLabel:"You",recognizingLabel:"Recognizing",recognizedLabel:"Recognized",translateStatus:x=>x,visualReply:completedCaption}));
-  const nativeCard=completedBubble.indexOf('data-visual-source="live-tool"');
-  const visibleOriginal=completedBubble.indexOf(actual);
-  const translationToggle=completedBubble.indexOf('class="friend-bubble-assist-toggle"');
+  const transcriptWithText=completedBubble.replace(/<button[^>]*class="live-caption-word"[^>]*>([^<]*)<\/button>/g,"$1");
+  assert.match(completedBubble,/<button[^>]*class="live-caption-word">First<\/button>/);
+  const nativeCard=transcriptWithText.indexOf('data-visual-source="live-tool"');
+  const visibleOriginal=transcriptWithText.indexOf(actual);
+  const translationToggle=transcriptWithText.indexOf('class="friend-bubble-assist-toggle"');
   assert.ok(nativeCard>=0&&visibleOriginal>nativeCard&&translationToggle>visibleOriginal,"card, original and translation action retain their order");
-  assert.equal(completedBubble.split(actual).length-1,1,"the original is not duplicated");
+  assert.equal(transcriptWithText.split(actual).length-1,1,"the original is not duplicated");
   assert.match(completedBubble,/<button[^>]*class="friend-bubble-assist-toggle"[^>]*aria-expanded="false"/);
   assert.doesNotMatch(completedBubble,/翻譯測試|<details class="teacher-reply-transcript"/);
   // Actual bubble rendering: an acknowledged tool-only reply survives delayed

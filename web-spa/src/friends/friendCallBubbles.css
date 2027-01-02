@@ -70,10 +70,14 @@
 .friend-chat-bubbles .friend-hint-speak{flex:none;width:32px;height:32px;border-radius:50%;border:1px solid #ffffff26;background:#ffffff0f;color:#e6e2ff;display:grid;place-items:center;cursor:pointer;padding:0}
 .friend-chat-bubbles .friend-hint-speak svg{width:15px;height:15px}
 .friend-chat-bubbles .friend-hint-speak.is-playing,.friend-chat-bubbles .friend-hint-speak:hover{background:#7558ee55;border-color:#b4a2ff99}
-.friend-chat-bubbles .live-caption-word{appearance:none;display:inline;padding:0 1px;margin:0;border:0;border-bottom:1px dotted transparent;background:transparent;color:inherit;font:inherit;cursor:pointer;border-radius:3px}
+.friend-chat-bubbles .friend-bubble-ai{position:relative}
+.friend-chat-bubbles .friend-bubble-ai[data-word-selected="true"]{z-index:6}
+.friend-chat-bubbles .live-caption-word{appearance:none;display:inline;padding:0;margin:0;border:0;border-bottom:1px dotted transparent;background:transparent;color:inherit;font:inherit;cursor:pointer;border-radius:3px}
 .friend-chat-bubbles .live-caption-word:hover,.friend-chat-bubbles .live-caption-word.is-selected{background:#9d86ff2e;border-bottom-color:#c7bcff}
-.friend-chat-bubbles .live-word-pill{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;padding:4px 8px;border-radius:10px;background:#161926eb;border:1px solid #9d86ff55;font-size:12px}
-.friend-chat-bubbles .live-word-pill button{min-height:28px;padding:2px 8px;border-radius:7px;border:1px solid #ffffff26;background:#ffffff12;color:inherit;font-size:11.5px;cursor:pointer}
+.friend-chat-bubbles .live-word-pill{position:absolute;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:4px;width:max-content;max-width:min(220px,calc(100vw - 24px));padding:4px 6px;border-radius:12px;background:#202232;color:#fff;border:1px solid #9d86ff88;box-shadow:0 4px 16px #0006;font-size:12px;white-space:normal}
+.friend-chat-bubbles .live-word-pill strong{max-width:86px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.friend-chat-bubbles .live-word-pill small{color:#f5daaa;width:100%}
+.friend-chat-bubbles .live-word-pill button{min-height:36px;padding:2px 8px;border-radius:7px;border:1px solid #ffffff26;background:#ffffff12;color:inherit;font-size:11.5px;cursor:pointer}
 .friend-chat-bubbles .live-word-pill button:disabled{opacity:.65;cursor:default}
 .friend-chat-bubbles .live-word-pill .live-word-pill-close{border-color:transparent;background:transparent;padding:2px 5px;opacity:.75}
 .friend-chat-bubbles .live-call-topbar{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;pointer-events:none}
