@@ -228,7 +228,7 @@ test("Picture English Cinema Show puts English on the board and keeps immediate 
  const css=fs.readFileSync("web-spa/src/teacher/pictureEnglish.css","utf8")+fs.readFileSync("web-spa/src/teacher/duckShowPlayer.css","utf8");
  assert.match(page,/lazy\(\(\)=>import\("\.\/PictureEnglishDuckShow"\)/);
  assert.match(page,/<PictureEnglishDuckShow /);
- assert.match(show,/showSubtitles&&beat\.subtitleZh\?/);
+ assert.match(show,/showSubtitles&&stageBeat\.subtitleZh\?/);
  assert.match(show,/duck-show-subtitle-toggle/);
  assert.match(canvas,/cur\.subtitleZh/);
  assert.match(cinema,/const bw=344,bh=224/);
@@ -241,7 +241,7 @@ test("Picture English Cinema Show puts English on the board and keeps immediate 
  assert.match(cinema,/fitWrappedLines/);
  assert.match(cinema,/minSize:number/);
  assert.ok(cinema.includes('last+"…"'));
- assert.match(show,/aria-label=\{beat\.subtitleEn\}/);
+ assert.match(show,/aria-label=\{stageBeat\.subtitleEn\}/);
  assert.match(cinema,/prop_chalkboard\.webp/);
  assert.match(cinema,/bg_classroom\.webp/);
  assert.match(cinema,/prop_cat_act_f6_220x220\.webp/);
@@ -408,11 +408,11 @@ test("Duck board and subtitles translate every story beat without changing spoke
  const show=read("PictureEnglishDuckShow.tsx");
  const beatsMod=read("pictureEnglishShowBeats.ts");
  const script=beatsMod.slice(beatsMod.indexOf("export function storyBeats("),beatsMod.indexOf("type Series="));
- const {pictureStories,storyBeats}=vm.runInNewContext(strip(read("pictureStoryData.ts")+"\n"+script)+"\n;({pictureStories,storyBeats})");
+ const {pictureStories,storyBeats,takeChoiceLesson}=vm.runInNewContext(strip(read("pictureStoryData.ts")+"\n"+read("takeChoiceLesson.ts")+"\n"+script)+"\n;({pictureStories,storyBeats,takeChoiceLesson})");
  const locales=JSON.parse(fs.readFileSync("config/ui-locales.json","utf8")).locales;
  const loader=read("pictureStorySubtitles.ts");
  assert.ok(show.includes("use(subtitles)[lesson.id]"));
- assert.ok(show.includes("storyBeats(row,zh,lines)"));
+ assert.ok(show.includes("storyBeats(row,zh,lines,locale)"));
  for(const {code} of locales){
   if(code==="en"||code==="zh-TW")continue;
   assert.ok(loader.includes('import("./storySubtitles/'+code+'.json")'),code);
@@ -423,9 +423,9 @@ test("Duck board and subtitles translate every story beat without changing spoke
    const authoredSlots={"take":[6,1,7,2,8,3,9,10],"put":[6,7,1,8,2,9,3,10],"keep":[6,7,1,8,2,9,3,10],"want":[6,7,1,2,8,3,9,10],"think":[6,1,7,2,8,3,9,10],"feel":[6,7,1,8,2,9,3,10],"bring-vs-take":[6,1,7,2,8,3,9,10],"turn":[6,1,7,2,8,3,9,10],"make-vs-do":[6,1,7,2,8,3,9,10],"job-vs-work":[6,7,1,8,2,9,3,10],"by-with":[6,1,7,2,8,3,9,10],"to-for":[6,1,7,2,8,3,9,10],"pick-up":[6,7,1,8,2,9,3,10],"go-out":[6,1,7,2,8,3,9,10],"give-up":[6,1,7,2,8,3,9,10],"look-after":[6,1,7,2,8,3,9,10],"sit-down":[6,1,7,2,8,11,9,10],"run":[6,1,7,2,8,3,9,10],"ask":[6,7,8,2,9,10,11,12],"try":[6,7,8,9,10,11,12,13],"find":[6,7,8,9,10,11,12,13],"play":[6,1,7,8,9,10,11,12],"put-on":[6,7,8,9,10,3,11,12],"pay-for":[6,1,7,2,8,9,3,10],"put-off":[6,1,7,2,8,3,9,10],"turn-on":[6,7,8,9,10,11,12,13],"come-back":[6,7,8,9,10,11,12,13],"get-out":[6,7,8,9,10,11,12,13],"get-over":[6,7,1,8,9,10,11,12],"run-out-of":[6,1,7,8,9,10,11,12],"work-out":[6,1,7,2,8,9,3,10],"in-on-at":[6,1,7,2,8,3,9,10],"into-vs-out-of":[6,1,7,2,8,3,9,10],"over-vs-under":[6,1,7,2,8,3,9,10],"behind-vs-in-front-of":[6,1,7,2,8,3,9,10],"between":[6,1,7,2,8,3,9,10],"through":[6,1,7,2,8,3,9,10],"about":[6,1,7,2,8,3,9,10],"before-vs-after":[6,1,7,2,8,3,9,10],"a-vs-the":[6,1,7,2,8,3,9,10],"ed-vs-ing":[6,1,7,2,8,3,9,10],"say-vs-tell":[6,1,7,2,8,3,9,10],"borrow-vs-lend":[6,1,2,7,8,3,9,10],"house-vs-home":[6,1,7,2,8,3,9,10],"see-watch-look":[6,1,2,7,8,3,9,10],"listen-vs-hear":[6,1,7,2,8,3,9,10],"will-vs-going-to":[6,1,7,2,8,3,9,10],"win-vs-beat":[6,1,7,2,8,3,9,10],"miss":[6,1,7,2,8,3,9,10],"right":[1,6,7,2,8,3,9,10],"fine":[6,1,7,2,8,3,9,10],"light":[6,1,7,2,8,3,9,10],"wake-up":[8,1,9,2,10,3,11,12]};
    assert.equal(lines.length,row.id==="get"?12:row.id==="hard-vs-hardly"?21:authoredSlots[row.id]?Math.max(6,...authoredSlots[row.id])+1:6,key);
    assert.ok(lines.every(s=>typeof s==="string"&&s.trim()),key);
-   const beats=storyBeats(row,code==="zh-CN",lines);
+   const beats=storyBeats(row,code==="zh-CN",lines,code);
    const expected=row.id==="get"?lines.map((_,i)=>i):row.id==="hard-vs-hardly"?lines.slice(6).map((_,i)=>i+6):authoredSlots[row.id]?[...authoredSlots[row.id],...(row.id==="wake-up"?[6,7]:[]),4,1+row.answer,5]:[0,...(row.id==="wake-up"?[6,7]:[]),1,2,3,4,1+row.answer,5];
-   assert.deepEqual(Array.from(beats,b=>b.subtitleZh),expected.map(i=>lines[i]),key);
+   assert.deepEqual(Array.from(beats,b=>b.subtitleZh),expected.map((i,j)=>row.id==="take"&&beats[j].id==="take-scene-quiz"?takeChoiceLesson(code).translation:lines[i]),key);
    assert.deepEqual(beats.map(b=>b.speechText),storyBeats(row,true).map(b=>b.subtitleEn),key);
    for(const beat of beats){
     assert.equal(beat.speechLang,"en",key);
@@ -442,7 +442,7 @@ test("pizza pilot authors natural actor turns, stable cues and a transfer quiz w
  const source=read("pictureEnglishShowBeats.ts");
  const script=source.slice(source.indexOf("export function storyBeats("),source.indexOf("type Series="));
  const humanizers=source.slice(source.indexOf("export function seedFor("),source.indexOf("export function buildShowBeats("));
- const {pictureStories,storyBeats,humanizeDuckSpeech,catBanterForBeat}=vm.runInNewContext(strip(read("pictureStoryData.ts")+"\n"+script+"\n"+humanizers)+"\n;({pictureStories,storyBeats,humanizeDuckSpeech,catBanterForBeat})");
+ const {pictureStories,storyBeats,humanizeDuckSpeech,catBanterForBeat}=vm.runInNewContext(strip(read("pictureStoryData.ts")+"\n"+read("takeChoiceLesson.ts")+"\n"+script+"\n"+humanizers)+"\n;({pictureStories,storyBeats,humanizeDuckSpeech,catBanterForBeat})");
  const row=pictureStories.find(r=>r.id==="get"),beats=storyBeats(row,true);
  assert.equal(beats.length,12);
  assert.equal(new Set(beats.map(b=>b.id)).size,12);
@@ -471,9 +471,12 @@ test("pizza pilot authors natural actor turns, stable cues and a transfer quiz w
   assert.ok(scene.examples.every(([label,en],i)=>turns.slice(0,8).some(b=>b.cardText===label&&b.speechText===(spokenOverrides[id]?.[i+1]??(id==="make-vs-do"?en.replace(/^I make /,"I made "):id==="sit-down"&&en===scene.examples[2][1]?"Can I stay seated for this round?":en)))),id);
   const question=turns.find(b=>b.id===id+"-scene-quiz");
   if(id==="wake-up")assert.deepEqual(Array.from(turns.filter(b=>b.cue==="answer"),b=>b.answerChoices.find(c=>c.correct).label),["wake up","stay in bed","get up"]);
-  assert.equal(question.speechText,scene.question,id);
+  if(id==="take"){
+   assert.match(question.speechText,/both hands.*stay right here, untouched/);
+   assert.deepEqual(Array.from(question.answerChoices,c=>c.consequence.id),["take-carry","take-hold","take-bite"]);
+  }else assert.equal(question.speechText,scene.question,id);
   assert.equal(question.answerChoices.filter(c=>c.correct).length,1,id);
-  assert.equal(question.answerChoices.find(c=>c.correct).label,scene.examples[scene.answer][0],id);
+  assert.equal(question.answerChoices.find(c=>c.correct).label,id==="take"?"Could you hold this for me?":scene.examples[scene.answer][0],id);
   assert.equal(turns.find(b=>b.cue==="repeat").speechText,scene.examples[scene.answer][1],id);
   for(const [i,b] of turns.entries()){
    assert.equal(humanizeDuckSpeech(b,i,id,true),b.speechText,id);
@@ -494,7 +497,7 @@ test("hard vs hardly pilot keeps the approved B dialogue and a real quiz before 
  const source=read("pictureEnglishShowBeats.ts");
  const script=source.slice(source.indexOf("export function storyBeats("),source.indexOf("type Series="));
  const humanizers=source.slice(source.indexOf("export function seedFor("),source.indexOf("export function buildShowBeats("));
- const {pictureStories,storyBeats,humanizeDuckSpeech,catBanterForBeat}=vm.runInNewContext(strip(read("pictureStoryData.ts")+"\n"+script+"\n"+humanizers)+"\n;({pictureStories,storyBeats,humanizeDuckSpeech,catBanterForBeat})");
+ const {pictureStories,storyBeats,humanizeDuckSpeech,catBanterForBeat}=vm.runInNewContext(strip(read("pictureStoryData.ts")+"\n"+read("takeChoiceLesson.ts")+"\n"+script+"\n"+humanizers)+"\n;({pictureStories,storyBeats,humanizeDuckSpeech,catBanterForBeat})");
  const row=pictureStories.find(r=>r.id==="hard-vs-hardly"),beats=storyBeats(row,true);
  const lines=[
   ["duck","Hey! How's your new job going?"],
@@ -578,8 +581,8 @@ test("board types English with timed audio playback; translation no longer waits
  assert.match(show,/drawBoardTranslation\(ctx,translation/);
  const dom=fs.readFileSync("web-spa/src/teacher/PictureEnglishDuckShow.tsx","utf8");
  assert.doesNotMatch(dom,/revealed===beat|setRevealed|duck-godot-board-translation/);
- assert.match(dom,/showSubtitles&&beat\.subtitleZh\?/);
- assert.match(dom,/<span className="duck-board-translation"[^>]*>\{beat\.subtitleZh\}<\/span>/);
+ assert.match(dom,/showSubtitles&&stageBeat\.subtitleZh\?/);
+ assert.match(dom,/<span className="duck-board-translation"[^>]*>\{stageBeat\.subtitleZh\}<\/span>/);
  assert.doesNotMatch(dom,/duck-show-board-translation/);
  assert.match(dom,/\[showSubtitles,setShowSubtitles\]=useState\(true\)/);
  assert.match(dom,/onClick=\{\(\)=>setShowSubtitles\(value=>!value\)\}/);
@@ -603,7 +606,7 @@ test("Godot blackboard emphasizes whole contrasting phrases; CC does not duplica
  assert.match(component,/<mark[^>]*data-tone=\{tone\}/);
  const show=fs.readFileSync("web-spa/src/teacher/PictureEnglishDuckShow.tsx","utf8");
  assert.match(show,/const focusPhrases=lesson.blocks.map/);
- assert.match(show,/quiz=\{beat.cue==="answer"\}/);
+ assert.match(show,/quiz=\{beat.cue==="answer"&&!consequence\}/);
  assert.match(show,/className="duck-godot-board-en" lang="en">\{chalkText\}/);
  assert.doesNotMatch(show,/className="duck-show-sub-en"|revealed===beat/);
  assert.match(show,/:<span className="duck-godot-caption"><span lang="en">\{chalkText\}<\/span>\{translation\}/);
