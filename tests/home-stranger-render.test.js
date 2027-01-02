@@ -27,9 +27,12 @@ function storage(entries=[]){
 test("new visitor renders stranger message when only default teacher persist key exists",()=>{
  const localStorage=storage([["crew_teacher_spa_state","{}"]]);
  const sessionStorage=storage();
- assert.equal(loadActivity(localStorage,sessionStorage)(),false);
+ const isReturning=loadActivity(localStorage,sessionStorage)();
+ console.log("home stranger fresh eligibility",isReturning);
+ assert.equal(isReturning,false);
  const Message=loadMessage();
  const html=renderToStaticMarkup(React.createElement(Message,{title:"A first line starts here",description:"Try one short sentence with a tutor.",cta:"Find my first line",onClick:()=>{}}));
+ console.log("home stranger SSR",html);
  assert.match(html,/<h2>A first line starts here<\/h2>/);
  assert.match(html,/href="\/start\?utm_source=home_stranger"/);
  assert.match(html,/>Find my first line<\/a>/);
