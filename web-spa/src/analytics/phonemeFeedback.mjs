@@ -1,4 +1,4 @@
-// Presentation only: the acoustic judge and exported observations stay unchanged.
+// Coaching uses existing acoustic observations; strict whole-word diagnostics remain separate.
 import {onset,pairs,practicePairs,pairEndings} from '../../../tools/phoneme-lab/phones.mjs';
 import {alignmentThresholds} from '../../../tools/phoneme-lab/alignment.mjs';
 
@@ -97,28 +97,45 @@ export function describeTargetPractice(row){
   if(i>=0){anchors++;cursor=i+1}
  }
  const a=row.alignment;
- const plausible=Boolean(expected&&valid&&decoded.length>=2&&decoded.length<=tail.length+2&&
-  anchors>=Math.max(1,tail.length-1)&&a?.reason!=='otherWord'&&a?.reason!=='invalid'&&a?.reason!=='noSpeech'&&!a?.carrier);
+ const bounded=Boolean(expected&&valid&&decoded.length>=2&&
+  !['otherWord','invalid','noSpeech','unsupported'].includes(a?.reason)&&!a?.carrier);
+ const eligible=bounded&&decoded.length<=tail.length+2;
+ const plausible=eligible&&anchors>=Math.max(1,tail.length-1);
+ const first=a?.aligned?.[0];
+ const localAgrees=first&&first.expected===expected&&normalizePhone(first.heard)===heard;
  const alternate=pair?.[row.target===pair?.[0]?3:2];
  const isPairSound=heard===expected||heard===alternate;
  const strict=plausible&&a?.reason==='evidence'&&
   ((a.decision==='match'&&heard===expected)||(a.decision==='contrast'&&heard===alternate));
- // Retain the existing high-confidence free-onset threshold; the only
- // change is that a plausible partial rhyme need not match every phone.
- const strong=plausible&&isPairSound&&(strict||onset(row,heard)==='match');
- const suggest=plausible&&confidence[0]>=alignmentThresholds.phonePeak;
+ // Local confirmation requires the actual first decoded phone and its
+ // aligned onset to agree, plus the existing onset and contrast-margin
+ // thresholds. A weak/wrong rhyme is not grounds to withhold this evidence.
+ // No global fit/complete-rhyme requirement is used in this local judgement.
+ const localStrong=eligible&&isPairSound&&localAgrees&&confidence[0]>=alignmentThresholds.onsetPeak&&(
+  heard===expected
+   ? first.peak>=alignmentThresholds.onsetPeak&&a.margin>=alignmentThresholds.margin
+   : a.winningOnsetPeak>=alignmentThresholds.onsetPeak&&a.margin<=-alignmentThresholds.margin
+ );
+ const strong=Boolean(localStrong||plausible&&isPairSound&&(!first||localAgrees)&&(strict||onset(row,heard)==='match'));
+ const suggest=bounded&&decoded.length<=tail.length+3&&(localAgrees||plausible&&!first)&&confidence[0]>=alignmentThresholds.phonePeak;
  const tone=strong?(heard===expected?'match':'contrast'):'uncertain';
  const observed=suggest?heard:'';
  let adjustment=tip;
  if(observed==='t'&&expected==='θ')adjustment+=' 不要像 /t/ 一樣先堵住再放開氣流；把 th 的氣持續吹出來。';
  else if(observed==='s'&&expected==='θ')adjustment+=' 不要讓舌尖縮回牙齒後面，先拉長 th 的氣流再接後面的音。';
+ else if(observed==='f'&&expected==='v')adjustment+=' 用手輕摸喉嚨：/f/ 只有氣流，/v/ 還要感覺到聲帶振動。先拉長 vvv 再接後面的音。';
+ else if(observed==='f'&&expected==='θ')adjustment+=' 不要像 /f/ 一樣用上門牙碰下嘴唇，改用舌尖與門牙送氣。';
+ const otherSounds=eligible?(a?.aligned??[]).slice(1).filter(p=>p.expected!==normalizePhone(p.heard)&&
+  decoded.some((x,i)=>i>0&&x===normalizePhone(p.heard)&&confidence[i]>=alignmentThresholds.phonePeak))
+  .map(p=>({expected:p.expected,heard:normalizePhone(p.heard)})):[];
  return {
   tone,
   title:tone==='match'?label+' 接近目標':observed&&observed!==expected?label+' 可能偏向 /'+observed+'/':observed===expected?'已聽到 '+label+' 的部分證據':'這次未能確認 '+label,
   message:tone==='match'?'這題只練習開頭 /'+expected+'/，已有匹配證據；不要求整個單字或口音完全相同。':observed&&observed!==expected?'模型在開頭聽到較像 /'+observed+'/ 的聲音，先調整 /'+expected+'/。這是發音提示，不是整字判錯。':observed===expected?'開頭有目標音的跡象，但尚不足以確認。保留這個嘴型，再自然地念一次。':'這次沒有足夠證據確認目標音，不代表你念錯。先練下面這個發音動作，或跳過稍後再練。',
   tip:tone==='match'?'維持剛才的嘴型與氣流，下一題繼續練。':adjustment+' 先單獨練 /'+expected+'/，再念 '+row.target+'。',
   phones:expected?[{expected,heard:observed||'?',tone}]:[],
-  heard:row.phones.join(' ')||'未辨識到清楚音素'
+  heard:row.phones.join(' ')||'未辨識到清楚音素',
+  otherSounds
  };
 }
 export function createPronunciationRound(queue=practicePairs.flatMap(([a,b])=>[a,b]),review=[]){

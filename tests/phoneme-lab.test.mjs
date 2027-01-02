@@ -224,3 +224,33 @@ test('single-word guided practice teaches local onset independently of complete 
   assert.match(feedback.tip,/門牙/);
  }
 });
+
+test('strong local evidence confirms only the target sound despite non-target vowel or ending differences',async()=>{
+ const {describeTargetPractice}=await import('../web-spa/src/analytics/phonemeFeedback.mjs');
+ const row=(target,phones,confidence,reason,aligned,margin,winningOnsetPeak)=>({
+  target,phones,confidence,alignment:{decision:'uncertain',reason,aligned,margin,winningOnsetPeak}
+ });
+ const p=(expected,heard,peak)=>({expected,heard,peak});
+ const sum=row('sum',['s','ɑ','ŋ'],[.91,.65,.84],'poorFit',[p('s','s',.91),p('ʌ','ɑ',.1),p('m','ŋ',.03)],7,.91);
+ const result=describeTargetPractice(sum);
+ assert.equal(judge(sum,'sum'),'uncertain');
+ assert.equal(result.tone,'match');
+ assert.deepEqual(result.otherSounds,[{expected:'ʌ',heard:'ɑ'},{expected:'m',heard:'ŋ'}]);
+ const west=row('west',['w','eɪ','s','t'],[.79,.31,.82,.93],'weakPhone',[p('w','w',.79),p('ɛ','eɪ',.05),p('s','s',.82),p('t','t',.93)],4,.79);
+ assert.equal(describeTargetPractice(west).tone,'match');
+ const theme=row('theme',['s','n'],[.9,.76],'weakPhone',[p('θ','s',.003),p('i','i',.1),p('m','n',.05)],-5,.9);
+ assert.equal(describeTargetPractice(theme).tone,'contrast');
+ const weak=describeTargetPractice({...west,confidence:[.54,.31,.82,.93],alignment:{...west.alignment,aligned:[p('w','w',.54),...west.alignment.aligned.slice(1)]}});
+ assert.equal(weak.tone,'uncertain');assert.equal(weak.phones[0].heard,'w');
+ const vest=row('vest',['f','ɛ','s','t'],[.73,.4,.8,.9],'weakPhone',[p('v','f',.02),p('ɛ','ɛ',.4),p('s','s',.8),p('t','t',.9)],4,.02);
+ const cue=describeTargetPractice(vest);assert.equal(cue.tone,'uncertain');assert.equal(cue.phones[0].heard,'f');assert.match(cue.tip,/摸喉嚨.*聲帶振動/);
+ for(const invalid of [
+  {...sum,alignment:{...sum.alignment,reason:'otherWord'}},
+  {...sum,alignment:{...sum.alignment,reason:'noSpeech'}},
+  {...sum,alignment:{...sum.alignment,carrier:'say-again'}},
+  {...sum,alignment:{...sum.alignment,aligned:[p('s','ʃ',.91)]}},
+  {...sum,phones:['s','ɑ','ŋ','k','t','s'],confidence:[.91,.8,.8,.9,.9,.9]},
+  {...sum,confidence:[.91,.8]},
+  {...sum,alignment:{...sum.alignment,margin:0}},
+ ])assert.equal(describeTargetPractice(invalid).tone,'uncertain');
+});

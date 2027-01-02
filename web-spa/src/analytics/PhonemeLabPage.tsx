@@ -15,7 +15,7 @@ type Arm='A'|'B'|'C';
 type CaptureSettings={preset:'default'|'raw';noiseSuppression?:boolean;autoGainControl?:boolean;echoCancellation?:boolean|string;sampleRate?:number;channelCount?:number};
 type PrepInfo=Omit<RecordingPreparation,'pcm'|'stats'>;
 type Sample={id:string;source:SampleSource;target:string;blob:Blob;carrier:boolean;capture?:CaptureSettings;pcm?:Int16Array;sha?:string;quality?:RecordingQuality;processed?:Int16Array;processedSha?:string;preprocessing?:PrepInfo};
-type Row=PhonemeResult&{target:string;decision:string;model:PhonemeModel;sampleId:string;source:SampleSource;pcmSha256:string;originalPcmSha256:string;arm:Arm;quality?:RecordingQuality;capture?:CaptureSettings;preprocessing?:PrepInfo};
+type Row=PhonemeResult&{target:string;decision:string;model:PhonemeModel;sampleId:string;source:SampleSource;pcmSha256:string;originalPcmSha256:string;arm:Arm;quality?:RecordingQuality;capture?:CaptureSettings;preprocessing?:PrepInfo;focus?:ReturnType<typeof describeTargetPractice>};
 const referenceFiles={think:new URL('./phonemeLabReferences/think.wav',import.meta.url).href,sink:new URL('./phonemeLabReferences/sink.wav',import.meta.url).href};
 const modelLabel=(model:PhonemeModel)=>model==='compact'?'精簡版':'大型版';
 function saveFile(blob:Blob,name:string){
@@ -149,6 +149,7 @@ export default function PhonemeLabPage(){
   const result=await getEngine().analyze(value,pcm,clip.target,arm==='C');
   if(!mounted.current)return;
   const row:Row={...result,target:clip.target,model:value,decision:arm==='C'?'uncertain':judge(result,clip.target),sampleId:clip.id,source:clip.source,pcmSha256:sha,originalPcmSha256:clip.sha!,arm,quality:clip.quality,capture:clip.capture,preprocessing:arm==='B'?clip.preprocessing:undefined};
+  if(guided&&arm==='A')row.focus=describeTargetPractice(row);
   setRows(old=>[row,...old]);return row;
  }
  async function evaluate(blob:Blob,source:SampleSource,word=target.trim().toLowerCase(),phrase=carrier,capture?:CaptureSettings){
@@ -166,7 +167,7 @@ export default function PhonemeLabPage(){
    if(!mounted.current)return;
    const decoded={...clip,pcm,sha,quality,processed,processedSha,preprocessing};setSample(decoded);
    const row=await analyzeSample(decoded,model);
-   if(mounted.current){if(trackAttempt&&row)setRound(old=>addPronunciationAttempt(old,{sampleId:clip.id,model,tone:describeTargetPractice(row).tone}));setStatus('辨音完成，可下載原音或比較另一個模型')}
+   if(mounted.current){if(trackAttempt&&row)setRound(old=>addPronunciationAttempt(old,{sampleId:clip.id,model,tone:(row.focus??describeTargetPractice(row)).tone}));setStatus('辨音完成，可下載原音或比較另一個模型')}
   }catch(e){if(mounted.current){const error=e instanceof Error?e.message:'辨音失敗';setStatus(error);if(trackAttempt)setRound(old=>addPronunciationAttempt(old,{sampleId:clip.id,model,tone:'uncertain',error}))}}
   finally{if(mounted.current)setBusy(false)}
  }
@@ -247,7 +248,7 @@ export default function PhonemeLabPage(){
  function changeModel(value:PhonemeModel){engine.current?.dispose();engine.current=null;setModel(value);setReady(false);setStatus('請載入選定模型')}
  async function clear(){setBusy(true);try{await getEngine().clear();engine.current=null;setReady(false);setStatus('已清除模型快取')}catch(e){setStatus(e instanceof Error?e.message:'清除失敗')}finally{setBusy(false)}}
  const practiceRow=lastAttempt&&rows.find(row=>row.sampleId===lastAttempt.sampleId&&row.model===lastAttempt.model&&row.arm==='A');
- const practiceFeedback=practiceRow&&describeTargetPractice(practiceRow);
+ const practiceFeedback=practiceRow&&(practiceRow.focus??describeTargetPractice(practiceRow));
  const targetSound=practiceTarget(currentWord??'');
  const practicePair=practicePairs.find(([a,b])=>a===currentWord||b===currentWord);
  const otherWord=practicePair?.[currentWord===practicePair?.[0]?1:0];
@@ -270,10 +271,11 @@ export default function PhonemeLabPage(){
     <label>匯入錄音（選填） <input type="file" accept="audio/*" disabled={!ready||busy||recording||playingExample} onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file){ownAudio.current?.pause();void evaluate(file,'file')}}} /></label>
     <p role="status">{recording?'開始錄音後稍停，再念單字；念完稍停即可結束錄音。':busy||status.startsWith('無法使用')?status:round.attempts.length?'已練習 '+round.attempts.length+' 次':'錄音最多四秒。'}</p>
     {lastAttempt&&<article className="phoneme-result phoneme-practice-feedback" data-tone={lastAttempt.tone} aria-live="polite">
-     <header className="phoneme-result-heading"><strong>{practiceFeedback?.title??'這次尚未完成辨音'}</strong><span className="phoneme-result-status">{lastAttempt.tone==='match'?'較接近目標':lastAttempt.tone==='contrast'?'開頭音需調整':'尚未確認'}</span></header>
+     <header className="phoneme-result-heading"><strong>{practiceFeedback?.title??'這次尚未完成辨音'}</strong><span className="phoneme-result-status">{lastAttempt.tone==='match'?'目標音有證據':lastAttempt.tone==='contrast'?'開頭音需調整':'尚未確認'}</span></header>
      <p>{practiceFeedback?.message??lastAttempt.error??'請重試或跳過。'}</p>
-     {practiceFeedback?.phones.length?<div className="phoneme-phone-strip">{practiceFeedback.phones.map((phone,i)=><div key={i} data-tone={phone.tone}><strong>/{phone.expected}/</strong><small>{phone.tone==='match'?'相符':phone.heard!=='?'?'可能聽到 /'+phone.heard+'/':'尚未確認'}</small></div>)}</div>:practiceFeedback&&<small>辨識到的音素：/{practiceFeedback.heard}/（不強制判成錯音）</small>}
+     {practiceFeedback?.phones.length?<div className="phoneme-phone-strip">{practiceFeedback.phones.map((phone,i)=><div key={i} data-tone={phone.tone}><strong>/{phone.expected}/</strong><small>{phone.tone==='match'?'接近目標':phone.heard!=='?'?'可能聽到 /'+phone.heard+'/':'尚未確認'}</small></div>)}</div>:practiceFeedback&&<small>辨識到的音素：/{practiceFeedback.heard}/（不強制判成錯音）</small>}
      <div className="phoneme-result-practice"><strong>怎麼調整</strong><p>{practiceFeedback?.tip??targetSound.tip}</p></div>
+     {practiceFeedback?.otherSounds.length?<small>其他音也可能有差異：{practiceFeedback.otherSounds.map(p=>'/'+p.expected+'/ → /'+p.heard+'/').join('、')}。（僅供參考，不影響本題目標音）</small>:null}
      {previousAttempt&&previousAttempt.model===lastAttempt.model&&<small>{previousAttempt.tone!=='match'&&lastAttempt.tone==='match'?'這次已有較明確的目標音證據。':previousAttempt.tone==='contrast'&&lastAttempt.tone==='contrast'?'兩次仍較接近對比音，先聽示範再決定是否繼續。':'已比較兩次結果；不確定時不換算成進步分數。'}</small>}
      {audio&&!recording&&!busy&&sample?.id===lastAttempt.sampleId&&<div><strong>聽自己的錄音</strong><audio ref={ownAudio} controls src={audio} onPlay={stopExample}/></div>}
      {round.attempts.length>=2&&lastAttempt.tone!=='match'&&<p>已練兩次以上，可以先跳下一題，這個音會加入本輪待複習。</p>}
