@@ -88,3 +88,5 @@ dialog.crew-vocab-swipe{position:fixed;inset:0;width:100%;height:100dvh;max-widt
 .swipe-back-coach{flex:1 0 auto;width:100%;display:flex;flex-direction:column;justify-content:flex-start;padding-bottom:8px}
 .swipe-audio-pair{display:flex;align-items:center;gap:6px;flex:none;margin-left:auto}
 .swipe-mic+.swipe-audio-pair{margin-left:0}
+.saved-word-lookup{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;padding:6px}
+.saved-word-lookup small,.saved-word-lookup .study-translation{flex-basis:100%;text-align:center;overflow-wrap:anywhere}

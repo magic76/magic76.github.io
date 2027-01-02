@@ -25,6 +25,7 @@ import "./swipeVocabulary.css";
 
 const Recording=lazy(()=>import("./PhraseRecording").then(module=>({default:module.PhraseRecording})));
 const WordCoach=lazy(()=>import("./WordPronunciationCoach").then(module=>({default:module.WordPronunciationCoach})));
+const SavedWordLookup=lazy(()=>import("./SavedWordLookup").then(module=>({default:module.SavedWordLookup})));
 const ROUND_SIZE=10;
 const AUTOPLAY_KEY="crew_vocab_swipe_autoplay_v1";
 type Props={children:ReactNode;language:LearningLanguageCode;reviewMode?:VocabularyReviewMode;source?:"vocab"|"topic"|"phrase"|"saved";pool?:StudyCard[];dueOnly?:boolean};
@@ -291,6 +292,9 @@ export function SwipeVocabularyChallenge({language,reviewMode,children,source="v
          {word.notes&&word[1]&&<span className="study-translation">{word.notes}</span>}</>:
          <span className="crew-vocab-swipe-prompt">{t("vocabulary.swipe.tapMeaning")}</span>}
        </div>
+       {!depth&&flipped&&language==="en"&&source==="saved"&&word[4]==="vocab"&&!word[1]&&word.savedId&&<div className="swipe-back-coach" onPointerDown={e=>e.stopPropagation()} onClick={e=>e.stopPropagation()}>
+        <Suspense fallback={null}><SavedWordLookup key={word.savedId} id={word.savedId} word={word[0]} sentence={word[2]} native={native} onGloss={gloss=>setCards(previous=>previous.map(card=>card.savedId===word.savedId?Object.assign([...card],card,{1:gloss}) as StudyCard:card))}/></Suspense>
+       </div>}
        {!depth&&flipped&&language==="en"&&vocabularyIpa(word[0])&&<div className="swipe-back-coach" onPointerDown={e=>e.stopPropagation()} onClick={e=>e.stopPropagation()}>
         <Suspense fallback={null}><WordCoach word={word[0]} ipa={vocabularyIpa(word[0])} variant="inline"/></Suspense>
        </div>}

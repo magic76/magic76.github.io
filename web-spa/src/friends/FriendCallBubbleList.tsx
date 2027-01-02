@@ -7,23 +7,49 @@ import {useTranslation} from "react-i18next";
 import type {SuggestedReply} from "../live/suggestReplies";
 import type {TurnAssist} from "../live/useSuggestedReplies";
 import {formatCaptionMarkdown} from "../live/CaptionMarkdown";
-import {addDeckItem} from "../teacher/learningDeck";
+import {saveCaptionWord} from "../teacher/captionWordDeck";
 import {normalizeLearningLanguage,speakLearningText} from "../teacher/learningSpeech";
 import "./friendCallBubbles.css";
-function tokenizeCaption(text:string){return text.split(/([A-Za-zÀ-ɏ']+|[^A-Za-zÀ-ɏ']+)/g).filter(Boolean)}
+function tokenizeCaption(text:string){return text.split(/([\p{Script=Latin}]+(?:[’'-][\p{Script=Latin}]+)*)/gu).filter(Boolean)}
 
 type Turn={id?:string;input?:string;output?:string;photo?:string};
 type TranslationRow={kind:string;value:string};
-type Props={photo?:string;recognizingPending?:boolean;learnerDraft?:string;inlineLearning?:boolean;learningFeedback?:LearningFeedbackByTurn;learningLanguage?:string;name:string;turns:ReadonlyArray<Turn>;input:string;output:string;source:string;nativeLanguage:string;translationRows:TranslationRow[];historicalTranslations:ReadonlyMap<string,TranslationRow[]>;completedAssists?:ReadonlyMap<string,TurnAssist>;suggestions:SuggestedReply[];suggestionsEnabled:boolean;translationEnabled:boolean;needTranslation:boolean;speaking:boolean;speakerAvatar?:ReactNode;compactSpeaker?:boolean;waitingText:string;youLabel:string;recognizingLabel:string;recognizedLabel:string;translateStatus:(value:string)=>string;headerAccessory?:ReactNode;replyExtra?:ReactNode;visualReply?:{keys:ReadonlyArray<number|"stream">;arrivalKeys?:ReadonlyArray<string>;standalone?:ReadonlyArray<{id:number;before:number;content:ReactNode}>;revision:string;focusKey:string;passive?:boolean;learnerPronunciation?:(key:number)=>PronunciationFinding|null;renderCaption?:(text:string,language:string,key?:number|"stream")=>ReactNode;kind?:(key:number|"stream")=>string;render:(key:number|"stream")=>ReactNode}};
+type Props={photo?:string;recognizingPending?:boolean;learnerDraft?:string;inlineLearning?:boolean;learningFeedback?:LearningFeedbackByTurn;learningLanguage?:string;name:string;turns:ReadonlyArray<Turn>;input:string;output:string;source:string;nativeLanguage:string;translationRows:TranslationRow[];historicalTranslations:ReadonlyMap<string,TranslationRow[]>;completedAssists?:ReadonlyMap<string,TurnAssist>;suggestions:SuggestedReply[];suggestionsEnabled:boolean;translationEnabled:boolean;needTranslation:boolean;speaking:boolean;speakerAvatar?:ReactNode;compactSpeaker?:boolean;waitingText:string;youLabel:string;recognizingLabel:string;recognizedLabel:string;translateStatus:(value:string)=>string;headerAccessory?:ReactNode;replyExtra?:ReactNode;visualReply?:{keys:ReadonlyArray<number|"stream">;arrivalKeys?:ReadonlyArray<string>;standalone?:ReadonlyArray<{id:number;before:number;content:ReactNode}>;revision:string;focusKey:string;passive?:boolean;learnerPronunciation?:(key:number)=>PronunciationFinding|null;renderCaption?:(text:string,language:string,key?:number|"stream",renderText?:(text:string)=>ReactNode)=>ReactNode;kind?:(key:number|"stream")=>string;render:(key:number|"stream")=>ReactNode}};
 export function FriendCallBubbleList({inlineLearning=false,photo,recognizingPending=false,learnerDraft,name,turns,learningFeedback={},learningLanguage,input,output,source,nativeLanguage,translationRows,historicalTranslations,completedAssists,suggestions,suggestionsEnabled,translationEnabled,needTranslation,speaking,speakerAvatar,compactSpeaker=false,waitingText,youLabel,recognizingLabel,recognizedLabel,translateStatus,headerAccessory,replyExtra,visualReply}:Props){
  const {t}=useTranslation("voice");
  const formattedSpeaker=compactSpeaker||Boolean(speakerAvatar);
  const [openTranslation,setOpenTranslation]=useState<number|null>(null),[openHints,setOpenHints]=useState<number|null>(null);
  const [playingHint,setPlayingHint]=useState<string|null>(null);
- const [selectedWord,setSelectedWord]=useState<{turnIndex:number;word:string;sentence:string;saved:boolean}|null>(null);
+ const [selectedWord,setSelectedWord]=useState<{turnIndex:number;word:string;sentence:string;language:string;left:number;top:number;status:"idle"|"saved"|"full"|"error"}|null>(null);
  const [focusView,setFocusView]=useState(false);
  const previewSpeech=(key:string,text:string)=>{if(speaking||playingHint)return;setPlayingHint(key);void speakLearningText(text,learningLanguage||source,{speed:"slow"}).catch(()=>{}).finally(()=>setPlayingHint(cur=>cur===key?null:cur))};
- const saveSelectedWord=()=>{if(!selectedWord)return;try{addDeckItem({category:"vocab",originalText:selectedWord.word,translation:"",notes:selectedWord.sentence,language:normalizeLearningLanguage(learningLanguage||source)});setSelectedWord(cur=>cur?{...cur,saved:true}:null)}catch{}};
+ const saveSelectedWord=()=>{if(!selectedWord)return;try{const status=saveCaptionWord(selectedWord.word,selectedWord.sentence,selectedWord.language);setSelectedWord(cur=>cur?{...cur,status}:null)}catch{setSelectedWord(cur=>cur?{...cur,status:"error"}:null)}};
+ const collectLanguage=normalizeLearningLanguage(learningLanguage||source),collectEnglish=/^en(?:-|$)/i.test(collectLanguage);
+ function captionWords(turnIndex:number,sentence:string){
+  if(!collectEnglish&&!(focusView&&!visualReply&&activeSpeakerKey!==turnIndex&&latestAiKey===turnIndex))return undefined;
+  return (text:string)=>tokenizeCaption(text).map((token,index)=>/^[\p{Script=Latin}]+(?:[’'-][\p{Script=Latin}]+)*$/u.test(token)?<button type="button" key={index} className={"live-caption-word"+(selectedWord?.turnIndex===turnIndex&&selectedWord.word===token?" is-selected":"")} onClick={e=>{
+   e.stopPropagation();
+   if(window.getSelection?.()?.toString())return;
+   const bubble=e.currentTarget.closest(".friend-bubble"),rect=e.currentTarget.getBoundingClientRect(),bounds=bubble?.getBoundingClientRect();
+   if(!bounds)return;
+   const pane=scrollRef.current?.getBoundingClientRect();
+   const top=pane&&rect.bottom+48>pane.bottom?rect.top-bounds.top-44:rect.bottom-bounds.top+2;
+   const left=pane?Math.max(pane.left+4,Math.min(rect.left,pane.right-224))-bounds.left:4;
+   // Keep the original utterance with the saved word, without attaching other turns.
+   followRef.current=false;
+   const plain=sentence.replace(/\*\*/g,""),selected=plain.split(/(?<=[.!?])\s+|\n/).find(part=>tokenizeCaption(part).includes(token))||plain;
+   const offset=Math.max(0,selected.indexOf(token)-200);
+   setSelectedWord({turnIndex,word:token,sentence:selected.slice(offset,offset+500),language:collectEnglish?"en":collectLanguage,left,top,status:"idle"});
+  }}>{token}</button>:<Fragment key={index}>{token}</Fragment>);
+ }
+ useEffect(()=>{if(selectedWord?.status!=="saved")return;const timer=setTimeout(()=>setSelectedWord(cur=>cur?.status==="saved"?null:cur),900);return()=>clearTimeout(timer)},[selectedWord?.status]);
+ useEffect(()=>{
+  if(!selectedWord)return;
+  const close=(event:PointerEvent)=>{if(!(event.target as HTMLElement)?.closest(".live-caption-word,.live-word-pill"))setSelectedWord(null)};
+  const key=(event:KeyboardEvent)=>{if(event.key==="Escape")setSelectedWord(null)};
+  document.addEventListener("pointerdown",close);document.addEventListener("keydown",key);
+  return()=>{document.removeEventListener("pointerdown",close);document.removeEventListener("keydown",key)};
+ },[selectedWord]);
  const scrollRef=useRef<HTMLDivElement>(null),followRef=useRef(true);
  const hasVisual=(key:number|"stream")=>visualReply?.keys.includes(key)??false;
  const autoTop=useRef<number|null>(null),lastTop=useRef(0),touchStart=useRef<number|null>(null);
@@ -181,8 +207,11 @@ export function FriendCallBubbleList({inlineLearning=false,photo,recognizingPend
   </div>}
   {completed.map((turn,index)=><Fragment key={turn.index}>{renderStandalone(completed[index-1]?.index??-1,turn.index)}<div className="friend-bubble-turn">
    {turn.input?.trim()?<section className="friend-bubble friend-bubble-user" aria-label={youLabel}>{!formattedSpeaker&&<small>{youLabel}</small>}{learningFeedback[turn.index]?<LearningFeedbackCard inline={inlineLearning} feedback={learningFeedback[turn.index]} language={learningLanguage||source} transcript={turn.input.trim()} transcriptLanguage={source}/>:<p lang={source}>{turn.input.trim()}</p>}{inlineLearning&&(()=>{const finding=visualReply?.learnerPronunciation?.(turn.index);return finding?<details className="teacher-inline-pronunciation"><summary><span>{t("lesson:pronunciation.title",{defaultValue:"Pronunciation"})}</span><strong lang={source}>{finding.word} · {finding.ipa}</strong></summary><p lang={nativeLanguage}>{finding.guidance}</p></details>:null})()}</section>:null}
-   {turn.output?.trim()||hasVisual(turn.index)?(()=>{const hasTr=translationRowsFor(!showCurrentOutput&&latestAiKey===turn.index,turn.id||"caption:"+turn.index).length>0;return <section className={"friend-bubble friend-bubble-ai"+(hasVisual(turn.index)?" has-visual-reply":"")} data-latest-ai={latestAiKey===turn.index||undefined} data-reply-key={visualReply?turn.index:undefined} data-reply-template={visualReply?.kind?.(turn.index)} data-has-translation={hasTr||undefined} onClick={e=>onBubbleClick(e,turn.index,hasTr)} aria-label={name}>
-    {renderSpeaker(activeSpeakerKey===turn.index)}{visualReply?.passive&&visualReply.render(turn.index)}{turn.output?.trim()&&(visualReply?.renderCaption?visualReply.renderCaption(turn.output.trim(),source,turn.index):focusView&&!visualReply&&activeSpeakerKey!==turn.index&&latestAiKey===turn.index?<p lang={source}>{tokenizeCaption(turn.output.trim()).map((tok,ti)=>/^[A-Za-z\u00C0-\u024F']{2,}$/.test(tok)?<button type="button" key={ti} className={"live-caption-word"+(selectedWord?.turnIndex===turn.index&&selectedWord.word===tok?" is-selected":"")} onClick={e=>{e.stopPropagation();setSelectedWord({turnIndex:turn.index,word:tok,sentence:turn.output!.trim(),saved:false})}}>{tok}</button>:<Fragment key={ti}>{tok}</Fragment>)}</p>:(formattedSpeaker&&formatCaptionMarkdown(turn.output.trim(),source)||<p lang={source}>{turn.output.trim()}</p>))}{focusView&&latestAiKey===turn.index&&selectedWord?.turnIndex===turn.index&&<div className="live-word-pill" onClick={e=>e.stopPropagation()}><strong lang={source}>{selectedWord.word}</strong><button type="button" disabled={speaking||!!playingHint} onClick={()=>previewSpeech("pill-"+turn.index,selectedWord.word)}>{t("callCaptions.listenSlow")}</button><button type="button" disabled={selectedWord.saved} onClick={saveSelectedWord}>{selectedWord.saved?t("learningFeedback.saved"):t("learningFeedback.save")}</button><button type="button" className="live-word-pill-close" aria-label={t("callCaptions.closeWord")} onClick={()=>setSelectedWord(null)}>×</button></div>}
+   {turn.output?.trim()||hasVisual(turn.index)?(()=>{const hasTr=translationRowsFor(!showCurrentOutput&&latestAiKey===turn.index,turn.id||"caption:"+turn.index).length>0;return <section className={"friend-bubble friend-bubble-ai"+(hasVisual(turn.index)?" has-visual-reply":"")} data-latest-ai={latestAiKey===turn.index||undefined} data-word-selected={selectedWord?.turnIndex===turn.index||undefined} data-reply-key={visualReply?turn.index:undefined} data-reply-template={visualReply?.kind?.(turn.index)} data-has-translation={hasTr||undefined} onClick={e=>onBubbleClick(e,turn.index,hasTr)} aria-label={name}>
+    {renderSpeaker(activeSpeakerKey===turn.index)}{visualReply?.passive&&visualReply.render(turn.index)}{turn.output?.trim()&&(()=>{
+      const sentence=turn.output.trim(),render=captionWords(turn.index,sentence);
+      return visualReply?.renderCaption?visualReply.renderCaption(sentence,source,turn.index,render):(formattedSpeaker&&formatCaptionMarkdown(sentence,source,render)||(render?<p lang={source}>{render(sentence)}</p>:<p lang={source}>{turn.output.trim()}</p>));
+    })()}{selectedWord?.turnIndex===turn.index&&<div className="live-word-pill" style={{left:selectedWord.left,top:selectedWord.top}} onClick={e=>e.stopPropagation()}><strong lang={selectedWord.language}>{selectedWord.word}</strong><button type="button" disabled={selectedWord.status==="saved"||selectedWord.status==="full"} onClick={saveSelectedWord}>{selectedWord.status==="saved"?"✓ "+t("learningFeedback.saved"):"+ "+t("callCaptions.saveWord")}</button><button type="button" className="live-word-pill-close" aria-label={t("callCaptions.closeWord")} onClick={()=>setSelectedWord(null)}>×</button>{(selectedWord.status==="full"||selectedWord.status==="error")&&<small role="status">{t(selectedWord.status==="full"?"callCaptions.wordCollectionFull":"learningFeedback.failed")}</small>}</div>}
     {inlineLearning&&!visualReply?.passive&&visualReply?.render(turn.index)}
     <div className={inlineLearning?"teacher-inline-assists":"friend-bubble-assist-group"}>
      {renderTranslation(turn.output?.trim()||"",!showCurrentOutput&&latestAiKey===turn.index,turn.id||"caption:"+turn.index,turn.index)}

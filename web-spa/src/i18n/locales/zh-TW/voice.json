@@ -310,6 +310,8 @@
     "focusView": "聚焦最新回覆",
     "listenSlow": "慢速試聽",
     "closeWord": "關閉單字工具",
+    "saveWord": "收藏",
+    "wordCollectionFull": "收藏已滿（200 項）",
     "aria": "雙語通話字幕",
     "more": "更多選項",
     "closeMenu": "關閉選單",

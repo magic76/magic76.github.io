@@ -287,3 +287,22 @@ test("swipe vocabulary cards show local US IPA for catalog entries",()=>{
  assert.match(ipa,/\"borrow\":\"\/ˈbɑ/);
  assert.match(ipa,/export function vocabularyIpa\(word:string\)/);
 });
+
+test("caption collection saves unknown words and context without replacing reviews or evicting a full deck",()=>{
+ let raw=null;
+ const storage={getItem:()=>raw,setItem:(_,value)=>{raw=value}};
+ const core=load("learningDeck.ts","readLearningDeck,reviewDeckItem,addDeckItem",{localStorage:storage});
+ const deck={...core,...load("captionWordDeck.ts","saveCaptionWord,fillSavedWordGloss",core)};
+ assert.equal(deck.saveCaptionWord("serendipitous","It was a serendipitous encounter.","en"),"saved");
+ const [item]=deck.readLearningDeck();
+ assert.equal(item.originalText,"serendipitous");assert.equal(item.notes,"It was a serendipitous encounter.");assert.equal(item.translation,"");
+ assert.equal(deck.fillSavedWordGloss(item.id,"意外而幸運的"),true);
+ deck.reviewDeckItem(item.id);
+ const before=raw;
+ assert.equal(deck.saveCaptionWord("Serendipitous","A different sentence.","en"),"saved");
+ assert.equal(raw,before,"duplicate tap keeps context, meaning and schedule intact");
+ assert.equal(deck.fillSavedWordGloss(item.id,"not overwrite"),false);assert.equal(raw,before);
+ for(let index=1;index<200;index++)deck.addDeckItem({category:"vocab",originalText:"word"+index,translation:"",notes:"",language:"en"});
+ const full=raw;assert.equal(deck.saveCaptionWord("newword","A newword.","en"),"full");assert.equal(raw,full);
+ assert.equal(deck.saveCaptionWord("serendipitous","Another sentence.","en"),"saved");assert.equal(raw,full);
+});

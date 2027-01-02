@@ -310,6 +310,8 @@
     "focusView": "Focus on latest reply",
     "listenSlow": "Listen slowly",
     "closeWord": "Close word tools",
+    "saveWord": "Save",
+    "wordCollectionFull": "Collection full (200)",
     "aria": "Bilingual call captions",
     "more": "More options",
     "closeMenu": "Close options",

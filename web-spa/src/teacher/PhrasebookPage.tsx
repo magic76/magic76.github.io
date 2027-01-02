@@ -11,10 +11,14 @@ import{addDeckItem,dueDeckItems,readLearningDeck,removeDeckItem,reviewDeckItem,t
 import{dailyPhrases}from"./dailyPhrases";
 import{normalizeLearningLanguage,speakLearningText}from"./learningSpeech";
 import{useTeacherStore}from"../store/teacherStore";
+import{localizedVocabulary,hasLocalizedGloss}from"./vocabularyContent";
+import{vocabularyIpa}from"./vocabularyIpa";
+import{wordCoachCopy}from"./wordPronunciationCopy";
 import"./learningFlow.css";
 
 function unique<T extends{text:string}>(items:T[]){const seen=new Set<string>();return items.filter(item=>{const key=item.text.trim().toLocaleLowerCase();if(seen.has(key))return false;seen.add(key);return true})}
 
+const SavedWordLookup=lazy(()=>import("./SavedWordLookup").then(m=>({default:m.SavedWordLookup})));
 const PhraseSwipePractice=lazy(()=>import("./phraseSwipePractice"));
 const WordBuildingPractice=lazy(()=>import("./WordBuildingPractice").then(m=>({default:m.WordBuildingPractice})));
 export function PhrasebookPage(){
@@ -41,6 +45,9 @@ function PhrasebookSession({code,target}:{code:NonNullable<ReturnType<typeof lea
  const view=params.get("view")==="review"?"review":params.get("view")==="listening"?"listening":"phrasebook";
  const dueOnly=params.get("due")==="1",zh=(i18n.resolvedLanguage||"en").startsWith("zh"),ja=(i18n.resolvedLanguage||"en").startsWith("ja");
  const[items,setItems]=useState<DeckItem[]>([]);
+ const native=useTeacherStore(s=>s.nativeLanguage);
+ const[activeLookup,setActiveLookup]=useState<string|null>(null);
+ const glosses=useMemo(()=>view==="review"&&code==="en"?new Map(localizedVocabulary(native,code).filter(item=>hasLocalizedGloss(native,item[0],code)).map(item=>[item[0].toLowerCase(),item[1]])):new Map<string,string>(),[view,code,native]);
  const[deckState,setDeckState]=useState<"loading"|"ready"|"error">("loading");
  const[speechStatus,setSpeechStatus]=useState(""),[activePhrase,setActivePhrase]=useState<string|null>(null),[quizIndex,setQuizIndex]=useState(0),[quizAnswer,setQuizAnswer]=useState("");
  const due=dueDeckItems(items).length,visibleItems=dueOnly?dueDeckItems(items):[...items].sort((a,b)=>Number(dueDeckItems([b]).length)-Number(dueDeckItems([a]).length)),daily=useMemo(()=>dailyPhrases(code),[code]);
@@ -119,7 +126,8 @@ function PhrasebookSession({code,target}:{code:NonNullable<ReturnType<typeof lea
      deckState==="error"?<div className="notice" role="alert"><span>{t("phrasebook.readFailed")}</span><button className="btn secondary small" onClick={refresh}>{t("vocabulary.retry")}</button></div>:
      visibleItems.length?visibleItems.map(x=><article className="learning-deck-card" key={x.id}>
     <div className="row" style={{justifyContent:"space-between"}}><span className="pill">{tag(x)} · {stage(x)}</span><button className="text-button danger-text" onClick={()=>{if(activePhrase==="saved:"+x.id)setActivePhrase(null);removeDeckItem(x.id);refresh()}}>{t("phrasebook.delete")}</button></div>
-    <h3>{x.originalText}</h3>{x.translation&&<p className="translation">{x.translation}</p>}{x.notes&&<p className="meta">{x.notes}</p>}
+    <h3>{x.originalText}</h3>{x.category==="vocab"&&code==="en"&&vocabularyIpa(x.originalText)&&<small lang="en">{vocabularyIpa(x.originalText)}</small>}{(x.translation||x.category==="vocab"&&glosses.get(x.originalText.toLowerCase()))&&<p className="translation">{x.translation||glosses.get(x.originalText.toLowerCase())}</p>}{x.notes&&<p className="meta">{x.notes}</p>}
+    {x.category==="vocab"&&code==="en"&&!x.translation&&!glosses.has(x.originalText.toLowerCase())&&(activeLookup===x.id?<Suspense fallback={<p role="status">{t("common:loading")}</p>}><SavedWordLookup key={x.id} id={x.id} word={x.originalText} sentence={x.notes} native={native} onGloss={refresh}/></Suspense>:<button type="button" className="btn secondary small" onClick={()=>setActiveLookup(x.id)}>{wordCoachCopy(i18n.resolvedLanguage||i18n.language||"zh-TW").lookupSavedWord}</button>)}
     <div className="crew-phrase-card-actions"><button className="btn secondary small" disabled={activePhrase!==null} onClick={()=>void listen(x.originalText,legacyLanguage(x))}>🔊 {t("phrasebook.listen")}</button><button className="btn secondary small" disabled={activePhrase!==null} onClick={()=>void listen(x.originalText,legacyLanguage(x),true)}>🐢 {t("phrasebook.slow")}</button>{practiceButton("saved:"+x.id)}</div>
     {practicePanel("saved:"+x.id,x.originalText,legacyLanguage(x))}
     <div className="actions"><button className="btn secondary small" onClick={()=>{reviewDeckItem(x.id);refresh()}}>{t("phrasebook.reviewed")}</button>{x.nextReviewAt&&<small className="meta">{t("phrasebook.nextReview",{date:new Date(x.nextReviewAt).toLocaleDateString()})}</small>}</div>
