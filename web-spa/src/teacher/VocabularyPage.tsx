@@ -20,12 +20,12 @@ import {speakLearningText,stopLearningSpeech} from "./learningSpeech";
 import {speakVocabularyText} from "./vocabularySpeech";
 import {vocabularyIpa} from "./vocabularyIpa";
 import {wordCoachCopy} from "./wordPronunciationCopy";
+import {TappableEnglishText,WordCoachModal,type WordCoachTarget} from "./WordCoachModal";
 import {SaveStudyItem} from "./LearningStudyNav";
 import {PracticeRoom} from "./PracticeRoom";
 import {StudyMenu} from "./StudyMenu";
 import "./learningFlow.css";
 const TopicPractice=lazy(()=>import("./TopicPractice").then(m=>({default:m.TopicPractice})));
-const WordCoach=lazy(()=>import("./WordPronunciationCoach").then(m=>({default:m.WordPronunciationCoach})));
 
 const DAILY_GOAL=20;
 
@@ -83,7 +83,7 @@ function VocabularySession({language,reviewMode}:{language:NonNullable<ReturnTyp
  const[feedback,setFeedback]=useState(()=>teacherText(native,"vocabQuestion"));
  const[showCompletion,setShowCompletion]=useState(()=>!reviewMode&&todayVocabulary(language)>=DAILY_GOAL);
  const[continueAfterGoal,setContinueAfterGoal]=useState(false);
- const[showCoach,setShowCoach]=useState(false);
+ const[coachTarget,setCoachTarget]=useState<WordCoachTarget|null>(null);
  // Keep the choices stable while the learner reads or selects an answer.
  const options=useMemo(()=>vocabularyChoices(word,native,language),[word,native,language]);
  const usingFallback=native!=="zh-TW"&&!nativeVocabularyChoicesReady(native,language);
@@ -134,7 +134,7 @@ function VocabularySession({language,reviewMode}:{language:NonNullable<ReturnTyp
   answerLockRef.current=false;
   setRevealed(false);
   setPicked("");
-  setShowCoach(false);
+  setCoachTarget(null);
   setFeedback(teacherText(native,"vocabQuestion"));
   if(reviewMode){const next=chooseReviewVocabulary(reviewMode,native,language,reviewed.current);if(next)setWord(next);else setReviewEmpty(true);return}
   if(nextDone>=DAILY_GOAL&&!continueAfterGoal){
@@ -153,7 +153,7 @@ function VocabularySession({language,reviewMode}:{language:NonNullable<ReturnTyp
   setShowCompletion(false);
   setRevealed(false);
   setPicked("");
-  setShowCoach(false);
+  setCoachTarget(null);
   setFeedback(teacherText(native,"vocabQuestion"));
   setWord(previous=>chooseVocabulary(score,previous,done,native,language));
  }
@@ -180,9 +180,8 @@ function VocabularySession({language,reviewMode}:{language:NonNullable<ReturnTyp
     <div className="crew-vocab-pronunciation-actions">
      <button className="btn secondary small" type="button" onClick={()=>pronounceWord(word[0])}>🔊 {t("vocabulary.listen")}</button>
      <button className="btn secondary small" type="button" onClick={()=>pronounceWord(word[0],true)}>{t("vocabulary.listenSlow")}</button>
-     {language==="en"&&vocabularyIpa(word[0])&&<button className="btn secondary small" type="button" aria-expanded={showCoach} onClick={()=>setShowCoach(v=>!v)}>{wordCoachCopy(i18n.resolvedLanguage||i18n.language||"zh-TW").practiceBtn}</button>}
+     {language==="en"&&vocabularyIpa(word[0])&&<button className="btn secondary small" type="button" onClick={()=>setCoachTarget({word:word[0],ipa:vocabularyIpa(word[0]),meaning:revealed?word[1]:undefined})}>{wordCoachCopy(i18n.resolvedLanguage||i18n.language||"zh-TW").practiceBtn}</button>}
     </div>
-    {showCoach&&language==="en"&&vocabularyIpa(word[0])&&<Suspense fallback={<p role="status">…</p>}><WordCoach word={word[0]} ipa={vocabularyIpa(word[0])} meaning={revealed?word[1]:undefined} compact onClose={()=>setShowCoach(false)}/></Suspense>}
     {speechError&&<p className="crew-vocab-voice-error" role="alert">{speechError}</p>}
     {usingFallback&&<p className="crew-learning-translation-note" role="status">{t("vocabulary.fallbackNotice")}</p>}
     <div className="quiz-list" role="group" aria-label={t("vocabulary.pickMeaning")}>
@@ -195,7 +194,7 @@ function VocabularySession({language,reviewMode}:{language:NonNullable<ReturnTyp
     {revealed&&<div className="crew-learning-answer-feedback" role="status">
      <strong>{feedback} {picked!==word[1]&&" · "+word[1]}</strong>
      <SaveStudyItem key={word[0]} text={word[0]} translation={word[1]} language={language} category="vocab"/>
-     {word[2]&&<p>{word[2]}</p>}{word[2]&&<div className="crew-vocab-example-actions">
+     {word[2]&&<p>{language==="en"?<TappableEnglishText text={word[2]} highlight={word[0]} onPickWord={w=>setCoachTarget({word:w,ipa:vocabularyIpa(w),meaning:w===word[0].toLowerCase()?word[1]:undefined})}/>:word[2]}</p>}{word[2]&&<div className="crew-vocab-example-actions">
       <button className="btn secondary small" type="button" onClick={()=>pronounce(word[2])}>🔊 {t("vocabulary.listenExample")}</button>
       <SaveStudyItem key={word[0]+"-example"} text={word[2]} translation={word[1]} notes={t("vocabulary.fromWord",{word:word[0]})} language={language} category="phrase" label={t("vocabulary.saveExample")}/>
      </div>}
@@ -204,5 +203,6 @@ function VocabularySession({language,reviewMode}:{language:NonNullable<ReturnTyp
    </div>}
   </section>
   <div className="crew-learning-secondary-meta">{t("vocabulary.progressStats",{done:stats.done,due:stats.due,mastered:stats.mastered})}</div>
+  <WordCoachModal target={coachTarget} onClose={()=>setCoachTarget(null)}/>
  </div>;
 }

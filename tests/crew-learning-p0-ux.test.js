@@ -24,11 +24,38 @@ test("the vocabulary learner auto-advances correct answers but lets learners rev
  assert.match(src,/clearTimeout\(autoNextTimeoutRef\.current\)/);
  assert.match(src,/revealed&&picked!==word\[1\]&&<button/);
  assert.match(src,/\{revealed&&<div className="crew-learning-answer-feedback"/);
- assert.match(src,/\{word\[2\]&&<p>\{word\[2\]\}<\/p>\}/);
+ // Revealed examples still render in full for every language; English words now open the coach.
+ assert.match(src,/\{word\[2\]&&<p>\{language==="en"\?<TappableEnglishText text=\{word\[2\]\} highlight=\{word\[0\]\} onPickWord=\{w=>setCoachTarget\(\{word:w,ipa:vocabularyIpa\(w\),meaning:w===word\[0\]\.toLowerCase\(\)\?word\[1\]:undefined\}\)\}\/>:word\[2\]\}<\/p>\}/);
+ assert.match(src,/<WordCoachModal target=\{coachTarget\} onClose=\{\(\)=>setCoachTarget\(null\)\}\/>/);
+ assert.match(src,/\{word\[2\]&&<div className="crew-vocab-example-actions">/);
  assert.match(src,/setShowCompletion\(true\)/);
  assert.match(src,/setContinueAfterGoal\(true\)/);
  assert.match(src,/disabled=\{revealed\}/);
  assert.doesNotMatch(src,/window\.setTimeout\(\(\)=>\{setWord/);
+});
+
+test("tappable English example retains original text and selects an actual dictionary word",()=>{
+ const React=require("react"),{renderToStaticMarkup}=require("react-dom/server");
+ const {transformSync}=require("rolldown/experimental");
+ const {stripTypeScriptTypes}=require("node:module");
+ const {lookupWordPhones}=require("../web-spa/src/analytics/wordCoach.mjs");
+ const ipaSource=read("web-spa/src/teacher/vocabularyIpa.ts").replace(/\bexport\s+/g,"");
+ const dictionary=new Function(stripTypeScriptTypes(ipaSource)+"\nreturn VOCABULARY_IPA;")();
+ const component=read("web-spa/src/teacher/WordCoachModal.tsx").split("export function TappableEnglishText")[1];
+ assert.ok(component);
+ const {code}=transformSync("TappableEnglishText.tsx","function TappableEnglishText"+component,{lang:"tsx",jsx:{runtime:"classic"}});
+ const TappableEnglishText=new Function("React","lookupWordPhones","VOCABULARY_IPA",code+"\nreturn TappableEnglishText;")(React,lookupWordPhones,dictionary);
+ const example="Think, zzzunlisted!";let picked="";
+ const fragment=TappableEnglishText({text:example,highlight:"think",onPickWord:word=>{picked=word}});
+ const html=renderToStaticMarkup(fragment);
+ assert.equal(html.replace(/<[^>]*>/g,""),example);
+ assert.match(html,/<button[^>]*class="wc-tappable"[^>]*><mark>Think<\/mark><\/button>/);
+ assert.match(html,/<span>zzzunlisted<\/span>/);
+ const button=React.Children.toArray(fragment.props.children).find(child=>child?.type==="button");
+ assert.ok(button);
+ let stopped=false;
+ button.props.onClick({stopPropagation(){stopped=true}});
+ assert.equal(picked,"think");assert.equal(stopped,true);
 });
 
 test("course track has featured next lesson and accessible expandable units instead of a long default list",()=>{
