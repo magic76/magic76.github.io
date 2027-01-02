@@ -66,6 +66,7 @@ export function plan(paths, available) {
       else missing.push(test);
     }
   };
+  selectFor(/^tools\/phoneme-lab\//, ['phoneme-lab.test.mjs']);
   selectFor(/^(?:crew-live\.js$|web-spa\/src\/(?:lib\/runtime\.ts|live\/(?:sessionRecall|useLiveSession)\.|analytics\/PromptInspectorPage\.))/,
     ['session-recall.test.mjs']);
   selectFor(/^web-spa\/src\/components\/(AppChrome|mobileNavigation|desktopNavigation)\./,
