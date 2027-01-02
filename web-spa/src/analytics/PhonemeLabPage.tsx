@@ -262,7 +262,7 @@ export default function PhonemeLabPage(){
  function download(){saveFile(new Blob([JSON.stringify(rows,null,2)],{type:'application/json'}),'koolo-phoneme-results.json')}
  if(access==='checking')return <main className="shell"><p role="status">確認管理員權限中…</p></main>;
  if(access==='denied')return <main className="shell"><p role="alert">僅限管理員使用。</p><Link to="/me">返回我的頁面</Link></main>;
- return <main className="shell phoneme-lab" style={{display:'grid',gap:16,paddingBottom:32,gridTemplateColumns:'minmax(0,1fr)'}}>
+ return <main className="shell phoneme-lab" style={{display:'grid',gap:guided?10:16,paddingBottom:32,gridTemplateColumns:'minmax(0,1fr)'}}>
   <Link to="/usage">← 返回管理後台</Link><h1>{guided?'跟我練發音':'發音辨識實驗室'}</h1>
   <label>練習方式 <select value={mode} disabled={!canAdvance} onChange={e=>changeMode(e.target.value as typeof mode)}><option value="practice">發音刷題 · 單字目標音</option><option value="word">A / B · 單字原音與輕度處理</option><option value="carrier">C · 固定短句句中定位</option></select></label>
   {guided&&<section className="panel section phoneme-practice-flow" aria-label="發音刷題">
