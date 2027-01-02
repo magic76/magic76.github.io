@@ -488,7 +488,10 @@
     }
   },
   "sectionExplore": {
-    "friends": {"title":"Amigos IA","desc":"Cuenta tu día, desahógate y deja que te conozcan poco a poco."},
+    "friends": {
+      "title": "Amigos IA",
+      "desc": "Cuenta tu día, desahógate y deja que te conozcan poco a poco."
+    },
     "title": "Explorar",
     "intro": "Más allá del aprendizaje, comparte tu día, relájate y diviértete.",
     "destinations": "Destinos para explorar",
@@ -799,5 +802,8 @@
     "resume": "Sigamos hablando",
     "fresh": "Hablemos de algo nuevo",
     "about": "Sigamos hablando de {{topic}}."
-  }
+  },
+  "strangerTitle": "¿Cómo se dice esto en inglés?",
+  "strangerDescription": "Fotografía lo que tienes delante y un profesor de IA te ayudará a decirlo en inglés. Tienes 10 minutos gratis al día.",
+  "strangerStart": "Encuentra mi primera frase en 30 segundos →"
 }

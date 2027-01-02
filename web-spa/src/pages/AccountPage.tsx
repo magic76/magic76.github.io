@@ -6,6 +6,8 @@ import {isCrewAndroidShell} from "../lib/platform";
 import {isCrewStandalone} from "../runtime/pwa";
 import {accountProviderName,fetchAccountSession,invalidateAccountSession,type AccountSession} from "../lib/accountSession";
 import{useEffect,useRef,useState,type MouseEvent}from"react";
+import {trackUsageEvent} from "../analytics/usage";
+import {funnelSourceDetail} from "./startFunnelSource";
 import {rememberCameraCompanionSignIn,takeCameraCompanionSignIn} from "../lib/cameraCompanionSignIn";
 import {CAMERA_COMPANION_HOME_ROUTE} from "../teacher/cameraCompanionEntry";
 import{useLocation,useNavigate,useSearchParams}from"react-router-dom";
@@ -36,6 +38,14 @@ export function AccountPage({onTeacherVoiceSignIn}:{onTeacherVoiceSignIn?:()=>vo
   return()=>controller.abort();
  },[t,geminiFirst]);
  useEffect(()=>{rememberConfirmedSignIn(state)},[state]);
+ useEffect(()=>{
+  if(!state?.enabled||!state.user?.id)return;
+  try{
+   if(sessionStorage.getItem("crew_login_pending_v1")!=="1")return;
+   sessionStorage.removeItem("crew_login_pending_v1");
+  }catch{return}
+  trackUsageEvent("login_complete",funnelSourceDetail());
+ },[state]);
  const lineAttemptUntil=useRef(0);
  const pwaLineFallback=isCrewStandalone()&&!isCrewAndroidShell();
  const pwaLineHandoff=pwaLineFallback&&locationOriginIsKoolo();
@@ -87,7 +97,10 @@ export function AccountPage({onTeacherVoiceSignIn}:{onTeacherVoiceSignIn?:()=>vo
   if(teacherContinuation){takeCameraCompanionSignIn();rememberTeacherVoiceSignIn();}
  };
  const markVoiceContinuation=(event:MouseEvent<HTMLAnchorElement>)=>{
-  if(event.button===0&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey)rememberContinuation();
+  if(event.button===0&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){
+   rememberContinuation();
+   try{sessionStorage.setItem("crew_login_pending_v1","1")}catch{/* Optional attribution marker. */}
+  }
  };
  const markLineAttempt=(event:MouseEvent<HTMLAnchorElement>)=>{
   markVoiceContinuation(event);

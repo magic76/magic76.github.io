@@ -488,7 +488,10 @@
     }
   },
   "sectionExplore": {
-    "friends": {"title":"Bạn AI","desc":"Chia sẻ cuộc sống, tâm sự và dần hiểu nhau hơn."},
+    "friends": {
+      "title": "Bạn AI",
+      "desc": "Chia sẻ cuộc sống, tâm sự và dần hiểu nhau hơn."
+    },
     "title": "Khám phá",
     "intro": "Ngoài học tập, hãy trò chuyện, thư giãn và khám phá niềm vui.",
     "destinations": "Các mục khám phá",
@@ -799,5 +802,8 @@
     "resume": "Nói tiếp chuyện cũ",
     "fresh": "Nói chuyện mới",
     "about": "Mình nói tiếp chuyện {{topic}} lần trước nhé."
-  }
+  },
+  "strangerTitle": "Thứ trước mắt nói bằng tiếng Anh thế nào?",
+  "strangerDescription": "Chụp thứ trước mắt, giáo viên AI sẽ cùng bạn nói câu đó bằng tiếng Anh. Mỗi ngày miễn phí 10 phút.",
+  "strangerStart": "Tìm câu đầu tiên trong 30 giây →"
 }

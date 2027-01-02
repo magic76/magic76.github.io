@@ -1,4 +1,6 @@
 import {Arrow} from "../components/Arrow";
+import {hasPreviousCrewActivity} from "../lib/previousCrewActivity";
+const previousCrewActivity=()=>hasPreviousCrewActivity();
 import {useCallback,useEffect,useRef,useState} from "react";
 import type {ReactNode} from "react";
 import {useNavigate} from "react-router-dom";
@@ -18,17 +20,6 @@ type Goal="chat"|"learn"|"play"|"explore";
 const goals:readonly Goal[]=["chat","learn","play","explore"];
 // Send the visitor to a usable first experience, not a feature index.
 const destinations:Record<Goal,string>={chat:"/friend/live?id=zoe&from=home",learn:"/teacher/live?lesson=daily_u1_l1",play:"/games/1a2b",explore:"/fortune"};
-
-function previousCrewActivity():boolean{
- // The UI locale preference is initialized even on a new visit: it is NOT a
- // signal that someone already used Crew. Existing actual data is.
- const prefixes=["crew_teacher_","crew_story_","crew_fortune_","crew_friend_","crew_home_last_activity_","crew_gemini_"];
- for(let index=0;index<localStorage.length;index++){
-  const key=localStorage.key(index)||"";
-  if(prefixes.some(prefix=>key.startsWith(prefix)))return true;
- }
- return false;
-}
 
 function readDraft():{step:number;goal:Goal}{
  try{

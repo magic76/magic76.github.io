@@ -1,5 +1,5 @@
-import {HomePhotoEntry} from "./HomePhotoEntry";
-import {useEffect,useRef,useState,type TouchEvent} from "react";
+import {lazy,useEffect,useRef,useState,type TouchEvent} from "react";
+const HomePhotoEntry=lazy(()=>import("./HomePhotoEntry").then(module=>({default:module.HomePhotoEntry})));
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {Icon} from "../components/Icon";
@@ -205,7 +205,7 @@ export function MobileHomePage(){
      onClick={()=>manualSlide(index)}><span aria-hidden="true"/></button>)}
    </div>
   </div>
-  <HomePhotoEntry/>
+  <HomePhotoEntry strangerIntro/>
   <HomeProductLinks/>
   <section className="cmh-apps" aria-labelledby="cmh-apps-title">
    <div className="cmh-section-heading"><h2 id="cmh-apps-title">{t("showcase29.heading")}</h2></div>

@@ -29,5 +29,7 @@ test("legacy home uses matching media coverage and a deterministic SSG snapshot"
  assert.ok(home.includes("<HomeLiveBubble/>\n </div></Suspense>}</div>"));
  assert.match(home,/HomePortal=lazy\(\(\)=>import\("\.\/HomePortal"\)/);
  assert.match(home,/HomeLiveBubble=lazy\(\(\)=>import\("\.\/HomeLiveBubble"\)/);
+ assert.match(home,/DesktopHomePage=lazy\(\(\)=>import\("\.\/DesktopHomePage"\)/);
+ assert.match(home,/MobileHomePage=lazy\(\(\)=>import\("\.\/MobileHomePage"\)/);
  assert.doesNotMatch(home,/import "\.\/(?:homePortal|homeWorld|homeLayout2)\.css"/);
 });

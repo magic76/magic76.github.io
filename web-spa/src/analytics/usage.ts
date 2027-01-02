@@ -15,7 +15,7 @@ export type UsageEvent=
   |"game_open"|"game_started"|"game_completed"
   |"game_route_loaded"|"game_route_stalled"|"game_route_asset_error"
   |"teacher_session_end"|"friend_session_end"
-  |"seo_quiz_started"|"seo_quiz_completed"|"seo_quiz_cta_click"|"guide_cta_click"|"start_cta_click"|"start_quiz_started"
+  |"seo_quiz_started"|"seo_quiz_completed"|"seo_quiz_cta_click"|"guide_cta_click"|"start_cta_click"|"start_quiz_started"|"start_view"|"quiz_start"|"quiz_complete"|"login_complete"|"first_voice_exchange"|"home_stranger_view"|"home_stranger_click"
   |"vocabulary_practice"|"textbook_open"|"textbook_study"
   |"shorts_view"|"shorts_chat_click"|"shorts_conversation"|"shorts_hook_click"|"shorts_story_followup"
   |"story_reading"|"story_narration"|"story_created"
@@ -48,7 +48,7 @@ type Detail=HomeFriendStage|"free"|"byok"|"paid"|"bazi_admin"|"tarot_admin"|"ved
   |"mira"|"ethan"|"hana"
   |"settings"|"learn"|"story"|"fortune"|"timeline"|"play"|"briefing"|"town"|"magic"|"mate"|"souls"|"shorts"|"circle"
   |"home"|"explore"|"other"|"discover"|"me"|"footer"|"menu"|"nudge"|"native"|"asset"|"runtime"|"start"
-  |"android_app_google_play"
+  |"android_app_google_play"|"home_stranger"
   |"voice"|"demo"|"live"|"person"|"object"|"place"|"manual"|"render_error"|"unsupported"|"quiz"|"photo"
   |"taboo"|"1a2b"|"number-bomb"|"memory"|"gomoku"|"connect4"|"reversi"|"twenty-questions"|"mystery"|"crazy-court"|"werewolf";
 export function sessionDurationDetail(durationMs:number):Detail{
@@ -272,6 +272,11 @@ function syncVisitDay(){
  }
  return true;
 }
+/** Safe acquisition label for the /start -> login -> first voice funnel. */
+function firstVoiceFunnelSource():"home_stranger"|""{
+ try{return sessionStorage.getItem("funnel_v1")==="home_stranger"?"home_stranger":""}catch{return ""}
+}
+
 export function trackUsageEvent(event:UsageEvent,detail:Detail=""){
  // UX eligibility is independent of analytics consent and stores no chat content.
  if(event==="friend_conversation"||event==="teacher_conversation"||event==="game_completed"||
@@ -286,6 +291,9 @@ export function trackUsageEvent(event:UsageEvent,detail:Detail=""){
  if(retiredEvents.has(event)||!allowed())return;
  const collectFirstParty=syncVisitDay();
  sendUsageEvent(event,detail,collectFirstParty);
+ if(["ai_voice_exchange","teacher_conversation","friend_conversation","guest_trial_voice_exchange","pronunciation_exchange"].includes(event)&&local("crew_first_voice_exchange_v1")!=="1"&&store("crew_first_voice_exchange_v1","1")){
+  sendUsageEvent("first_voice_exchange",firstVoiceFunnelSource(),collectFirstParty);
+ }
  if(!collectFirstParty)return;
  const today=taipeiUsageDay();
  if(effectiveEvents.has(event)&&local(RETURN_DAY)===today&&local(ENGAGED_DAY)!==today){
