@@ -20,7 +20,6 @@ import {currentBuild} from "../runtime/buildUpdates";
 import "./usage-dashboard.css";
 
 const PromptSceneReview=lazy(()=>import("./PromptSceneReview"));
-const ContextAbLab=lazy(()=>import("./ContextAbLab"));
 
 // Only authored constants and pure, fixed-argument builders. Never call a memory,
 // history, user-profile or session-system builder to construct this catalog.
@@ -93,13 +92,11 @@ function CallDiagnostics(){
  <section className="panel section"><h2>安全規則清冊</h2><p>固定規則的原始文字。只有確實出現在通話組合中的允許區塊才會顯示在擷取結果；其他內容一律遮蔽。</p>{catalog.blocks.map(block=><details key={block.id} className="usage-fold"><summary>{block.id}</summary><p className="meta">{block.source}</p><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{block.text}</pre></details>)}</section></>;
 }
 function Inspector(){
- const [contextLab,setContextLab]=useState(()=>typeof window!=="undefined"&&new URLSearchParams(window.location.search).get("context")==="1");
  const [diagnostics,setDiagnostics]=useState(()=>{const capture=promptInspectionState();return capture.armed||capture.report!==null});
  return <><div className="usage-toolbar" role="group" aria-label="提示詞檢視方式">
-  <button type="button" aria-pressed={!diagnostics&&!contextLab} onClick={()=>{setContextLab(false);setDiagnostics(false)}}>依場景 Review</button>
-  <button type="button" aria-pressed={diagnostics&&!contextLab} onClick={()=>{setContextLab(false);setDiagnostics(true)}}>單次通話診斷</button>
-  <button type="button" aria-pressed={contextLab} onClick={()=>setContextLab(true)}>Context A/B 驗證</button>
- </div>{contextLab?<Suspense fallback={<p role="status">載入驗證工具…</p>}><ContextAbLab/></Suspense>:diagnostics?<CallDiagnostics/>:<Suspense fallback={<p role="status">正在載入場景規則…</p>}><PromptSceneReview/></Suspense>}</>;
+  <button type="button" aria-pressed={!diagnostics} onClick={()=>setDiagnostics(false)}>依場景 Review</button>
+  <button type="button" aria-pressed={diagnostics} onClick={()=>setDiagnostics(true)}>單次通話診斷</button>
+ </div>{diagnostics?<CallDiagnostics/>:<Suspense fallback={<p role="status">正在載入場景規則…</p>}><PromptSceneReview/></Suspense>}</>;
 }
 export default function PromptInspectorPage(){
  const [access,setAccess]=useState<"checking"|"allowed"|"denied">("checking");
