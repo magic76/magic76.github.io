@@ -6,7 +6,11 @@ import {isCrewStandalone} from "../runtime/pwa";
 import {hasPreviousCrewActivity} from "../lib/previousCrewActivity";
 import {trackUsageEvent} from "../analytics/usage";
 
-export function HomeStrangerMessage({title,description,cta,onClick}:{title:string;description:string;cta:string;onClick:()=>void}){\n return <div className="home-stranger-intro"><h2>{title}</h2><p>{description}</p><Link to="/start?utm_source=home_stranger" onClick={onClick}>{cta}</Link></div>;\n}\n\nexport function HomeStrangerIntro(){
+export function HomeStrangerMessage({title,description,cta,onClick}:{title:string;description:string;cta:string;onClick:()=>void}){
+ return <div className="home-stranger-intro"><h2>{title}</h2><p>{description}</p><Link to="/start?utm_source=home_stranger" onClick={onClick}>{cta}</Link></div>;
+}
+
+export function HomeStrangerIntro(){
  const [visible,setVisible]=useState(false);
  const {t}=useTranslation("homePhoto");
  useEffect(()=>{
