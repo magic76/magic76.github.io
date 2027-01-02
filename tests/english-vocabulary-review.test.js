@@ -146,10 +146,10 @@ test("each normal deck cycle includes every exit and its audio, with no hidden t
  assert.deepEqual([...names].sort(),"arc blinds bolt bounce crumple domino duck dust fire glass glitch ice jelly laser leaf petals plane portal sand spin tear tiles vortex water".split(" "));
 });
 
-test("single pronunciation button shares the bottom save row with optional saves",()=>{
+test("pronunciation buttons share the bottom save row with optional saves",()=>{
  const source=read("SwipeVocabularyChallenge.tsx");
  assert.equal((source.match(/<PronounceButton /g)||[]).length,1);
- assert.doesNotMatch(source,/🐢|swipe-tools/);
+ assert.doesNotMatch(source,/swipe-tools/);
  assert.match(source,/className="crew-vocab-swipe-save">\s*\{!depth&&[\s\S]*?<SaveStudyItem[\s\S]*?className="swipe-mic"[\s\S]*?<PronounceButton/);
  assert.match(source,/state.skip=true;play\(true\)/);
  assert.match(source,/!press.current.skip\)play\(false\)/);

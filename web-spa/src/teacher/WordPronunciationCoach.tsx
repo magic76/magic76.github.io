@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from "react";
+import {useEffect,useRef,useState,type KeyboardEvent,type MouseEvent,type PointerEvent} from "react";
 import {useTranslation} from "react-i18next";
 import {PhonemeEngine} from "../analytics/phonemeEngine";
 import type {WordAlignment} from "../../../tools/phoneme-lab/alignment.mjs";
@@ -17,10 +17,13 @@ function getSharedEngine(){return sharedEngine??(sharedEngine=new PhonemeEngine(
 
 async function decodeRecordingPcm(blob:Blob,copy:WordCoachCopy){
  if(blob.size>5_000_000)throw Error(copy.tooLarge);
+ if(blob.size<400)throw Error(copy.durationRange);
  const buffer=await blob.arrayBuffer();
  const context=new AudioContext();
  try{
-  const decoded=await context.decodeAudioData(buffer);
+  let decoded:AudioBuffer;
+  try{decoded=await context.decodeAudioData(buffer)}
+  catch{throw Error(copy.durationRange)}
   if(decoded.duration<0.2||decoded.duration>4)throw Error(copy.durationRange);
   const offline=new OfflineAudioContext(1,Math.ceil(decoded.duration*16000),16000);
   const source=offline.createBufferSource();source.buffer=decoded;source.connect(offline.destination);source.start();
@@ -41,11 +44,12 @@ export type WordPronunciationCoachProps={
  ipa?:string;
  meaning?:string;
  compact?:boolean;
+ variant?:"sheet"|"inline";
  onClose?:()=>void;
 };
 
 /** Reusable whole-word pronunciation coach. Lazy-loaded on demand; audio stays on device. */
-export function WordPronunciationCoach({word,ipa,meaning,compact,onClose}:WordPronunciationCoachProps){
+export function WordPronunciationCoach({word,ipa,meaning,compact,variant="sheet",onClose}:WordPronunciationCoachProps){
  const {i18n}=useTranslation("teacher");
  const locale=i18n.resolvedLanguage||i18n.language||"zh-TW";
  const copy=wordCoachCopy(locale);
@@ -63,6 +67,7 @@ export function WordPronunciationCoach({word,ipa,meaning,compact,onClose}:WordPr
  const [quality,setQuality]=useState<RecordingQuality|null>(null);
  const [audioUrl,setAudioUrl]=useState("");
  const mounted=useRef(true);
+ const holding=useRef(false);
  const recorder=useRef<MediaRecorder|null>(null);
  const timer=useRef<ReturnType<typeof setTimeout>|null>(null);
  const audioUrlRef=useRef("");
@@ -101,7 +106,7 @@ export function WordPronunciationCoach({word,ipa,meaning,compact,onClose}:WordPr
     if(!mounted.current)return;
     if(p.progress!==undefined&&p.total){
      const pct=Math.round(p.progress/p.total*100);
-     setDownloadPct(pct);setStatus(formatWordCoachCopy(copy.downloading,{pct}));
+     setDownloadPct(pct);setStatus(copy.downloading);
     }else if(p.stage){
      setDownloadPct(null);setStatus(copy.initializing);
     }
@@ -158,21 +163,25 @@ export function WordPronunciationCoach({word,ipa,meaning,compact,onClose}:WordPr
    setTableOpen(true);
    setStatus("");
   }catch(e){
-   if(mounted.current)setStatus(e instanceof Error?e.message:copy.analyzeFailed);
+   if(mounted.current){
+    const msg=e instanceof Error?e.message:"";
+    setStatus(msg===copy.tooLarge||msg===copy.durationRange?msg:copy.analyzeFailed);
+   }
   }finally{if(mounted.current)setBusy(false)}
  }
 
- async function toggleRecord(){
-  if(recording){recorder.current?.stop();return}
+ async function startHoldRecord(){
+  if(busy||playing||recording)return;
   if(!ready||!modelLoaded){
-   const ok=await loadModel();
-   if(!ok||!mounted.current)return;
+   holding.current=false;
+   await loadModel();
+   return;
   }
   stopLearningSpeech();ownPlayer.current?.pause();setPlayingOwn(false);setBusy(true);
   let stream:MediaStream|undefined;
   try{
    stream=await navigator.mediaDevices.getUserMedia({audio:{noiseSuppression:false,autoGainControl:false,echoCancellation:false}});
-   if(!mounted.current){stream.getTracks().forEach(t=>t.stop());return}
+   if(!mounted.current||!holding.current){stream.getTracks().forEach(t=>t.stop());return}
    const instance=new MediaRecorder(stream),parts:Blob[]=[];
    recorder.current=instance;
    instance.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
@@ -182,7 +191,7 @@ export function WordPronunciationCoach({word,ipa,meaning,compact,onClose}:WordPr
     recorder.current=null;
     if(!mounted.current)return;
     setRecording(false);
-    void evaluate(new Blob(parts,{type:instance.mimeType||"audio/webm"}));
+    if(parts.length)void evaluate(new Blob(parts,{type:instance.mimeType||"audio/webm"}));
    };
    instance.start();
    setRecording(true);
@@ -195,16 +204,102 @@ export function WordPronunciationCoach({word,ipa,meaning,compact,onClose}:WordPr
   }finally{if(mounted.current)setBusy(false)}
  }
 
+ function stopHoldRecord(){
+  holding.current=false;
+  if(recorder.current?.state==="recording")recorder.current.stop();
+ }
+
+ const micHandlers={
+  onPointerDown:(e:PointerEvent<HTMLButtonElement>)=>{
+   if(e.button!==0||busy||playing)return;
+   e.preventDefault();
+   if(!ready||!modelLoaded){void loadModel();return}
+   try{e.currentTarget.setPointerCapture(e.pointerId)}catch{/* ignore */}
+   holding.current=true;
+   void startHoldRecord();
+  },
+  onPointerUp:()=>stopHoldRecord(),
+  onPointerCancel:()=>stopHoldRecord(),
+  onLostPointerCapture:()=>stopHoldRecord(),
+  onContextMenu:(e:MouseEvent)=>e.preventDefault(),
+  onKeyDown:(e:KeyboardEvent)=>{
+   if((e.key===" "||e.key==="Enter")&&!e.repeat){
+    e.preventDefault();
+    if(!ready||!modelLoaded){void loadModel();return}
+    holding.current=true;void startHoldRecord();
+   }
+  },
+  onKeyUp:(e:KeyboardEvent)=>{
+   if(e.key===" "||e.key==="Enter"){e.preventDefault();stopHoldRecord()}
+  }
+ };
+
  const feedback=alignment&&lookup?describeWholeWord(lookup.word,alignment,locale):null;
- const defaultPrompt=modelLoaded
-  ?copy.tapToRecord
-  :formatWordCoachCopy(copy.tapToEnable,{mb:123});
+ const defaultPrompt=modelLoaded?copy.tapToRecord:copy.tapToEnable;
  const visibleStatus=status||(!feedback?defaultPrompt:"");
  const audioHint=quality&&(quality.clippingPercent>1||quality.peakDbfs>=-0.5?copy.tooLoud:quality.rmsDbfs<-40?copy.tooQuiet:"");
- const pct=feedback&&feedback.totalCount>0?Math.round(feedback.goodCount/feedback.totalCount*100):null;
- const scoreTone=pct===null?"neutral":pct>=80?"high":pct>=50?"mid":"low";
+ const pct=feedback&&feedback.totalCount>0?feedback.score:null;
+ const scoreTone=pct===null?"neutral":pct>=80?"high":pct>=55?"mid":"low";
 
  if(!lookup)return null;
+
+ const micSvg=<svg width={variant==="inline"?20:26} height={variant==="inline"?20:26} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v5a3 3 0 0 0 3 3Zm5-3a1 1 0 1 0-2 0 3 3 0 1 1-6 0 1 1 0 1 0-2 0 5 5 0 0 0 4 4.9V19H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-3.1A5 5 0 0 0 17 11Z"/></svg>;
+
+ if(variant==="inline"){
+  return <section className="wc-inline" aria-label={copy.coachLabel}>
+   {!feedback?<div className="wc-inline-bar">
+    <div className="wc-inline-info">
+     <span className="wc-eyebrow">{copy.eyebrow}</span>
+     {visibleStatus&&<small className="wc-inline-status" role="status">{visibleStatus}</small>}
+     {downloadPct!==null&&<div className="wc-progress"><div style={{width:downloadPct+"%"}}/></div>}
+    </div>
+    <div className="wc-inline-controls">
+     <button type="button" className={"wc-mic-fab wc-mic-sm"+(recording?" is-recording":!busy&&!playing?" has-ripple":"")} disabled={busy||playing} {...micHandlers} aria-label={recording?copy.stopRecord:copy.startRecord}>
+      {micSvg}
+     </button>
+    </div>
+   </div>:<div className="wc-inline-result" aria-live="polite">
+    <div className="wc-score-bar">
+     {audioUrl?<button type="button" className={"wc-own-pill"+(playingOwn?" is-playing":"")} onClick={toggleOwnAudio} aria-label={copy.ownAudio}>
+      <span className="wc-avatar" aria-hidden="true">{copy.you}</span>
+      <span>{playingOwn?copy.playing:copy.ownAudio}</span>
+      <span aria-hidden="true">🔊</span>
+     </button>:<span/>}
+     <div className="wc-inline-right">
+      {pct!==null&&<div className="wc-score-wrap" data-score={scoreTone}>
+       <strong className="wc-score wc-score-sm">{pct}%</strong>
+       <small>{formatWordCoachCopy(copy.clearCount,{good:feedback.goodCount,total:feedback.totalCount})}</small>
+      </div>}
+      <button type="button" className={"wc-mic-fab wc-mic-sm"+(recording?" is-recording":!busy&&!playing?" has-ripple":"")} disabled={busy||playing} {...micHandlers} aria-label={recording?copy.stopRecord:copy.startRecord}>
+       {micSvg}
+      </button>
+     </div>
+    </div>
+    {visibleStatus&&<small className="wc-inline-status" role="status">{visibleStatus}</small>}
+    {feedback.tiles.length>0&&<div className="wc-breakdown">
+     <button type="button" className="wc-breakdown-toggle" aria-expanded={tableOpen} onClick={()=>setTableOpen(v=>!v)}>
+      <span className="wc-eyebrow">{copy.breakdownLabel}</span>
+      <span aria-hidden="true">{tableOpen?"▴":"▾"}</span>
+     </button>
+     {tableOpen&&<div className="wc-table" role="table" aria-label={copy.breakdownLabel}>
+      <div className="wc-table-head" role="row">
+       <span role="columnheader">{copy.phoneCol}</span>
+       <span role="columnheader">{copy.feedbackCol}</span>
+      </div>
+      {feedback.tiles.map((t,i)=><div key={i} className="wc-table-row" role="row" data-status={t.status}>
+       <span className="wc-col-phone" role="cell">/{t.expected}/</span>
+       <span className="wc-col-fb" role="cell">{tileLabel(t,copy)}</span>
+      </div>)}
+     </div>}
+    </div>}
+    <div className="wc-tip">
+     <small>{feedback.focus?formatWordCoachCopy(copy.focusTitle,{phone:feedback.focus.expected}):copy.keepGoingTitle}</small>
+     <p>{feedback.tip}</p>
+     {audioHint&&<small className="wc-audio-hint">{audioHint}</small>}
+    </div>
+   </div>}
+  </section>;
+ }
 
  return <section className={"wc-card"+(compact?" wc-compact":"")} aria-label={copy.coachLabel}>
   {onClose&&<button type="button" className="wc-close" onClick={onClose} aria-label={copy.close}>✕</button>}
@@ -215,10 +310,6 @@ export function WordPronunciationCoach({word,ipa,meaning,compact,onClose}:WordPr
     <strong className="wc-word" lang="en">{word}</strong>
     {displayIpa&&<span className="wc-ipa" lang="en">{displayIpa}</span>}
     {meaning&&<p className="wc-meaning">{meaning}</p>}
-   </div>
-   <div className="wc-hero-icons">
-    <button type="button" className="wc-icon-btn" disabled={busy||recording||playing} onClick={()=>void listen(false)} aria-label={copy.listen} title={copy.listen}>🔊</button>
-    <button type="button" className="wc-icon-btn" disabled={busy||recording||playing} onClick={()=>void listen(true)} aria-label={copy.slow} title={copy.slow}>🐢</button>
    </div>
   </header>
 
@@ -260,9 +351,15 @@ export function WordPronunciationCoach({word,ipa,meaning,compact,onClose}:WordPr
   </div>}
 
   <footer className="wc-dock">
-   <button type="button" className={"wc-mic-fab"+(recording?" is-recording":"")} disabled={busy||playing} onClick={()=>void toggleRecord()} aria-label={recording?copy.stopRecord:copy.startRecord}>
-    {recording?<span className="wc-stop-sq" aria-hidden="true"/>:<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v5a3 3 0 0 0 3 3Zm5-3a1 1 0 1 0-2 0 3 3 0 1 1-6 0 1 1 0 1 0-2 0 5 5 0 0 0 4 4.9V19H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-3.1A5 5 0 0 0 17 11Z"/></svg>}
-   </button>
+   <div className="wc-dock-row">
+    <div className="wc-dock-listen">
+     <button type="button" className="wc-icon-btn" disabled={busy||recording||playing} onClick={()=>void listen(false)} aria-label={copy.listen} title={copy.listen}>🔊</button>
+     <button type="button" className="wc-icon-btn" disabled={busy||recording||playing} onClick={()=>void listen(true)} aria-label={copy.slow} title={copy.slow}>🐢</button>
+    </div>
+    <button type="button" className={"wc-mic-fab"+(recording?" is-recording":!busy&&!playing?" has-ripple":"")} disabled={busy||playing} {...micHandlers} aria-label={recording?copy.stopRecord:copy.startRecord}>
+     {micSvg}
+    </button>
+   </div>
    {downloadPct!==null&&<div className="wc-progress"><div style={{width:downloadPct+"%"}}/></div>}
    {visibleStatus&&<small className="wc-status" role="status">{visibleStatus}</small>}
   </footer>

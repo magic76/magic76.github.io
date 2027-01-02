@@ -18,6 +18,8 @@ export type {StudyCard} from "./studyRound";
 import {speakLearningText,stopLearningSpeech} from "./learningSpeech";
 import {speakVocabularyText} from "./vocabularySpeech";
 import {vocabularyIpa} from "./vocabularyIpa";
+import {localizedVocabulary} from "./vocabularyContent";
+import {TappableEnglishText,WordCoachModal,type WordCoachTarget} from "./WordCoachModal";
 import {formatSwipeCopy,swipeUiCopy,type SwipeUiCopy} from "./swipeVocabularyCopy";
 import "./swipeVocabulary.css";
 
@@ -45,6 +47,13 @@ export function SwipeVocabularyChallenge({language,reviewMode,children,source="v
  const initial=useMemo<StudyCard[]>(()=>pool?pool.slice(0,ROUND_SIZE):makeRound(native,language,reviewMode),[native,language,reviewMode,pool]);
  const cursor=useRef(initial.length);
  const [recording,setRecording]=useState(false);
+ const [coachTarget,setCoachTarget]=useState<WordCoachTarget|null>(null);
+ const vocabMeanings=useMemo(()=>{
+  if(language!=="en")return null;
+  const map=new Map<string,string>();
+  for(const item of localizedVocabulary(native,"en"))map.set(item[0].toLowerCase(),item[1]);
+  return map;
+ },[language,native]);
  const [test,setTest]=useState<RoundQuestion[]|null>(null);
  const [cards,setCards]=useState(initial),[index,setIndex]=useState(0),[flipped,setFlipped]=useState(false);
  const [missed,setMissed]=useState<StudyCard[]>([]),[notice,setNotice]=useState("");
@@ -75,6 +84,11 @@ export function SwipeVocabularyChallenge({language,reviewMode,children,source="v
   setNotice("");
   stopLearningSpeech();
   void speakVocabularyText(word[0],language,slow?"slow":"normal").catch(()=>setNotice(t("vocabulary.speechFailed")));
+ }
+ function pronounceSlow(){
+  setNotice("");
+  stopLearningSpeech();
+  void speakVocabularyText(word[0],language,"slow",language==="en"?0.55:undefined).catch(()=>setNotice(t("vocabulary.speechFailed")));
  }
  function pronounceExample(text:string){
   setNotice("");
@@ -233,8 +247,8 @@ export function SwipeVocabularyChallenge({language,reviewMode,children,source="v
    {options&&<button className="swipe-shade" aria-label={ui.more} onClick={()=>{if(menu.current)menu.current.open=false}}/>}
    {notice&&<p role="alert">{notice}</p>}
    {test?<RoundQuiz questions={test} ui={ui} onMiss={onMiss} onSpeak={text=>{stopLearningSpeech();void speakVocabularyText(text,language,"normal").catch(()=>{})}} onFinish={closePanel}/>:
-    recording&&word?<div className="study-record">
-     {language==="en"&&vocabularyIpa(word[0])?<Suspense fallback={<p role="status">…</p>}><WordCoach word={word[0]} ipa={vocabularyIpa(word[0])} meaning={word[1]} onClose={closePanel}/></Suspense>:<><h2 lang={language}>{word[0]}</h2><Suspense fallback={<p role="status">…</p>}><Recording text={word[0]} language={language}/></Suspense></>}
+    recording&&word?<div className="study-record"><h2 lang={language}>{word[0]}</h2>
+     <Suspense fallback={<p role="status">…</p>}><Recording text={word[0]} language={language}/></Suspense>
      <button type="button" className="btn secondary" onClick={closePanel}>{ui.backToCard}</button>
     </div>:!word?<div className="crew-vocab-swipe-result" inert={options} role="status">
     <span className="crew-vocab-swipe-confetti" aria-hidden="true">✦</span>
@@ -265,26 +279,33 @@ export function SwipeVocabularyChallenge({language,reviewMode,children,source="v
       <div key={index+depth} className="crew-vocab-swipe-card" inert={depth!==0} aria-hidden={depth!==0}
        onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={e=>release(e)} onPointerCancel={e=>release(e,true)}>
        <strong className="swipe-stamp" aria-hidden="true" data-left={labels.again} data-right={labels.know}/>
-       <button type="button" className="swipe-face" data-kind={item[4]} aria-pressed={!depth&&flipped}
+       <div role="button" tabIndex={0} className="swipe-face" data-kind={item[4]} aria-pressed={!depth&&flipped}
+        onKeyDown={e=>{if((e.key==="Enter"||e.key===" ")&&e.target===e.currentTarget){e.preventDefault();if(!lock.current)setFlipped(v=>!v)}}}
         onClick={e=>{if(!lock.current&&(!e.detail||!gesture.current.moved))setFlipped(v=>!v)}}>
         {item[4]==="dialogue"&&<span className="crew-vocab-swipe-example" lang={language}>{item[2]}</span>}
         <span className="crew-vocab-swipe-word" data-long={item[0].length>14} lang={language}>{item[0]}</span>
         {!depth&&language==="en"&&vocabularyIpa(item[0])&&<span className="crew-vocab-swipe-ipa" lang="en" aria-label={ui.ipa}>{vocabularyIpa(item[0])}</span>}
         {!depth&&flipped?<><span className="crew-vocab-swipe-meaning">{word[1]||word.notes||ui.sayAloud}</span>
-         {word[2]&&word[4]!=="dialogue"&&<span className="crew-vocab-swipe-example" lang={language}><Example card={word}/></span>}
+         {word[2]&&word[4]!=="dialogue"&&<span className="crew-vocab-swipe-example" lang={language}>{language==="en"?<TappableEnglishText text={word[2]} highlight={word[0]} onPickWord={w=>setCoachTarget({word:w,ipa:vocabularyIpa(w),meaning:w===word[0].toLowerCase()?word[1]:vocabMeanings?.get(w)})}/>:<Example card={word}/>}</span>}
          {word.exampleTranslation&&<span className="study-translation">{word.exampleTranslation}</span>}
          {word.notes&&word[1]&&<span className="study-translation">{word.notes}</span>}</>:
          <span className="crew-vocab-swipe-prompt">{t("vocabulary.swipe.tapMeaning")}</span>}
-       </button>
+       </div>
+       {!depth&&flipped&&language==="en"&&vocabularyIpa(word[0])&&<div className="swipe-back-coach" onPointerDown={e=>e.stopPropagation()} onClick={e=>e.stopPropagation()}>
+        <Suspense fallback={null}><WordCoach word={word[0]} ipa={vocabularyIpa(word[0])} variant="inline"/></Suspense>
+       </div>}
        <div className="crew-vocab-swipe-save">
         {!depth&&<div className="swipe-saves">
          {source!=="saved"&&<SaveStudyItem key={word[0]} text={word[0]} translation={word[1]} language={language} category={source==="phrase"?"phrase":"vocab"}/>}
          {flipped&&word[2]&&source==="vocab"&&<SaveStudyItem key={word[0]+"-example"} text={word[2]} translation={word[1]} notes={t("vocabulary.fromWord",{word:word[0]})} language={language} category="phrase" label={t("vocabulary.saveExample")}/>}
          {flipped&&word[2]&&word[4]!=="dialogue"&&<button type="button" className="swipe-example-play" onClick={()=>pronounceExample(word[2])} aria-label={ui.listenExample}>🔊 {ui.example}</button>}
         </div>}
-        <button type="button" className="swipe-mic" onClick={()=>setRecording(true)} aria-label={ui.speakAlong}>🎙</button>
-        <PronounceButton play={pronounce} label={labels.listen} slow={labels.listenSlow}
-         hint={ui.holdSlow}/>
+        {!(flipped&&language==="en"&&vocabularyIpa(word[0]))&&<button type="button" className="swipe-mic" onClick={()=>{if(language==="en"&&vocabularyIpa(word[0]))setFlipped(true);else setRecording(true)}} aria-label={ui.speakAlong}>🎙</button>}
+        <div className="swipe-audio-pair">
+         <PronounceButton play={pronounce} label={labels.listen} slow={labels.listenSlow}
+          hint={ui.holdSlow}/>
+         <button type="button" className="swipe-speaker" onClick={pronounceSlow} aria-label={labels.listenSlow} title={labels.listenSlow}>🐢</button>
+        </div>
        </div>
       </div>)}
     </div>
@@ -296,6 +317,7 @@ export function SwipeVocabularyChallenge({language,reviewMode,children,source="v
    </>}
   </div>
   <div ref={exits} className="swipe-exits" inert aria-hidden="true"/>
+  <WordCoachModal target={coachTarget} onClose={()=>setCoachTarget(null)}/>
  </dialog>;
 }
 

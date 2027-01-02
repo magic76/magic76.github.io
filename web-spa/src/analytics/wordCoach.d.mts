@@ -6,6 +6,7 @@ export type WordPhoneTile={
  heard:string;
  peak:number;
  gop:number;
+ score:number;
  status:'good'|'weak'|'mismatch';
  isFinal:boolean;
  isMissing:boolean;
@@ -19,6 +20,7 @@ export type WholeWordFeedback={
  focus:WordPhoneTile|null;
  goodCount:number;
  totalCount:number;
+ score:number;
 };
 
 export function lookupWordPhones(word:string,dictionary?:Readonly<Record<string,string>>):WordLookup|null;

@@ -317,7 +317,7 @@ test('whole-word IPA parser, allophone-pooled alignment, and coaching work on mu
  assert.equal(aligned.aligned[0].heard,'ɹ');
  assert.ok(aligned.aligned[0].peak>0.9);
  const good=describeWholeWord('right',aligned);
- assert.equal(good.tone,'match');assert.equal(good.goodCount,3);
+ assert.equal(good.tone,'match');assert.equal(good.goodCount,3);assert.ok(good.score>=85&&good.score<=100);
  // Coaching picks the consonant mismatch (v -> f) over a minor vowel weakness.
  const partial=describeWholeWord('available',{
   status:'ok',

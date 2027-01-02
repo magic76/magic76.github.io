@@ -178,15 +178,20 @@ export function describeWholeWord(word,wordAlignment,locale='zh-TW'){
    tiles:[],
    focus:null,
    goodCount:0,
-   totalCount:0
+   totalCount:0,
+   score:0
   };
  }
  const tiles=wordAlignment.aligned.map((phone,index,arr)=>{
   const same=phone.expected===phone.heard;
   const isWeakVowel=phone.expected==='ə'||phone.expected==='ɪ';
   const goodPeak=isWeakVowel?0.3:0.45;
+  const peakPart=Math.min(1,phone.peak/0.85);
+  const gopPart=Math.exp(Math.max(-8,Math.min(0,phone.gop))*0.45);
+  const rawScore=same?0.55*peakPart+0.45*gopPart:0.45*peakPart+0.35*gopPart;
+  const phoneScore=Math.max(0,Math.min(100,Math.round(rawScore*100)));
   const good=same&&(phone.peak>=goodPeak||(phone.peak>=0.28&&phone.gop>=-1.2));
-  const weak=!good&&(same&&phone.peak>=0.15||phone.peak>=0.25);
+  const weak=!good&&(phoneScore>=35||(same&&phone.peak>=0.15)||phone.peak>=0.25);
   const status=good?'good':weak?'weak':'mismatch';
   const isFinal=index===arr.length-1;
   const isMissing=phone.peak<0.12;
@@ -195,6 +200,7 @@ export function describeWholeWord(word,wordAlignment,locale='zh-TW'){
    heard:phone.heard,
    peak:phone.peak,
    gop:phone.gop,
+   score:phoneScore,
    status,
    isFinal,
    isMissing,
@@ -203,6 +209,9 @@ export function describeWholeWord(word,wordAlignment,locale='zh-TW'){
  });
  const goodCount=tiles.filter(t=>t.status==='good').length;
  const totalCount=tiles.length;
+ let wSum=0,wTotal=0;
+ for(const t of tiles){const w=t.expected==='ə'?0.5:1;wSum+=t.score*w;wTotal+=w;}
+ const score=wTotal>0?Math.round(wSum/wTotal):0;
  const issues=tiles.filter(t=>t.status!=='good');
  if(!issues.length||issues.every(t=>t.expected==='ə')){
   return {
@@ -212,7 +221,8 @@ export function describeWholeWord(word,wordAlignment,locale='zh-TW'){
    tiles,
    focus:null,
    goodCount:issues.length?totalCount:goodCount,
-   totalCount
+   totalCount,
+   score:Math.max(score,80)
   };
  }
  // Pick the single highest-impact phoneme to coach:
@@ -246,6 +256,7 @@ export function describeWholeWord(word,wordAlignment,locale='zh-TW'){
   tiles,
   focus,
   goodCount,
-  totalCount
+  totalCount,
+  score
  };
 }
