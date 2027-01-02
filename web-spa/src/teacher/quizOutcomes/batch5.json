@@ -1,0 +1,999 @@
+{
+  "about": {
+    "question": "You expect your phone call to finish in five minutes, give or take. What do you tell Max?",
+    "choices": [
+      {
+        "label": "It'll take about five minutes.",
+        "reply": "Okay! I'll set the timer.",
+        "correct": true,
+        "visual": {
+          "action": "show",
+          "prop": "clock",
+          "actor": "cat",
+          "caption": "About 5 minutes"
+        }
+      },
+      {
+        "label": "I'm talking about my cat.",
+        "reply": "Oh! Tell me more about your cat.",
+        "correct": false,
+        "visual": {
+          "action": "listen",
+          "prop": "phone",
+          "actor": "cat",
+          "caption": "Topic: my cat"
+        }
+      },
+      {
+        "label": "How about a break?",
+        "reply": "Great! Let's take a coffee break.",
+        "correct": false,
+        "visual": {
+          "action": "sit",
+          "prop": "coffee",
+          "anchor": "table",
+          "actor": "cat",
+          "caption": "Coffee break"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "你預計這通電話再過五分鐘左右就會結束。你怎麼跟 Max 說？",
+        "好！我來設定計時器。",
+        "喔！再多跟我聊聊你的貓。",
+        "太好了！來休息喝杯咖啡。"
+      ],
+      "zh-CN": [
+        "你预计这通电话再过五分钟左右就会结束。你怎么跟 Max 说？",
+        "好！我来设置计时器。",
+        "哦！再多跟我聊聊你的猫。",
+        "太好了！咱们休息喝杯咖啡。"
+      ],
+      "ja": [
+        "電話はあと5分くらいで終わりそうです。マックスに何と言いますか？",
+        "了解！タイマーをセットするね。",
+        "へえ！君の猫のこと、もっと聞かせて。",
+        "いいね！コーヒー休憩にしよう。"
+      ],
+      "ko": [
+        "전화 통화가 약 5분 뒤에 끝날 것 같아요. 맥스에게 뭐라고 할까요?",
+        "좋아! 타이머를 설정할게.",
+        "오! 네 고양이 이야기를 더 들려줘.",
+        "좋아! 커피 한 잔 하며 쉬자."
+      ],
+      "es": [
+        "Crees que tu llamada terminará en unos cinco minutos. ¿Qué le dices a Max?",
+        "¡Vale! Pondré el temporizador.",
+        "¡Ah! Cuéntame más sobre tu gato.",
+        "¡Genial! Hagamos una pausa para tomar café."
+      ],
+      "fr": [
+        "Tu penses terminer ton appel dans environ cinq minutes. Que dis-tu à Max ?",
+        "D'accord ! Je vais régler le minuteur.",
+        "Ah ! Raconte-moi encore des choses sur ton chat.",
+        "Super ! Faisons une pause café."
+      ],
+      "de": [
+        "Dein Telefonat dauert voraussichtlich noch etwa fünf Minuten. Was sagst du Max?",
+        "Okay! Ich stelle den Timer.",
+        "Oh! Erzähl mir mehr über deine Katze.",
+        "Super! Machen wir eine Kaffeepause."
+      ],
+      "id": [
+        "Kamu memperkirakan teleponmu selesai dalam waktu sekitar lima menit. Apa yang kamu katakan kepada Max?",
+        "Oke! Aku akan mengatur pengatur waktu.",
+        "Oh! Ceritakan lebih banyak tentang kucingmu.",
+        "Bagus! Ayo istirahat sambil minum kopi."
+      ],
+      "pt-BR": [
+        "Você espera terminar sua ligação em uns cinco minutos. O que diz ao Max?",
+        "Certo! Vou colocar o temporizador.",
+        "Ah! Conte mais sobre seu gato.",
+        "Ótimo! Vamos fazer uma pausa para o café."
+      ],
+      "th": [
+        "คุณคาดว่าจะคุยโทรศัพท์เสร็จในอีกประมาณห้านาที คุณจะบอกแม็กซ์ว่าอย่างไร",
+        "ตกลง! ฉันจะตั้งเวลา",
+        "อ๋อ! เล่าเรื่องแมวของเธอให้ฟังอีกสิ",
+        "เยี่ยม! พักดื่มกาแฟกันเถอะ"
+      ],
+      "vi": [
+        "Bạn dự kiến cuộc gọi sẽ kết thúc sau khoảng năm phút nữa. Bạn sẽ nói gì với Max?",
+        "Được! Tớ sẽ đặt hẹn giờ.",
+        "Ồ! Kể thêm về chú mèo của bạn đi.",
+        "Tuyệt! Nghỉ uống cà phê nào."
+      ]
+    }
+  },
+  "before-vs-after": {
+    "question": "Your hat is now in the cake frosting. Max asks what actually happened to the hat, rather than when you ate. What do you say?",
+    "choices": [
+      {
+        "label": "I wore my hat before dinner.",
+        "reply": "Right. You put it on first.",
+        "correct": false,
+        "visual": {
+          "action": "raise",
+          "prop": "hat",
+          "actor": "duck",
+          "from": "duck",
+          "to": "top",
+          "caption": "Before dinner"
+        }
+      },
+      {
+        "label": "I leaned over a slice of cake after dinner.",
+        "reply": "Ah, the cake came after dinner.",
+        "correct": false,
+        "visual": {
+          "action": "look",
+          "prop": "cake",
+          "anchor": "table",
+          "actor": "duck",
+          "caption": "After dinner"
+        }
+      },
+      {
+        "label": "My hat fell off.",
+        "reply": "Oh no! Straight into the frosting!",
+        "correct": true,
+        "visual": {
+          "action": "drop",
+          "prop": "hat",
+          "anchor": "cake",
+          "from": "top",
+          "to": "inside",
+          "actor": "duck",
+          "caption": "Fell off"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "你的帽子現在掉進蛋糕的奶油裡。Max 問帽子到底發生了什麼事，而不是你幾點吃飯。你怎麼回答？",
+        "對，你先戴上了帽子。",
+        "喔，晚餐後才有蛋糕。",
+        "糟糕！直接掉進奶油裡！"
+      ],
+      "zh-CN": [
+        "你的帽子现在掉进蛋糕的奶油里。Max 问帽子到底发生了什么事，而不是你几点吃饭。你怎么回答？",
+        "对，你先戴上了帽子。",
+        "哦，晚饭后才有蛋糕。",
+        "糟糕！直接掉进奶油里！"
+      ],
+      "ja": [
+        "帽子がケーキのクリームの中にあります。マックスは食事の時間ではなく、帽子に何が起きたかを聞いています。何と言いますか？",
+        "そうだね。先に帽子をかぶったんだね。",
+        "ああ、夕食の後にケーキが出たんだね。",
+        "大変！クリームの中に真っ逆さま！"
+      ],
+      "ko": [
+        "모자가 지금 케이크 크림 속에 있어요. 맥스는 식사 시간이 아니라 모자에 무슨 일이 있었는지 물어요. 뭐라고 답할까요?",
+        "맞아. 먼저 모자를 썼구나.",
+        "아, 저녁 식사 후에 케이크가 나왔구나.",
+        "이런! 크림 속으로 바로 떨어졌네!"
+      ],
+      "es": [
+        "Tu sombrero está en la cobertura del pastel. Max pregunta qué le pasó al sombrero, no cuándo comiste. ¿Qué dices?",
+        "Claro. Primero te lo pusiste.",
+        "Ah, el pastel llegó después de cenar.",
+        "¡Ay, no! ¡Directo a la crema!"
+      ],
+      "fr": [
+        "Ton chapeau est dans le glaçage du gâteau. Max demande ce qui est arrivé au chapeau, pas quand tu as mangé. Que réponds-tu ?",
+        "D'accord. Tu l'as d'abord mis.",
+        "Ah, le gâteau est arrivé après le dîner.",
+        "Oh non ! Directement dans le glaçage !"
+      ],
+      "de": [
+        "Dein Hut steckt jetzt in der Kuchencreme. Max fragt, was mit dem Hut passiert ist, nicht wann du gegessen hast. Was sagst du?",
+        "Genau. Du hast ihn zuerst aufgesetzt.",
+        "Ah, den Kuchen gab es nach dem Abendessen.",
+        "Oh nein! Direkt in die Creme!"
+      ],
+      "id": [
+        "Topimu sekarang ada di krim kue. Max bertanya apa yang terjadi pada topimu, bukan kapan kamu makan. Apa jawabanmu?",
+        "Benar. Kamu memakainya dulu.",
+        "Oh, kuenya datang setelah makan malam.",
+        "Aduh! Langsung masuk ke krim!"
+      ],
+      "pt-BR": [
+        "Seu chapéu está na cobertura do bolo. Max pergunta o que aconteceu com o chapéu, não quando você comeu. O que você diz?",
+        "Certo. Primeiro você o colocou.",
+        "Ah, o bolo veio depois do jantar.",
+        "Ah, não! Direto na cobertura!"
+      ],
+      "th": [
+        "ตอนนี้หมวกของคุณตกอยู่ในครีมเค้ก แม็กซ์ถามว่าเกิดอะไรขึ้นกับหมวก ไม่ได้ถามว่าคุณกินข้าวเมื่อไหร่ คุณจะตอบว่าอย่างไร",
+        "ใช่ เธอใส่หมวกก่อน",
+        "อ๋อ เค้กมาหลังมื้อเย็น",
+        "แย่แล้ว! ตกลงไปในครีมเลย!"
+      ],
+      "vi": [
+        "Chiếc mũ của bạn đang ở trong lớp kem bánh. Max hỏi điều gì đã xảy ra với chiếc mũ, chứ không hỏi bạn ăn lúc nào. Bạn trả lời thế nào?",
+        "Đúng rồi. Bạn đội nó lên trước.",
+        "À, bánh được mang ra sau bữa tối.",
+        "Ôi không! Rơi thẳng vào kem!"
+      ]
+    }
+  },
+  "by-with": {
+    "question": "You rode a bus to the café. Max asks how you got there, not how or with whom you ate lunch. What do you say?",
+    "choices": [
+      {
+        "label": "I came by bus.",
+        "reply": "Ah! You took the bus here.",
+        "correct": true,
+        "visual": {
+          "action": "move",
+          "prop": "bus",
+          "from": "left",
+          "to": "right",
+          "actor": "duck",
+          "caption": "By bus"
+        }
+      },
+      {
+        "label": "I ate soup with a spoon.",
+        "reply": "Sure! A spoon for your soup.",
+        "correct": false,
+        "visual": {
+          "action": "hand",
+          "prop": "spoon",
+          "anchor": "table",
+          "from": "cat",
+          "to": "duck",
+          "actor": "cat",
+          "caption": "With a spoon"
+        }
+      },
+      {
+        "label": "I had lunch with a friend.",
+        "reply": "Oh, you had company at lunch.",
+        "correct": false,
+        "visual": {
+          "action": "walk",
+          "prop": "coffee",
+          "anchor": "table",
+          "from": "right",
+          "to": "duck",
+          "actor": "cat",
+          "caption": "With a friend"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "你搭公車到咖啡店。Max 問你怎麼到這裡，不是問你午餐怎麼吃或跟誰吃。你怎麼回答？",
+        "喔！原來你搭公車來。",
+        "當然！喝湯要用湯匙。",
+        "喔，你午餐有人陪。"
+      ],
+      "zh-CN": [
+        "你搭公交车到咖啡店。Max 问你怎么到这里，不是问你午饭怎么吃或跟谁吃。你怎么回答？",
+        "哦！原来你坐公交来的。",
+        "当然！喝汤要用勺子。",
+        "哦，你午饭有人陪。"
+      ],
+      "ja": [
+        "バスでカフェに来ました。マックスは昼食の食べ方や相手ではなく、どうやって来たのかを聞いています。何と言いますか？",
+        "ああ！バスで来たんだね。",
+        "そうだね！スープにはスプーンだね。",
+        "へえ、昼食は一緒に食べる人がいたんだね。"
+      ],
+      "ko": [
+        "버스를 타고 카페에 왔어요. 맥스는 점심을 어떻게 또는 누구와 먹었는지가 아니라 어떻게 왔는지 물어요. 뭐라고 할까요?",
+        "아! 버스로 왔구나.",
+        "그래! 수프에는 숟가락이지.",
+        "오, 점심을 함께 먹은 사람이 있었구나."
+      ],
+      "es": [
+        "Llegaste a la cafetería en autobús. Max pregunta cómo llegaste, no cómo ni con quién comiste. ¿Qué dices?",
+        "¡Ah! Viniste en autobús.",
+        "¡Claro! Una cuchara para la sopa.",
+        "Ah, comiste acompañado."
+      ],
+      "fr": [
+        "Tu es venu au café en bus. Max demande comment tu es arrivé, pas comment ni avec qui tu as déjeuné. Que dis-tu ?",
+        "Ah ! Tu as pris le bus.",
+        "Bien sûr ! Une cuillère pour ta soupe.",
+        "Ah, tu avais de la compagnie au déjeuner."
+      ],
+      "de": [
+        "Du bist mit dem Bus zum Café gefahren. Max fragt, wie du hierhergekommen bist, nicht wie oder mit wem du gegessen hast. Was sagst du?",
+        "Ach! Du bist mit dem Bus gekommen.",
+        "Klar! Ein Löffel für deine Suppe.",
+        "Oh, du hattest beim Mittagessen Gesellschaft."
+      ],
+      "id": [
+        "Kamu naik bus ke kafe. Max bertanya bagaimana kamu sampai di sana, bukan bagaimana atau dengan siapa kamu makan siang. Apa jawabanmu?",
+        "Oh! Kamu datang naik bus.",
+        "Tentu! Sendok untuk supmu.",
+        "Oh, ada teman yang menemanimu makan siang."
+      ],
+      "pt-BR": [
+        "Você foi de ônibus até o café. Max pergunta como você chegou, não como nem com quem almoçou. O que você diz?",
+        "Ah! Você veio de ônibus.",
+        "Claro! Uma colher para a sua sopa.",
+        "Ah, você teve companhia no almoço."
+      ],
+      "th": [
+        "คุณนั่งรถบัสมาที่ร้านกาแฟ แม็กซ์ถามว่าคุณมาถึงที่นี่อย่างไร ไม่ได้ถามว่ากินมื้อกลางวันอย่างไรหรือกับใคร คุณจะตอบว่าอย่างไร",
+        "อ๋อ! เธอนั่งรถบัสมานี่เอง",
+        "แน่นอน! ช้อนสำหรับซุปของเธอ",
+        "อ๋อ เธอมีเพื่อนกินมื้อกลางวันด้วยนี่เอง"
+      ],
+      "vi": [
+        "Bạn đi xe buýt đến quán cà phê. Max hỏi bạn đến bằng cách nào, không phải ăn trưa thế nào hay với ai. Bạn nói gì?",
+        "À! Bạn đi xe buýt đến đây.",
+        "Đúng rồi! Dùng thìa để ăn súp.",
+        "Ồ, bạn có người ăn trưa cùng."
+      ]
+    }
+  },
+  "to-for": {
+    "question": "Grandma made a cake for your birthday, but handed it to Dad. Max wants to know who the cake is intended for. What do you say?",
+    "choices": [
+      {
+        "label": "The cake is from Grandma.",
+        "reply": "Oh, Grandma sent it!",
+        "correct": false,
+        "visual": {
+          "action": "carry",
+          "prop": "cake",
+          "from": "left",
+          "to": "cat",
+          "actor": "cat",
+          "caption": "From Grandma"
+        }
+      },
+      {
+        "label": "She gave the cake to Dad.",
+        "reply": "Ah, Dad is holding it now.",
+        "correct": false,
+        "visual": {
+          "action": "hand",
+          "prop": "cake",
+          "from": "duck",
+          "to": "cat",
+          "actor": "cat",
+          "caption": "To Dad"
+        }
+      },
+      {
+        "label": "The cake is for me.",
+        "reply": "Then this slice is yours!",
+        "correct": true,
+        "visual": {
+          "action": "hand",
+          "prop": "cake",
+          "from": "cat",
+          "to": "duck",
+          "actor": "cat",
+          "caption": "For me"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "奶奶為你的生日做了蛋糕，卻把蛋糕交到爸爸手上。Max 想知道蛋糕是為誰準備的。你怎麼回答？",
+        "喔，是奶奶送來的！",
+        "啊，現在蛋糕在爸爸手上。",
+        "那這片就是你的！"
+      ],
+      "zh-CN": [
+        "奶奶为你的生日做了蛋糕，却把蛋糕交到爸爸手上。Max 想知道蛋糕是为谁准备的。你怎么回答？",
+        "哦，是奶奶送来的！",
+        "啊，现在蛋糕在爸爸手上。",
+        "那这块就是你的！"
+      ],
+      "ja": [
+        "おばあちゃんが君の誕生日ケーキを作り、お父さんに渡しました。マックスは誰のためのケーキか知りたがっています。何と言いますか？",
+        "ああ、おばあちゃんからなんだ！",
+        "なるほど、今はお父さんが持っているんだね。",
+        "じゃあ、この一切れは君のだね！"
+      ],
+      "ko": [
+        "할머니가 네 생일 케이크를 만들었지만 아빠에게 건넸어요. 맥스는 누구를 위한 케이크인지 알고 싶어 해요. 뭐라고 할까요?",
+        "아, 할머니가 보내신 거구나!",
+        "아, 지금은 아빠가 들고 계시는구나.",
+        "그럼 이 조각은 네 거야!"
+      ],
+      "es": [
+        "La abuela hizo un pastel para tu cumpleaños, pero se lo entregó a papá. Max quiere saber para quién era. ¿Qué dices?",
+        "¡Ah, lo mandó la abuela!",
+        "Ah, papá lo tiene ahora.",
+        "¡Entonces esta porción es tuya!"
+      ],
+      "fr": [
+        "Mamie a fait un gâteau pour ton anniversaire, mais l'a remis à papa. Max veut savoir à qui il est destiné. Que dis-tu ?",
+        "Ah, c'est mamie qui l'a envoyé !",
+        "Ah, c'est papa qui le tient maintenant.",
+        "Alors cette part est pour toi !"
+      ],
+      "de": [
+        "Oma hat einen Kuchen zu deinem Geburtstag gebacken, ihn aber Papa gegeben. Max möchte wissen, für wen der Kuchen bestimmt ist. Was sagst du?",
+        "Oh, Oma hat ihn geschickt!",
+        "Ah, Papa hat ihn jetzt in der Hand.",
+        "Dann ist dieses Stück für dich!"
+      ],
+      "id": [
+        "Nenek membuat kue untuk ulang tahunmu, tetapi menyerahkannya kepada Ayah. Max ingin tahu untuk siapa kue itu. Apa jawabanmu?",
+        "Oh, Nenek yang mengirimkannya!",
+        "Ah, sekarang Ayah yang memegangnya.",
+        "Kalau begitu potongan ini milikmu!"
+      ],
+      "pt-BR": [
+        "A vovó fez um bolo para o seu aniversário, mas entregou o bolo ao papai. Max quer saber para quem ele foi feito. O que você diz?",
+        "Ah, foi a vovó que mandou!",
+        "Ah, agora o papai está segurando o bolo.",
+        "Então esta fatia é sua!"
+      ],
+      "th": [
+        "คุณยายทำเค้กสำหรับวันเกิดของคุณ แต่ส่งให้พ่อ แม็กซ์อยากรู้ว่าเค้กนี้ทำมาให้ใคร คุณจะตอบว่าอย่างไร",
+        "อ๋อ คุณยายส่งมานี่เอง!",
+        "อ๋อ ตอนนี้พ่อถือเค้กอยู่",
+        "ถ้าอย่างนั้นชิ้นนี้ก็เป็นของเธอ!"
+      ],
+      "vi": [
+        "Bà làm bánh cho sinh nhật bạn nhưng lại đưa cho bố. Max muốn biết chiếc bánh dành cho ai. Bạn nói gì?",
+        "Ồ, bà gửi bánh đến!",
+        "À, giờ bố đang cầm bánh.",
+        "Vậy miếng này là của bạn!"
+      ]
+    }
+  },
+  "a-vs-the": {
+    "question": "You made a cake for Dad and left it on the table. Max has another cake, too. Ask him to bring you the exact one you made.",
+    "choices": [
+      {
+        "label": "Could you bring me a cake?",
+        "reply": "Sure! Here's another cake.",
+        "correct": false,
+        "visual": {
+          "action": "hand",
+          "prop": "cake",
+          "from": "right",
+          "to": "duck",
+          "actor": "cat",
+          "caption": "Another cake"
+        }
+      },
+      {
+        "label": "Could you bring me the cake I made?",
+        "reply": "Here it is, from your table!",
+        "correct": true,
+        "visual": {
+          "action": "hand",
+          "prop": "cake",
+          "anchor": "table",
+          "from": "middle",
+          "to": "duck",
+          "actor": "cat",
+          "caption": "Your cake"
+        }
+      },
+      {
+        "label": "Is there any cake left?",
+        "reply": "Let me check the table first.",
+        "correct": false,
+        "visual": {
+          "action": "look",
+          "prop": "cake",
+          "anchor": "table",
+          "actor": "cat",
+          "caption": "Any cake left?"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "你為爸爸做了一個蛋糕，放在桌上。Max 也有另一個蛋糕。請他拿你親手做的那個給你。",
+        "當然！這是另一個蛋糕。",
+        "就在這裡，從你的桌上拿來的！",
+        "讓我先看看桌上還有沒有。"
+      ],
+      "zh-CN": [
+        "你为爸爸做了一个蛋糕，放在桌上。Max 也有另一个蛋糕。请他拿你亲手做的那个给你。",
+        "当然！这是另一个蛋糕。",
+        "就在这里，从你的桌上拿来的！",
+        "让我先看看桌上还有没有。"
+      ],
+      "ja": [
+        "お父さんのために作ったケーキをテーブルに置きました。マックスも別のケーキを持っています。自分が作ったそのケーキを持ってきてと頼んでください。",
+        "いいよ！別のケーキをどうぞ。",
+        "ほら、君のテーブルから持ってきたよ！",
+        "まずテーブルを確認するね。"
+      ],
+      "ko": [
+        "아빠를 위해 만든 케이크를 식탁 위에 뒀어요. 맥스에게도 다른 케이크가 있어요. 네가 만든 바로 그 케이크를 가져다 달라고 해 보세요.",
+        "좋아! 여기 다른 케이크가 있어.",
+        "여기 있어, 네 식탁에서 가져왔어!",
+        "먼저 식탁에 남은 게 있는지 확인할게."
+      ],
+      "es": [
+        "Hiciste un pastel para papá y lo dejaste en la mesa. Max tiene otro pastel. Pídele que te traiga exactamente el que hiciste tú.",
+        "¡Claro! Aquí tienes otro pastel.",
+        "¡Aquí está, de tu mesa!",
+        "Déjame mirar primero en la mesa."
+      ],
+      "fr": [
+        "Tu as fait un gâteau pour papa et l'as laissé sur la table. Max a aussi un autre gâteau. Demande-lui d'apporter précisément celui que tu as fait.",
+        "Bien sûr ! Voici un autre gâteau.",
+        "Le voilà, pris sur ta table !",
+        "Laisse-moi d'abord regarder sur la table."
+      ],
+      "de": [
+        "Du hast einen Kuchen für Papa gebacken und ihn auf den Tisch gestellt. Max hat noch einen anderen Kuchen. Bitte ihn um genau den Kuchen, den du gemacht hast.",
+        "Klar! Hier ist ein anderer Kuchen.",
+        "Hier ist er, von deinem Tisch!",
+        "Ich schaue zuerst auf dem Tisch nach."
+      ],
+      "id": [
+        "Kamu membuat kue untuk Ayah dan meninggalkannya di meja. Max juga punya satu kue lain. Mintalah dia membawakan tepat kue buatanmu.",
+        "Tentu! Ini kue yang lain.",
+        "Ini dia, dari mejamu!",
+        "Biar aku periksa dulu di meja."
+      ],
+      "pt-BR": [
+        "Você fez um bolo para o papai e o deixou na mesa. Max também tem outro bolo. Peça que ele traga exatamente aquele que você fez.",
+        "Claro! Aqui está outro bolo.",
+        "Aqui está, da sua mesa!",
+        "Deixe-me conferir a mesa primeiro."
+      ],
+      "th": [
+        "คุณทำเค้กให้พ่อแล้ววางไว้บนโต๊ะ แม็กซ์ก็มีเค้กอีกก้อน ขอให้เขานำเค้กก้อนที่คุณทำมาให้คุณ",
+        "ได้สิ! นี่เค้กอีกก้อนหนึ่ง",
+        "นี่ไง เอามาจากโต๊ะของเธอ!",
+        "ขอฉันดูที่โต๊ะก่อนนะ"
+      ],
+      "vi": [
+        "Bạn làm một chiếc bánh cho bố và để trên bàn. Max cũng có một chiếc bánh khác. Hãy nhờ Max mang đúng chiếc bánh bạn đã làm.",
+        "Được chứ! Đây là một chiếc bánh khác.",
+        "Đây rồi, lấy từ bàn của bạn!",
+        "Để tớ kiểm tra bàn trước."
+      ]
+    }
+  },
+  "ed-vs-ing": {
+    "question": "You've been waiting for ages and want something to do. Tell Max how YOU feel, not what other people think of you.",
+    "choices": [
+      {
+        "label": "I'm bored.",
+        "reply": "Then let's play a game!",
+        "correct": true,
+        "visual": {
+          "action": "hand",
+          "prop": "ball",
+          "from": "cat",
+          "to": "duck",
+          "actor": "cat",
+          "caption": "Let's play"
+        }
+      },
+      {
+        "label": "I'm boring.",
+        "reply": "Oh no… I'm falling asleep!",
+        "correct": false,
+        "visual": {
+          "action": "sleep",
+          "prop": "sofa",
+          "actor": "cat",
+          "caption": "Max is bored"
+        }
+      },
+      {
+        "label": "That's funny!",
+        "reply": "Ha! That was a good joke!",
+        "correct": false,
+        "visual": {
+          "action": "celebrate",
+          "prop": "mic",
+          "actor": "cat",
+          "caption": "Max is laughing"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "你等了好久，想找點事做。跟 Max 說你自己的感受，而不是別人對你的看法。",
+        "那我們來玩遊戲吧！",
+        "糟糕……我快睡著了！",
+        "哈！這個笑話真好笑！"
+      ],
+      "zh-CN": [
+        "你等了好久，想找点事做。跟 Max 说你自己的感受，而不是别人对你的看法。",
+        "那我们来玩游戏吧！",
+        "糟糕……我快睡着了！",
+        "哈！这个笑话真好笑！"
+      ],
+      "ja": [
+        "ずっと待っていて何かしたくなりました。他の人が君をどう思うかではなく、自分の気持ちをマックスに伝えてください。",
+        "じゃあ、ゲームで遊ぼう！",
+        "ああ……眠くなってきた！",
+        "はは！いい冗談だったね！"
+      ],
+      "ko": [
+        "오랫동안 기다려서 뭔가 하고 싶어요. 다른 사람이 너를 어떻게 생각하는지가 아니라 네 감정을 맥스에게 말해 보세요.",
+        "그럼 게임하자!",
+        "아이고… 나 졸려!",
+        "하하! 재미있는 농담이었어!"
+      ],
+      "es": [
+        "Llevas muchísimo tiempo esperando y quieres hacer algo. Dile a Max cómo te sientes TÚ, no qué piensan los demás de ti.",
+        "¡Entonces juguemos a algo!",
+        "Ay… ¡Me estoy quedando dormido!",
+        "¡Ja! ¡Qué buen chiste!"
+      ],
+      "fr": [
+        "Tu attends depuis longtemps et tu veux t'occuper. Dis à Max ce que TU ressens, pas ce que les autres pensent de toi.",
+        "Alors, jouons à un jeu !",
+        "Oh non… je m'endors !",
+        "Ha ! Quelle bonne blague !"
+      ],
+      "de": [
+        "Du wartest schon ewig und möchtest etwas unternehmen. Sag Max, wie DU dich fühlst, nicht wie andere dich finden.",
+        "Dann spielen wir ein Spiel!",
+        "Oh nein … ich schlafe gleich ein!",
+        "Ha! Das war ein guter Witz!"
+      ],
+      "id": [
+        "Kamu sudah lama menunggu dan ingin melakukan sesuatu. Beri tahu Max perasaanmu sendiri, bukan pendapat orang lain tentangmu.",
+        "Kalau begitu, ayo main!",
+        "Aduh… aku mulai tertidur!",
+        "Ha! Lelucon yang lucu!"
+      ],
+      "pt-BR": [
+        "Você está esperando há muito tempo e quer fazer alguma coisa. Diga ao Max como VOCÊ se sente, não o que os outros acham de você.",
+        "Então vamos jogar alguma coisa!",
+        "Ah, não… estou pegando no sono!",
+        "Ha! Essa piada foi ótima!"
+      ],
+      "th": [
+        "คุณรอมานานจนอยากหาอะไรทำ บอกแม็กซ์ว่าคุณรู้สึกอย่างไรเอง ไม่ใช่ว่าคนอื่นคิดอย่างไรกับคุณ",
+        "ถ้าอย่างนั้นมาเล่นเกมกัน!",
+        "แย่แล้ว… ฉันกำลังจะหลับ!",
+        "ฮ่า! เป็นมุกที่ตลกจริงๆ!"
+      ],
+      "vi": [
+        "Bạn đã chờ rất lâu và muốn có việc gì đó để làm. Hãy nói với Max cảm giác của chính BẠN, không phải người khác nghĩ gì về bạn.",
+        "Vậy chúng ta chơi trò chơi đi!",
+        "Ôi không… tớ sắp ngủ mất!",
+        "Ha! Câu đùa hay quá!"
+      ]
+    }
+  },
+  "hard-vs-hardly": {
+    "question": "Max slept through his whole security shift. You want to say he did almost no work. What do you tell him?",
+    "choices": [
+      {
+        "label": "You work hard.",
+        "reply": "Thanks! Look, I'm checking the monitor!",
+        "correct": false,
+        "visual": {
+          "action": "work",
+          "prop": "laptop",
+          "actor": "cat",
+          "caption": "Working hard"
+        }
+      },
+      {
+        "label": "You hardly work.",
+        "reply": "Oops. I fell asleep on the monitor.",
+        "correct": true,
+        "visual": {
+          "action": "sleep",
+          "prop": "laptop",
+          "actor": "cat",
+          "caption": "Hardly working"
+        }
+      },
+      {
+        "label": "Actually, you caught a computer mouse.",
+        "reply": "Right! It even has a USB cable.",
+        "correct": false,
+        "visual": {
+          "action": "show",
+          "prop": "mouse",
+          "anchor": "laptop",
+          "actor": "cat",
+          "caption": "Computer mouse"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "Max 整個警衛值班時間都在睡覺。你想說他幾乎沒有工作。你怎麼跟他說？",
+        "謝啦！看，我正在檢查監視器！",
+        "糟糕。我在監視器上睡著了。",
+        "沒錯！它還連著 USB 線。"
+      ],
+      "zh-CN": [
+        "Max 整个保安值班时间都在睡觉。你想说他几乎没有工作。你怎么跟他说？",
+        "谢谢！看，我正在检查监视器！",
+        "糟糕。我在监视器上睡着了。",
+        "没错！它还连着 USB 线。"
+      ],
+      "ja": [
+        "マックスは警備の勤務中ずっと寝ていました。ほとんど働いていないと言いたいです。何と言いますか？",
+        "ありがとう！ほら、モニターを確認してるよ！",
+        "しまった。モニターの上で寝ちゃった。",
+        "そう！USBケーブルまで付いてるよ。"
+      ],
+      "ko": [
+        "맥스는 경비 근무 시간 내내 잠을 잤어요. 거의 일하지 않았다고 말하고 싶어요. 뭐라고 할까요?",
+        "고마워! 봐, 모니터를 확인하고 있어!",
+        "앗. 모니터 위에서 잠들었어.",
+        "맞아! USB 케이블도 달려 있어."
+      ],
+      "es": [
+        "Max durmió durante todo su turno de seguridad. Quieres decirle que casi no trabajó. ¿Qué le dices?",
+        "¡Gracias! ¡Mira, estoy revisando el monitor!",
+        "Uy. Me quedé dormido sobre el monitor.",
+        "¡Eso! Hasta tiene un cable USB."
+      ],
+      "fr": [
+        "Max a dormi pendant tout son service de sécurité. Tu veux lui dire qu'il n'a presque pas travaillé. Que dis-tu ?",
+        "Merci ! Regarde, je surveille l'écran !",
+        "Oups. Je me suis endormi sur le moniteur.",
+        "Exact ! Il a même un câble USB."
+      ],
+      "de": [
+        "Max hat seine ganze Schicht als Wachmann verschlafen. Du willst sagen, dass er fast nichts gearbeitet hat. Was sagst du ihm?",
+        "Danke! Schau, ich kontrolliere gerade den Monitor!",
+        "Ups. Ich bin auf dem Monitor eingeschlafen.",
+        "Genau! Sie hat sogar ein USB-Kabel."
+      ],
+      "id": [
+        "Max tidur sepanjang giliran jaga keamanan. Kamu ingin mengatakan bahwa dia hampir tidak bekerja. Apa yang kamu katakan?",
+        "Terima kasih! Lihat, aku sedang memeriksa monitor!",
+        "Ups. Aku tertidur di atas monitor.",
+        "Benar! Bahkan ada kabel USB-nya."
+      ],
+      "pt-BR": [
+        "Max dormiu durante todo o turno de segurança. Você quer dizer que ele quase não trabalhou. O que você fala para ele?",
+        "Obrigado! Olha, estou verificando o monitor!",
+        "Ops. Adormeci em cima do monitor.",
+        "Isso mesmo! Tem até um cabo USB."
+      ],
+      "th": [
+        "แม็กซ์หลับตลอดกะรักษาความปลอดภัย คุณอยากบอกว่าเขาแทบไม่ได้ทำงานเลย คุณจะบอกเขาว่าอย่างไร",
+        "ขอบใจ! ดูสิ ฉันกำลังตรวจจอมอนิเตอร์อยู่!",
+        "อุ๊ย ฉันเผลอหลับบนจอมอนิเตอร์",
+        "ใช่! มันมีสาย USB ด้วยนะ"
+      ],
+      "vi": [
+        "Max ngủ suốt cả ca bảo vệ. Bạn muốn nói rằng cậu ấy hầu như không làm việc. Bạn nói gì với Max?",
+        "Cảm ơn! Nhìn này, tớ đang kiểm tra màn hình!",
+        "Úi. Tớ ngủ quên trên màn hình.",
+        "Đúng rồi! Nó còn có dây USB nữa."
+      ]
+    }
+  },
+  "say-vs-tell": {
+    "question": "Max is about to put pizza in the fish tank again. Clarify what you originally intended: proper fish food, not pizza.",
+    "choices": [
+      {
+        "label": "I said, 'Feed the fish.'",
+        "reply": "Feed the fish? Let me repeat that.",
+        "correct": false,
+        "visual": {
+          "action": "talk",
+          "prop": "mic",
+          "anchor": "fish",
+          "actor": "cat",
+          "caption": "Repeating the words"
+        }
+      },
+      {
+        "label": "I told you to feed the fish.",
+        "reply": "Right! Here goes the pizza again!",
+        "correct": false,
+        "visual": {
+          "action": "drop",
+          "prop": "pizza",
+          "anchor": "fish",
+          "from": "cat",
+          "to": "inside",
+          "actor": "cat",
+          "caption": "Pizza?!"
+        }
+      },
+      {
+        "label": "I meant fish food, not pizza.",
+        "reply": "Oh! I'll use this fish food instead.",
+        "correct": true,
+        "visual": {
+          "action": "move",
+          "prop": "can",
+          "anchor": "fish",
+          "from": "cat",
+          "to": "near",
+          "actor": "cat",
+          "caption": "Fish food"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "Max 又要把披薩放進魚缸了。請澄清你原本想表達的意思：正確的魚飼料，不是披薩。",
+        "餵魚？讓我再說一次。",
+        "對！披薩又要下去了！",
+        "喔！那我改用這個魚飼料。"
+      ],
+      "zh-CN": [
+        "Max 又要把披萨放进鱼缸了。请澄清你原本想表达的意思：正确的鱼饲料，不是披萨。",
+        "喂鱼？让我再说一次。",
+        "对！披萨又要下去了！",
+        "哦！那我改用这个鱼饲料。"
+      ],
+      "ja": [
+        "マックスがまた魚の水槽にピザを入れようとしています。本来の意味をはっきり伝えてください。ピザではなく、魚のエサです。",
+        "魚にエサを？もう一度言ってみるね。",
+        "そうだね！またピザを入れるよ！",
+        "ああ！代わりにこの魚のエサを使うね。"
+      ],
+      "ko": [
+        "맥스가 또 어항에 피자를 넣으려 해요. 원래 의도를 확실히 설명해 보세요. 피자가 아니라 제대로 된 물고기 먹이예요.",
+        "물고기에게 먹이를 주라고? 다시 말해 볼게.",
+        "맞아! 피자가 또 들어간다!",
+        "아! 대신 이 물고기 먹이를 줄게."
+      ],
+      "es": [
+        "Max está a punto de meter otra vez pizza en la pecera. Aclara lo que querías decir: comida para peces, no pizza.",
+        "¿Alimenta a los peces? Déjame repetirlo.",
+        "¡Cierto! ¡Ahí va otra vez la pizza!",
+        "¡Ah! Usaré esta comida para peces en su lugar."
+      ],
+      "fr": [
+        "Max s'apprête à remettre de la pizza dans l'aquarium. Précise ce que tu voulais dire : de la nourriture pour poissons, pas de la pizza.",
+        "Nourrir les poissons ? Laisse-moi répéter.",
+        "D'accord ! Et hop, encore de la pizza !",
+        "Ah ! Je vais plutôt utiliser cette nourriture pour poissons."
+      ],
+      "de": [
+        "Max will schon wieder Pizza ins Aquarium werfen. Erkläre, was du eigentlich gemeint hast: richtiges Fischfutter, keine Pizza.",
+        "Den Fisch füttern? Ich wiederhole das mal.",
+        "Stimmt! Schon wieder kommt die Pizza rein!",
+        "Ach so! Dann nehme ich stattdessen dieses Fischfutter."
+      ],
+      "id": [
+        "Max hampir memasukkan pizza lagi ke akuarium. Jelaskan maksud awalmu: makanan ikan yang benar, bukan pizza.",
+        "Beri ikan makan? Biar aku ulangi.",
+        "Benar! Pizzanya masuk lagi!",
+        "Oh! Aku pakai makanan ikan ini saja."
+      ],
+      "pt-BR": [
+        "Max está prestes a colocar pizza no aquário de novo. Esclareça sua intenção original: ração para peixe, não pizza.",
+        "Alimentar o peixe? Deixa eu repetir.",
+        "Certo! Lá vai a pizza de novo!",
+        "Ah! Vou usar esta ração para peixe, então."
+      ],
+      "th": [
+        "แม็กซ์กำลังจะเอาพิซซ่าใส่ตู้ปลาอีกครั้ง บอกให้ชัดเจนว่าเดิมคุณหมายถึงอาหารปลาที่ถูกต้อง ไม่ใช่พิซซ่า",
+        "ให้อาหารปลาเหรอ ขอฉันพูดซ้ำหน่อย",
+        "ใช่! พิซซ่าลงไปอีกแล้ว!",
+        "อ๋อ! งั้นฉันจะใช้อาหารปลานี้แทน"
+      ],
+      "vi": [
+        "Max sắp cho pizza vào bể cá lần nữa. Hãy làm rõ ý định ban đầu của bạn: thức ăn cho cá, không phải pizza.",
+        "Cho cá ăn à? Để tớ nhắc lại.",
+        "Đúng rồi! Pizza lại vào bể đây!",
+        "Ồ! Tớ sẽ dùng thức ăn cho cá này thay thế."
+      ]
+    }
+  },
+  "house-vs-home": {
+    "question": "You built your dog a physical building with a tiny pool. Max asks what you built, not where you're going. What do you tell him?",
+    "choices": [
+      {
+        "label": "I built him a house.",
+        "reply": "Wow! What a fancy little house!",
+        "correct": true,
+        "visual": {
+          "action": "point",
+          "prop": "house",
+          "actor": "cat",
+          "caption": "A house"
+        }
+      },
+      {
+        "label": "Let's go home.",
+        "reply": "Okay! Let's leave the park.",
+        "correct": false,
+        "visual": {
+          "action": "walk",
+          "prop": "house",
+          "anchor": "road",
+          "from": "middle",
+          "to": "left",
+          "actor": "cat",
+          "caption": "Go home"
+        }
+      },
+      {
+        "label": "Come home!",
+        "reply": "I'm on my way back to you!",
+        "correct": false,
+        "visual": {
+          "action": "walk",
+          "prop": "house",
+          "anchor": "door",
+          "from": "right",
+          "to": "duck",
+          "actor": "cat",
+          "caption": "Come home"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "你給狗狗蓋了一棟附有小泳池的房子。Max 問你蓋了什麼，而不是你要去哪裡。你怎麼回答？",
+        "哇！好豪華的小房子！",
+        "好！我們離開公園吧。",
+        "我正在回去找你的路上！"
+      ],
+      "zh-CN": [
+        "你给狗狗盖了一栋附有小泳池的房子。Max 问你盖了什么，而不是你要去哪里。你怎么回答？",
+        "哇！好豪华的小房子！",
+        "好！我们离开公园吧。",
+        "我正在回去找你的路上！"
+      ],
+      "ja": [
+        "犬のために小さなプール付きの建物を作りました。マックスは行き先ではなく、何を作ったのかを聞いています。何と言いますか？",
+        "わあ！なんて豪華な小さな家！",
+        "いいよ！公園を出よう。",
+        "今、君のところに戻っているよ！"
+      ],
+      "ko": [
+        "강아지를 위해 작은 수영장이 딸린 건물을 지었어요. 맥스는 어디 가는지가 아니라 무엇을 지었는지 물어요. 뭐라고 할까요?",
+        "와! 정말 멋진 작은 집이네!",
+        "좋아! 공원에서 나가자.",
+        "너에게 돌아가는 중이야!"
+      ],
+      "es": [
+        "Construiste para tu perro un edificio con una piscinita. Max pregunta qué construiste, no adónde vas. ¿Qué le dices?",
+        "¡Guau! ¡Qué casita tan elegante!",
+        "¡Vale! Vámonos del parque.",
+        "¡Ya estoy de camino hacia ti!"
+      ],
+      "fr": [
+        "Tu as construit pour ton chien un bâtiment avec une petite piscine. Max te demande ce que tu as construit, pas où tu vas. Que lui dis-tu ?",
+        "Waouh ! Quelle petite maison luxueuse !",
+        "D'accord ! Quittons le parc.",
+        "Je suis en route pour te retrouver !"
+      ],
+      "de": [
+        "Du hast deinem Hund ein Gebäude mit einem kleinen Pool gebaut. Max fragt, was du gebaut hast, nicht wohin du gehst. Was antwortest du?",
+        "Wow! Was für ein schickes kleines Haus!",
+        "Okay! Verlassen wir den Park.",
+        "Ich bin schon auf dem Weg zurück zu dir!"
+      ],
+      "id": [
+        "Kamu membuat bangunan dengan kolam kecil untuk anjingmu. Max bertanya apa yang kamu bangun, bukan ke mana kamu pergi. Apa jawabanmu?",
+        "Wah! Rumah kecil yang mewah!",
+        "Oke! Ayo tinggalkan taman.",
+        "Aku sedang dalam perjalanan kembali menemuimu!"
+      ],
+      "pt-BR": [
+        "Você construiu para o cachorro um prédio com uma piscininha. Max pergunta o que você construiu, não para onde vai. O que você diz?",
+        "Uau! Que casinha chique!",
+        "Tudo bem! Vamos embora do parque.",
+        "Estou voltando para encontrar você!"
+      ],
+      "th": [
+        "คุณสร้างอาคารพร้อมสระน้ำเล็กๆ ให้สุนัข แม็กซ์ถามว่าคุณสร้างอะไร ไม่ได้ถามว่าคุณจะไปไหน คุณจะตอบว่าอย่างไร",
+        "ว้าว! บ้านเล็กๆ ที่หรูหราจัง!",
+        "ตกลง! ออกจากสวนกันเถอะ",
+        "ฉันกำลังเดินทางกลับไปหาเธอ!"
+      ],
+      "vi": [
+        "Bạn xây cho chú chó một công trình có hồ bơi nhỏ. Max hỏi bạn đã xây gì chứ không hỏi bạn đi đâu. Bạn nói gì?",
+        "Wow! Ngôi nhà nhỏ sang trọng quá!",
+        "Được! Rời công viên thôi.",
+        "Tớ đang trên đường trở về với bạn!"
+      ]
+    }
+  }
+}
