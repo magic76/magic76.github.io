@@ -63,3 +63,27 @@ test('readable feedback preserves experimental decisions and teaches without fal
  const other=describePhonemeResult({target:'hello world',phones:['h','ə'],decision:'uncertain'});
  assert.equal(other.tone,'uncertain');assert.match(other.title,/尚未支援/);assert.match(other.issue,/不能判定/);
 });
+
+test('strong first decoded phone is actionable without claiming the uncertain whole word passed',async()=>{
+ const {describePhonemeResult}=await import('../web-spa/src/analytics/phonemeFeedback.mjs');
+ // Synthetic fragments: an extra low-peak ending or wrong rhyme cannot hide
+ // the first phone, but must not convert the strict decision to a match.
+ const raw={phones:['s','ɪ','ŋ','k','ə'],confidence:[.96,.74,.82,.9,.31]};
+ for(const [target,title] of [['sink','首音接近目標'],['think','首音可能不同']]){
+  const decision=judge(raw,target);assert.equal(decision,'uncertain');
+  const result=describePhonemeResult({...raw,target,decision});
+  assert.equal(result.title,title);assert.equal(result.wordCheck,'尚未確認');assert.equal(result.tone,'uncertain');
+  assert.match(result.heard,/s 音/);
+ }
+ for(const altered of [
+  {...raw,confidence:[.79,.74,.82,.9,.31]},
+  {...raw,phones:['a',...raw.phones],confidence:[.2,...raw.confidence]},
+  {...raw,confidence:[1.01,.74,.82,.9,.31]},
+  {...raw,confidence:[.96]}
+ ]){
+  const result=describePhonemeResult({...altered,target:'think',decision:'uncertain'});
+  assert.equal(result.title,'這次還不能判定');
+ }
+ const unsupported=describePhonemeResult({...raw,target:'house',decision:'uncertain'});
+ assert.equal(unsupported.wordCheck,'此單字無對比規則');
+});

@@ -15,6 +15,7 @@ function PhonemeResultCard({row}:{row:Row}){
   <dl className="phoneme-result-comparison">
    <div><dt>目標音</dt><dd>{feedback.expected}</dd></div>
    <div><dt>聽到的音</dt><dd>{feedback.heard}</dd></div>
+   <div><dt>整字音素比對</dt><dd>{feedback.wordCheck}</dd></div>
   </dl>
   <p className="phoneme-result-issue">{feedback.issue}</p>
   <div className="phoneme-result-practice"><strong>怎麼再練</strong><p>{feedback.practice}</p></div>
