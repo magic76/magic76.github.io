@@ -28,16 +28,17 @@ export default function PhonemeLabPage(){
  const engine=useRef<PhonemeEngine|null>(null),recorder=useRef<MediaRecorder|null>(null),timer=useRef<ReturnType<typeof setTimeout>|null>(null),audioRef=useRef('');
  useEffect(()=>{mounted.current=true;const controller=new AbortController();void checkAdminLiveAccess(controller.signal).then(ok=>{if(!controller.signal.aborted)setAccess(ok?'allowed':'denied')});return()=>{mounted.current=false;controller.abort();if(timer.current)clearTimeout(timer.current);if(recorder.current){recorder.current.onstop=null;recorder.current.stream.getTracks().forEach(track=>track.stop())}if(!loading.current)engine.current?.dispose();if(audioRef.current)URL.revokeObjectURL(audioRef.current)}},[]);
  function getEngine(){return engine.current??(engine.current=new PhonemeEngine())}
- async function load(){loading.current=true;setBusy(true);setStatus('正在準備模型');try{const r=await getEngine().load(model,p=>{if(p.progress!==undefined&&p.total)setStatus(`下載模型 ${Math.round(p.progress/p.total*100)}%`);else if(p.stage)setStatus('正在初始化模型')});setReady(true);setStatus(`已載入 · ${r.source==='cache'?'裝置快取':r.source==='network-session-only'?'僅本次使用，無法快取':'下載完成'} · ${r.ms} ms`)}catch(e){setReady(false);setStatus(e instanceof Error?e.message:'載入失敗')}finally{loading.current=false;if(!mounted.current){engine.current?.dispose();engine.current=null}else setBusy(false)}}
- async function evaluate(blob:Blob){setBusy(true);setStatus('正在辨音');try{const pcm=await pcmFromBlob(blob),result=await getEngine().analyze(model,pcm),word=target.trim().toLowerCase();setRows(old=>[{...result,target:word,model,decision:judge(result,word)},...old]);if(audioRef.current)URL.revokeObjectURL(audioRef.current);audioRef.current=URL.createObjectURL(blob);setAudio(audioRef.current);setStatus('辨音完成')}catch(e){setStatus(e instanceof Error?e.message:'辨音失敗')}finally{setBusy(false)}}
+ async function load(){loading.current=true;setBusy(true);setStatus('正在準備模型');try{const r=await getEngine().load(model,p=>{if(p.progress!==undefined&&p.total)setStatus(`下載模型 ${Math.round(p.progress/p.total*100)}%`);else if(p.stage)setStatus('正在初始化模型')});setReady(true);setStatus(`已載入 · ${r.source==='memory'?'已在記憶體':r.source==='cache'?'裝置快取':r.source==='network-session-only'?'僅本次使用，無法快取':'下載完成'} · ${r.ms} ms`)}catch(e){setReady(false);setStatus(e instanceof Error?e.message:'載入失敗')}finally{loading.current=false;if(!mounted.current){engine.current?.dispose();engine.current=null}else setBusy(false)}}
+ async function evaluate(blob:Blob){setBusy(true);setStatus('正在辨音');try{const pcm=await pcmFromBlob(blob);if(!mounted.current)return;const result=await getEngine().analyze(model,pcm),word=target.trim().toLowerCase();if(!mounted.current)return;setRows(old=>[{...result,target:word,model,decision:judge(result,word)},...old]);if(audioRef.current)URL.revokeObjectURL(audioRef.current);audioRef.current=URL.createObjectURL(blob);setAudio(audioRef.current);setStatus('辨音完成')}catch(e){setStatus(e instanceof Error?e.message:'辨音失敗')}finally{setBusy(false)}}
  async function toggleRecord(){
   if(recording){recorder.current?.stop();return}
   setBusy(true);
-  try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});const instance=new MediaRecorder(stream),parts:Blob[]=[];recorder.current=instance;
+  let stream:MediaStream|undefined;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:true});if(!mounted.current){stream.getTracks().forEach(track=>track.stop());return}const instance=new MediaRecorder(stream),parts:Blob[]=[];recorder.current=instance;
    instance.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
-   instance.onstop=()=>{if(timer.current)clearTimeout(timer.current);stream.getTracks().forEach(t=>t.stop());recorder.current=null;setRecording(false);void evaluate(new Blob(parts,{type:instance.mimeType}))};
+   instance.onstop=()=>{if(timer.current)clearTimeout(timer.current);instance.stream.getTracks().forEach(t=>t.stop());recorder.current=null;setRecording(false);void evaluate(new Blob(parts,{type:instance.mimeType}))};
    instance.start();setRecording(true);setStatus('錄音中，請唸一個單字');timer.current=setTimeout(()=>{if(instance.state==='recording')instance.stop()},3800);
-  }catch{setStatus('無法使用麥克風，請確認權限或選取錄音檔')}
+  }catch{stream?.getTracks().forEach(track=>track.stop());recorder.current=null;setStatus('無法使用麥克風，請確認權限或選取錄音檔')}
   finally{setBusy(false)}
  }
  function changeModel(value:PhonemeModel){engine.current?.dispose();engine.current=null;setModel(value);setReady(false);setStatus('請載入選定模型')}
