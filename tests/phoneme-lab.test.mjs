@@ -43,3 +43,23 @@ test('skip missing evidence, low confidence, non-pair onsets and wrong rhymes', 
   assert.equal(onset(r,'θ'),'contrast');
   assert.equal(onset({phones:['s'],confidence:[0.44]},'s'),'uncertain');
 });
+
+test('readable feedback preserves experimental decisions and teaches without false certainty', async()=>{
+ const {describePhonemeResult}=await import('../web-spa/src/analytics/phonemeFeedback.mjs');
+ for(const [a,b,left,right,rhyme] of pairs){
+  for(const [target,other,correct,contrast] of [[a,b,left,right],[b,a,right,left]]){
+   const match={target,phones:[correct,...rhyme],confidence:Array(1+rhyme.length).fill(.95)};
+   const wrong={...match,phones:[contrast,...rhyme]};
+   const positive=describePhonemeResult({...match,decision:judge(match,target)});
+   const correction=describePhonemeResult({...wrong,decision:judge(wrong,target)});
+   assert.equal(positive.tone,'match');assert.match(positive.issue,/不代表整字/);
+   assert.equal(correction.tone,'contrast');assert.ok(correction.heard.includes(other));assert.ok(correction.practice.includes(target));
+  }
+ }
+ const unclear=describePhonemeResult({target:'think',phones:['ɪ','ŋ','k','o'],decision:'uncertain'});
+ assert.equal(unclear.tone,'uncertain');assert.match(unclear.heard,/ink.*尚未確認/);assert.match(unclear.issue,/不代表你唸錯/);
+ const noisy=describePhonemeResult({target:'think',phones:['a','s','t','ɪ','ŋ','k','ə'],decision:'uncertain'});
+ assert.equal(noisy.tone,'uncertain');assert.match(noisy.heard,/開頭尚未確認/);assert.doesNotMatch(noisy.heard,/stink/);
+ const other=describePhonemeResult({target:'hello world',phones:['h','ə'],decision:'uncertain'});
+ assert.equal(other.tone,'uncertain');assert.match(other.title,/尚未支援/);assert.match(other.issue,/不能判定/);
+});

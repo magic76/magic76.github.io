@@ -3,10 +3,30 @@ import {Link} from 'react-router-dom';
 import {checkAdminLiveAccess} from '../live/adminLiveModel';
 import {judge,pairs} from '../../../tools/phoneme-lab/phones.mjs';
 import {PhonemeEngine,type PhonemeModel,type PhonemeResult} from './phonemeEngine';
+import {describePhonemeResult} from './phonemeFeedback.mjs';
 import './usage-dashboard.css';
 import './phonemeLab.css';
 
 type Row=PhonemeResult&{target:string;decision:string;model:PhonemeModel};
+function PhonemeResultCard({row}:{row:Row}){
+ const feedback=describePhonemeResult(row);
+ return <article className="phoneme-result" data-tone={feedback.tone}>
+  <header className="phoneme-result-heading"><strong>{row.target||'未輸入目標'}</strong><span className="phoneme-result-status">{feedback.title}</span></header>
+  <dl className="phoneme-result-comparison">
+   <div><dt>目標音</dt><dd>{feedback.expected}</dd></div>
+   <div><dt>聽到的音</dt><dd>{feedback.heard}</dd></div>
+  </dl>
+  <p className="phoneme-result-issue">{feedback.issue}</p>
+  <div className="phoneme-result-practice"><strong>怎麼再練</strong><p>{feedback.practice}</p></div>
+  <details className="phoneme-result-details">
+   <summary>詳細辨音資料</summary>
+   <p>{row.model==='compact'?'精簡模型':'大型模型'} · {row.ms} ms</p>
+   <p>原始音素：/{row.phones.join(' ')}/</p>
+   <p>各音素模型峰值：{row.confidence.map((value,index)=>row.phones[index]+' '+value.toFixed(2)).join(' · ')||'—'}</p>
+   <small>模型峰值不是發音分數，結果只作研究。</small>
+  </details>
+ </article>;
+}
 async function pcmFromBlob(blob:Blob){
  if(blob.size>5_000_000)throw Error('音檔請小於 5 MB');
  const context=new AudioContext();
@@ -60,7 +80,7 @@ export default function PhonemeLabPage(){
    <small>錄音最長 4 秒。結果只作研究，不作為通關依據。</small>{audio&&<audio controls src={audio} />}
   </section>
   <section className="panel section"><h2>辨音結果</h2><button type="button" disabled={!rows.length} onClick={download}>匯出 JSON</button>
-   {rows.map((r,i)=><article key={i}><p><strong>{r.target}</strong> · {r.model} · {r.ms} ms</p><p>辨識音素 /{r.phones.join(' ')}/</p><p>{r.decision==='match'?'符合目標音':r.decision==='contrast'?'較像對比音':'不確定或尚未支援判定'}</p><small>首音模型峰值 {r.confidence[0]?.toFixed(2)??'—'}，不是發音分數。</small></article>)}
+   {rows.map((r,i)=><PhonemeResultCard key={rows.length-i} row={r}/>)}
   </section>
  </main>;
 }
