@@ -19,3 +19,8 @@
 .phoneme-result-details{border-top:1px solid #d9dce6;color:#444b5c}
 .phoneme-result-details summary{cursor:pointer;padding:10px 0;min-height:44px;box-sizing:border-box;font-weight:600}
 .phoneme-result-details p{margin-bottom:6px;overflow-wrap:anywhere}
+
+.phoneme-alignment{background:#eaf4f2;color:#184c47}
+.phoneme-alignment strong{color:#184c47}
+.phoneme-alignment small{display:block;line-height:1.5;margin-top:6px;color:#2f5752}
+.phoneme-alignment ul{margin:4px 0 10px;padding-left:20px;overflow-wrap:anywhere}

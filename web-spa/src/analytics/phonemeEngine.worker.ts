@@ -1,5 +1,6 @@
 import * as ort from 'onnxruntime-web';
 import {decode,input} from '../../../tools/phoneme-lab/phones.mjs';
+import {compareAlignedPair} from '../../../tools/phoneme-lab/alignment.mjs';
 
 const base='https://huggingface.co/';
 const models={
@@ -7,7 +8,7 @@ const models={
  large:{path:'onnx-community/wav2vec2-lv-60-espeak-cv-ft-ONNX/resolve/c69750f5043e5e1f8a71ab95dd3b98338c280c92/onnx/model_int8.onnx',size:317712780,sha:'74174710e34035bbb7f611601d016c32fc575de7a6f53b1078107dc10a84e7ae'}
 } as const;
 type Model=keyof typeof models;
-type Request={id:number;type:'load'|'run'|'clear';model:Model;pcm?:Int16Array};
+type Request={id:number;type:'load'|'run'|'clear';model:Model;pcm?:Int16Array;target?:string};
 let session:ort.InferenceSession|null=null,loaded:Model|null=null,vocab:string[]=[];
 const cacheName='koolo-phoneme-model-v1';
 ort.env.wasm.numThreads=1;
@@ -48,7 +49,7 @@ async function load(model:Model,id:number){
  return source;
 }
 self.onmessage=async(event:MessageEvent<Request>)=>{
- const {id,type,model,pcm}=event.data;
+ const {id,type,model,pcm,target}=event.data;
  try{
   if(type==='clear'){if(session)await session.release();session=null;loaded=null;await caches.delete(cacheName);reply(id,{ok:true});return}
   if(type==='load'){const started=performance.now(),source=await load(model,id);reply(id,{ok:true,source,ms:Math.round(performance.now()-started)});return}
@@ -57,6 +58,12 @@ self.onmessage=async(event:MessageEvent<Request>)=>{
   const result=await session.run({input_values:new ort.Tensor('float32',x,[1,x.length])},['logits']);
   if(result.logits.dims.at(-1)!==vocab.length)throw Error('音素數量不符');
   const decoded=decode(result.logits.data as Float32Array,vocab);
-  reply(id,{ok:true,...decoded,ms:Math.round(performance.now()-started)});
+  const ms=Math.round(performance.now()-started),alignmentStarted=performance.now();
+  let alignment;
+  if(target!==undefined){
+   try{alignment=compareAlignedPair(result.logits.data as Float32Array,vocab,target,pcm)}
+   catch{alignment={decision:'uncertain',reason:'invalid'}}
+  }
+  reply(id,{ok:true,...decoded,ms,alignment,alignmentMs:alignment?Math.round(performance.now()-alignmentStarted):undefined});
  }catch(error){reply(id,{error:error instanceof Error?error.message:String(error)})}
 };

@@ -8,6 +8,33 @@ import './usage-dashboard.css';
 import './phonemeLab.css';
 
 type Row=PhonemeResult&{target:string;decision:string;model:PhonemeModel};
+const alignmentReasons={
+ evidence:'兩個目標音素序列中有較明確的相對證據。',
+ close:'兩個候選詞的聲學機率接近。',
+ poorFit:'兩個候選詞與整段錄音都不夠吻合。',
+ otherWord:'自由辨識為另一個已知單字，不強制評成題目的兩個候選詞。',
+ weakPhone:'某些對齊音素的證據不足。',
+ noSpeech:'沒有清楚辨識到語音。',
+ invalid:'無法完成可靠的逐音對齊。',
+ unsupported:'目前只實驗五組對比詞。'
+};
+function AlignmentResult({row}:{row:Row}){
+ const a=row.alignment;
+ if(!a)return null;
+ const headline=a.decision==='match'?'較接近 '+row.target:a.decision==='contrast'?'較接近 '+a.alternate:a.decision==='unsupported'?'此單字未支援':'證據仍不足';
+ return <section className="phoneme-result-practice phoneme-alignment" aria-label="逐音對齊實驗">
+  <strong>新版：逐音對齊（實驗）</strong>
+  <p>{headline} · {alignmentReasons[a.reason]}</p>
+  <small>只比較這兩個候選詞，不是已校準的發音分數或通關。額外計算 {row.alignmentMs??'—'} ms。</small>
+  {a.aligned?.length?<details className="phoneme-result-details">
+   <summary>各音素對齊證據</summary>
+   <ul>{a.aligned.map((phone,i)=><li key={i}>/{phone.expected}/ → /{phone.heard}/ · 峰值 {phone.peak.toFixed(2)} · 約 {phone.startMs}–{phone.endMs} ms</li>)}</ul>
+   <p>目標與對比詞對數機率差 {a.margin?.toFixed(2)}；與自由辨識差距 {a.fitGap?.toFixed(2)}。</p>
+   <small>正差偏向目標，負差偏向對比詞；時段與峰值僅供研究。</small>
+  </details>:null}
+ </section>;
+}
+
 function PhonemeResultCard({row}:{row:Row}){
  const feedback=describePhonemeResult(row);
  return <article className="phoneme-result" data-tone={feedback.tone}>
@@ -18,6 +45,7 @@ function PhonemeResultCard({row}:{row:Row}){
    <div><dt>整字音素比對</dt><dd>{feedback.wordCheck}</dd></div>
   </dl>
   <p className="phoneme-result-issue">{feedback.issue}</p>
+  <AlignmentResult row={row}/>
   <div className="phoneme-result-practice"><strong>怎麼再練</strong><p>{feedback.practice}</p></div>
   <details className="phoneme-result-details">
    <summary>詳細辨音資料</summary>
@@ -50,7 +78,7 @@ export default function PhonemeLabPage(){
  useEffect(()=>{mounted.current=true;const controller=new AbortController();void checkAdminLiveAccess(controller.signal).then(ok=>{if(!controller.signal.aborted)setAccess(ok?'allowed':'denied')});return()=>{mounted.current=false;controller.abort();if(timer.current)clearTimeout(timer.current);if(recorder.current){recorder.current.onstop=null;recorder.current.stream.getTracks().forEach(track=>track.stop())}if(!loading.current)engine.current?.dispose();if(audioRef.current)URL.revokeObjectURL(audioRef.current)}},[]);
  function getEngine(){return engine.current??(engine.current=new PhonemeEngine())}
  async function load(){loading.current=true;setBusy(true);setStatus('正在準備模型');try{const r=await getEngine().load(model,p=>{if(p.progress!==undefined&&p.total)setStatus(`下載模型 ${Math.round(p.progress/p.total*100)}%`);else if(p.stage)setStatus('正在初始化模型')});setReady(true);setStatus(`已載入 · ${r.source==='memory'?'已在記憶體':r.source==='cache'?'裝置快取':r.source==='network-session-only'?'僅本次使用，無法快取':'下載完成'} · ${r.ms} ms`)}catch(e){setReady(false);setStatus(e instanceof Error?e.message:'載入失敗')}finally{loading.current=false;if(!mounted.current){engine.current?.dispose();engine.current=null}else setBusy(false)}}
- async function evaluate(blob:Blob){setBusy(true);setStatus('正在辨音');try{const pcm=await pcmFromBlob(blob);if(!mounted.current)return;const result=await getEngine().analyze(model,pcm),word=target.trim().toLowerCase();if(!mounted.current)return;setRows(old=>[{...result,target:word,model,decision:judge(result,word)},...old]);if(audioRef.current)URL.revokeObjectURL(audioRef.current);audioRef.current=URL.createObjectURL(blob);setAudio(audioRef.current);setStatus('辨音完成')}catch(e){setStatus(e instanceof Error?e.message:'辨音失敗')}finally{setBusy(false)}}
+ async function evaluate(blob:Blob){setBusy(true);setStatus('正在辨音');try{const pcm=await pcmFromBlob(blob);if(!mounted.current)return;const word=target.trim().toLowerCase(),result=await getEngine().analyze(model,pcm,word);if(!mounted.current)return;setRows(old=>[{...result,target:word,model,decision:judge(result,word)},...old]);if(audioRef.current)URL.revokeObjectURL(audioRef.current);audioRef.current=URL.createObjectURL(blob);setAudio(audioRef.current);setStatus('辨音完成')}catch(e){setStatus(e instanceof Error?e.message:'辨音失敗')}finally{setBusy(false)}}
  async function toggleRecord(){
   if(recording){recorder.current?.stop();return}
   setBusy(true);
@@ -75,7 +103,7 @@ export default function PhonemeLabPage(){
    <p role="status">{status}</p><small>快取可能被瀏覽器清除。模型下載來源為 Hugging Face，運算使用 WASM。精簡模型採 AGPL 授權，商用整合需另行確認。</small>
   </section>
   <section className="panel section"><label>目標單字或句子 <input value={target} maxLength={100} disabled={busy||recording} onChange={e=>setTarget(e.target.value)} /></label>
-   <p>支援對比判斷 {pairs.map(p=>p.slice(0,2).join(' / ')).join('、')}。其他內容只顯示辨識音素。</p>
+   <p>支援對比判斷 {pairs.map(p=>p.slice(0,2).join(' / ')).join('、')}。其他內容只顯示辨識音素。下方會同時列出原判定與新版逐音對齊研究結果。</p>
    <div className="usage-toolbar"><button type="button" disabled={!ready||busy} onClick={()=>void toggleRecord()}>{recording?'結束錄音':'開始錄音'}</button>
    <label>選擇音檔 <input type="file" accept="audio/*" disabled={!ready||busy||recording} onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void evaluate(file)}} /></label></div>
    <small>錄音最長 4 秒。結果只作研究，不作為通關依據。</small>{audio&&<audio controls src={audio} />}

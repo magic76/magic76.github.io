@@ -45,3 +45,31 @@ B 使用約 379 MB 的英文精簡模型及投影權重，以 CPU 為測試基�
 ## 依音素檢查校準資料
 
 針對之前匯出的標註結果執行 `node tools/phoneme-lab/calibrate.mjs report.json`。工具列出不同門檻及每個目標音的正確樣本、替音樣本、誤判、偵測與不確定次數。先前 200 筆資料中，多數音素的替音數量過少，不能據此選擇正式門檻或推論台灣使用者的準確率。
+
+## CTC 逐音對齊研究（C 版，僅管理員）
+
+C 的既有 ONNX 推論不變；同一次 logits 同時跑原本的 greedy 音素序列規則和新的 CTC 對比對齊。對五組最小對比詞，分別計算兩個候選的 CTC forward log likelihood，並用 Viterbi 路徑展示目標音素的約略時間、最高/平均 posterior 及 GOP-style（與逐幀最佳非特殊音素的平均 log posterior 差）。對齊的最大機率路徑不等於實際念對；另以自由 greedy 序列的 CTC 機率與已知其他單字作反證。不相容序列、弱證據、差距太小均保留不確定。前後靜音只在約 20 ms 帧計算中排除，保留 200 ms 緩衝以免截斷輕微子音；不修改原始錄音或 greedy 的輸入，不多跑模型。
+
+實驗門檻：候選機率差至少 log(3)，與自由解碼的對數機率差最多 5，勝出首音峰值至少 0.55，其餘每音至少 0.25。這些不是校準過的答對機率、不是 OpenPronounce 完整訓練評分器，也不會覆蓋原始 0.8 規則或課程通關。兩個結果並列，JSON 增加可選 alignment 及 alignmentMs，保留舊 decision、phones、confidence、ms。模型輸入及音訊不對外傳送。
+
+### 同一 PCM 的離線對照（2027-01-02）
+
+先依上方 prepare.py 下載兩個 C 模型與十段公開單字錄音；B 需另下載 B、裝備 pinned Python 依賴。從根目錄：
+
+```sh
+node tools/phoneme-lab/compare-alignment.mjs ~/.cache/koolo-phonemes compact
+node tools/phoneme-lab/compare-alignment.mjs ~/.cache/koolo-phonemes large
+python tools/phoneme-lab/compare-b.py
+```
+
+FFmpeg 解碼成相同的 16 kHz mono PCM16，B/C 每段 PCM SHA 相符。C 在 Node WASM 單執行緒跑一次推論後比較舊規則與新版；B 運行 pinned OpenPronounce 1.1.0 的訓練評分器與逐詞報告，關閉額外的 TTS/DTW、轉錄及 pitch contour，依可靠性與 errors 判讀，**B 的整字旗標不等同 C 的最小對比首音判斷**。下表是本次十段公開語料、每段分別配正確和相反目標的診斷，不是獨立統計樣本或台灣口音測試：
+
+| 引擎 | 正確目標確認／誤判／不確定（10） | 錯誤目標抓到／誤接受／不確定（10） |
+| --- | --- | --- |
+| C compact 舊 | 6 / 0 / 4 | 6 / 0 / 4 |
+| C compact 對齊 | 7 / 1 / 2 | 7 / 1 / 2 |
+| C large 舊 | 9 / 0 / 1 | 9 / 0 / 1 |
+| C large 對齊 | 9 / 0 / 1 | 9 / 0 / 1 |
+| B OpenPronounce 訓練評分 | 9 / 0 / 1 | 3 / 6 / 1 |
+
+另將每段音檔和其他四組對比詞配對（40 個不相關目標／模型）。初版 compact 對齊在 2/40 仍給出候選結論；加入自由解碼確切為其他已知詞時不強制對齊的保護後，兩個 C 模型都為 0/40，這是同組資料上的回測、不是獨立驗證。Compact 仍將一段原本正確的 thick 判為 s 方向，不能宣稱新演算法更準。此環境的 benchmark 中位推論約 compact 667 ms、large 2960 ms，額外對齊約 1.6 / 3.2 ms；B 排除冷啟動的每次完整評估約 416 ms。不同執行環境不可直接等同手機，S25 的新路徑仍需實測。下一步應使用具備真人標註且未參與調整的台灣學習者錄音，再決定是否採用。
