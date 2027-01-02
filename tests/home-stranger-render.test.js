@@ -36,7 +36,7 @@ test("new visitor renders the production stranger message",()=>{
  const Message=loadMessage();
  const html=renderToStaticMarkup(React.createElement(Message,{title:"A first line starts here",description:"Try one short sentence with a tutor.",cta:"Find my first line",onClick:()=>{}}));
  assert.match(html,/<h2>A first line starts here<\/h2>/);
- assert.match(html,/href="\/start\\?utm_source=home_stranger"/);
+ assert.match(html,/href="\/start\?utm_source=home_stranger"/);
  assert.match(html,/>Find my first line<\/a>/);
 });
 
