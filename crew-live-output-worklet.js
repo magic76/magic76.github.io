@@ -9,6 +9,9 @@ class CrewLiveOutputProcessor extends AudioWorkletProcessor {
     this.playing=false;
     this.forceOutput=false;
     this.fadeRemaining=0;
+    this.starved=false;
+    this.edgeGain=1;
+    this.turnOpen=false;
     this.stretch=null;
     this.startThresholdSamples=Math.max(256,Math.round(sampleRate*0.12));
 
@@ -18,6 +21,7 @@ class CrewLiveOutputProcessor extends AudioWorkletProcessor {
         const source=new Float32Array(message.samples);
         const converted=this.resample(source,Number(message.sampleRate)||24000,sampleRate);
         if(converted.length){
+          this.turnOpen=true;
           const rawTempo=Number(message.tempo);
           const tempo=Number.isFinite(rawTempo)&&rawTempo>=0.8&&rawTempo<=1.5?rawTempo:1;
           if(!this.stretch&&tempo!==1)this.stretch={tempo,input:new Float32Array(0),base:0,total:0,produced:0,tail:null};
@@ -38,6 +42,9 @@ class CrewLiveOutputProcessor extends AudioWorkletProcessor {
         this.playing=false;
         this.forceOutput=false;
         this.fadeRemaining=0;
+        this.starved=false;
+        this.edgeGain=1;
+        this.turnOpen=false;
         this.stretch=null;
         this.port.postMessage({type:'output-drained'});
       }else if(message.type==='turn-complete'){
@@ -46,7 +53,8 @@ class CrewLiveOutputProcessor extends AudioWorkletProcessor {
           this.stretch=null;
           this.postQueueState();
         }
-        this.forceOutput=true;
+        this.turnOpen=false;
+        this.forceOutput=this.samples>0;
       }
     };
   }
@@ -143,11 +151,22 @@ class CrewLiveOutputProcessor extends AudioWorkletProcessor {
 
     if(!this.playing&&this.samples>0&&(this.forceOutput||this.samples>=this.startThresholdSamples)){
       this.playing=true;
-      this.fadeRemaining=Math.min(128,this.samples);
+      this.fadeRemaining=128;
+      this.edgeGain=1;
+      this.starved=false;
       this.port.postMessage({type:'output-started'});
     }
 
     if(!this.playing)return;
+
+    // A streaming PCM buffer can run out on a nonzero sample. Taper only
+    // its final 128 samples so a network gap never creates a hard edge.
+    const taper=this.samples>0&&this.samples<channel.length+128;
+    if(this.starved&&this.samples>0){
+      this.fadeRemaining=128;
+      this.edgeGain=1;
+      this.starved=false;
+    }
 
     while(out<channel.length&&this.queue.length){
       const head=this.queue[0];
@@ -158,6 +177,11 @@ class CrewLiveOutputProcessor extends AudioWorkletProcessor {
         if(this.fadeRemaining>0){
           value*=1-(this.fadeRemaining/128);
           this.fadeRemaining--;
+        }
+        if(taper||this.edgeGain<1){
+          const target=taper?Math.min(1,(this.samples-i-1)/127):1;
+          this.edgeGain=Math.min(target,this.edgeGain+1/127);
+          value*=this.edgeGain;
         }
         channel[out+i]=value;
       }
@@ -170,6 +194,10 @@ class CrewLiveOutputProcessor extends AudioWorkletProcessor {
       }
     }
 
+    if(this.samples===0&&this.turnOpen&&!this.starved){
+      this.starved=true;
+      this.port.postMessage({type:'output-underrun'});
+    }
     if(this.playing&&this.samples===0&&this.queue.length===0&&!this.stretch){
       this.playing=false;
       this.forceOutput=false;
