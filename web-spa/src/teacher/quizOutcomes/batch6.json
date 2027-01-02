@@ -1,0 +1,1003 @@
+{
+  "see-watch-look": {
+    "question": "Max and I found a security video. I need him to follow every moment from start to finish, not just glance at the screen. What should I say?",
+    "choices": [
+      {
+        "label": "Look at the screen for a second.",
+        "reply": "Oh, there's a tail! That's all I caught.",
+        "correct": false,
+        "visual": {
+          "action": "point",
+          "prop": "laptop",
+          "to": "middle",
+          "actor": "cat",
+          "caption": "Quick glance"
+        }
+      },
+      {
+        "label": "Can you see the dog's tail?",
+        "reply": "Yes, I can see it right there!",
+        "correct": false,
+        "visual": {
+          "action": "look",
+          "prop": "laptop",
+          "to": "near",
+          "actor": "cat",
+          "caption": "Tail spotted"
+        }
+      },
+      {
+        "label": "Watch the whole video with me.",
+        "reply": "Aha! Dad was paying the dog in treats!",
+        "correct": true,
+        "visual": {
+          "action": "sit",
+          "prop": "laptop",
+          "anchor": "clock",
+          "to": "middle",
+          "actor": "cat",
+          "caption": "Whole video"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "我和 Max 找到一段監視器影片。我想要他從頭到尾看完，而不是只瞄一眼螢幕。我該怎麼說？",
+        "喔，有條尾巴！我只看到這些。",
+        "有！我就在那裡看到牠的尾巴！",
+        "啊哈！原來爸爸一直拿零食付狗狗工錢！"
+      ],
+      "zh-CN": [
+        "我和 Max 找到一段监控视频。我想让他从头到尾看完，而不是只瞄一眼屏幕。我该怎么说？",
+        "哦，有条尾巴！我只看到这些。",
+        "有！我就在那儿看到它的尾巴！",
+        "啊哈！原来爸爸一直拿零食付狗狗工钱！"
+      ],
+      "ja": [
+        "マックスと防犯カメラの映像を見つけた。画面をちらっと見るだけでなく、最初から最後まで見てほしい。何と言えばいい？",
+        "あっ、しっぽだ！それしか見えなかったよ。",
+        "うん、あそこに見えるよ！",
+        "なるほど！お父さんがおやつを報酬にしてたんだ！"
+      ],
+      "ko": [
+        "맥스와 CCTV 영상을 발견했어. 화면을 잠깐 보는 게 아니라 처음부터 끝까지 봐 줬으면 해. 뭐라고 말할까?",
+        "어, 꼬리다! 그것밖에 못 봤어.",
+        "응, 바로 저기 보여!",
+        "아하! 아빠가 강아지에게 간식을 보수로 주고 있었네!"
+      ],
+      "es": [
+        "Max y yo encontramos un vídeo de seguridad. Quiero que vea todo, de principio a fin, y no solo eche un vistazo. ¿Qué le digo?",
+        "¡Oh, una cola! Es lo único que vi.",
+        "¡Sí, la veo justo ahí!",
+        "¡Ajá! ¡Papá le estaba pagando al perro con golosinas!"
+      ],
+      "fr": [
+        "Max et moi avons trouvé une vidéo de surveillance. Je veux qu’il suive tout, du début à la fin, sans simplement jeter un coup d’œil. Que lui dire ?",
+        "Oh, une queue ! C’est tout ce que j’ai aperçu.",
+        "Oui, je la vois juste là !",
+        "Ah ! Papa payait le chien en friandises !"
+      ],
+      "de": [
+        "Max und ich haben ein Überwachungsvideo gefunden. Er soll es von Anfang bis Ende verfolgen, nicht nur kurz auf den Bildschirm schauen. Was sage ich?",
+        "Oh, ein Schwanz! Mehr habe ich nicht gesehen.",
+        "Ja, ich sehe ihn genau dort!",
+        "Aha! Papa hat den Hund mit Leckerlis bezahlt!"
+      ],
+      "id": [
+        "Max dan aku menemukan video CCTV. Aku ingin dia menonton setiap kejadian dari awal sampai akhir, bukan cuma melirik layar. Apa yang harus kukatakan?",
+        "Oh, ada ekor! Hanya itu yang kulihat.",
+        "Ya, aku bisa melihatnya di situ!",
+        "Aha! Ternyata Ayah membayar si anjing dengan camilan!"
+      ],
+      "pt-BR": [
+        "Max e eu encontramos um vídeo de segurança. Quero que ele acompanhe tudo do começo ao fim, e não só dê uma olhada na tela. O que digo?",
+        "Ah, um rabo! Foi só o que vi.",
+        "Sim, dá para ver bem ali!",
+        "Ahá! O papai estava pagando o cachorro com petiscos!"
+      ],
+      "th": [
+        "ฉันกับแม็กซ์พบคลิปจากกล้องวงจรปิด ฉันอยากให้เขาดูตั้งแต่ต้นจนจบ ไม่ใช่แค่เหลือบมองหน้าจอ ควรพูดว่าอะไร?",
+        "โอ้ มีหางด้วย! ฉันเห็นแค่นั้นเอง",
+        "เห็นสิ อยู่ตรงนั้นไง!",
+        "อ๋อ! พ่อให้ขนมเป็นค่าจ้างเจ้าหมานี่เอง!"
+      ],
+      "vi": [
+        "Tôi và Max tìm được một đoạn video an ninh. Tôi muốn cậu ấy theo dõi từ đầu đến cuối, không chỉ liếc màn hình. Tôi nên nói gì?",
+        "Ồ, có cái đuôi! Tớ chỉ kịp thấy thế.",
+        "Có, tớ thấy nó ngay kia!",
+        "À ha! Bố trả công cho chú chó bằng đồ ăn vặt!"
+      ]
+    }
+  },
+  "listen-vs-hear": {
+    "question": "Dad has stopped singing upstairs. I want to know whether the neighbors have sent Max a message, not whether he can hear a sound. What should I ask?",
+    "choices": [
+      {
+        "label": "Can you hear anything upstairs?",
+        "reply": "Not anymore. It's quiet up there.",
+        "correct": false,
+        "visual": {
+          "action": "look",
+          "prop": "door",
+          "to": "top",
+          "actor": "cat",
+          "caption": "No sound"
+        }
+      },
+      {
+        "label": "Have you heard from the neighbors?",
+        "reply": "Yes! They texted me. They want another song tomorrow!",
+        "correct": true,
+        "visual": {
+          "action": "show",
+          "prop": "phone",
+          "to": "duck",
+          "actor": "cat",
+          "caption": "New message"
+        }
+      },
+      {
+        "label": "Listen to the song for a moment.",
+        "reply": "Wait, I'll listen to that recording.",
+        "correct": false,
+        "visual": {
+          "action": "listen",
+          "prop": "music",
+          "anchor": "phone",
+          "to": "near",
+          "actor": "cat",
+          "caption": "Listening"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "爸爸已經沒在樓上唱歌了。我想知道鄰居有沒有傳消息給 Max，而不是他有沒有聽見聲音。我該怎麼問？",
+        "沒了，樓上很安靜。",
+        "有！他們傳訊息給我，想明天再聽一首歌！",
+        "等等，我來仔細聽那段錄音。"
+      ],
+      "zh-CN": [
+        "爸爸已经不在楼上唱歌了。我想知道邻居有没有给 Max 发消息，而不是他有没有听见声音。我该怎么问？",
+        "没了，楼上很安静。",
+        "有！他们发消息给我，想明天再听一首歌！",
+        "等等，我来仔细听那段录音。"
+      ],
+      "ja": [
+        "お父さんはもう上の階で歌っていない。音が聞こえるかではなく、近所の人からマックスに連絡があったか知りたい。何と聞けばいい？",
+        "もう聞こえないよ。上は静かだね。",
+        "うん！メッセージが来たよ。明日も一曲聴きたいって！",
+        "待って、その録音を聴いてみるよ。"
+      ],
+      "ko": [
+        "아빠가 이제 위층에서 노래하지 않아. 소리가 들리는지가 아니라 이웃들이 맥스에게 연락했는지 알고 싶어. 어떻게 물어볼까?",
+        "이제 안 들려. 위층은 조용해.",
+        "응! 문자 왔어. 내일 또 한 곡 듣고 싶대!",
+        "잠깐, 그 녹음을 들어 볼게."
+      ],
+      "es": [
+        "Papá ha dejado de cantar arriba. Quiero saber si los vecinos han contactado con Max, no si oye algún ruido. ¿Qué pregunto?",
+        "Ya no. Arriba está todo tranquilo.",
+        "¡Sí! Me escribieron. ¡Quieren otra canción mañana!",
+        "Espera, voy a escuchar esa grabación."
+      ],
+      "fr": [
+        "Papa ne chante plus à l’étage. Je voudrais savoir si les voisins ont envoyé un message à Max, pas s’il entend un bruit. Que demander ?",
+        "Plus maintenant. C’est calme là-haut.",
+        "Oui ! Ils m’ont écrit. Ils veulent une autre chanson demain !",
+        "Attends, je vais écouter cet enregistrement."
+      ],
+      "de": [
+        "Papa singt oben nicht mehr. Ich will wissen, ob die Nachbarn Max eine Nachricht geschickt haben, nicht ob er etwas hört. Was frage ich?",
+        "Nicht mehr. Oben ist es ruhig.",
+        "Ja! Sie haben mir geschrieben. Morgen möchten sie noch ein Lied hören!",
+        "Warte, ich höre mir die Aufnahme an."
+      ],
+      "id": [
+        "Ayah sudah berhenti bernyanyi di lantai atas. Aku ingin tahu apakah para tetangga menghubungi Max, bukan apakah dia mendengar suara. Apa yang kutanyakan?",
+        "Sudah tidak. Di atas sepi.",
+        "Ya! Mereka mengirim pesan. Besok mereka mau dengar satu lagu lagi!",
+        "Tunggu, aku akan mendengarkan rekamannya."
+      ],
+      "pt-BR": [
+        "O papai parou de cantar lá em cima. Quero saber se os vizinhos mandaram uma mensagem para Max, não se ele ouve um som. O que pergunto?",
+        "Agora não. Está tudo quieto lá em cima.",
+        "Sim! Eles me mandaram uma mensagem. Querem outra música amanhã!",
+        "Espera, vou ouvir essa gravação."
+      ],
+      "th": [
+        "พ่อเลิกร้องเพลงชั้นบนแล้ว ฉันอยากรู้ว่าเพื่อนบ้านส่งข้อความหาแม็กซ์หรือยัง ไม่ใช่ว่าเขาได้ยินเสียงอะไร ควรถามว่าอะไร?",
+        "ไม่แล้ว ข้างบนเงียบเลย",
+        "ส่งแล้ว! พวกเขาส่งข้อความมาบอกว่าอยากฟังอีกเพลงพรุ่งนี้!",
+        "เดี๋ยวนะ ฉันจะตั้งใจฟังเสียงที่อัดไว้"
+      ],
+      "vi": [
+        "Bố đã ngừng hát trên tầng. Tôi muốn biết hàng xóm có nhắn tin cho Max không, chứ không phải cậu ấy nghe được âm thanh nào. Tôi nên hỏi gì?",
+        "Không còn nghe thấy gì nữa. Trên đó yên tĩnh rồi.",
+        "Có! Họ nhắn cho tớ. Họ muốn nghe thêm một bài ngày mai!",
+        "Đợi chút, tớ sẽ nghe kỹ bản ghi âm ấy."
+      ]
+    }
+  },
+  "will-vs-going-to": {
+    "question": "A seagull is diving toward the sandwich with the ring inside. I suddenly decide to help by catching the bird right now. What should I say?",
+    "choices": [
+      {
+        "label": "I'm going to propose at sunset.",
+        "reply": "Your plan sounds lovely, but the sandwich!",
+        "correct": false,
+        "visual": {
+          "action": "show",
+          "prop": "heart",
+          "to": "duck",
+          "actor": "cat",
+          "caption": "Later plan"
+        }
+      },
+      {
+        "label": "It's going to grab the sandwich!",
+        "reply": "You're right! There it goes!",
+        "correct": false,
+        "visual": {
+          "action": "carry",
+          "prop": "sandwich",
+          "to": "top",
+          "actor": "cat",
+          "caption": "Sandwich gone",
+          "from": "middle"
+        }
+      },
+      {
+        "label": "I'll catch it! You save the ring!",
+        "reply": "Quick! I'll get the ring!",
+        "correct": true,
+        "visual": {
+          "action": "jump",
+          "prop": "sandwich",
+          "anchor": "heart",
+          "to": "top",
+          "actor": "duck",
+          "caption": "Rescue now",
+          "from": "middle"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "海鷗正向藏著戒指的三明治俯衝。我臨時決定現在就出手抓住牠。我該怎麼說？",
+        "你的計畫真浪漫，可是三明治啊！",
+        "你說得對！牠叼走了！",
+        "快！我來救戒指！"
+      ],
+      "zh-CN": [
+        "海鸥正朝藏着戒指的三明治俯冲。我临时决定现在就出手抓住它。我该怎么说？",
+        "你的计划真浪漫，可是三明治啊！",
+        "你说得对！它叼走了！",
+        "快！我来救戒指！"
+      ],
+      "ja": [
+        "カモメが指輪を隠したサンドイッチに向かって急降下している。今すぐ捕まえて助けようと、とっさに決めた。何と言えばいい？",
+        "ロマンチックな計画だね。でもサンドイッチが！",
+        "そのとおり！持っていかれた！",
+        "早く！僕が指輪を取るよ！"
+      ],
+      "ko": [
+        "갈매기가 반지를 숨긴 샌드위치로 급강하하고 있어. 지금 당장 갈매기를 잡아서 돕기로 순간적으로 결정했어. 뭐라고 말할까?",
+        "계획은 로맨틱한데, 샌드위치가!",
+        "맞아! 물고 갔어!",
+        "빨리! 내가 반지를 구할게!"
+      ],
+      "es": [
+        "Una gaviota se lanza hacia el sándwich con el anillo dentro. Decido de repente ayudar atrapándola ahora mismo. ¿Qué digo?",
+        "Tu plan suena precioso, ¡pero el sándwich!",
+        "¡Tienes razón! ¡Se lo lleva!",
+        "¡Rápido! ¡Yo rescato el anillo!"
+      ],
+      "fr": [
+        "Une mouette plonge vers le sandwich qui cache la bague. Je décide sur le coup de l’attraper tout de suite pour aider. Que dire ?",
+        "Ton projet est romantique, mais le sandwich !",
+        "Tu as raison ! Elle l’emporte !",
+        "Vite ! Je récupère la bague !"
+      ],
+      "de": [
+        "Eine Möwe stürzt sich auf das Sandwich mit dem Ring darin. Ich entschließe mich spontan, sofort zu helfen und den Vogel zu fangen. Was sage ich?",
+        "Dein Plan klingt romantisch, aber das Sandwich!",
+        "Du hast recht! Da fliegt es weg!",
+        "Schnell! Ich rette den Ring!"
+      ],
+      "id": [
+        "Seekor camar menukik ke arah sandwich yang berisi cincin. Aku spontan memutuskan untuk membantu dengan menangkap burung itu sekarang juga. Apa yang kukatakan?",
+        "Rencanamu romantis, tapi sandwich-nya!",
+        "Kamu benar! Dibawanya kabur!",
+        "Cepat! Aku akan menyelamatkan cincinnya!"
+      ],
+      "pt-BR": [
+        "Uma gaivota mergulha em direção ao sanduíche com o anel dentro. Decido de repente ajudar, pegando a ave agora mesmo. O que digo?",
+        "Seu plano é romântico, mas o sanduíche!",
+        "Você tem razão! Lá vai ele!",
+        "Rápido! Vou salvar o anel!"
+      ],
+      "th": [
+        "นกนางนวลกำลังโฉบเข้าหาแซนด์วิชที่ซ่อนแหวนไว้ ฉันตัดสินใจทันทีว่าจะช่วยจับนกเดี๋ยวนี้ ควรพูดว่าอะไร?",
+        "แผนของเธอโรแมนติกมาก แต่ว่าแซนด์วิชล่ะ!",
+        "พูดถูก! มันคาบไปแล้ว!",
+        "เร็วเข้า! ฉันจะเอาแหวนคืนมา!"
+      ],
+      "vi": [
+        "Một con mòng biển đang lao xuống chiếc sandwich giấu nhẫn bên trong. Tôi chợt quyết định giúp bằng cách bắt con chim ngay bây giờ. Tôi nên nói gì?",
+        "Kế hoạch của bạn lãng mạn thật, nhưng chiếc sandwich kìa!",
+        "Bạn nói đúng! Nó tha đi mất rồi!",
+        "Nhanh! Tớ sẽ cứu chiếc nhẫn!"
+      ]
+    }
+  },
+  "win-vs-beat": {
+    "question": "Grandpa beat me in ping-pong. I want to tell Max exactly who Grandpa defeated, rather than say how many points he scored or just name the match result. What should I say?",
+    "choices": [
+      {
+        "label": "Grandpa scored a point.",
+        "reply": "One point to Grandpa! Keep playing!",
+        "correct": false,
+        "visual": {
+          "action": "raise",
+          "prop": "ball",
+          "to": "top",
+          "actor": "cat",
+          "caption": "+1 point"
+        }
+      },
+      {
+        "label": "Grandpa won the match.",
+        "reply": "The trophy goes to Grandpa!",
+        "correct": false,
+        "visual": {
+          "action": "celebrate",
+          "prop": "star",
+          "to": "top",
+          "actor": "cat",
+          "caption": "Match winner"
+        }
+      },
+      {
+        "label": "Grandpa beat me.",
+        "reply": "Oh, you were the opponent Grandpa defeated!",
+        "correct": true,
+        "visual": {
+          "action": "point",
+          "prop": "ball",
+          "to": "duck",
+          "actor": "cat",
+          "caption": "Grandpa 11 : You 1",
+          "from": "cat"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "我跟阿公打桌球輸了。我想確切告訴 Max 阿公打敗了誰，而不是說他得了幾分或只說比賽結果。我該怎麼說？",
+        "阿公拿一分！繼續打！",
+        "獎盃要頒給阿公！",
+        "喔，所以你就是被阿公打敗的對手！"
+      ],
+      "zh-CN": [
+        "我跟爷爷打乒乓球输了。我想确切告诉 Max 爷爷打败了谁，而不是说他得了几分或只说比赛结果。我该怎么说？",
+        "爷爷得一分！继续打！",
+        "奖杯要颁给爷爷！",
+        "哦，所以你就是被爷爷打败的对手！"
+      ],
+      "ja": [
+        "おじいちゃんとの卓球で負けた。点数や試合の結果だけでなく、おじいちゃんが誰を負かしたのかマックスに伝えたい。何と言えばいい？",
+        "おじいちゃんに一点！試合は続くよ！",
+        "トロフィーはおじいちゃんのものだ！",
+        "ああ、おじいちゃんに負けた相手は君だったんだ！"
+      ],
+      "ko": [
+        "할아버지와 탁구를 치다가 졌어. 점수나 경기 결과만 말하는 게 아니라 할아버지가 누구를 이겼는지 맥스에게 정확히 말하고 싶어. 뭐라고 할까?",
+        "할아버지 1점! 계속하자!",
+        "트로피는 할아버지 거야!",
+        "아, 할아버지가 이긴 상대가 너였구나!"
+      ],
+      "es": [
+        "El abuelo me ganó al ping-pong. Quiero decirle a Max exactamente a quién venció, no cuántos puntos anotó ni solo el resultado del partido. ¿Qué digo?",
+        "¡Un punto para el abuelo! ¡Sigan jugando!",
+        "¡El trofeo es para el abuelo!",
+        "¡Ah, tú eras el rival al que venció el abuelo!"
+      ],
+      "fr": [
+        "Papy m’a battu au ping-pong. Je veux dire à Max précisément qui Papy a battu, plutôt que donner ses points ou seulement le résultat du match. Que dire ?",
+        "Un point pour Papy ! Continuez !",
+        "Le trophée revient à Papy !",
+        "Ah, c’est toi que Papy a battu !"
+      ],
+      "de": [
+        "Opa hat mich beim Tischtennis geschlagen. Ich will Max genau sagen, wen Opa besiegt hat, nicht wie viele Punkte er erzielte oder nur das Spielergebnis. Was sage ich?",
+        "Ein Punkt für Opa! Weiterspielen!",
+        "Der Pokal geht an Opa!",
+        "Ach, du warst der Gegner, den Opa besiegt hat!"
+      ],
+      "id": [
+        "Kakek mengalahkanku dalam pingpong. Aku ingin memberi tahu Max siapa tepatnya yang dikalahkan Kakek, bukan berapa poin yang dia cetak atau sekadar hasil pertandingan. Apa yang kukatakan?",
+        "Satu poin untuk Kakek! Lanjutkan permainan!",
+        "Pialanya untuk Kakek!",
+        "Oh, kamu lawan yang dikalahkan Kakek!"
+      ],
+      "pt-BR": [
+        "O vovô me venceu no pingue-pongue. Quero contar ao Max exatamente quem ele derrotou, não quantos pontos marcou nem só o resultado da partida. O que digo?",
+        "Um ponto para o vovô! Continuem jogando!",
+        "O troféu é do vovô!",
+        "Ah, então foi você que o vovô venceu!"
+      ],
+      "th": [
+        "คุณปู่ชนะฉันในการเล่นปิงปอง ฉันอยากบอกแม็กซ์ให้ชัดว่าคุณปู่ชนะใคร ไม่ใช่บอกคะแนนหรือแค่ผลการแข่งขัน ควรพูดว่าอะไร?",
+        "คุณปู่ได้หนึ่งแต้ม! เล่นต่อเลย!",
+        "ถ้วยรางวัลเป็นของคุณปู่!",
+        "อ๋อ! เธอนี่เองคือคู่แข่งที่คุณปู่เอาชนะ!"
+      ],
+      "vi": [
+        "Ông đã thắng tôi trong trận bóng bàn. Tôi muốn nói chính xác với Max ông đã đánh bại ai, chứ không phải ông ghi bao nhiêu điểm hay chỉ nói kết quả trận đấu. Tôi nên nói gì?",
+        "Một điểm cho ông! Chơi tiếp nào!",
+        "Chiếc cúp thuộc về ông!",
+        "Ồ, vậy cậu chính là đối thủ mà ông đánh bại!"
+      ]
+    }
+  },
+  "miss": {
+    "question": "Max is away for the month. I want to tell him I wish he were here with me, not discuss the calendar or apologize for missing an appointment. What should I say?",
+    "choices": [
+      {
+        "label": "I need to check the date.",
+        "reply": "Let's check Friday the thirteenth.",
+        "correct": false,
+        "visual": {
+          "action": "look",
+          "prop": "clock",
+          "to": "middle",
+          "actor": "cat",
+          "caption": "Check the date"
+        }
+      },
+      {
+        "label": "I miss you. Can we video chat?",
+        "reply": "I miss you too! Let me call you.",
+        "correct": true,
+        "visual": {
+          "action": "show",
+          "prop": "phone",
+          "anchor": "heart",
+          "to": "duck",
+          "actor": "cat",
+          "caption": "Video call"
+        }
+      },
+      {
+        "label": "I'm sorry I missed our date.",
+        "reply": "I waited at the café for hours!",
+        "correct": false,
+        "visual": {
+          "action": "wait",
+          "prop": "coffee",
+          "anchor": "table",
+          "to": "right",
+          "actor": "cat",
+          "caption": "Empty seat"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "Max 這一個月不在。我想告訴他我希望他就在我身邊，而不是查日期或為錯過約會道歉。我該怎麼說？",
+        "我們查一下十三號星期五。",
+        "我也很想你！我來打給你。",
+        "我在咖啡廳等了好幾個小時！"
+      ],
+      "zh-CN": [
+        "Max 这个月不在。我想告诉他我希望他就在我身边，而不是查日期或为错过约会道歉。我该怎么说？",
+        "我们查一下十三号星期五。",
+        "我也很想你！我来打给你。",
+        "我在咖啡厅等了好几个小时！"
+      ],
+      "ja": [
+        "マックスは一か月留守にしている。日付を確認したり約束を忘れたことを謝ったりするのではなく、そばにいてほしいと伝えたい。何と言えばいい？",
+        "13日の金曜日か、確認しよう。",
+        "僕も会いたいよ！電話するね。",
+        "カフェで何時間も待ってたんだよ！"
+      ],
+      "ko": [
+        "맥스가 한 달 동안 멀리 있어. 날짜를 확인하거나 약속을 놓친 걸 사과하기보다 곁에 있었으면 좋겠다는 마음을 전하고 싶어. 뭐라고 말할까?",
+        "13일 금요일인지 확인해 보자.",
+        "나도 보고 싶어! 내가 영상 통화 걸게.",
+        "카페에서 몇 시간이나 기다렸어!"
+      ],
+      "es": [
+        "Max está fuera todo el mes. Quiero decirle que ojalá estuviera aquí conmigo, no consultar el calendario ni disculparme por faltar a una cita. ¿Qué digo?",
+        "Comprobemos el viernes trece.",
+        "¡Yo también te echo de menos! Te llamo.",
+        "¡Esperé horas en la cafetería!"
+      ],
+      "fr": [
+        "Max est absent tout le mois. Je veux lui dire que j’aimerais qu’il soit là avec moi, pas vérifier la date ni m’excuser d’avoir manqué un rendez-vous. Que dire ?",
+        "Vérifions le vendredi 13.",
+        "Tu me manques aussi ! Je t’appelle.",
+        "J’ai attendu des heures au café !"
+      ],
+      "de": [
+        "Max ist einen Monat weg. Ich möchte ihm sagen, dass ich ihn gern hier bei mir hätte, statt den Kalender zu prüfen oder mich für ein verpasstes Treffen zu entschuldigen. Was sage ich?",
+        "Schauen wir nach: Freitag, der Dreizehnte.",
+        "Du fehlst mir auch! Ich rufe dich an.",
+        "Ich habe stundenlang im Café gewartet!"
+      ],
+      "id": [
+        "Max pergi selama sebulan. Aku ingin mengatakan bahwa aku berharap dia ada di sini bersamaku, bukan mengecek kalender atau meminta maaf karena melewatkan janji. Apa yang kukatakan?",
+        "Mari kita cek Jumat tanggal tiga belas.",
+        "Aku juga merindukanmu! Aku telepon kamu.",
+        "Aku menunggu berjam-jam di kafe!"
+      ],
+      "pt-BR": [
+        "Max está fora durante o mês. Quero dizer que queria que ele estivesse aqui comigo, não conferir o calendário nem me desculpar por perder um encontro. O que digo?",
+        "Vamos conferir a sexta-feira 13.",
+        "Também estou com saudade! Vou te ligar.",
+        "Fiquei horas esperando no café!"
+      ],
+      "th": [
+        "แม็กซ์ไม่อยู่ตลอดเดือนนี้ ฉันอยากบอกว่าคิดถึงและอยากให้เขาอยู่ข้าง ๆ ไม่ใช่คุยเรื่องปฏิทินหรือขอโทษที่พลาดนัด ควรพูดว่าอะไร?",
+        "มาดูวันศุกร์ที่สิบสามกัน",
+        "ฉันก็คิดถึงเธอ! เดี๋ยวโทรหาเธอนะ",
+        "ฉันรออยู่ที่ร้านกาแฟตั้งหลายชั่วโมง!"
+      ],
+      "vi": [
+        "Max đi xa cả tháng. Tôi muốn nói rằng tôi ước cậu ấy ở đây cùng mình, chứ không bàn lịch hay xin lỗi vì lỡ hẹn. Tôi nên nói gì?",
+        "Cùng kiểm tra thứ Sáu ngày 13 nào.",
+        "Tớ cũng nhớ cậu! Để tớ gọi nhé.",
+        "Tớ đã đợi hàng giờ ở quán cà phê!"
+      ]
+    }
+  },
+  "right": {
+    "question": "Max is driving with the map open. He asks if we are lost, and I know his guess is correct. I only want to confirm it, not tell him to turn or stop. What should I say?",
+    "choices": [
+      {
+        "label": "Turn right at the barn.",
+        "reply": "Whoops! I'm turning into the cornfield!",
+        "correct": false,
+        "visual": {
+          "action": "turn",
+          "prop": "car",
+          "anchor": "road",
+          "to": "right",
+          "actor": "cat",
+          "caption": "Right turn",
+          "from": "middle"
+        }
+      },
+      {
+        "label": "Stop the car right now.",
+        "reply": "Whoa! Hit the brakes!",
+        "correct": false,
+        "visual": {
+          "action": "wait",
+          "prop": "car",
+          "anchor": "road",
+          "to": "middle",
+          "actor": "cat",
+          "caption": "Stopped",
+          "from": "middle"
+        }
+      },
+      {
+        "label": "That's right. We're lost.",
+        "reply": "Oh! Let's check the map again.",
+        "correct": true,
+        "visual": {
+          "action": "show",
+          "prop": "book",
+          "anchor": "road",
+          "to": "duck",
+          "actor": "cat",
+          "caption": "Correct: lost"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "Max 正在開車，地圖已經打開。他問我們是不是迷路了，而我知道他猜對了。我只想確認他說得對，不是叫他轉彎或停車。我該怎麼說？",
+        "糟糕！我轉進玉米田了！",
+        "哇！踩煞車！",
+        "喔！我們再看一下地圖吧。"
+      ],
+      "zh-CN": [
+        "Max 正在开车，地图已经打开。他问我们是不是迷路了，而我知道他猜对了。我只想确认他说得对，不是叫他转弯或停车。我该怎么说？",
+        "糟糕！我转进玉米地了！",
+        "哇！踩刹车！",
+        "哦！我们再看一下地图吧。"
+      ],
+      "ja": [
+        "マックスが地図を開いて運転している。道に迷ったのかと聞かれ、彼の推測は正しいと分かっている。曲がれとも止まれとも言わず、ただ肯定したい。何と言えばいい？",
+        "おっと！トウモロコシ畑に入っちゃう！",
+        "うわっ！ブレーキだ！",
+        "ああ！もう一度地図を確認しよう。"
+      ],
+      "ko": [
+        "맥스가 지도를 펼쳐 놓고 운전하고 있어. 길을 잃었냐고 묻는데 그 말이 맞아. 방향을 바꾸거나 멈추라고 하지 않고 맞다고 확인만 해 주고 싶어. 뭐라고 할까?",
+        "이런! 옥수수밭으로 들어가고 있어!",
+        "으악! 브레이크!",
+        "아! 지도를 다시 확인해 보자."
+      ],
+      "es": [
+        "Max conduce con el mapa abierto. Pregunta si estamos perdidos y sé que ha acertado. Solo quiero confirmarlo, no decirle que gire o pare. ¿Qué digo?",
+        "¡Uy! ¡Me estoy metiendo en el maizal!",
+        "¡Guau! ¡Frena!",
+        "¡Ah! Volvamos a consultar el mapa."
+      ],
+      "fr": [
+        "Max conduit avec la carte ouverte. Il demande si nous sommes perdus, et je sais qu’il a raison. Je veux simplement le confirmer, pas lui dire de tourner ou de s’arrêter. Que dire ?",
+        "Oups ! Je tourne dans le champ de maïs !",
+        "Oh là ! On freine !",
+        "Ah ! Regardons encore la carte."
+      ],
+      "de": [
+        "Max fährt mit geöffneter Karte. Er fragt, ob wir uns verfahren haben, und ich weiß, dass seine Vermutung stimmt. Ich will das nur bestätigen, nicht abbiegen oder anhalten lassen. Was sage ich?",
+        "Ups! Ich biege ins Maisfeld ab!",
+        "Huch! Auf die Bremse!",
+        "Ach! Schauen wir noch mal auf die Karte."
+      ],
+      "id": [
+        "Max sedang menyetir dengan peta terbuka. Dia bertanya apakah kami tersesat, dan aku tahu tebakannya benar. Aku hanya ingin mengiyakan, bukan menyuruhnya belok atau berhenti. Apa yang kukatakan?",
+        "Waduh! Aku malah belok ke ladang jagung!",
+        "Wah! Injak rem!",
+        "Oh! Ayo cek petanya lagi."
+      ],
+      "pt-BR": [
+        "Max está dirigindo com o mapa aberto. Ele pergunta se estamos perdidos, e sei que acertou. Quero apenas confirmar, não mandar virar ou parar. O que digo?",
+        "Ops! Estou entrando no milharal!",
+        "Opa! Pisa no freio!",
+        "Ah! Vamos conferir o mapa de novo."
+      ],
+      "th": [
+        "แม็กซ์กำลังขับรถโดยเปิดแผนที่ไว้ เขาถามว่าพวกเราหลงทางหรือเปล่า และฉันรู้ว่าเขาเดาถูก ฉันแค่อยากยืนยัน ไม่ได้จะสั่งให้เลี้ยวหรือหยุดรถ ควรพูดว่าอะไร?",
+        "อุ๊ย! ฉันกำลังเลี้ยวเข้าไร่ข้าวโพด!",
+        "โว้ย! เหยียบเบรก!",
+        "อ๋อ! มาเช็กแผนที่กันอีกที"
+      ],
+      "vi": [
+        "Max đang lái xe với bản đồ mở sẵn. Cậu ấy hỏi chúng tôi có lạc đường không, và tôi biết cậu ấy đoán đúng. Tôi chỉ muốn xác nhận, không bảo cậu ấy rẽ hay dừng. Tôi nên nói gì?",
+        "Ối! Tớ đang rẽ vào ruộng ngô!",
+        "Ối! Đạp phanh!",
+        "À! Mình xem lại bản đồ nhé."
+      ]
+    }
+  },
+  "fine": {
+    "question": "There is a parking ticket on my windshield for breaking the rule. I want Max to understand that I have to pay a penalty, not that parking costs nothing or that I'm okay. What should I say?",
+    "choices": [
+      {
+        "label": "I got a fine for parking here.",
+        "reply": "Oh no! Here's the ticket. That'll cost you.",
+        "correct": true,
+        "visual": {
+          "action": "hand",
+          "prop": "bill",
+          "to": "duck",
+          "actor": "cat",
+          "caption": "Penalty due",
+          "from": "cat"
+        }
+      },
+      {
+        "label": "Parking here is free.",
+        "reply": "Great! We can keep our money.",
+        "correct": false,
+        "visual": {
+          "action": "close",
+          "prop": "wallet",
+          "to": "cat",
+          "actor": "cat",
+          "caption": "No charge"
+        }
+      },
+      {
+        "label": "I'm fine, thanks.",
+        "reply": "Glad you're okay!",
+        "correct": false,
+        "visual": {
+          "action": "show",
+          "prop": "heart",
+          "to": "duck",
+          "actor": "cat",
+          "caption": "Feeling okay"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "我的擋風玻璃上有一張違規停車罰單。我想讓 Max 明白我必須繳罰款，而不是停車免費或我沒事。我該怎麼說？",
+        "糟了！罰單在這裡，得花錢了。",
+        "太好了！錢可以留著。",
+        "很高興你沒事！"
+      ],
+      "zh-CN": [
+        "我的挡风玻璃上有一张违规停车罚单。我想让 Max 明白我必须缴罚款，而不是停车免费或我没事。我该怎么说？",
+        "糟了！罚单在这里，得花钱了。",
+        "太好了！钱可以留着。",
+        "很高兴你没事！"
+      ],
+      "ja": [
+        "駐車違反の切符がフロントガラスにある。駐車料金が無料だとか自分は大丈夫だという話ではなく、罰金を払わなければならないとマックスに伝えたい。何と言えばいい？",
+        "大変！これが違反切符だね。お金がかかるよ。",
+        "やった！お金は取っておけるね。",
+        "大丈夫でよかった！"
+      ],
+      "ko": [
+        "앞유리에 주차 위반 딱지가 붙어 있어. 주차가 무료라거나 내가 괜찮다고 말하는 게 아니라 벌금을 내야 한다는 걸 맥스에게 알려 주고 싶어. 뭐라고 말할까?",
+        "이런! 위반 딱지네. 돈이 들겠어.",
+        "좋아! 돈을 아낄 수 있겠네.",
+        "괜찮다니 다행이야!"
+      ],
+      "es": [
+        "Tengo una multa en el parabrisas por infringir las normas de estacionamiento. Quiero que Max entienda que debo pagar una sanción, no que aparcar sea gratis o que esté bien. ¿Qué digo?",
+        "¡Ay, no! Aquí está la multa. Te va a costar dinero.",
+        "¡Genial! Podemos guardar el dinero.",
+        "¡Me alegro de que estés bien!"
+      ],
+      "fr": [
+        "J’ai une contravention sur le pare-brise pour stationnement interdit. Je veux que Max comprenne que je dois payer une amende, pas que le stationnement est gratuit ou que je vais bien. Que dire ?",
+        "Oh non ! Voici le PV. Ça va te coûter de l’argent.",
+        "Super ! On peut garder notre argent.",
+        "Content que tu ailles bien !"
+      ],
+      "de": [
+        "Ich habe einen Strafzettel an der Windschutzscheibe, weil ich die Parkregel verletzt habe. Max soll verstehen, dass ich ein Bußgeld zahlen muss, nicht dass Parken kostenlos ist oder es mir gut geht. Was sage ich?",
+        "Oh nein! Hier ist der Strafzettel. Das kostet dich Geld.",
+        "Super! Wir können unser Geld behalten.",
+        "Schön, dass es dir gut geht!"
+      ],
+      "id": [
+        "Ada surat tilang parkir di kaca depan mobil karena aku melanggar aturan. Aku ingin Max paham bahwa aku harus membayar denda, bukan parkir gratis atau aku baik-baik saja. Apa yang kukatakan?",
+        "Aduh! Ini surat tilangnya. Kamu harus keluar uang.",
+        "Asyik! Uangnya bisa kita simpan.",
+        "Syukurlah kamu baik-baik saja!"
+      ],
+      "pt-BR": [
+        "Tem uma multa no meu para-brisa porque desrespeitei a regra de estacionamento. Quero que Max entenda que preciso pagar uma penalidade, não que estacionar é grátis ou que estou bem. O que digo?",
+        "Ah, não! Aqui está a multa. Vai te custar dinheiro.",
+        "Ótimo! Podemos guardar nosso dinheiro.",
+        "Que bom que você está bem!"
+      ],
+      "th": [
+        "มีใบสั่งจอดรถผิดกฎติดอยู่ที่กระจกหน้ารถ ฉันอยากให้แม็กซ์เข้าใจว่าฉันต้องจ่ายค่าปรับ ไม่ใช่ว่าจอดฟรีหรือฉันสบายดี ควรพูดว่าอะไร?",
+        "โอ้ไม่! นี่ใบสั่ง ต้องเสียเงินแล้วล่ะ",
+        "เยี่ยม! เราเก็บเงินไว้ได้",
+        "ดีใจที่เธอไม่เป็นอะไร!"
+      ],
+      "vi": [
+        "Có giấy phạt đỗ xe trên kính chắn gió vì tôi vi phạm quy định. Tôi muốn Max hiểu rằng tôi phải nộp tiền phạt, không phải đỗ xe miễn phí hay tôi vẫn ổn. Tôi nên nói gì?",
+        "Ôi không! Giấy phạt đây. Cậu sẽ tốn tiền đấy.",
+        "Tuyệt! Chúng ta có thể giữ lại tiền.",
+        "Mừng là cậu vẫn ổn!"
+      ]
+    }
+  },
+  "light": {
+    "question": "Max asks whether my birthday box is heavy. I want to describe its weight, not tell him about the lamp inside or say that the surprise is impressive. What should I say?",
+    "choices": [
+      {
+        "label": "There's a tiny light inside the box.",
+        "reply": "Let me open it. Look, it's glowing!",
+        "correct": false,
+        "visual": {
+          "action": "open",
+          "prop": "box",
+          "anchor": "light",
+          "to": "middle",
+          "actor": "cat",
+          "caption": "Lamp inside"
+        }
+      },
+      {
+        "label": "It's light enough to lift with one finger.",
+        "reply": "Wow, I can lift it easily!",
+        "correct": true,
+        "visual": {
+          "action": "raise",
+          "prop": "box",
+          "to": "top",
+          "actor": "cat",
+          "caption": "Easy to lift",
+          "from": "middle"
+        }
+      },
+      {
+        "label": "That's so cool!",
+        "reply": "Stars on the ceiling! Amazing!",
+        "correct": false,
+        "visual": {
+          "action": "celebrate",
+          "prop": "star",
+          "to": "top",
+          "actor": "cat",
+          "caption": "Amazing!",
+          "from": "middle"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "Max 問我的生日禮物盒重不重。我想形容重量，不是告訴他盒裡有燈，也不是稱讚驚喜很酷。我該怎麼說？",
+        "我打開看看。哇，它在發光！",
+        "哇，我輕輕鬆鬆就能舉起來！",
+        "天花板上有星星！太厲害了！"
+      ],
+      "zh-CN": [
+        "Max 问我的生日礼物盒重不重。我想形容重量，而不是告诉他盒里有灯，也不是夸惊喜很酷。我该怎么说？",
+        "我打开看看。哇，它在发光！",
+        "哇，我轻轻松松就能举起来！",
+        "天花板上有星星！太厉害了！"
+      ],
+      "ja": [
+        "マックスが誕生日プレゼントの箱は重いかと聞いている。中のランプや驚きのすばらしさではなく、重さを伝えたい。何と言えばいい？",
+        "開けてみるね。ほら、光ってるよ！",
+        "わあ、簡単に持ち上げられるよ！",
+        "天井に星が！すごい！"
+      ],
+      "ko": [
+        "맥스가 내 생일 선물 상자가 무겁냐고 물어봐. 안에 든 조명이나 놀라움이 멋지다고 말하기보다 무게를 설명하고 싶어. 뭐라고 할까?",
+        "열어 볼게. 봐, 빛이 나!",
+        "와, 쉽게 들 수 있어!",
+        "천장에 별이! 정말 멋지다!"
+      ],
+      "es": [
+        "Max pregunta si mi caja de cumpleaños pesa mucho. Quiero describir su peso, no hablar de la lámpara que hay dentro ni decir que la sorpresa es impresionante. ¿Qué digo?",
+        "Déjame abrirla. ¡Mira, brilla!",
+        "¡Vaya, puedo levantarla fácilmente!",
+        "¡Estrellas en el techo! ¡Increíble!"
+      ],
+      "fr": [
+        "Max me demande si ma boîte d’anniversaire est lourde. Je veux parler de son poids, pas de la lampe à l’intérieur ni dire que la surprise est géniale. Que dire ?",
+        "Je l’ouvre. Regarde, ça brille !",
+        "Waouh, je peux la soulever sans effort !",
+        "Des étoiles au plafond ! Incroyable !"
+      ],
+      "de": [
+        "Max fragt, ob meine Geburtstagsbox schwer ist. Ich will ihr Gewicht beschreiben, nicht von der Lampe im Inneren erzählen oder sagen, wie toll die Überraschung ist. Was sage ich?",
+        "Ich öffne sie mal. Schau, sie leuchtet!",
+        "Wow, ich kann sie ganz leicht hochheben!",
+        "Sterne an der Decke! Fantastisch!"
+      ],
+      "id": [
+        "Max bertanya apakah kotak hadiah ulang tahunku berat. Aku ingin menggambarkan beratnya, bukan cerita tentang lampu di dalamnya atau mengatakan kejutannya keren. Apa yang kukatakan?",
+        "Biar kubuka. Lihat, bercahaya!",
+        "Wah, gampang sekali mengangkatnya!",
+        "Bintang-bintang di langit-langit! Keren sekali!"
+      ],
+      "pt-BR": [
+        "Max pergunta se minha caixa de aniversário é pesada. Quero descrever o peso, não falar da luz dentro dela nem dizer que a surpresa é incrível. O que digo?",
+        "Deixa eu abrir. Olha, está brilhando!",
+        "Uau, levanto facilmente!",
+        "Estrelas no teto! Incrível!"
+      ],
+      "th": [
+        "แม็กซ์ถามว่ากล่องของขวัญวันเกิดของฉันหนักไหม ฉันอยากบอกน้ำหนัก ไม่ใช่บอกว่ามีโคมไฟอยู่ข้างในหรือชมว่าเซอร์ไพรส์เจ๋ง ควรพูดว่าอะไร?",
+        "ขอเปิดดูนะ ดูสิ มันเรืองแสง!",
+        "ว้าว ยกได้ง่ายมากเลย!",
+        "ดาวบนเพดาน! สุดยอด!"
+      ],
+      "vi": [
+        "Max hỏi hộp quà sinh nhật của tôi có nặng không. Tôi muốn miêu tả trọng lượng, chứ không nói về chiếc đèn bên trong hay khen món quà bất ngờ thật ấn tượng. Tôi nên nói gì?",
+        "Để tớ mở ra. Nhìn này, nó phát sáng!",
+        "Chà, tớ nhấc lên dễ dàng!",
+        "Sao trên trần nhà kìa! Tuyệt quá!"
+      ]
+    }
+  },
+  "get-over": {
+    "question": "I just lost a soccer match. My heart is racing. Before anything else, I need to slow my breathing and feel less tense right now, not become happier or get past the loss over time. What should I tell Max?",
+    "choices": [
+      {
+        "label": "Can you cheer me up?",
+        "reply": "Watch my silly victory dance!",
+        "correct": false,
+        "visual": {
+          "action": "jump",
+          "prop": "ball",
+          "to": "top",
+          "actor": "cat",
+          "caption": "Make you smile"
+        }
+      },
+      {
+        "label": "I need time to get over the loss.",
+        "reply": "Take your time. We'll try again next week.",
+        "correct": false,
+        "visual": {
+          "action": "walk",
+          "prop": "ball",
+          "anchor": "clock",
+          "to": "right",
+          "actor": "cat",
+          "caption": "Next week",
+          "from": "middle"
+        }
+      },
+      {
+        "label": "I need a minute to calm down.",
+        "reply": "Let's sit and take some slow breaths.",
+        "correct": true,
+        "visual": {
+          "action": "sit",
+          "prop": "heart",
+          "anchor": "ball",
+          "to": "near",
+          "actor": "duck",
+          "caption": "Slow breathing"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "我剛輸了一場足球比賽，心跳很快。我首先需要放慢呼吸，讓自己現在不那麼緊繃，而不是變開心或花時間走出挫折。我該怎麼跟 Max 說？",
+        "看我跳一支蠢蠢的勝利舞！",
+        "慢慢來，我們下週再挑戰。",
+        "我們坐下來，慢慢深呼吸。"
+      ],
+      "zh-CN": [
+        "我刚输了一场足球比赛，心跳很快。我首先需要放慢呼吸，让自己现在不那么紧张，而不是变开心或花时间走出挫折。我该怎么跟 Max 说？",
+        "看我跳一支傻傻的胜利舞！",
+        "慢慢来，我们下周再挑战。",
+        "我们坐下来，慢慢深呼吸。"
+      ],
+      "ja": [
+        "サッカーの試合に負けたばかりで心臓がドキドキしている。まずは呼吸をゆっくりにして今すぐ落ち着きたい。元気を出したり時間をかけて立ち直ったりすることではない。マックスに何と言えばいい？",
+        "僕のおかしな勝利ダンスを見て！",
+        "焦らないで。来週また挑戦しよう。",
+        "座って、ゆっくり深呼吸しよう。"
+      ],
+      "ko": [
+        "방금 축구 경기에서 졌고 심장이 두근거려. 기분이 좋아지거나 시간이 지나 패배를 극복하는 것보다 먼저 호흡을 늦추고 지금 긴장을 풀고 싶어. 맥스에게 뭐라고 말할까?",
+        "내 우스꽝스러운 승리 춤을 봐!",
+        "천천히 해. 다음 주에 다시 도전하자.",
+        "앉아서 천천히 깊게 숨 쉬자."
+      ],
+      "es": [
+        "Acabo de perder un partido de fútbol y tengo el corazón acelerado. Antes que nada necesito respirar lentamente y relajarme ahora, no alegrarme ni superar la derrota con el tiempo. ¿Qué le digo a Max?",
+        "¡Mira mi baile de victoria ridículo!",
+        "Tómate tu tiempo. Lo intentaremos de nuevo la semana que viene.",
+        "Sentémonos y respiremos despacio."
+      ],
+      "fr": [
+        "Je viens de perdre un match de foot. Mon cœur bat très vite. Avant tout, j’ai besoin de ralentir ma respiration et de me détendre maintenant, pas de me remonter le moral ni de surmonter la défaite avec le temps. Que dire à Max ?",
+        "Regarde ma danse de victoire ridicule !",
+        "Prends ton temps. On réessaiera la semaine prochaine.",
+        "Asseyons-nous et respirons doucement."
+      ],
+      "de": [
+        "Ich habe gerade ein Fußballspiel verloren. Mein Herz rast. Zuerst möchte ich langsamer atmen und mich sofort beruhigen, nicht fröhlicher werden oder die Niederlage mit der Zeit überwinden. Was sage ich Max?",
+        "Schau meinen albernen Siegestanz an!",
+        "Lass dir Zeit. Nächste Woche versuchen wir es wieder.",
+        "Setzen wir uns hin und atmen langsam."
+      ],
+      "id": [
+        "Aku baru saja kalah dalam pertandingan sepak bola. Jantungku berdebar kencang. Yang kubutuhkan sekarang adalah memperlambat napas dan mengurangi ketegangan, bukan menjadi lebih ceria atau melupakan kekalahan seiring waktu. Apa yang kukatakan kepada Max?",
+        "Lihat tarian kemenangan konyolku!",
+        "Santai saja. Kita coba lagi minggu depan.",
+        "Ayo duduk dan bernapas perlahan."
+      ],
+      "pt-BR": [
+        "Acabei de perder uma partida de futebol. Meu coração está disparado. Antes de tudo, preciso respirar mais devagar e relaxar agora, não ficar mais feliz nem superar a derrota com o tempo. O que digo ao Max?",
+        "Olha minha dancinha boba de vitória!",
+        "Vá com calma. Tentamos de novo na semana que vem.",
+        "Vamos sentar e respirar devagar."
+      ],
+      "th": [
+        "ฉันเพิ่งแพ้การแข่งขันฟุตบอลและใจเต้นแรง สิ่งแรกที่ต้องการคือหายใจช้าลงและผ่อนคลายตอนนี้ ไม่ใช่อารมณ์ดีขึ้นหรือใช้เวลาทำใจจากความพ่ายแพ้ ควรบอกแม็กซ์ว่าอะไร?",
+        "ดูท่าเต้นฉลองชัยชนะตลก ๆ ของฉันสิ!",
+        "ค่อยเป็นค่อยไป สัปดาห์หน้าลองใหม่กัน",
+        "มานั่งแล้วหายใจช้า ๆ กันเถอะ"
+      ],
+      "vi": [
+        "Tôi vừa thua một trận bóng đá và tim đập rất nhanh. Trước hết tôi cần thở chậm lại và bớt căng thẳng ngay lúc này, không phải vui lên hay vượt qua thất bại theo thời gian. Tôi nên nói gì với Max?",
+        "Xem điệu nhảy chiến thắng ngớ ngẩn của tớ nhé!",
+        "Cứ từ từ thôi. Tuần sau chúng ta thử lại.",
+        "Mình ngồi xuống và hít thở chậm nhé."
+      ]
+    }
+  }
+}
