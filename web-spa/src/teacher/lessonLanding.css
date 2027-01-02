@@ -4,8 +4,8 @@
 }
 .landing-stage {width:min(100%,460px); display:grid; gap:clamp(14px,3svh,28px)}
 .landing-stage figure {margin:0; overflow:hidden; border-radius:var(--koolo-radius); background:var(--surface)}
-.landing-stage img {display:block; width:100%; height:auto}
-.landing-stage figcaption {padding:12px; text-align:center; color:var(--koolo-plum); font-weight:700}
+.landing-scene img {display:block; width:100%; height:auto}
+.landing-stage figcaption {display:flex; align-items:center; gap:8px; padding:6px 14px; color:var(--koolo-plum); font-weight:700}
 .landing-stage section {display:grid; align-content:center; gap:clamp(10px,1.7svh,16px)}
 .landing-stage :is(h1,p,dl,dd) {margin:0}
 .landing-stage h1 {font-size:clamp(28px,7.8vw,38px); line-height:1.2; letter-spacing:-.025em; color:var(--koolo-ink)}
@@ -29,8 +29,10 @@
 @media(min-width:900px){.landing-stage{width:min(100%,1100px);grid-template-columns:1.4fr 1fr;align-items:center;gap:48px}}
 @media(prefers-reduced-motion:no-preference){
  .landing-stage button:active {transform:scale(.98)}
- .landing-stage figcaption {animation:landing-pop 220ms ease-out}
- @keyframes landing-pop {from{transform:translateY(8px);opacity:0}}
+ .landing-cheer {animation:landing-hop 420ms ease-out}
+ .landing-think {animation:landing-tilt 500ms ease-in-out;transform-origin:50% 85%}
+ @keyframes landing-hop {25%{transform:translateY(3px) scaleY(.92)}55%{transform:translateY(-10px) rotate(7deg)}}
+ @keyframes landing-tilt {35%{transform:rotate(-15deg)}70%{transform:rotate(6deg)}}
 }
 .landing-scene {position:relative;overflow:hidden}
 .landing-clock {position:absolute;left:44%;top:56%;width:14%;aspect-ratio:1;border:4px solid var(--koolo-plum);background:var(--surface);border-radius:50%;transform:rotate(-15deg)}
