@@ -141,3 +141,62 @@ test("optimized tempo produces identical streamed PCM and queue events",()=>{
     }
   }
 });
+
+function queueLevel(p,count,tempo=1){
+  const data=new Float32Array(count).fill(0.6);
+  p.port.onmessage({data:{type:"output",samples:data.buffer,sampleRate:48000,tempo}});
+}
+test("normal speed fades only the end of an exhausted buffer and resumes without a click",()=>{
+  for(const count of [6000,6144,6145]){
+    const p=liveOutput();
+    queueLevel(p,count);
+    const rendered=new Float32Array(Math.ceil(count/128)*128+256);
+    for(let i=0;i<rendered.length;i+=128)p.render(rendered.subarray(i,i+128));
+    assert.equal(rendered[count-1],0);
+    assert.ok(Math.abs(rendered[count-128]-rendered[count-127])<.005);
+    assert.ok(Math.abs(rendered[count-2]-rendered[count-1])<.005);
+    assert.equal(rendered[count],0);
+    assert.equal(rendered[256],Math.fround(.6));
+    assert.equal(rendered[5120],Math.fround(.6));
+    assert.equal(p.port.messages.filter(e=>e.type==="output-underrun").length,1);
+    queueLevel(p,6144);
+    const resumed=new Float32Array(128);
+    p.render(resumed);
+    assert.equal(resumed[0],0);
+    assert.ok(resumed[127]>.59);
+  }
+});
+test("contiguous network packets are not tapered at packet boundaries",()=>{
+  const p=liveOutput();
+  queueLevel(p,1000);queueLevel(p,6000);
+  const rendered=complete(p);
+  assert.equal(rendered[999],Math.fround(.6));
+  assert.equal(rendered[1000],Math.fround(.6));
+  assert.equal(rendered.at(-1),0);
+  assert.equal(p.port.messages.filter(e=>e.type==="output-underrun").length,0);
+});
+test("empty turn completion cannot bypass the next turn startup threshold",()=>{
+  const p=liveOutput();
+  p.port.onmessage({data:{type:"turn-complete"}});
+  queueLevel(p,300);
+  const rendered=new Float32Array(128);
+  p.render(rendered);
+  assert.ok(rendered.every(x=>x===0));
+  assert.equal(p.port.messages.filter(e=>e.type==="output-started").length,0);
+  p.port.onmessage({data:{type:"turn-complete"}});
+  p.render(rendered);
+  assert.ok(rendered[127]>0);
+});
+test("a packet arriving during the taper ramps smoothly back to full volume",()=>{
+  const p=liveOutput();
+  queueLevel(p,6080);
+  const block=new Float32Array(128);
+  for(let i=0;i<47;i++)p.render(block);
+  const previous=block[127];
+  assert.ok(previous<.4&&previous>.2);
+  queueLevel(p,6144);
+  p.render(block);
+  assert.ok(Math.abs(block[0]-previous)<.006);
+  assert.ok(block[127]>.59);
+  assert.equal(p.port.messages.filter(e=>e.type==="output-underrun").length,0);
+});

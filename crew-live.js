@@ -838,7 +838,7 @@
     var ctx=this.outputContext;
     if(!ctx||!ctx.audioWorklet||typeof ctx.audioWorklet.addModule!=="function")return false;
     try{
-      await ctx.audioWorklet.addModule(this.options.outputWorkletUrl||"/crew-live-output-worklet.js?v=20270102-tempo3");
+      await ctx.audioWorklet.addModule(this.options.outputWorkletUrl||"/crew-live-output-worklet.js?v=20270102-declick1");
       if(this.outputContext!==ctx||this.stopping||this._startCanceled)return false;
       var node=this._deps.createAudioWorkletNode(ctx,"crew-live-output",{
         numberOfInputs:0,
@@ -858,6 +858,8 @@
           var samples=Math.max(0,Number(message.samples)||0);
           var rate=ctx.sampleRate||48000;
           self.outputWorkletQueuedMs=samples/rate*1000;
+        }else if(message.type==="output-underrun"){
+          voiceEvent(self,"output-underrun");
         }else if(message.type==="output-drained"){
           self.outputWorkletPending=false;
           self.outputWorkletQueuedMs=0;
