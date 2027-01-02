@@ -44,7 +44,7 @@ test("new visitor renders stranger message when only default teacher persist key
 test("real teacher activity still suppresses the stranger message",()=>{
  const localStorage=storage([["crew_teacher_spa_state","{}"],["crew_teacher_custom_profile","{}"]]);
  const sessionStorage=storage();
- const source=ts.transpile(readFileSync("web-spa/src/lib/previousCrewActivity.ts","utf8"),{module:ts.ModuleKind.CommonJS});
+ const source=ts.transpileModule(readFileSync("web-spa/src/lib/previousCrewActivity.ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
  const exports={};
  new Function("exports","localStorage","sessionStorage",source+"\nreturn exports.hasPreviousCrewActivity;")(exports,localStorage,sessionStorage);
  assert.equal(exports.hasPreviousCrewActivity(),true);
