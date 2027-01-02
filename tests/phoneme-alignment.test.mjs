@@ -1,0 +1,59 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {ctcAlign,compareAlignedPair,quietFrameWindow} from '../tools/phoneme-lab/alignment.mjs';
+import {pairs,judge,decode} from '../tools/phoneme-lab/phones.mjs';
+
+test('CTC forward sum agrees with brute force including repeated labels and blank paths',()=>{
+ const width=3,probs=[[.3,.5,.2],[.6,.3,.1],[.2,.7,.1],[.4,.4,.2]],flat=Float64Array.from(probs.flat(),Math.log);
+ for(const target of [[],[1],[1,1],[1,2],[2,1]]){
+  let sum=0;
+  for(let i=0;i<width**probs.length;i++){
+   let n=i,p=1,last=-1;const path=[];
+   for(let t=0;t<probs.length;t++){const id=n%width;n=Math.floor(n/width);p*=probs[t][id];if(id!==0&&id!==last)path.push(id);last=id}
+   if(JSON.stringify(path)===JSON.stringify(target))sum+=p;
+  }
+  const result=ctcAlign(flat,width,target,0,true);
+  assert.ok(Math.abs(Math.exp(result.logLikelihood)-sum)<1e-12);
+  assert.equal(result.spans.length,target.length);
+  assert.ok(result.spans.every((s,i)=>s.start<s.end&&(i===0||s.start>=result.spans[i-1].end)));
+ }
+});
+const vocab=['<pad>','<unk>','θ','s','ɪ','ŋ','k','n','ɹ','l','aɪ','t','v','w','ɛ','i','f','o'];
+function logits(phones){
+ const frames=['<pad>',...phones.flatMap(p=>[p,p,'<pad>']),'<pad>'];
+ return Float32Array.from(frames.flatMap(p=>vocab.map(x=>x===p?9:-6)));
+}
+test('all five pairs compare both directions and preserve the old strict judge',()=>{
+ const ends={'ɪŋk':['ɪ','ŋ','k'],'ɪn':['ɪ','n'],'ɪk':['ɪ','k'],'aɪt':['aɪ','t'],'ɛst':['ɛ','s','t']};
+ for(const [a,b,left,right,rhyme] of pairs)for(const [actual,other,head] of [[a,b,left],[b,a,right]]){
+  const raw=logits([head,...ends[rhyme]]);
+  const pos=compareAlignedPair(raw,vocab,actual),neg=compareAlignedPair(raw,vocab,other);
+  assert.equal(pos.decision,'match');assert.equal(neg.decision,'contrast');
+  assert.equal(pos.aligned[0].expected,head);
+  assert.ok(pos.margin>0&&neg.margin<0);
+  assert.ok(pos.aligned.every(p=>p.peak>=.99&&Number.isFinite(p.gop)));
+  assert.equal(judge(decode(raw,vocab),actual),'match');
+ }
+});
+test('forced alignment does not imply a pass for unrelated, ambiguous, blank or malformed input',()=>{
+ const unknown=compareAlignedPair(logits(['v','ɛ','s','t']),vocab,'think');
+ assert.equal(unknown.decision,'uncertain');assert.equal(unknown.reason,'otherWord');
+ const similar=compareAlignedPair(logits(['θ','ɪ','ŋ','k']),vocab,'thick');
+ assert.equal(similar.reason,'otherWord');assert.equal(similar.decision,'uncertain');
+ const outOfPair=compareAlignedPair(logits(['f','o','o']),vocab,'think');
+ assert.equal(outOfPair.reason,'poorFit');
+ const ambiguous=logits(['θ','ɪ','ŋ','k']);
+ for(let i=0;i<ambiguous.length;i+=vocab.length)ambiguous[i+vocab.indexOf('s')]=ambiguous[i+vocab.indexOf('θ')];
+ assert.equal(compareAlignedPair(ambiguous,vocab,'think').reason,'close');
+ assert.equal(compareAlignedPair(logits([]),vocab,'think').reason,'noSpeech');
+ assert.equal(compareAlignedPair(logits(['θ','ɪ','ŋ','k']),vocab,'house').decision,'unsupported');
+ assert.equal(compareAlignedPair(Float32Array.of(NaN),vocab,'think').reason,'invalid');
+});
+test('quiet window retains a wide cushion for soft speech onsets; incompatible frame counts leave audio untouched',()=>{
+ const audio=new Int16Array(32000);for(let i=8000;i<16000;i++)audio[i]=i%2?2000:-2000;
+ const frames=Math.floor((audio.length-400)/320)+1;
+ const w=quietFrameWindow(audio,frames);
+ assert.ok(w.start>0&&w.start*320<=8000-3200);assert.ok(w.end*320>=16000+3000&&w.end<frames);
+ assert.deepEqual(quietFrameWindow(audio,12),{start:0,end:12});
+ assert.deepEqual(quietFrameWindow(new Int16Array(32000),frames),{start:0,end:frames});
+});
