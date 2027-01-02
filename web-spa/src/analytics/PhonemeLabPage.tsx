@@ -5,7 +5,9 @@ import {judge,pairs,practicePairs} from '../../../tools/phoneme-lab/phones.mjs';
 import {encodePcmWav,readExactPcmWav,pcmSha256} from '../../../tools/phoneme-lab/pcm-wav.mjs';
 import {prepareRecording,type RecordingPreparation,type RecordingQuality} from '../../../tools/phoneme-lab/recording-quality.mjs';
 import {PhonemeEngine,type PhonemeModel,type PhonemeResult} from './phonemeEngine';
-import {describePhonemeResult,describeTargetPractice,practiceTarget,createPronunciationRound,addPronunciationAttempt,advancePronunciationRound} from './phonemeFeedback.mjs';
+import {describePhonemeResult,describeTargetPractice,practiceTarget,practiceCoachCopy,createPronunciationRound,addPronunciationAttempt,advancePronunciationRound} from './phonemeFeedback.mjs';
+import {lookupWordPhones,describeWholeWord,type WordPhoneTile} from './wordCoach.mjs';
+import {VOCABULARY_IPA} from '../teacher/vocabularyIpa';
 import {selectLocalEnglishVoice,readSpeechPreferences} from '../teacher/vocabularySpeech';
 import './usage-dashboard.css';
 import './phonemeLab.css';
@@ -17,7 +19,17 @@ type PrepInfo=Omit<RecordingPreparation,'pcm'|'stats'>;
 type Sample={id:string;source:SampleSource;target:string;blob:Blob;carrier:boolean;capture?:CaptureSettings;pcm?:Int16Array;sha?:string;quality?:RecordingQuality;processed?:Int16Array;processedSha?:string;preprocessing?:PrepInfo};
 type Row=PhonemeResult&{target:string;decision:string;model:PhonemeModel;sampleId:string;source:SampleSource;pcmSha256:string;originalPcmSha256:string;arm:Arm;quality?:RecordingQuality;capture?:CaptureSettings;preprocessing?:PrepInfo;focus?:ReturnType<typeof describeTargetPractice>};
 const referenceFiles={think:new URL('./phonemeLabReferences/think.wav',import.meta.url).href,sink:new URL('./phonemeLabReferences/sink.wav',import.meta.url).href};
+const ANY_WORD_SAMPLES=['actually','available','comfortable','hospital','vegetable','restaurant','think','vest','right','water'] as const;
 const modelLabel=(model:PhonemeModel)=>model==='compact'?'精簡版':'大型版';
+function WordPhoneStrip({tiles}:{tiles:WordPhoneTile[]}){
+ if(!tiles.length)return null;
+ return <div className="phoneme-phone-strip" aria-label="整字逐音檢視">
+  {tiles.map((t,i)=><div key={i} data-tone={t.status==='good'?'match':t.status==='mismatch'?'contrast':'uncertain'}>
+   <strong>/{t.expected}/</strong>
+   <small>{t.status==='good'?'✓':t.isMissing?'漏音':t.heard!==t.expected?'→/'+t.heard+'/':'偏弱'}</small>
+  </div>)}
+ </div>;
+}
 function saveFile(blob:Blob,name:string){
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
@@ -70,6 +82,7 @@ function PhonemeResultCard({row}:{row:Row}){
   </>}
   {carrier&&<p>比較完整短句的兩種音素序列，只取中間目標詞的對齊證據，不拿全句第一個音做整字判斷。</p>}
   <AlignmentResult row={row}/>
+  {row.focus&&<details className="phoneme-result-details"><summary>本題教練回饋證據</summary><p>{row.focus.title} · {row.focus.message}</p><p>{row.focus.tip}</p>{row.focus.otherSounds.length>0&&<p>其他音（不影響本題）：{row.focus.otherSounds.map(p=>'/'+p.expected+'/ → /'+p.heard+'/').join('、')}</p>}</details>}
   {!carrier&&<div className="phoneme-result-practice"><strong>怎麼再練</strong><p>{feedback.practice}</p></div>}
   <details className="phoneme-result-details">
    <summary>詳細辨音資料</summary>
@@ -115,10 +128,11 @@ async function pcmFromBlob(blob:Blob){
 export default function PhonemeLabPage(){
  const [access,setAccess]=useState<'checking'|'allowed'|'denied'>('checking');
  const [model,setModel]=useState<PhonemeModel>('compact'),[target,setTarget]=useState('think');
- const [mode,setMode]=useState<'practice'|'carrier'|'word'>('practice'),[preset,setPreset]=useState<'default'|'raw'>('default');
- const guided=mode==='practice',carrier=mode==='carrier';
+ const [mode,setMode]=useState<'practice'|'anyword'|'carrier'|'word'>('practice'),[preset,setPreset]=useState<'default'|'raw'>('raw');
+ const guided=mode==='practice',anyword=mode==='anyword',carrier=mode==='carrier';
  const [round,setRound]=useState(()=>createPronunciationRound());
- const currentWord=round.queue[round.index],lastAttempt=round.attempts.at(-1),previousAttempt=round.attempts.at(-2);
+ const [practiceStage,setPracticeStage]=useState<'listen'|'repeat'|'feedback'>('listen');
+ const currentWord=round.queue[round.index],lastAttempt=round.attempts.at(-1);
  const supportedTarget=pairs.some(([a,b])=>[a,b].includes(target.trim().toLowerCase()));
  const [ready,setReady]=useState(false),[busy,setBusy]=useState(false),[recording,setRecording]=useState(false);
  const [status,setStatus]=useState('模型尚未載入'),[rows,setRows]=useState<Row[]>([]),[audio,setAudio]=useState('');
@@ -146,7 +160,8 @@ export default function PhonemeLabPage(){
   const pcm=arm==='B'?clip.processed:clip.pcm,sha=arm==='B'?clip.processedSha:clip.sha;
   if(!pcm||!sha)throw Error('音檔尚未準備');
   setStatus('正在辨音 · '+arm+' · '+modelLabel(value));
-  const result=await getEngine().analyze(value,pcm,clip.target,arm==='C');
+  const lookup=arm==='C'?null:lookupWordPhones(clip.target,VOCABULARY_IPA);
+  const result=await getEngine().analyze(value,pcm,clip.target,arm==='C',lookup?.phones);
   if(!mounted.current)return;
   const row:Row={...result,target:clip.target,model:value,decision:arm==='C'?'uncertain':judge(result,clip.target),sampleId:clip.id,source:clip.source,pcmSha256:sha,originalPcmSha256:clip.sha!,arm,quality:clip.quality,capture:clip.capture,preprocessing:arm==='B'?clip.preprocessing:undefined};
   if(guided&&arm==='A')row.focus=describeTargetPractice(row);
@@ -167,8 +182,8 @@ export default function PhonemeLabPage(){
    if(!mounted.current)return;
    const decoded={...clip,pcm,sha,quality,processed,processedSha,preprocessing};setSample(decoded);
    const row=await analyzeSample(decoded,model);
-   if(mounted.current){if(trackAttempt&&row)setRound(old=>addPronunciationAttempt(old,{sampleId:clip.id,model,tone:(row.focus??describeTargetPractice(row)).tone}));setStatus('辨音完成，可下載原音或比較另一個模型')}
-  }catch(e){if(mounted.current){const error=e instanceof Error?e.message:'辨音失敗';setStatus(error);if(trackAttempt)setRound(old=>addPronunciationAttempt(old,{sampleId:clip.id,model,tone:'uncertain',error}))}}
+   if(mounted.current){if(trackAttempt&&row){setRound(old=>addPronunciationAttempt(old,{sampleId:clip.id,model,tone:(row.focus??describeTargetPractice(row)).tone}));setPracticeStage('feedback')}setStatus('辨音完成，可下載原音或比較另一個模型')}
+  }catch(e){if(mounted.current){const error=e instanceof Error?e.message:'辨音失敗';setStatus(error);if(trackAttempt){setRound(old=>addPronunciationAttempt(old,{sampleId:clip.id,model,tone:'uncertain',error}));setPracticeStage('feedback')}}}
   finally{if(mounted.current)setBusy(false)}
  }
  function hasResult(clip:Sample,value:PhonemeModel,arm:Arm){return rows.some(row=>row.sampleId===clip.id&&row.model===value&&row.arm===arm)}
@@ -228,61 +243,121 @@ export default function PhonemeLabPage(){
  function stopExample(){
   exampleSequence.current++;if(exampleTimer.current)clearTimeout(exampleTimer.current);exampleAudio.current?.pause();exampleAudio.current=null;exampleCancel.current?.();exampleCancel.current=null;window.speechSynthesis?.cancel();setPlayingExample(false);
  }
- async function playExample(word:string){
+ async function playExample(word:string,advance=false,cue?:string){
   stopExample();ownAudio.current?.pause();setExampleError('');setPlayingExample(true);const id=exampleSequence.current;
-  exampleTimer.current=setTimeout(()=>{if(mounted.current&&id===exampleSequence.current){stopExample();setExampleError('示範音播放逾時，可繼續練習。')}},6000);
+  const synth=window.speechSynthesis;
+  const cueVoice=cue?synth?.getVoices().find(v=>v.localService&&/^zh[-_](TW|Hant)/i.test(v.lang)):undefined;
+  exampleTimer.current=setTimeout(()=>{if(mounted.current&&id===exampleSequence.current){stopExample();setExampleError('示範音播放逾時，可按跟念繼續。');if(advance)setPracticeStage('repeat')}},cueVoice?14000:6000);
   try{
+   if(cueVoice&&cue){const instruction=new SpeechSynthesisUtterance(cue);instruction.lang=cueVoice.lang;instruction.voice=cueVoice;instruction.rate=.95;await new Promise<void>(resolve=>{exampleCancel.current=resolve;instruction.onend=()=>resolve();instruction.onerror=()=>resolve();synth.speak(instruction)});if(!mounted.current||id!==exampleSequence.current)return;}
    if(word==='think'||word==='sink'){const player=new Audio(referenceFiles[word]);exampleAudio.current=player;await new Promise<void>((resolve,reject)=>{exampleCancel.current=resolve;player.onended=()=>resolve();player.onerror=()=>reject(Error('示範音未能播放'));void player.play().catch(reject)});}else{const synth=window.speechSynthesis,utterance=new SpeechSynthesisUtterance(word);utterance.lang='en-US';utterance.rate=.8;const voice=selectLocalEnglishVoice(synth.getVoices(),readSpeechPreferences().voice);if(voice)utterance.voice=voice;await new Promise<void>((resolve,reject)=>{exampleCancel.current=resolve;utterance.onend=()=>resolve();utterance.onerror=()=>reject(Error('示範音未能播放'));synth.speak(utterance)});}
   }catch{if(mounted.current&&id===exampleSequence.current)setExampleError('示範音無法播放，可先看發音說明。')}
-  finally{if(mounted.current&&id===exampleSequence.current){if(exampleTimer.current)clearTimeout(exampleTimer.current);setPlayingExample(false);exampleAudio.current=null;exampleCancel.current=null}}
+  finally{if(mounted.current&&id===exampleSequence.current){if(exampleTimer.current)clearTimeout(exampleTimer.current);setPlayingExample(false);exampleAudio.current=null;exampleCancel.current=null;if(advance)setPracticeStage('repeat')}}
  }
  function resetRound(queue?:string[],review?:string[]){
-  stopExample();clearAudio();setExampleError('');const next=createPronunciationRound(queue,review);setRound(next);setTarget(next.queue[0]??'think');
+  stopExample();clearAudio();setExampleError('');setPracticeStage('listen');const next=createPronunciationRound(queue,review);setRound(next);setTarget(next.queue[0]??'think');
  }
  function nextPractice(){
-  const next=advancePronunciationRound(round);stopExample();clearAudio();setExampleError('');setRound(next);if(next.queue[next.index])setTarget(next.queue[next.index]);
+  const next=advancePronunciationRound(round);stopExample();clearAudio();setExampleError('');setPracticeStage('listen');setRound(next);if(next.queue[next.index])setTarget(next.queue[next.index]);
  }
  function changeMode(value:typeof mode){
-  stopExample();setMode(value);if(value==='practice')resetRound();
+  stopExample();setMode(value);
+  if(value==='practice')resetRound();
+  else if(value==='anyword'&&!lookupWordPhones(target,VOCABULARY_IPA))setTarget('actually');
  }
  function changeModel(value:PhonemeModel){engine.current?.dispose();engine.current=null;setModel(value);setReady(false);setStatus('請載入選定模型')}
  async function clear(){setBusy(true);try{await getEngine().clear();engine.current=null;setReady(false);setStatus('已清除模型快取')}catch(e){setStatus(e instanceof Error?e.message:'清除失敗')}finally{setBusy(false)}}
  const practiceRow=lastAttempt&&rows.find(row=>row.sampleId===lastAttempt.sampleId&&row.model===lastAttempt.model&&row.arm==='A');
  const practiceFeedback=practiceRow&&(practiceRow.focus??describeTargetPractice(practiceRow));
+ const practiceLookup=lookupWordPhones(currentWord??'',VOCABULARY_IPA);
+ const practiceWhole=practiceRow?.wordAlignment&&practiceLookup?describeWholeWord(practiceLookup.word,practiceRow.wordAlignment):null;
+ const anyLookup=lookupWordPhones(target,VOCABULARY_IPA);
+ const anyRow=anyword&&sample?rows.find(row=>row.sampleId===sample.id&&row.model===model&&row.arm==='A'):undefined;
+ const anyFeedback=anyRow?.wordAlignment&&anyLookup?describeWholeWord(anyLookup.word,anyRow.wordAlignment):null;
+ const activeQuality=anyword?anyRow?.quality:practiceRow?.quality;
+ const audioHint=activeQuality&&(activeQuality.clippingPercent>1||activeQuality.peakDbfs>=-0.5?'收音有點太近或偏大聲，手機稍微拿遠一點再念。':activeQuality.rmsDbfs<-40?'聲音有點小，可以稍微靠近一點、開口前停半秒再念。':'');
  const targetSound=practiceTarget(currentWord??'');
+ const coach=practiceCoachCopy(currentWord??'',practiceFeedback||undefined);
+ const completed=lastAttempt?.tone==='match',canAdvance=!busy&&!recording&&!playingExample;
  const practicePair=practicePairs.find(([a,b])=>a===currentWord||b===currentWord);
  const otherWord=practicePair?.[currentWord===practicePair?.[0]?1:0];
  function download(){saveFile(new Blob([JSON.stringify(rows,null,2)],{type:'application/json'}),'koolo-phoneme-results.json')}
  if(access==='checking')return <main className="shell"><p role="status">確認管理員權限中…</p></main>;
  if(access==='denied')return <main className="shell"><p role="alert">僅限管理員使用。</p><Link to="/me">返回我的頁面</Link></main>;
- return <main className="shell phoneme-lab" style={{display:'grid',gap:16,paddingBottom:32,gridTemplateColumns:'minmax(0,1fr)'}}>
-  <Link to="/usage">← 返回管理後台</Link><h1>發音辨識實驗室</h1>
-  <label>練習方式 <select value={mode} disabled={busy||recording} onChange={e=>changeMode(e.target.value as typeof mode)}><option value="practice">發音刷題 · 單字目標音</option><option value="word">A / B · 單字原音與輕度處理</option><option value="carrier">C · 固定短句句中定位</option></select></label>
-  <section className="panel section"><p>語音在裝置上分析，不會上傳。首次使用需下載模型，建議使用 Wi-Fi。</p>
-   <label>模型 <select value={model} disabled={busy||recording} onChange={e=>changeModel(e.target.value as PhonemeModel)}><option value="compact">精簡版 · 123 MB</option><option value="large">大型版 · 318 MB</option></select></label>
-   <div className="usage-toolbar"><button type="button" disabled={busy||recording} onClick={()=>void load()}>載入模型</button><button type="button" disabled={busy||recording} onClick={()=>void clear()}>清除模型快取</button></div>
-   <p role="status">{status}</p><small>快取可能被瀏覽器清除。模型下載來源為 Hugging Face，運算使用 WASM。精簡模型採 AGPL 授權，商用整合需另行確認。</small>
-  </section>
+ return <main className="shell phoneme-lab" style={{display:'grid',gap:guided?10:16,paddingBottom:32,gridTemplateColumns:'minmax(0,1fr)'}}>
+  <Link to="/usage">← 返回管理後台</Link><h1>{guided?'跟我練發音':anyword?'任意單字發音教練':'發音辨識實驗室'}</h1>
+  <label>練習方式 <select value={mode} disabled={!canAdvance} onChange={e=>changeMode(e.target.value as typeof mode)}><option value="practice">發音刷題 · 單字目標音</option><option value="anyword">任意單字 · 整字逐音教練（多音節）</option><option value="word">A / B · 單字原音與輕度處理</option><option value="carrier">C · 固定短句句中定位</option></select></label>
+  {anyword&&<section className="panel section phoneme-practice-flow" aria-label="任意單字發音教練">
+   <header><h2>任意單字 · 整字逐音</h2><label style={{display:'inline-flex',alignItems:'center',gap:6,fontSize:'.82rem'}}>模型 <select value={model} disabled={!canAdvance} onChange={e=>changeModel(e.target.value as PhonemeModel)}><option value="compact">精簡 123MB</option><option value="large">大型 318MB</option></select></label></header>
+   <div className="phoneme-word-input-row">
+    <input value={target} maxLength={40} disabled={busy||recording} placeholder="輸入英文單字（如 actually, available）" onChange={e=>setTarget(e.target.value)} />
+   </div>
+   <div className="phoneme-word-chips" aria-label="快速試測單字">
+    {ANY_WORD_SAMPLES.map(w=><button key={w} type="button" aria-pressed={target.trim().toLowerCase()===w} disabled={busy||recording} onClick={()=>{stopExample();setTarget(w)}}>{w}</button>)}
+   </div>
+   <div className="phoneme-practice-prompt">
+    <p className="phoneme-coach-word">{target.trim()||'—'}</p>
+    {anyLookup?<small>{anyLookup.ipa} · 共 {anyLookup.phones.length} 個音素</small>:<small>目前內建字典尚未收錄此字，請先試上方單字或常用 540 字。</small>}
+   </div>
+   <div className="phoneme-coach-action" aria-live="polite">
+    <div className="phoneme-coach-secondary">
+     <button type="button" disabled={busy||recording||!target.trim()} onClick={()=>playingExample?stopExample():void playExample(target.trim().toLowerCase())}>{playingExample?'停止示範':'▶ 聽示範'}</button>
+     <button className="phoneme-practice-action" type="button" disabled={busy||playingExample||!anyLookup} onClick={()=>ready?void toggleRecord():void load()}>{recording?'結束錄音':busy?'處理中…':!ready?'準備辨音模型':'🎙 開始錄音'}</button>
+    </div>
+    {(!ready||busy||recording||status.startsWith('無法使用'))&&<small role="status">{status}</small>}
+   </div>
+   {anyFeedback&&<article className="phoneme-coach-action phoneme-practice-feedback" data-tone={anyFeedback.tone==='match'?'match':'uncertain'} aria-live="polite">
+    <h3>{anyFeedback.headline}</h3>
+    <WordPhoneStrip tiles={anyFeedback.tiles}/>
+    <div className="phoneme-coach-tip"><small>{anyFeedback.focus?'這次優先調整 /'+anyFeedback.focus.expected+'/':'保持表現'}</small><p>{anyFeedback.tip}</p>{audioHint&&<small>{audioHint}</small>}</div>
+    {audio&&sample?.id===anyRow?.sampleId&&<details className="phoneme-coach-replay"><summary>聽自己的錄音</summary><audio ref={ownAudio} controls src={audio} onPlay={stopExample}/></details>}
+   </article>}
+   {exampleError&&<small role="alert">{exampleError}</small>}
+  </section>}
   {guided&&<section className="panel section phoneme-practice-flow" aria-label="發音刷題">
    <header><h2>發音刷題</h2><small>{!currentWord?'本輪結束':'第 '+(round.index+1)+' / '+round.queue.length+' 題'} · 待複習 {round.review.length}</small></header>
    {!currentWord?<div className="phoneme-result-practice"><strong>完成本輪練習，不必每題都過關</strong><p>{round.review.length?'待複習：'+round.review.join('、'):'本輪每個目標音都有匹配證據。'}</p><div className="usage-toolbar">{round.review.length>0&&<button type="button" onClick={()=>resetRound(round.review,round.review)}>再練待複習</button>}<button type="button" onClick={()=>resetRound()}>重新開始</button></div></div>:<>
-    <div className="phoneme-practice-prompt"><small>只需念這個單字</small><p><strong>{currentWord}</strong></p><small>本題練習：/{targetSound.phone}/ · {targetSound.label}</small><small>{targetSound.tip}</small><div className="usage-toolbar"><button type="button" disabled={busy||recording} onClick={()=>playingExample?stopExample():void playExample(currentWord)}>{playingExample?'停止示範':'聽標準音'}</button>{otherWord&&<button type="button" disabled={busy||recording||playingExample} onClick={()=>void playExample(otherWord)}>聽對比音 {otherWord}</button>}</div>{exampleError&&<small role="alert">{exampleError}</small>}<small>{currentWord==='think'||currentWord==='sink'?'公開標準錄音（下方研究診斷有授權資訊）':'裝置合成示範音，可能因裝置不同而異'}</small></div>
-    <div className="usage-toolbar"><button className="phoneme-practice-action" type="button" disabled={busy||playingExample} onClick={()=>ready?void toggleRecord():void load()}>{recording?'結束錄音':!ready?'載入模型開始練習':busy?'辨音中…':lastAttempt?'再念一次':'開始錄音'}</button><button type="button" disabled={busy||recording} onClick={nextPractice}>{lastAttempt?.tone==='match'?'下一題':'跳過／下一題'}</button></div>
-    <label>匯入錄音（選填） <input type="file" accept="audio/*" disabled={!ready||busy||recording||playingExample} onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file){ownAudio.current?.pause();void evaluate(file,'file')}}} /></label>
-    <p role="status">{recording?'開始錄音後稍停，再念單字；念完稍停即可結束錄音。':busy||status.startsWith('無法使用')?status:round.attempts.length?'已練習 '+round.attempts.length+' 次':'錄音最多四秒。'}</p>
-    {lastAttempt&&<article className="phoneme-result phoneme-practice-feedback" data-tone={lastAttempt.tone} aria-live="polite">
-     <header className="phoneme-result-heading"><strong>{practiceFeedback?.title??'這次尚未完成辨音'}</strong><span className="phoneme-result-status">{lastAttempt.tone==='match'?'目標音有證據':lastAttempt.tone==='contrast'?'開頭音需調整':'尚未確認'}</span></header>
-     <p>{practiceFeedback?.message??lastAttempt.error??'請重試或跳過。'}</p>
-     {practiceFeedback?.phones.length?<div className="phoneme-phone-strip">{practiceFeedback.phones.map((phone,i)=><div key={i} data-tone={phone.tone}><strong>/{phone.expected}/</strong><small>{phone.tone==='match'?'接近目標':phone.heard!=='?'?'可能聽到 /'+phone.heard+'/':'尚未確認'}</small></div>)}</div>:practiceFeedback&&<small>辨識到的音素：/{practiceFeedback.heard}/（不強制判成錯音）</small>}
-     <div className="phoneme-result-practice"><strong>怎麼調整</strong><p>{practiceFeedback?.tip??targetSound.tip}</p></div>
-     {practiceFeedback?.otherSounds.length?<small>其他音也可能有差異：{practiceFeedback.otherSounds.map(p=>'/'+p.expected+'/ → /'+p.heard+'/').join('、')}。（僅供參考，不影響本題目標音）</small>:null}
-     {previousAttempt&&previousAttempt.model===lastAttempt.model&&<small>{previousAttempt.tone!=='match'&&lastAttempt.tone==='match'?'這次已有較明確的目標音證據。':previousAttempt.tone==='contrast'&&lastAttempt.tone==='contrast'?'兩次仍較接近對比音，先聽示範再決定是否繼續。':'已比較兩次結果；不確定時不換算成進步分數。'}</small>}
-     {audio&&!recording&&!busy&&sample?.id===lastAttempt.sampleId&&<div><strong>聽自己的錄音</strong><audio ref={ownAudio} controls src={audio} onPlay={stopExample}/></div>}
-     {round.attempts.length>=2&&lastAttempt.tone!=='match'&&<p>已練兩次以上，可以先跳下一題，這個音會加入本輪待複習。</p>}
-     <small>只評估本題目標音；提示是實驗模型證據，不是整字分數。</small>
+    <ol className="phoneme-coach-steps" aria-label="練習步驟">
+     {([['listen','1 聽示範'],['repeat','2 跟著念'],['feedback','3 調整']] as const).map(([step,label])=><li key={step} aria-current={practiceStage===step?'step':undefined}>{label}</li>)}
+    </ol>
+    <div className="phoneme-practice-prompt">
+     <small>{practiceStage==='listen'?'注意彩色的開頭音':practiceStage==='repeat'?'輪到你了，只念這個單字':'本題只練這個開頭音'}</small>
+     <p className="phoneme-coach-word"><strong>{coach.part}</strong>{currentWord.slice(coach.part.length)}</p>
+     <small>/{targetSound.phone}/ · {targetSound.label}</small>
+    </div>
+    {practiceStage==='listen'?<div className="phoneme-coach-action" aria-live="polite">
+     <h3>先聽我念一次。</h3><p>{coach.cue}</p>
+     <button className="phoneme-practice-action" type="button" disabled={busy||recording} onClick={()=>playingExample?stopExample():void playExample(currentWord,true,coach.cue)}>{playingExample?'停止示範':'▶ 聽示範'}</button>
+     <div className="phoneme-coach-secondary"><button type="button" disabled={!canAdvance} onClick={()=>setPracticeStage('repeat')}>直接跟念</button><button type="button" disabled={!canAdvance} onClick={nextPractice}>跳過</button></div>
+    </div>:practiceStage==='repeat'?<div className="phoneme-coach-action" aria-live="polite">
+     <h3>{recording?'正在聽你說…':busy?'等一下，我正在準備或辨音。':'現在換你念 '+currentWord+'。'}</h3><p>{recording?'念完就按結束錄音。':coach.cue}</p>
+     <button className="phoneme-practice-action" type="button" disabled={busy||playingExample} onClick={()=>ready?void toggleRecord():void load()}>{recording?'結束錄音':busy?'處理中…':!ready?'準備辨音模型':'🎙 開始錄音'}</button>
+     {(!ready||busy||status.startsWith('無法使用'))&&<small role="status">{status}{!ready&&!busy?'（首次需下載，建議使用 Wi-Fi）':''}</small>}
+     <div className="phoneme-coach-secondary"><button type="button" disabled={busy||recording} onClick={()=>playingExample?stopExample():void playExample(currentWord)}>{playingExample?'停止示範':'再聽一次'}</button><button type="button" disabled={!canAdvance} onClick={nextPractice}>跳過</button></div>
+    </div>:<article className="phoneme-coach-action phoneme-practice-feedback" data-tone={lastAttempt?.tone??'uncertain'} aria-live="polite">
+     <h3>{practiceFeedback?coach.heading:lastAttempt?.error??'這次沒有聽清楚，我們再試一次。'}</h3>
+     {practiceWhole&&<WordPhoneStrip tiles={practiceWhole.tiles}/>}
+     {completed?<p>保留剛才的發音，接著練下一個單字。</p>:<div className="phoneme-coach-tip"><small>這次只做一個調整</small><p>{coach.cue}</p>{audioHint&&<small>{audioHint}</small>}</div>}
+     {completed||round.attempts.length>=2?<button className="phoneme-practice-action" type="button" disabled={!canAdvance} onClick={nextPractice}>{completed?'下一題 →':'先練下一題 →'}</button>:<button className="phoneme-practice-action" type="button" disabled={busy||recording} onClick={()=>playingExample?stopExample():void playExample(currentWord,true,coach.cue)}>{playingExample?'停止示範':'▶ 跟我再念一次'}</button>}
+     {!completed&&round.attempts.length>=2&&<small>這個音已練兩次，先放到待複習也可以。</small>}
+     <div className="phoneme-coach-secondary">
+      <button type="button" disabled={!canAdvance} onClick={()=>setPracticeStage('repeat')}>直接再念</button>
+      {otherWord&&<button type="button" disabled={busy||recording} onClick={()=>playingExample?stopExample():void playExample(otherWord)}>{playingExample?'停止示範':'聽對比 '+otherWord}</button>}
+      {!completed&&round.attempts.length<2&&<button type="button" disabled={!canAdvance} onClick={nextPractice}>跳過</button>}
+     </div>
+     {audio&&sample?.id===lastAttempt?.sampleId&&<details className="phoneme-coach-replay"><summary>聽自己的錄音</summary><audio ref={ownAudio} controls src={audio} onPlay={stopExample}/></details>}
     </article>}
+    {exampleError&&<small role="alert">{exampleError}</small>}
+    <small className="phoneme-coach-disclaimer">示範：{currentWord==='think'||currentWord==='sink'?'標準公開錄音':'裝置合成語音'}。辨音是練習提示，不是整字評分。</small>
    </>}
   </section>}
+  <details className="phoneme-research" open={!guided&&!anyword}>
+   <summary>研究診斷、模型設定與匯出</summary>
+  <section className="panel section"><p>語音在裝置上分析，不會上傳。首次使用需下載模型，建議使用 Wi-Fi。</p>
+   <label>模型 <select value={model} disabled={!canAdvance} onChange={e=>changeModel(e.target.value as PhonemeModel)}><option value="compact">精簡版 · 123 MB</option><option value="large">大型版 · 318 MB</option></select></label>
+   <div className="usage-toolbar"><button type="button" disabled={busy||recording} onClick={()=>void load()}>載入模型</button><button type="button" disabled={busy||recording} onClick={()=>void clear()}>清除模型快取</button></div>
+   <p role="status">{status}</p><small>快取可能被瀏覽器清除。模型下載來源為 Hugging Face，運算使用 WASM。精簡模型採 AGPL 授權，商用整合需另行確認。</small>
+  </section>
   <section className="panel section">{guided?<h2>錄音與研究診斷</h2>:<label>目標單字或句子 <input value={target} maxLength={100} disabled={busy||recording} onChange={e=>setTarget(e.target.value)} /></label>}
    <div className="phoneme-audio-evidence">
     {!guided&&carrier&&<p><strong>請念：Say {target.trim().toLowerCase()} again.</strong> {supportedTarget?'請完整念出前後單字。':'請選五組對比詞之一。'}</p>}
@@ -292,10 +367,11 @@ export default function PhonemeLabPage(){
    <p>支援對比判斷 {(carrier?pairs:practicePairs).map(p=>p.slice(0,2).join(' / ')).join('、')}。其他內容只顯示辨識音素。下方會同時列出原判定與新版逐音對齊研究結果。</p>
    {!guided&&<div className="usage-toolbar"><button type="button" disabled={!ready||busy||(!recording&&carrier&&!supportedTarget)} onClick={()=>void toggleRecord()}>{recording?'結束錄音':'開始錄音'}</button>
    <label>選擇音檔 <input type="file" accept="audio/*" disabled={!ready||busy||recording||(carrier&&!supportedTarget)} onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void evaluate(file,'file')}} /></label></div>}
+   {guided&&<label>匯入錄音（選填） <input type="file" accept="audio/*" disabled={!ready||!canAdvance} onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file){ownAudio.current?.pause();void evaluate(file,'file')}}} /></label>}
    <small>錄音最長 4 秒。結果只作研究，不作為通關依據。</small>
    {sample&&<div className="phoneme-audio-evidence">
     <strong>目前音檔：{sample.source.startsWith('reference:')?'標準 '+sample.source.slice(10):'自己的錄音'} · 目標 {sample.carrier?'Say '+sample.target+' again.':sample.target||'未指定'}</strong>
-    {audio&&!recording&&!busy&&(!guided||sample.id!==lastAttempt?.sampleId)&&<audio controls src={audio}/>}
+    {audio&&!recording&&!busy&&(!guided||practiceStage!=='feedback'||sample.id!==lastAttempt?.sampleId)&&<audio ref={ownAudio} controls src={audio} onPlay={stopExample}/>}
     <div className="usage-toolbar"><button type="button" disabled={busy||recording} onClick={()=>downloadAudio('original')}>下載原始音檔</button><button type="button" disabled={!sample.pcm||busy||recording} onClick={()=>downloadAudio('pcm')}>下載比對 WAV</button><button type="button" disabled={busy||recording} onClick={clearAudio}>清除音檔</button></div>
     {sample.sha&&<small>16 kHz mono PCM16 · {sample.pcm!.length/16000} 秒 · SHA-256 {sample.sha}</small>}
     <RecordingDiagnostics sample={sample}/>
@@ -314,5 +390,6 @@ export default function PhonemeLabPage(){
   <section className="panel section"><h2>辨音結果</h2><button type="button" disabled={!rows.length} onClick={download}>匯出 JSON</button>
    {guided?<details className="phoneme-result-details"><summary>完整研究比較（非本題通過條件）</summary>{rows.map((r,i)=><PhonemeResultCard key={rows.length-i} row={r}/>)}</details>:rows.map((r,i)=><PhonemeResultCard key={rows.length-i} row={r}/>)}
   </section>
+  </details>
  </main>;
 }

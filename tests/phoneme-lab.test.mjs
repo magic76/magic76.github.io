@@ -254,3 +254,85 @@ test('strong local evidence confirms only the target sound despite non-target vo
   {...sum,alignment:{...sum.alignment,margin:0}},
  ])assert.equal(describeTargetPractice(invalid).tone,'uncertain');
 });
+
+test('coach prompts give one short physical action without changing uncertain evidence or claiming a pass',async()=>{
+ const {practiceCoachCopy,describeTargetPractice}=await import('../web-spa/src/analytics/phonemeFeedback.mjs');
+ const row=(target,phones,confidence,reason='weakPhone')=>({
+  target,phones,confidence,alignment:{decision:'uncertain',reason}
+ });
+ const faint=describeTargetPractice(row('think',['θ','ɪ','ŋ','k'],[.42,.6,.8,.9]));
+ assert.equal(faint.tone,'uncertain');
+ const a=practiceCoachCopy('think',faint);
+ assert.equal(a.part,'th');assert.match(a.heading,/有聽到目標音的跡象/);assert.match(a.cue,/舌尖.*門牙.*吹氣/);assert.doesNotMatch(a.heading,/通過|正確/);
+ const s=practiceCoachCopy('think',describeTargetPractice(row('think',['s','ɪ','ŋ','k'],[.6,.6,.8,.9])));
+ assert.match(s.cue,/往前移/);
+ const v=practiceCoachCopy('vest',describeTargetPractice(row('vest',['f','ɛ','s','t'],[.7,.6,.8,.9])));
+ assert.match(v.cue,/摸喉嚨.*振動/);
+ const good=practiceCoachCopy('sink',describeTargetPractice(row('sink',['s','ɪ','ŋ','k'],[.95,.8,.9,.9])));
+ assert.match(good.heading,/接近/);assert.equal(good.part,'s');
+ const missing=practiceCoachCopy('thin',describeTargetPractice(row('thin',[],[],'noSpeech')));
+ assert.match(missing.heading,/沒有聽清楚/);
+ assert.equal(practiceCoachCopy('right').part,'r');
+ const labial=practiceCoachCopy('vest',describeTargetPractice(row('vest',['b','ɛ','s','t'],[.6,.5,.8,.9])));
+ assert.match(labial.heading,/\/b\//);assert.match(labial.cue,/雙唇閉起來.*上門牙輕碰下唇/);
+});
+
+test('guided onset skips one leading noise phone when CTC alignment agrees with decoded[1]',async()=>{
+ const {describeTargetPractice}=await import('../web-spa/src/analytics/phonemeFeedback.mjs');
+ const p=(expected,heard,peak)=>({expected,heard,peak});
+ const sin=describeTargetPractice({
+  target:'sin',phones:['aɪ','s̪','ɪ','n'],confidence:[.63,.62,.5,.7],
+  alignment:{decision:'uncertain',reason:'weakPhone',margin:7.7,winningOnsetPeak:.62,aligned:[p('s','s̪',.62),p('ɪ','ɪ',.5),p('n','n',.7)]}
+ });
+ assert.equal(sin.tone,'match');assert.equal(sin.phones[0].heard,'s');
+ const vestSign=describeTargetPractice({
+  target:'vest',phones:['s','v','eː','s','t'],confidence:[.7,.5,.25,.56,.67],
+  alignment:{decision:'uncertain',reason:'weakPhone',margin:5.08,winningOnsetPeak:.5,aligned:[p('v','v',.5),p('ɛ','eː',.08),p('s','s',.56),p('t','t',.67)]}
+ });
+ assert.equal(vestSign.tone,'uncertain');assert.equal(vestSign.phones[0].heard,'v');
+ assert.match(vestSign.title,/部分證據/);
+});
+
+test('whole-word IPA parser, allophone-pooled alignment, and coaching work on multi-syllable words',async()=>{
+ const {parseIpaPhones,alignWord}=await import('../tools/phoneme-lab/alignment.mjs');
+ const {lookupWordPhones,describeWholeWord}=await import('../web-spa/src/analytics/wordCoach.mjs');
+ assert.deepEqual(parseIpaPhones('/ˈækˌtʃuəɫi/'),['æ','k','tʃ','u','ə','l','i']);
+ assert.deepEqual(parseIpaPhones('/ˈænsɝ/'),['æ','n','s','ɚ']);
+ assert.deepEqual(parseIpaPhones('/ˈhɑspɪtəl/'),['h','ɑ','s','p','ɪ','t','l']);
+ const found=lookupWordPhones('comfortable');
+ assert.ok(found&&found.phones.length>=6);
+ // Simulate wav2vec2 outputting r instead of ɹ for 'right': allophone pooling credits ɹ.
+ const vocab=['<pad>','ɹ','r','aɪ','t','f'];
+ const frame=(scores)=>{const a=new Array(vocab.length).fill(-6);for(const [k,v] of Object.entries(scores))a[vocab.indexOf(k)]=v;return a;};
+ const logits=Float32Array.from([
+  ...frame({'<pad>':4}),
+  ...frame({r:3.5,'ɹ':2.0}),
+  ...frame({aɪ:5}),
+  ...frame({t:5}),
+  ...frame({'<pad>':4})
+ ]);
+ const aligned=alignWord(logits,vocab,['ɹ','aɪ','t']);
+ assert.equal(aligned.status,'ok');
+ assert.equal(aligned.aligned[0].expected,'ɹ');
+ assert.equal(aligned.aligned[0].heard,'ɹ');
+ assert.ok(aligned.aligned[0].peak>0.9);
+ const good=describeWholeWord('right',aligned);
+ assert.equal(good.tone,'match');assert.equal(good.goodCount,3);
+ // Coaching picks the consonant mismatch (v -> f) over a minor vowel weakness.
+ const partial=describeWholeWord('available',{
+  status:'ok',
+  aligned:[
+   {expected:'ə',heard:'ə',peak:.6,meanPosterior:.5,gop:-.1,startMs:0,endMs:40},
+   {expected:'v',heard:'f',peak:.05,meanPosterior:.05,gop:-3.2,startMs:40,endMs:80},
+   {expected:'eɪ',heard:'e',peak:.28,meanPosterior:.25,gop:-1.1,startMs:80,endMs:120},
+   {expected:'l',heard:'l',peak:.85,meanPosterior:.8,gop:-.05,startMs:120,endMs:160},
+   {expected:'ə',heard:'ə',peak:.5,meanPosterior:.45,gop:-.2,startMs:160,endMs:200},
+   {expected:'b',heard:'b',peak:.9,meanPosterior:.85,gop:-.02,startMs:200,endMs:240},
+   {expected:'ə',heard:'ə',peak:.5,meanPosterior:.45,gop:-.2,startMs:240,endMs:280},
+   {expected:'l',heard:'l',peak:.85,meanPosterior:.8,gop:-.05,startMs:280,endMs:320}
+  ]
+ });
+ assert.equal(partial.tone,'partial');
+ assert.equal(partial.focus?.expected,'v');
+ assert.match(partial.tip,/聲帶振動/);
+});
