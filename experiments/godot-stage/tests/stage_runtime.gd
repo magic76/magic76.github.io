@@ -56,6 +56,7 @@ func _run() -> void:
 	assert(_check_wakeup(stage))
 	assert(_check_pizza(stage))
 	assert(_check_take_actions(stage))
+	assert(_check_authored_quiz_outcomes(stage))
 	stage._cache.free()
 	stage.free()
 	print("Godot readiness, quiz, timed cues, arm reach, acting, facial motion, fitting and wake-up passed")
@@ -353,4 +354,51 @@ func _check_take_actions(stage) -> bool:
 	stage._beat_age = 0.0
 	assert(stage._take_state()["cat_pos"].x > 1.0, "Reduced motion still shows the consequence")
 	stage._reduced = false
+	return true
+
+func _check_authored_quiz_outcomes(stage) -> bool:
+	var folder := ProjectSettings.globalize_path("res://../../../web-spa/src/teacher/quizOutcomes")
+	var directory := DirAccess.open(folder)
+	assert(directory != null)
+	var questions := 0
+	for file in directory.get_files():
+		if not file.begins_with("batch") or not file.ends_with(".json"):
+			continue
+		var data = JSON.parse_string(FileAccess.get_file_as_string(folder+"/"+file))
+		assert(typeof(data)==TYPE_DICTIONARY and data.size()==9)
+		for id in data:
+			questions+=1
+			var alternatives: Array = data[id]["choices"]
+			var signatures := {}
+			for choice in alternatives:
+				var visual: Dictionary = choice["visual"]
+				var begin := QuizOutcomeStage.sample(visual,0.0,bool(choice["correct"]))
+				var final := QuizOutcomeStage.sample(visual,2.6,bool(choice["correct"]))
+				for state in [begin,final]:
+					for anchor in ["duck_pos","cat_pos","prop_pos","anchor_pos"]:
+						assert(Vector2(state[anchor]).is_finite())
+				var signature := str(visual.get("prop",""))+"|"+str(visual.get("anchor",""))+"|"+str(visual.get("action",""))+"|"+str(final)
+				# Separate before versus after variants may land at the same
+				# position but have a different authored starting trajectory.
+				signature+=str(begin)
+				signatures[signature]=true
+			assert(signatures.size()==3, "All three alternatives need distinct visual trajectories: "+id)
+	assert(questions>=9)
+	var loud := QuizOutcomeStage.sample({"action":"on","prop":"tv"},2.6,false)
+	var quiet := QuizOutcomeStage.sample({"action":"quiet","prop":"tv"},2.6,true)
+	var off := QuizOutcomeStage.sample({"action":"off","prop":"tv"},2.6,false)
+	assert(loud["level"]>quiet["level"] and quiet["level"]>off["level"])
+	var near_table := QuizOutcomeStage.sample({"action":"move","prop":"chair","from":"cat","to":"near"},2.6,true)
+	assert(Vector2(near_table["prop_pos"]).is_equal_approx(QuizOutcomeStage.slot("near")))
+	var inside := QuizOutcomeStage.sample({"action":"walk","prop":"bag","actor":"cat","from":"cat","to":"inside"},2.6,true)
+	assert(inside["foreground"] and float(inside["actor_scale"])<1.0)
+	stage._quiz_outcome={"action":"hand","prop":"pencil","from":"cat","to":"duck"}
+	stage._mode="tips"
+	stage._tips_lesson="get"
+	stage._reduced=false
+	stage._choosing=false
+	stage._step_actors(0.05)
+	assert(stage._cat_rig._action=="pickup")
+	stage._quiz_outcome={}
+	print("Authored quiz trajectories validated for ",questions," lessons")
 	return true

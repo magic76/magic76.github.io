@@ -334,3 +334,14 @@ test("tips pauses the current beat on autoplay denial and retries it only on a u
   assert.match(lesson, /function playLine\(index:number\)\{\s*if\(!muted\)primeLearningMedia\(\);\s*setSpeechBlocked\(false\);\s*setPosition\(\{id:lesson.id,index\}\);/);
   assert.match(lesson, /const togglePlayback=\(\)=>\{if\(speechBlocked\)playLine\(beatIdx\)/);
 });
+
+test("authored quiz visual is optional, transported unchanged and gated on capable stage",()=>{
+ const protocol=loadProtocolModule();
+ const raw=fs.readFileSync(path.join(ROOT,"web-spa/src/teacher/godotStageProtocol.ts"),"utf8");
+ const host=fs.readFileSync(path.join(ROOT,"web-spa/src/teacher/useGodotStage.ts"),"utf8");
+ const stage=fs.readFileSync(path.join(STAGE_DIR,"stage.html"),"utf8");
+ assert.match(raw,/input\.beat\.quizOutcome\?\{quizOutcome:input\.beat\.quizOutcome\}/);
+ assert.match(host,/msg\.protocolVersion>=3/);
+ assert.match(stage,/koolo-stage-ready', version: 3/);
+ assert.equal(protocol.parseStageGuestMessage({type:"koolo-stage-ready",version:3}).protocolVersion,3);
+});

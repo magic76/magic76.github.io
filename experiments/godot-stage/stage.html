@@ -65,7 +65,7 @@ window.kooloStageReady = function () {
   if (!embedded) statusEl.hidden = true;
   if (embedded) {
     window.parent.postMessage(
-      { type: 'koolo-stage-ready', version: 2, bootMs: Math.round(performance.now() - bootStart) },
+      { type: 'koolo-stage-ready', version: 3, bootMs: Math.round(performance.now() - bootStart) },
       location.origin
     );
   }
