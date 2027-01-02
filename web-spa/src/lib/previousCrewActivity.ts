@@ -5,7 +5,7 @@ export function hasPreviousCrewActivity():boolean{
   for(const storage of [localStorage,sessionStorage]){
    for(let index=0;index<storage.length;index++){
     const key=storage.key(index)||"";
-    if(prefixes.some(prefix=>key.startsWith(prefix)))return true;
+    if(key!=="crew_teacher_spa_state"&&prefixes.some(prefix=>key.startsWith(prefix)))return true;
    }
   }
   return Boolean(localStorage.getItem("koolo_prescription_v1")||sessionStorage.getItem("koolo_prescription_v1")||localStorage.getItem("crew_pwa_engaged_v1"));
