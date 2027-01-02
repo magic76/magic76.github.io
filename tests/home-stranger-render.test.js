@@ -10,13 +10,12 @@ function loadActivity(localStorage,sessionStorage){
  return new Function("localStorage","sessionStorage",source+"\nreturn hasPreviousCrewActivity;")(localStorage,sessionStorage);
 }
 function loadMessage(){
- const source=readFileSync("web-spa/src/pages/HomeStrangerMessage.tsx","utf8");
- const stripped=stripTypeScriptTypes(source,{mode:"strip"})
-  .replace('import {createElement} from "react";\n', "")
-  .replace('import {Link} from "react-router-dom";\n', "")
-  .replace("export function HomeStrangerMessage", "function HomeStrangerMessage");
+ const source=readFileSync("web-spa/src/pages/HomeStrangerIntro.tsx","utf8");
+ const match=source.match(/export function HomeStrangerMessage\\([\\s\\S]*?\\n\\}/);
+ assert.ok(match,"production stranger message component exists");
+ const stripped=stripTypeScriptTypes(match[0],{mode:"strip"}).replace("export function","function");
  const Link=({to,onClick,children})=>React.createElement("a",{href:to,onClick},children);
- return new Function("createElement","Link",stripped+"\nreturn HomeStrangerMessage;")(React.createElement,Link);
+ return new Function("createElement","Link",stripped+"\\nreturn HomeStrangerMessage;")(React.createElement,Link);
 }
 function storage(entries=[]){
  const data=new Map(entries);
