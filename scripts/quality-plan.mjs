@@ -66,8 +66,8 @@ export function plan(paths, available) {
       else missing.push(test);
     }
   };
-  selectFor(/^(?:crew-live\.js$|web-spa\/src\/(?:lib\/runtime\.ts|analytics\/(?:ContextAbLab|contextAbRunner|contextAbFixture|PromptInspectorPage)\.)|web-spa\/public\/audio\/context-ab-v1\.mp3$)/,
-    ['context-ab-lab.test.mjs']);
+  selectFor(/^(?:crew-live\.js$|web-spa\/src\/(?:lib\/runtime\.ts|live\/(?:sessionRecall|useLiveSession)\.|analytics\/PromptInspectorPage\.))/,
+    ['session-recall.test.mjs']);
   selectFor(/^web-spa\/src\/components\/(AppChrome|mobileNavigation|desktopNavigation)\./,
     ['bottom-nav-frost.test.js','voice-portal.test.js']);
   selectFor(/^web-spa\/src\/pages\/(VoicePortalPage|voicePortal|PhotoMoment|photoMoment|useHomePhotoMoment|LearnCollectionWall|learnCollectionWall|NotesPage|photoNoteMedia|PhotoNoteClass|voiceNoteStore)\./,
