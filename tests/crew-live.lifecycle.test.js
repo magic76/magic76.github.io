@@ -3266,3 +3266,16 @@ test("opt-in context usage observer receives only validated counters and complet
   assert.doesNotMatch(JSON.stringify(events),/private/);
  }finally{await session.stop({silentStatus:true,emitTerminal:false})}
 });
+
+test("session recall tool-only boundary keeps the current learner input until spoken response",async()=>{
+ resetSockets();const {deps}=makeDeps([]),turns=[];
+ const session=new CrewLive.Session({models:["gemini-4-live"],compactContext:true,maxLiveAttempts:1,deps,tools:[{functionDeclarations:[{name:"recall_session_notes"}]}],onToolCall:()=>({ok:true,excerpts:[{turn:1,text:"Tuesday"}]}),onTurnComplete:t=>turns.push(t)});
+ const starting=session.start(),socket=await waitForSocket(0);
+ try{socket.open();socket.message({setupComplete:{}});await starting;
+  socket.message({serverContent:{inputTranscription:{text:"When was my train?"}}});
+  socket.message({toolCall:{functionCalls:[{id:"recall",name:"recall_session_notes",args:{query:"train"}}]},serverContent:{turnComplete:true}});
+  assert.equal(turns.length,0);assert.equal(socket.sent.at(-1).toolResponse.functionResponses[0].response.excerpts[0].text,"Tuesday");
+  socket.message({serverContent:{outputTranscription:{text:"Tuesday."},modelTurn:{parts:[{inlineData:{mimeType:"audio/pcm;rate=24000",data:Buffer.alloc(4800).toString("base64")}}]},turnComplete:true}});
+  assert.equal(turns.length,1);assert.equal(turns[0].input,"When was my train?");assert.equal(turns[0].output,"Tuesday.");assert.equal(turns[0].hadAudio,true);
+ }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+});

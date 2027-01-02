@@ -35,6 +35,7 @@ async function unseal(raw,env,{previousWindowProof=false}={}){
    (body.resumeUntilMs!==undefined&&(!Number.isSafeInteger(body.resumeUntilMs)||body.resumeUntilMs<body.exp||body.reconnectable!==undefined||!body.identity.startsWith("member:")||body.canary||body.discussion))||
    typeof body.canary!=="boolean"||typeof body.discussion!=="boolean"||typeof body.auxiliary!=="boolean"||
    typeof body.friendMemory!=="boolean"||typeof body.learningFeedback!=="boolean"||
+   (body.sessionRecall!==undefined&&(body.sessionRecall!==true||body.canary||body.discussion||body.wordGame!==undefined||body.teacherVisual==="assessment"))||
    ![null,"reply","course","reading","assessment"].includes(body.teacherVisual)||
    body.teacherVisual==="assessment"&&(!body.identity.startsWith("member:")||body.friendMemory||body.learningFeedback||body.auxiliary||body.discussion)||
    (body.sceneRoles!==undefined&&(!body.discussion||![2,3].includes(body.sceneRoles)))||
@@ -72,6 +73,7 @@ export async function issueFreeVoiceGrant({request,input,env,discussion=false,is
  const resuming=input.resumeFreeGrant!==undefined;
  const reconnectable=Boolean(member&&input.role==="teacher"&&!discussion&&!canary&&input.wordGame===undefined&&!scopes.teacherVisual&&!scopes.friendMemory&&!scopes.learningFeedback);
  if(resuming&&!reconnectable)return json({code:"INVALID_SCOPE"},400);
+ let sessionRecall=input.sessionRecall===true&&!canary&&!discussion&&input.wordGame===undefined&&scopes.teacherVisual!=="assessment"&&["teacher","friend"].includes(input.role);
  let previousId=null,hardDeadline=null,lease,ipReservedDay=null;
  try{
   const policy=await readFreeQuotaPolicy(env);
@@ -95,6 +97,7 @@ export async function issueFreeVoiceGrant({request,input,env,discussion=false,is
    const previous=await unseal(raw,env,{previousWindowProof:true});
    if(!previous?.reconnectable||previous.identity!==identity||previous.origin!==origin||previous.day!==freeQuotaDay()||
       previous.auxiliary!==(scopes.auxiliary===true))return json({code:"INVALID_SCOPE"},400);
+   sessionRecall=previous.sessionRecall===true;
    previousId=previous.id;
    hardDeadline=await settledFreeVoiceDeadline({db,identity,previousId});
    if(hardDeadline===null)return unavailable();
@@ -130,7 +133,7 @@ export async function issueFreeVoiceGrant({request,input,env,discussion=false,is
   lease=r.session;
   const issuedAt=Date.now();
   const body={v:1,identity,id:lease.id,day:lease.day,origin,exp:lease.deadlineMs,canary,discussion,auxiliary,...(resuming?{resumeUntilMs:hardDeadline}:reconnectable?{reconnectable:true}:{}),...(sceneRoles?{sceneRoles}:{}),...(discussionAuxiliary?{discussionAuxiliary:true}:{}),
-   friendMemory:!discussion&&scopes.friendMemory===true,learningFeedback:!discussion&&scopes.learningFeedback===true,teacherVisual:discussion?null:scopes.teacherVisual||null,...(input.wordGame?{wordGame:input.wordGame}:{})};
+   friendMemory:!discussion&&scopes.friendMemory===true,learningFeedback:!discussion&&scopes.learningFeedback===true,teacherVisual:discussion?null:scopes.teacherVisual||null,...(sessionRecall?{sessionRecall:true}:{}),...(input.wordGame?{wordGame:input.wordGame}:{})};
   const sealed=await seal(body,env);
   const token=tokenPrefix+sealed+".0",partner=tokenPrefix+sealed+".1";
   let translationSession;
@@ -140,7 +143,7 @@ export async function issueFreeVoiceGrant({request,input,env,discussion=false,is
    ...(translationSession?{translationSession}:{}),model:"gemini-4-live",seconds:lease.reservedSeconds,
    issuedAt:new Date(issuedAt).toISOString(),expiresAt:new Date(lease.deadlineMs+lease.reservedSeconds*1000).toISOString(),meteredVoice:true,
    ...(member&&!canary&&!discussion&&balance.availableSeconds>lease.reservedSeconds?{freeContinuation:true}:{}),
-   ...(body.friendMemory?{friendMemory:true}:{}),...(body.learningFeedback?{learningFeedback:true}:{}),...(body.teacherVisual?{teacherVisual:body.teacherVisual}:{}),...(body.wordGame?{wordGame:body.wordGame}:{})});
+   ...(body.sessionRecall?{sessionRecall:true}:{}),...(body.friendMemory?{friendMemory:true}:{}),...(body.learningFeedback?{learningFeedback:true}:{}),...(body.teacherVisual?{teacherVisual:body.teacherVisual}:{}),...(body.wordGame?{wordGame:body.wordGame}:{})});
  }catch{
   if(ipReservedDay)await db.prepare("UPDATE crew_guest_voice_usage SET used=MAX(0,used-1) WHERE visitor_hash=? AND day=?").bind(ipKey,ipReservedDay).run().catch(()=>{});
   if(lease)await settleFreeVoice({db,identity,id:lease.id,reason:"connect_failed",unclaimedOnly:true}).catch(()=>{});
@@ -172,8 +175,8 @@ export async function publicFreeVoiceSocket({request,env,ctx,deps,publicEnabled=
  try{
   if(!await reserveVoiceCapacity(db,day,policy.voiceCap,slots)){await settle("connect_failed",Date.now());return meterError(429)}
  }catch{await settle("connect_failed",Date.now());return meterError()}
- const primary={required:true,tools:deps.guestVoiceTools(body.friendMemory,body.learningFeedback,body.teacherVisual,body.wordGame),
-  mint:(key,now,deadline)=>deps.mintToken(key,now,body.friendMemory,body.learningFeedback,body.teacherVisual,body.discussion,deadline,body.wordGame)};
+ const primary={required:true,tools:deps.guestVoiceTools(body.friendMemory,body.learningFeedback,body.teacherVisual,body.wordGame,body.sessionRecall),
+  mint:(key,now,deadline)=>deps.mintToken(key,now,body.friendMemory,body.learningFeedback,body.teacherVisual,body.discussion,deadline,body.wordGame,...(body.sessionRecall?[true]:[]))};
  const silent={required:false,tools:deps.guestAuxiliaryTools,mint:deps.mintTeacherAuxiliary};
  const channelSpecs=body.discussion?Array.from({length:slots-(body.discussionAuxiliary?1:0)},()=>({...primary})).concat(body.discussionAuxiliary?[{...silent,allowUnavailable:true}]:[]):body.auxiliary?[primary,body.canary||body.sceneRoles?silent:{...silent,defer:true}]:[primary];
  return openRelay({key,lease,ctx,protocol:true,multiplex:true,channelSpecs,usageDataset:env.ANALYTICS_ENGINE,usageSource:"free",

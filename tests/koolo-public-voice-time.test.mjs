@@ -85,9 +85,10 @@ test("member teacher retry keeps the old server cutoff after delayed setup and s
   const deps={fingerprint,guestVoiceTools,guestAuxiliaryTools:GUEST_AUXILIARY_TOOLS,selectGuestGeminiKey:()=>"offline-test"};
   let relay;
   const redeem=token=>publicFreeVoiceSocket({request:upgrade(token),env:f.env,ctx:{waitUntil(){}},deps,openRelay:options=>{relay=options;return new Response(null,{status:204})}});
-  const initial=await (await attempt()).json();
-  assert.equal(initial.seconds,300);
+  const initial=await (await attempt({sessionRecall:true})).json();
+  assert.equal(initial.seconds,300);assert.equal(initial.sessionRecall,true);
   assert.equal((await redeem(initial.token)).status,204);
+  assert.deepEqual(relay.channelSpecs[0].tools.flatMap(g=>g.functionDeclarations.map(t=>t.name)),["recall_session_notes"]);
   time+=1000;
   const first=await relay.activate(time);assert.equal(first.status,"active");
   const limit=first.session.deadlineMs;
@@ -101,7 +102,7 @@ test("member teacher retry keeps the old server cutoff after delayed setup and s
   const results=await Promise.all([attempt({resumeFreeGrant:initial.token}),attempt({resumeFreeGrant:initial.token})]);
   assert.deepEqual(results.map(r=>r.status).sort(),[200,503]);
   const second=await results.find(r=>r.ok).json();
-  assert.equal(second.seconds,180);
+  assert.equal(second.seconds,180);assert.equal(second.sessionRecall,true);
   assert.notEqual(second.token,initial.token);
   assert.equal((await redeem(second.token)).status,204);
   time+=18000; // Setup latency must not shift the active server deadline.
@@ -270,7 +271,7 @@ test("admin ordinary paid relay requires exhausted settled free time, bound one-
   for(const name of ["0008_voice_credit_wallet.sql","0096_voice_call_sessions.sql","0104_voice_credit_expiry.sql"])f.sql.exec(readFileSync(new URL("../migrations/crew-auth/"+name,import.meta.url),"utf8"));
   f.sql.prepare("INSERT INTO koolo_voice_wallets(user_id,available_seconds,reserved_seconds,updated_at) VALUES(?,3600,0,?)").run(uid,Math.floor(time/1000));
   const env={...f.env,KOOLO_PAID_GEMINI_KEY:"x".repeat(24)};
-  const scope={role:"teacher",friendMemory:true,learningFeedback:true,teacherVisual:"reply",auxiliary:true};
+  const scope={role:"teacher",friendMemory:true,learningFeedback:true,teacherVisual:"reply",auxiliary:true,sessionRecall:true};
   const context=(method="GET",input,options={})=>({request:new Request(origin+"/api/voice/paid-grant",{method,headers:{Origin:options.origin??origin,Cookie:"__Host-crew_session="+(options.cookie??cookie)},...(input?{body:JSON.stringify(input)}:{})}),env:{...env,...options.env},verifyAdmin:async()=>options.admin!==false,waitUntil(){}});
   const grant=opts=>adminPaidGrant(context("POST",scope,opts));
   const status=async()=>await (await adminPaidGrant(context())).json();
@@ -311,7 +312,7 @@ test("admin ordinary paid relay requires exhausted settled free time, bound one-
   assert.equal(friendData.auxiliaryToken,friendData.token.slice(0,-1)+"1");assert.equal(friendData.friendMemory,true);assert.equal(friendData.teacherVisual,undefined);
   const issued=await grant();assert.equal(issued.status,200);
   const data=await issued.json();assert.equal(data.seconds,600);assert.equal(data.source,"paid");assert.equal(data.meteredVoice,true);
-  assert.equal(data.auxiliaryToken,data.token.slice(0,-1)+"1");assert.equal(data.teacherVisual,"reply");assert.equal(data.friendMemory,true);
+  assert.equal(data.auxiliaryToken,data.token.slice(0,-1)+"1");assert.equal(data.teacherVisual,"reply");assert.equal(data.friendMemory,true);assert.equal(data.sessionRecall,true);
   assert.equal(f.sql.prepare("SELECT COUNT(*) n FROM koolo_voice_sessions").get().n,0,"abandoned proofs cannot reserve or debit");
   const proof=data.token.split(".").slice(1,-1).join(".");
   const redeem=(raw,options={})=>({request:new Request(origin+"/api/voice/paid-relay",{headers:{Origin:options.origin??origin,Upgrade:"websocket","Sec-WebSocket-Protocol":"koolo-metered-v1, grant."+raw,Cookie:"__Host-crew_session="+(options.cookie??cookie)}}),env,verifyAdmin:async()=>options.admin!==false,waitUntil(){}});
@@ -320,12 +321,14 @@ test("admin ordinary paid relay requires exhausted settled free time, bound one-
   assert.equal((await adminPaidRelay(redeem(proof,{admin:false}),deniedRelay)).status,404);
   assert.equal((await adminPaidRelay(redeem(proof,{cookie:otherCookie}),deniedRelay)).status,403);
   assert.equal((await adminPaidRelay(redeem(proof,{origin:"https://evil.example"}),deniedRelay)).status,403);
-  assert.equal((await adminPaidRelay(redeem(proof.replace("-a1.","-a0.")),deniedRelay)).status,403);
+  assert.equal((await adminPaidRelay(redeem(proof.replace("-a1-r1.","-a0-r1.")),deniedRelay)).status,403);
+  assert.equal((await adminPaidRelay(redeem(proof.replace("-r1.",".")),deniedRelay)).status,403);
   assert.equal(relayCalls,0);
   const wallet=()=>f.sql.prepare("SELECT available_seconds,reserved_seconds FROM koolo_voice_wallets WHERE user_id=?").get(uid);
   const openRelay=async({key,lease,activate,settle,readBalance,protocol,multiplex,channelSpecs,paidAvailableSeconds})=>{
    relayCalls++;assert.equal(key,env.KOOLO_PAID_GEMINI_KEY);assert.equal(protocol,true);assert.equal(multiplex,true);
    assert.equal(channelSpecs.length,2);assert.equal(channelSpecs[0].required,true);assert.equal(channelSpecs[1].required,false);
+   assert.ok(channelSpecs[0].tools.flatMap(g=>g.functionDeclarations).some(t=>t.name==="recall_session_notes"));assert.ok(!channelSpecs[1].tools.flatMap(g=>g.functionDeclarations).some(t=>t.name==="recall_session_notes"));
    assert.equal(lease.reservedSeconds,600);assert.equal(wallet().available_seconds,3000);assert.equal(wallet().reserved_seconds,600);
    assert.equal(paidAvailableSeconds,3000);
    const client=new Socket(),main=new Socket(),aux=new Socket(),tasks=[],timers=new Map();let sequence=0;

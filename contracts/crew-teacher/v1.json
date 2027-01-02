@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": "2026-12-19.1",
+  "revision": "2027-01-02.1",
   "owner": "magic76/crew-teacher",
   "canonical": "https://github.com/magic76/crew-teacher/blob/main/contracts/crew-teacher/v1.json",
   "platforms": [
@@ -71,6 +71,7 @@
       "personalDefaultOn": true,
       "friendTopicDefaultOn": true,
       "explicitOptOutPreserved": true,
+      "webSessionRecall": "Current conversational Live 4 call only, opt-in grant for metered routes, 9500/5500, short excerpts from completed learner input on request; no new persistent memory or assessment/auxiliary scope.",
       "doNotFabricateMemories": true,
       "verifiedSameCharacterTopicsAreFirsthand": true,
       "editedTopicsNotProofOfPriorConversation": true,

@@ -18,9 +18,9 @@ function parseScope(scope){
  if(game)return {wordGame:game[1],friendMemory:false,learningFeedback:false,teacherVisual:undefined,auxiliary:false};
  const scene=/^scene-([23])$/.exec(scope||"");
  if(scene)return {sceneRoles:Number(scene[1]),friendMemory:false,learningFeedback:false,teacherVisual:undefined,auxiliary:false};
- const m=/^f([01])-l([01])-v(none|reply|course|reading|assessment)-a([01])$/.exec(scope||"");
- if(!m||m[1]==="1"&&m[3]==="reading"||m[3]==="assessment"&&(m[1]==="1"||m[2]==="1"||m[4]==="1"))return null;
- return {friendMemory:m[1]==="1",learningFeedback:m[2]==="1",teacherVisual:m[3]==="none"?undefined:m[3],auxiliary:m[4]==="1"};
+ const m=/^f([01])-l([01])-v(none|reply|course|reading|assessment)-a([01])(-r1)?$/.exec(scope||"");
+ if(!m||m[1]==="1"&&m[3]==="reading"||m[3]==="assessment"&&(m[1]==="1"||m[2]==="1"||m[4]==="1"||m[5]))return null;
+ return {friendMemory:m[1]==="1",learningFeedback:m[2]==="1",teacherVisual:m[3]==="none"?undefined:m[3],auxiliary:m[4]==="1",sessionRecall:Boolean(m[5])};
 }
 function inputScope(input){
  if(!input||typeof input!=="object"||Array.isArray(input))return null;
@@ -33,7 +33,7 @@ function inputScope(input){
  if(!["none","reply","course","reading","assessment"].includes(v)||v==="assessment"&&input.role!=="teacher")return null;
  // Visual tools remain teacher-only when combined with memory; a friend may use silent language assistance.
  if(input.friendMemory===true&&input.role!=="teacher"&&(v!=="none"||input.auxiliary===true&&input.role!=="friend"))return null;
- const scope="f"+Number(input.friendMemory===true)+"-l"+Number(input.learningFeedback===true)+"-v"+v+"-a"+Number(input.auxiliary===true);
+ const scope="f"+Number(input.friendMemory===true)+"-l"+Number(input.learningFeedback===true)+"-v"+v+"-a"+Number(input.auxiliary===true)+(input.sessionRecall===true&&v!=="assessment"&&["teacher","friend"].includes(input.role)?"-r1":"");
  return parseScope(scope)?scope:null;
 }
 // Read both balances before authorizing. A claimed free window that has not
@@ -95,7 +95,7 @@ export async function adminPaidGrant(ctx){
   // This is a signed admission proof, not a reservation or a provider token.
   // The actual wallet reservation and debit occur only in the authorized relay.
   return reply({token,...(options.auxiliary?{auxiliaryToken:token.slice(0,-1)+"1"}:{}),...(options.sceneRoles?{partnerToken:token.slice(0,-1)+"1",member:true}:{}),...(options.sceneRoles===3?{thirdToken:token.slice(0,-1)+"2"}:{}),model:"gemini-4-live",seconds,issuedAt:new Date(issuedAt).toISOString(),expiresAt:new Date(issuedAt+90000).toISOString(),meteredVoice:true,source:"paid",paidContinuation:true,
-   ...(options.friendMemory?{friendMemory:true}:{}),...(options.learningFeedback?{learningFeedback:true}:{}),...(options.teacherVisual?{teacherVisual:options.teacherVisual}:{}),...(options.wordGame?{wordGame:options.wordGame}:{})});
+   ...(options.sessionRecall?{sessionRecall:true}:{}),...(options.friendMemory?{friendMemory:true}:{}),...(options.learningFeedback?{learningFeedback:true}:{}),...(options.teacherVisual?{teacherVisual:options.teacherVisual}:{}),...(options.wordGame?{wordGame:options.wordGame}:{})});
  }catch{return unavailable()}
 }
 export async function adminPaidRelay(ctx,{openRelay=openMeteredRelay}={}){
@@ -122,8 +122,8 @@ export async function adminPaidRelay(ctx,{openRelay=openMeteredRelay}={}){
  const id=r.session.id;
  const balance=await paidBalance(db,userId).catch(()=>null);
  const paidAvailableSeconds=balance&&balance.reservedSeconds===r.session.reservedSeconds&&Number.isSafeInteger(balance.availableSeconds)&&balance.availableSeconds>=0?balance.availableSeconds:undefined;
- const primary={required:true,tools:guestVoiceTools(options.friendMemory,options.learningFeedback,options.teacherVisual,options.wordGame),
-  mint:(key,now,deadline)=>mintToken(key,now,options.friendMemory,options.learningFeedback,options.teacherVisual,Boolean(options.sceneRoles),deadline,options.wordGame)};
+ const primary={required:true,tools:guestVoiceTools(options.friendMemory,options.learningFeedback,options.teacherVisual,options.wordGame,options.sessionRecall),
+  mint:(key,now,deadline)=>mintToken(key,now,options.friendMemory,options.learningFeedback,options.teacherVisual,Boolean(options.sceneRoles),deadline,options.wordGame,options.sessionRecall)};
  const channelSpecs=options.sceneRoles?Array.from({length:options.sceneRoles},()=>({...primary})):options.auxiliary?[primary,{required:false,tools:GUEST_AUXILIARY_TOOLS,mint:mintTeacherAuxiliary}]:[primary];
  return openRelay({key,lease:r.session,ctx,protocol:true,multiplex:true,channelSpecs,paidAvailableSeconds,usageDataset:env.ANALYTICS_ENGINE,usageSource:"paid",
   activate:timestamp=>activateVoiceSession({db,userId,id,timestamp}),

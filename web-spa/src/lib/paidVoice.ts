@@ -1,5 +1,5 @@
 import type {GuestTrialGrant,GuestTeacherVisualMode,GuestWordGame} from "./guestTrial";
-export type PaidVoiceScope={wordGame?:GuestWordGame;role?:"friend"|"teacher";sceneRoles?:2|3;friendMemory?:boolean;learningFeedback?:boolean;teacherVisual?:GuestTeacherVisualMode;auxiliary?:boolean};
+export type PaidVoiceScope={sessionRecall?:boolean;wordGame?:GuestWordGame;role?:"friend"|"teacher";sceneRoles?:2|3;friendMemory?:boolean;learningFeedback?:boolean;teacherVisual?:GuestTeacherVisualMode;auxiliary?:boolean};
 type Status={availableSeconds:number;reservedSeconds:number;ready:boolean;canStart:boolean};
 const ENDPOINT="/api/voice/paid-grant";
 async function paidRequest<T>(read:(signal:AbortSignal)=>Promise<T>,ms:number):Promise<T>{

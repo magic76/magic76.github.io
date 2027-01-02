@@ -1,4 +1,5 @@
 import {wordGameTools,validWordGameRequest} from "../../../web-spa/src/games/wordGameTools.mjs";
+import {appendSessionRecallTool} from "../../../web-spa/src/live/sessionRecall.mjs";
 import {appendLearningFeedbackTool} from "../../../web-spa/src/live/learningFeedback.mjs";
 import {ASSESSMENT_TOOL} from "../../../web-spa/src/live/englishAssessment.mjs";
 /** Crew guest Live trial. All long-lived credentials stay on the Worker. */
@@ -214,13 +215,14 @@ function guestTeacherVisualRequested(input,env){
  if(input?.teacherVisual==="assessment")return input.role==="teacher"&&input.friendMemory!==true&&input.learningFeedback!==true&&input.teacherAuxiliary!==true?"assessment":undefined;
  return env.GUEST_TEACHER_VISUAL_ENABLED!=="0"&&input?.role==="teacher"&&["reply","course","reading"].includes(input?.teacherVisual)?input.teacherVisual:undefined;
 }
-export function guestVoiceTools(friendMemory,learningFeedback,teacherVisual,wordGame){
+export function guestVoiceTools(friendMemory,learningFeedback,teacherVisual,wordGame,sessionRecall=false){
  if(wordGame!==undefined)return wordGameTools(wordGame);
  if(teacherVisual==="assessment")return guestTeacherVisualTools(teacherVisual);
  const baseTools=[...(friendMemory===true&&teacherVisual!=="reading"?GUEST_FRIEND_MEMORY_TOOLS:[]),...guestTeacherVisualTools(teacherVisual)];
- return learningFeedback?appendLearningFeedbackTool(baseTools):baseTools;
+ const tools=learningFeedback?appendLearningFeedbackTool(baseTools):baseTools;
+ return sessionRecall===true?appendSessionRecallTool(tools):tools;
 }
-async function mintToken(key,now,friendMemory=false,learningFeedback=false,teacherVisual,discussion=false,deadline,wordGame){
+async function mintToken(key,now,friendMemory=false,learningFeedback=false,teacherVisual,discussion=false,deadline,wordGame,sessionRecall=false){
  const body={
   uses:1,
   expireTime:deadline?new Date(deadline+10000).toISOString():discussion?new Date(now+DISCUSSION_SECONDS*1000+10000).toISOString():new Date(now+310000).toISOString(),
@@ -230,7 +232,7 @@ async function mintToken(key,now,friendMemory=false,learningFeedback=false,teach
   bidiGenerateContentSetup:{
    model:"models/"+LIVE_MODEL,
    generationConfig:{responseModalities:["AUDIO"]},
-   tools:guestVoiceTools(friendMemory,learningFeedback,teacherVisual,wordGame)
+   tools:guestVoiceTools(friendMemory,learningFeedback,teacherVisual,wordGame,sessionRecall)
   },
   fieldMask:"model,generationConfig.responseModalities,tools"
  };
