@@ -17,6 +17,12 @@ export function compareContextArms(a,b,expectedTurns){
  const saving=(p,q)=>Number.isFinite(p)&&p>0&&Number.isFinite(q)?Math.round((p-q)/p*1000)/10:null;
  return {promptSaving:saving(x.prompt,y.prompt),totalSaving:saving(x.total,y.total),medianDeltaMs:x.medianAudioMs===null||y.medianAudioMs===null?null:y.medianAudioMs-x.medianAudioMs};
 }
+// Compact, self-describing export keeps per-turn evidence without long transcripts.
+export function exportContextSummary(a,b,testedTurns){
+ const columns=["index",...countKeys,"finalUsage","firstAudioMs","replyMs"];
+ const arm=run=>run&&({state:run.state,reason:run.reason,elapsedMs:run.elapsedMs,summary:summarizeContextArm(run),rows:run.rows.map(r=>[r.index,...countKeys.map(k=>r.counts[k]??null),r.finalUsage,r.firstAudioMs,r.replyMs]),recall:run.rows.filter(r=>r.expected).map(r=>({index:r.index,expected:r.expected,matched:r.recall,inputContainsExpected:r.expected.split("|").filter(word=>new RegExp("\\b"+word+"\\b","i").test(r.input))}))});
+ return {fixture:"context-ab-v1",model:CONTEXT_AB_MODEL,testedTurns,format:"summary-v1",columns,comparison:compareContextArms(a,b,testedTurns),A:arm(a),B:arm(b)};
+}
 const abortError=()=>new Error("Stopped");
 function pause(ms,signal){
  return new Promise((resolve,reject)=>{
