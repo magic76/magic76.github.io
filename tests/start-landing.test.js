@@ -106,7 +106,7 @@ test("start hero uses polaroid-wall artwork, preload, OG crop and reduced-motion
  assert.match(css,/prefers-reduced-motion:reduce/);
  assert.match(page,/StartDemoCard/);
  assert.match(page,/className="start-demo-words"/);
- assert.match(read("web-spa/src/pages/HomeStrangerMessage.tsx"),/utm_source=home_stranger/);
+ assert.match(read("web-spa/src/pages/HomeStrangerIntro.tsx"),/utm_source=home_stranger/);
  assert.match(page,/prefers-reduced-motion: reduce/);
 });
 
