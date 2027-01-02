@@ -230,4 +230,8 @@ test("friend call options expose the existing privacy-safe voice log action",()=
 test("natural phrasing dialog keeps readable dark text over its light sheet",()=>{
  const feedback=read("web-spa/src/live/learningFeedback.css");
  assert.match(feedback,/\.live-feedback-dialog\{color:#24212a/);
+ const immersive=read("web-spa/src/live/callStageBase.css");
+ assert.match(immersive,/\.friend-bubble-user p:not\(:where\(\.crew-quick-dialog \*\)\)\{color:#fff!important\}/);
+ assert.doesNotMatch(immersive,/\.friend-bubble-user p\{color:#fff!important\}/);
+
 });
