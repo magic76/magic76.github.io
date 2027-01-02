@@ -6,6 +6,7 @@ const line=wordStories.think.find(([en])=>en==="Take your time.");
 if(!line)throw Error("Missing take dialogue");
 const scenarios=[{
  slug:"take", prompt:line[0], meaning:line[1], speaker:"店員",
+ hook:"每個字都聽懂了，卻不知道該怎麼回？",
  detail:"雨衣穿好了，傘卻在漏水。店員指著座位說…",
  choices:["請把時鐘拿走",line[1].replace("。","")+"，不急","請告訴我幾點了"],
  answer:1, reactions:["小鴨抱著店裡的時鐘，正要溜出門。","小鴨鬆了口氣，坐下喝了口熱咖啡。","小鴨看了看光禿禿的翅膀。手錶呢？"],
