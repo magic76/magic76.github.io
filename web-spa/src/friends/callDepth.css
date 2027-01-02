@@ -1,0 +1,89 @@
+/* A「景深呼吸」on the shared immersive call stage (teacher / friend / custom
+   all render .friend-phone-stage through useCallStage, so this lands once).
+   The stage is already full-bleed with a fixed header, captions and dock, so
+   depth is a full-screen frame instead of an inset card: blurred backdrop
+   slowly pushes in and parallaxes against the pointer, the sharp portrait
+   tilts a couple of degrees with it, captions and the polaroid drift at
+   shallower depths, and an inset glow breathes with the call state
+   (data-state is the existing live state, no new engine state). */
+
+html:not([data-call-immersive="false"]) .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage){
+ --depth-x:0px;--depth-y:0px;--depth-rx:0deg;--depth-ry:0deg;
+ --depth-glow:rgba(196,150,255,.34);--depth-glow-soft:rgba(196,150,255,.12);--depth-glow-peak:rgba(216,160,255,.55);
+ --depth-edge:rgba(224,190,255,.42);--depth-breathe:5s;
+ touch-action:pan-y;
+}
+/* Teacher/friend speaking: violet-pink halo, quicker breath. */
+html:not([data-call-immersive="false"]) .friend-live-page .friend-phone-stage[data-state="speaking"]:not(.friend-shorts-voice-compact,.friend-text-first-stage){
+ --depth-glow:rgba(232,140,255,.55);--depth-glow-soft:rgba(232,140,255,.22);--depth-glow-peak:rgba(255,170,240,.70);
+ --depth-edge:rgba(255,205,250,.65);--depth-breathe:2.6s;
+}
+/* User speaking / listening / thinking: warm, settled, slow. */
+html:not([data-call-immersive="false"]) .friend-live-page .friend-phone-stage[data-state="listening"]:not(.friend-shorts-voice-compact,.friend-text-first-stage){
+ --depth-glow:rgba(255,190,115,.40);--depth-glow-soft:rgba(255,190,115,.14);--depth-glow-peak:rgba(255,205,140,.55);
+ --depth-edge:rgba(255,220,175,.48);--depth-breathe:4.6s;
+}
+html:not([data-call-immersive="false"]) .friend-live-page .friend-phone-stage:is([data-state="connecting"],[data-state="requesting-mic"]):not(.friend-shorts-voice-compact,.friend-text-first-stage){
+ --depth-glow:rgba(165,175,255,.34);--depth-glow-soft:rgba(165,175,255,.12);--depth-glow-peak:rgba(185,195,255,.50);
+ --depth-edge:rgba(200,208,255,.42);--depth-breathe:3.4s;
+}
+
+@media(prefers-reduced-motion:no-preference){
+ /* Backdrop: slow push-in, reverse parallax. Keyframe names are depth-scoped;
+    never reuse call-wave (the known opening/waveform collision). */
+ html:not([data-call-immersive="false"]) .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage)::before{
+  animation:call-depth-push 26s ease-in-out infinite alternate;
+  will-change:transform;
+ }
+ /* Breathing glow frame on the existing gradient layer. */
+ html:not([data-call-immersive="false"]) .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage)::after{
+  animation:call-depth-breathe var(--depth-breathe) ease-in-out infinite alternate;
+ }
+ /* Foreground portrait tilt. Skipped while the opening reveal owns the
+    portrait transform (data-opening), so dialing/answered stay untouched. */
+ html:not([data-call-immersive="false"]) .friend-live-page .friend-phone-stage:not([data-opening],.friend-shorts-voice-compact,.friend-text-first-stage) .live-identity :is(.crew-friend-avatar,.teacher-live-avatar img,.teacher-avatar-image){
+  transform:perspective(900px) rotateX(var(--depth-rx)) rotateY(var(--depth-ry)) translate(var(--depth-x),var(--depth-y)) scale(1.035);
+  transition:transform .45s cubic-bezier(.2,.8,.25,1);
+  will-change:transform;
+ }
+ /* Teacher in-call sharp portrait is the stage ::after background layer. */
+ html:not([data-call-immersive="false"]) body.teacher-theme.session-page main.teacher-call-page .teacher-live-stage.friend-phone-stage:not(:has(>.live-identity))::after{
+  transform:perspective(900px) rotateX(var(--depth-rx)) rotateY(var(--depth-ry)) translate(var(--depth-x),var(--depth-y)) scale(1.045);
+  transition:transform .45s cubic-bezier(.2,.8,.25,1);
+  will-change:transform;
+ }
+ /* Shallower layers drift less. The independent translate property keeps the
+    polaroid's rotate(3deg) and entry animation intact. */
+ html:not([data-call-immersive="false"]) .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage)>.friend-phone-captions{
+  translate:calc(var(--depth-x)*.35) calc(var(--depth-y)*.35);
+  transition:translate .45s cubic-bezier(.2,.8,.25,1);
+ }
+ html:not([data-call-immersive="false"]) .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage)>.call-photo-card{
+  translate:calc(var(--depth-x)*.8) calc(var(--depth-y)*.8);
+  transition:translate .45s cubic-bezier(.2,.8,.25,1);
+  box-shadow:calc(var(--depth-x)*-.9) calc(10px + var(--depth-y)*-.9) 26px rgba(0,0,0,.38),0 1px 3px rgba(0,0,0,.16);
+ }
+}
+
+@keyframes call-depth-push{
+ from{transform:translate(calc(var(--depth-x)*-.55),calc(var(--depth-y)*-.55)) scale(1.10)}
+ to{transform:translate(calc(var(--depth-x)*-.55),calc(var(--depth-y)*-.55)) scale(1.18)}
+}
+/* Soft edge light + wide inset wash; centre stays clean so the face is
+   never tinted. Mid strength between v1 (too weak to see) and v2 (hard
+   violet frame): the edge stays a glow, never a border. */
+@keyframes call-depth-breathe{
+ from{box-shadow:inset 0 0 0 1.5px var(--depth-edge),inset 0 0 40px var(--depth-glow),inset 0 0 130px var(--depth-glow-soft)}
+ to{box-shadow:inset 0 0 0 2px var(--depth-edge),inset 0 0 64px var(--depth-glow-peak),inset 0 0 165px var(--depth-glow)}
+}
+
+@media(prefers-reduced-motion:reduce){
+ html:not([data-call-immersive="false"]) .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage)::before,
+ html:not([data-call-immersive="false"]) .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage)::after{
+  animation:none;
+ }
+ /* Keep a static state tint so speaking/listening still reads without motion. */
+ html:not([data-call-immersive="false"]) .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage)::after{
+  box-shadow:inset 0 0 0 2px var(--depth-edge),inset 0 0 54px var(--depth-glow),inset 0 0 150px var(--depth-glow-soft);
+ }
+}
