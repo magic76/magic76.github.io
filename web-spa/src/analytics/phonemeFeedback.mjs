@@ -1,5 +1,6 @@
 // Presentation only: the acoustic judge and exported observations stay unchanged.
 import {onset,pairs} from '../../../tools/phoneme-lab/phones.mjs';
+import {alignmentThresholds} from '../../../tools/phoneme-lab/alignment.mjs';
 
 const cues={
  'θ':['th 音','舌尖輕放在上下門牙之間，讓氣流通過，不要發出聲帶振動。'],
@@ -40,4 +41,49 @@ export function describePhonemeResult(row){
  };
  const hasTail=row.phones.join('').includes(rhyme);
  return {tone:'uncertain',title:'這次還不能判定',wordCheck:'尚未確認',expected,heard:hasTail?'模型有辨識到像 '+tails[rhyme]+' 的尾音，開頭尚未確認':row.phones.length?'有辨識到一些聲音，但無法確認完整單字':'沒有辨識到清楚的音素',issue:'可能是開頭音不明確、其他聲音混入，或模型辨識不穩定。這不代表你唸錯。',practice:'找安靜的地方，按錄音後稍等一下再清楚唸出單字。'+practice};
+}
+
+// Guided carrier exercise: forced alignment alone is not a diagnosis.
+export function describeCarrierPractice(row){
+ const pair=pairs.find(([a,b])=>row.target===a||row.target===b);
+ const a=row.alignment;
+ const intended=pair?.[row.target===pair?.[0]?2:3];
+ const alternate=pair?.[row.target===pair?.[0]?3:2];
+ const [label,tip]=cues[intended]??['目標音','先聽示範，再慢慢跟讀。'];
+ const verdict=a?.carrier==='say-again'&&a.reason==='evidence'&&(a.decision==='match'||a.decision==='contrast')?a.decision:'uncertain';
+ const reasons={
+  carrierMissing:'沒有可靠定位完整的 Say … again。請把三個字都念出來。',
+  poorFit:'整段音訊與兩個候選詞都不夠吻合。放慢一點，保留完整單字。',
+  close:'兩種發音的證據太接近，暫時無法區分。',
+  weakPhone:'有部分音聽得不夠清楚。先聽示範，再清楚念一次。',
+  noSpeech:'沒有辨識到清楚語音。按錄音後稍等一下再開口。',
+  otherWord:'辨識到另一個對比詞。請跟著這一題的完整句子念。',
+  invalid:'這次無法完成音素比對，可重試或跳過。',
+  unsupported:'此發音尚未支援比對。'
+ };
+ return {
+  tone:verdict,
+  title:verdict==='match'?'這次開頭音接近目標':verdict==='contrast'?label+' 聽起來比較像 '+(cues[alternate]?.[0]??'對比音'):'這次還無法確定',
+  message:verdict==='match'?'本次對比音有較明確的匹配證據，可以繼續下一題。':verdict==='contrast'?'模型較偏向 '+a.alternate+'，先練習這個開頭音。':reasons[a?.reason]??'沒有足夠的音素證據，不代表你念錯。',
+  tip:verdict==='match'?'試著維持剛才的開頭音，接著練另一個單字。':tip,
+  phones:verdict==='uncertain'?[]:(a.aligned??[]).map((p,i)=>({
+   expected:p.expected,heard:i===0&&verdict==='contrast'?alternate:p.heard,
+   tone:i===0&&verdict==='contrast'?'contrast':p.expected===p.heard&&p.peak>=(i===0?alignmentThresholds.onsetPeak:alignmentThresholds.phonePeak)?'match':'uncertain'
+  })),
+  heard:row.phones.join(' ')||'未辨識到清楚音素'
+ };
+}
+export function createPronunciationRound(queue=pairs.flatMap(([a,b])=>[a,b]),review=[]){
+ return {queue:[...queue],index:0,review:[...review],attempts:[]};
+}
+export function addPronunciationAttempt(state,attempt){
+ if(state.index>=state.queue.length||state.attempts.some(a=>a.sampleId===attempt.sampleId))return state;
+ return {...state,attempts:[...state.attempts,attempt]};
+}
+export function advancePronunciationRound(state){
+ const target=state.queue[state.index];if(!target)return state;
+ const matched=state.attempts.at(-1)?.tone==='match';
+ const review=state.review.filter(w=>w!==target);
+ if(!matched)review.push(target);
+ return {...state,index:state.index+1,review,attempts:[]};
 }

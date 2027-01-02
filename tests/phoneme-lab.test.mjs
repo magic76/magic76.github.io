@@ -152,3 +152,32 @@ test('mild spectral attenuation uses only reliably quiet boundary blocks, with f
  const ratio=energy(p.pcm.slice(speechSliceStart,speechSliceStart+2000))/energy(raw.slice(speechSliceStart,speechSliceStart+2000));
  assert.ok(ratio>.9&&ratio<1.05);
 });
+
+test('guided feedback uses C target alignment, never the sentence first sound or forced uncertain alignment',async()=>{
+ const {describeCarrierPractice}=await import('../web-spa/src/analytics/phonemeFeedback.mjs');
+ const row={target:'think',phones:['s','eɪ','s','ɪ','ŋ','k','ə','ɡ','ɛ','n'],alignment:{carrier:'say-again',decision:'contrast',reason:'evidence',alternate:'sink',aligned:[{expected:'θ',heard:'s',peak:.003},{expected:'ɪ',heard:'ɪ',peak:.89},{expected:'ŋ',heard:'ŋ',peak:.91},{expected:'k',heard:'k',peak:.23}]}};
+ const wrong=describeCarrierPractice(row);
+ assert.equal(wrong.tone,'contrast');assert.match(wrong.title,/th 音.*s 音/);assert.match(wrong.tip,/門牙/);
+ assert.deepEqual(wrong.phones.map(p=>p.tone),['contrast','match','match','uncertain']);
+ const right=describeCarrierPractice({...row,alignment:{...row.alignment,decision:'match',aligned:[{expected:'θ',heard:'θ',peak:.8}]}});
+ assert.equal(right.tone,'match');assert.equal(right.phones[0].tone,'match');
+ for(const reason of ['carrierMissing','poorFit','weakPhone','close','noSpeech','invalid','otherWord']){
+  const unclear=describeCarrierPractice({...row,alignment:{...row.alignment,decision:'uncertain',reason}});
+  assert.equal(unclear.tone,'uncertain');assert.equal(unclear.phones.length,0);assert.match(unclear.heard,/s eɪ/);
+ }
+ assert.equal(describeCarrierPractice({...row,alignment:{...row.alignment,carrier:undefined}}).tone,'uncertain');
+});
+
+test('guided round accepts retries, skips without rewarding uncertain attempts, and reviews missed targets',async()=>{
+ const {createPronunciationRound,addPronunciationAttempt,advancePronunciationRound}=await import('../web-spa/src/analytics/phonemeFeedback.mjs');
+ let round=createPronunciationRound(['think','sink','right']);
+ const attempt=(sampleId,tone)=>({sampleId,model:'compact',tone});
+ round=addPronunciationAttempt(round,attempt('1','contrast'));
+ round=addPronunciationAttempt(round,attempt('1','match'));assert.equal(round.attempts.length,1);
+ round=addPronunciationAttempt(round,attempt('2','uncertain'));assert.equal(round.attempts.length,2);
+ round=advancePronunciationRound(round);assert.deepEqual(round.review,['think']);assert.equal(round.queue[round.index],'sink');assert.deepEqual(round.attempts,[]);
+ round=addPronunciationAttempt(round,attempt('3','match'));round=advancePronunciationRound(round);
+ assert.deepEqual(round.review,['think']);round=advancePronunciationRound(round);assert.equal(round.index,3);assert.deepEqual(round.review,['think','right']);
+ round=createPronunciationRound(round.review,round.review);round=addPronunciationAttempt(round,attempt('4','match'));round=advancePronunciationRound(round);
+ assert.deepEqual(round.review,['right']);assert.equal(round.queue[round.index],'right');
+});
