@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ctcAlign,compareAlignedPair,quietFrameWindow} from '../tools/phoneme-lab/alignment.mjs';
-import {pairs,judge,decode} from '../tools/phoneme-lab/phones.mjs';
+import {pairs,practicePairs,pairEndings,judge,decode} from '../tools/phoneme-lab/phones.mjs';
 
 test('CTC forward sum agrees with brute force including repeated labels and blank paths',()=>{
  const width=3,probs=[[.3,.5,.2],[.6,.3,.1],[.2,.7,.1],[.4,.4,.2]],flat=Float64Array.from(probs.flat(),Math.log);
@@ -18,15 +18,15 @@ test('CTC forward sum agrees with brute force including repeated labels and blan
   assert.ok(result.spans.every((s,i)=>s.start<s.end&&(i===0||s.start>=result.spans[i-1].end)));
  }
 });
-const vocab=['<pad>','<unk>','θ','s','ɪ','ŋ','k','n','ɹ','l','aɪ','t','v','w','ɛ','i','f','o','eɪ','ə','ɡ','e','ɐ'];
+const vocab=['<pad>','<unk>','θ','s','ɪ','ŋ','k','n','ɹ','l','aɪ','t','v','w','ɛ','i','f','o','eɪ','ə','ɡ','e','ɐ','ʌ','m','p','d'];
 function logits(phones){
  const frames=['<pad>',...phones.flatMap(p=>[p,p,'<pad>']),'<pad>'];
  return Float32Array.from(frames.flatMap(p=>vocab.map(x=>x===p?9:-6)));
 }
-test('all five pairs compare both directions and preserve the old strict judge',()=>{
- const ends={'ɪŋk':['ɪ','ŋ','k'],'ɪn':['ɪ','n'],'ɪk':['ɪ','k'],'aɪt':['aɪ','t'],'ɛst':['ɛ','s','t']};
- for(const [a,b,left,right,rhyme] of pairs)for(const [actual,other,head] of [[a,b,left],[b,a,right]]){
-  const raw=logits([head,...ends[rhyme]]);
+test('all 15 single-word pairs compare both directions and preserve the old strict judge',()=>{
+ assert.equal(pairs.length,5);assert.equal(practicePairs.length,15);
+ for(const [a,b,left,right,rhyme] of practicePairs)for(const [actual,other,head] of [[a,b,left],[b,a,right]]){
+  const raw=logits([head,...pairEndings[rhyme]]);
   const pos=compareAlignedPair(raw,vocab,actual),neg=compareAlignedPair(raw,vocab,other);
   assert.equal(pos.decision,'match');assert.equal(neg.decision,'contrast');
   assert.equal(pos.aligned[0].expected,head);

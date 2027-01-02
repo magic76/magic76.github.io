@@ -8,6 +8,8 @@ export type PracticeRound={queue:string[];index:number;review:string[];attempts:
 export function describeCarrierPractice(row:{target:string;phones:string[];alignment?:PairAlignment}):{
  tone:PracticeTone;title:string;message:string;tip:string;heard:string;phones:{expected:string;heard:string;tone:PracticeTone}[];
 };
+export function practiceTarget(word:string):{phone:string;label:string;tip:string};
+export function describeTargetPractice(row:{target:string;phones:string[];confidence:number[];alignment?:PairAlignment}):ReturnType<typeof describeCarrierPractice>;
 export function createPronunciationRound(queue?:string[],review?:string[]):PracticeRound;
 export function addPronunciationAttempt(state:PracticeRound,attempt:PracticeAttempt):PracticeRound;
 export function advancePronunciationRound(state:PracticeRound):PracticeRound;

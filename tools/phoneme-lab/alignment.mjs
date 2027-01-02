@@ -1,9 +1,8 @@
 // Experimental CTC contrast alignment. Independent of judge() and the lesson gates.
-import {pairs} from './phones.mjs';
+import {pairs,practicePairs,pairEndings as endings} from './phones.mjs';
 
 const NEG=-Infinity;
 export const alignmentThresholds=Object.freeze({margin:Math.log(3),fitGap:5,onsetPeak:0.55,phonePeak:0.25});
-const endings={'ɪŋk':['ɪ','ŋ','k'],'ɪn':['ɪ','n'],'ɪk':['ɪ','k'],'aɪt':['aɪ','t'],'ɛst':['ɛ','s','t']};
 function logAdd(a,b){
  if(a===NEG)return b;
  if(b===NEG)return a;
@@ -105,7 +104,8 @@ function summarizePhones(logs,width,tokens,spans,vocab,offset){
 }
 
 export function compareAlignedPair(logits,vocab,target,pcm,carrier=false){
- const pair=pairs.find(([a,b])=>target===a||target===b);
+ const supported=carrier?pairs:practicePairs;
+ const pair=supported.find(([a,b])=>target===a||target===b);
  const undecided=(reason,extra={})=>({decision:'uncertain',reason,...extra});
  if(!pair)return {decision:'unsupported',reason:'unsupported'};
  const width=vocab.length,frames=logits.length/width,blank=vocab.indexOf('<pad>');
@@ -144,7 +144,7 @@ export function compareAlignedPair(logits,vocab,target,pcm,carrier=false){
  const extra={alternate,targetLogLikelihood:t.logLikelihood,alternateLogLikelihood:c.logLikelihood,margin:delta,fitGap,winningOnsetPeak:winningPhones[0].peak,aligned,frames:n,trimmedStart:window.start,trimmedEnd:frames-window.end,...(carrier?{carrier:'say-again',contextAligned}:{})};
  // An exact free decode of a different supported word is conflicting
  // evidence, not permission to force one of the prompted candidates.
- const otherPair=pairs.some(([word1,word2,p1,p2,tail])=>{
+ const otherPair=supported.some(([word1,word2,p1,p2,tail])=>{
   if(word1===target||word2===target)return false;
   return [p1,p2].some(phone=>{
    return candidates([phone,...endings[tail]]).some(ids=>ids.length===free.length&&ids.every((id,i)=>id===free[i]));

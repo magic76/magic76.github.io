@@ -6,10 +6,26 @@ export const pairs = [
   ['right', 'light', 'ɹ', 'l', 'aɪt'],
   ['vest', 'west', 'v', 'w', 'ɛst'],
 ]
+// Keep the original ten-word corpus fixed; the guided lesson can use more
+// pairs without pretending new words have recorded calibration fixtures.
+export const practicePairs = [
+  ...pairs,
+  ['thumb','sum','θ','s','ʌm'],
+  ['theme','seem','θ','s','im'],
+  ['thigh','sigh','θ','s','aɪ'],
+  ['rake','lake','ɹ','l','eɪk'],
+  ['rice','lice','ɹ','l','aɪs'],
+  ['rip','lip','ɹ','l','ɪp'],
+  ['red','led','ɹ','l','ɛd'],
+  ['vine','wine','v','w','aɪn'],
+  ['veil','wail','v','w','eɪl'],
+  ['vent','went','v','w','ɛnt'],
+]
+export const pairEndings={'ɪŋk':['ɪ','ŋ','k'],'ɪn':['ɪ','n'],'ɪk':['ɪ','k'],'aɪt':['aɪ','t'],'ɛst':['ɛ','s','t'],'ʌm':['ʌ','m'],'im':['i','m'],'aɪ':['aɪ'],'eɪk':['eɪ','k'],'aɪs':['aɪ','s'],'ɪp':['ɪ','p'],'ɛd':['ɛ','d'],'aɪn':['aɪ','n'],'eɪl':['eɪ','l'],'ɛnt':['ɛ','n','t']}
 const normalize = phone => String(phone).replaceAll('ː', '').replace(/^r$/, 'ɹ').replace(/^ɫ$/, 'l')
 
 export function judge({ phones, confidence, reliable }, word) {
-  const pair = pairs.find(([a,b]) => word === a || word === b)
+  const pair = practicePairs.find(([a,b]) => word === a || word === b)
   const unknown = 'uncertain'
   if (!pair || reliable === false || !phones?.length || phones.length !== confidence?.length) return unknown
   if (confidence.some(x => !Number.isFinite(x) || x < 0 || x > 1) || confidence[0] < 0.8) return unknown
