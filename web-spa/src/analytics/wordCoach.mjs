@@ -3,6 +3,7 @@
 // adjustment at a time while displaying every phoneme's status across the word.
 import {practicePairs,pairEndings} from '../../../tools/phoneme-lab/phones.mjs';
 import {parseIpaPhones} from '../../../tools/phoneme-lab/alignment.mjs';
+import {LOCALE_TEMPLATES,PHONE_CUES_JA,PAIR_SPECIFIC_JA,PHONE_CUES_KO,PAIR_SPECIFIC_KO,PHONE_CUES_ZH_CN,PAIR_SPECIFIC_ZH_CN,resolveCoachLocale,localizedGroupCue} from './wordCoachTips.mjs';
 
 const EXTRA_IPA={
  comfortable:'/ˈkʌmfətəbəl/',
@@ -104,12 +105,76 @@ const PAIR_SPECIFIC={
  'ŋ>n':'結尾舌尖放低，用舌根頂住軟顎共鳴。'
 };
 
-export function describeWholeWord(word,wordAlignment){
+const PHONE_CUES_EN={
+ 'θ':'Place the tip of your tongue lightly between your front teeth and blow air gently without voice.',
+ 'ð':'Place the tip of your tongue lightly between your front teeth and vibrate your vocal cords.',
+ s:'Keep your tongue tip just behind your upper teeth with a narrow gap — do not poke it between teeth.',
+ z:'Same tongue position as /s/, but add voice vibration.',
+ 'ʃ':'Round your lips slightly forward and raise the middle of your tongue ("sh").',
+ 'ʒ':'Same mouth shape as /ʃ/, with voice vibration.',
+ 'tʃ':'Touch your tongue tip behind the upper teeth, then release cleanly into /ʃ/.',
+ 'dʒ':'Same motion as /tʃ/, with voice vibration.',
+ f:'Lightly touch your upper teeth to your lower lip and blow air without voice.',
+ v:'Lightly touch your upper teeth to your lower lip and vibrate your vocal cords.',
+ w:'Round both lips forward first, then glide smoothly into the vowel — no teeth on lip.',
+ 'ɹ':'Lift and curl your tongue tip slightly back without touching the roof; lightly round your lips.',
+ l:'Press your tongue tip firmly behind your upper front teeth and let air flow around the sides.',
+ p:'Close both lips, then release a crisp puff of air without voice.',
+ b:'Close both lips, then release with voice vibration.',
+ t:'Tap your tongue tip behind the upper teeth and release cleanly.',
+ d:'Tap your tongue tip behind the upper teeth with voice vibration.',
+ k:'Touch the back of your tongue to the soft palate and release cleanly.',
+ 'ɡ':'Touch the back of your tongue to the soft palate with voice vibration.',
+ m:'Close both lips gently and let the sound resonate through your nose.',
+ n:'Press your tongue tip behind your upper teeth and let the sound flow through your nose.',
+ 'ŋ':'Raise the back of your tongue to the soft palate ("ng") while keeping the tongue tip down.',
+ h:'Open your mouth slightly and breathe out gently from the throat.',
+ j:'Raise the middle of your tongue toward the palate and glide quickly into the vowel.',
+ i:'Stretch the corners of your mouth for a tense, long "ee" sound.',
+ 'ɪ':'Relax your lips and drop your jaw slightly for a short, crisp /ɪ/.',
+ e:'Relaxed mid-front vowel between /ɪ/ and /ɛ/.',
+ 'ɛ':'Open your mouth about one finger wide for a relaxed, short "eh".',
+ 'æ':'Drop your jaw wider and spread your lips slightly for an open /æ/.',
+ 'ɑ':'Open your mouth wide with your tongue low and flat for an open "ah".',
+ 'ɔ':'Round your lips slightly with your tongue back for /ɔ/.',
+ 'ʊ':'Lightly round and relax your lips for a short /ʊ/.',
+ u:'Round your lips firmly forward for a focused, long "oo".',
+ 'ʌ':'Keep your mouth naturally relaxed and open for a short central "uh".',
+ 'ə':'Unstressed syllable — keep it light, short, and relaxed.',
+ 'ɚ':'Curl your tongue tip slightly back without touching the roof for an r-colored vowel.',
+ 'aɪ':'Glide smoothly from an open /a/ up to /ɪ/.',
+ 'aʊ':'Glide smoothly from an open /a/ to rounded /ʊ/.',
+ 'eɪ':'Glide from /e/ up to /ɪ/ instead of stopping on a flat single vowel.',
+ 'oʊ':'Glide from /o/ into rounded /ʊ/ — round your lips at the end.',
+ 'ɔɪ':'Glide smoothly from rounded /ɔ/ up to /ɪ/.'
+};
+const PAIR_SPECIFIC_EN={
+ 'θ>s':'Move your tongue tip forward between your teeth and hold the airflow.',
+ 'θ>t':'Do not stop the air first; rest your tongue between your teeth and blow gently.',
+ 'θ>f':'Use your tongue tip against your upper teeth instead of your lower lip.',
+ 's>θ':'Pull your tongue tip back behind your upper teeth.',
+ 'v>f':'Touch your throat and add voice vibration to stretch /v/.',
+ 'v>b':'Do not close both lips; lightly touch your upper teeth to your lower lip.',
+ 'v>m':'Do not close both lips; lightly touch your upper teeth to your lower lip.',
+ 'v>w':'Lightly touch your upper teeth to your lower lip with voice instead of rounding both lips.',
+ 'w>v':'Keep your teeth off your lip; round both lips first, then glide into the vowel.',
+ 'ɹ>l':'Do not touch behind your upper teeth; lift your tongue tip slightly back.',
+ 'l>ɹ':'Press your tongue tip firmly behind your upper front teeth first.',
+ 'æ>ɛ':'Drop your jaw noticeably lower for a wider /æ/.',
+ 'ɪ>i':'Relax your mouth corners and make the vowel shorter.',
+ 'i>ɪ':'Stretch your mouth corners wider and hold the vowel slightly longer.',
+ 'n>ŋ':'Press your tongue tip behind your upper front teeth at the end.',
+ 'ŋ>n':'Keep your tongue tip down and lift the back of your tongue.'
+};
+
+export function describeWholeWord(word,wordAlignment,locale='zh-TW'){
+ const lang=resolveCoachLocale(locale);
+ const tpl=LOCALE_TEMPLATES[lang];
  if(!wordAlignment||wordAlignment.status!=='ok'||!wordAlignment.aligned?.length){
   return {
    tone:'uncertain',
-   headline:'這次沒有聽清楚，再試一次。',
-   tip:'找安靜處，按錄音後停半秒再清楚唸出整個單字 '+word+'。',
+   headline:tpl.unclearHead,
+   tip:tpl.unclearTip(word),
    tiles:[],
    focus:null,
    goodCount:0,
@@ -142,8 +207,8 @@ export function describeWholeWord(word,wordAlignment){
  if(!issues.length||issues.every(t=>t.expected==='ə')){
   return {
    tone:'match',
-   headline:'整字 '+totalCount+' 個音素都滿清楚的！',
-   tip:'保持這個節奏和清晰度，可以再自然唸一次 '+word+' 或換下一個字。',
+   headline:tpl.allClearHead(totalCount),
+   tip:tpl.allClearTip(word),
    tiles,
    focus:null,
    goodCount:issues.length?totalCount:goodCount,
@@ -161,17 +226,19 @@ export function describeWholeWord(word,wordAlignment){
   return 1;
  };
  const focus=[...issues].sort((a,b)=>priority(b)-priority(a)||a.peak-b.peak)[0];
- const specific=PAIR_SPECIFIC[focus.expected+'>'+focus.heard];
- let tip=specific??PHONE_CUES[focus.expected]??('放慢速度，把 /'+focus.expected+'/ 唸清楚。');
+ const pairMaps={'zh-TW':PAIR_SPECIFIC,'zh-CN':PAIR_SPECIFIC_ZH_CN,ja:PAIR_SPECIFIC_JA,ko:PAIR_SPECIFIC_KO,en:PAIR_SPECIFIC_EN};
+ const cueMaps={'zh-TW':PHONE_CUES,'zh-CN':PHONE_CUES_ZH_CN,ja:PHONE_CUES_JA,ko:PHONE_CUES_KO,en:PHONE_CUES_EN};
+ const specific=pairMaps[lang]?.[focus.expected+'>'+focus.heard];
+ let tip=specific??cueMaps[lang]?.[focus.expected]??localizedGroupCue(lang,focus.expected)??tpl.fallbackTip(focus.expected);
  if(focus.isFinal&&focus.isMissing&&!focus.isVowel){
-  tip='字尾的 /'+focus.expected+'/ 有點被吞掉了：'+tip;
+  tip=tpl.finalPrefix(focus.expected)+tip;
  }
  const ratio=goodCount/totalCount;
  const headline=ratio>=0.6
-  ?'大部分音素不錯（'+goodCount+'/'+totalCount+'），重點調整 /'+focus.expected+'/ 就更清楚。'
+  ?tpl.mostlyHead(goodCount,totalCount,focus.expected)
   :focus.heard!==focus.expected&&!focus.isMissing
-   ?'/'+focus.expected+'/ 聽起來較像 /'+focus.heard+'/，先從這個音開始調。'
-   :'先把 /'+focus.expected+'/ 唸清楚，再連起整個單字。';
+   ?tpl.heardLikeHead(focus.expected,focus.heard)
+   :tpl.focusHead(focus.expected);
  return {
   tone:ratio>=0.6?'partial':'uncertain',
   headline,

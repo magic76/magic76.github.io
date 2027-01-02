@@ -22,4 +22,4 @@ export type WholeWordFeedback={
 };
 
 export function lookupWordPhones(word:string,dictionary?:Readonly<Record<string,string>>):WordLookup|null;
-export function describeWholeWord(word:string,wordAlignment?:WordAlignment):WholeWordFeedback;
+export function describeWholeWord(word:string,wordAlignment?:WordAlignment,locale?:string):WholeWordFeedback;

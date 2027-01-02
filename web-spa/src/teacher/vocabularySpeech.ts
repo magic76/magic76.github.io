@@ -47,7 +47,7 @@ export function saveSpeechPreferences(voice:string,speed:VocabularySpeechSpeed):
 let finishVocabularySpeech:(()=>void)|null=null;
 
 /** Play short vocabulary items with the browser's own speech synthesis, never the Kitten learning voice. */
-export async function speakVocabularyText(text:string,language:string,speed:VocabularySpeechSpeed="normal"):Promise<void>{
+export async function speakVocabularyText(text:string,language:string,speed:VocabularySpeechSpeed="normal",customRate?:number):Promise<void>{
  const value=text.trim();
  if(!value)throw Error("EMPTY_SPEECH_TEXT");
  if(typeof window==="undefined"||!("speechSynthesis" in window)||typeof SpeechSynthesisUtterance==="undefined")
@@ -74,7 +74,7 @@ export async function speakVocabularyText(text:string,language:string,speed:Voca
    ||voices.find(item=>item.lang.toLowerCase().split("-")[0]===locale.toLowerCase().split("-")[0]);
  utterance.lang=voice?.lang||locale;
  if(voice)utterance.voice=voice;
- utterance.rate=speechRate(speed);
+ utterance.rate=customRate??speechRate(speed);
  utterance.pitch=1;
  await new Promise<void>((resolve,reject)=>{
   let finished=false;
