@@ -78,17 +78,7 @@ class CrewLiveOutputProcessor extends AudioWorkletProcessor {
       const hi=Math.max(lo,Math.min(expected+search,state.total-count));
       let start=Math.max(lo,Math.min(expected,hi));
       if(state.tail&&hi>lo){
-        let best=-Infinity;
-        for(let at=lo;at<=hi;at+=2){
-          let dot=0,energy=0;
-          for(let j=0;j<overlap;j+=4){
-            const next=sample(at+j);
-            dot+=state.tail[j]*next;
-            energy+=next*next;
-          }
-          const score=dot/Math.sqrt(energy+1e-8)-0.001*Math.abs(at-expected);
-          if(score>best){best=score;start=at;}
-        }
+        start=this.bestStart(input,state.tail,lo,hi,expected,state.base,overlap);
       }
       const frame=new Float32Array(count);
       for(let j=0;j<count;j++){
@@ -103,6 +93,32 @@ class CrewLiveOutputProcessor extends AudioWorkletProcessor {
     }
     const keep=Math.max(state.base,Math.floor(state.produced*state.tempo)-search);
     if(keep>state.base){state.input=input.slice(keep-state.base);state.base=keep;}
+  }
+
+  // The interior window is known to be in bounds. Clamp only the edge
+  // candidates (including the final flush) instead of every correlation tap.
+  bestStart(input,tail,lo,hi,expected,base,overlap){
+    let best=-Infinity,start=Math.max(lo,Math.min(expected,hi));
+    const len=input.length;
+    for(let at=lo;at<=hi;at+=2){
+      let dot=0,energy=0,offset=at-base;
+      if(offset>=0&&offset+overlap<=len){
+        for(let j=0;j<overlap;j+=4){
+          const next=input[offset+j]||0;
+          dot+=tail[j]*next;
+          energy+=next*next;
+        }
+      }else{
+        for(let j=0;j<overlap;j+=4){
+          const next=input[Math.max(0,Math.min(len-1,offset+j))]||0;
+          dot+=tail[j]*next;
+          energy+=next*next;
+        }
+      }
+      const score=dot/Math.sqrt(energy+1e-8)-0.001*Math.abs(at-expected);
+      if(score>best){best=score;start=at;}
+    }
+    return start;
   }
 
   resample(input,sourceRate,targetRate){

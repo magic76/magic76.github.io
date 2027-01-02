@@ -838,7 +838,7 @@
     var ctx=this.outputContext;
     if(!ctx||!ctx.audioWorklet||typeof ctx.audioWorklet.addModule!=="function")return false;
     try{
-      await ctx.audioWorklet.addModule(this.options.outputWorkletUrl||"/crew-live-output-worklet.js?v=20261230-tempo2");
+      await ctx.audioWorklet.addModule(this.options.outputWorkletUrl||"/crew-live-output-worklet.js?v=20270102-tempo3");
       if(this.outputContext!==ctx||this.stopping||this._startCanceled)return false;
       var node=this._deps.createAudioWorkletNode(ctx,"crew-live-output",{
         numberOfInputs:0,

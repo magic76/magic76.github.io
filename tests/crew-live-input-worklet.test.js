@@ -87,3 +87,57 @@ test("turn completion flushes short speech; interruption drops audio and tempo s
   queueTone(p,1,220,7000);
   assert.equal(complete(p).length,7000);
 });
+
+/** Original per-sample clamp correlation, independent of the optimized kernel. */
+function referenceBestStart(input,tail,lo,hi,expected,base,overlap){
+  const sample=at=>input[Math.max(0,Math.min(input.length-1,at-base))]||0;
+  let best=-Infinity,start=Math.max(lo,Math.min(expected,hi));
+  for(let at=lo;at<=hi;at+=2){
+    let dot=0,energy=0;
+    for(let j=0;j<overlap;j+=4){
+      const next=sample(at+j);
+      dot+=tail[j]*next;
+      energy+=next*next;
+    }
+    const score=dot/Math.sqrt(energy+1e-8)-0.001*Math.abs(at-expected);
+    if(score>best){best=score;start=at;}
+  }
+  return start;
+}
+test("optimized correlation preserves interior and clamped edge candidates",()=>{
+  const p=liveOutput();
+  const signal=Float32Array.from({length:1200},(_,i)=>Math.sin(i*.021)*Math.cos(i*.067));
+  signal[7]=NaN; // Preserve the original sample fallback on invalid input.
+  const silent=new Float32Array(1200);
+  const tail=signal.slice(400,880);
+  for(const input of [signal,silent]){
+    for(const [lo,hi,expected,base,overlap] of [[100,400,260,0,480],[800,1200,1000,0,480],[80,120,100,100,480],[1700,2000,1800,1000,480],[100,101,101,100,480]]){
+      assert.equal(p.bestStart(input,tail,lo,hi,expected,base,overlap),referenceBestStart(input,tail,lo,hi,expected,base,overlap));
+    }
+  }
+});
+test("optimized tempo produces identical streamed PCM and queue events",()=>{
+  const sourceRate=24000;
+  for(const rate of [44100,48000]){
+    for(const tempo of [.8,.9,1,1.2,1.5]){
+      const candidate=liveOutput(rate),reference=liveOutput(rate);
+      reference.bestStart=referenceBestStart;
+      let offset=0;
+      for(const size of [53,641,2104,17,877,711,265]){
+        // Vary voiced and quiet portions and use nonaligned packet lengths.
+        const data=Float32Array.from({length:size},(_,i)=>{
+          const t=(offset+i)/sourceRate;
+          return Math.fround(t<.015?0:.32*Math.sin(2*Math.PI*183*t)+.12*Math.sin(2*Math.PI*379*t));
+        });
+        offset+=size;
+        for(const processor of [candidate,reference]){
+          processor.port.onmessage({data:{type:"output",samples:data.buffer,sampleRate:sourceRate,tempo}});
+        }
+      }
+      const actual=complete(candidate),expected=complete(reference);
+      assert.equal(actual.length,expected.length,`rate ${rate}, tempo ${tempo}`);
+      assert.equal(Buffer.from(actual.buffer).equals(Buffer.from(expected.buffer)),true,`rate ${rate}, tempo ${tempo}`);
+      assert.equal(JSON.stringify(candidate.port.messages),JSON.stringify(reference.port.messages));
+    }
+  }
+});
