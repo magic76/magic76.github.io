@@ -158,10 +158,17 @@ test("normal speed fades only the end of an exhausted buffer and resumes without
     assert.equal(rendered[count],0);
     assert.equal(rendered[256],Math.fround(.6));
     assert.equal(rendered[5120],Math.fround(.6));
-    assert.equal(p.port.messages.filter(e=>e.type==="output-underrun").length,1);
-    queueLevel(p,6144);
+    assert.equal(p.port.messages.filter(e=>e.type==="output-underrun").length,0,"empty queue alone does not prove a mid-response gap");
     const resumed=new Float32Array(128);
+    for(let i=0;i<20;i++)p.render(resumed);
+    queueLevel(p,6144);
     p.render(resumed);
+    assert.ok(resumed.every(x=>x===0),"rebuffer after starvation before playing a small packet");
+    queueLevel(p,6144);
+    p.render(resumed);
+    const gaps=p.port.messages.filter(e=>e.type==="output-underrun");
+    assert.equal(gaps.length,1);
+    assert.ok(gaps[0].gapMs>=40);
     assert.equal(resumed[0],0);
     assert.ok(resumed[127]>.59);
   }
@@ -199,4 +206,35 @@ test("a packet arriving during the taper ramps smoothly back to full volume",()=
   assert.ok(Math.abs(block[0]-previous)<.006);
   assert.ok(block[127]>.59);
   assert.equal(p.port.messages.filter(e=>e.type==="output-underrun").length,0);
+});
+
+test("normal delayed turn-complete is not an underrun and a short next turn still plays",()=>{
+ for(const tempo of [1,1.2]){
+  const p=liveOutput(),block=new Float32Array(128);
+  queueLevel(p,18000,tempo);
+  for(let i=0;i<450;i++)p.render(block);
+  assert.equal(p.port.messages.filter(e=>e.type==="output-underrun").length,0);
+  p.port.onmessage({data:{type:"turn-complete"}});
+  for(let i=0;i<100;i++)p.render(block);
+  // For tempos that retain a final stretch frame, the actual resumed tail may
+  // be a gap; a fully drained normal-rate turn must never report one.
+  if(tempo===1)assert.equal(p.port.messages.filter(e=>e.type==="output-underrun").length,0);
+  assert.equal(p.port.messages.at(-1).type,"output-drained");
+  queueLevel(p,480,tempo);
+  p.port.onmessage({data:{type:"turn-complete"}});
+  p.render(block);
+  assert.ok(block.some(v=>v>0),"completion bypasses rebuffer threshold");
+ }
+});
+test("starved turn flushes a small continuation when the provider completes",()=>{
+ const p=liveOutput(),block=new Float32Array(128);
+ queueLevel(p,6144);
+ for(let i=0;i<75;i++)p.render(block);
+ queueLevel(p,480);
+ p.render(block);
+ assert.ok(block.every(x=>x===0));
+ p.port.onmessage({data:{type:"turn-complete"}});
+ p.render(block);
+ assert.ok(block.some(v=>v>0));
+ assert.equal(p.port.messages.filter(m=>m.type==="output-underrun").length,1);
 });
