@@ -26,4 +26,5 @@ export function HomeStrangerIntro(){
  if(!visible)return null;
  return <HomeStrangerMessage title={t("strangerTitle")} description={t("strangerDescription")} cta={t("strangerStart")} onClick={()=>trackUsageEvent("home_stranger_click","home_stranger")}/>;
 }
-\nexport default HomeStrangerIntro;\n
+
+export default HomeStrangerIntro;
