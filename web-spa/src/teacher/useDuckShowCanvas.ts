@@ -144,6 +144,7 @@ type DuckShowAnimState={
 };
 type DuckShowCanvasInput={
  suspended?:boolean;
+ classroomFile?:string;
  showTranslation?:boolean;
  onReady?:(drawn:boolean)=>void;
  guided:boolean;storyImage?:string;canvasRef:Ref<HTMLCanvasElement|null>;beatRef:Ref<ShowSceneBeat>;beatIdxRef:Ref<number>;
@@ -156,7 +157,7 @@ type DuckShowCanvasInput={
 };
 
 export function useDuckShowCanvas(input:DuckShowCanvasInput){
-  const {guided,storyImage,suspended}=input,latest=useRef(input);
+  const {guided,storyImage,suspended,classroomFile}=input,latest=useRef(input);
   latest.current=input;
   // Canvas 2D Cinema Renderer
   useEffect(()=>{
@@ -181,7 +182,7 @@ export function useDuckShowCanvas(input:DuckShowCanvasInput){
     },8000);
     const start=async()=>{
       const ready=await loadDuckTheaterAssets({
-        propFiles:PROP_FILES,
+        propFiles:classroomFile?{...PROP_FILES,bg_classroom:classroomFile}:PROP_FILES,
         allowedActions:guided?DUCK_THEATER_ACTIONS:undefined,
         spriteCache,
         propCache,
@@ -831,6 +832,6 @@ export function useDuckShowCanvas(input:DuckShowCanvasInput){
 
     void start();
     return()=>{active=false;window.clearTimeout(fallbackTimer);redraw.current=null;if(rafId)cancelAnimationFrame(rafId)};
-  },[guided,storyImage,suspended]);
+  },[guided,storyImage,suspended,classroomFile]);
 
 }

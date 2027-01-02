@@ -221,6 +221,17 @@ export function tipsPoseLayout(pose:TheaterPoseId):TipsPoseLayout{
   return TIPS_POSE_LAYOUTS[pose]??DEFAULT_TIPS_LAYOUT;
 }
 
+// Stage sets support the story, without changing the lesson or blackboard.
+export function tipsClassroomFile(lessonId:string):string{
+  switch(lessonId){
+    case "get": return "bg_cafe.webp";
+    case "hard-vs-hardly": return "bg_office.webp";
+    case "take": case "put": case "want": case "turn-on": case "feel": case "wake-up":
+      return "bg_daily.webp";
+    default: return "bg_classroom.webp";
+  }
+}
+
 export function buildTipsDirective(input:{
   lessonId:string;
   guided?:boolean;
@@ -254,7 +265,7 @@ export function buildTipsDirective(input:{
     ...(input.outfit?{outfit:input.outfit}:{}),
     bgUrl:input.bgUrl,
     ...(guided?{
-      classroomBgUrl:`${PROP_BASE}/bg_classroom.webp`,
+      classroomBgUrl:`${PROP_BASE}/${tipsClassroomFile(input.lessonId)}`,
       catStudentUrl:`${PROP_BASE}/prop_cat_student_f6_220x220.webp`,
     }:{}),
     duckAction:input.beat.duckAction,

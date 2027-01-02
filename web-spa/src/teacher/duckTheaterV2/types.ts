@@ -1,4 +1,4 @@
-export type TheaterSceneId = "cafe" | "dishwash" | "travel" | "office" | "daily";
+export type TheaterSceneId = "cafe" | "dishwash" | "travel" | "office" | "daily" | "hotel" | "clothes" | "grocery" | "library";
 
 export type DuckV2Pose =
   | "check_bill"

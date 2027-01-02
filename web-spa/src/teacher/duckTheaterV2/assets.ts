@@ -93,6 +93,10 @@ export const SCENE_BG_URLS: Record<TheaterSceneId, string> = {
   travel: `${SHARED_PROP_BASE}/bg_travel.webp`,
   office: `${SHARED_PROP_BASE}/bg_office.webp`,
   daily: `${SHARED_PROP_BASE}/bg_daily.webp`,
+  hotel: `${V2_ASSET_BASE}/bg_hotel.webp`,
+  clothes: `${V2_ASSET_BASE}/bg_clothes.webp`,
+  grocery: `${V2_ASSET_BASE}/bg_grocery.webp`,
+  library: `${V2_ASSET_BASE}/bg_library.webp`,
 };
 
 export const SHEET_URLS: Record<string, string> = {
@@ -125,6 +129,7 @@ export const PROP_URLS: Record<string, string> = {
   chalkboard: `${SHARED_PROP_BASE}/prop_chalkboard.webp`,
   pointer: `${SHARED_PROP_BASE}/prop_pointer.webp`,
   apple: `${SHARED_PROP_BASE}/prop_apple.webp`,
+  grocery_basket: `${SHARED_PROP_BASE}/prop_grocery_basket.webp`,
   star: `${SHARED_PROP_BASE}/prop_star.webp`,
   suitcase: `${SHARED_PROP_BASE}/prop_suitcase.webp`,
   passport: `${SHARED_PROP_BASE}/prop_passport.webp`,

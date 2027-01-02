@@ -1,5 +1,5 @@
 {
-  "totalBytes": 209748,
+  "totalBytes": 345346,
   "props": {
     "box": {
       "file": "prop_box.webp",
@@ -102,6 +102,30 @@
       "size": 192,
       "bytes": 8578,
       "sha256": "885fb59800f03b579186e36ba164c8482bf8344b1ab4d9715c72d7d72003b2da"
+    },
+    "bed": {
+      "file": "prop_bed.webp",
+      "size": 360,
+      "bytes": 24464,
+      "sha256": "6f9e5e99155ff3bfb5793f0aa5950b15d1174cfd6bec5f80e26a147638ca5def"
+    },
+    "sofa": {
+      "file": "prop_sofa.webp",
+      "size": 360,
+      "bytes": 28840,
+      "sha256": "76b34467be6e819e85ad1f61f7abe3093fb575371c96d81cc02c6247abfa0195"
+    },
+    "tv": {
+      "file": "prop_tv.webp",
+      "size": 360,
+      "bytes": 34356,
+      "sha256": "a09a70412c01429c45cc8241a0a4bb8786461bbae516d7ac09106cdafc1eae8c"
+    },
+    "grocery_basket": {
+      "file": "prop_grocery_basket.webp",
+      "size": 360,
+      "bytes": 47938,
+      "sha256": "281177ad59b07d47caed8c0781078a5e1707b656357133c32649044f839f3e16"
     }
   }
 }

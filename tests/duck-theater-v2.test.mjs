@@ -270,8 +270,8 @@ const sceneActions = loadTsModule(
   "../scenarioTheaterScenes.ts", "resolveLineChoreography, resolveLineReactions, resolveScenarioStageTheme",
 );
 const { scenarioToTheaterEpisode } = loadTsModule("scenarioToEpisode.ts", "scenarioToTheaterEpisode", sceneActions);
-const { loadTheaterV2Assets, DUCK_V2_POSE_MAP, CAT_V2_POSE_MAP } = loadTsModule(
-  "assets.ts", "loadTheaterV2Assets, DUCK_V2_POSE_MAP, CAT_V2_POSE_MAP", { loadCanvasImage: async (src) => ({ src }) },
+const { loadTheaterV2Assets, DUCK_V2_POSE_MAP, CAT_V2_POSE_MAP, SCENE_BG_URLS } = loadTsModule(
+  "assets.ts", "loadTheaterV2Assets, DUCK_V2_POSE_MAP, CAT_V2_POSE_MAP, SCENE_BG_URLS", { loadCanvasImage: async (src) => ({ src }) },
 );
 
 function beatsFor(episode) {
@@ -511,4 +511,23 @@ test("all 30 theater covers are distinct optimized 16:10 WebPs rendered with cur
   assert.ok(total <= 800 * 1024, `Cover budget: ${total} bytes`);
   assert.equal(directives["online-meeting"].props.centerProp, "laptop");
   assert.equal(directives.rescheduling.props.centerProp, "laptop");
+});
+
+test("theater sets match their locations and the grocery basket is revealed only on the correct payoff", async () => {
+  const cases = { "hotel-check-in": "hotel", "hotel-checkout": "hotel", "shopping-clothes": "clothes",
+    "grocery-shopping": "grocery", "library-renewal": "library" };
+  for (const [slug,scene] of Object.entries(cases)) {
+    const episode = scenarioToTheaterEpisode(ENGLISH_SCENARIOS.find(s=>s.slug===slug));
+    assert.ok(beatsFor(episode).every(beat=>beat.scene===scene), slug);
+    const assets=await loadTheaterV2Assets(()=>true,episode);
+    assert.deepEqual(Object.keys(assets.scenes),[scene]);
+    assert.ok(fs.existsSync(path.join(ROOT,"web-spa/public",SCENE_BG_URLS[scene])));
+    if (scene==="grocery") {
+      assert.ok(assets.props.grocery_basket);
+      assert.ok(episode.nodes.ending_smooth.beats.some(b=>b.props?.centerProp==="grocery_basket"));
+      assert.ok(episode.nodes.scene_act.beats.every(b=>!b.props?.centerProp));
+      assert.ok(episode.nodes.ending_oops.beats.every(b=>b.props?.centerProp!=="grocery_basket"));
+    }
+    if (scene==="clothes") assert.ok(beatsFor(episode).every(b=>b.props?.centerProp!=="box"));
+  }
 });
