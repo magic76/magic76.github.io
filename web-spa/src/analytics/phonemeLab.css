@@ -3,3 +3,19 @@
 .phoneme-lab input,.phoneme-lab select,.phoneme-lab audio{max-width:100%;box-sizing:border-box}
 .phoneme-lab label{min-width:0;overflow-wrap:anywhere}
 .phoneme-lab .usage-toolbar{flex-wrap:wrap}
+.phoneme-result{display:grid;gap:12px;margin-top:14px;padding:14px;border:1px solid #d9dce6;border-radius:14px;background:#fff;color:#202432;min-width:0}
+.phoneme-result-heading{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between}
+.phoneme-result-heading>strong{font-size:1.35rem;line-height:1.3;overflow-wrap:anywhere}
+.phoneme-result-status{display:inline-flex;padding:4px 10px;border-radius:999px;background:#fff3d7;color:#754800;font-size:.85rem;line-height:1.5;font-weight:700}
+.phoneme-result[data-tone=match] .phoneme-result-status{background:#e3f6eb;color:#175b39}
+.phoneme-result[data-tone=contrast] .phoneme-result-status{background:#fce9e5;color:#983527}
+.phoneme-result-comparison{display:grid;gap:8px;margin:0;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr))}
+.phoneme-result-comparison>div{background:#f4f5f9;border-radius:9px;padding:10px;min-width:0}
+.phoneme-result-comparison dt{font-size:.8rem;color:#4c556a;font-weight:600}
+.phoneme-result-comparison dd{margin:4px 0 0;line-height:1.5;font-weight:600}
+.phoneme-result-issue,.phoneme-result-practice p,.phoneme-result-details p{margin:0;line-height:1.6}
+.phoneme-result-practice{padding:10px 12px;background:#eef3fc;border-radius:9px}
+.phoneme-result-practice strong{display:block;color:#314e86;margin-bottom:4px}
+.phoneme-result-details{border-top:1px solid #d9dce6;color:#444b5c}
+.phoneme-result-details summary{cursor:pointer;padding:10px 0;min-height:44px;box-sizing:border-box;font-weight:600}
+.phoneme-result-details p{margin-bottom:6px;overflow-wrap:anywhere}
