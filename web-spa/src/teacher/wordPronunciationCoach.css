@@ -1,0 +1,51 @@
+.wc-card{position:relative;display:grid;gap:16px;padding:20px 18px 16px;border-radius:22px;background:#fff;color:#1b1f2c;text-align:left;min-width:0;max-width:100%;box-sizing:border-box;box-shadow:0 8px 30px rgba(24,33,64,.07);border:1px solid #eef0f6}
+.wc-compact{margin-top:12px;padding:16px 14px 14px;border-radius:18px}
+.wc-close{position:absolute;top:12px;right:12px;width:36px;height:36px;border:0;border-radius:999px;background:#f4f5f8;color:#2b3142;font-size:.95rem;display:grid;place-items:center;cursor:pointer}
+.wc-hero{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-right:32px}
+.wc-hero-text{display:grid;gap:4px;min-width:0}
+.wc-eyebrow{font-size:.7rem;letter-spacing:.08em;font-weight:700;color:#8a92a6}
+.wc-word{font-size:1.65rem;line-height:1.18;font-weight:800;color:#161a26;overflow-wrap:anywhere}
+.wc-ipa{font-size:.92rem;color:#788196;font-weight:500}
+.wc-meaning{margin:4px 0 0;font-size:.95rem;color:#4a5268;line-height:1.45}
+.wc-hero-icons{display:flex;gap:8px;flex-shrink:0;padding-top:14px}
+.wc-icon-btn{width:42px;height:42px;border-radius:999px;border:1px solid #eef0f6;background:#fff;box-shadow:0 3px 12px rgba(20,28,54,.08);display:grid;place-items:center;font-size:1.05rem;cursor:pointer;color:#1e2436}
+.wc-icon-btn:disabled{opacity:.45;cursor:default}
+
+.wc-result{display:grid;gap:14px;padding-top:14px;border-top:1px solid #eceef4}
+.wc-score-bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.wc-own-pill{display:inline-flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;border-radius:999px;border:1px solid #eaecf3;background:#fff;box-shadow:0 3px 10px rgba(20,28,54,.07);color:#252c40;font-size:.84rem;font-weight:650;cursor:pointer;min-height:38px}
+.wc-own-pill.is-playing{border-color:#4b5cc4;color:#3648a0}
+.wc-avatar{width:28px;height:28px;border-radius:999px;background:#eef1fb;color:#3b4e9d;display:grid;place-items:center;font-size:.78rem;font-weight:800}
+.wc-score-wrap{text-align:right;display:grid;gap:1px}
+.wc-score{font-size:1.85rem;line-height:1;font-weight:800;letter-spacing:-.02em}
+.wc-score-wrap small{font-size:.74rem;color:#788196}
+.wc-score-wrap[data-score=high] .wc-score{color:#1f9d55}
+.wc-score-wrap[data-score=mid] .wc-score{color:#d97706}
+.wc-score-wrap[data-score=low] .wc-score{color:#e04f4f}
+
+.wc-breakdown{display:grid;gap:8px}
+.wc-breakdown-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;padding:4px 2px;border:0;background:transparent;color:#1b1f2c;font-size:1rem;cursor:pointer}
+.wc-table{display:grid;gap:2px}
+.wc-table-head{display:grid;grid-template-columns:5.5rem 1fr;padding:7px 12px;border-radius:10px;background:#f2f3f7;color:#7b8398;font-size:.78rem;font-weight:650}
+.wc-table-row{display:grid;grid-template-columns:5.5rem 1fr;padding:8px 12px;border-bottom:1px solid #f3f4f8;font-size:.92rem;align-items:center}
+.wc-table-row:last-child{border-bottom:0}
+.wc-col-phone{font-weight:650;color:#272e40}
+.wc-col-fb{font-weight:600}
+.wc-table-row[data-status=good] .wc-col-fb{color:#1f9d55}
+.wc-table-row[data-status=weak] .wc-col-fb{color:#c97a00}
+.wc-table-row[data-status=mismatch] .wc-col-fb{color:#e04f4f}
+
+.wc-tip{padding:10px 12px;border-radius:12px;background:#f5f7fc;display:grid;gap:3px}
+.wc-tip small{font-size:.76rem;font-weight:700;color:#3b4e9d}
+.wc-tip p{margin:0;font-size:.9rem;line-height:1.5;color:#252c40}
+.wc-audio-hint{color:#b45309!important;margin-top:2px}
+
+.wc-dock{display:grid;justify-items:center;gap:8px;padding-top:6px}
+.wc-mic-fab{width:64px;height:64px;border-radius:999px;border:0;background:#fff;color:#1e2436;display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 24px rgba(75,92,196,.22),0 1px 4px rgba(0,0,0,.06);transition:transform .12s ease,box-shadow .15s ease}
+.wc-mic-fab:active{transform:scale(.95)}
+.wc-mic-fab:disabled{opacity:.5;cursor:default}
+.wc-mic-fab.is-recording{background:#e04f4f;color:#fff;box-shadow:0 0 0 8px rgba(224,79,79,.16),0 6px 20px rgba(224,79,79,.32)}
+.wc-stop-sq{width:20px;height:20px;border-radius:5px;background:#fff;display:block}
+.wc-progress{width:min(220px,80%);height:4px;border-radius:999px;background:#eceef5;overflow:hidden}
+.wc-progress>div{height:100%;background:#3b4e9d;transition:width .15s ease}
+.wc-status{font-size:.8rem;color:#6c748a;text-align:center;line-height:1.4}

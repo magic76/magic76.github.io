@@ -22,6 +22,7 @@ import {formatSwipeCopy,swipeUiCopy,type SwipeUiCopy} from "./swipeVocabularyCop
 import "./swipeVocabulary.css";
 
 const Recording=lazy(()=>import("./PhraseRecording").then(module=>({default:module.PhraseRecording})));
+const WordCoach=lazy(()=>import("./WordPronunciationCoach").then(module=>({default:module.WordPronunciationCoach})));
 const ROUND_SIZE=10;
 const AUTOPLAY_KEY="crew_vocab_swipe_autoplay_v1";
 type Props={children:ReactNode;language:LearningLanguageCode;reviewMode?:VocabularyReviewMode;source?:"vocab"|"topic"|"phrase"|"saved";pool?:StudyCard[];dueOnly?:boolean};
@@ -232,8 +233,8 @@ export function SwipeVocabularyChallenge({language,reviewMode,children,source="v
    {options&&<button className="swipe-shade" aria-label={ui.more} onClick={()=>{if(menu.current)menu.current.open=false}}/>}
    {notice&&<p role="alert">{notice}</p>}
    {test?<RoundQuiz questions={test} ui={ui} onMiss={onMiss} onSpeak={text=>{stopLearningSpeech();void speakVocabularyText(text,language,"normal").catch(()=>{})}} onFinish={closePanel}/>:
-    recording&&word?<div className="study-record"><h2 lang={language}>{word[0]}</h2>
-     <Suspense fallback={<p role="status">…</p>}><Recording text={word[0]} language={language}/></Suspense>
+    recording&&word?<div className="study-record">
+     {language==="en"&&vocabularyIpa(word[0])?<Suspense fallback={<p role="status">…</p>}><WordCoach word={word[0]} ipa={vocabularyIpa(word[0])} meaning={word[1]} onClose={closePanel}/></Suspense>:<><h2 lang={language}>{word[0]}</h2><Suspense fallback={<p role="status">…</p>}><Recording text={word[0]} language={language}/></Suspense></>}
      <button type="button" className="btn secondary" onClick={closePanel}>{ui.backToCard}</button>
     </div>:!word?<div className="crew-vocab-swipe-result" inert={options} role="status">
     <span className="crew-vocab-swipe-confetti" aria-hidden="true">✦</span>

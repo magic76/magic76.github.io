@@ -335,4 +335,12 @@ test('whole-word IPA parser, allophone-pooled alignment, and coaching work on mu
  assert.equal(partial.tone,'partial');
  assert.equal(partial.focus?.expected,'v');
  assert.match(partial.tip,/聲帶振動/);
+ const jaGood=describeWholeWord('right',aligned,'ja');
+ assert.match(jaGood.tip,/リズム/);
+ const jaFocus=describeWholeWord('available',{status:'ok',aligned:[{expected:'ɡ',heard:'k',peak:.05,meanPosterior:.05,gop:-3,startMs:0,endMs:40}]},'ja');
+ assert.match(jaFocus.tip,/軟口蓋/);
+ for(const loc of ['zh-TW','zh-CN','en','ja','ko','es','fr','de','pt-BR','th','vi','id']){
+  const out=describeWholeWord('available',{status:'ok',aligned:[{expected:'ɡ',heard:'k',peak:.05,meanPosterior:.05,gop:-3,startMs:0,endMs:40}]},loc);
+  assert.ok(out.tip.length>8&&out.headline.length>4,loc);
+ }
 });
