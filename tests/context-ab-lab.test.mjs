@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import {runContextArm,summarizeContextArm,compareContextArms} from "../web-spa/src/analytics/contextAbRunner.mjs";
+import {runContextArm,summarizeContextArm,compareContextArms,exportContextSummary} from "../web-spa/src/analytics/contextAbRunner.mjs";
 const read=p=>fs.readFileSync(new URL("../"+p,import.meta.url),"utf8");
 const fixture=JSON.parse(read("web-spa/src/analytics/contextAbFixture.json"));
 test("one fixed English PCM fixture, 20 turns and explicit recall checkpoints",()=>{
@@ -58,4 +58,17 @@ test("admin guard remains in front of lazy lab and usage capture is opt-in",()=>
  assert.match(lab,/if\(!geminiKey\(\)\)/);assert.match(lab,/visibilitychange/);
  assert.doesNotMatch(runner,/guestAccessToken|localStorage|sessionStorage|fetch\(/);
  assert.match(runner,/onContextUsage/);
+});
+
+test("compact copy retains 20-turn metrics, flags recall input hints and stays small",()=>{
+ const make=arm=>({arm,state:"complete",reason:"",elapsedMs:590000,rows:fixture.turns.map((t,i)=>({index:i+1,input:t.expected?`${t.expected} ${t.text}`:t.text,output:"Long transcript ".repeat(150),expected:t.expected,recall:t.expected?true:null,counts:{prompt:arm==="A"?10000+i:5500,reply:800,total:10800,cached:arm==="A"?5120:undefined,thoughts:100},finalUsage:true,firstAudioMs:420,replyMs:13000}))});
+ const a=make("A"),b=make("B"),compact=exportContextSummary(a,b,20);
+ assert.equal(compact.A.rows.length,20);assert.equal(compact.B.rows.length,20);
+ assert.deepEqual(compact.comparison,compareContextArms(a,b,20));
+ assert.deepEqual(compact.A.summary,summarizeContextArm(a));
+ assert.equal(compact.A.recall.length,4);assert.ok(compact.A.recall.every(r=>r.inputContainsExpected.length));
+ assert.equal(compact.B.rows[0][4],null); // missing cache metadata remains unknown
+ assert.ok(JSON.stringify(compact).length<4000);assert.doesNotMatch(JSON.stringify(compact),/Long transcript/);
+ const lab=read("web-spa/src/analytics/ContextAbLab.tsx");
+ assert.match(lab,/複製精簡結果/);assert.match(lab,/複製完整 JSON/);
 });

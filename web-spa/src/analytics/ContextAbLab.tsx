@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from "react";
 import {ensureLive,geminiKey} from "../lib/runtime";
 import fixture from "./contextAbFixture.json";
-import {compareContextArms,runContextArm,summarizeContextArm,type ContextRun,type ContextClip} from "./contextAbRunner.mjs";
+import {compareContextArms,exportContextSummary,runContextArm,summarizeContextArm,type ContextRun,type ContextClip} from "./contextAbRunner.mjs";
 
 const moneyWarning="使用本機自備 Gemini Key；Google 可能依你的專案方案計費，不會使用 Koolo 免費或付費語音餘額。";
 const labels={prompt:"輸入 Prompt",reply:"模型回覆",total:"總 Token",cached:"快取 Token",thoughts:"思考 Token",tools:"工具 Token"} as const;
@@ -70,8 +70,8 @@ export default function ContextAbLab(){
   finally{if(controller.current===ctl)controller.current=null;if(mounted.current){setRunning(false);setPhase("")}}
  };
  const comparison=compareContextArms(a,b,testedTurns);
- async function copy(){
-  try{await navigator.clipboard.writeText(JSON.stringify({fixture:"context-ab-v1",model:"gemini-4-live",testedTurns,A:a,B:b,comparison},null,2));setNotice("已複製驗證結果")}catch{setNotice("無法使用剪貼簿，請展開逐輪紀錄查看。")}
+ async function copy(full=false){
+  try{await navigator.clipboard.writeText(full?JSON.stringify({fixture:"context-ab-v1",model:"gemini-4-live",testedTurns,A:a,B:b,comparison},null,2):JSON.stringify(exportContextSummary(a,b,testedTurns)));setNotice(full?"已複製完整 JSON":"已複製精簡驗證結果，可直接貼到聊天")}catch{setNotice("無法使用剪貼簿，請展開逐輪紀錄查看。")}
  }
  return <section className="panel section" aria-label="Context A/B 驗證">
   <h2>Live Context A/B 驗證</h2>
@@ -79,7 +79,7 @@ export default function ContextAbLab(){
   <p>{moneyWarning}</p>
   <label><input type="checkbox" disabled={running} checked={pilot} onChange={e=>setPilot(e.target.checked)}/> 先跑快速驗證（4 輪／每組約 1–3 分鐘）</label>
   <p className="meta">{pilot?"快速驗證包含一次記憶問題；不代表長通話效果。":"完整驗證：20 輪，約每 30 秒一輪，每組最多 10 分鐘，A、B 依序執行，請保持頁面在前景。"} 切離頁面或按停止會關閉連線。</p>
-  <div className="usage-toolbar">{running?<button type="button" onClick={()=>controller.current?.abort()}>停止測試</button>:<button type="button" onClick={()=>void begin()}>開始 A/B（使用我的 Key）</button>}{!running&&(a||b)&&<button type="button" onClick={()=>void copy()}>複製結果 JSON</button>}</div>
+  <div className="usage-toolbar">{running?<button type="button" onClick={()=>controller.current?.abort()}>停止測試</button>:<button type="button" onClick={()=>void begin()}>開始 A/B（使用我的 Key）</button>}{!running&&(a||b)&&<><button type="button" onClick={()=>void copy()}>複製精簡結果</button><button type="button" onClick={()=>void copy(true)}>複製完整 JSON</button></>}</div>
   <p className="meta" role="status">{phase||notice||"等待開始"}</p>
   {comparison&&<section className="panel section"><h3>同輪數比較（B 相對 A）</h3><p>輸入 Prompt 減少：<strong>{comparison.promptSaving==null?"資料不足":comparison.promptSaving+"%"}</strong></p><p>總 Token 減少：<strong>{comparison.totalSaving==null?"資料不足":comparison.totalSaving+"%"}</strong> · 首音延遲差：{comparison.medianDeltaMs==null?"—":comparison.medianDeltaMs+" ms"}</p><p className="meta">只比較完整同輪數的供應商回報；負值代表增加。部分欄位若未回報即顯示 —。總量是每輪最後觀測值的合計，未必等同帳單，壓縮後不保證單輪 prompt 永遠小於 5,500。關鍵詞檢查非語意評分。</p></section>}
   {a&&<RunResult run={a}/>} {b&&<RunResult run={b}/>}

@@ -8,4 +8,5 @@ export const CONTEXT_AB_MODEL:string;
 export const CONTEXT_AB_VOICE:string;
 export function summarizeContextArm(run:ContextRun):{completed:number;finalUsage:number;prompt:number|null;reply:number|null;total:number|null;cached:number|null;thoughts:number|null;tools:number|null;medianAudioMs:number|null;recallPassed:number;recallTotal:number};
 export function compareContextArms(a:ContextRun|null,b:ContextRun|null,expectedTurns:number):{promptSaving:number|null;totalSaving:number|null;medianDeltaMs:number|null}|null;
+export function exportContextSummary(a:ContextRun|null,b:ContextRun|null,testedTurns:number):object;
 export function runContextArm(params:{Session:new(options:LiveSessionOptions)=>LiveSession;arm:"A"|"B";clips:ContextClip[];signal:AbortSignal;onProgress?:(result:ContextRun,turn:number)=>void;now?:()=>number;sleep?:(ms:number,signal:AbortSignal)=>Promise<void>;slotMs?:number;maxMs?:number}):Promise<ContextRun>;
