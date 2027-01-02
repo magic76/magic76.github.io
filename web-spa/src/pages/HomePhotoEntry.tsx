@@ -6,7 +6,7 @@ import {trackUsageEvent} from "../analytics/usage";
 import {HOME_PHOTO_ROUTE,stageHomePhoto} from "./homePhotoHandoff";
 import "./homePhotoEntry.css";
 
-const HomeStrangerIntro=lazy(()=>import("./HomeStrangerIntro").then(module=>({default:module.HomeStrangerIntro})));
+const HomeStrangerIntro=lazy(()=>import("./HomeStrangerIntro"));
 
 export function HomePhotoEntry({strangerIntro=false}:{strangerIntro?:boolean}){
  const {t}=useTranslation("homePhoto");
