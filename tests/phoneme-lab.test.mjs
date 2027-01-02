@@ -87,3 +87,28 @@ test('strong first decoded phone is actionable without claiming the uncertain wh
  const unsupported=describePhonemeResult({...raw,target:'house',decision:'uncertain'});
  assert.equal(unsupported.wordCheck,'此單字無對比規則');
 });
+
+test('exact 16 kHz PCM WAV export preserves signed samples and PCM hash on re-import',async()=>{
+ const {encodePcmWav,readExactPcmWav,pcmSha256}=await import('../tools/phoneme-lab/pcm-wav.mjs');
+ const {createHash}=await import('node:crypto');
+ const pcm=Int16Array.from({length:64000},(_,i)=>[0,-32768,32767,-123,456][i%5]);
+ const wav=encodePcmWav(pcm);
+ assert.equal(wav.byteLength,44+pcm.byteLength);
+ assert.deepEqual(readExactPcmWav(wav),pcm);
+ assert.equal(await pcmSha256(pcm),createHash('sha256').update(Buffer.from(wav,44)).digest('hex'));
+ const altered=wav.slice(0);new DataView(altered).setUint32(24,44100,true);
+ assert.equal(readExactPcmWav(altered),null);
+ assert.equal(readExactPcmWav(wav.slice(0,-2)),null);
+ assert.throws(()=>encodePcmWav(new Int16Array(3199)));
+ assert.throws(()=>encodePcmWav(new Int16Array(64001)));
+});
+
+test('the two licensed reference WAVs are the pinned corpus PCM, without decoder changes',async()=>{
+ const {readExactPcmWav,pcmSha256}=await import('../tools/phoneme-lab/pcm-wav.mjs');
+ const {readFileSync}=await import('node:fs');
+ for(const [word,sha] of [['think','5dcf799aa25766740f2f073f6c36c620974c653d3595cafdf79f28e19a98f1e6'],['sink','bd9e1a9a8d58287e65f5cb94e1c7a316c7368a054177422ae663a8bde6335f78']]){
+  const file=readFileSync(new URL('../web-spa/src/analytics/phonemeLabReferences/'+word+'.wav',import.meta.url));
+  const pcm=readExactPcmWav(Uint8Array.from(file).buffer);
+  assert.ok(pcm);assert.equal(await pcmSha256(pcm),sha);
+ }
+});

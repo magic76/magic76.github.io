@@ -73,3 +73,17 @@ FFmpeg 解碼成相同的 16 kHz mono PCM16，B/C 每段 PCM SHA 相符。C 在 
 | B OpenPronounce 訓練評分 | 9 / 0 / 1 | 3 / 6 / 1 |
 
 另將每段音檔和其他四組對比詞配對（40 個不相關目標／模型）。初版 compact 對齊在 2/40 仍給出候選結論；加入自由解碼確切為其他已知詞時不強制對齊的保護後，兩個 C 模型都為 0/40，這是同組資料上的回測、不是獨立驗證。Compact 仍將一段原本正確的 thick 判為 s 方向，不能宣稱新演算法更準。此環境的 benchmark 中位推論約 compact 667 ms、large 2960 ms，額外對齊約 1.6 / 3.2 ms；B 排除冷啟動的每次完整評估約 416 ms。不同執行環境不可直接等同手機，S25 的新路徑仍需實測。下一步應使用具備真人標註且未參與調整的台灣學習者錄音，再決定是否採用。
+
+## 同錄音跨模型比對（管理員）
+
+/usage/phonemes 保留當前一段音檔於頁面記憶體，可明確下載原始錄音及送入模型前的 16 kHz mono PCM16 WAV。後者可直接重新匯入，避免 AudioContext 再次量化。每次辨音結果包含相同音檔 ID、來源及 little-endian PCM SHA-256。按「用同一音檔比較兩個模型」會依序釋放與載入另一個模型，只補上缺少的結果；不自動下載第二個模型、不將音檔傳到網路。新錄音會替換目前音檔，請先下載需要的音檔。可清除當前音檔；離開頁面亦會釋放。結果 JSON 不包含音訊。
+
+另附兩段小型可直接播放的公開對照 WAV（本節例外於上文不附語料的規則）：[think](https://commons.wikimedia.org/wiki/File:En-us-think.ogg)、[sink](https://commons.wikimedia.org/wiki/File:En-us-sink.ogg)，作者 Dvortygirl，[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)；原檔依 prepare.py 的固定 SHA-256 核對，以 FFmpeg 轉碼為 16 kHz mono PCM16 WAV，無其他修改。兩段均測目標 think，因此 sink 是反例。這只代表同一位美式發音者的兩段單字，不是多口音準確率驗證。
+
+OpenPronounce B 需要本地 CPU/Python 模型，不加入正式站的新服務或上傳功能。用管理員主動提供的「比對 WAV」，在本地如下重跑，三個模型輸出須核對 pcmSha256 相同。不得將未有真人驗證的錄音標為正確或錯誤的 ground truth。
+
+```sh
+node tools/phoneme-lab/compare-alignment.mjs ~/.cache/koolo-phonemes compact recording-pcm16.wav think
+node tools/phoneme-lab/compare-alignment.mjs ~/.cache/koolo-phonemes large recording-pcm16.wav think
+python tools/phoneme-lab/compare-b.py --wav recording-pcm16.wav --target think
+```
