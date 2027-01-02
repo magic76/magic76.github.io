@@ -1,0 +1,1019 @@
+{
+  "wake-up": {
+    "question": "I woke Max at six. It's seven, and he's still in bed. I need his feet on the floor now. What should I say?",
+    "choices": [
+      {
+        "label": "Wake up, Max!",
+        "reply": "My eyes are open!",
+        "correct": false,
+        "visual": {
+          "action": "look",
+          "prop": "clock",
+          "anchor": "bed",
+          "actor": "cat",
+          "to": "near",
+          "caption": "Eyes open",
+          "from": "near"
+        }
+      },
+      {
+        "label": "Stay in bed, Max.",
+        "reply": "Five more minutes!",
+        "correct": false,
+        "visual": {
+          "action": "rest",
+          "prop": "clock",
+          "anchor": "bed",
+          "actor": "cat",
+          "to": "inside",
+          "caption": "Still in bed",
+          "from": "near"
+        }
+      },
+      {
+        "label": "Get up, Max!",
+        "reply": "OK, I'm on my feet!",
+        "correct": true,
+        "visual": {
+          "action": "stand",
+          "prop": "clock",
+          "anchor": "bed",
+          "actor": "cat",
+          "to": "front",
+          "caption": "Feet on floor",
+          "from": "inside"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "六點我就叫醒 Max 了，七點他還躺在床上。現在我要他雙腳踩到地板，我該說什麼？",
+        "我眼睛睜開啦！",
+        "再五分鐘！",
+        "好，我站起來了！"
+      ],
+      "zh-CN": [
+        "六点我就叫醒 Max 了，七点他还躺在床上。现在我要他双脚踩到地板，我该说什么？",
+        "我眼睛睁开啦！",
+        "再五分钟！",
+        "好，我站起来了！"
+      ],
+      "ja": [
+        "6時にマックスを起こしたのに、7時になってもベッドの中。今すぐ床に足をつけてほしい。何て言う？",
+        "もう目は開いてるよ！",
+        "あと5分！",
+        "わかった、立ったよ！"
+      ],
+      "ko": [
+        "6시에 맥스를 깨웠는데 7시에도 침대에 누워 있어. 이제 두 발을 바닥에 딛게 하고 싶어. 뭐라고 할까?",
+        "눈은 떴어!",
+        "5분만 더!",
+        "알았어, 일어섰어!"
+      ],
+      "es": [
+        "Desperté a Max a las seis. Son las siete y sigue en la cama. Quiero que ponga los pies en el suelo. ¿Qué le digo?",
+        "¡Ya tengo los ojos abiertos!",
+        "¡Cinco minutos más!",
+        "¡Vale, ya estoy de pie!"
+      ],
+      "fr": [
+        "J’ai réveillé Max à six heures. Il est sept heures et il est encore au lit. Je veux qu’il pose les pieds par terre. Que lui dire ?",
+        "J’ai les yeux ouverts !",
+        "Encore cinq minutes !",
+        "D’accord, je suis debout !"
+      ],
+      "de": [
+        "Ich habe Max um sechs geweckt. Es ist sieben und er liegt noch im Bett. Jetzt soll er aufstehen und beide Füße auf den Boden stellen. Was sage ich?",
+        "Meine Augen sind offen!",
+        "Noch fünf Minuten!",
+        "Okay, ich stehe!"
+      ],
+      "id": [
+        "Aku membangunkan Max pukul enam. Sudah pukul tujuh dan dia masih di tempat tidur. Aku ingin kakinya menginjak lantai sekarang. Apa yang harus kukatakan?",
+        "Mataku sudah terbuka!",
+        "Lima menit lagi!",
+        "Oke, aku sudah berdiri!"
+      ],
+      "pt-BR": [
+        "Acordei Max às seis. São sete horas e ele ainda está na cama. Quero que ele ponha os pés no chão agora. O que digo?",
+        "Já estou de olhos abertos!",
+        "Mais cinco minutos!",
+        "Tá, já estou de pé!"
+      ],
+      "th": [
+        "ฉันปลุกแม็กซ์ตอนหกโมง ตอนนี้เจ็ดโมงแล้วแต่เขายังอยู่บนเตียง ฉันอยากให้เขาลงมายืนบนพื้นเดี๋ยวนี้ ควรพูดว่าอะไร?",
+        "ฉันลืมตาแล้ว!",
+        "อีกห้านาทีนะ!",
+        "โอเค ฉันยืนแล้ว!"
+      ],
+      "vi": [
+        "Tôi đã đánh thức Max lúc sáu giờ. Bây giờ là bảy giờ mà cậu ấy vẫn nằm trên giường. Tôi muốn cậu ấy đặt chân xuống sàn ngay. Tôi nên nói gì?",
+        "Tớ mở mắt rồi mà!",
+        "Thêm năm phút nữa!",
+        "Được, tớ đứng dậy rồi!"
+      ]
+    }
+  },
+  "put-off": {
+    "question": "It's raining today. We still want our picnic, but next Sunday instead. What should I suggest to Max?",
+    "choices": [
+      {
+        "label": "Let's put off the picnic until next Sunday.",
+        "reply": "Next Sunday it is!",
+        "correct": true,
+        "visual": {
+          "action": "move",
+          "prop": "calendar",
+          "anchor": "box",
+          "actor": "cat",
+          "to": "right",
+          "caption": "Next Sunday",
+          "from": "left"
+        }
+      },
+      {
+        "label": "Let's call off the picnic.",
+        "reply": "No picnic, then.",
+        "correct": false,
+        "visual": {
+          "action": "close",
+          "prop": "box",
+          "anchor": "calendar",
+          "actor": "cat",
+          "to": "bottom",
+          "caption": "Cancelled",
+          "from": "middle"
+        }
+      },
+      {
+        "label": "Let's go ahead with the picnic today.",
+        "reply": "Then we're going in the rain!",
+        "correct": false,
+        "visual": {
+          "action": "walk",
+          "prop": "box",
+          "actor": "cat",
+          "to": "outside",
+          "caption": "Today",
+          "from": "middle"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "今天下雨了。我們還是想野餐，只是改到下星期天。我該怎麼跟 Max 提議？",
+        "就下星期天吧！",
+        "那就不野餐了。",
+        "那我們就冒雨去吧！"
+      ],
+      "zh-CN": [
+        "今天下雨了。我们还是想野餐，只是改到下星期天。我该怎么跟 Max 提议？",
+        "就下星期天吧！",
+        "那就不野餐了。",
+        "那我们就冒雨去吧！"
+      ],
+      "ja": [
+        "今日は雨。ピクニックはしたいけれど、来週の日曜に延期したい。マックスに何と提案する？",
+        "じゃあ来週の日曜ね！",
+        "じゃあピクニックはなしだね。",
+        "じゃあ雨の中を行こう！"
+      ],
+      "ko": [
+        "오늘 비가 와. 소풍은 가고 싶지만 다음 주 일요일로 미루고 싶어. 맥스에게 뭐라고 제안할까?",
+        "다음 주 일요일로 하자!",
+        "그럼 소풍은 없는 거네.",
+        "그럼 비를 맞고 가는 거야!"
+      ],
+      "es": [
+        "Hoy llueve. Queremos hacer el pícnic, pero el próximo domingo. ¿Qué le propongo a Max?",
+        "¡El próximo domingo, decidido!",
+        "Pues no habrá pícnic.",
+        "¡Entonces iremos bajo la lluvia!"
+      ],
+      "fr": [
+        "Il pleut aujourd’hui. On veut toujours faire le pique-nique, mais dimanche prochain. Que proposer à Max ?",
+        "Dimanche prochain, c’est décidé !",
+        "Pas de pique-nique, alors.",
+        "Alors on y va sous la pluie !"
+      ],
+      "de": [
+        "Heute regnet es. Wir wollen das Picknick aber nicht aufgeben, sondern nächsten Sonntag machen. Was schlage ich Max vor?",
+        "Abgemacht, nächsten Sonntag!",
+        "Dann gibt es kein Picknick.",
+        "Dann gehen wir eben im Regen!"
+      ],
+      "id": [
+        "Hari ini hujan. Kami masih ingin piknik, tetapi Minggu depan saja. Apa saranku kepada Max?",
+        "Minggu depan, ya!",
+        "Kalau begitu, tidak jadi piknik.",
+        "Kalau begitu, kita pergi saat hujan!"
+      ],
+      "pt-BR": [
+        "Está chovendo hoje. Ainda queremos fazer o piquenique, mas no próximo domingo. O que proponho ao Max?",
+        "Próximo domingo, combinado!",
+        "Então não tem piquenique.",
+        "Então vamos na chuva!"
+      ],
+      "th": [
+        "วันนี้ฝนตก เรายังอยากไปปิกนิก แต่ขอเลื่อนไปวันอาทิตย์หน้า ฉันควรเสนอแม็กซ์ว่าอย่างไร?",
+        "ตกลงวันอาทิตย์หน้า!",
+        "งั้นก็ไม่ต้องปิกนิก",
+        "งั้นเราไปกลางฝนกันเลย!"
+      ],
+      "vi": [
+        "Hôm nay trời mưa. Chúng tôi vẫn muốn đi dã ngoại nhưng chuyển sang Chủ nhật tới. Tôi nên đề nghị Max thế nào?",
+        "Chốt Chủ nhật tới nhé!",
+        "Vậy thôi không đi dã ngoại.",
+        "Thế thì đi dưới mưa vậy!"
+      ]
+    }
+  },
+  "look-after": {
+    "question": "Our neighbor's kitten is missing. His food and dishes can wait. I need Max to search for him first. What should I ask?",
+    "choices": [
+      {
+        "label": "Could you look after the kitten?",
+        "reply": "I'll get his food ready.",
+        "correct": false,
+        "visual": {
+          "action": "hand",
+          "prop": "fish",
+          "actor": "cat",
+          "to": "middle",
+          "caption": "Feeding",
+          "from": "cat"
+        }
+      },
+      {
+        "label": "Could you look for the kitten?",
+        "reply": "I'll check under the chair!",
+        "correct": true,
+        "visual": {
+          "action": "look",
+          "prop": "chair",
+          "actor": "cat",
+          "to": "near",
+          "caption": "Searching",
+          "from": "right"
+        }
+      },
+      {
+        "label": "Could you take care of the dirty dishes?",
+        "reply": "I'll wash them right now!",
+        "correct": false,
+        "visual": {
+          "action": "work",
+          "prop": "dishes",
+          "anchor": "table",
+          "actor": "cat",
+          "to": "cat",
+          "caption": "Cleaning",
+          "from": "middle"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "鄰居的小貓不見了！飼料和髒碗先等一下，我要 Max 先四處找牠。我該怎麼問？",
+        "我去準備牠的食物。",
+        "我去椅子底下找找！",
+        "我現在就去洗碗！"
+      ],
+      "zh-CN": [
+        "邻居的小猫不见了！猫粮和脏碗先等一下，我要 Max 先四处找它。我该怎么问？",
+        "我去准备它的食物。",
+        "我去椅子底下找找！",
+        "我现在就去洗碗！"
+      ],
+      "ja": [
+        "近所の人の子猫がいなくなった。ごはんやお皿は後でいい。マックスにまず探してほしい。何て頼む？",
+        "ごはんを用意するね。",
+        "椅子の下を調べるよ！",
+        "今すぐお皿を洗うよ！"
+      ],
+      "ko": [
+        "이웃집 새끼 고양이가 사라졌어. 밥과 그릇은 나중에 해도 돼. 맥스가 먼저 고양이를 찾았으면 해. 뭐라고 부탁할까?",
+        "고양이 밥을 준비할게.",
+        "의자 밑을 찾아볼게!",
+        "지금 바로 설거지할게!"
+      ],
+      "es": [
+        "El gatito del vecino ha desaparecido. Su comida y los platos pueden esperar. Necesito que Max lo busque primero. ¿Qué le pido?",
+        "Le prepararé la comida.",
+        "¡Miraré debajo de la silla!",
+        "¡Los lavaré ahora mismo!"
+      ],
+      "fr": [
+        "Le chaton du voisin a disparu. Sa nourriture et la vaisselle peuvent attendre. Max doit d’abord le chercher. Que lui demander ?",
+        "Je vais préparer sa nourriture.",
+        "Je regarderai sous la chaise !",
+        "Je vais faire la vaisselle !"
+      ],
+      "de": [
+        "Das Kätzchen des Nachbarn ist verschwunden. Futter und Geschirr können warten. Max soll es zuerst suchen. Was frage ich ihn?",
+        "Ich mache sein Futter fertig.",
+        "Ich schaue unter dem Stuhl nach!",
+        "Ich spüle gleich das Geschirr!"
+      ],
+      "id": [
+        "Anak kucing tetangga hilang. Makanan dan piringnya bisa menunggu. Aku ingin Max mencarinya dulu. Apa yang harus kuminta?",
+        "Aku siapkan makanannya.",
+        "Aku akan memeriksa bawah kursi!",
+        "Aku akan langsung mencuci piring!"
+      ],
+      "pt-BR": [
+        "O gatinho do vizinho sumiu. A comida e a louça podem esperar. Preciso que Max procure por ele primeiro. O que peço?",
+        "Vou preparar a comida dele.",
+        "Vou olhar embaixo da cadeira!",
+        "Vou lavar a louça agora!"
+      ],
+      "th": [
+        "ลูกแมวของเพื่อนบ้านหายไป อาหารกับจานสกปรกรอก่อนได้ ฉันอยากให้แม็กซ์ออกตามหาก่อน ควรขออย่างไร?",
+        "ฉันจะเตรียมอาหารให้มัน",
+        "ฉันจะดูใต้เก้าอี้!",
+        "ฉันจะล้างจานเดี๋ยวนี้!"
+      ],
+      "vi": [
+        "Mèo con nhà hàng xóm mất tích. Thức ăn và bát đĩa có thể để sau. Tôi muốn Max đi tìm nó trước. Tôi nên nhờ gì?",
+        "Tớ sẽ chuẩn bị thức ăn cho nó.",
+        "Tớ sẽ tìm dưới ghế!",
+        "Tớ sẽ rửa bát ngay!"
+      ]
+    }
+  },
+  "give-up": {
+    "question": "We're halfway up the hill. I'm hungry and tired, but we still want to reach the top. Let's stop for a snack, then continue. What should I say?",
+    "choices": [
+      {
+        "label": "Let's give up and go home.",
+        "reply": "OK, back down we go.",
+        "correct": false,
+        "visual": {
+          "action": "walk",
+          "prop": "bag",
+          "anchor": "house",
+          "actor": "cat",
+          "to": "left",
+          "caption": "Going home",
+          "from": "middle"
+        }
+      },
+      {
+        "label": "Let's take a break and eat a snack.",
+        "reply": "Good idea. Then we'll climb again!",
+        "correct": true,
+        "visual": {
+          "action": "sit",
+          "prop": "apple",
+          "actor": "cat",
+          "to": "middle",
+          "caption": "Short break",
+          "from": "near"
+        }
+      },
+      {
+        "label": "Let's keep going without stopping.",
+        "reply": "No snack? Up we go!",
+        "correct": false,
+        "visual": {
+          "action": "walk",
+          "prop": "bag",
+          "actor": "cat",
+          "to": "right",
+          "caption": "Keep climbing",
+          "from": "middle"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "我們才爬到半山腰。我又餓又累，但還想攻頂。我們停下來吃點東西再繼續，我該說什麼？",
+        "好吧，我們下山回家。",
+        "好主意，吃完再繼續爬！",
+        "不吃點東西？繼續往上爬囉！"
+      ],
+      "zh-CN": [
+        "我们才爬到半山腰。我又饿又累，但还想登顶。我们停下来吃点东西再继续，我该说什么？",
+        "好吧，我们下山回家。",
+        "好主意，吃完再继续爬！",
+        "不吃点东西？继续往上爬喽！"
+      ],
+      "ja": [
+        "山の中腹まで来た。お腹も空いたし疲れたけど、頂上には行きたい。何か食べて休んでから続けよう。何て言う？",
+        "わかった、下山して帰ろう。",
+        "いいね。食べたらまた登ろう！",
+        "おやつなし？登り続けよう！"
+      ],
+      "ko": [
+        "산 중턱까지 왔어. 배도 고프고 피곤하지만 정상에 가고 싶어. 간식을 먹고 다시 가려면 뭐라고 할까?",
+        "그래, 다시 내려가자.",
+        "좋은 생각이야. 먹고 다시 올라가자!",
+        "간식 없이? 계속 올라가자!"
+      ],
+      "es": [
+        "Estamos a mitad de la subida. Tengo hambre y estoy cansado, pero queremos llegar a la cima. Paremos a comer algo y luego sigamos. ¿Qué digo?",
+        "Vale, volvemos a bajar.",
+        "¡Buena idea! ¡Luego seguimos subiendo!",
+        "¿Sin merienda? ¡Seguimos subiendo!"
+      ],
+      "fr": [
+        "On est à mi-chemin du sommet. J’ai faim et je suis fatigué, mais on veut arriver en haut. Faisons une pause pour manger avant de repartir. Que dire ?",
+        "D’accord, on redescend.",
+        "Bonne idée. Ensuite, on repartira !",
+        "Pas de goûter ? Allez, on monte !"
+      ],
+      "de": [
+        "Wir sind auf halbem Weg zum Gipfel. Ich bin hungrig und müde, aber wir wollen hinauf. Erst etwas essen, dann weitergehen. Was sage ich?",
+        "Okay, wir gehen wieder hinunter.",
+        "Gute Idee. Danach steigen wir weiter!",
+        "Kein Snack? Weiter geht’s nach oben!"
+      ],
+      "id": [
+        "Kami sudah mendaki setengah jalan. Aku lapar dan lelah, tetapi kami ingin sampai puncak. Berhenti untuk makan camilan, lalu lanjut. Apa yang harus kukatakan?",
+        "Oke, kita turun lagi.",
+        "Ide bagus. Setelah itu kita mendaki lagi!",
+        "Tidak ada camilan? Ayo terus mendaki!"
+      ],
+      "pt-BR": [
+        "Estamos na metade da subida. Estou com fome e cansado, mas queremos chegar ao topo. Vamos parar para lanchar e depois continuar. O que digo?",
+        "Tá, vamos descer de volta.",
+        "Boa ideia. Depois subimos de novo!",
+        "Sem lanche? Vamos continuar subindo!"
+      ],
+      "th": [
+        "เราเดินขึ้นเขามาครึ่งทางแล้ว ฉันหิวและเหนื่อยแต่ยังอยากถึงยอดเขา ขอหยุดกินของว่างแล้วค่อยไปต่อ ควรพูดว่าอะไร?",
+        "โอเค ลงเขากลับกัน",
+        "ไอเดียดี! กินเสร็จแล้วค่อยปีนต่อ",
+        "ไม่กินของว่างเหรอ? ขึ้นต่อเลย!"
+      ],
+      "vi": [
+        "Chúng tôi đã leo đến nửa đường. Tôi đói và mệt nhưng vẫn muốn lên đỉnh. Hãy dừng ăn nhẹ rồi đi tiếp. Tôi nên nói gì?",
+        "Được, mình xuống núi thôi.",
+        "Ý hay! Ăn xong mình leo tiếp!",
+        "Không ăn nhẹ à? Lên tiếp nào!"
+      ]
+    }
+  },
+  "run-out-of": {
+    "question": "My phone has one percent battery left. I can still send one message, and I haven't found a charger. What should I tell Max?",
+    "choices": [
+      {
+        "label": "I'm running low on power.",
+        "reply": "Quick! Send your message now!",
+        "correct": true,
+        "visual": {
+          "action": "lower",
+          "prop": "phone",
+          "anchor": "battery",
+          "actor": "duck",
+          "to": "bottom",
+          "caption": "1%",
+          "from": "top"
+        }
+      },
+      {
+        "label": "I've run out of power.",
+        "reply": "Oh no, the screen is black!",
+        "correct": false,
+        "visual": {
+          "action": "off",
+          "prop": "phone",
+          "anchor": "battery",
+          "actor": "duck",
+          "caption": "0%"
+        }
+      },
+      {
+        "label": "I'm charging up my phone.",
+        "reply": "Great! The power is coming back.",
+        "correct": false,
+        "visual": {
+          "action": "raise",
+          "prop": "phone",
+          "anchor": "battery",
+          "actor": "duck",
+          "to": "top",
+          "caption": "Charging",
+          "from": "bottom"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "我手機剩百分之一的電，還能傳一則訊息，而且還沒找到充電器。我該怎麼跟 Max 說？",
+        "快！趁現在傳訊息！",
+        "糟了，螢幕黑掉了！",
+        "太好了，電量正在回升。"
+      ],
+      "zh-CN": [
+        "我手机剩百分之一的电，还能发一条消息，而且还没找到充电器。我该怎么跟 Max 说？",
+        "快！趁现在发消息！",
+        "糟了，屏幕黑掉了！",
+        "太好了，电量正在回升。"
+      ],
+      "ja": [
+        "スマホのバッテリーは残り1%。メッセージを1通は送れるけど、充電器はまだ見つかっていない。マックスに何て言う？",
+        "早く、今のうちに送って！",
+        "大変、画面が真っ暗だ！",
+        "よかった！充電が戻ってきたね。"
+      ],
+      "ko": [
+        "휴대폰 배터리가 1% 남았어. 메시지 하나는 보낼 수 있지만 아직 충전기를 못 찾았어. 맥스에게 뭐라고 할까?",
+        "빨리, 지금 메시지 보내!",
+        "아차, 화면이 까매졌어!",
+        "좋아! 배터리가 다시 차고 있어."
+      ],
+      "es": [
+        "A mi móvil le queda un uno por ciento de batería. Todavía puedo enviar un mensaje y no he encontrado un cargador. ¿Qué le digo a Max?",
+        "¡Rápido, envíalo ahora!",
+        "¡No, la pantalla está negra!",
+        "¡Genial! La batería se está recuperando."
+      ],
+      "fr": [
+        "Il reste 1 % de batterie à mon téléphone. Je peux encore envoyer un message, mais je n’ai pas trouvé de chargeur. Que dire à Max ?",
+        "Vite, envoie ton message maintenant !",
+        "Oh non, l’écran est noir !",
+        "Super ! La batterie se recharge."
+      ],
+      "de": [
+        "Mein Handy hat noch ein Prozent Akku. Ich kann noch eine Nachricht senden und habe kein Ladegerät gefunden. Was sage ich Max?",
+        "Schnell, sende jetzt deine Nachricht!",
+        "Oh nein, der Bildschirm ist schwarz!",
+        "Super! Der Akku lädt wieder."
+      ],
+      "id": [
+        "Baterai ponselku tinggal satu persen. Aku masih bisa mengirim satu pesan dan belum menemukan pengisi daya. Apa yang harus kukatakan kepada Max?",
+        "Cepat! Kirim pesanmu sekarang!",
+        "Aduh, layarnya mati!",
+        "Bagus! Baterainya bertambah lagi."
+      ],
+      "pt-BR": [
+        "Meu celular está com um por cento de bateria. Ainda consigo mandar uma mensagem e não achei um carregador. O que digo ao Max?",
+        "Rápido! Mande a mensagem agora!",
+        "Ah não, a tela apagou!",
+        "Ótimo! A bateria está recarregando."
+      ],
+      "th": [
+        "มือถือฉันเหลือแบตหนึ่งเปอร์เซ็นต์ ยังส่งข้อความได้อีกหนึ่งข้อความและยังหาที่ชาร์จไม่เจอ ฉันควรบอกแม็กซ์ว่าอะไร?",
+        "เร็วเข้า! ส่งข้อความตอนนี้เลย!",
+        "แย่แล้ว หน้าจอดับไปแล้ว!",
+        "ดีเลย! แบตกำลังเพิ่มขึ้น"
+      ],
+      "vi": [
+        "Điện thoại tôi còn một phần trăm pin. Tôi vẫn gửi được một tin nhắn và chưa tìm được sạc. Tôi nên nói gì với Max?",
+        "Nhanh! Gửi tin nhắn ngay đi!",
+        "Ôi không, màn hình tối đen rồi!",
+        "Tuyệt! Pin đang tăng trở lại."
+      ]
+    }
+  },
+  "work-out": {
+    "question": "My shift at the gym is over. I want to exercise and lift weights now, not work or solve a problem. What should I tell Max?",
+    "choices": [
+      {
+        "label": "I'm going to work at the gym.",
+        "reply": "Back to the front desk!",
+        "correct": false,
+        "visual": {
+          "action": "work",
+          "prop": "laptop",
+          "anchor": "table",
+          "actor": "duck",
+          "caption": "On the clock"
+        }
+      },
+      {
+        "label": "I'm going to work out at the gym.",
+        "reply": "One more lift! You're doing great!",
+        "correct": true,
+        "visual": {
+          "action": "raise",
+          "prop": "dumbbell",
+          "actor": "duck",
+          "to": "top",
+          "caption": "Exercise",
+          "from": "bottom"
+        }
+      },
+      {
+        "label": "Let's work it out with the manager.",
+        "reply": "OK, let's talk to the manager.",
+        "correct": false,
+        "visual": {
+          "action": "talk",
+          "prop": "bill",
+          "anchor": "table",
+          "actor": "cat",
+          "caption": "Solve it"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "我在健身房的班已經下了，現在想運動、舉重，不是上班或解決問題。我該怎麼跟 Max 說？",
+        "回櫃檯上班吧！",
+        "再舉一次！你做得很棒！",
+        "好，我們去找經理談談。"
+      ],
+      "zh-CN": [
+        "我在健身房的班已经下了，现在想运动、举重，不是上班或解决问题。我该怎么跟 Max 说？",
+        "回前台上班吧！",
+        "再举一次！你做得很棒！",
+        "好，我们去找经理谈谈。"
+      ],
+      "ja": [
+        "ジムでの勤務は終わった。今は働いたり問題を解決したりせず、筋トレがしたい。マックスに何て言う？",
+        "受付に戻って仕事だね！",
+        "もう1回持ち上げて！いい調子！",
+        "じゃあ支配人と話そう。"
+      ],
+      "ko": [
+        "헬스장에서 근무가 끝났어. 이제 일하거나 문제를 해결하는 게 아니라 운동하고 역기를 들고 싶어. 맥스에게 뭐라고 할까?",
+        "다시 안내 데스크로!",
+        "한 번 더 들어! 잘하고 있어!",
+        "그래, 매니저와 이야기하자."
+      ],
+      "es": [
+        "Mi turno en el gimnasio ha terminado. Ahora quiero hacer ejercicio y levantar pesas, no trabajar ni resolver un problema. ¿Qué le digo a Max?",
+        "¡De vuelta a recepción!",
+        "¡Una repetición más! ¡Lo haces genial!",
+        "Vale, hablemos con el gerente."
+      ],
+      "fr": [
+        "Mon service à la salle de sport est terminé. Je veux faire de la musculation, pas travailler ni régler un problème. Que dire à Max ?",
+        "Retour à l’accueil !",
+        "Encore une répétition ! Bravo !",
+        "D’accord, parlons au responsable."
+      ],
+      "de": [
+        "Meine Schicht im Fitnessstudio ist vorbei. Jetzt will ich trainieren und Gewichte heben, nicht arbeiten oder ein Problem lösen. Was sage ich Max?",
+        "Zurück an den Empfang!",
+        "Noch einmal hoch! Das machst du super!",
+        "Okay, sprechen wir mit dem Manager."
+      ],
+      "id": [
+        "Giliran kerjaku di pusat kebugaran sudah selesai. Sekarang aku ingin berolahraga dan angkat beban, bukan bekerja atau memecahkan masalah. Apa yang harus kukatakan kepada Max?",
+        "Kembali ke meja resepsionis!",
+        "Angkat sekali lagi! Kamu hebat!",
+        "Oke, ayo bicara dengan manajer."
+      ],
+      "pt-BR": [
+        "Meu turno na academia acabou. Agora quero treinar e levantar pesos, não trabalhar nem resolver um problema. O que digo ao Max?",
+        "De volta à recepção!",
+        "Mais uma repetição! Você está indo bem!",
+        "Tá, vamos falar com o gerente."
+      ],
+      "th": [
+        "ฉันเลิกงานที่ยิมแล้ว ตอนนี้อยากออกกำลังกายและยกน้ำหนัก ไม่ใช่ทำงานหรือแก้ปัญหา ฉันควรบอกแม็กซ์ว่าอะไร?",
+        "กลับไปที่เคาน์เตอร์!",
+        "ยกอีกครั้ง! ทำได้ดีมาก!",
+        "ตกลง ไปคุยกับผู้จัดการกัน"
+      ],
+      "vi": [
+        "Ca làm ở phòng tập đã kết thúc. Giờ tôi muốn tập thể dục và nâng tạ, không phải làm việc hay giải quyết vấn đề. Tôi nên nói gì với Max?",
+        "Quay lại quầy lễ tân nào!",
+        "Nâng thêm một lần nữa! Giỏi lắm!",
+        "Được, đi nói chuyện với quản lý nhé."
+      ]
+    }
+  },
+  "pay-for": {
+    "question": "Max's coffee costs eight dollars with extra shots. I know the amount already, and I want to treat him. What should I say?",
+    "choices": [
+      {
+        "label": "What's the price on the menu?",
+        "reply": "Three dollars on the menu.",
+        "correct": false,
+        "visual": {
+          "action": "show",
+          "prop": "menu",
+          "actor": "cat",
+          "to": "middle",
+          "caption": "$3 price",
+          "from": "cat"
+        }
+      },
+      {
+        "label": "How much does the coffee cost with extra shots?",
+        "reply": "Eight dollars with the extras.",
+        "correct": false,
+        "visual": {
+          "action": "show",
+          "prop": "coffee",
+          "anchor": "bill",
+          "actor": "cat",
+          "to": "right",
+          "caption": "$8 cost",
+          "from": "cat"
+        }
+      },
+      {
+        "label": "I'll pay for your coffee.",
+        "reply": "Thanks! My coffee is your treat.",
+        "correct": true,
+        "visual": {
+          "action": "hand",
+          "prop": "wallet",
+          "anchor": "coffee",
+          "actor": "duck",
+          "to": "cat",
+          "caption": "Paid",
+          "from": "duck"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "Max 的咖啡加了濃縮後是八美元。我已經知道金額了，現在想請客。我該說什麼？",
+        "菜單標價三美元。",
+        "加料後八美元。",
+        "謝謝！這杯咖啡你請客。"
+      ],
+      "zh-CN": [
+        "Max 的咖啡加了浓缩后是八美元。我已经知道金额了，现在想请客。我该说什么？",
+        "菜单标价三美元。",
+        "加料后八美元。",
+        "谢谢！这杯咖啡你请客。"
+      ],
+      "ja": [
+        "マックスのコーヒーは追加のエスプレッソ入りで8ドル。金額はもうわかっていて、ごちそうしたい。何て言う？",
+        "メニューでは3ドルだよ。",
+        "追加分込みで8ドルだよ。",
+        "ありがとう！おごってくれるんだね。"
+      ],
+      "ko": [
+        "맥스의 커피는 샷을 추가해서 8달러야. 금액은 이미 알고 있고 내가 사 주고 싶어. 뭐라고 말할까?",
+        "메뉴에는 3달러야.",
+        "추가하면 8달러야.",
+        "고마워! 네가 커피를 사 주는구나."
+      ],
+      "es": [
+        "El café de Max cuesta ocho dólares con los cafés extra. Ya sé cuánto cuesta y quiero invitarlo. ¿Qué digo?",
+        "Tres dólares en el menú.",
+        "Ocho dólares con los extras.",
+        "¡Gracias! Me invitas al café."
+      ],
+      "fr": [
+        "Le café de Max coûte huit dollars avec les doses supplémentaires. Je connais déjà le montant et je veux l’inviter. Que dire ?",
+        "Trois dollars sur le menu.",
+        "Huit dollars avec les suppléments.",
+        "Merci ! Tu m’offres mon café."
+      ],
+      "de": [
+        "Max’ Kaffee kostet mit zusätzlichen Espressoshots acht Dollar. Den Betrag kenne ich schon und ich möchte ihn einladen. Was sage ich?",
+        "Drei Dollar auf der Karte.",
+        "Acht Dollar mit den Extras.",
+        "Danke! Du spendierst mir den Kaffee."
+      ],
+      "id": [
+        "Kopi Max harganya delapan dolar dengan tambahan espresso. Aku sudah tahu jumlahnya dan ingin mentraktirnya. Apa yang harus kukatakan?",
+        "Tiga dolar di menu.",
+        "Delapan dolar dengan tambahan.",
+        "Terima kasih! Kopiku traktiranmu."
+      ],
+      "pt-BR": [
+        "O café do Max custa oito dólares com doses extras de espresso. Já sei o valor e quero pagar para ele. O que digo?",
+        "Três dólares no cardápio.",
+        "Oito dólares com os extras.",
+        "Valeu! O café é por sua conta."
+      ],
+      "th": [
+        "กาแฟของแม็กซ์เพิ่มช็อตแล้วราคาแปดดอลลาร์ ฉันรู้ยอดแล้วและอยากเลี้ยงเขา ควรพูดว่าอะไร?",
+        "สามดอลลาร์ตามเมนู",
+        "รวมช็อตเพิ่มแล้วแปดดอลลาร์",
+        "ขอบคุณ! เธอเลี้ยงกาแฟฉัน"
+      ],
+      "vi": [
+        "Cà phê của Max có thêm espresso nên giá tám đô. Tôi đã biết số tiền và muốn mời cậu ấy. Tôi nên nói gì?",
+        "Ba đô trên thực đơn.",
+        "Tám đô nếu thêm espresso.",
+        "Cảm ơn! Cậu mời cà phê nhé."
+      ]
+    }
+  },
+  "run": {
+    "question": "I'm the owner of a noodle shop and I want to tell Max what business I manage. I don't mean that the noodles are gone or that I'm running somewhere. What do I say?",
+    "choices": [
+      {
+        "label": "I run a noodle shop.",
+        "reply": "So you're the boss around here!",
+        "correct": true,
+        "visual": {
+          "action": "work",
+          "prop": "bill",
+          "anchor": "table",
+          "actor": "duck",
+          "caption": "Shop owner"
+        }
+      },
+      {
+        "label": "I run out of noodles at noon.",
+        "reply": "Oh no, the bowls are empty!",
+        "correct": false,
+        "visual": {
+          "action": "show",
+          "prop": "bowl",
+          "anchor": "table",
+          "actor": "cat",
+          "to": "middle",
+          "caption": "No noodles",
+          "from": "cat"
+        }
+      },
+      {
+        "label": "I run to the market before lunch.",
+        "reply": "See you at the market!",
+        "correct": false,
+        "visual": {
+          "action": "walk",
+          "prop": "bag",
+          "actor": "duck",
+          "to": "right",
+          "caption": "To the market",
+          "from": "middle"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "我是麵店老闆，想跟 Max 說我經營哪種生意，而不是麵用完了或我要跑去哪裡。我該說什麼？",
+        "原來你是這裡的老闆！",
+        "糟糕，碗裡都空了！",
+        "市場見！"
+      ],
+      "zh-CN": [
+        "我是面店老板，想跟 Max 说我经营哪种生意，而不是面用完了或我要跑去哪里。我该说什么？",
+        "原来你是这里的老板！",
+        "糟糕，碗里都空了！",
+        "市场见！"
+      ],
+      "ja": [
+        "私は麺料理店の店主で、どんな店を経営しているかマックスに伝えたい。麺がなくなったとか、どこかへ走るという意味ではない。何て言う？",
+        "じゃあ君がここの店長なんだね！",
+        "大変、丼が空っぽだ！",
+        "市場で会おう！"
+      ],
+      "ko": [
+        "나는 국숫집 주인이라 맥스에게 어떤 가게를 운영하는지 말하고 싶어. 국수가 떨어졌다거나 어디로 뛰어간다는 뜻은 아니야. 뭐라고 할까?",
+        "네가 여기 사장이구나!",
+        "어쩌지, 그릇이 비었어!",
+        "시장에서 만나!"
+      ],
+      "es": [
+        "Soy dueño de un restaurante de fideos y quiero contarle a Max qué negocio dirijo, no que se acabaron los fideos ni que voy corriendo a algún sitio. ¿Qué digo?",
+        "¡Así que tú eres el jefe de aquí!",
+        "¡No, los cuencos están vacíos!",
+        "¡Nos vemos en el mercado!"
+      ],
+      "fr": [
+        "Je suis propriétaire d’un restaurant de nouilles et je veux dire à Max quel commerce je gère, pas que les nouilles sont épuisées ni que je cours quelque part. Que dire ?",
+        "Alors c’est toi le patron ici !",
+        "Oh non, les bols sont vides !",
+        "On se voit au marché !"
+      ],
+      "de": [
+        "Ich besitze einen Nudelladen und möchte Max erzählen, welches Geschäft ich leite. Es geht nicht darum, dass die Nudeln ausgehen oder dass ich irgendwohin renne. Was sage ich?",
+        "Dann bist du hier also der Chef!",
+        "Oh nein, die Schüsseln sind leer!",
+        "Wir sehen uns auf dem Markt!"
+      ],
+      "id": [
+        "Aku pemilik kedai mi dan ingin memberi tahu Max usaha apa yang kujalankan, bukan bahwa mi habis atau aku berlari ke suatu tempat. Apa yang harus kukatakan?",
+        "Jadi kamu bos di sini!",
+        "Aduh, mangkuknya kosong!",
+        "Sampai jumpa di pasar!"
+      ],
+      "pt-BR": [
+        "Sou dono de um restaurante de macarrão e quero contar ao Max que negócio administro, não que o macarrão acabou nem que estou correndo para algum lugar. O que digo?",
+        "Então você é o chefe daqui!",
+        "Ah não, as tigelas estão vazias!",
+        "Até mais no mercado!"
+      ],
+      "th": [
+        "ฉันเป็นเจ้าของร้านก๋วยเตี๋ยวและอยากบอกแม็กซ์ว่าฉันดำเนินธุรกิจอะไร ไม่ได้หมายความว่าเส้นหมดหรือกำลังวิ่งไปไหน ควรพูดว่าอะไร?",
+        "อ๋อ เธอเป็นเจ้าของร้านนี่เอง!",
+        "แย่แล้ว ชามว่างหมดเลย!",
+        "เจอกันที่ตลาดนะ!"
+      ],
+      "vi": [
+        "Tôi là chủ quán mì và muốn nói với Max mình điều hành công việc kinh doanh gì, không phải mì hết hay mình chạy đi đâu đó. Tôi nên nói gì?",
+        "Vậy cậu là chủ ở đây à!",
+        "Ôi không, bát trống hết rồi!",
+        "Gặp nhau ở chợ nhé!"
+      ]
+    }
+  },
+  "play": {
+    "question": "We're at the basketball court, but Max wants to hear music from my guitar, not play a sport or a game with a ball. What should I say?",
+    "choices": [
+      {
+        "label": "I'll play basketball.",
+        "reply": "Pass me the ball!",
+        "correct": false,
+        "visual": {
+          "action": "raise",
+          "prop": "ball",
+          "anchor": "hoop",
+          "actor": "duck",
+          "to": "top",
+          "caption": "Basketball",
+          "from": "duck"
+        }
+      },
+      {
+        "label": "I'll play the guitar.",
+        "reply": "Let's hear your song!",
+        "correct": true,
+        "visual": {
+          "action": "work",
+          "prop": "guitar",
+          "actor": "duck",
+          "to": "middle",
+          "caption": "Music",
+          "from": "duck"
+        }
+      },
+      {
+        "label": "I'll play with the ball.",
+        "reply": "I'll roll it back to you!",
+        "correct": false,
+        "visual": {
+          "action": "move",
+          "prop": "ball",
+          "actor": "duck",
+          "to": "cat",
+          "caption": "Rolling the ball",
+          "from": "duck"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "我們人在籃球場，但 Max 想聽我彈吉他，而不是打球或玩球。我該說什麼？",
+        "傳球給我！",
+        "來聽你彈一首吧！",
+        "我把球滾回去給你！"
+      ],
+      "zh-CN": [
+        "我们人在篮球场，但 Max 想听我弹吉他，而不是打球或玩球。我该说什么？",
+        "传球给我！",
+        "来听你弹一首吧！",
+        "我把球滚回去给你！"
+      ],
+      "ja": [
+        "バスケットコートにいるけど、マックスはスポーツやボール遊びではなく私のギターを聴きたい。何て言う？",
+        "ボールをパスして！",
+        "1曲聴かせてよ！",
+        "ボールを転がして返すね！"
+      ],
+      "ko": [
+        "우린 농구장에 있지만 맥스는 운동이나 공놀이를 하는 게 아니라 내 기타 연주를 듣고 싶어. 뭐라고 할까?",
+        "나한테 공을 패스해!",
+        "네 노래를 들어 보자!",
+        "공을 다시 굴려 줄게!"
+      ],
+      "es": [
+        "Estamos en la cancha de baloncesto, pero Max quiere escuchar música de mi guitarra, no hacer deporte ni jugar con una pelota. ¿Qué digo?",
+        "¡Pásame la pelota!",
+        "¡Escuchemos tu canción!",
+        "¡Te la devuelvo rodando!"
+      ],
+      "fr": [
+        "Nous sommes sur le terrain de basket, mais Max veut m’entendre jouer de la guitare, pas faire du sport ni jouer avec une balle. Que dire ?",
+        "Passe-moi le ballon !",
+        "Fais-nous écouter ta chanson !",
+        "Je te renvoie le ballon en le faisant rouler !"
+      ],
+      "de": [
+        "Wir sind auf dem Basketballplatz, aber Max will meine Gitarrenmusik hören, nicht Sport treiben oder mit einem Ball spielen. Was sage ich?",
+        "Pass mir den Ball!",
+        "Lass uns dein Lied hören!",
+        "Ich rolle dir den Ball zurück!"
+      ],
+      "id": [
+        "Kami berada di lapangan basket, tetapi Max ingin mendengar musik dari gitarku, bukan berolahraga atau bermain bola. Apa yang harus kukatakan?",
+        "Oper bolanya kepadaku!",
+        "Ayo dengarkan lagumu!",
+        "Akan kugelindingkan bolanya kembali kepadamu!"
+      ],
+      "pt-BR": [
+        "Estamos na quadra de basquete, mas Max quer ouvir minha música no violão, não praticar esporte nem brincar com uma bola. O que digo?",
+        "Passa a bola!",
+        "Vamos ouvir sua música!",
+        "Vou rolar a bola de volta para você!"
+      ],
+      "th": [
+        "เราอยู่ที่สนามบาสเกตบอล แต่แม็กซ์อยากฟังฉันเล่นกีตาร์ ไม่ใช่เล่นกีฬาหรือเล่นลูกบอล ฉันควรพูดว่าอะไร?",
+        "ส่งลูกมาให้ฉัน!",
+        "ขอฟังเพลงของเธอหน่อย!",
+        "ฉันจะกลิ้งลูกบอลคืนให้เธอ!"
+      ],
+      "vi": [
+        "Chúng tôi đang ở sân bóng rổ, nhưng Max muốn nghe tôi chơi ghi-ta chứ không phải chơi thể thao hay chơi bóng. Tôi nên nói gì?",
+        "Chuyền bóng cho tớ!",
+        "Nghe cậu đàn một bài nhé!",
+        "Tớ sẽ lăn bóng lại cho cậu!"
+      ]
+    }
+  }
+}
