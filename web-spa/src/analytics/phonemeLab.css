@@ -44,3 +44,23 @@
 .phoneme-phone-strip>div[data-tone=contrast]{background:#fce9e5;color:#983527}
 .phoneme-phone-strip strong{font-size:1.2rem}
 .phoneme-practice-feedback audio{display:block;width:100%;margin-top:6px}
+
+/* A compact, progressive coach rather than a diagnostic report. */
+.phoneme-coach-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0;padding:0;list-style:none}
+.phoneme-coach-steps li{font-size:.8rem;text-align:center;padding:8px 3px;color:#535b70;background:#f0f2f7;border-radius:9px;font-weight:600}
+.phoneme-coach-steps [aria-current=step]{background:#3b4e9d;color:#fff}
+.phoneme-coach-word{font-size:2.7rem!important;font-weight:800;letter-spacing:.015em;line-height:1.15!important}
+.phoneme-coach-word strong{color:#4b42a5!important;text-decoration:underline;text-underline-offset:.16em;text-decoration-thickness:3px}
+.phoneme-coach-action{display:grid;gap:10px;min-width:0}
+.phoneme-coach-action h3{font-size:1.12rem;line-height:1.4;margin:0;font-weight:750}
+.phoneme-coach-action p{font-size:.98rem;line-height:1.55}
+.phoneme-coach-action .phoneme-practice-action{display:block;width:100%;font-size:1rem;min-height:52px;border:0;border-radius:12px}
+.phoneme-coach-secondary{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.phoneme-coach-secondary button{min-height:44px;flex:1 1 auto;font-size:.88rem}
+.phoneme-coach-tip{background:#eef3fc;border-radius:12px;padding:10px 12px}
+.phoneme-coach-tip small{display:block;color:#314e86;font-weight:700;margin-bottom:4px}
+.phoneme-coach-action[data-tone=match] h3{color:#175b39}
+.phoneme-coach-disclaimer{font-size:.74rem;color:#596173;line-height:1.45}
+.phoneme-coach-replay summary,.phoneme-research summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:650;color:#47516b;padding:6px 8px}
+.phoneme-research{display:grid;gap:12px;min-width:0}
+.phoneme-research section{margin-top:12px}

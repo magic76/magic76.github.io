@@ -254,3 +254,23 @@ test('strong local evidence confirms only the target sound despite non-target vo
   {...sum,alignment:{...sum.alignment,margin:0}},
  ])assert.equal(describeTargetPractice(invalid).tone,'uncertain');
 });
+
+test('coach prompts give one short physical action without changing uncertain evidence or claiming a pass',async()=>{
+ const {practiceCoachCopy,describeTargetPractice}=await import('../web-spa/src/analytics/phonemeFeedback.mjs');
+ const row=(target,phones,confidence,reason='weakPhone')=>({
+  target,phones,confidence,alignment:{decision:'uncertain',reason}
+ });
+ const faint=describeTargetPractice(row('think',['θ','ɪ','ŋ','k'],[.42,.6,.8,.9]));
+ assert.equal(faint.tone,'uncertain');
+ const a=practiceCoachCopy('think',faint);
+ assert.equal(a.part,'th');assert.match(a.heading,/有聽到目標音的跡象/);assert.match(a.cue,/舌尖.*門牙.*吹氣/);assert.doesNotMatch(a.heading,/通過|正確/);
+ const s=practiceCoachCopy('think',describeTargetPractice(row('think',['s','ɪ','ŋ','k'],[.6,.6,.8,.9])));
+ assert.match(s.cue,/往前移/);
+ const v=practiceCoachCopy('vest',describeTargetPractice(row('vest',['f','ɛ','s','t'],[.7,.6,.8,.9])));
+ assert.match(v.cue,/摸喉嚨.*振動/);
+ const good=practiceCoachCopy('sink',describeTargetPractice(row('sink',['s','ɪ','ŋ','k'],[.95,.8,.9,.9])));
+ assert.match(good.heading,/接近/);assert.equal(good.part,'s');
+ const missing=practiceCoachCopy('thin',describeTargetPractice(row('thin',[],[],'noSpeech')));
+ assert.match(missing.heading,/沒有聽清楚/);
+ assert.equal(practiceCoachCopy('right').part,'r');
+});

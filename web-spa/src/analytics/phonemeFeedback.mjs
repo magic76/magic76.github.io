@@ -138,6 +138,31 @@ export function describeTargetPractice(row){
   otherSounds
  };
 }
+// Coach copy is pedagogical, not another grading layer. Give one physical
+// action at a time; the numerical/whole-word observations remain diagnostic.
+const shortCues={
+ 'θ':'舌尖輕放門牙間，慢慢吹氣，再接下個音。',
+ s:'舌尖留在門牙後，持續細細地吹氣。',
+ 'ɹ':'舌尖抬起但不要碰上顎，嘴唇稍收圓。',
+ l:'舌尖碰上門牙後方，再把聲音接出去。',
+ v:'上門牙輕碰下唇，用手摸喉嚨，感受振動。',
+ w:'雙唇先收圓，再慢慢張開接到母音。'
+};
+export function practiceCoachCopy(word,feedback){
+ const {phone}=practiceTarget(word);
+ const part=phone==='θ'?'th':word[0]??'';
+ const heard=feedback?.phones[0]?.heard;
+ const cue=phone==='θ'&&heard==='t'?'不要先堵住氣流；舌尖輕放門牙間，持續吹氣。':
+  phone==='θ'&&heard==='s'?'把舌尖往前移到兩排門牙間，拉長氣流。':
+  phone==='θ'&&heard==='f'?'不要用下唇碰上門牙，改用舌尖送氣。':
+  phone==='s'&&heard==='t'?'不要把氣一下子放開，試著持續發出 s 的氣流。':
+  phone==='v'&&heard==='f'?'手摸喉嚨，讓聲帶振動，拉長 v 的聲音。':
+  shortCues[phone]??'先聽聲音，再跟著念。';
+ const heading=feedback?.tone==='match'?'這個開頭音接近了！':
+  heard===phone?'有聽到目標音的跡象，保持這個嘴型。':
+  heard&&heard!=='?'?'剛剛可能偏向另一個音，試著調整一下。':'這次沒有聽清楚，我們再試一次。';
+ return {part,cue,heading};
+}
 export function createPronunciationRound(queue=practicePairs.flatMap(([a,b])=>[a,b]),review=[]){
  return {queue:[...queue],index:0,review:[...review],attempts:[]};
 }
