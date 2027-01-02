@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import {runContextArm,summarizeContextArm,compareContextArms,exportContextSummary,recallSessionNotes} from "../web-spa/src/analytics/contextAbRunner.mjs";
+import {runContextArm,summarizeContextArm,compareContextArms,exportContextSummary,recallSessionNotes,restoreContextReport} from "../web-spa/src/analytics/contextAbRunner.mjs";
 const read=p=>fs.readFileSync(new URL("../"+p,import.meta.url),"utf8");
 const fixture=JSON.parse(read("web-spa/src/analytics/contextAbFixture.json"));
 test("one fixed English PCM fixture, 20 turns and explicit recall checkpoints",()=>{
@@ -95,4 +95,12 @@ test("C tool returns actual prior learner text between tool and spoken completio
  class Session{constructor(o){this.o=o;this.model="gemini-4-live"}async start(){this.ready=true;this.o.remoteMic.subscribe({start:()=>true,frame:()=>{}})}beginReading(){return true}finishReading(){index++;if(index===2){lookups.push(this.o.onToolCall({name:"recall_session_notes",args:{query:"train departure"}}));this.o.onContextUsage({counts:{prompt:50,total:60},turnComplete:true})}this.o.onSpeaking(true);this.o.onContextUsage({counts:{prompt:100,total:120},turnComplete:true});this.o.onTurnComplete({hasValidOutput:true,hadAudio:true,input:index===1?"The train leaves Thursday.":"When is my train?",output:index===1?"I noted it.":"Thursday."});return true}async stop(){}}
  const r=await runContextArm({Session,arm:"C",clips:[{pcm:new Float32Array(640)},{pcm:new Float32Array(640),expected:"thursday"}],signal:signal.signal,now:()=>clock,sleep:async ms=>{clock+=Math.max(1,ms)}});
  assert.equal(r.state,"complete");assert.deepEqual(lookups,[{ok:true,excerpts:[{turn:1,text:"The train leaves Thursday."}]}]);assert.deepEqual(r.rows[1].memoryLookups,[[1]]);assert.equal(r.rows[1].counts.total,120);assert.equal(summarizeContextArm(r).intermediateUsageTotal,60);assert.equal(summarizeContextArm(r).recallPassed,1);
+});
+
+test("single C five-turn report carries answer evidence and reload retains completed or stops incomplete",async()=>{
+ const h=harness(),c=await h.run("C");const r={...c,rows:[...c.rows,{...c.rows[0],index:3},{...c.rows[0],index:4},{...c.rows[0],index:5}],state:"complete"};
+ const report={version:1,pair:"C",testedTurns:5,a:r,b:null};assert.deepEqual(restoreContextReport(JSON.stringify(report)),report);
+ const stopped=restoreContextReport(JSON.stringify({...report,a:{...r,state:"running",rows:r.rows.slice(0,2)}}));assert.equal(stopped.a.state,"stopped");assert.equal(stopped.a.rows.length,2);
+ const summary=exportContextSummary(r,null,5,"C");assert.equal(summary.comparison,null);assert.ok(summary.C&&!summary.B&&!summary.undefined);assert.ok(summary.recallEvidence[0].output);
+ assert.equal(restoreContextReport("invalid"),null);assert.equal(restoreContextReport(JSON.stringify({...report,a:{...r,rows:[]}})),null);
 });
