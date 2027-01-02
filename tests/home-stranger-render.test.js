@@ -10,14 +10,13 @@ function loadActivity(localStorage,sessionStorage){
  return new Function("localStorage","sessionStorage",source+"\nreturn hasPreviousCrewActivity;")(localStorage,sessionStorage);
 }
 function loadMessage(){
- const file=path.resolve("web-spa/src/pages/HomeStrangerMessage.tsx");
- const source=readFileSync(file,"utf8");
+ const source=readFileSync("web-spa/src/pages/HomeStrangerMessage.tsx","utf8");
  const stripped=stripTypeScriptTypes(source,{mode:"strip"})
   .replace('import {createElement} from "react";\n', "")
   .replace('import {Link} from "react-router-dom";\n', "")
   .replace("export function HomeStrangerMessage", "function HomeStrangerMessage");
  const Link=({to,onClick,children})=>React.createElement("a",{href:to,onClick},children);
- return new Function("createElement","Link",stripped+"\\nreturn HomeStrangerMessage;")(React.createElement,Link);
+ return new Function("createElement","Link",stripped+"\nreturn HomeStrangerMessage;")(React.createElement,Link);
 }
 function storage(entries=[]){
  const data=new Map(entries);
