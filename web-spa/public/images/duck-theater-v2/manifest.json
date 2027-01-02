@@ -83,7 +83,31 @@
       "cols": 4,
       "rows": 2,
       "cell": 320
+    },
+    "bg_hotel.webp": {
+      "bytes": 39108,
+      "sha256": "2bb79e8d50591fa96dfc9f1ad594ea644aa8dfa240b6fb38b1ae7f2fbf794593",
+      "width": 768,
+      "height": 512
+    },
+    "bg_clothes.webp": {
+      "bytes": 44322,
+      "sha256": "267a067edb67adbec8f15dab6a81e6c317bab7277c2a90febb811b376f3a21eb",
+      "width": 768,
+      "height": 512
+    },
+    "bg_grocery.webp": {
+      "bytes": 46886,
+      "sha256": "4762d4ecae27b9a5ef309bff17f3042d24d88a186a6cbe328c08e3329b0c9c5a",
+      "width": 768,
+      "height": 512
+    },
+    "bg_library.webp": {
+      "bytes": 45542,
+      "sha256": "51cb2a5ecdc4b084197412e91234e0a5913246ff7d26d9ab7af28f5e71464840",
+      "width": 768,
+      "height": 512
     }
   },
-  "totalBytes": 835424
+  "totalBytes": 1011282
 }

@@ -189,11 +189,17 @@ function toBeat(
 export function scenarioToTheaterEpisode(scenario: EnglishScenario, locale = "zh-TW"): TheaterEpisode {
   const zh = locale.startsWith("zh");
   const theme = resolveScenarioStageTheme(scenario);
-  const scene: TheaterSceneId = theme.backdrop;
+  // Custom sets stay scoped to V2; legacy scenario pages keep their own mappings.
+  const specializedScenes: Partial<Record<string, TheaterSceneId>> = {
+    "hotel-check-in": "hotel", "hotel-checkout": "hotel",
+    "shopping-clothes": "clothes", "grocery-shopping": "grocery",
+    "library-renewal": "library",
+  };
+  const scene = specializedScenes[scenario.slug] ?? theme.backdrop;
   const q = scenario.questions[0];
   const callback = q && callbacks[scenario.slug];
   const override = callback?.[3];
-  const centerProp = override === null ? undefined : override ?? theme.centerProp;
+  const centerProp = override === null || scene === "clothes" ? undefined : override ?? theme.centerProp;
   const lines = scenario.lines.map((_, idx) => toBeat(scenario, scene, centerProp, idx));
   const evidenceKey = callback?.[0];
   const evidence = (typeof evidenceKey === "string"
@@ -446,7 +452,8 @@ export function scenarioToTheaterEpisode(scenario: EnglishScenario, locale = "zh
             branchBeat("good_promise", "duck", "I won't. Dinner's on me this time!", "不會忘記啦。這次晚餐我請客！"),
           ] : branchLines ? [
             branchBeat("good_confirm", "cat", ...branchLines.confirm),
-            branchBeat("good_payoff", "duck", ...branchLines.payoff),
+            { ...branchBeat("good_payoff", "duck", ...branchLines.payoff),
+              ...(scene === "grocery" ? { props: { centerProp: "grocery_basket", centerPropX: 0.5 } } : {}) },
           ] : []),
         ],
         ending: {

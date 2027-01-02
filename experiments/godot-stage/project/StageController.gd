@@ -203,6 +203,9 @@ func _apply_tips_directive(d: Dictionary) -> void:
 				_cache.request_texture(url)
 	if _tips_lesson == "take":
 		_cache.request_texture(TAKE_CAKE_URL)
+	var story_prop := _tips_story_prop()
+	if not story_prop.is_empty():
+		_cache.request_texture(QuizOutcomeStage.asset_url(story_prop))
 	_speaker = str(d.get("speaker", "none"))
 	_classroom_bg_url = str(d.get("classroomBgUrl", ""))
 	_cat_student_url = str(d.get("catStudentUrl", ""))
@@ -626,6 +629,23 @@ func _draw_cat_character(view: Vector2, pos: Vector2, height: float, active: boo
 	else:
 		_draw_sheet(_cat_sheet, pos, height, active)
 
+func _tips_story_prop() -> String:
+	match _tips_lesson:
+		"wake-up": return "bed"
+		"put": return "sofa"
+		"turn-on": return "tv"
+		_: return ""
+
+func _tips_tv_level() -> float:
+	# The sound is already loud at the beginning; turning down is not turning off.
+	if _tips_beat_id in ["turn-on-scene-quiet"]:
+		return lerpf(1.0,0.25,1.0 if _reduced else smoothstep(0.0,0.65,_beat_age))
+	if _tips_beat_id in ["turn-on-scene-good-song","turn-on-scene-one-song"]:
+		return 0.25
+	if _tips_beat_id in ["turn-on-scene-sleep","turn-on-scene-hide-remote","turn-on-scene-repeat","turn-on-scene-recap"]:
+		return 0.0
+	return 1.0
+
 func _draw_tips_stage(view: Vector2) -> void:
 	var bg_tex := _cache.get_cached(_classroom_bg_url if (_guided and not _classroom_bg_url.is_empty()) else _bg_url)
 	if bg_tex == null and _guided and not _bg_url.is_empty():
@@ -634,6 +654,9 @@ func _draw_tips_stage(view: Vector2) -> void:
 		_last_bg_tex = bg_tex
 	elif _last_bg_tex != null:
 		bg_tex = _last_bg_tex
+	if _quiz_outcome.is_empty() and _is_wakeup_stage():
+		_draw_wakeup_stage(view, bg_tex)
+		return
 	if bg_tex:
 		_draw_cover(bg_tex, view)
 
@@ -643,9 +666,6 @@ func _draw_tips_stage(view: Vector2) -> void:
 		_draw_ambient_light(view)
 		return
 
-	if _is_wakeup_stage():
-		_draw_wakeup_stage(view)
-		return
 
 	var use_wall_board := _guided or _prop_kind == "card"
 	if use_wall_board:
@@ -664,6 +684,10 @@ func _draw_tips_stage(view: Vector2) -> void:
 		return
 
 	if use_wall_board:
+		if _tips_lesson == "put":
+			QuizOutcomeStage.draw_prop(self,_cache,"sofa",view*Vector2(0.53,0.83),view.y*0.23,{})
+		elif _tips_lesson == "turn-on":
+			QuizOutcomeStage.draw_prop(self,_cache,"tv",view*Vector2(0.53,0.82),view.y*0.21,{"level":_tips_tv_level()})
 		_draw_duck_character(view, duck_pos, duck_h, _speaking and _speaker != "cat", true)
 	elif _prop_depth == "inside":
 		_draw_prop_texture(str(_prop_urls.get("back", "")), prop_pos, prop_h)
@@ -740,7 +764,7 @@ func _draw_quiz_outcome(view: Vector2) -> void:
 		draw_rect(Rect2(center-Vector2(w*0.5+18,34),Vector2(w+36,43)),Color("#fff7e4"))
 		draw_string(font,center-Vector2(w*0.5,3),caption,HORIZONTAL_ALIGNMENT_LEFT,-1,size,Color("#66493b"))
 
-func _draw_wakeup_stage(view: Vector2) -> void:
+func _draw_wakeup_stage(view: Vector2, bg_tex: Texture2D) -> void:
 	var ws := _wakeup_state()
 	var zoom := 1.0 if _reduced else float(ws["cam_zoom"])
 	var focus: Vector2 = ws["cam_focus"]
@@ -748,23 +772,31 @@ func _draw_wakeup_stage(view: Vector2) -> void:
 	var cam := Transform2D(0.0, anchor - Vector2(view.x * focus.x, view.y * focus.y) * zoom).scaled_local(Vector2(zoom, zoom))
 	draw_set_transform_matrix(cam)
 
-	# Warm bedroom backdrop & floor below the fixed wall chalkboard.
-	draw_rect(Rect2(0.0, view.y * 0.52, view.x, view.y * 0.37), Color("#f6ebd5"), true)
-	draw_rect(Rect2(0.0, view.y * 0.89, view.x, view.y * 0.14), Color("#d7b48a"), true)
-	draw_line(Vector2(0.0, view.y * 0.89), Vector2(view.x, view.y * 0.89), Color("#a88259"), 3.0)
+	# The authored room moves with the camera behind the bed and both actors.
+	if bg_tex:
+		_draw_cover(bg_tex, view)
+	else:
+		draw_rect(Rect2(0.0, view.y * 0.52, view.x, view.y * 0.37), Color("#f6ebd5"), true)
+		draw_rect(Rect2(0.0, view.y * 0.89, view.x, view.y * 0.14), Color("#d7b48a"), true)
+		draw_line(Vector2(0.0, view.y * 0.89), Vector2(view.x, view.y * 0.89), Color("#a88259"), 3.0)
 
-	# Fixed bed frame, headboard, pillow and mattress (same position across class-1 & class-5).
-	var bed_x := view.x * 0.08
-	var bed_w := view.x * 0.41
-	var mat_y := view.y * 0.81
-	draw_rect(Rect2(bed_x, view.y * 0.67, view.x * 0.032, view.y * 0.25), Color("#8c5c38"), true)
-	draw_rect(Rect2(bed_x + bed_w - view.x * 0.025, view.y * 0.78, view.x * 0.025, view.y * 0.14), Color("#8c5c38"), true)
-	draw_rect(Rect2(bed_x + view.x * 0.025, mat_y, bed_w - view.x * 0.04, view.y * 0.065), Color("#fffaf0"), true)
-	draw_rect(Rect2(bed_x + view.x * 0.025, mat_y, bed_w - view.x * 0.04, view.y * 0.065), Color("#c9b08e"), false, 2.5)
-	draw_rect(Rect2(bed_x + view.x * 0.02, mat_y + view.y * 0.055, bed_w - view.x * 0.03, view.y * 0.028), Color("#9d6b43"), true)
-	# Pillow on the left end of the bed.
-	draw_rect(Rect2(bed_x + view.x * 0.04, mat_y - view.y * 0.032, view.x * 0.11, view.y * 0.036), Color("#fff6e3"), true)
-	draw_rect(Rect2(bed_x + view.x * 0.04, mat_y - view.y * 0.032, view.x * 0.11, view.y * 0.036), Color("#cbb395"), false, 2.0)
+	# A watercolor bed uses the existing bed bounds, leaving the wake-up rig unchanged.
+	var bed_tex := _cache.get_cached(QuizOutcomeStage.asset_url("bed"))
+	if bed_tex:
+		draw_texture_rect(bed_tex,Rect2(view.x*0.08,view.y*0.66,view.x*0.41,view.y*0.25),false)
+	else:
+		# Fixed bed frame, headboard, pillow and mattress (same position across class-1 & class-5).
+		var bed_x := view.x * 0.08
+		var bed_w := view.x * 0.41
+		var mat_y := view.y * 0.81
+		draw_rect(Rect2(bed_x, view.y * 0.67, view.x * 0.032, view.y * 0.25), Color("#8c5c38"), true)
+		draw_rect(Rect2(bed_x + bed_w - view.x * 0.025, view.y * 0.78, view.x * 0.025, view.y * 0.14), Color("#8c5c38"), true)
+		draw_rect(Rect2(bed_x + view.x * 0.025, mat_y, bed_w - view.x * 0.04, view.y * 0.065), Color("#fffaf0"), true)
+		draw_rect(Rect2(bed_x + view.x * 0.025, mat_y, bed_w - view.x * 0.04, view.y * 0.065), Color("#c9b08e"), false, 2.5)
+		draw_rect(Rect2(bed_x + view.x * 0.02, mat_y + view.y * 0.055, bed_w - view.x * 0.03, view.y * 0.028), Color("#9d6b43"), true)
+		# Pillow on the left end of the bed.
+		draw_rect(Rect2(bed_x + view.x * 0.04, mat_y - view.y * 0.032, view.x * 0.11, view.y * 0.036), Color("#fff6e3"), true)
+		draw_rect(Rect2(bed_x + view.x * 0.04, mat_y - view.y * 0.032, view.x * 0.11, view.y * 0.036), Color("#cbb395"), false, 2.0)
 
 	# Empty slippers on the floor right beside the bed edge.
 	if bool(ws["slippers_empty"]):

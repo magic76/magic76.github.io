@@ -1,6 +1,6 @@
 import {DuckOutfitPicker} from "./DuckOutfitPicker";
 import {useDuckOutfit} from "./duckWardrobe";
-import {buildTipsDirective,resolveGodotStageCoat} from "./godotStageProtocol";
+import {buildTipsDirective,resolveGodotStageCoat,tipsClassroomFile} from "./godotStageProtocol";
 import {useGodotStage} from "./useGodotStage";
 import {useDuckFocus} from "./duckFocus";
 import {DuckPlayerIcon} from "./duckPlayerIcons";
@@ -381,7 +381,7 @@ export function PictureEnglishDuckShow({
 
   useEffect(()=>()=>stopLearningSpeech(),[]);
 
-  useDuckShowCanvas({suspended:godotStage.active,showTranslation:showSubtitles,guided,storyImage,canvasRef,beatRef,beatIdxRef,finishedRef,pickedStateRef,pokeRef,catPokeRef,catAsideRef,writing,playbackRef,animRef,speaking,redraw,onReady:drawn=>setCanvasStatus({lessonId:lesson.id,drawn})});
+  useDuckShowCanvas({classroomFile:tipsClassroomFile(lesson.id),suspended:godotStage.active,showTranslation:showSubtitles,guided,storyImage,canvasRef,beatRef,beatIdxRef,finishedRef,pickedStateRef,pokeRef,catPokeRef,catAsideRef,writing,playbackRef,animRef,speaking,redraw,onReady:drawn=>setCanvasStatus({lessonId:lesson.id,drawn})});
 
   useEffect(()=>{redraw.current?.()},[showSubtitles]);
 

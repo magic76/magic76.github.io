@@ -190,7 +190,7 @@ export function useGodotStage(options:UseGodotStageOptions):UseGodotStageResult{
   let src:string|undefined;
   if(active&&(phase==="loading"||phase==="preparing"||phase==="ready")){
     if(runtime==="universal"){
-      const params=new URLSearchParams({stage:"1",mode,coat,v:"24"});
+      const params=new URLSearchParams({stage:"1",mode,coat,v:"25"});
       src=`${UNIVERSAL_STAGE_BASE}?${params.toString()}`;
     }else if(runtime==="legacy-morning"){
       const params=new URLSearchParams({stage:"1"});

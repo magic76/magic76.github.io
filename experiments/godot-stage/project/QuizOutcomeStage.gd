@@ -11,6 +11,8 @@ const ASSETS := {
 	"key": PROP_ROOT+"prop_key.webp", "laptop": PROP_ROOT+"prop_laptop.webp",
 	"passport": PROP_ROOT+"prop_passport.webp", "suitcase": PROP_ROOT+"prop_suitcase.webp",
 	"star": PROP_ROOT+"prop_star.webp", "table": PROP_ROOT+"fg_cafe_table.webp",
+	"bed": PROP_ROOT+"prop_bed.webp", "sofa": PROP_ROOT+"prop_sofa.webp",
+	"tv": PROP_ROOT+"prop_tv.webp",
 	"cake": THEATER_ROOT+"prop_cake.webp", "bill": THEATER_ROOT+"prop_bill.webp",
 	"dishes": THEATER_ROOT+"prop_dishes_stack.webp", "wallet": THEATER_ROOT+"prop_wallet.webp",
 }
@@ -155,6 +157,20 @@ static func _label(node: CanvasItem, value: String, center: Vector2, font_size: 
 	var width := font.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x
 	node.draw_string(font,center-Vector2(width*0.5,0),value,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,color)
 
+## The hand-painted TV retains distinct on, low-volume and off states.
+static var _tv_glass := StyleBoxFlat.new()
+
+static func _draw_tv_screen(node: CanvasItem, rect: Rect2, level: float) -> void:
+	var screen := Rect2(rect.position+rect.size*Vector2(0.10,0.37),rect.size*Vector2(0.62,0.39))
+	_tv_glass.bg_color = Color(0.18,0.25,0.24,0.79) if level<=0.01 else Color(0.72,0.87,0.69,0.25)
+	_tv_glass.set_corner_radius_all(int(screen.size.x*0.18))
+	node.draw_style_box(_tv_glass,screen)
+	for i in range(3):
+		if level > float(i)*0.32:
+			var bar_size := Vector2(screen.size.x*0.11,screen.size.y*(0.19+0.14*float(i)))
+			var bar_pos := screen.position+Vector2(screen.size.x*(0.24+float(i)*0.18),screen.size.y*0.78-bar_size.y)
+			node.draw_rect(Rect2(bar_pos,bar_size),Color("#f4cc71"))
+
 ## Texture-backed props retain the existing illustrated art. The few objects
 ## without art use consistent warm outlines and recognizable silhouettes.
 static func draw_prop(node: CanvasItem, cache: AssetCache, name: String, center: Vector2, height: float, state: Dictionary) -> void:
@@ -164,7 +180,11 @@ static func draw_prop(node: CanvasItem, cache: AssetCache, name: String, center:
 	# Open/close must show the state; use the shape implementation for boxes.
 	if tex != null and name!="box":
 		var ratio := float(tex.get_width())/maxf(1.0,float(tex.get_height()))
-		node.draw_texture_rect(tex,Rect2(center-Vector2(height*ratio,height)*0.5,Vector2(height*ratio,height)),false)
+		var size := Vector2(height*ratio,height)
+		var rect := Rect2(center-size*0.5,size)
+		node.draw_texture_rect(tex,rect,false)
+		if name=="tv":
+			_draw_tv_screen(node,rect,float(state.get("level",0.0)))
 		return
 	var u := height/100.0
 	node.draw_set_transform(center,float(state.get("angle",0.0)),Vector2.ONE*u)

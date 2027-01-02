@@ -44,6 +44,7 @@ function loadProtocolModule() {
       tipsPropUrls,
       tipsPoseLayout,
       buildTipsDirective,
+      tipsClassroomFile,
       resolveTheaterSheetRef,
       buildTheaterDirective,
       stageCueKey,
@@ -344,4 +345,18 @@ test("authored quiz visual is optional, transported unchanged and gated on capab
  assert.match(host,/msg\.protocolVersion>=3/);
  assert.match(stage,/koolo-stage-ready', version: 3/);
  assert.equal(protocol.parseStageGuestMessage({type:"koolo-stage-ready",version:3}).protocolVersion,3);
+});
+
+test("tips uses its story set in guided mode and keeps the classroom default",()=>{
+  const files={get:"bg_cafe.webp","hard-vs-hardly":"bg_office.webp",put:"bg_daily.webp","turn-on":"bg_daily.webp","wake-up":"bg_daily.webp"};
+  for (const [id,file] of Object.entries(files)){
+    assert.equal(protocol.tipsClassroomFile(id),file);
+    assert.ok(fs.existsSync(path.join(ROOT,"web-spa/public/images/picture-english/duck-props",file)));
+  }
+  const props=JSON.parse(fs.readFileSync(path.join(ROOT,"web-spa/public/images/picture-english/duck-props/manifest.json"),"utf8")).props;
+  for(const name of ["bed","sofa","tv","grocery_basket"]){
+    const stat=fs.statSync(path.join(ROOT,"web-spa/public/images/picture-english/duck-props",props[name].file));
+    assert.equal(stat.size,props[name].bytes);
+    assert.ok(stat.size<50000);
+  }
 });

@@ -26,6 +26,7 @@ func _run() -> void:
 	stage._classroom_bg_url = "classroom"
 	assert(not stage._initial_scene_ready(), "Bridge ready is not visual ready")
 	stage._cache._store("classroom", tex)
+	stage._cache._store(QuizOutcomeStage.asset_url("bed"),tex)
 	assert(stage._initial_scene_ready(), "Initial classroom and actor textures are ready")
 	stage._initial_prepared = true
 	stage._playing = true
@@ -57,6 +58,7 @@ func _run() -> void:
 	assert(_check_pizza(stage))
 	assert(_check_take_actions(stage))
 	assert(_check_authored_quiz_outcomes(stage))
+	assert(_check_scene_art(stage, tex))
 	stage._cache.free()
 	stage.free()
 	print("Godot readiness, quiz, timed cues, arm reach, acting, facial motion, fitting and wake-up passed")
@@ -401,4 +403,35 @@ func _check_authored_quiz_outcomes(stage) -> bool:
 	assert(stage._cat_rig._action=="pickup")
 	stage._quiz_outcome={}
 	print("Authored quiz trajectories validated for ",questions," lessons")
+	return true
+
+func _check_scene_art(stage, tex: Texture2D) -> bool:
+	for prop in ["bed","sofa","tv"]:
+		var url := QuizOutcomeStage.asset_url(prop)
+		assert(url.ends_with("/prop_"+prop+".webp"))
+		stage._cache._store(url,tex)
+	stage._tips_lesson = "turn-on"
+	assert(stage._tips_story_prop() == "tv")
+	stage._reduced = false
+	stage._tips_beat_id = "turn-on-scene-midnight"
+	assert(is_equal_approx(stage._tips_tv_level(),1.0))
+	stage._tips_beat_id = "turn-on-scene-quiet"
+	stage._beat_age = 0.0
+	assert(is_equal_approx(stage._tips_tv_level(),1.0))
+	stage._beat_age = 1.0
+	assert(is_equal_approx(stage._tips_tv_level(),0.25))
+	stage._tips_beat_id = "turn-on-scene-sleep"
+	assert(is_zero_approx(stage._tips_tv_level()))
+	stage._tips_beat_id = "turn-on-scene-quiz"
+	assert(is_equal_approx(stage._tips_tv_level(),1.0))
+	stage._tips_beat_id = "turn-on-scene-quiet"
+	stage._beat_age = 0.0
+	stage._reduced = true
+	assert(is_equal_approx(stage._tips_tv_level(),0.25))
+	stage._tips_lesson = "put"
+	assert(stage._tips_story_prop()=="sofa")
+	stage._tips_lesson = "wake-up"
+	assert(stage._tips_story_prop()=="bed")
+	stage._tips_lesson = "in-on-at"
+	assert(stage._tips_story_prop().is_empty())
 	return true
