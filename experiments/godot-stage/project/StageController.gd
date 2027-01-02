@@ -37,6 +37,7 @@ var _duck_action := "idle"
 var _tips_lesson := ""
 var _tips_beat := 0
 var _tips_beat_id := ""
+var _quiz_outcome: Dictionary = {}
 const TAKE_CAKE_URL := "/images/duck-theater-v2/prop_cake.webp"
 var _reduced := false
 var _playing := true
@@ -193,6 +194,13 @@ func _apply_tips_directive(d: Dictionary) -> void:
 	_tips_lesson = str(d.get("lessonId", ""))
 	_tips_beat = int(d.get("beatIndex", 0))
 	_tips_beat_id = str(d.get("beatId", ""))
+	var raw_outcome = d.get("quizOutcome", {})
+	_quiz_outcome = raw_outcome if typeof(raw_outcome) == TYPE_DICTIONARY else {}
+	if not _quiz_outcome.is_empty():
+		for key in ["prop", "anchor"]:
+			var url := QuizOutcomeStage.asset_url(str(_quiz_outcome.get(key,"")))
+			if not url.is_empty():
+				_cache.request_texture(url)
 	if _tips_lesson == "take":
 		_cache.request_texture(TAKE_CAKE_URL)
 	_speaker = str(d.get("speaker", "none"))
@@ -504,6 +512,10 @@ func _step_actors(delta: float) -> void:
 		var take := _take_state()
 		duck_pose = str(take["duck"])
 		cat_pose = str(take["cat"])
+	if _mode == "tips" and not _quiz_outcome.is_empty():
+		var outcome := QuizOutcomeStage.sample(_quiz_outcome,2.6 if _reduced else _beat_age,_picked_state=="correct")
+		duck_pose = str(outcome["duck_pose"])
+		cat_pose = str(outcome["cat_pose"])
 	var waiting := _choosing and not wakeup and (_picked_state == "none" or (_hop <= 0.0 and _wobble <= 0.0 and _particles.is_empty()))
 	_duck_rig.step(delta, duck_pose, _speaking and _speaker == "duck", waiting, _reduced)
 	_cat_rig.step(delta, cat_pose, _speaking and _speaker == "cat", waiting, _reduced)
@@ -625,6 +637,12 @@ func _draw_tips_stage(view: Vector2) -> void:
 	if bg_tex:
 		_draw_cover(bg_tex, view)
 
+	if not _quiz_outcome.is_empty():
+		_draw_wall_chalkboard(view)
+		_draw_quiz_outcome(view)
+		_draw_ambient_light(view)
+		return
+
 	if _is_wakeup_stage():
 		_draw_wakeup_stage(view)
 		return
@@ -677,6 +695,50 @@ func _draw_tips_stage(view: Vector2) -> void:
 		_draw_pizza_handoff(view)
 	_draw_tips_fx(duck_pos, view)
 	_draw_ambient_light(view)
+
+func _draw_quiz_outcome(view: Vector2) -> void:
+	var state := QuizOutcomeStage.sample(_quiz_outcome,2.6 if _reduced else _beat_age,_picked_state=="correct")
+	var actor_scale := float(state["actor_scale"])
+	var duck_scale := actor_scale if state["actor"]=="duck" else 1.0
+	var cat_scale := actor_scale if state["actor"]=="cat" else 1.0
+	var duck_pos := Vector2(state["duck_pos"])*view
+	var cat_pos := Vector2(state["cat_pos"])*view
+	var prop_pos := Vector2(state["prop_pos"])*view
+	var anchor_pos := Vector2(state["anchor_pos"])*view
+	var prop := str(_quiz_outcome.get("prop",""))
+	var anchor_prop := str(_quiz_outcome.get("anchor",""))
+	var foreground := bool(state["foreground"])
+	# A stationary landmark stays behind the actors, except when the explicit
+	# destination is inside or behind it.
+	if not anchor_prop.is_empty() and not foreground:
+		QuizOutcomeStage.draw_prop(self,_cache,anchor_prop,anchor_pos,view.y*0.23,state)
+	if not foreground and prop not in ["duck","cat"] and str(_quiz_outcome.get("action","")) in ["walk","jump","turn"]:
+		QuizOutcomeStage.draw_prop(self,_cache,prop,prop_pos,view.y*0.25,state)
+	var duck_behind_cat := prop=="duck" and foreground
+	if duck_scale>0.08 and not duck_behind_cat:
+		_draw_duck_character(view,duck_pos,view.y*0.37*duck_scale,_speaking and _speaker=="duck",true)
+	if cat_scale>0.08:
+		if _coat != "classic" and _cat_rig.is_ready(_cache):
+			_cat_rig.draw_puppet(self,_cache,cat_pos,view.y*0.33*cat_scale,_current_cam_xform(view))
+		elif not _cat_student_url.is_empty():
+			_draw_sheet({"url":_cat_student_url,"frame":0,"cols":3,"rows":2,"animateAll":true,"loop":true},cat_pos,view.y*0.30*cat_scale,_speaking and _speaker=="cat")
+	if duck_behind_cat:
+		_draw_duck_character(view,duck_pos,view.y*0.37*duck_scale,_speaking and _speaker=="duck",true)
+	if foreground and not anchor_prop.is_empty():
+		QuizOutcomeStage.draw_prop(self,_cache,anchor_prop,anchor_pos,view.y*0.27,state)
+	if prop not in ["duck","cat"] and (foreground or str(_quiz_outcome.get("action","")) not in ["walk","jump","turn"]):
+		QuizOutcomeStage.draw_prop(self,_cache,prop,prop_pos,view.y*(0.25 if foreground else 0.19)*float(state["scale"]),state)
+	var caption := str(_quiz_outcome.get("caption",""))
+	if not caption.is_empty():
+		var font := ThemeDB.fallback_font
+		var size := 29
+		var w := font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
+		if w > view.x*0.85:
+			size = int(size*view.x*0.85/w)
+			w = font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
+		var center := Vector2(view.x*0.5,view.y*0.963)
+		draw_rect(Rect2(center-Vector2(w*0.5+18,34),Vector2(w+36,43)),Color("#fff7e4"))
+		draw_string(font,center-Vector2(w*0.5,3),caption,HORIZONTAL_ALIGNMENT_LEFT,-1,size,Color("#66493b"))
 
 func _draw_wakeup_stage(view: Vector2) -> void:
 	var ws := _wakeup_state()

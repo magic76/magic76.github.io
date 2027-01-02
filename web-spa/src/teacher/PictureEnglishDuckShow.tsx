@@ -7,6 +7,7 @@ import {DuckPlayerIcon} from "./duckPlayerIcons";
 import {DuckVoiceStatus} from "./DuckVoiceStatus";
 import {SaveStudyItem} from "./LearningStudyNav";
 import {useDuckShowCanvas,type ShowSceneBeat} from "./useDuckShowCanvas";
+import {applyQuizOutcome,loadQuizOutcome} from "./quizOutcomes";
 import "./duckShowPlayer.css";
 import {DuckChalkText} from "./DuckChalkText";
 import {lazy,Suspense,use,useEffect,useMemo,useRef,useState} from "react";
@@ -50,7 +51,9 @@ export function PictureEnglishDuckShow({
   const pilot=useMemo(()=>row?storyBeats(row,zh,lines,locale):duckClass(lesson.id,locale),[lesson.id,locale,row,zh,lines]);
   const story=!pilot&&/^zh(?:-|$)/i.test(locale)?use(loadSeries(lesson.group))[lesson.id]:undefined;
   const script=useMemo(()=>pilot??(story?duckClass(lesson.id,locale,story,lesson):null),[pilot,story,lesson,locale]);
-  const allBeats=useMemo<ShowSceneBeat[]>(()=>script??buildShowBeats(lesson,locale),[script,lesson,locale]);
+  const [supportsQuizOutcomes,setSupportsQuizOutcomes]=useState(false);
+  const authoredQuiz=use(loadQuizOutcome(lesson.id));
+  const allBeats=useMemo<ShowSceneBeat[]>(()=>applyQuizOutcome(script??buildShowBeats(lesson,locale),supportsQuizOutcomes?authoredQuiz:null,locale),[script,lesson,locale,supportsQuizOutcomes,authoredQuiz]);
   const partBoundaries=row?[0,allBeats.length]:script?(DUCK_CLASS_PART_BOUNDARIES[lesson.id]??[0,5,11,allBeats.length]):undefined;
   const partCount=partBoundaries?partBoundaries.length-1:1;
   const [partState,setPartState]=useState({lessonId:lesson.id,index:0});
@@ -99,7 +102,7 @@ export function PictureEnglishDuckShow({
   const consequenceRunning=Boolean(consequence&&finishedConsequence!==consequence.id);
   const stageBeat=useMemo<ShowSceneBeat>(()=>consequence?{
     ...beat,id:consequence.id,subtitleEn:consequence.en,subtitleZh:consequence.translation,
-    cardText:pickedAnswer?.label,duckAction:pickedAnswer?.correct?"celebrate":"surprised"
+    cardText:pickedAnswer?.label,duckAction:pickedAnswer?.correct?"celebrate":"surprised",quizOutcome:consequence.visual
   }:beat,[beat,consequence,pickedAnswer]);
   useEffect(()=>{
     if(!consequence||!playing||!consequenceRunning)return;
@@ -210,6 +213,7 @@ export function PictureEnglishDuckShow({
   }):null,[lesson.id,guided,partStart,beatIdx,stageBeat,storyImage,stageClockPlaying,responding,stageSpeaker,duckOutfit,pickedState,legacyMorningEligible,consequence,consequenceRunning,stagePlaying]);
   const godotStage=useGodotStage({
     mode:"tips",
+    onOutcomeSupport:setSupportsQuizOutcomes,
     directive:stageDirective,
     replay:consequence?replay+consequenceReplay:replay,
     legacyMorningFallback:{eligible:legacyMorningEligible,line:partStart+beatIdx,playing:stageClockPlaying},

@@ -1,3 +1,4 @@
+import type {QuizOutcomeVisual} from "./quizOutcomes";
 import type {DuckAction} from "../components/KooloDuckBuddy";
 import {PROP_BASE,SPRITE_BASE} from "./duckCanvasShared";
 import type {TheaterPoseId,TheaterPropKind} from "./duckTheaterScenes";
@@ -80,6 +81,7 @@ export interface GodotTipsDirective{
   pose:TheaterPoseId;
   layout:TipsPoseLayout;
   cardText?:string;
+  quizOutcome?:QuizOutcomeVisual;
   fx:"none"|"star"|"question"|"aha"|"steam";
   pickedState:"none"|"correct"|"incorrect";
   choosing?:boolean;
@@ -139,6 +141,7 @@ export interface TipsBeatLike{
   prop:TheaterPropKind;
   pose:TheaterPoseId;
   cardText?:string;
+  quizOutcome?:QuizOutcomeVisual;
   fx?:"none"|"star"|"question"|"aha"|"steam";
 }
 
@@ -261,6 +264,7 @@ export function buildTipsDirective(input:{
     pose:input.beat.pose,
     layout:tipsPoseLayout(input.beat.pose),
     ...(input.beat.cardText?{cardText:input.beat.cardText}:{}),
+    ...(input.beat.quizOutcome?{quizOutcome:input.beat.quizOutcome}:{}),
     fx:input.beat.fx??"none",
     pickedState:input.pickedState,
     choosing:Boolean(input.choosing),

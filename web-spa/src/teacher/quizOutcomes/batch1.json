@@ -1,0 +1,982 @@
+{
+  "get": {
+    "question": "Max borrowed my pencil. I want that same pencil back. What should I ask him?",
+    "choices": [
+      {
+        "label": "Can you get me another pencil?",
+        "reply": "Here's a different pencil!",
+        "correct": false,
+        "visual": {
+          "action": "hand",
+          "prop": "pencil",
+          "from": "left",
+          "to": "duck",
+          "caption": "ANOTHER PENCIL"
+        }
+      },
+      {
+        "label": "Can you give my pencil to the teacher?",
+        "reply": "I'll take it to the teacher!",
+        "correct": false,
+        "visual": {
+          "action": "carry",
+          "prop": "pencil",
+          "from": "cat",
+          "to": "right",
+          "caption": "TO THE TEACHER"
+        }
+      },
+      {
+        "label": "Can you give me back my pencil?",
+        "reply": "Here's your pencil back!",
+        "correct": true,
+        "visual": {
+          "action": "hand",
+          "prop": "pencil",
+          "from": "cat",
+          "to": "duck",
+          "caption": "YOUR PENCIL"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "Max 借了我的鉛筆。我想拿回同一支鉛筆。該怎麼問他？",
+        "給你另一支鉛筆！",
+        "我這就拿去給老師！",
+        "你的鉛筆還你！"
+      ],
+      "zh-CN": [
+        "Max 借了我的铅笔。我想拿回同一支铅笔。该怎么问他？",
+        "给你另一支铅笔！",
+        "我这就拿去给老师！",
+        "你的铅笔还你！"
+      ],
+      "ja": [
+        "マックスに鉛筆を貸した。同じ鉛筆を返してほしい。何と頼めばいい？",
+        "別の鉛筆だよ！",
+        "先生に渡すね！",
+        "君の鉛筆、返すよ！"
+      ],
+      "ko": [
+        "맥스가 내 연필을 빌려 갔어. 그 연필을 돌려받고 싶어. 어떻게 부탁할까?",
+        "다른 연필 여기 있어!",
+        "선생님께 가져다드릴게!",
+        "네 연필 돌려줄게!"
+      ],
+      "es": [
+        "Max tomó prestado mi lápiz. Quiero que me devuelva ese mismo lápiz. ¿Qué le pido?",
+        "¡Aquí tienes otro lápiz!",
+        "¡Se lo llevo al profesor!",
+        "¡Aquí tienes tu lápiz de vuelta!"
+      ],
+      "fr": [
+        "Max m’a emprunté mon crayon. Je veux récupérer ce même crayon. Que lui demander ?",
+        "Voici un autre crayon !",
+        "Je vais l’apporter au professeur !",
+        "Je te rends ton crayon !"
+      ],
+      "de": [
+        "Max hat meinen Bleistift ausgeliehen. Ich möchte genau diesen Stift zurück. Worum soll ich ihn bitten?",
+        "Hier ist ein anderer Bleistift!",
+        "Ich bringe ihn zur Lehrkraft!",
+        "Hier ist dein Bleistift zurück!"
+      ],
+      "id": [
+        "Max meminjam pensilku. Aku ingin pensil yang sama kembali. Apa yang harus kutanyakan?",
+        "Ini pensil yang lain!",
+        "Aku akan membawanya ke guru!",
+        "Ini pensilmu kembali!"
+      ],
+      "pt-BR": [
+        "Max pegou meu lápis emprestado. Quero esse mesmo lápis de volta. O que devo pedir?",
+        "Aqui está outro lápis!",
+        "Vou levá-lo ao professor!",
+        "Aqui está seu lápis de volta!"
+      ],
+      "th": [
+        "แม็กซ์ยืมดินสอของฉันไป ฉันอยากได้ดินสอแท่งเดิมคืน ควรขอเขาอย่างไร",
+        "นี่ดินสออีกแท่งนะ!",
+        "ฉันจะเอาไปให้คุณครู!",
+        "เอาดินสอของเธอคืนไปเลย!"
+      ],
+      "vi": [
+        "Max mượn bút chì của tôi. Tôi muốn lấy lại đúng chiếc bút đó. Tôi nên nhờ cậu ấy thế nào?",
+        "Đây là chiếc bút chì khác!",
+        "Tớ sẽ mang nó cho thầy giáo!",
+        "Tớ trả lại bút chì của cậu đây!"
+      ]
+    }
+  },
+  "put": {
+    "question": "My chair used to be beside the table. I want it in its original spot again. What should I say?",
+    "choices": [
+      {
+        "label": "Please put my chair by the door.",
+        "reply": "It's by the door now!",
+        "correct": false,
+        "visual": {
+          "action": "move",
+          "prop": "chair",
+          "anchor": "door",
+          "from": "cat",
+          "to": "right",
+          "caption": "BY THE DOOR"
+        }
+      },
+      {
+        "label": "Please move my chair to the middle of the room.",
+        "reply": "It's in the middle now!",
+        "correct": false,
+        "visual": {
+          "action": "move",
+          "prop": "chair",
+          "from": "cat",
+          "to": "middle",
+          "caption": "MIDDLE OF THE ROOM"
+        }
+      },
+      {
+        "label": "Please put my chair back beside the table.",
+        "reply": "Back in its old spot!",
+        "correct": true,
+        "visual": {
+          "action": "move",
+          "prop": "chair",
+          "anchor": "table",
+          "from": "cat",
+          "to": "near",
+          "caption": "BACK BY THE TABLE"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "我的椅子原本在桌子旁邊。我想把它放回原位。該怎麼說？",
+        "現在在門邊了！",
+        "現在在房間中央了！",
+        "回到原來的位置了！"
+      ],
+      "zh-CN": [
+        "我的椅子原本在桌子旁边。我想把它放回原位。该怎么说？",
+        "现在在门边了！",
+        "现在在房间中央了！",
+        "回到原来的位置了！"
+      ],
+      "ja": [
+        "椅子はもともとテーブルの横にあった。元の場所に戻したい。何と言えばいい？",
+        "ドアの横に置いたよ！",
+        "部屋の真ん中に置いたよ！",
+        "元の場所に戻ったよ！"
+      ],
+      "ko": [
+        "내 의자는 원래 탁자 옆에 있었어. 원래 자리에 놓고 싶어. 뭐라고 말할까?",
+        "이제 문 옆에 있어!",
+        "이제 방 한가운데에 있어!",
+        "원래 자리로 돌아갔어!"
+      ],
+      "es": [
+        "Mi silla estaba al lado de la mesa. Quiero que vuelva a su sitio original. ¿Qué digo?",
+        "¡Ahora está junto a la puerta!",
+        "¡Ahora está en el centro!",
+        "¡De vuelta a su sitio!"
+      ],
+      "fr": [
+        "Ma chaise était à côté de la table. Je veux la remettre à sa place. Que dire ?",
+        "Elle est près de la porte !",
+        "Elle est au milieu de la pièce !",
+        "De retour à sa place !"
+      ],
+      "de": [
+        "Mein Stuhl stand neben dem Tisch. Ich möchte ihn wieder an seinem ursprünglichen Platz haben. Was soll ich sagen?",
+        "Jetzt steht er an der Tür!",
+        "Jetzt steht er in der Mitte!",
+        "Wieder am alten Platz!"
+      ],
+      "id": [
+        "Kursiku tadinya di samping meja. Aku ingin kursi itu kembali ke tempat semula. Apa yang harus kukatakan?",
+        "Sekarang di dekat pintu!",
+        "Sekarang di tengah ruangan!",
+        "Kembali ke tempat semula!"
+      ],
+      "pt-BR": [
+        "Minha cadeira ficava ao lado da mesa. Quero que ela volte ao lugar original. O que digo?",
+        "Agora está junto à porta!",
+        "Agora está no meio do cômodo!",
+        "De volta ao lugar de antes!"
+      ],
+      "th": [
+        "เก้าอี้ของฉันเคยอยู่ข้างโต๊ะ ฉันอยากให้กลับไปอยู่ที่เดิม ควรพูดว่าอะไร",
+        "ตอนนี้อยู่ข้างประตูแล้ว!",
+        "ตอนนี้อยู่กลางห้องแล้ว!",
+        "กลับมาที่เดิมแล้ว!"
+      ],
+      "vi": [
+        "Ghế của tôi vốn ở cạnh bàn. Tôi muốn đặt nó lại đúng chỗ cũ. Tôi nên nói gì?",
+        "Giờ nó ở bên cửa rồi!",
+        "Giờ nó ở giữa phòng rồi!",
+        "Trở lại chỗ cũ rồi!"
+      ]
+    }
+  },
+  "keep": {
+    "question": "Max is outside the kitchen. I want him to come inside. What should I say?",
+    "choices": [
+      {
+        "label": "I'll keep you out of the kitchen.",
+        "reply": "I'll stay outside!",
+        "correct": false,
+        "visual": {
+          "action": "close",
+          "prop": "door",
+          "actor": "duck",
+          "from": "outside",
+          "to": "outside",
+          "caption": "KEEP OUT"
+        }
+      },
+      {
+        "label": "I'll let you into the kitchen.",
+        "reply": "I'm coming inside!",
+        "correct": true,
+        "visual": {
+          "action": "walk",
+          "prop": "door",
+          "actor": "cat",
+          "from": "outside",
+          "to": "inside",
+          "caption": "LET IN"
+        }
+      },
+      {
+        "label": "I'll let you out of the kitchen.",
+        "reply": "Out I go!",
+        "correct": false,
+        "visual": {
+          "action": "walk",
+          "prop": "door",
+          "actor": "cat",
+          "from": "inside",
+          "to": "outside",
+          "caption": "LET OUT"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "Max 在廚房外面。我想讓他進來。該怎麼說？",
+        "那我就待在外面！",
+        "我進來囉！",
+        "我出去囉！"
+      ],
+      "zh-CN": [
+        "Max 在厨房外面。我想让他进来。该怎么说？",
+        "那我就待在外面！",
+        "我进来啦！",
+        "我出去啦！"
+      ],
+      "ja": [
+        "マックスは台所の外にいる。中に入れてあげたい。何と言えばいい？",
+        "外にいるね！",
+        "中に入るね！",
+        "外に出るね！"
+      ],
+      "ko": [
+        "맥스가 부엌 밖에 있어. 안으로 들어오게 하고 싶어. 뭐라고 말할까?",
+        "밖에 있을게!",
+        "안으로 들어갈게!",
+        "밖으로 나갈게!"
+      ],
+      "es": [
+        "Max está fuera de la cocina. Quiero que entre. ¿Qué digo?",
+        "¡Me quedo fuera!",
+        "¡Entro!",
+        "¡Me voy fuera!"
+      ],
+      "fr": [
+        "Max est dehors, devant la cuisine. Je veux qu’il entre. Que dire ?",
+        "Je reste dehors !",
+        "J’entre !",
+        "Je sors !"
+      ],
+      "de": [
+        "Max steht vor der Küche. Ich möchte ihn hineinlassen. Was soll ich sagen?",
+        "Ich bleibe draußen!",
+        "Ich komme rein!",
+        "Ich gehe raus!"
+      ],
+      "id": [
+        "Max berada di luar dapur. Aku mau dia masuk. Apa yang harus kukatakan?",
+        "Aku tetap di luar!",
+        "Aku masuk, ya!",
+        "Aku keluar, ya!"
+      ],
+      "pt-BR": [
+        "Max está fora da cozinha. Quero que ele entre. O que digo?",
+        "Vou ficar do lado de fora!",
+        "Vou entrar!",
+        "Estou saindo!"
+      ],
+      "th": [
+        "แม็กซ์อยู่ข้างนอกห้องครัว ฉันอยากให้เขาเข้ามา ควรพูดว่าอะไร",
+        "ฉันจะอยู่ข้างนอก!",
+        "ฉันจะเข้าไปแล้วนะ!",
+        "ฉันจะออกไปแล้วนะ!"
+      ],
+      "vi": [
+        "Max đang ở ngoài bếp. Tôi muốn cậu ấy vào trong. Tôi nên nói gì?",
+        "Tớ sẽ ở ngoài!",
+        "Tớ vào nhé!",
+        "Tớ ra ngoài nhé!"
+      ]
+    }
+  },
+  "try": {
+    "question": "The can is stuck. I want Max to test whether a spoon will work. What should I suggest?",
+    "choices": [
+      {
+        "label": "Try to open the can with your hands.",
+        "reply": "It's still stuck!",
+        "correct": false,
+        "visual": {
+          "action": "shake",
+          "prop": "can",
+          "actor": "cat",
+          "caption": "STILL STUCK"
+        }
+      },
+      {
+        "label": "Try using a spoon.",
+        "reply": "Let's see if this spoon works!",
+        "correct": true,
+        "visual": {
+          "action": "move",
+          "prop": "spoon",
+          "anchor": "can",
+          "from": "cat",
+          "to": "near",
+          "caption": "TEST THE SPOON"
+        }
+      },
+      {
+        "label": "Use the can opener.",
+        "reply": "Open at last!",
+        "correct": false,
+        "visual": {
+          "action": "open",
+          "prop": "can",
+          "caption": "CAN OPENER"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "罐頭打不開。我想讓 Max 試試湯匙能不能派上用場。該怎麼建議？",
+        "還是打不開！",
+        "試試看這把湯匙行不行！",
+        "終於打開了！"
+      ],
+      "zh-CN": [
+        "罐头打不开。我想让 Max 试试勺子能不能派上用场。该怎么建议？",
+        "还是打不开！",
+        "试试看这把勺子行不行！",
+        "终于打开了！"
+      ],
+      "ja": [
+        "缶が開かない。マックスにスプーンで開けられるか試してほしい。何と提案する？",
+        "まだ開かないよ！",
+        "このスプーンで試してみよう！",
+        "やっと開いた！"
+      ],
+      "ko": [
+        "통조림이 열리지 않아. 맥스가 숟가락으로 열 수 있는지 시험해 봤으면 해. 뭐라고 제안할까?",
+        "아직도 안 열려!",
+        "이 숟가락이 통하는지 보자!",
+        "드디어 열렸다!"
+      ],
+      "es": [
+        "La lata está atascada. Quiero que Max pruebe si una cuchara funciona. ¿Qué le sugiero?",
+        "¡Sigue atascada!",
+        "¡Veamos si funciona esta cuchara!",
+        "¡Por fin se abrió!"
+      ],
+      "fr": [
+        "La boîte est coincée. Je veux que Max teste une cuillère. Que lui conseiller ?",
+        "Elle est toujours coincée !",
+        "Voyons si cette cuillère marche !",
+        "Enfin ouverte !"
+      ],
+      "de": [
+        "Die Dose klemmt. Max soll ausprobieren, ob ein Löffel funktioniert. Was schlage ich vor?",
+        "Sie klemmt immer noch!",
+        "Mal sehen, ob der Löffel funktioniert!",
+        "Endlich offen!"
+      ],
+      "id": [
+        "Kalengnya macet. Aku ingin Max mencoba apakah sendok bisa membukanya. Apa saranku?",
+        "Masih macet!",
+        "Ayo lihat apakah sendok ini berhasil!",
+        "Akhirnya terbuka!"
+      ],
+      "pt-BR": [
+        "A lata emperrou. Quero que Max teste se uma colher funciona. O que sugiro?",
+        "Continua emperrada!",
+        "Vamos ver se esta colher funciona!",
+        "Finalmente abriu!"
+      ],
+      "th": [
+        "กระป๋องเปิดไม่ออก ฉันอยากให้แม็กซ์ลองดูว่าใช้ช้อนได้ไหม ควรแนะนำว่าอะไร",
+        "ยังเปิดไม่ได้เลย!",
+        "มาลองดูว่าช้อนนี้ใช้ได้ไหม!",
+        "เปิดได้สักที!"
+      ],
+      "vi": [
+        "Hộp thiếc bị kẹt. Tôi muốn Max thử xem dùng thìa có hiệu quả không. Tôi nên gợi ý gì?",
+        "Vẫn bị kẹt!",
+        "Thử xem chiếc thìa này có được không nhé!",
+        "Cuối cùng cũng mở được!"
+      ]
+    }
+  },
+  "bring-vs-take": {
+    "question": "The singer has finished. I lent him my microphone, and I want that same microphone returned to me. What should I say?",
+    "choices": [
+      {
+        "label": "Please bring me a spare microphone.",
+        "reply": "Here's a spare one!",
+        "correct": false,
+        "visual": {
+          "action": "hand",
+          "prop": "mic",
+          "from": "left",
+          "to": "duck",
+          "caption": "SPARE MICROPHONE"
+        }
+      },
+      {
+        "label": "Please take the microphone to the boy in row two.",
+        "reply": "Off to row two!",
+        "correct": false,
+        "visual": {
+          "action": "carry",
+          "prop": "mic",
+          "from": "cat",
+          "to": "right",
+          "caption": "TO ROW TWO"
+        }
+      },
+      {
+        "label": "Please bring my microphone back to me.",
+        "reply": "Here's your microphone back!",
+        "correct": true,
+        "visual": {
+          "action": "hand",
+          "prop": "mic",
+          "from": "cat",
+          "to": "duck",
+          "caption": "YOUR MICROPHONE"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "歌手唱完了。他剛才借了我的麥克風。我想拿回同一支麥克風。該怎麼說？",
+        "備用麥克風來了！",
+        "送去第二排囉！",
+        "你的麥克風還你！"
+      ],
+      "zh-CN": [
+        "歌手唱完了。他刚才借了我的麦克风。我想拿回同一支麦克风。该怎么说？",
+        "备用麦克风来了！",
+        "送去第二排啦！",
+        "你的麦克风还你！"
+      ],
+      "ja": [
+        "歌手が歌い終えた。私のマイクを貸していた。同じマイクを返してほしい。何と言えばいい？",
+        "予備のマイクだよ！",
+        "二列目に持っていくね！",
+        "君のマイクを返すよ！"
+      ],
+      "ko": [
+        "가수가 노래를 마쳤어. 내 마이크를 빌려줬는데 그 마이크를 돌려받고 싶어. 뭐라고 할까?",
+        "여분의 마이크 여기 있어!",
+        "두 번째 줄로 갈게!",
+        "네 마이크 돌려줄게!"
+      ],
+      "es": [
+        "El cantante terminó. Le presté mi micrófono y quiero ese mismo micrófono de vuelta. ¿Qué digo?",
+        "¡Aquí tienes uno de repuesto!",
+        "¡Voy a la segunda fila!",
+        "¡Te devuelvo tu micrófono!"
+      ],
+      "fr": [
+        "Le chanteur a terminé. Je lui ai prêté mon micro et je veux récupérer ce même micro. Que dire ?",
+        "Voici un micro de secours !",
+        "Direction le deuxième rang !",
+        "Je te rends ton micro !"
+      ],
+      "de": [
+        "Der Sänger ist fertig. Ich habe ihm mein Mikrofon geliehen und möchte genau dieses zurück. Was soll ich sagen?",
+        "Hier ist ein Ersatzmikrofon!",
+        "Ab in die zweite Reihe!",
+        "Hier ist dein Mikrofon zurück!"
+      ],
+      "id": [
+        "Penyanyinya sudah selesai. Aku meminjamkan mikrofonku dan ingin mikrofon yang sama kembali. Apa yang harus kukatakan?",
+        "Ini mikrofon cadangan!",
+        "Aku menuju baris kedua!",
+        "Ini mikrofonmu kembali!"
+      ],
+      "pt-BR": [
+        "O cantor terminou. Emprestei meu microfone e quero esse mesmo microfone de volta. O que digo?",
+        "Aqui está um reserva!",
+        "Rumo à segunda fila!",
+        "Aqui está seu microfone de volta!"
+      ],
+      "th": [
+        "นักร้องร้องเพลงจบแล้ว ฉันให้เขายืมไมโครโฟนและอยากได้อันเดิมคืน ควรพูดว่าอะไร",
+        "นี่ไมโครโฟนสำรองนะ!",
+        "ฉันจะไปแถวที่สอง!",
+        "เอาไมโครโฟนของเธอคืนไปเลย!"
+      ],
+      "vi": [
+        "Ca sĩ hát xong rồi. Tôi cho cậu ấy mượn micro và muốn lấy lại đúng chiếc micro đó. Tôi nên nói gì?",
+        "Đây là micro dự phòng!",
+        "Tớ mang đến hàng ghế thứ hai!",
+        "Tớ trả micro của cậu đây!"
+      ]
+    }
+  },
+  "turn-on": {
+    "question": "The TV is playing music too loudly. I want to keep listening, but more quietly. What should I tell Max?",
+    "choices": [
+      {
+        "label": "Can you turn on the TV?",
+        "reply": "It's already on and still loud!",
+        "correct": false,
+        "visual": {
+          "action": "on",
+          "prop": "tv",
+          "caption": "ON · LOUD"
+        }
+      },
+      {
+        "label": "Can you turn down the volume?",
+        "reply": "Still playing, much quieter!",
+        "correct": true,
+        "visual": {
+          "action": "quiet",
+          "prop": "tv",
+          "caption": "LOW VOLUME"
+        }
+      },
+      {
+        "label": "Can you turn off the TV?",
+        "reply": "It's off now. No music!",
+        "correct": false,
+        "visual": {
+          "action": "off",
+          "prop": "tv",
+          "caption": "OFF"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "電視正在放音樂，但太大聲。我還想聽，只想小聲一點。該怎麼跟 Max 說？",
+        "本來就開著，還是很大聲！",
+        "還在播放，小聲多了！",
+        "現在關掉了。沒有音樂囉！"
+      ],
+      "zh-CN": [
+        "电视正在放音乐，但太大声。我还想听，只想小声一点。该怎么跟 Max 说？",
+        "本来就开着，还是很大声！",
+        "还在播放，小声多了！",
+        "现在关掉了。没有音乐啦！"
+      ],
+      "ja": [
+        "テレビの音楽がうるさい。聴き続けたいけど、もっと小さくしたい。マックスに何と言う？",
+        "もうついてるよ。まだ大きいね！",
+        "音楽はそのまま、ずっと静かだよ！",
+        "消したよ。音楽はもうないね！"
+      ],
+      "ko": [
+        "TV 음악 소리가 너무 커. 계속 듣고 싶지만 더 작게 듣고 싶어. 맥스에게 뭐라고 할까?",
+        "이미 켜져 있고 여전히 시끄러워!",
+        "계속 나오지만 훨씬 조용해!",
+        "이제 껐어. 음악도 없어!"
+      ],
+      "es": [
+        "La música del televisor está demasiado alta. Quiero seguir escuchando, pero más bajo. ¿Qué le digo a Max?",
+        "¡Ya está encendido y sigue muy alto!",
+        "¡Sigue sonando, mucho más bajo!",
+        "¡Ya está apagado, sin música!"
+      ],
+      "fr": [
+        "La musique de la télé est trop forte. Je veux continuer à l’écouter, moins fort. Que dire à Max ?",
+        "Elle est déjà allumée, toujours aussi forte !",
+        "Ça joue encore, beaucoup moins fort !",
+        "C’est éteint. Plus de musique !"
+      ],
+      "de": [
+        "Die Musik im Fernseher ist zu laut. Ich möchte weiterhören, aber leiser. Was soll ich Max sagen?",
+        "Er ist schon an und immer noch laut!",
+        "Die Musik läuft weiter, viel leiser!",
+        "Jetzt ist er aus. Keine Musik!"
+      ],
+      "id": [
+        "Musik di TV terlalu keras. Aku ingin tetap mendengarkan, tetapi lebih pelan. Apa yang kukatakan kepada Max?",
+        "Sudah menyala dan masih keras!",
+        "Masih diputar, jauh lebih pelan!",
+        "Sekarang sudah mati. Tidak ada musik!"
+      ],
+      "pt-BR": [
+        "A música da TV está alta demais. Quero continuar ouvindo, mas mais baixo. O que digo a Max?",
+        "Já está ligada e continua alta!",
+        "Ainda tocando, bem mais baixo!",
+        "Agora está desligada. Sem música!"
+      ],
+      "th": [
+        "ทีวีกำลังเปิดเพลงเสียงดังเกินไป ฉันยังอยากฟังต่อแต่ให้เบาลง ควรบอกแม็กซ์ว่าอะไร",
+        "เปิดอยู่แล้วนะ ยังดังอยู่เลย!",
+        "ยังเปิดเพลงอยู่ แต่เบาลงมาก!",
+        "ปิดแล้วนะ ไม่มีเพลงแล้ว!"
+      ],
+      "vi": [
+        "Nhạc trên TV quá to. Tôi vẫn muốn nghe, chỉ cần nhỏ hơn. Tôi nên nói gì với Max?",
+        "TV bật sẵn rồi, vẫn to lắm!",
+        "Nhạc vẫn phát, nhỏ hơn nhiều rồi!",
+        "Tắt rồi nhé. Hết nhạc!"
+      ]
+    }
+  },
+  "pick-up": {
+    "question": "I'm waiting at the station and need a ride home. What should I ask Max?",
+    "choices": [
+      {
+        "label": "Can you pick me up at the station?",
+        "reply": "Hop in! I'll drive you home!",
+        "correct": true,
+        "visual": {
+          "action": "move",
+          "prop": "car",
+          "anchor": "station",
+          "from": "right",
+          "to": "duck",
+          "caption": "YOUR RIDE"
+        }
+      },
+      {
+        "label": "Can you pick up some milk on your way home?",
+        "reply": "Got the milk!",
+        "correct": false,
+        "visual": {
+          "action": "carry",
+          "prop": "milk",
+          "from": "right",
+          "to": "cat",
+          "caption": "MILK"
+        }
+      },
+      {
+        "label": "Can you pick up the ticket I dropped?",
+        "reply": "Got your ticket!",
+        "correct": false,
+        "visual": {
+          "action": "raise",
+          "prop": "ticket",
+          "from": "bottom",
+          "to": "cat",
+          "caption": "TICKET"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "我在車站等車，需要搭車回家。該怎麼請 Max 幫忙？",
+        "上車吧！我載你回家！",
+        "牛奶買到了！",
+        "你的車票撿到了！"
+      ],
+      "zh-CN": [
+        "我在车站等车，需要坐车回家。该怎么请 Max 帮忙？",
+        "上车吧！我送你回家！",
+        "牛奶买到了！",
+        "你的车票捡到了！"
+      ],
+      "ja": [
+        "駅で待っていて、家まで車に乗せてほしい。マックスに何と頼めばいい？",
+        "乗って！家まで送るよ！",
+        "牛乳を買ってきたよ！",
+        "切符を拾ったよ！"
+      ],
+      "ko": [
+        "역에서 기다리고 있고 집까지 차로 가야 해. 맥스에게 어떻게 부탁할까?",
+        "타! 집까지 태워 줄게!",
+        "우유 사 왔어!",
+        "네 표를 주웠어!"
+      ],
+      "es": [
+        "Estoy esperando en la estación y necesito que me lleven a casa. ¿Qué le pido a Max?",
+        "¡Sube! ¡Te llevo a casa!",
+        "¡Compré la leche!",
+        "¡Recogí tu billete!"
+      ],
+      "fr": [
+        "J’attends à la gare et j’ai besoin qu’on me ramène à la maison. Que demander à Max ?",
+        "Monte ! Je te ramène chez toi !",
+        "J’ai acheté le lait !",
+        "J’ai ramassé ton billet !"
+      ],
+      "de": [
+        "Ich warte am Bahnhof und brauche eine Fahrt nach Hause. Worum soll ich Max bitten?",
+        "Steig ein! Ich fahre dich nach Hause!",
+        "Die Milch ist besorgt!",
+        "Ich habe deine Fahrkarte aufgehoben!"
+      ],
+      "id": [
+        "Aku menunggu di stasiun dan butuh tumpangan pulang. Apa yang harus kuminta kepada Max?",
+        "Ayo naik! Aku antar pulang!",
+        "Susunya sudah dibeli!",
+        "Tiketmu sudah kupungut!"
+      ],
+      "pt-BR": [
+        "Estou esperando na estação e preciso de uma carona para casa. O que peço ao Max?",
+        "Entre! Vou te levar para casa!",
+        "Comprei o leite!",
+        "Peguei seu bilhete do chão!"
+      ],
+      "th": [
+        "ฉันรออยู่ที่สถานีและต้องการคนมารับกลับบ้าน ควรขอแม็กซ์ว่าอะไร",
+        "ขึ้นรถเลย! ฉันจะพากลับบ้าน!",
+        "ซื้อนมมาแล้ว!",
+        "เก็บตั๋วของเธอได้แล้ว!"
+      ],
+      "vi": [
+        "Tôi đang đợi ở ga và cần đi nhờ xe về nhà. Tôi nên nhờ Max thế nào?",
+        "Lên xe đi! Tớ chở cậu về nhà!",
+        "Tớ mua được sữa rồi!",
+        "Tớ nhặt được vé của cậu rồi!"
+      ]
+    }
+  },
+  "put-on": {
+    "question": "I'm in a clothes shop. I want to check if a new jacket fits before buying it. What should I ask the clerk?",
+    "choices": [
+      {
+        "label": "May I put on my own coat?",
+        "reply": "Of course. Your coat is on!",
+        "correct": false,
+        "visual": {
+          "action": "move",
+          "prop": "shirt",
+          "from": "cat",
+          "to": "duck",
+          "caption": "YOUR OWN COAT"
+        }
+      },
+      {
+        "label": "May I try on this new jacket?",
+        "reply": "Sure! Let's see if it fits!",
+        "correct": true,
+        "visual": {
+          "action": "show",
+          "prop": "shirt",
+          "anchor": "mirror",
+          "from": "cat",
+          "to": "duck",
+          "caption": "CHECK THE FIT"
+        }
+      },
+      {
+        "label": "May I take off my coat?",
+        "reply": "Of course. Your coat is off!",
+        "correct": false,
+        "visual": {
+          "action": "move",
+          "prop": "shirt",
+          "from": "duck",
+          "to": "left",
+          "caption": "COAT OFF"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "我在服飾店想確認新外套合不合身，再決定要不要買。該怎麼問店員？",
+        "當然，你自己的大衣穿好了！",
+        "好啊！看看尺寸合不合！",
+        "當然，你的大衣脫掉了！"
+      ],
+      "zh-CN": [
+        "我在服装店想确认新外套合不合身，再决定要不要买。该怎么问店员？",
+        "当然，你自己的大衣穿好了！",
+        "好啊！看看尺寸合不合！",
+        "当然，你的大衣脱掉了！"
+      ],
+      "ja": [
+        "服屋で、新しいジャケットを買う前にサイズを確かめたい。店員に何と聞けばいい？",
+        "もちろん。自分のコートを着たね！",
+        "どうぞ！サイズを確かめてみよう！",
+        "もちろん。コートを脱いだね！"
+      ],
+      "ko": [
+        "옷가게에서 새 재킷을 사기 전에 잘 맞는지 확인하고 싶어. 점원에게 뭐라고 물을까?",
+        "물론이죠. 자기 코트를 입었네요!",
+        "좋아요! 잘 맞는지 확인해 봐요!",
+        "물론이죠. 코트를 벗었네요!"
+      ],
+      "es": [
+        "Estoy en una tienda de ropa. Quiero comprobar si una chaqueta nueva me queda bien antes de comprarla. ¿Qué pregunto?",
+        "¡Claro, ya llevas tu propio abrigo!",
+        "¡Claro! ¡Veamos cómo te queda!",
+        "¡Claro, ya te quitaste el abrigo!"
+      ],
+      "fr": [
+        "Je suis dans un magasin de vêtements. Je veux vérifier si une nouvelle veste me va avant de l’acheter. Que demander ?",
+        "Bien sûr, tu as mis ton propre manteau !",
+        "Bien sûr ! Voyons si elle te va !",
+        "Bien sûr, tu as retiré ton manteau !"
+      ],
+      "de": [
+        "Ich bin im Bekleidungsgeschäft. Ich möchte vor dem Kauf prüfen, ob eine neue Jacke passt. Was frage ich den Verkäufer?",
+        "Klar, dein eigener Mantel ist an!",
+        "Klar! Mal sehen, ob sie passt!",
+        "Klar, dein Mantel ist aus!"
+      ],
+      "id": [
+        "Aku di toko pakaian. Aku ingin memastikan jaket baru pas sebelum membelinya. Apa yang kutanyakan kepada pramuniaga?",
+        "Tentu. Mantelmu sendiri sudah dipakai!",
+        "Tentu! Mari lihat apakah ukurannya pas!",
+        "Tentu. Mantelmu sudah dilepas!"
+      ],
+      "pt-BR": [
+        "Estou numa loja de roupas. Quero ver se uma jaqueta nova serve antes de comprar. O que pergunto ao vendedor?",
+        "Claro. Você vestiu seu próprio casaco!",
+        "Claro! Vamos ver se serve!",
+        "Claro. Você tirou o casaco!"
+      ],
+      "th": [
+        "ฉันอยู่ร้านเสื้อผ้า อยากตรวจดูว่าเสื้อแจ็กเก็ตตัวใหม่พอดีไหมก่อนซื้อ ควรถามพนักงานว่าอะไร",
+        "ได้สิ ใส่เสื้อโค้ตของตัวเองแล้วนะ!",
+        "ได้เลย! ลองดูว่าพอดีไหม!",
+        "ได้สิ ถอดเสื้อโค้ตแล้วนะ!"
+      ],
+      "vi": [
+        "Tôi đang ở cửa hàng quần áo. Tôi muốn biết áo khoác mới có vừa không trước khi mua. Tôi nên hỏi nhân viên thế nào?",
+        "Được chứ, bạn mặc áo khoác của mình rồi!",
+        "Được! Hãy thử xem có vừa không nhé!",
+        "Được chứ, bạn cởi áo khoác rồi!"
+      ]
+    }
+  },
+  "in-on-at": {
+    "question": "I want Max to hide completely inside my bag, not on top of it. Where should I tell him to hide?",
+    "choices": [
+      {
+        "label": "Hide at the door.",
+        "reply": "I'm right at the door!",
+        "correct": false,
+        "visual": {
+          "action": "walk",
+          "prop": "door",
+          "from": "cat",
+          "to": "near",
+          "caption": "AT THE DOOR"
+        }
+      },
+      {
+        "label": "Hide on my bag.",
+        "reply": "I'm on top of your bag!",
+        "correct": false,
+        "visual": {
+          "action": "jump",
+          "prop": "bag",
+          "from": "cat",
+          "to": "top",
+          "caption": "ON THE BAG"
+        }
+      },
+      {
+        "label": "Hide in my bag.",
+        "reply": "I'm inside your bag!",
+        "correct": true,
+        "visual": {
+          "action": "walk",
+          "prop": "bag",
+          "from": "cat",
+          "to": "inside",
+          "caption": "IN THE BAG"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "我想讓 Max 整隻藏進包包裡，而不是待在包包上面。該叫他躲在哪裡？",
+        "我就在門口！",
+        "我在你的包包上面！",
+        "我躲在你的包包裡！"
+      ],
+      "zh-CN": [
+        "我想让 Max 整只藏进包包里，而不是待在包包上面。该叫他躲在哪里？",
+        "我就在门口！",
+        "我在你的包包上面！",
+        "我躲在你的包包里！"
+      ],
+      "ja": [
+        "マックスにバッグの上ではなく、中にすっぽり隠れてほしい。どこに隠れるように言えばいい？",
+        "ドアのところにいるよ！",
+        "バッグの上にいるよ！",
+        "バッグの中にいるよ！"
+      ],
+      "ko": [
+        "맥스가 가방 위가 아니라 가방 속에 완전히 숨었으면 해. 어디에 숨으라고 할까?",
+        "바로 문 앞에 있어!",
+        "네 가방 위에 있어!",
+        "네 가방 안에 있어!"
+      ],
+      "es": [
+        "Quiero que Max se esconda completamente dentro de mi bolso, no encima. ¿Dónde le digo que se esconda?",
+        "¡Estoy junto a la puerta!",
+        "¡Estoy encima de tu bolso!",
+        "¡Estoy dentro de tu bolso!"
+      ],
+      "fr": [
+        "Je veux que Max se cache entièrement dans mon sac, pas dessus. Où lui dire de se cacher ?",
+        "Je suis à la porte !",
+        "Je suis sur ton sac !",
+        "Je suis dans ton sac !"
+      ],
+      "de": [
+        "Max soll sich ganz in meiner Tasche verstecken, nicht darauf. Wo soll er sich verstecken?",
+        "Ich bin direkt an der Tür!",
+        "Ich bin auf deiner Tasche!",
+        "Ich bin in deiner Tasche!"
+      ],
+      "id": [
+        "Aku ingin Max bersembunyi sepenuhnya di dalam tasku, bukan di atasnya. Di mana harus kusuruh dia bersembunyi?",
+        "Aku tepat di pintu!",
+        "Aku di atas tasmu!",
+        "Aku di dalam tasmu!"
+      ],
+      "pt-BR": [
+        "Quero que Max se esconda totalmente dentro da minha bolsa, não em cima dela. Onde digo que ele deve se esconder?",
+        "Estou bem junto à porta!",
+        "Estou em cima da sua bolsa!",
+        "Estou dentro da sua bolsa!"
+      ],
+      "th": [
+        "ฉันอยากให้แม็กซ์ซ่อนตัวมิดชิดในกระเป๋าของฉัน ไม่ใช่อยู่ข้างบน ควรบอกเขาให้ซ่อนที่ไหน",
+        "ฉันอยู่ตรงประตูเลย!",
+        "ฉันอยู่บนกระเป๋าของเธอ!",
+        "ฉันอยู่ในกระเป๋าของเธอ!"
+      ],
+      "vi": [
+        "Tôi muốn Max trốn hẳn trong túi của tôi, không phải ở trên túi. Tôi nên bảo cậu ấy trốn ở đâu?",
+        "Tớ ở ngay cửa!",
+        "Tớ ở trên túi của cậu!",
+        "Tớ ở trong túi của cậu!"
+      ]
+    }
+  }
+}

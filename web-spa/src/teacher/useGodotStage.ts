@@ -28,6 +28,7 @@ export interface UseGodotStageOptions{
   eligible?:boolean;
   directive:GodotStageDirective|null;
   replay:number;
+  onOutcomeSupport?:(supported:boolean)=>void;
   /** Optional fallback to the standalone wake-up morning preview when universal preview is not built yet. */
   legacyMorningFallback?:{
     eligible:boolean;
@@ -61,7 +62,9 @@ async function probeMarker(url:string,expected:string,signal:AbortSignal):Promis
 }
 
 export function useGodotStage(options:UseGodotStageOptions):UseGodotStageResult{
-  const {mode,eligible=true,directive,replay,legacyMorningFallback}=options;
+  const {mode,eligible=true,directive,replay,legacyMorningFallback,onOutcomeSupport}=options;
+  const outcomeSupportRef=useRef(onOutcomeSupport);
+  outcomeSupportRef.current=onOutcomeSupport;
   const search=typeof window!=="undefined"?window.location.search:"";
   const hash=typeof window!=="undefined"?window.location.hash:"";
   const hostname=typeof window!=="undefined"?window.location.hostname:"";
@@ -82,12 +85,13 @@ export function useGodotStage(options:UseGodotStageOptions):UseGodotStageResult{
   const [runtime,setRuntime]=useState<StageRuntimeKind|null>(null);
 
   useEffect(()=>{
-    if(!enabled)return;
+    if(!enabled){outcomeSupportRef.current?.(false);return;}
     const controller=new AbortController();
     const fail=()=>{
       controller.abort();
       setPhase("failed");
       setRuntime(null);
+      outcomeSupportRef.current?.(false);
     };
     const timer=window.setTimeout(fail,STAGE_BOOT_TIMEOUT_MS);
 
@@ -103,6 +107,7 @@ export function useGodotStage(options:UseGodotStageOptions):UseGodotStageResult{
       }
       if(msg.type==="ready"){
         previousKey.current="";
+        outcomeSupportRef.current?.(!msg.legacy&&msg.protocolVersion>=3);
         // v1 release assets can briefly coexist with a newly deployed SPA.
         if(msg.legacy||msg.protocolVersion<2){window.clearTimeout(timer);setPhase("ready")}
         else setPhase("preparing");
@@ -185,7 +190,7 @@ export function useGodotStage(options:UseGodotStageOptions):UseGodotStageResult{
   let src:string|undefined;
   if(active&&(phase==="loading"||phase==="preparing"||phase==="ready")){
     if(runtime==="universal"){
-      const params=new URLSearchParams({stage:"1",mode,coat,v:"23"});
+      const params=new URLSearchParams({stage:"1",mode,coat,v:"24"});
       src=`${UNIVERSAL_STAGE_BASE}?${params.toString()}`;
     }else if(runtime==="legacy-morning"){
       const params=new URLSearchParams({stage:"1"});

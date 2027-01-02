@@ -2,7 +2,7 @@ import {useEffect,useRef} from "react";
 import type {DuckAction} from "../components/KooloDuckBuddy";
 import type {TheaterPoseId,TheaterPropKind} from "./duckTheaterScenes";
 import {chalkSpans} from "./duckChalk";
-import type {TakeConsequence} from "./takeChoiceLesson";
+import type {QuizConsequence,QuizOutcomeVisual} from "./quizOutcomes";
 import {pictureStory} from "./pictureStoryCourse";
 import {DUCK_THEATER_ACTIONS,initTheaterCanvas,loadCanvasImage,loadDuckTheaterAssets,roundRect,type DuckActionMeta,type DuckCanvasParticle} from "./duckCanvasShared";
 
@@ -11,7 +11,7 @@ type Ref<T>={current:T};
 export interface ShowSceneBeat{
   speaker?:"duck"|"cat";
   cue?:"teach"|"repeat"|"answer"|"recap";
-  answerChoices?:readonly {label:string;correct:boolean;consequence?:TakeConsequence}[];
+  answerChoices?:readonly {label:string;correct:boolean;consequence?:QuizConsequence}[];
   pauseMs?:number;
   id:string;
   actLabel:string;
@@ -23,6 +23,7 @@ export interface ShowSceneBeat{
   prop:TheaterPropKind;
   pose:TheaterPoseId;
   cardText?:string;
+  quizOutcome?:QuizOutcomeVisual;
   fx?:"none"|"star"|"question"|"aha"|"steam";
   holdMs:number;
 }

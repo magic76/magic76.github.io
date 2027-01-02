@@ -750,3 +750,38 @@ test("Godot wrong-answer mark appears only for a selected incorrect answer and r
  assert.match(css,/\.duck-godot-wrong-mark\{[^}]*pointer-events:none[^}]*animation:duck-wrong-pop/);
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{\.duck-godot-wrong-mark\{animation:none\}/);
 });
+
+test("each installed outcome batch has unique natural choices, visible directions and eleven complete translations",()=>{
+ const dir="web-spa/src/teacher/quizOutcomes";
+ const files=fs.readdirSync(dir).filter(name=>/^batch[1-6]\.json$/.test(name));
+ assert.ok(files.includes("batch1.json"));
+ const ids=new Set();
+ const allowed=new Set("move hand carry open close consume raise lower on off quiet walk point look listen think sleep sit stand jump celebrate shake talk wait work rest show turn drop".split(" "));
+ const locations=new Set("duck cat left right middle top bottom inside outside near behind front".split(" "));
+ const locales=["zh-TW","zh-CN","ja","ko","es","fr","de","id","pt-BR","th","vi"];
+ for(const file of files){
+  const batch=JSON.parse(fs.readFileSync(dir+"/"+file,"utf8"));
+  assert.equal(Object.keys(batch).length,9,file);
+  for(const [id,q] of Object.entries(batch)){
+   assert.ok(!ids.has(id),id);ids.add(id);
+   assert.ok(q.question.trim().length>25,id);
+   assert.equal(q.choices.length,3,id);
+   assert.equal(q.choices.filter(c=>c.correct===true).length,1,id);
+   assert.equal(new Set(q.choices.map(c=>c.label)).size,3,id);
+   assert.equal(new Set(q.choices.map(c=>c.reply)).size,3,id);
+   assert.equal(new Set(q.choices.map(c=>{const {caption,...visual}=c.visual;return JSON.stringify(Object.entries(visual).sort())})).size,3,id);
+   for(const c of q.choices){
+    assert.ok(c.label.trim().split(/\s+/).length>=2,id);
+    assert.ok(c.reply.trim().length>3,id);
+    assert.ok(allowed.has(c.visual.action),id);
+    assert.ok(typeof c.visual.prop==="string"&&c.visual.prop.length>0,id);
+    for(const slot of ["from","to"])if(c.visual[slot])assert.ok(locations.has(c.visual[slot]),id);
+   }
+   for(const locale of locales){
+    assert.equal(q.translations[locale].length,4,id+":"+locale);
+    assert.ok(q.translations[locale].every(line=>typeof line==="string"&&line.trim().length>0),id+":"+locale);
+   }
+  }
+ }
+ assert.equal(ids.size,files.length*9);
+});
