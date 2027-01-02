@@ -1,12 +1,9 @@
 const test=require("node:test");
 const assert=require("node:assert/strict");
 const {readFileSync}=require("node:fs");
-const Module=require("node:module");
-const path=require("node:path");
 const {stripTypeScriptTypes}=require("node:module");
 const React=require("react");
 const {renderToStaticMarkup}=require("react-dom/server");
-const ts=require("typescript");
 
 function loadActivity(localStorage,sessionStorage){
  const source=stripTypeScriptTypes(readFileSync("web-spa/src/lib/previousCrewActivity.ts","utf8"),{mode:"strip"}).replace(/^export /gm,"");
@@ -15,16 +12,12 @@ function loadActivity(localStorage,sessionStorage){
 function loadMessage(){
  const file=path.resolve("web-spa/src/pages/HomeStrangerMessage.tsx");
  const source=readFileSync(file,"utf8");
- const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
- const loaded=new Module(file,module);
- loaded.filename=file;
- loaded.paths=Module._nodeModulePaths(path.dirname(file));
- const original=loaded.require.bind(loaded);
- loaded.require=name=>name==="react-router-dom"
-  ?{Link:({to,onClick,children})=>React.createElement("a",{href:to,onClick},children)}
-  :original(name);
- loaded._compile(compiled,file);
- return loaded.exports.HomeStrangerMessage;
+ const stripped=stripTypeScriptTypes(source,{mode:"strip"})
+  .replace('import {createElement} from "react";\n', "")
+  .replace('import {Link} from "react-router-dom";\n', "")
+  .replace("export function HomeStrangerMessage", "function HomeStrangerMessage");
+ const Link=({to,onClick,children})=>React.createElement("a",{href:to,onClick},children);
+ return new Function("createElement","Link",stripped+"\\nreturn HomeStrangerMessage;")(React.createElement,Link);
 }
 function storage(entries=[]){
  const data=new Map(entries);
