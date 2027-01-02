@@ -260,3 +260,25 @@ test("reply suggestions send two bounded exchanges unless the latest turn explic
  assert.equal(calls.length,4);
  assert.equal(h.sessions.length,1);
 });
+
+test("correction review skips acknowledgements and sends only one previous turn; short errors still receive review",async t=>{
+ const calls=[];
+ const h=harness({send:(session,prompt)=>{
+  const request=JSON.parse(prompt);calls.push(request);
+  result(session,request,{corrections:[{original:"He go",corrected:"He goes",explanation:"Third-person agreement.",type:"grammar"}]});
+ }});
+ h.api.startAuxiliarySession();t.after(()=>h.api.stopAuxiliarySession());
+ for(const input of ["Yes.","OK","Thank you!","嗯","  "])assert.equal((await h.api.correctWithProvider(input,[],"英文","zh-TW")).length,0);
+ assert.equal(h.sessions.length,0);
+ const history=[{input:"old private subject",output:"old teacher context"},{input:"other topic",output:"more old context"},{input:"I live in Taipei.",output:"What does your friend do?"}];
+ const fixes=await h.api.correctWithProvider("He go.",history,"英文","zh-TW");
+ assert.equal(fixes[0].corrected,"He goes");
+ assert.equal(calls.length,1);assert.equal(calls[0].recent.length,1);
+ assert.equal(calls[0].recent[0].friend,history[2].output);
+ assert.doesNotMatch(JSON.stringify(calls[0]),/old private subject|more old context/);
+ assert.match(calls[0].instructions,/do not skip an error merely because meaning is understandable/);
+ assert.equal((await h.api.correctWithProvider("He go.",[{input:"Please don't correct me."},...history],"en","zh-TW")).length,0);
+ assert.equal(calls.length,1);
+ await h.api.correctWithProvider("He go.",[{input:"Please don't correct me."},...history,{input:"Please correct me again."}],"en","zh-TW");
+ assert.equal(calls.length,2);
+});
