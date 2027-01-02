@@ -1,0 +1,1014 @@
+{
+  "into-vs-out-of": {
+    "question": "There is popcorn left in the bowl, but I need the empty bowl for washing. Tell Max to move the popcorn out of it.",
+    "choices": [
+      {
+        "label": "Put the popcorn into the bowl.",
+        "reply": "It's even fuller now!",
+        "correct": false,
+        "visual": {
+          "action": "move",
+          "prop": "popcorn",
+          "actor": "cat",
+          "anchor": "bowl",
+          "from": "outside",
+          "to": "inside",
+          "caption": "More in!"
+        }
+      },
+      {
+        "label": "Leave the popcorn in the bowl.",
+        "reply": "Okay, it's still in there.",
+        "correct": false,
+        "visual": {
+          "action": "wait",
+          "prop": "popcorn",
+          "actor": "cat",
+          "anchor": "bowl",
+          "from": "inside",
+          "to": "inside"
+        }
+      },
+      {
+        "label": "Take the popcorn out of the bowl.",
+        "reply": "All out! The bowl is empty.",
+        "correct": true,
+        "visual": {
+          "action": "move",
+          "prop": "popcorn",
+          "actor": "cat",
+          "anchor": "bowl",
+          "from": "inside",
+          "to": "outside",
+          "caption": "Empty bowl"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "碗裡還有爆米花，但我要把空碗拿去洗。該怎麼請 Max 把爆米花移出碗外？",
+        "現在裝得更滿了！",
+        "好，它還在碗裡。",
+        "全拿出來了！碗空了。"
+      ],
+      "zh-CN": [
+        "碗里还有爆米花，但我要把空碗拿去洗。该怎么请 Max 把爆米花移出碗外？",
+        "现在装得更满了！",
+        "好，它还在碗里。",
+        "全拿出来了！碗空了。"
+      ],
+      "ja": [
+        "ボウルにポップコーンが残っている。でも空のボウルを洗いたい。マックスにどう頼めば取り出してもらえる？",
+        "もっといっぱいになったよ！",
+        "うん、まだ中にあるよ。",
+        "全部出したよ！空っぽだ。"
+      ],
+      "ko": [
+        "그릇에 팝콘이 남았지만 빈 그릇을 씻어야 해. 맥스에게 팝콘을 꺼내 달라고 어떻게 말할까?",
+        "더 가득 찼어!",
+        "응, 아직 안에 있어.",
+        "다 꺼냈어! 그릇이 비었어."
+      ],
+      "es": [
+        "Quedan palomitas en el cuenco, pero necesito vaciarlo para lavarlo. ¿Cómo le pides a Max que saque las palomitas?",
+        "¡Ahora está aún más lleno!",
+        "Vale, siguen dentro.",
+        "¡Ya están todas fuera! El cuenco está vacío."
+      ],
+      "fr": [
+        "Il reste du pop-corn dans le bol, mais je dois le vider pour le laver. Que dire à Max pour qu’il sorte le pop-corn du bol ?",
+        "Il est encore plus plein maintenant !",
+        "D'accord, il est toujours dedans.",
+        "Tout est sorti ! Le bol est vide."
+      ],
+      "de": [
+        "In der Schüssel ist noch Popcorn, aber ich brauche sie leer, um sie zu spülen. Wie bitte ich Max, das Popcorn herauszunehmen?",
+        "Jetzt ist sie noch voller!",
+        "Okay, es ist noch drin.",
+        "Alles raus! Die Schüssel ist leer."
+      ],
+      "id": [
+        "Masih ada berondong jagung di mangkuk, tapi aku perlu mangkuk kosong untuk dicuci. Bagaimana meminta Max mengeluarkannya?",
+        "Sekarang makin penuh!",
+        "Baik, masih di dalam.",
+        "Sudah keluar semua! Mangkuknya kosong."
+      ],
+      "pt-BR": [
+        "Ainda tem pipoca na tigela, mas preciso esvaziá-la para lavar. Como peço ao Max para tirar a pipoca?",
+        "Agora está ainda mais cheia!",
+        "Tudo bem, continua lá dentro.",
+        "Tudo fora! A tigela está vazia."
+      ],
+      "th": [
+        "ยังมีป๊อปคอร์นในชาม แต่ฉันต้องการชามเปล่าเพื่อเอาไปล้าง จะบอกแม็กซ์ให้เอาป๊อปคอร์นออกอย่างไร?",
+        "ตอนนี้ยิ่งเต็มกว่าเดิมแล้ว!",
+        "ตกลง ยังอยู่ข้างในนะ",
+        "เอาออกหมดแล้ว! ชามว่างเปล่า"
+      ],
+      "vi": [
+        "Vẫn còn bỏng ngô trong bát, nhưng tôi cần bát rỗng để rửa. Tôi nên bảo Max lấy bỏng ngô ra thế nào?",
+        "Bây giờ bát còn đầy hơn nữa!",
+        "Được, nó vẫn ở trong bát.",
+        "Ra hết rồi! Bát trống rồi."
+      ]
+    }
+  },
+  "over-vs-under": {
+    "question": "Max wants to follow the dog's shortcut without climbing or taking the long way. The gap is at ground level. What should I tell him?",
+    "choices": [
+      {
+        "label": "Climb over the fence.",
+        "reply": "Whoa, I'm on top of the fence!",
+        "correct": false,
+        "visual": {
+          "action": "jump",
+          "prop": "fence",
+          "actor": "cat",
+          "from": "left",
+          "to": "top"
+        }
+      },
+      {
+        "label": "Crawl under the fence.",
+        "reply": "I'm through, right next to the ground!",
+        "correct": true,
+        "visual": {
+          "action": "walk",
+          "prop": "fence",
+          "actor": "cat",
+          "from": "left",
+          "to": "bottom",
+          "caption": "Under the fence"
+        }
+      },
+      {
+        "label": "Walk around the fence.",
+        "reply": "I'm taking the long way!",
+        "correct": false,
+        "visual": {
+          "action": "walk",
+          "prop": "fence",
+          "actor": "cat",
+          "from": "left",
+          "to": "outside",
+          "caption": "Around the fence"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "Max 想跟狗狗走同一條捷徑，既不爬高也不繞遠路。缺口就在地面。我該怎麼指揮他？",
+        "哇，我到柵欄頂上了！",
+        "我鑽過去了，緊貼地面！",
+        "我走遠路囉！"
+      ],
+      "zh-CN": [
+        "Max 想跟狗狗走同一条捷径，既不爬高也不绕远路。缺口就在地面。我该怎么指挥他？",
+        "哇，我到栅栏顶上了！",
+        "我钻过去了，紧贴地面！",
+        "我走远路喽！"
+      ],
+      "ja": [
+        "マックスは犬と同じ近道を、登ったり遠回りしたりせずに通りたい。隙間は地面のすぐ上だ。何と言えばいい？",
+        "わあ、柵のてっぺんだ！",
+        "通れた！地面すれすれだよ。",
+        "遠回りしてるよ！"
+      ],
+      "ko": [
+        "맥스는 올라가거나 돌아가지 않고 강아지와 같은 지름길로 가고 싶어 해. 틈은 바닥 바로 위에 있어. 뭐라고 말할까?",
+        "우와, 울타리 위야!",
+        "통과했어! 땅에 바짝 붙어서!",
+        "멀리 돌아가는 중이야!"
+      ],
+      "es": [
+        "Max quiere tomar el atajo del perro sin trepar ni dar un rodeo. El hueco está a ras del suelo. ¿Qué le digo?",
+        "¡Vaya, estoy encima de la valla!",
+        "¡Ya pasé, pegado al suelo!",
+        "¡Estoy dando un rodeo!"
+      ],
+      "fr": [
+        "Max veut prendre le raccourci du chien sans grimper ni faire de détour. Le passage est au ras du sol. Que lui dire ?",
+        "Wouah, je suis en haut de la clôture !",
+        "Je suis passé, tout près du sol !",
+        "Je fais le grand détour !"
+      ],
+      "de": [
+        "Max möchte wie der Hund abkürzen, ohne zu klettern oder einen Umweg zu machen. Die Lücke ist am Boden. Was sage ich ihm?",
+        "Wow, ich bin oben auf dem Zaun!",
+        "Ich bin durch, direkt am Boden!",
+        "Ich nehme den langen Weg!"
+      ],
+      "id": [
+        "Max ingin mengikuti jalan pintas anjing tanpa memanjat atau memutar jauh. Celahnya dekat tanah. Apa yang harus kukatakan?",
+        "Wah, aku di atas pagar!",
+        "Aku sudah lewat, dekat sekali dengan tanah!",
+        "Aku memutar jauh!"
+      ],
+      "pt-BR": [
+        "Max quer seguir o atalho do cachorro sem subir nem dar a volta. A abertura fica rente ao chão. O que digo a ele?",
+        "Uau, estou em cima da cerca!",
+        "Passei, bem rente ao chão!",
+        "Estou indo pelo caminho mais longo!"
+      ],
+      "th": [
+        "แม็กซ์อยากใช้ทางลัดของเจ้าหมาโดยไม่ต้องปีนหรืออ้อม ช่องอยู่ใกล้พื้น ฉันควรบอกเขาว่าอย่างไร?",
+        "ว้าว ฉันอยู่บนรั้วแล้ว!",
+        "ลอดผ่านมาได้แล้ว ชิดพื้นเลย!",
+        "ฉันกำลังเดินอ้อมไป!"
+      ],
+      "vi": [
+        "Max muốn đi đường tắt của chú chó mà không leo lên hay đi vòng. Khe hở sát mặt đất. Tôi nên bảo cậu ấy thế nào?",
+        "Ôi, tôi đang ở trên hàng rào!",
+        "Tôi qua rồi, sát mặt đất luôn!",
+        "Tôi đang đi đường vòng!"
+      ]
+    }
+  },
+  "behind-vs-in-front-of": {
+    "question": "I'm taking a silly close-up. I want Max to block Duck's face so only Max is in the photo. Where should he stand?",
+    "choices": [
+      {
+        "label": "Stand behind Duck.",
+        "reply": "His face is still in the shot.",
+        "correct": false,
+        "visual": {
+          "action": "stand",
+          "prop": "duck",
+          "actor": "cat",
+          "anchor": "camera",
+          "from": "right",
+          "to": "behind"
+        }
+      },
+      {
+        "label": "Stand beside Duck.",
+        "reply": "Now there are two faces!",
+        "correct": false,
+        "visual": {
+          "action": "stand",
+          "prop": "duck",
+          "actor": "cat",
+          "anchor": "camera",
+          "from": "right",
+          "to": "near"
+        }
+      },
+      {
+        "label": "Stand in front of Duck.",
+        "reply": "My nose takes up the whole photo!",
+        "correct": true,
+        "visual": {
+          "action": "stand",
+          "prop": "duck",
+          "actor": "cat",
+          "anchor": "camera",
+          "from": "right",
+          "to": "front",
+          "caption": "Close-up!"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "我要拍一張搞笑的特寫，希望 Max 擋住小鴨的臉，照片裡只有 Max。他該站在哪裡？",
+        "照片還拍得到小鴨的臉。",
+        "現在有兩張臉！",
+        "整張照片都是我的鼻子！"
+      ],
+      "zh-CN": [
+        "我要拍一张搞笑的特写，希望 Max 挡住小鸭的脸，照片里只有 Max。他该站在哪里？",
+        "照片还拍得到小鸭的脸。",
+        "现在有两张脸！",
+        "整张照片都是我的鼻子！"
+      ],
+      "ja": [
+        "面白いアップ写真を撮りたい。マックスがアヒルの顔を隠し、マックスだけが写るようにしたい。どこに立てばいい？",
+        "まだアヒルの顔が写っているね。",
+        "二人とも写ったよ！",
+        "写真が僕の鼻でいっぱいだ！"
+      ],
+      "ko": [
+        "재미있는 클로즈업 사진을 찍을 거야. 맥스가 오리의 얼굴을 가려서 맥스만 나오게 하고 싶어. 어디에 서야 할까?",
+        "오리 얼굴이 아직 사진에 나와.",
+        "이제 얼굴이 두 개야!",
+        "사진이 내 코로 가득 찼어!"
+      ],
+      "es": [
+        "Quiero hacer un primer plano divertido. Max debe tapar la cara de Duck para que solo salga Max en la foto. ¿Dónde debe ponerse?",
+        "La cara de Duck todavía sale en la foto.",
+        "¡Ahora salen dos caras!",
+        "¡Mi nariz ocupa toda la foto!"
+      ],
+      "fr": [
+        "Je prends un gros plan rigolo. Je veux que Max cache le visage de Duck pour n'avoir que Max sur la photo. Où doit-il se placer ?",
+        "On voit toujours son visage sur la photo.",
+        "Maintenant, il y a deux visages !",
+        "Mon nez remplit toute la photo !"
+      ],
+      "de": [
+        "Ich mache eine lustige Nahaufnahme. Max soll Ducks Gesicht verdecken, sodass nur Max auf dem Foto ist. Wo soll er stehen?",
+        "Ducks Gesicht ist noch im Bild.",
+        "Jetzt sind zwei Gesichter drauf!",
+        "Meine Nase füllt das ganze Foto!"
+      ],
+      "id": [
+        "Aku ingin mengambil foto dekat yang lucu. Max harus menutupi wajah Duck agar hanya Max yang ada di foto. Dia harus berdiri di mana?",
+        "Wajah Duck masih terlihat di foto.",
+        "Sekarang ada dua wajah!",
+        "Seluruh foto dipenuhi hidungku!"
+      ],
+      "pt-BR": [
+        "Quero tirar uma foto engraçada bem de perto. Max deve esconder o rosto de Duck para que apenas Max apareça. Onde ele precisa ficar?",
+        "O rosto de Duck ainda aparece na foto.",
+        "Agora aparecem dois rostos!",
+        "Meu nariz ocupa a foto toda!"
+      ],
+      "th": [
+        "ฉันจะถ่ายภาพระยะใกล้แบบตลกๆ อยากให้แม็กซ์บังหน้าเป็ดจนมีแค่แม็กซ์อยู่ในภาพ เขาควรยืนตรงไหน?",
+        "ยังเห็นหน้าเป็ดอยู่ในภาพเลย",
+        "ตอนนี้มีสองหน้าแล้ว!",
+        "จมูกฉันเต็มทั้งภาพเลย!"
+      ],
+      "vi": [
+        "Tôi muốn chụp một bức ảnh cận cảnh vui nhộn. Max phải che mặt Duck để ảnh chỉ có Max. Max nên đứng ở đâu?",
+        "Mặt Duck vẫn ở trong ảnh.",
+        "Bây giờ có hai khuôn mặt rồi!",
+        "Mũi tôi chiếm cả bức ảnh!"
+      ]
+    }
+  },
+  "between": {
+    "question": "Two cats have saved Duck the middle spot on a bench. There's a larger crowd of cats nearby and a dog off to the side. I want Duck exactly between the two cats on the bench. What should I say?",
+    "choices": [
+      {
+        "label": "Sit among the crowd of cats.",
+        "reply": "Duck's in the crowd! Can you spot him?",
+        "correct": false,
+        "visual": {
+          "action": "sit",
+          "prop": "cat",
+          "actor": "duck",
+          "anchor": "cat",
+          "from": "left",
+          "to": "front",
+          "caption": "Among the crowd"
+        }
+      },
+      {
+        "label": "Sit between the two cats on the bench.",
+        "reply": "One fluffy cat on each side of Duck!",
+        "correct": true,
+        "visual": {
+          "action": "sit",
+          "prop": "cat",
+          "actor": "duck",
+          "anchor": "cat",
+          "from": "left",
+          "to": "middle",
+          "caption": "One on each side"
+        }
+      },
+      {
+        "label": "Sit next to the dog.",
+        "reply": "Duck's got a dog for company!",
+        "correct": false,
+        "visual": {
+          "action": "sit",
+          "prop": "dog",
+          "actor": "duck",
+          "from": "left",
+          "to": "near",
+          "caption": "Next to the dog"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "兩隻貓在長椅上把中間位置留給小鴨。旁邊還有一大群貓，另一邊有隻狗。我想讓小鴨坐在長椅上兩隻貓的正中間。我該怎麼說？",
+        "小鴨在貓群裡！你找得到牠嗎？",
+        "小鴨左右各有一隻毛茸茸的貓！",
+        "小鴨有狗狗陪伴！"
+      ],
+      "zh-CN": [
+        "两只猫在长椅上把中间位置留给小鸭。旁边还有一大群猫，另一边有只狗。我想让小鸭坐在长椅上两只猫的正中间。我该怎么说？",
+        "小鸭在猫群里！你找得到它吗？",
+        "小鸭左右各有一只毛茸茸的猫！",
+        "小鸭有狗狗陪伴！"
+      ],
+      "ja": [
+        "二匹の猫がベンチの真ん中をアヒルのために空けている。近くにはたくさんの猫、離れた所には犬もいる。アヒルをベンチの二匹の間に座らせたい。何と言えばいい？",
+        "アヒルは猫の群れの中だよ！見つけられる？",
+        "アヒルの両側にふわふわの猫が一匹ずつ！",
+        "アヒルには犬の友達がそばにいるよ！"
+      ],
+      "ko": [
+        "고양이 두 마리가 벤치의 가운데 자리를 오리에게 남겨 뒀어. 근처에는 더 많은 고양이와 한쪽에 강아지가 있어. 오리를 벤치 위 두 고양이의 정확히 사이에 앉게 하고 싶어. 뭐라고 말할까?",
+        "오리가 고양이 무리 속에 있어! 찾을 수 있어?",
+        "오리 양옆에 복슬복슬한 고양이가 한 마리씩!",
+        "오리 옆에 강아지가 있어!"
+      ],
+      "es": [
+        "Dos gatos han guardado para Duck el sitio del medio en un banco. Hay más gatos cerca y un perro a un lado. Quiero que Duck se siente exactamente entre esos dos gatos del banco. ¿Qué le digo?",
+        "¡Duck está entre la multitud! ¿Lo ves?",
+        "¡Un gato peludo a cada lado de Duck!",
+        "¡El perro le hace compañía a Duck!"
+      ],
+      "fr": [
+        "Deux chats ont gardé le milieu du banc pour Duck. Il y a d'autres chats à proximité et un chien sur le côté. Je veux que Duck s'assoie exactement entre les deux chats du banc. Que lui dire ?",
+        "Duck est dans la foule ! Tu le vois ?",
+        "Un chat tout doux de chaque côté de Duck !",
+        "Un chien tient compagnie à Duck !"
+      ],
+      "de": [
+        "Zwei Katzen haben Duck den mittleren Platz auf der Bank freigehalten. In der Nähe sind viele weitere Katzen und seitlich ein Hund. Duck soll genau zwischen den zwei Katzen auf der Bank sitzen. Was sage ich?",
+        "Duck ist in der Menge! Siehst du ihn?",
+        "Auf jeder Seite von Duck eine flauschige Katze!",
+        "Der Hund leistet Duck Gesellschaft!"
+      ],
+      "id": [
+        "Dua kucing menyisakan tempat di tengah bangku untuk Duck. Ada kerumunan kucing lain di dekatnya dan seekor anjing di samping. Aku ingin Duck duduk tepat di antara dua kucing di bangku itu. Apa yang kukatakan?",
+        "Duck di tengah kerumunan! Bisa menemukannya?",
+        "Seekor kucing berbulu di setiap sisi Duck!",
+        "Duck ditemani seekor anjing!"
+      ],
+      "pt-BR": [
+        "Dois gatos reservaram o lugar do meio do banco para Duck. Há mais gatos por perto e um cachorro ao lado. Quero que Duck se sente exatamente entre os dois gatos do banco. O que digo?",
+        "Duck está no meio da multidão! Consegue achá-lo?",
+        "Um gato fofinho de cada lado de Duck!",
+        "O cachorro está fazendo companhia a Duck!"
+      ],
+      "th": [
+        "แมวสองตัวเว้นที่นั่งกลางม้านั่งให้เป็ด ใกล้ๆ มีฝูงแมวอีกกลุ่มและมีหมาอยู่ข้างๆ ฉันอยากให้เป็ดนั่งตรงกลางระหว่างแมวสองตัวบนม้านั่ง ควรพูดอย่างไร?",
+        "เป็ดอยู่ในฝูงแมว! หาเจอไหม?",
+        "มีแมวขนฟูอยู่ข้างเป็ดทั้งสองข้าง!",
+        "มีหมามาอยู่เป็นเพื่อนเป็ด!"
+      ],
+      "vi": [
+        "Hai chú mèo đã dành chỗ giữa ghế băng cho Duck. Gần đó có một đám mèo đông hơn và một chú chó ở bên cạnh. Tôi muốn Duck ngồi đúng giữa hai chú mèo trên ghế. Tôi nên nói gì?",
+        "Duck ở trong đám đông! Bạn thấy cậu ấy không?",
+        "Mỗi bên Duck có một chú mèo lông xù!",
+        "Có chú chó làm bạn với Duck rồi!"
+      ]
+    }
+  },
+  "through": {
+    "question": "It's raining. The delivery rider must take the shortcut that has a roof for the whole route. Which directions should I give him?",
+    "choices": [
+      {
+        "label": "Go through the tunnel.",
+        "reply": "I'm under the roof the whole way!",
+        "correct": true,
+        "visual": {
+          "action": "walk",
+          "prop": "tunnel",
+          "actor": "cat",
+          "from": "left",
+          "to": "right",
+          "caption": "Through the tunnel"
+        }
+      },
+      {
+        "label": "Go across the street.",
+        "reply": "I'm crossing in the rain!",
+        "correct": false,
+        "visual": {
+          "action": "walk",
+          "prop": "road",
+          "actor": "cat",
+          "from": "left",
+          "to": "right",
+          "caption": "Across the street"
+        }
+      },
+      {
+        "label": "Go past my house.",
+        "reply": "Oops, I've gone beyond your door!",
+        "correct": false,
+        "visual": {
+          "action": "walk",
+          "prop": "house",
+          "actor": "cat",
+          "from": "left",
+          "to": "outside",
+          "caption": "Past the house"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "下雨了。外送員得走一條從頭到尾都有屋頂的捷徑。我該怎麼指路？",
+        "我一路都在屋頂下！",
+        "我正冒雨過馬路！",
+        "糟糕，我走過你家門口了！"
+      ],
+      "zh-CN": [
+        "下雨了。外送员得走一条从头到尾都有屋顶的捷径。我该怎么指路？",
+        "我一路都在屋顶下！",
+        "我正冒雨过马路！",
+        "糟糕，我走过你家门口了！"
+      ],
+      "ja": [
+        "雨が降っている。配達員にはずっと屋根のある近道を通ってほしい。どう道案内する？",
+        "ずっと屋根の下だよ！",
+        "雨の中で道を渡ってるよ！",
+        "あっ、君の家を通り過ぎた！"
+      ],
+      "ko": [
+        "비가 와. 배달원은 처음부터 끝까지 지붕이 있는 지름길로 가야 해. 어떻게 길을 알려 줄까?",
+        "내내 지붕 아래야!",
+        "빗속에서 길을 건너고 있어!",
+        "앗, 네 집 문을 지나쳤어!"
+      ],
+      "es": [
+        "Está lloviendo. El repartidor debe tomar un atajo que tenga techo durante todo el trayecto. ¿Qué indicaciones le doy?",
+        "¡Estoy bajo techo todo el camino!",
+        "¡Estoy cruzando bajo la lluvia!",
+        "¡Uy, he pasado de largo tu puerta!"
+      ],
+      "fr": [
+        "Il pleut. Le livreur doit prendre le raccourci qui reste couvert tout du long. Quelles indications lui donner ?",
+        "Je suis sous un toit tout le trajet !",
+        "Je traverse la rue sous la pluie !",
+        "Oups, j'ai dépassé ta porte !"
+      ],
+      "de": [
+        "Es regnet. Der Lieferfahrer soll die Abkürzung nehmen, die auf der ganzen Strecke überdacht ist. Wie leite ich ihn?",
+        "Ich bin den ganzen Weg unter einem Dach!",
+        "Ich überquere die Straße im Regen!",
+        "Hoppla, ich bin an deiner Tür vorbeigefahren!"
+      ],
+      "id": [
+        "Hujan turun. Kurir harus mengambil jalan pintas yang beratap sepanjang rute. Petunjuk apa yang harus kuberikan?",
+        "Sepanjang jalan aku di bawah atap!",
+        "Aku menyeberang jalan di tengah hujan!",
+        "Ups, aku sudah melewati pintu rumahmu!"
+      ],
+      "pt-BR": [
+        "Está chovendo. O entregador precisa pegar o atalho que tem teto o caminho inteiro. Que instruções devo dar?",
+        "Estou debaixo de um teto o caminho todo!",
+        "Estou atravessando a rua na chuva!",
+        "Opa, passei direto da sua porta!"
+      ],
+      "th": [
+        "ฝนตก คนส่งอาหารต้องใช้ทางลัดที่มีหลังคาตลอดทาง ฉันควรบอกทางอย่างไร?",
+        "ฉันอยู่ใต้หลังคาตลอดทางเลย!",
+        "ฉันกำลังข้ามถนนกลางฝน!",
+        "อุ๊ย ฉันเลยประตูบ้านคุณมาแล้ว!"
+      ],
+      "vi": [
+        "Trời đang mưa. Người giao hàng cần đi đường tắt có mái che suốt cả đoạn đường. Tôi nên chỉ đường thế nào?",
+        "Tôi ở dưới mái suốt đường đi!",
+        "Tôi đang băng qua đường dưới mưa!",
+        "Ôi, tôi đi quá cửa nhà bạn rồi!"
+      ]
+    }
+  },
+  "go-out": {
+    "question": "Max is waiting outside my door in the rain with popcorn. I am inside. I need him to cross the doorstep into my home now. What should I say?",
+    "choices": [
+      {
+        "label": "Let's go out for a movie.",
+        "reply": "Then we're both out in the rain!",
+        "correct": false,
+        "visual": {
+          "action": "walk",
+          "prop": "door",
+          "actor": "duck",
+          "from": "inside",
+          "to": "outside",
+          "caption": "Outside"
+        }
+      },
+      {
+        "label": "Come in, Max!",
+        "reply": "I'm inside now. Dry popcorn!",
+        "correct": true,
+        "visual": {
+          "action": "walk",
+          "prop": "door",
+          "actor": "cat",
+          "from": "outside",
+          "to": "inside",
+          "caption": "Inside"
+        }
+      },
+      {
+        "label": "Let's hang out at the café.",
+        "reply": "Okay, I'll head to the café.",
+        "correct": false,
+        "visual": {
+          "action": "walk",
+          "prop": "cafe",
+          "actor": "cat",
+          "from": "outside",
+          "to": "right",
+          "caption": "At the café"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "Max 拿著爆米花，在我家門外淋雨。我在屋內，要請他現在跨進我家門內。我該怎麼說？",
+        "那我們兩個都到雨中了！",
+        "我進屋了。爆米花還是乾的！",
+        "好，那我去咖啡店。"
+      ],
+      "zh-CN": [
+        "Max 拿着爆米花，在我家门外淋雨。我在屋内，要请他现在跨进我家门内。我该怎么说？",
+        "那我们两个都到雨中了！",
+        "我进屋了。爆米花还是干的！",
+        "好，那我去咖啡店。"
+      ],
+      "ja": [
+        "マックスがポップコーンを持って雨の中、家の外で待っている。私は家の中だ。今すぐ中に入ってきてほしい。何と言えばいい？",
+        "じゃあ二人とも雨の中だよ！",
+        "入ったよ。ポップコーンは濡れてない！",
+        "わかった、カフェに向かうね。"
+      ],
+      "ko": [
+        "맥스가 팝콘을 들고 빗속에서 집 문 밖에 기다리고 있어. 나는 집 안이야. 지금 바로 문턱을 넘어 들어오게 하고 싶어. 뭐라고 말할까?",
+        "그럼 우리 둘 다 빗속이잖아!",
+        "이제 집 안이야. 팝콘도 안 젖었어!",
+        "알겠어, 카페로 갈게."
+      ],
+      "es": [
+        "Max espera fuera de mi puerta, bajo la lluvia, con palomitas. Yo estoy dentro. Quiero que cruce el umbral y entre en casa ahora. ¿Qué le digo?",
+        "¡Entonces los dos estaremos bajo la lluvia!",
+        "¡Ya estoy dentro! ¡Las palomitas están secas!",
+        "Vale, iré a la cafetería."
+      ],
+      "fr": [
+        "Max attend dehors devant ma porte sous la pluie, avec du pop-corn. Je suis à l'intérieur et je veux qu'il franchisse le seuil maintenant. Que lui dire ?",
+        "Alors on sera tous les deux sous la pluie !",
+        "Je suis entré. Le pop-corn est au sec !",
+        "D'accord, je vais au café."
+      ],
+      "de": [
+        "Max wartet mit Popcorn im Regen vor meiner Tür. Ich bin drinnen. Er soll jetzt über die Schwelle ins Haus kommen. Was sage ich?",
+        "Dann sind wir beide draußen im Regen!",
+        "Ich bin jetzt drinnen. Das Popcorn ist trocken!",
+        "Okay, ich gehe zum Café."
+      ],
+      "id": [
+        "Max menunggu di luar pintu rumahku di tengah hujan sambil membawa berondong jagung. Aku di dalam. Aku ingin dia masuk melewati ambang pintu sekarang. Apa yang kukatakan?",
+        "Kalau begitu kita berdua kehujanan!",
+        "Aku sudah di dalam. Berondong jagungnya kering!",
+        "Oke, aku menuju kafe."
+      ],
+      "pt-BR": [
+        "Max espera do lado de fora da minha porta, na chuva, com pipoca. Estou dentro e quero que ele atravesse a soleira e entre em casa agora. O que digo?",
+        "Então nós dois vamos ficar na chuva!",
+        "Já estou dentro. A pipoca está seca!",
+        "Certo, vou para o café."
+      ],
+      "th": [
+        "แม็กซ์ถือป๊อปคอร์นรออยู่หน้าประตูบ้านท่ามกลางฝน ฉันอยู่ในบ้าน อยากให้เขาข้ามธรณีประตูเข้ามาเดี๋ยวนี้ ควรพูดอย่างไร?",
+        "งั้นเราสองคนก็อยู่กลางฝนสิ!",
+        "ฉันเข้ามาแล้ว ป๊อปคอร์นยังแห้งอยู่!",
+        "โอเค ฉันไปคาเฟ่นะ"
+      ],
+      "vi": [
+        "Max đang cầm bỏng ngô chờ ngoài cửa dưới trời mưa. Tôi ở trong nhà và muốn cậu ấy bước qua ngưỡng cửa vào nhà ngay. Tôi nên nói gì?",
+        "Vậy cả hai chúng ta đều đứng dưới mưa!",
+        "Tôi vào nhà rồi. Bỏng ngô vẫn khô!",
+        "Được, tôi sẽ đến quán cà phê."
+      ]
+    }
+  },
+  "get-out": {
+    "question": "Max is changing from a taxi to a bus at the bus stop. I want him to actually board the bus, not just leave the taxi. What should I tell him to do?",
+    "choices": [
+      {
+        "label": "Get in the taxi again.",
+        "reply": "I'm back inside the taxi!",
+        "correct": false,
+        "visual": {
+          "action": "walk",
+          "prop": "taxi",
+          "actor": "cat",
+          "from": "outside",
+          "to": "inside",
+          "caption": "Back in the taxi"
+        }
+      },
+      {
+        "label": "Get out of the taxi.",
+        "reply": "I'm out of the taxi, but still at the stop.",
+        "correct": false,
+        "visual": {
+          "action": "walk",
+          "prop": "taxi",
+          "actor": "cat",
+          "from": "inside",
+          "to": "outside",
+          "caption": "Out, not on"
+        }
+      },
+      {
+        "label": "Get on the bus.",
+        "reply": "I'm on the bus now!",
+        "correct": true,
+        "visual": {
+          "action": "walk",
+          "prop": "bus",
+          "actor": "cat",
+          "from": "outside",
+          "to": "inside",
+          "caption": "On the bus"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "Max 正在公車站從計程車換搭公車。我要他真正搭上公車，不只是離開計程車。我該請他怎麼做？",
+        "我又坐回計程車裡了！",
+        "我下了計程車，但還在公車站。",
+        "我上公車了！"
+      ],
+      "zh-CN": [
+        "Max 正在公交站从出租车换乘公交车。我要他真正搭上公交车，不只是离开出租车。我该请他怎么做？",
+        "我又坐回出租车里了！",
+        "我下了出租车，但还在公交站。",
+        "我上公交车了！"
+      ],
+      "ja": [
+        "マックスはバス停でタクシーからバスに乗り換えるところだ。タクシーを降りるだけでなく、実際にバスに乗ってほしい。何と言えばいい？",
+        "またタクシーに乗っちゃった！",
+        "タクシーは降りたけど、まだバス停だよ。",
+        "バスに乗ったよ！"
+      ],
+      "ko": [
+        "맥스는 버스 정류장에서 택시에서 버스로 갈아타려 해. 그냥 택시에서 내리는 게 아니라 실제로 버스에 타게 하고 싶어. 뭐라고 말할까?",
+        "택시에 다시 탔어!",
+        "택시에서 내렸지만 아직 정류장에 있어.",
+        "버스에 탔어!"
+      ],
+      "es": [
+        "Max cambia del taxi al autobús en la parada. Quiero que suba al autobús, no que solo salga del taxi. ¿Qué le digo que haga?",
+        "¡He vuelto a entrar en el taxi!",
+        "He salido del taxi, pero sigo en la parada.",
+        "¡Ya estoy en el autobús!"
+      ],
+      "fr": [
+        "Max passe du taxi au bus à l'arrêt de bus. Je veux qu'il monte vraiment dans le bus, pas qu'il descende seulement du taxi. Que lui dire de faire ?",
+        "Je suis remonté dans le taxi !",
+        "Je suis descendu du taxi, mais je suis toujours à l'arrêt.",
+        "Je suis dans le bus maintenant !"
+      ],
+      "de": [
+        "Max steigt an der Haltestelle vom Taxi in den Bus um. Er soll tatsächlich in den Bus einsteigen, nicht nur aus dem Taxi aussteigen. Was sage ich ihm?",
+        "Ich sitze wieder im Taxi!",
+        "Ich bin aus dem Taxi ausgestiegen, aber noch an der Haltestelle.",
+        "Jetzt bin ich im Bus!"
+      ],
+      "id": [
+        "Max akan berpindah dari taksi ke bus di halte. Aku ingin dia benar-benar naik bus, bukan sekadar turun dari taksi. Apa yang kukatakan?",
+        "Aku masuk ke taksi lagi!",
+        "Aku sudah turun dari taksi, tapi masih di halte.",
+        "Aku sudah naik bus!"
+      ],
+      "pt-BR": [
+        "Max está trocando o táxi pelo ônibus no ponto. Quero que ele embarque no ônibus, não que só saia do táxi. O que digo a ele?",
+        "Entrei no táxi de novo!",
+        "Saí do táxi, mas continuo no ponto.",
+        "Já estou no ônibus!"
+      ],
+      "th": [
+        "แม็กซ์กำลังเปลี่ยนจากแท็กซี่ไปขึ้นรถเมล์ที่ป้าย ฉันอยากให้เขาขึ้นรถเมล์จริงๆ ไม่ใช่แค่ลงจากแท็กซี่ ควรบอกเขาว่าอย่างไร?",
+        "ฉันกลับเข้าไปในแท็กซี่แล้ว!",
+        "ฉันลงจากแท็กซี่แล้ว แต่ยังอยู่ที่ป้ายรถเมล์",
+        "ฉันขึ้นรถเมล์แล้ว!"
+      ],
+      "vi": [
+        "Max đang chuyển từ taxi sang xe buýt tại trạm xe. Tôi muốn cậu ấy thực sự lên xe buýt, không chỉ xuống khỏi taxi. Tôi nên bảo cậu ấy làm gì?",
+        "Tôi lại vào taxi rồi!",
+        "Tôi đã ra khỏi taxi, nhưng vẫn còn ở trạm xe.",
+        "Tôi lên xe buýt rồi!"
+      ]
+    }
+  },
+  "come-back": {
+    "question": "I'm staying here. Max is heading back to the café for his wallet. I want him to come all the way back to me with a brownie in his hands. What should I say?",
+    "choices": [
+      {
+        "label": "Come back when you're done.",
+        "reply": "I'm home, but I didn't bring a snack.",
+        "correct": false,
+        "visual": {
+          "action": "walk",
+          "prop": "cafe",
+          "actor": "cat",
+          "from": "outside",
+          "to": "duck",
+          "caption": "Back, empty-handed"
+        }
+      },
+      {
+        "label": "Go back to the café.",
+        "reply": "Okay, I'm at the café now!",
+        "correct": false,
+        "visual": {
+          "action": "walk",
+          "prop": "cafe",
+          "actor": "cat",
+          "from": "duck",
+          "to": "outside",
+          "caption": "Back there"
+        }
+      },
+      {
+        "label": "Bring back a brownie.",
+        "reply": "I'm back, and here's your brownie!",
+        "correct": true,
+        "visual": {
+          "action": "carry",
+          "prop": "cake",
+          "actor": "cat",
+          "from": "outside",
+          "to": "duck",
+          "caption": "Brownie delivered"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "我留在這裡。Max 要回咖啡店拿錢包。我想讓他帶著一塊布朗尼回到我身邊。我該怎麼說？",
+        "我回來了，但我沒帶點心。",
+        "好，我現在到咖啡店了！",
+        "我回來了，這是你的布朗尼！"
+      ],
+      "zh-CN": [
+        "我留在这里。Max 要回咖啡店拿钱包。我想让他带着一块布朗尼回到我身边。我该怎么说？",
+        "我回来了，但我没带点心。",
+        "好，我现在到咖啡店了！",
+        "我回来了，这是你的布朗尼！"
+      ],
+      "ja": [
+        "私はここに残る。マックスは財布を取りにカフェに戻る。ブラウニーを手に持って私の所まで帰ってきてほしい。何と言えばいい？",
+        "帰ってきたけど、おやつは持ってないよ。",
+        "了解、今カフェに着いたよ！",
+        "ただいま、はいブラウニー！"
+      ],
+      "ko": [
+        "나는 여기 있을 거야. 맥스는 지갑을 가지러 카페로 돌아가. 맥스가 브라우니를 들고 나에게 돌아오길 원해. 뭐라고 말할까?",
+        "돌아왔지만 간식은 안 가져왔어.",
+        "좋아, 이제 카페에 도착했어!",
+        "돌아왔어, 여기 네 브라우니!"
+      ],
+      "es": [
+        "Me quedo aquí. Max vuelve a la cafetería a por su cartera. Quiero que regrese hasta mí con un brownie en las manos. ¿Qué le digo?",
+        "Ya volví, pero no traje nada para picar.",
+        "¡Vale, ya estoy en la cafetería!",
+        "¡Volví, y aquí tienes tu brownie!"
+      ],
+      "fr": [
+        "Je reste ici. Max retourne au café récupérer son portefeuille. Je veux qu'il revienne jusqu'à moi avec un brownie dans les mains. Que lui dire ?",
+        "Je suis de retour, mais je n'ai pas rapporté de goûter.",
+        "D'accord, je suis au café maintenant !",
+        "Me revoilà, et voilà ton brownie !"
+      ],
+      "de": [
+        "Ich bleibe hier. Max geht zurück ins Café, um seine Brieftasche zu holen. Er soll mit einem Brownie in der Hand zu mir zurückkommen. Was sage ich?",
+        "Ich bin zurück, habe aber keinen Snack mitgebracht.",
+        "Okay, ich bin jetzt im Café!",
+        "Ich bin zurück und hier ist dein Brownie!"
+      ],
+      "id": [
+        "Aku tetap di sini. Max kembali ke kafe untuk mengambil dompetnya. Aku ingin dia kembali kepadaku sambil membawa brownies. Apa yang kukatakan?",
+        "Aku sudah kembali, tapi tidak membawa camilan.",
+        "Baik, sekarang aku di kafe!",
+        "Aku kembali, ini brownies-mu!"
+      ],
+      "pt-BR": [
+        "Vou ficar aqui. Max vai voltar ao café para pegar a carteira. Quero que ele volte até mim com um brownie nas mãos. O que digo?",
+        "Já voltei, mas não trouxe nenhum lanche.",
+        "Certo, já estou no café!",
+        "Voltei, e aqui está o seu brownie!"
+      ],
+      "th": [
+        "ฉันจะอยู่ที่นี่ แม็กซ์กำลังกลับไปคาเฟ่เอากระเป๋าสตางค์ ฉันอยากให้เขากลับมาหาฉันโดยถือบราวนี่มาด้วย ควรพูดอย่างไร?",
+        "ฉันกลับมาแล้ว แต่ไม่ได้เอาขนมมาด้วย",
+        "โอเค ฉันถึงคาเฟ่แล้ว!",
+        "ฉันกลับมาแล้ว นี่บราวนี่ของคุณ!"
+      ],
+      "vi": [
+        "Tôi sẽ ở đây. Max quay lại quán cà phê lấy ví. Tôi muốn cậu ấy quay về chỗ tôi với một miếng brownie trên tay. Tôi nên nói gì?",
+        "Tôi về rồi, nhưng không mang đồ ăn vặt.",
+        "Được, tôi đang ở quán cà phê rồi!",
+        "Tôi về rồi, đây là brownie của bạn!"
+      ]
+    }
+  },
+  "sit-down": {
+    "question": "Max is already sitting in his chair. I want him to keep exactly that position while we take a photo. No standing up and no changing chairs. What should I say?",
+    "choices": [
+      {
+        "label": "Stand up for the photo.",
+        "reply": "I'm on my feet!",
+        "correct": false,
+        "visual": {
+          "action": "stand",
+          "prop": "chair",
+          "actor": "cat",
+          "from": "near",
+          "to": "top",
+          "caption": "Standing"
+        }
+      },
+      {
+        "label": "Sit down in the other chair.",
+        "reply": "I found another seat over here!",
+        "correct": false,
+        "visual": {
+          "action": "sit",
+          "prop": "chair",
+          "actor": "cat",
+          "from": "near",
+          "to": "right",
+          "caption": "Different chair"
+        }
+      },
+      {
+        "label": "Stay seated right there.",
+        "reply": "Still in this chair. I didn't move!",
+        "correct": true,
+        "visual": {
+          "action": "sit",
+          "prop": "chair",
+          "actor": "cat",
+          "from": "near",
+          "to": "near",
+          "caption": "Same chair"
+        }
+      }
+    ],
+    "translations": {
+      "zh-TW": [
+        "Max 已經坐在椅子上了。拍照時我要他維持原本的位置，不能站起來也不能換椅子。我該怎麼說？",
+        "我站起來了！",
+        "我到這邊另一張椅子上坐了！",
+        "我仍然坐在這張椅子上，完全沒動！"
+      ],
+      "zh-CN": [
+        "Max 已经坐在椅子上了。拍照时我要他维持原来的位置，不能站起来也不能换椅子。我该怎么说？",
+        "我站起来了！",
+        "我到这边另一张椅子上坐了！",
+        "我仍然坐在这张椅子上，完全没动！"
+      ],
+      "ja": [
+        "マックスはもう椅子に座っている。写真を撮る間、その位置のままでいてほしい。立ち上がらず、椅子も変えない。何と言えばいい？",
+        "立ったよ！",
+        "こっちの別の椅子に座ったよ！",
+        "同じ椅子にいるよ。動いてないよ！"
+      ],
+      "ko": [
+        "맥스는 이미 의자에 앉아 있어. 사진을 찍는 동안 정확히 그 자리에 머물게 하고 싶어. 일어나거나 의자를 바꾸면 안 돼. 뭐라고 말할까?",
+        "일어났어!",
+        "이쪽의 다른 의자에 앉았어!",
+        "여전히 이 의자야. 안 움직였어!"
+      ],
+      "es": [
+        "Max ya está sentado en su silla. Quiero que mantenga exactamente esa posición mientras hacemos una foto. Nada de levantarse ni cambiar de silla. ¿Qué le digo?",
+        "¡Estoy de pie!",
+        "¡Me he sentado en otra silla por aquí!",
+        "Sigo en esta silla. ¡No me he movido!"
+      ],
+      "fr": [
+        "Max est déjà assis sur sa chaise. Je veux qu'il garde exactement cette position pendant la photo. Il ne doit ni se lever ni changer de chaise. Que lui dire ?",
+        "Je suis debout !",
+        "J'ai trouvé une autre chaise par ici !",
+        "Toujours sur cette chaise. Je n'ai pas bougé !"
+      ],
+      "de": [
+        "Max sitzt schon auf seinem Stuhl. Für das Foto soll er genau so bleiben, weder aufstehen noch den Stuhl wechseln. Was sage ich?",
+        "Ich stehe!",
+        "Ich sitze jetzt auf einem anderen Stuhl hier drüben!",
+        "Noch auf demselben Stuhl. Ich habe mich nicht bewegt!"
+      ],
+      "id": [
+        "Max sudah duduk di kursinya. Aku ingin dia tetap di posisi yang sama saat kita berfoto. Jangan berdiri atau berganti kursi. Apa yang kukatakan?",
+        "Aku sudah berdiri!",
+        "Aku menemukan kursi lain di sini!",
+        "Aku masih di kursi ini. Aku tidak bergerak!"
+      ],
+      "pt-BR": [
+        "Max já está sentado na cadeira. Quero que ele fique exatamente nessa posição enquanto tiramos a foto. Nada de se levantar ou mudar de cadeira. O que digo?",
+        "Estou de pé!",
+        "Achei outra cadeira aqui!",
+        "Continuo nesta cadeira. Nem me mexi!"
+      ],
+      "th": [
+        "แม็กซ์นั่งบนเก้าอี้อยู่แล้ว ฉันอยากให้เขาอยู่ในท่าเดิมขณะถ่ายภาพ ห้ามยืนขึ้นหรือเปลี่ยนเก้าอี้ ควรพูดอย่างไร?",
+        "ฉันยืนขึ้นแล้ว!",
+        "ฉันไปนั่งอีกเก้าอี้ทางนี้แล้ว!",
+        "ยังอยู่เก้าอี้ตัวเดิม ฉันไม่ได้ขยับเลย!"
+      ],
+      "vi": [
+        "Max đã ngồi trên ghế. Tôi muốn cậu ấy giữ đúng vị trí đó trong lúc chụp ảnh. Không đứng dậy hay đổi ghế. Tôi nên nói gì?",
+        "Tôi đã đứng dậy rồi!",
+        "Tôi tìm được một ghế khác bên này!",
+        "Vẫn trên ghế này. Tôi không hề di chuyển!"
+      ]
+    }
+  }
+}
