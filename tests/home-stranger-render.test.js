@@ -3,10 +3,15 @@ const assert=require("node:assert/strict");
 const {readFileSync}=require("node:fs");
 const Module=require("node:module");
 const path=require("node:path");
+const {stripTypeScriptTypes}=require("node:module");
 const React=require("react");
 const {renderToStaticMarkup}=require("react-dom/server");
 const ts=require("typescript");
 
+function loadActivity(localStorage,sessionStorage){
+ const source=stripTypeScriptTypes(readFileSync("web-spa/src/lib/previousCrewActivity.ts","utf8"),{mode:"strip"}).replace(/^export /gm,"");
+ return new Function("localStorage","sessionStorage",source+"\nreturn hasPreviousCrewActivity;")(localStorage,sessionStorage);
+}
 function loadMessage(){
  const file=path.resolve("web-spa/src/pages/HomeStrangerMessage.tsx");
  const source=readFileSync(file,"utf8");
@@ -30,10 +35,7 @@ function storage(entries=[]){
 test("new visitor renders stranger message when only default teacher persist key exists",()=>{
  const localStorage=storage([["crew_teacher_spa_state","{}"]]);
  const sessionStorage=storage();
- const source=ts.transpileModule(readFileSync("web-spa/src/lib/previousCrewActivity.ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
- const context={localStorage,sessionStorage,exports:{}};
- new Function("exports","localStorage","sessionStorage",source+"\nreturn exports.hasPreviousCrewActivity;")(context.exports,localStorage,sessionStorage);
- assert.equal(context.exports.hasPreviousCrewActivity(),false);
+ assert.equal(loadActivity(localStorage,sessionStorage)(),false);
  const Message=loadMessage();
  const html=renderToStaticMarkup(React.createElement(Message,{title:"A first line starts here",description:"Try one short sentence with a tutor.",cta:"Find my first line",onClick:()=>{}}));
  assert.match(html,/<h2>A first line starts here<\/h2>/);
@@ -43,9 +45,5 @@ test("new visitor renders stranger message when only default teacher persist key
 
 test("real teacher activity still suppresses the stranger message",()=>{
  const localStorage=storage([["crew_teacher_spa_state","{}"],["crew_teacher_custom_profile","{}"]]);
- const sessionStorage=storage();
- const source=ts.transpileModule(readFileSync("web-spa/src/lib/previousCrewActivity.ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
- const exports={};
- new Function("exports","localStorage","sessionStorage",source+"\nreturn exports.hasPreviousCrewActivity;")(exports,localStorage,sessionStorage);
- assert.equal(exports.hasPreviousCrewActivity(),true);
+ assert.equal(loadActivity(localStorage,storage())(),true);
 });
