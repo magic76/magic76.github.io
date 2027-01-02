@@ -78,3 +78,9 @@
 .duck-godot-board[data-dense] .duck-board-translation{font-size:clamp(10px,3.4cqw,16px)}
 .duck-godot-caption .duck-board-translation{color:#31584a;margin-top:3px;font-size:13px}
 .duck-show-text-fallback .duck-board-translation{font-size:clamp(14px,4vw,20px)}
+
+/* Full-sentence action choices, unlike the short vocabulary tile grid. */
+.duck-show-choice-panel[data-action-quiz] .duck-show-choice-options{grid-template-columns:minmax(0,1fr);gap:6px}
+.duck-show-choice-panel[data-action-quiz] .duck-show-choice-options button{min-height:44px;text-align:left;font-size:14px;padding:8px 12px}
+.duck-show-choice-panel[data-action-quiz] .duck-show-choice-options button:disabled{cursor:default}
+.duck-action-quiz-goal{color:var(--text)!important;line-height:1.4!important}

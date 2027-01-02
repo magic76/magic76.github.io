@@ -55,6 +55,7 @@ func _run() -> void:
 	assert(_check_shopping(stage))
 	assert(_check_wakeup(stage))
 	assert(_check_pizza(stage))
+	assert(_check_take_actions(stage))
 	stage._cache.free()
 	stage.free()
 	print("Godot readiness, quiz, timed cues, arm reach, acting, facial motion, fitting and wake-up passed")
@@ -320,4 +321,36 @@ func _check_pizza(stage) -> bool:
 	stage._tips_beat_id = "pizza-give"
 	stage._step_actors(0.1)
 	assert(stage._duck_rig._action == "point" and stage._cat_rig._action == "pickup", "Give uses existing handoff rigs")
+	return true
+
+
+func _check_take_actions(stage) -> bool:
+	stage._mode = "tips"
+	stage._tips_lesson = "take"
+	stage._reduced = false
+	stage._choosing = false
+	stage._playing = true
+	stage._tips_beat_id = "take-carry"
+	stage._beat_age = 0.0
+	var start: Dictionary = stage._take_state()
+	assert(start["stairs"] and start["cat_pos"].x < 0.8 and start["cake"] == "handoff")
+	stage._beat_age = 2.3
+	var end: Dictionary = stage._take_state()
+	assert(end["cat_pos"].x > 1.0 and end["cat_pos"].y < start["cat_pos"].y and end["cat"] == "walk")
+	stage._tips_beat_id = "take-bite"
+	stage._beat_age = 0.8
+	assert(not stage._take_state()["bite"] and stage._take_state()["cake"] == "mouth")
+	stage._beat_age = 1.5
+	assert(stage._take_state()["bite"] and stage._take_state()["duck"] == "shared_surprised")
+	stage._tips_beat_id = "take-hold"
+	stage._beat_age = 2.3
+	var hold: Dictionary = stage._take_state()
+	assert(is_equal_approx(hold["cat_pos"].x, 0.74) and not hold["bite"] and not hold["stairs"] and hold["cake"] == "handoff")
+	stage._tips_beat_id = "take-scene-quiz"
+	assert(stage._take_state()["cake"] == "duck")
+	stage._tips_beat_id = "take-carry"
+	stage._reduced = true
+	stage._beat_age = 0.0
+	assert(stage._take_state()["cat_pos"].x > 1.0, "Reduced motion still shows the consequence")
+	stage._reduced = false
 	return true

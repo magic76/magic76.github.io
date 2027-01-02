@@ -3,9 +3,10 @@ import type {PictureEnglishLesson} from "./pictureEnglishTypes";
 import type {PictureStory} from "./pictureStoryData";
 import type {ShowSceneBeat} from "./useDuckShowCanvas";
 import {resolveDuckTheaterScene} from "./duckTheaterScenes";
+import {takeChoiceLesson} from "./takeChoiceLesson";
 import type {Story} from "./duckClassScripts";
 
-export function storyBeats(row:PictureStory,zh:boolean,lines?:string[]):ShowSceneBeat[]{
+export function storyBeats(row:PictureStory,zh:boolean,lines?:string[],locale=zh?"zh-TW":"en"):ShowSceneBeat[]{
  if(row.id==="get"){
   const [get,give,giveBack]=row.examples;
   const script:[
@@ -601,22 +602,23 @@ export function storyBeats(row:PictureStory,zh:boolean,lines?:string[]):ShowScen
  const turns=sceneTurns[row.id];
  if(turns){
   const quizTurns:DialogueTurn[]=[["quiz","duck",4],["repeat","duck",1+row.answer],["recap","duck",5]];
+  const takeQuiz=row.id==="take"?takeChoiceLesson(locale):null;
   const earlyQuizTurns:DialogueTurn[]=row.id==="wake-up"?[
    ["quiz-wake","duck",6,"My eyes just opened. What did I do?","眼睛剛睜開，發生了哪個動作？"],
    ["quiz-bed","duck",7,"One more video under the blanket. What do I do next?","還窩在被子裡滑手機，我繼續做什麼？"]
   ]:[];
   return [...turns,...earlyQuizTurns,...quizTurns].map(([id,speaker,slot,authoredEn,authoredZh,exampleSlot])=>{
    const example=slot>=1&&slot<=3?row.examples[slot-1]:exampleSlot?row.examples[exampleSlot-1]:undefined;
-   const en=authoredEn??(slot===4?row.question:slot===5?row.recap:example?.[1]??"");
+   const en=takeQuiz&&id==="quiz"?takeQuiz.question:authoredEn??(slot===4?row.question:slot===5?row.recap:example?.[1]??"");
    const translation=authoredZh??(slot===4?row.questionZh:slot===5?row.recapZh:example?.[2]??"");
    const cue:ShowSceneBeat["cue"]=id.startsWith("quiz")?"answer":id==="repeat"?"repeat":id==="recap"?"recap":"teach";
    const pauseMs=cue==="answer"?10000:cue==="repeat"?3500:500;
    const cardText=cue==="recap"?row.examples.map(item=>item[0]).join(" / "):example?.[0]??"";
    const duckAction:DuckAction=cue==="answer"?"think":cue==="recap"?"celebrate":speaker==="cat"?"idle":example?"point":/[!?]$/.test(en)?"surprised":"talk";
-   return {id:row.id+"-scene-"+id,speaker,subtitleEn:en,subtitleZh:lines?.[slot]??(zh?translation:""),
+   return {id:row.id+"-scene-"+id,speaker,subtitleEn:en,subtitleZh:takeQuiz&&id==="quiz"?takeQuiz.translation:lines?.[slot]??(zh?translation:""),
     actLabel:speaker==="cat"?(zh?"小貓":"Cat"):(zh?"小鴨老師":"Duck tutor"),speechText:en,speechLang:"en",cue,
     cardText,duckAction,pose:"card_focus",prop:"card",pauseMs,holdMs:Math.max(2200,en.split(/\s+/).length*440)+pauseMs,
-    ...(cue==="answer"?{answerChoices:row.examples.map(([label],i)=>({label,correct:i===(id==="quiz-wake"?0:id==="quiz-bed"?1:row.answer)}))}:{})};
+    ...(cue==="answer"?{answerChoices:takeQuiz&&id==="quiz"?takeQuiz.choices:row.examples.map(([label],i)=>({label,correct:i===(id==="quiz-wake"?0:id==="quiz-bed"?1:row.answer)}))}:{})};
   });
  }
  const beats:ShowSceneBeat[]=[];

@@ -37,6 +37,7 @@ var _duck_action := "idle"
 var _tips_lesson := ""
 var _tips_beat := 0
 var _tips_beat_id := ""
+const TAKE_CAKE_URL := "/images/duck-theater-v2/prop_cake.webp"
 var _reduced := false
 var _playing := true
 var _speaking := false
@@ -192,6 +193,8 @@ func _apply_tips_directive(d: Dictionary) -> void:
 	_tips_lesson = str(d.get("lessonId", ""))
 	_tips_beat = int(d.get("beatIndex", 0))
 	_tips_beat_id = str(d.get("beatId", ""))
+	if _tips_lesson == "take":
+		_cache.request_texture(TAKE_CAKE_URL)
 	_speaker = str(d.get("speaker", "none"))
 	_classroom_bg_url = str(d.get("classroomBgUrl", ""))
 	_cat_student_url = str(d.get("catStudentUrl", ""))
@@ -497,6 +500,10 @@ func _step_actors(delta: float) -> void:
 		var pizza := _pizza_state()
 		duck_pose = str(pizza["duck"])
 		cat_pose = str(pizza["cat"])
+	if _mode == "tips" and _tips_lesson == "take":
+		var take := _take_state()
+		duck_pose = str(take["duck"])
+		cat_pose = str(take["cat"])
 	var waiting := _choosing and not wakeup and (_picked_state == "none" or (_hop <= 0.0 and _wobble <= 0.0 and _particles.is_empty()))
 	_duck_rig.step(delta, duck_pose, _speaking and _speaker == "duck", waiting, _reduced)
 	_cat_rig.step(delta, cat_pose, _speaking and _speaker == "cat", waiting, _reduced)
@@ -633,6 +640,11 @@ func _draw_tips_stage(view: Vector2) -> void:
 	var duck_h := view.y * (0.39 if use_wall_board else 0.44 * _duck_scale)
 	var prop_h := view.y * 0.28 * _prop_scale
 
+	if _tips_lesson == "take":
+		_draw_take_stage(view, duck_pos, duck_h)
+		_draw_ambient_light(view)
+		return
+
 	if use_wall_board:
 		_draw_duck_character(view, duck_pos, duck_h, _speaking and _speaker != "cat", true)
 	elif _prop_depth == "inside":
@@ -736,6 +748,70 @@ func _draw_wakeup_stage(view: Vector2) -> void:
 
 # The prop and acting cues share authored semantic beat IDs, not lesson
 # array positions. Old cached clients retain their previous seven-beat cues.
+# The choice's semantic beat ID controls the whole action. The actor does
+# exactly what was requested, rather than playing a generic red/green reaction.
+func _take_state() -> Dictionary:
+	var age := 2.6 if _reduced else _beat_age
+	var state := {"duck": _duck_action, "cat": "student", "cat_pos": Vector2(0.74, 0.79), "cake": "duck", "bite": false, "stairs": false}
+	match _tips_beat_id:
+		"take-scene-offer", "take-scene-quiz":
+			state.merge({"duck": "pickup", "cat": "shared_think"}, true)
+		"take-scene-hold", "take-scene-stay", "take-scene-repeat", "take-hold":
+			state.merge({"duck": "nod", "cat": "pickup", "cake": "handoff"}, true)
+		"take-scene-upstairs", "take-carry":
+			var climb := smoothstep(0.55, 1.9, age)
+			state.merge({"duck": "shared_surprised", "cat": "pickup" if age < 0.55 else "walk", "cat_pos": Vector2(lerpf(0.74, 1.12, climb), lerpf(0.79, 0.65, climb)), "cake": "handoff", "stairs": true}, true)
+		"take-scene-take":
+			state.merge({"duck": "point", "cat": "pickup", "cake": "cat"}, true)
+		"take-scene-bite", "take-scene-too-late", "take-bite":
+			state.merge({"duck": "shared_surprised", "cat": "pickup" if age < 1.35 else "cheer", "cake": "mouth", "bite": age >= 1.35}, true)
+		"take-scene-lunch":
+			state.merge({"duck": "shake", "cat": "shared_think", "cake": "mouth", "bite": true}, true)
+	return state
+
+func _draw_take_stage(view: Vector2, duck_pos: Vector2, duck_h: float) -> void:
+	var state := _take_state()
+	var age := 2.6 if _reduced else _beat_age
+	var cat_pos := Vector2(state["cat_pos"]) * view
+	if bool(state["stairs"]):
+		# Four visible steps make the direction of the mistake unmistakable.
+		for i in range(4):
+			var x := view.x * (0.82 + i * 0.052)
+			var y := view.y * (0.80 - i * 0.037)
+			draw_rect(Rect2(x, y, view.x * 0.058, view.y * 0.12 + i * view.y * 0.037), Color("#ba8757"))
+			draw_rect(Rect2(x, y, view.x * 0.058, view.y * 0.012), Color("#ecc394"))
+	_draw_duck_character(view, duck_pos, duck_h, _speaking and _speaker == "duck", true)
+	if _coat != "classic" and _cat_rig.is_ready(_cache):
+		_cat_rig.draw_puppet(self, _cache, cat_pos, view.y * 0.35, _current_cam_xform(view))
+	elif not _cat_student_url.is_empty():
+		var cat_spec := {"url": _cat_student_url, "frame": 0, "cols": 3, "rows": 2, "animateAll": true, "loop": true}
+		_draw_sheet(cat_spec, cat_pos, view.y * 0.28, _speaker == "cat" and _speaking)
+	var duck_grip := duck_pos + Vector2(view.x * 0.10, -view.y * 0.10)
+	var cat_grip := cat_pos + Vector2(-view.x * 0.075, -view.y * 0.10)
+	if _coat != "classic" and _duck_rig.is_ready(_cache) and _cat_rig.is_ready(_cache):
+		duck_grip = _duck_rig.grip
+		cat_grip = _cat_rig.grip
+	var cake_pos := duck_grip
+	var cake_height := view.y * 0.13
+	if state["cake"] == "cat":
+		cake_pos = cat_grip
+	elif state["cake"] == "handoff":
+		cake_pos = duck_grip.lerp(cat_grip, smoothstep(0.0, 0.50, age))
+	elif state["cake"] == "mouth":
+		var handoff := duck_grip.lerp(cat_grip, smoothstep(0.0, 0.45, age))
+		var mouth := cat_pos + Vector2(-view.x * 0.035, -view.y * 0.22)
+		cake_pos = handoff.lerp(mouth, smoothstep(0.55, 1.35, age))
+		if bool(state["bite"]):
+			cake_pos = cat_grip
+			cake_height *= 0.48
+			# A visible burst of crumbs and a much smaller remaining piece.
+			for i in range(7):
+				var progress := clampf((age - 1.35) / 0.85, 0.0, 1.0)
+				var angle := float(i) * 0.77 + 0.4
+				var offset := Vector2(cos(angle), -sin(angle)) * view.y * (0.028 + progress * 0.12)
+				draw_circle(mouth + offset, view.y * 0.008, Color("#be8656"))
+	_draw_prop_texture(TAKE_CAKE_URL, cake_pos, cake_height)
+
 func _pizza_state() -> Dictionary:
 	var beat := _tips_beat_id
 	if beat.begins_with("get-") or beat.is_empty():
