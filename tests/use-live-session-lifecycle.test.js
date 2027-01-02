@@ -159,6 +159,7 @@ function harness({
     "./callConnectionQuality.mjs":require("../web-spa/src/live/callConnectionQuality.mjs"),
     "./conversationFlow": { ConversationFlowState: class { observe() {} } },
     "./grounding": {},
+    "./sessionRecall.mjs": require("../web-spa/src/live/sessionRecall.mjs"),
     "./learningFeedback.mjs": require("../web-spa/src/live/learningFeedback.mjs"),
     "./inputTranscriptionLanguageCodes": captionLanguages,
     "./secondLiveProvider": {correctWithProvider:async()=>[]},
@@ -537,11 +538,11 @@ test("manual interrupt freezes the visible partial turn and opens a separate cap
 
 const freeGrant={token:"koolo-relay-v1."+"a".repeat(16)+"."+"b".repeat(32)+".0",model:"gemini-4-live",seconds:20,issuedAt:"",expiresAt:"",meteredVoice:true,paidContinuation:true,learningFeedback:true};
 const paidGrant={...freeGrant,token:["koolo-paid-relay-v1","f0-l1-vnone-a0","abc","def","0"].join("."),source:"paid",seconds:300};
-test("compact context follows the opted-in metered free teacher session, not paid, BYOK or other modes",async()=>{
+test("old grants preserve their context profiles; direct conversational Live 4 uses C",async()=>{
  for(const [name,key,config,grant,textOnly,expected] of [
   ["free","","teacher",freeGrant,false,true],
   ["paid","","teacher",paidGrant,false,false],
-  ["BYOK","test-key","teacher",undefined,false,false],
+  ["BYOK","test-key","teacher",undefined,false,true],
   ["friend","","friend-zoe",freeGrant,false,false],
   ["text","","teacher",freeGrant,true,false],
   ["legacy","","teacher",{...freeGrant,token:"legacy",meteredVoice:undefined},false,false],
@@ -1328,4 +1329,21 @@ test("short speech retry hint clears pending recognition but accepts a late tran
  options.onOutputTranscript("Great!");
  assert.equal(app.render().output,"Great!");
  await app.render().stop();
+});
+
+test("C profile is shared across confirmed free, paid and direct teacher, course and friend calls",async()=>{
+ const {MEMORY_TOOL}=require("../web-spa/src/live/sessionRecall.mjs");
+ for(const [page,grant,key] of [["teacher",{...freeGrant,sessionRecall:true},""],["teacher",{...paidGrant,token:paidGrant.token.replace("-a0.","-a0-r1."),sessionRecall:true},""],["teacher_textbook",{...freeGrant,sessionRecall:true,teacherVisual:"course"},""],["friend-zoe",{...freeGrant,sessionRecall:true},""],["teacher",undefined,"test-key"],["friend-zoe",undefined,"test-key"]]){
+  const app=harness({key});const live=app.render({pageKey:page});await live.start(grant);
+  const o=app.sessions.at(-1).options;assert.equal(o.compactContext,true,page);assert.ok(o.tools.flatMap(g=>g.functionDeclarations||[]).some(t=>t.name===MEMORY_TOOL),page);
+  assert.equal(o.onToolCall({name:MEMORY_TOOL,args:{query:"train"}}).excerpts.length,0);
+  const completed={input:"My train leaves Tuesday",output:"Great",id:"1"};o.onTranscriptTurn(completed,[completed]);o.onTurnComplete({...completed,hasValidOutput:true,hadAudio:true});
+  const reply=o.onToolCall({name:MEMORY_TOOL,args:{query:"train"}});assert.equal(reply.excerpts.length,1);assert.equal(reply.excerpts[0].text,completed.input);
+  assert.equal(o.onToolCall({name:MEMORY_TOOL,args:{query:"train"}}).ok,true);assert.equal(o.onToolCall({name:MEMORY_TOOL,args:{query:"train"}}).ok,false);
+  await live.stop();assert.equal(o.onToolCall({name:MEMORY_TOOL,args:{query:"train"}}).ok,false);
+ }
+ for(const [page,grant,text,extra] of [["teacher",{...freeGrant,sessionRecall:true},true,{}],["teacher",{...freeGrant,sessionRecall:true,teacherVisual:"assessment"},false,{promptMode:"english-assessment"}],["teacher",{...freeGrant,sessionRecall:true,partnerToken:"other"},false,{}],["live-translation",undefined,false,{}]]){
+  const app=harness();const live=app.render({pageKey:page,...extra});await live.start(grant,text);const o=app.sessions.at(-1).options;
+  assert.ok(!(o.tools||[]).flatMap(g=>g.functionDeclarations||[]).some(t=>t.name===MEMORY_TOOL));await live.stop();
+ }
 });

@@ -191,7 +191,7 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
     const isPageHidden=():boolean=>document.visibilityState==="hidden";
     if(isPageHidden()){setPhase("ready");return}
     stage="token";setStartStage(stage);tokenRequested=true;
-    const data=await requestPaidVoiceGrant({role,friendMemory,learningFeedback,teacherVisual:role==="teacher"?teacherVisual:undefined,auxiliary:teacherAuxiliary,wordGame});
+    const data=await requestPaidVoiceGrant({role,sessionRecall:!wordGame&&teacherVisual!=="assessment",friendMemory,learningFeedback,teacherVisual:role==="teacher"?teacherVisual:undefined,auxiliary:teacherAuxiliary,wordGame});
     if(!active.current)return;
     // An unused proof does not reserve or charge purchased time.
     if(isPageHidden()){setPhase("ready");return}
@@ -227,7 +227,7 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
    stage="token";setStartStage(stage);tokenRequested=true;
    const {res,data}=await guestStartRequest(async signal=>{
     const res=await fetch(GUEST_TOKEN_ENDPOINT,{method:"POST",cache:"no-store",signal,
-     headers:{"content-type":"application/json"},body:JSON.stringify({...(verificationRequired?{challengeToken:challenge}:{}),...(meteredVoice?{meteredVoice:true,...(meteredAdmin?{meteredAdmin:true}:{})}:{}),...(friendMemory?{role,friendMemory:true}:{}),...(learningFeedback?{role,learningFeedback:true}:{}),...(role==="teacher"&&teacherVisual?{role,teacherVisual}:{}),...(teacherAuxiliary?{role,teacherAuxiliary:true}:{}),...(authTicket?{authTicket}:{}),...(wordGame?{role,wordGame}:{})})});
+     headers:{"content-type":"application/json"},body:JSON.stringify({...(meteredVoice&&!meteredAdmin&&!wordGame&&teacherVisual!=="assessment"?{role,sessionRecall:true}:{}),...(verificationRequired?{challengeToken:challenge}:{}),...(meteredVoice?{meteredVoice:true,...(meteredAdmin?{meteredAdmin:true}:{})}:{}),...(friendMemory?{role,friendMemory:true}:{}),...(learningFeedback?{role,learningFeedback:true}:{}),...(role==="teacher"&&teacherVisual?{role,teacherVisual}:{}),...(teacherAuxiliary?{role,teacherAuxiliary:true}:{}),...(authTicket?{authTicket}:{}),...(wordGame?{role,wordGame}:{})})});
     if(!res.headers.get("content-type")?.includes("application/json"))throw Error("invalid response");
     const data=await res.json() as GuestTrialGrant&{code?:string;error?:string};
     return {res,data};

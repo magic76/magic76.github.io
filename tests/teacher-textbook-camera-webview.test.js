@@ -323,7 +323,9 @@ test("all companion camera entrances use the shared platform gate or BYOK, while
  assert.match(page,/memberGate&&<GuestLiveStarter role="teacher" memberOnly teacherAuxiliary allowPaid autoStart=\{memberAutoStart\}/);
  assert.match(page,/setAuxiliaryToken\(grant.auxiliaryToken\);setMemberGranted\(true\);await live.start\(grant\)/);
  assert.match(page,/startCall\("photos",last\)/);
- assert.match(read("web-spa/src/live/useLiveSession.ts"),/requestPaidVoiceGrant\(\{role:[^,]*pageKey==="teacher_textbook"\?"teacher"/);
+ const live=read("web-spa/src/live/useLiveSession.ts");
+ assert.match(live,/const freeRole=memoryConfig\.pageKey\.startsWith\("teacher"\)\?"teacher"/);
+ assert.match(live,/requestPaidVoiceGrant\(\{role:freeRole\?\?undefined,sessionRecall:grant\?\.sessionRecall,/);
 });
 
 test("teacher camera fills the call and keeps the original controls above the camera",()=>{

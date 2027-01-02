@@ -104,3 +104,8 @@ test("single C five-turn report carries answer evidence and reload retains compl
  const summary=exportContextSummary(r,null,5,"C");assert.equal(summary.comparison,null);assert.ok(summary.C&&!summary.B&&!summary.undefined);assert.ok(summary.recallEvidence[0].output);
  assert.equal(restoreContextReport("invalid"),null);assert.equal(restoreContextReport(JSON.stringify({...report,a:{...r,rows:[]}})),null);
 });
+
+test("shared session recall finds multilingual and late-in-utterance evidence without inventing content",()=>{
+ const rows=[{index:1,input:"我星期二坐火車去海邊。"},{index:2,input:"We talked about lunch. ".repeat(20)+"The train leaves Friday."}];
+ assert.equal(recallSessionNotes(rows,"火車日期")[0].turn,1);assert.match(recallSessionNotes(rows,"train leaves")[0].text,/Friday/);assert.ok(recallSessionNotes(rows,"train leaves")[0].text.length<=240);
+});

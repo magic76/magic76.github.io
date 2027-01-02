@@ -39,8 +39,8 @@ export async function reconnectMemberVoice(owner:string,previous:GuestTrialGrant
    if((await bounded(fetchAccountSession())).user?.id!==owner||!live())return null;
    const scopes=follow?{
     role:follow.role,teacherAuxiliary:Boolean(previous.auxiliaryToken),teacherVisual:previous.teacherVisual,
-    learningFeedback:previous.learningFeedback,friendMemory:previous.friendMemory,wordGame:previous.wordGame,
-   }:{role:"teacher",teacherAuxiliary:Boolean(previous.auxiliaryToken),resumeFreeGrant:previous.token};
+    sessionRecall:previous.sessionRecall,learningFeedback:previous.learningFeedback,friendMemory:previous.friendMemory,wordGame:previous.wordGame,
+   }:{role:"teacher",sessionRecall:previous.sessionRecall,teacherAuxiliary:Boolean(previous.auxiliaryToken),resumeFreeGrant:previous.token};
    const response=await fetch(GUEST_TOKEN_ENDPOINT,{method:"POST",cache:"no-store",signal,headers:{"content-type":"application/json"},body:JSON.stringify({authTicket:ticket,meteredVoice:true,...scopes})});
    if(!response.ok||!live())return null;
    const next=await response.json() as GuestTrialGrant;

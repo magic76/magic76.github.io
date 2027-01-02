@@ -334,6 +334,7 @@
     if(prompt!==null)attempt.tracePromptCount=prompt;
     // Repeat the requested policy/source because the ring can discard setup.
     if(attempt.traceContextProfile)parts.push("contextProfile="+attempt.traceContextProfile,"source="+attempt.traceContextSource);
+    if(attempt.traceSessionRecall)parts.push("recall=on");
     voiceEvent(session,"context-usage "+parts.join(" "));
   }
   function voiceEvent(session,event,once){
@@ -662,7 +663,7 @@
       attempt.manualReplyOpen=false;attempt.readingPending=false;attempt.readingOpen=true;
       voiceTurn(this,true);
       attempt.startVisionSeq=this.visionSeq;
-      attempt.readingToolPending=false;attempt.openingToolPending=false;attempt.loopSuppressed=false;
+      attempt.readingToolPending=false;attempt.sessionRecallToolPending=false;attempt.openingToolPending=false;attempt.loopSuppressed=false;
       this.inputTurn="";this.voiceInputSeen=false;this.outputTurn="";this.textOutputSource="";
       this.rawOutputTurn="";
       this.currentTurnHadAudio=false;this.currentTurnHadValidOutput=false;
@@ -2220,14 +2221,14 @@
         if(attempt.nextPassageAccepted)this._finishSilentPassage(attempt);
         return;
       }
-      if((this.options.manualReading&&attempt.readingToolPending||attempt.openingProtected&&this._expectsOpeningQuote(attempt)&&attempt.openingToolPending)&&!this.currentTurnHadAudio&&!this.outputTurn.trim()&&!suppressOutput){
+      if((attempt.sessionRecallToolPending||this.options.manualReading&&attempt.readingToolPending||attempt.openingProtected&&this._expectsOpeningQuote(attempt)&&attempt.openingToolPending)&&!this.currentTurnHadAudio&&!this.outputTurn.trim()&&!suppressOutput){
         // Tool acknowledgment is not the end of a reading or opening response.
         // Retain input and wait for the audio that follows the board update.
-        attempt.readingToolPending=false;attempt.openingToolPending=false;attempt.loopSuppressed=false;
+        attempt.readingToolPending=false;attempt.sessionRecallToolPending=false;attempt.openingToolPending=false;attempt.loopSuppressed=false;
         if(attempt.readingPending)this._armTurnWatchdog(attempt);
         return;
       }
-      attempt.readingToolPending=false;attempt.openingToolPending=false;attempt.loopSuppressed=false;
+      attempt.readingToolPending=false;attempt.sessionRecallToolPending=false;attempt.openingToolPending=false;attempt.loopSuppressed=false;
       // Reading fast openings use stage timers, never the old 30s re-arm loops.
       if(this.options.fastReadingOpening&&attempt.openingProtected&&!this.currentTurnHadAudio){
         this.modelSpeaking=false;
@@ -2445,6 +2446,7 @@
         responses.push({id:call.id,name:call.name,response:result,...(attempt.model==="gemini-4-live"&&(silentDisplay||silentAuxiliary)?{scheduling:"SILENT"}:{})});
       });
       if(responses.length){
+        if(responses.some(response=>response.name==="recall_session_notes")&&attempt.toolNames?.includes("recall_session_notes"))attempt.sessionRecallToolPending=true;
         if(this.options.manualReading&&(!this.options.manualSpeaking||(attempt.manualReplyOpen&&!attempt.readingOpen&&!attempt.openingProtected&&!this.interruptPending)))attempt.readingToolPending=true;
         try{attempt.socket.send(JSON.stringify({toolResponse:{functionResponses:responses}}));voiceEvent(this,"tool-response");}
         catch(error){this._beginRecovery(attempt,"tool-response-send",error);}
@@ -2546,7 +2548,7 @@
             model==="gemini-4-live"&&!self.guestMode&&!self.captionHintsRejected?self.options.teacherCaptionLanguages:null;
           var inputLanguageCodes=Array.isArray(hints)
             ?Array.from(new Set(hints.filter(function(code){return typeof code==="string"&&/^[a-z]{2}-[A-Z]{2}$/.test(code);}))).slice(0,2):[];
-          if(self.options.onPromptSetup||self.options.onToolDiagnostics||self.options.openingRequiresQuote===true){
+          if(self.options.onPromptSetup||self.options.onToolDiagnostics||self.options.openingRequiresQuote===true||self.options.compactContext===true&&self.options.tools?.length){
             attempt.toolNames=(self.options.tools||[]).flatMap(function(group){return (group.functionDeclarations||group.function_declarations||[]).map(function(tool){return tool.name;}).filter(function(name){return typeof name==="string";});});
           }
           var setup=self.options.transcriptionOnly?{
@@ -2593,10 +2595,11 @@
             var compression=setup.contextWindowCompression;
             var profile=!compression?"not-requested":compression.triggerTokens?"bounded":"provider-default";
             attempt.traceContextProfile=profile;
+            attempt.traceSessionRecall=profile==="bounded"&&attempt.toolNames?.includes("recall_session_notes");
             var token=String(self.options.guestAccessToken||"");
             attempt.traceContextSource=token.indexOf("koolo-paid-relay-v1.")===0?"paid":token.indexOf("koolo-relay-v1.")===0?"free":token?"grant":"byok";
             voiceEvent(self,"context-config mode="+profile+(profile==="bounded"
-              ?" trigger="+compression.triggerTokens+" target="+compression.slidingWindow.targetTokens:""));
+              ?" trigger="+compression.triggerTokens+" target="+compression.slidingWindow.targetTokens:"")+(attempt.traceSessionRecall?" recall=on":""));
           }
           if(self.options.onPromptSetup){try{self.options.onPromptSetup({model:model,voice:self.options.voice||"Kore",system:self.options.system||"你是 Crew 的 Live 助手。自然、簡短地對話。",opening:String(self.options.openingPrompt||""),tools:attempt.toolNames||[]});}catch(_){/* Optional local diagnostics must not affect setup. */}}
         }catch(error){
