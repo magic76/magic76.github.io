@@ -116,6 +116,11 @@ test("resume choice has its own transparent surface, distinct actions and locali
  assert.match(css,/\.live-resume-gate\{[^}]*background:transparent/);
  assert.match(css,/\.live-resume-gate \.live-resume-primary\{background:#6254e8/);
  assert.match(css,/\.live-resume-gate \.live-resume-secondary\{background:transparent/);
+ const immersive=read("web-spa/src/live/callStageBase.css");
+ assert.match(immersive,/html:not\(\[data-call-immersive="false"\]\)[^{}]+\.live-resume-gate\{color:#fff;position:relative;z-index:4\}/);
+ assert.match(immersive,/\.live-resume-gate :is\(\.live-resume-icon,\.live-resume-hint\)\{color:#e7e0ec\}/);
+ assert.match(immersive,/\.live-resume-gate \.live-resume-secondary\{color:#fff;background:rgba\(12,10,16,\.60\)/);
+
  for(const locale of ["zh-TW","zh-CN","en","ja","ko","de","fr","es","pt-BR","vi","th","id"]){
   const {friendLive}=JSON.parse(read("web-spa/src/i18n/locales/"+locale+"/voice.json"));
   for(const key of ["resumeTitle","resumeHint","resumeContinue","resumeNew"])assert.ok(friendLive[key]?.trim(),locale+" "+key);
