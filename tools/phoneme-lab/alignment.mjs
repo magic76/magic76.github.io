@@ -104,16 +104,21 @@ function summarizePhones(logs,width,tokens,spans,vocab,offset){
  });
 }
 
-export function compareAlignedPair(logits,vocab,target,pcm){
+export function compareAlignedPair(logits,vocab,target,pcm,carrier=false){
  const pair=pairs.find(([a,b])=>target===a||target===b);
  const undecided=(reason,extra={})=>({decision:'uncertain',reason,...extra});
  if(!pair)return {decision:'unsupported',reason:'unsupported'};
  const width=vocab.length,frames=logits.length/width,blank=vocab.indexOf('<pad>');
  if(blank<0||!Number.isInteger(frames)||frames<1||frames>250)return undecided('invalid');
  const [a,b,left,right,rhyme]=pair,isLeft=target===a,alternate=isLeft?b:a;
- const targetTokens=[isLeft?left:right,...endings[rhyme]].map(x=>vocab.indexOf(x));
- const otherTokens=[isLeft?right:left,...endings[rhyme]].map(x=>vocab.indexOf(x));
- if([...targetTokens,...otherTokens].some(i=>i<0||i===blank))return undecided('invalid');
+ const targetWord=[isLeft?left:right,...endings[rhyme]],otherWord=[isLeft?right:left,...endings[rhyme]];
+ const prefix=carrier?['s','eɪ']:[];
+ // Common again pronunciations; both hypotheses get the same suffix options.
+ const suffixes=carrier?['ə','ɐ'].flatMap(first=>['ɛ','eɪ','e'].map(vowel=>[first,'ɡ',vowel,'n'])):[[]];
+ const candidates=word=>suffixes.map(tail=>[...prefix,...word,...tail].map(x=>vocab.indexOf(x)))
+  .filter(ids=>ids.every(i=>i>=0&&i!==blank));
+ const targetCandidates=candidates(targetWord),otherCandidates=candidates(otherWord);
+ if(!targetCandidates.length||!otherCandidates.length)return undecided('invalid');
  const window=quietFrameWindow(pcm,frames),n=window.end-window.start;
  const data=logSoftmax(logits,width,window.start,window.end);
  if(!data)return undecided('invalid');
@@ -123,26 +128,31 @@ export function compareAlignedPair(logits,vocab,target,pcm){
  const free=[];let last=-1;
  for(const id of greedy){if(id!==blank&&id!==last)free.push(id);last=id;}
  if(!free.length)return undecided('noSpeech');
- const t=ctcAlign(out,width,targetTokens,blank,true),c=ctcAlign(out,width,otherTokens,blank,true);
+ const bestCandidate=options=>options.map(tokens=>({...ctcAlign(out,width,tokens,blank,true),tokens}))
+  .reduce((best,candidate)=>candidate.logLikelihood>best.logLikelihood?candidate:best);
+ const t=bestCandidate(targetCandidates),c=bestCandidate(otherCandidates);
  const f=ctcAlign(out,width,free,blank);
  if(![t.logLikelihood,c.logLikelihood,f.logLikelihood].every(Number.isFinite))return undecided('invalid');
  const delta=t.logLikelihood-c.logLikelihood,match=delta>=0;
- const winning=match?t:c,winningTokens=match?targetTokens:otherTokens;
+ const winning=match?t:c;
  const fitGap=Math.max(0,f.logLikelihood-winning.logLikelihood);
- const aligned=summarizePhones(out,width,targetTokens,t.spans,vocab,window.start);
- const winningPhones=match?aligned:summarizePhones(out,width,winningTokens,winning.spans,vocab,window.start);
- const extra={alternate,targetLogLikelihood:t.logLikelihood,alternateLogLikelihood:c.logLikelihood,margin:delta,fitGap,winningOnsetPeak:winningPhones[0].peak,aligned,frames:n,trimmedStart:window.start,trimmedEnd:frames-window.end};
+ const targetAll=summarizePhones(out,width,t.tokens,t.spans,vocab,window.start);
+ const winningAll=match?targetAll:summarizePhones(out,width,winning.tokens,winning.spans,vocab,window.start);
+ const wordEnd=prefix.length+targetWord.length;
+ const aligned=targetAll.slice(prefix.length,wordEnd),winningPhones=winningAll.slice(prefix.length,wordEnd);
+ const contextAligned=carrier?[...winningAll.slice(0,prefix.length),...winningAll.slice(wordEnd)]:[];
+ const extra={alternate,targetLogLikelihood:t.logLikelihood,alternateLogLikelihood:c.logLikelihood,margin:delta,fitGap,winningOnsetPeak:winningPhones[0].peak,aligned,frames:n,trimmedStart:window.start,trimmedEnd:frames-window.end,...(carrier?{carrier:'say-again',contextAligned}:{})};
  // An exact free decode of a different supported word is conflicting
  // evidence, not permission to force one of the prompted candidates.
  const otherPair=pairs.some(([word1,word2,p1,p2,tail])=>{
   if(word1===target||word2===target)return false;
   return [p1,p2].some(phone=>{
-   const ids=[phone,...endings[tail]].map(token=>vocab.indexOf(token));
-   return ids.length===free.length&&ids.every((id,i)=>id===free[i]);
+   return candidates([phone,...endings[tail]]).some(ids=>ids.length===free.length&&ids.every((id,i)=>id===free[i]));
   });
  });
  if(otherPair)return undecided('otherWord',extra);
  if(fitGap>alignmentThresholds.fitGap)return undecided('poorFit',extra);
+ if(carrier&&contextAligned.some(x=>x.peak<alignmentThresholds.phonePeak))return undecided('carrierMissing',extra);
  if(Math.abs(delta)<alignmentThresholds.margin)return undecided('close',extra);
  if(winningPhones[0].peak<alignmentThresholds.onsetPeak||winningPhones.slice(1).some(x=>x.peak<alignmentThresholds.phonePeak))return undecided('weakPhone',extra);
  return {decision:match?'match':'contrast',reason:'evidence',...extra};

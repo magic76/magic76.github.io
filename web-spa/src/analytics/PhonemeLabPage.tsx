@@ -3,14 +3,18 @@ import {Link} from 'react-router-dom';
 import {checkAdminLiveAccess} from '../live/adminLiveModel';
 import {judge,pairs} from '../../../tools/phoneme-lab/phones.mjs';
 import {encodePcmWav,readExactPcmWav,pcmSha256} from '../../../tools/phoneme-lab/pcm-wav.mjs';
+import {prepareRecording,type RecordingPreparation,type RecordingQuality} from '../../../tools/phoneme-lab/recording-quality.mjs';
 import {PhonemeEngine,type PhonemeModel,type PhonemeResult} from './phonemeEngine';
 import {describePhonemeResult} from './phonemeFeedback.mjs';
 import './usage-dashboard.css';
 import './phonemeLab.css';
 
 type SampleSource='recording'|'file'|'reference:think'|'reference:sink';
-type Sample={id:string;source:SampleSource;target:string;blob:Blob;pcm?:Int16Array;sha?:string};
-type Row=PhonemeResult&{target:string;decision:string;model:PhonemeModel;sampleId:string;source:SampleSource;pcmSha256:string};
+type Arm='A'|'B'|'C';
+type CaptureSettings={preset:'default'|'raw';noiseSuppression?:boolean;autoGainControl?:boolean;echoCancellation?:boolean|string;sampleRate?:number;channelCount?:number};
+type PrepInfo=Omit<RecordingPreparation,'pcm'|'stats'>;
+type Sample={id:string;source:SampleSource;target:string;blob:Blob;carrier:boolean;capture?:CaptureSettings;pcm?:Int16Array;sha?:string;quality?:RecordingQuality;processed?:Int16Array;processedSha?:string;preprocessing?:PrepInfo};
+type Row=PhonemeResult&{target:string;decision:string;model:PhonemeModel;sampleId:string;source:SampleSource;pcmSha256:string;originalPcmSha256:string;arm:Arm;quality?:RecordingQuality;capture?:CaptureSettings;preprocessing?:PrepInfo};
 const referenceFiles={think:new URL('./phonemeLabReferences/think.wav',import.meta.url).href,sink:new URL('./phonemeLabReferences/sink.wav',import.meta.url).href};
 const modelLabel=(model:PhonemeModel)=>model==='compact'?'精簡版':'大型版';
 function saveFile(blob:Blob,name:string){
@@ -26,6 +30,7 @@ const alignmentReasons={
  poorFit:'兩個候選詞與整段錄音都不夠吻合。',
  otherWord:'自由辨識為另一個已知單字，不強制評成題目的兩個候選詞。',
  weakPhone:'某些對齊音素的證據不足。',
+ carrierMissing:'前後固定短句的音素證據不足，無法定位中間單字。',
  noSpeech:'沒有清楚辨識到語音。',
  invalid:'無法完成可靠的逐音對齊。',
  unsupported:'目前只實驗五組對比詞。'
@@ -35,31 +40,36 @@ function AlignmentResult({row}:{row:Row}){
  if(!a)return null;
  const headline=a.decision==='match'?'較接近 '+row.target:a.decision==='contrast'?'較接近 '+a.alternate:a.decision==='unsupported'?'此單字未支援':'證據仍不足';
  return <section className="phoneme-result-practice phoneme-alignment" aria-label="逐音對齊實驗">
-  <strong>新版：逐音對齊（實驗）</strong>
+  <strong>{row.arm==='C'?'句中目標音素對齊（實驗）':'新版：逐音對齊（實驗）'}</strong>
   <p>{headline} · {alignmentReasons[a.reason]}</p>
   <small>只比較這兩個候選詞，不是已校準的發音分數或通關。額外計算 {row.alignmentMs??'—'} ms。</small>
   {a.aligned?.length?<details className="phoneme-result-details">
    <summary>各音素對齊證據</summary>
    <ul>{a.aligned.map((phone,i)=><li key={i}>/{phone.expected}/ → /{phone.heard}/ · 峰值 {phone.peak.toFixed(2)} · 約 {phone.startMs}–{phone.endMs} ms</li>)}</ul>
    <p>目標與對比詞對數機率差 {a.margin?.toFixed(2)}；與自由辨識差距 {a.fitGap?.toFixed(2)}。</p>
+   {a.contextAligned?.length?<p>短句前後定位：{a.contextAligned.map(p=>p.expected+' '+p.peak.toFixed(2)).join(' · ')}</p>:null}
    <small>正差偏向目標，負差偏向對比詞；時段與峰值僅供研究。</small>
   </details>:null}
  </section>;
 }
 
 function PhonemeResultCard({row}:{row:Row}){
- const feedback=describePhonemeResult(row);
- return <article className="phoneme-result" data-tone={feedback.tone}>
-  <header className="phoneme-result-heading"><strong>{row.target||'未輸入目標'}</strong><span className="phoneme-result-status">{feedback.title}</span></header>
-  <small>{modelLabel(row.model)} · {row.source.startsWith('reference:')?'標準音檔 '+row.source.slice(10):'自備音檔'} · 音檔 {row.pcmSha256.slice(0,12)}</small>
-  <dl className="phoneme-result-comparison">
-   <div><dt>目標音</dt><dd>{feedback.expected}</dd></div>
-   <div><dt>聽到的音</dt><dd>{feedback.heard}</dd></div>
-   <div><dt>整字音素比對</dt><dd>{feedback.wordCheck}</dd></div>
-  </dl>
-  <p className="phoneme-result-issue">{feedback.issue}</p>
+ const feedback=describePhonemeResult(row),carrier=row.arm==='C';
+ return <article className="phoneme-result" data-tone={carrier?'uncertain':feedback.tone}>
+  <header className="phoneme-result-heading"><strong>{row.arm} · {carrier?'Say '+row.target+' again.':row.target||'未輸入目標'}</strong><span className="phoneme-result-status">{carrier?'句中對齊實驗':feedback.title}</span></header>
+  <small>{modelLabel(row.model)} · {row.source.startsWith('reference:')?'標準音檔 '+row.source.slice(10):'自備音檔'} · 同原音 {row.originalPcmSha256.slice(0,12)}</small>
+  {row.arm==='B'&&<small>{row.preprocessing?.applied?'輕度前處理':'原音保留，沒有把弱音強行去掉'} · 輸入雜湊 {row.pcmSha256.slice(0,12)} · 前/後各裁 {row.preprocessing?.removedLeadingMs??0}/{row.preprocessing?.removedTrailingMs??0} ms</small>}
+  {!carrier&&<>
+   <dl className="phoneme-result-comparison">
+    <div><dt>目標音</dt><dd>{feedback.expected}</dd></div>
+    <div><dt>聽到的音</dt><dd>{feedback.heard}</dd></div>
+    <div><dt>整字音素比對</dt><dd>{feedback.wordCheck}</dd></div>
+   </dl>
+   <p className="phoneme-result-issue">{feedback.issue}</p>
+  </>}
+  {carrier&&<p>比較完整短句的兩種音素序列，只取中間目標詞的對齊證據，不拿全句第一個音做整字判斷。</p>}
   <AlignmentResult row={row}/>
-  <div className="phoneme-result-practice"><strong>怎麼再練</strong><p>{feedback.practice}</p></div>
+  {!carrier&&<div className="phoneme-result-practice"><strong>怎麼再練</strong><p>{feedback.practice}</p></div>}
   <details className="phoneme-result-details">
    <summary>詳細辨音資料</summary>
    <p>{row.model==='compact'?'精簡模型':'大型模型'} · {row.ms} ms</p>
@@ -68,6 +78,24 @@ function PhonemeResultCard({row}:{row:Row}){
    <small>模型峰值不是發音分數，結果只作研究。</small>
   </details>
  </article>;
+}
+function RecordingDiagnostics({sample}:{sample:Sample}){
+ const q=sample.quality,c=sample.capture,p=sample.preprocessing;
+ if(!q)return null;
+ const level=(n:number|null)=>n===null?'未可靠估得':n.toFixed(1)+' dBFS';
+ const toggle=(v:boolean|string|undefined)=>v===undefined?'裝置未回報':typeof v==='string'?v:v?'開':'關';
+ return <section className="phoneme-audio-evidence" aria-label="錄音品質診斷">
+  <strong>錄音品質（原始 PCM）</strong>
+  <dl className="phoneme-result-comparison">
+   <div><dt>平均音量 / 峰值</dt><dd>{level(q.rmsDbfs)} / {level(q.peakDbfs)}</dd></div>
+   <div><dt>背景噪音估計</dt><dd>{level(q.noiseDbfs)}</dd></div>
+   <div><dt>估計訊噪差</dt><dd>{q.estimatedSnrDb===null?'未可靠估得':q.estimatedSnrDb+' dB'}</dd></div>
+   <div><dt>接近滿幅樣本</dt><dd>{q.clippingPercent}%</dd></div>
+  </dl>
+  {c?<small>瀏覽器實際回報：降噪 {toggle(c.noiseSuppression)}、自動增益 {toggle(c.autoGainControl)}、回音消除 {toggle(c.echoCancellation)}；取樣 {c.sampleRate??'未知'} Hz、聲道 {c.channelCount??'未知'}。要求 {c.preset==='raw'?'關閉處理':'預設收音'}。</small>:<small>匯入或公開音檔：無麥克風設定紀錄。</small>}
+  {p&&<small>B：{p.reason==='softSpectral'?'保守頻域降噪（最多約 6 dB）':p.reason==='trimOnly'?'只裁前後安靜區':p.reason==='clipping'?'爆音，不進一步降噪':'沒有足夠可靠的背景噪音區，保留音訊'}；保護區前後各 250 ms，實際裁掉 {p.removedLeadingMs}/{p.removedTrailingMs} ms。</small>}
+  <small>數值是數位音量，不是實際環境分貝；背景估計有不確定性，不會以固定分貝刪除 th。</small>
+ </section>;
 }
 async function pcmFromBlob(blob:Blob){
  if(blob.size>5_000_000)throw Error('音檔請小於 5 MB');
@@ -86,6 +114,8 @@ async function pcmFromBlob(blob:Blob){
 export default function PhonemeLabPage(){
  const [access,setAccess]=useState<'checking'|'allowed'|'denied'>('checking');
  const [model,setModel]=useState<PhonemeModel>('compact'),[target,setTarget]=useState('think');
+ const [carrier,setCarrier]=useState(false),[preset,setPreset]=useState<'default'|'raw'>('default');
+ const supportedTarget=pairs.some(([a,b])=>[a,b].includes(target.trim().toLowerCase()));
  const [ready,setReady]=useState(false),[busy,setBusy]=useState(false),[recording,setRecording]=useState(false);
  const [status,setStatus]=useState('模型尚未載入'),[rows,setRows]=useState<Row[]>([]),[audio,setAudio]=useState('');
  const [sample,setSample]=useState<Sample|null>(null);
@@ -102,43 +132,53 @@ export default function PhonemeLabPage(){
   setReady(true);setStatus(`已載入 · ${r.source==='memory'?'已在記憶體':r.source==='cache'?'裝置快取':r.source==='network-session-only'?'僅本次使用，無法快取':'下載完成'} · ${r.ms} ms`);
  }
  async function load(){setBusy(true);try{await prepareModel(model)}catch(e){if(mounted.current){setReady(false);setStatus(e instanceof Error?e.message:'載入失敗')}}finally{if(mounted.current)setBusy(false)}}
- async function analyzeSample(clip:Sample,value:PhonemeModel){
+ async function analyzeSample(clip:Sample,value:PhonemeModel,arm:Arm=clip.carrier?'C':'A'){
   if(!clip.pcm||!clip.sha)throw Error('音檔尚未解碼');
-  setStatus('正在辨音 · '+modelLabel(value));
-  const result=await getEngine().analyze(value,clip.pcm,clip.target);
+  const pcm=arm==='B'?clip.processed:clip.pcm,sha=arm==='B'?clip.processedSha:clip.sha;
+  if(!pcm||!sha)throw Error('音檔尚未準備');
+  setStatus('正在辨音 · '+arm+' · '+modelLabel(value));
+  const result=await getEngine().analyze(value,pcm,clip.target,arm==='C');
   if(!mounted.current)return;
-  setRows(old=>[{...result,target:clip.target,model:value,decision:judge(result,clip.target),sampleId:clip.id,source:clip.source,pcmSha256:clip.sha!},...old]);
+  setRows(old=>[{...result,target:clip.target,model:value,decision:arm==='C'?'uncertain':judge(result,clip.target),sampleId:clip.id,source:clip.source,pcmSha256:sha,originalPcmSha256:clip.sha!,arm,quality:clip.quality,capture:clip.capture,preprocessing:arm==='B'?clip.preprocessing:undefined},...old]);
  }
- async function evaluate(blob:Blob,source:SampleSource,word=target.trim().toLowerCase()){
+ async function evaluate(blob:Blob,source:SampleSource,word=target.trim().toLowerCase(),phrase=carrier,capture?:CaptureSettings){
   setBusy(true);setStatus('正在解碼音檔');
   try{
    if(blob.size>5_000_000)throw Error('音檔請小於 5 MB');
-   const clip:Sample={id:Date.now()+'-'+(++sequence.current),source,target:word,blob};
+   const clip:Sample={id:Date.now()+'-'+(++sequence.current),source,target:word,blob,carrier:phrase,capture};
    if(audioRef.current)URL.revokeObjectURL(audioRef.current);
    audioRef.current=URL.createObjectURL(blob);setAudio(audioRef.current);setSample(clip);
    const pcm=await pcmFromBlob(blob),sha=await pcmSha256(pcm);
    if(!mounted.current)return;
-   const decoded={...clip,pcm,sha};setSample(decoded);
+   const {pcm:processed,stats:quality,...preprocessing}=prepareRecording(pcm);
+   const processedSha=await pcmSha256(processed);
+   if(!mounted.current)return;
+   const decoded={...clip,pcm,sha,quality,processed,processedSha,preprocessing};setSample(decoded);
    await analyzeSample(decoded,model);
    if(mounted.current)setStatus('辨音完成，可下載原音或比較另一個模型');
   }catch(e){if(mounted.current)setStatus(e instanceof Error?e.message:'辨音失敗')}
   finally{if(mounted.current)setBusy(false)}
  }
- async function compare(){
+ function hasResult(clip:Sample,value:PhonemeModel,arm:Arm){return rows.some(row=>row.sampleId===clip.id&&row.model===value&&row.arm===arm)}
+ async function runComparison(arms:Arm[],models:PhonemeModel[],completeMessage:string){
   const clip=sample;if(!clip?.pcm||!clip.sha)return;
   setBusy(true);
-  const missing=([model,model==='compact'?'large':'compact'] as const).filter(value=>!rows.some(row=>row.sampleId===clip.id&&row.model===value));
   const errors:string[]=[];
   try{
-   for(const value of missing){
+   for(const value of models){
     if(!mounted.current)return;
+    const missing=arms.filter(arm=>!hasResult(clip,value,arm));
+    if(!missing.length)continue;
     try{
      if(value!==model||!ready)await prepareModel(value);
      if(!mounted.current)return;
-     await analyzeSample(clip,value);
-    }catch(e){errors.push(modelLabel(value)+'：'+(e instanceof Error?e.message:'辨音失敗'))}
+    }catch(e){errors.push(modelLabel(value)+'：'+(e instanceof Error?e.message:'載入失敗'));continue}
+    for(const arm of missing){
+     if(!mounted.current)return;
+     try{await analyzeSample(clip,value,arm)}catch(e){errors.push(arm+' · '+modelLabel(value)+'：'+(e instanceof Error?e.message:'辨音失敗'))}
+    }
    }
-   if(mounted.current)setStatus(errors.length?errors.join('；'):'同一份 PCM 的兩個模型結果已完成');
+   if(mounted.current)setStatus(errors.length?errors.join('；'):completeMessage);
   }finally{if(mounted.current)setBusy(false)}
  }
  async function compareReference(word:'think'|'sink'){
@@ -146,15 +186,16 @@ export default function PhonemeLabPage(){
   try{
    const response=await fetch(referenceFiles[word]);if(!response.ok)throw Error('標準音檔載入失敗');
    const blob=await response.blob();if(!mounted.current)return;
-   setTarget('think');await evaluate(blob,'reference:'+word as SampleSource,'think');
+   setTarget('think');setCarrier(false);await evaluate(blob,'reference:'+word as SampleSource,'think',false);
   }catch(e){if(mounted.current)setStatus(e instanceof Error?e.message:'標準音檔載入失敗')}
   finally{if(mounted.current)setBusy(false)}
  }
- function downloadAudio(exact:boolean){
+ function downloadAudio(kind:'original'|'pcm'|'processed'){
   if(!sample)return;
   const prefix='koolo-'+sample.target.replace(/[^a-z0-9-]/g,'_').slice(0,30)+'-'+sample.id;
-  if(exact&&sample.pcm)saveFile(new Blob([encodePcmWav(sample.pcm)],{type:'audio/wav'}),prefix+'-pcm16.wav');
-  else if(!exact)saveFile(sample.blob,prefix+'-original.'+originalExtension(sample.blob));
+  if(kind==='pcm'&&sample.pcm)saveFile(new Blob([encodePcmWav(sample.pcm)],{type:'audio/wav'}),prefix+'-pcm16.wav');
+  else if(kind==='processed'&&sample.processed)saveFile(new Blob([encodePcmWav(sample.processed)],{type:'audio/wav'}),prefix+'-B-pcm16.wav');
+  else if(kind==='original')saveFile(sample.blob,prefix+'-original.'+originalExtension(sample.blob));
  }
  function clearAudio(){
   if(audioRef.current)URL.revokeObjectURL(audioRef.current);
@@ -164,10 +205,10 @@ export default function PhonemeLabPage(){
   if(recording){recorder.current?.stop();return}
   setBusy(true);
   let stream:MediaStream|undefined;
-  try{stream=await navigator.mediaDevices.getUserMedia({audio:true});if(!mounted.current){stream.getTracks().forEach(track=>track.stop());return}const instance=new MediaRecorder(stream),parts:Blob[]=[];recorder.current=instance;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:preset==='raw'?{noiseSuppression:false,autoGainControl:false,echoCancellation:false}:true});if(!mounted.current){stream.getTracks().forEach(track=>track.stop());return}const settings=stream.getAudioTracks()[0]?.getSettings(),capture:CaptureSettings={preset,noiseSuppression:settings?.noiseSuppression,autoGainControl:settings?.autoGainControl,echoCancellation:settings?.echoCancellation,sampleRate:settings?.sampleRate,channelCount:settings?.channelCount};const instance=new MediaRecorder(stream),parts:Blob[]=[];recorder.current=instance;
    instance.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
-   instance.onstop=()=>{if(timer.current)clearTimeout(timer.current);instance.stream.getTracks().forEach(t=>t.stop());recorder.current=null;setRecording(false);void evaluate(new Blob(parts,{type:instance.mimeType}),'recording')};
-   instance.start();setRecording(true);setStatus('錄音中，請唸一個單字');timer.current=setTimeout(()=>{if(instance.state==='recording')instance.stop()},3800);
+   instance.onstop=()=>{if(timer.current)clearTimeout(timer.current);instance.stream.getTracks().forEach(t=>t.stop());recorder.current=null;setRecording(false);void evaluate(new Blob(parts,{type:instance.mimeType}),'recording',target.trim().toLowerCase(),carrier,capture)};
+   instance.start();setRecording(true);setStatus(carrier?'錄音中，請唸 Say '+target+' again.':'錄音中，請唸一個單字');timer.current=setTimeout(()=>{if(instance.state==='recording')instance.stop()},3800);
   }catch{stream?.getTracks().forEach(track=>track.stop());recorder.current=null;setStatus('無法使用麥克風，請確認權限或選取錄音檔')}
   finally{setBusy(false)}
  }
@@ -184,16 +225,27 @@ export default function PhonemeLabPage(){
    <p role="status">{status}</p><small>快取可能被瀏覽器清除。模型下載來源為 Hugging Face，運算使用 WASM。精簡模型採 AGPL 授權，商用整合需另行確認。</small>
   </section>
   <section className="panel section"><label>目標單字或句子 <input value={target} maxLength={100} disabled={busy||recording} onChange={e=>setTarget(e.target.value)} /></label>
+   <div className="phoneme-audio-evidence">
+    <label>實驗方式 <select value={carrier?'carrier':'word'} disabled={busy||recording} onChange={e=>setCarrier(e.target.value==='carrier')}><option value="word">A / B · 單字原音與輕度處理</option><option value="carrier">C · 固定短句句中定位</option></select></label>
+    {carrier&&<p><strong>請念：Say {target.trim().toLowerCase()} again.</strong> {supportedTarget?'請完整念出前後單字。':'請選五組對比詞之一。'}</p>}
+    <label>收音方式 <select value={preset} disabled={busy||recording} onChange={e=>setPreset(e.target.value==='raw'?'raw':'default')}><option value="default">瀏覽器預設收音</option><option value="raw">要求關閉降噪、增益與回音消除</option></select></label>
+    <small>以裝置實際回報為準。關閉處理也不保證取得未經硬體處理的聲音。</small>
+   </div>
    <p>支援對比判斷 {pairs.map(p=>p.slice(0,2).join(' / ')).join('、')}。其他內容只顯示辨識音素。下方會同時列出原判定與新版逐音對齊研究結果。</p>
-   <div className="usage-toolbar"><button type="button" disabled={!ready||busy} onClick={()=>void toggleRecord()}>{recording?'結束錄音':'開始錄音'}</button>
-   <label>選擇音檔 <input type="file" accept="audio/*" disabled={!ready||busy||recording} onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void evaluate(file,'file')}} /></label></div>
+   <div className="usage-toolbar"><button type="button" disabled={!ready||busy||(!recording&&carrier&&!supportedTarget)} onClick={()=>void toggleRecord()}>{recording?'結束錄音':'開始錄音'}</button>
+   <label>選擇音檔 <input type="file" accept="audio/*" disabled={!ready||busy||recording||(carrier&&!supportedTarget)} onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void evaluate(file,'file')}} /></label></div>
    <small>錄音最長 4 秒。結果只作研究，不作為通關依據。</small>
    {sample&&<div className="phoneme-audio-evidence">
-    <strong>目前音檔：{sample.source.startsWith('reference:')?'標準 '+sample.source.slice(10):'自己的錄音'} · 目標 {sample.target||'未指定'}</strong>
+    <strong>目前音檔：{sample.source.startsWith('reference:')?'標準 '+sample.source.slice(10):'自己的錄音'} · 目標 {sample.carrier?'Say '+sample.target+' again.':sample.target||'未指定'}</strong>
     {audio&&<audio controls src={audio}/>}
-    <div className="usage-toolbar"><button type="button" disabled={busy||recording} onClick={()=>downloadAudio(false)}>下載原始音檔</button><button type="button" disabled={!sample.pcm||busy||recording} onClick={()=>downloadAudio(true)}>下載比對 WAV</button><button type="button" disabled={busy||recording} onClick={clearAudio}>清除音檔</button></div>
+    <div className="usage-toolbar"><button type="button" disabled={busy||recording} onClick={()=>downloadAudio('original')}>下載原始音檔</button><button type="button" disabled={!sample.pcm||busy||recording} onClick={()=>downloadAudio('pcm')}>下載比對 WAV</button><button type="button" disabled={busy||recording} onClick={clearAudio}>清除音檔</button></div>
     {sample.sha&&<small>16 kHz mono PCM16 · {sample.pcm!.length/16000} 秒 · SHA-256 {sample.sha}</small>}
-    <button type="button" disabled={!sample.pcm||busy||recording||(['compact','large'] as const).every(value=>rows.some(row=>row.sampleId===sample.id&&row.model===value))} onClick={()=>void compare()}>用同一音檔比較兩個模型</button>
+    <RecordingDiagnostics sample={sample}/>
+    {!sample.carrier&&<div className="usage-toolbar">
+     <button type="button" disabled={!sample.pcm||busy||recording||(['A','B'] as const).every(arm=>hasResult(sample,model,arm))} onClick={()=>void runComparison(['A','B'],[model],'A/B 同一份音檔比對完成')}>比較 A/B（同一原音）</button>
+     <button type="button" disabled={!sample.processed||busy||recording} onClick={()=>downloadAudio('processed')}>下載 B 處理後 WAV</button>
+    </div>}
+    <button type="button" disabled={!sample.pcm||busy||recording||(['compact','large'] as const).every(value=>hasResult(sample,value,sample.carrier?'C':'A'))} onClick={()=>void runComparison([sample.carrier?'C':'A'],[model,model==='compact'?'large':'compact'],'同一份 PCM 的兩個模型結果已完成')}>用同一音檔比較兩個模型</button>
     <small>兩個模型依序載入，不重新錄音。需要 OpenPronounce B 時，可分享「比對 WAV」離線測試。音檔只保留本頁，測試新音檔前請先下載需要的錄音。</small>
    </div>}
    <div className="phoneme-audio-evidence"><strong>公開錄音對照（目標固定為 think）</strong>

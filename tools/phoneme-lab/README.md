@@ -87,3 +87,11 @@ node tools/phoneme-lab/compare-alignment.mjs ~/.cache/koolo-phonemes compact rec
 node tools/phoneme-lab/compare-alignment.mjs ~/.cache/koolo-phonemes large recording-pcm16.wav think
 python tools/phoneme-lab/compare-b.py --wav recording-pcm16.wav --target think
 ```
+
+## A/B/C 收音與句中音素實驗
+
+管理員實驗室保留原本 A（單字原音）及既有所有通過門檻。B 從完全相同的 16 kHz PCM 計算 20 ms 音量窗，尋找前後穩定且比強語音明顯低的 100 ms 背景候選；只有候選區落在保護語音區外才估計噪音。前後保留至少 250 ms 的緩衝（只在音檔有足夠邊界空間時裁切）。背景候選非已校準 SPL / VAD，可能無法估計。32 ms Hann 頻域分析、50% overlap-add、最多約 6 dB 的保守噪音頻域衰減；數位靜音只做必要的前後裁切，不因低分貝刪除語音內的擦音。若候選不可靠、爆音或過短，保留音訊，不假稱已降噪。結果分別保留原始與實際模型輸入 PCM SHA-256、處理原因與裁切時間；原始及 B WAV 均可下載。本機運算，沒有上傳或新服務。
+
+另外可要求瀏覽器停用 noiseSuppression/autoGainControl/echoCancellation 並記錄實際 getSettings 回報；不保証硬體或 OS 未處理。對同一段原音先跑 A，再點 A/B，兩者使用相同模型。C 為不同錄音：念完整固定短句 Say [word] again，支援現有五組對比詞；對齊 Say 與幾個常見 again 發音，以及中間的目標及對比詞。對兩個完整候選各選最佳的相同後綴集合，與自由音素序列比較；完整短句不匹配或前後音素證據不足時保留不確定。只輸出中間單字的對齊證據，不把句首 /s/ 當目標音，亦不使用舊單字判定。C 與 A/B 是不同音檔，不是同音檔因果對照。固定短句仍可能受語速、口音與語音模型限制。
+
+參考：[Silero VAD](https://github.com/snakers4/silero-vad/blob/master/src/silero_vad/utils_vad.py) 的前後保護、[WebRTC APM](https://webrtc.googlesource.com/src/+/f981cb3d2e2b053669c2827332574907128592f3/modules/audio_processing/g3doc/audio_processing_module.md) 的分離收音處理；摩擦音研究使用固定 Say ___ again 短句，見 [Jongman 等](https://www.isca-archive.org/icslp_2000/jongman00b_icslp.html)。本實驗並未引入 Silero/WebRTC 新模型，不是已驗證的發音通關系統。
