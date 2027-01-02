@@ -459,6 +459,7 @@ export function PictureEnglishDuckShow({
             <span className="duck-godot-board-en" lang="en">{chalkText}</span>{translation}
           </span>:<span className="duck-godot-caption"><span lang="en">{chalkText}</span>{translation}</span>}
         </button>}
+        {godotStage.ready&&responding&&pickedState==="incorrect"&&<span key={beat.id+":"+consequenceReplay} className="duck-godot-wrong-mark" role="img" aria-label={label("答錯了","不正解","틀렸어요","Incorrect")}><span aria-hidden="true">×</span></span>}
       </div>}
       {speechBlocked&&<button type="button" className="duck-show-start-audio" onClick={()=>playLine(beatIdx)}><DuckPlayerIcon name="play"/>{label("點一下開始","タップして開始","탭하여 시작","Tap to start")}</button>}
       <div className="duck-show-progress" aria-hidden="true"><span style={{width:`${((beatIdx+1)/Math.max(1,beats.length))*100}%`}}/></div>

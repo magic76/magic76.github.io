@@ -729,3 +729,13 @@ test("Shared Godot story assets are preserved even though the reading page no lo
  }
  assert.match(diagrams,/image\|\|/);
 });
+
+test("Godot wrong-answer mark appears only for a selected incorrect answer and remains alongside the stage",()=>{
+ const show=fs.readFileSync("web-spa/src/teacher/PictureEnglishDuckShow.tsx","utf8");
+ const css=fs.readFileSync("web-spa/src/teacher/duckShowPlayer.css","utf8");
+ assert.match(show,/godotStage\.ready&&responding&&pickedState==="incorrect"&&<span[^>]+className="duck-godot-wrong-mark"[^>]+role="img"/);
+ assert.match(show,/key=\{beat\.id\+":"\+consequenceReplay\}/);
+ assert.doesNotMatch(show,/consequenceRunning&&<span[^>]+className="duck-godot-wrong-mark"/);
+ assert.match(css,/\.duck-godot-wrong-mark\{[^}]*pointer-events:none[^}]*animation:duck-wrong-pop/);
+ assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{\.duck-godot-wrong-mark\{animation:none\}/);
+});
