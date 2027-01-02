@@ -329,6 +329,8 @@
     attempt.traceUsageTurn=turn;
     attempt.traceUsageValues=values;
     if(prompt!==null)attempt.tracePromptCount=prompt;
+    // Repeat the requested policy/source because the ring can discard setup.
+    if(attempt.traceContextProfile)parts.push("contextProfile="+attempt.traceContextProfile,"source="+attempt.traceContextSource);
     voiceEvent(session,"context-usage "+parts.join(" "));
   }
   function voiceEvent(session,event,once){
@@ -471,6 +473,17 @@
         if(socket.bufferedAmount>0)reasons.push("buffered");
         if(session._deps.now()-ended>6000)reasons.push("expired");
         voiceEvent(session,"speech-retry-blocked reason="+reasons.join(","));return;
+      }
+      // A very short unrecognized turn already reached the provider. Replaying
+      // it wastes audio and can create another silent turn. Keep late replies
+      // eligible and let the learner speak again without reconnecting.
+      if(speech.voiced<8000){
+        attempt.replyRetry=true;
+        if(attempt.turnWatchdogTimer!=null)session._deps.clearTimeout(attempt.turnWatchdogTimer);
+        attempt.turnWatchdogTimer=null;attempt.turnWaitAt=0;
+        voiceEvent(session,"speech-retry-short");
+        if(session.options.onTurnWatchdog)session.options.onTurnWatchdog("no-transcript");
+        return;
       }
       // Reuse manual interruption's late-output fence. Only beginReading
       // collects frames, so this retry cannot schedule another replay.
@@ -838,7 +851,7 @@
     var ctx=this.outputContext;
     if(!ctx||!ctx.audioWorklet||typeof ctx.audioWorklet.addModule!=="function")return false;
     try{
-      await ctx.audioWorklet.addModule(this.options.outputWorkletUrl||"/crew-live-output-worklet.js?v=20270102-declick1");
+      await ctx.audioWorklet.addModule(this.options.outputWorkletUrl||"/crew-live-output-worklet.js?v=20270102-jitter1");
       if(this.outputContext!==ctx||this.stopping||this._startCanceled)return false;
       var node=this._deps.createAudioWorkletNode(ctx,"crew-live-output",{
         numberOfInputs:0,
@@ -858,8 +871,9 @@
           var samples=Math.max(0,Number(message.samples)||0);
           var rate=ctx.sampleRate||48000;
           self.outputWorkletQueuedMs=samples/rate*1000;
+          if(samples>0)self.outputWorkletPending=true;
         }else if(message.type==="output-underrun"){
-          voiceEvent(self,"output-underrun");
+          voiceEvent(self,"output-underrun gapMs="+Math.max(0,Math.round(Number(message.gapMs)||0)));
         }else if(message.type==="output-drained"){
           self.outputWorkletPending=false;
           self.outputWorkletQueuedMs=0;
@@ -2574,6 +2588,9 @@
           if(self.voiceTrace){
             var compression=setup.contextWindowCompression;
             var profile=!compression?"not-requested":compression.triggerTokens?"bounded":"provider-default";
+            attempt.traceContextProfile=profile;
+            var token=String(self.options.guestAccessToken||"");
+            attempt.traceContextSource=token.indexOf("koolo-paid-relay-v1.")===0?"paid":token.indexOf("koolo-relay-v1.")===0?"free":token?"grant":"byok";
             voiceEvent(self,"context-config mode="+profile+(profile==="bounded"
               ?" trigger="+compression.triggerTokens+" target="+compression.slidingWindow.targetTokens:""));
           }

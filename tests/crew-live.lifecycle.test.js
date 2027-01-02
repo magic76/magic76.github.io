@@ -2956,13 +2956,13 @@ test("confirmed teacher time cutoff drains queued sound and ignores a drain afte
  assert.doesNotMatch(CrewLive.getVoiceLog(),/private data/);
 });
 
-for(const outcome of ["missing","manual-after-retry","recognized","answered","muted","busy","long","stopped","replaced","tool","late","photo","disabled"]){
+for(const outcome of ["missing","manual-after-retry","short","short-manual","recognized","answered","muted","busy","long","stopped","replaced","tool","late","photo","disabled"]){
  test("teacher bounded speech retry: "+outcome,async()=>{
   resetSockets();
-  const {deps}=makeDeps([]),timers=[],turns=[];
+  const {deps}=makeDeps([]),timers=[],turns=[],phases=[];
   let now=100;
   const session=new CrewLive.Session({models:["gemini-4-live"],guestAccessToken:"test-grant",manualSpeaking:true,automaticSpeaking:true,
-   turnWatchdog:true,retryUnheardSpeech:outcome!=="disabled",onVoiceActivityEnd:()=>{},onTranscriptTurn:t=>turns.push(t),
+   turnWatchdog:true,retryUnheardSpeech:outcome!=="disabled",onVoiceActivityEnd:()=>{},onTranscriptTurn:t=>turns.push(t),onTurnWatchdog:p=>phases.push(p),
    deps:{...deps,now:()=>now,setTimeout(fn,ms){if(ms!==4000)return setTimeout(fn,ms);timers.push(fn);return 12345}}});
   const starting=session.start(),socket=await waitForSocket(0);
   try{
@@ -2970,7 +2970,7 @@ for(const outcome of ["missing","manual-after-retry","recognized","answered","mu
    const feed=(n,rms)=>{const frame=new Float32Array(960).fill(rms);for(let i=0;i<n;i++)session._handleMicFrame(frame,48000,rms)};
    const send=serverContent=>socket.message({serverContent});
    const attempt=session.activeAttempt;
-   feed(outcome==="long"?310:51,.05);feed(46,0);
+   feed(outcome==="long"?310:outcome.startsWith("short")?18:51,.05);feed(46,0);
    const audio=messages=>messages.filter(m=>m.realtimeInput?.audio).map(m=>m.realtimeInput.audio.data);
    const original=audio(socket.sent);
    assert.ok(original.length>45);
@@ -2986,6 +2986,23 @@ for(const outcome of ["missing","manual-after-retry","recognized","answered","mu
    now+=outcome==="late"?9000:4000;
    for(const tick of timers.slice()){tick();tick()}
    assert.ok(!attempt.unheard);
+   if(outcome.startsWith("short")){
+    assert.equal(socket.sent.length,before,"do not replay short unrecognized speech");
+    assert.deepEqual(phases,["no-transcript"]);
+    assert.equal(attempt.turnWatchdogTimer,null);
+    if(outcome==="short-manual"){
+      assert.ok(session.retryVoiceTurn());
+      feed(18,.05);
+      if(attempt.readingOpen)assert.ok(session.finishReading());
+    }
+    send({inputTranscription:{text:"yes"}});
+    send({outputTranscription:{text:"Great!"}});
+    send({turnComplete:true});
+    assert.equal(turns.length,1);
+    assert.equal(turns[0].output,"Great!");
+    assert.doesNotMatch(CrewLive.getVoiceLog().split(" start ").pop(),/speech-resubmitted/);
+    return;
+   }
    if(outcome!=="missing"&&outcome!=="manual-after-retry"){
     assert.equal(socket.sent.length,before);
     const reason={busy:"buffered",late:"expired"}[outcome];
@@ -3069,8 +3086,8 @@ test("copyable teacher diagnostics distinguish configured compression from provi
     const log=CrewLive.getVoiceLog();
     assert.match(log,/Koolo teacher voice v3/);
     assert.match(log,/context-config mode=bounded trigger=9500 target=5500 attempt=1/);
-    assert.equal(log.match(/context-usage prompt=9600 reply=64 total=9664 cached=0 attempt=1/g)?.length,1);
-    assert.match(log,/context-usage prompt=5501 reply=8 promptDelta=-4099 attempt=1/);
+    assert.equal(log.match(/context-usage prompt=9600 reply=64 total=9664 cached=0 contextProfile=bounded source=grant attempt=1/g)?.length,1);
+    assert.match(log,/context-usage prompt=5501 reply=8 promptDelta=-4099 contextProfile=bounded source=grant attempt=1/);
     assert.match(log,/server-waiting-for-input/);
     assert.match(log,/resumption-resumable=true/);
     assert.doesNotMatch(log,/private-(grant|system|field|handle|transcript)-test|total=-1|compact-(started|completed)/);
@@ -3094,6 +3111,8 @@ test("compression logging leaves provider defaults and speech path unchanged",as
     assert.match(log,/context-config mode=provider-default attempt=1/);
     assert.match(log,/speech-end .*sentMs=[1-9][0-9]* voicedMs=[1-9][0-9]*/);
     assert.doesNotMatch(log,/context-config mode=provider-default trigger=/);
+    socket.message({usageMetadata:{promptTokenCount:12345}});
+    assert.match(CrewLive.getVoiceLog(),/context-usage prompt=12345 contextProfile=provider-default source=byok attempt=1/);
   }finally{await session.stop({silentStatus:true,emitTerminal:false})}
 });
 

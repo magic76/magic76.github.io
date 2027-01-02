@@ -32,7 +32,7 @@ function harness({
   key = "test-key",
   requestPaidVoiceGrant = async () => null,
   reconnectMemberVoice = async () => null,
-  memoryEnabled = false,
+  memoryEnabled = false, speakingPace,
   checkpointStorage = new Map(), memberId = null, realQuotaRefresh = false,
 } = {}) {
   const sessions = [], saved = [], slots = [], cleanups = [], sockets = [], usage = [], memoryWrites = [];
@@ -131,7 +131,7 @@ function harness({
   vm.runInNewContext(relaySource,{exports:relayAdapter,window,Event,require:name=>{assert.ok(Object.hasOwn(relayDeps,name),name);return relayDeps[name]}});
   const deps = {
     react,
-    "../store/teacherStore": { useTeacherStore: { getState: () => ({}) } },
+    "../store/teacherStore": { useTeacherStore: { getState: () => ({speakingPace}) } },
     "../analytics/usage": { trackUsageEvent: (name,detail) => usage.push({name,detail}) },
     "../teacher/studentMemory": {
       getPersonalMemoryEpoch: () => 0, reportMemoryContext: () => [],
@@ -1302,4 +1302,30 @@ test("textbook restores only unsent voice photos to the same call, never cancell
   assert.equal(app.render().pendingImage,null);
   await app.render().stop();
  }
+});
+
+test("teacher playback speeds match normal, fast and slow preferences",async()=>{
+ for(const [speakingPace,expected] of [["normal",1],["fast",1.2],["slow",.9]]){
+  const app=harness({speakingPace});
+  await app.render({pageKey:"teacher",localTeacherTempo:true}).start();
+  assert.equal(app.sessions[0].options.getOutputTempo(),expected);
+  await app.render().stop();
+ }
+});
+test("short speech retry hint clears pending recognition but accepts a late transcript",async()=>{
+ const app=harness();
+ await app.render({pageKey:"teacher",manualSpeaking:true,automaticSpeaking:true}).start();
+ const {options}=app.sessions[0];
+ options.onReadingPhase("reading");
+ options.onVoiceActivityEnd();
+ assert.equal(app.render().captionMedia.recognizingPending,true);
+ options.onTurnWatchdog("no-transcript");
+ assert.equal(app.render().voicePhase,"no-transcript");
+ assert.equal(app.render().captionMedia.recognizingPending,false);
+ options.onInputTranscript("yes");
+ assert.equal(app.render().input,"yes");
+ assert.equal(app.render().captionMedia.recognizingPending,false);
+ options.onOutputTranscript("Great!");
+ assert.equal(app.render().output,"Great!");
+ await app.render().stop();
 });

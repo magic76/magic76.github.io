@@ -10,10 +10,12 @@ class CrewLiveOutputProcessor extends AudioWorkletProcessor {
     this.forceOutput=false;
     this.fadeRemaining=0;
     this.starved=false;
+    this.gapSamples=0;
     this.edgeGain=1;
     this.turnOpen=false;
     this.stretch=null;
     this.startThresholdSamples=Math.max(256,Math.round(sampleRate*0.12));
+    this.resumeThresholdSamples=Math.round(sampleRate*0.24);
 
     this.port.onmessage=(event)=>{
       const message=event.data||{};
@@ -43,6 +45,7 @@ class CrewLiveOutputProcessor extends AudioWorkletProcessor {
         this.forceOutput=false;
         this.fadeRemaining=0;
         this.starved=false;
+        this.gapSamples=0;
         this.edgeGain=1;
         this.turnOpen=false;
         this.stretch=null;
@@ -55,6 +58,14 @@ class CrewLiveOutputProcessor extends AudioWorkletProcessor {
         }
         this.turnOpen=false;
         this.forceOutput=this.samples>0;
+        if(!this.samples){
+          this.starved=false;
+          this.gapSamples=0;
+          if(this.playing){
+            this.playing=false;
+            this.port.postMessage({type:'output-drained'});
+          }
+        }
       }
     };
   }
@@ -149,24 +160,29 @@ class CrewLiveOutputProcessor extends AudioWorkletProcessor {
     channel.fill(0);
     let out=0;
 
-    if(!this.playing&&this.samples>0&&(this.forceOutput||this.samples>=this.startThresholdSamples)){
+    // Preserve low first-audio latency; refill a larger buffer only after
+    // real starvation. A completed tail must never wait for more packets.
+    if(!this.playing||this.starved){
+      const threshold=this.starved?this.resumeThresholdSamples:this.startThresholdSamples;
+      if(!this.samples||(!this.forceOutput&&this.samples<threshold)){
+        if(this.starved)this.gapSamples+=channel.length;
+        return;
+      }
+      if(this.starved&&this.gapSamples>=sampleRate*0.04){
+        this.port.postMessage({type:'output-underrun',gapMs:Math.round(this.gapSamples/sampleRate*1000)});
+      }
+      const started=!this.playing;
       this.playing=true;
       this.fadeRemaining=128;
       this.edgeGain=1;
       this.starved=false;
-      this.port.postMessage({type:'output-started'});
+      this.gapSamples=0;
+      if(started)this.port.postMessage({type:'output-started'});
     }
-
-    if(!this.playing)return;
 
     // A streaming PCM buffer can run out on a nonzero sample. Taper only
     // its final 128 samples so a network gap never creates a hard edge.
     const taper=this.samples>0&&this.samples<channel.length+128;
-    if(this.starved&&this.samples>0){
-      this.fadeRemaining=128;
-      this.edgeGain=1;
-      this.starved=false;
-    }
 
     while(out<channel.length&&this.queue.length){
       const head=this.queue[0];
@@ -196,7 +212,7 @@ class CrewLiveOutputProcessor extends AudioWorkletProcessor {
 
     if(this.samples===0&&this.turnOpen&&!this.starved){
       this.starved=true;
-      this.port.postMessage({type:'output-underrun'});
+      this.gapSamples=channel.length-out;
     }
     if(this.playing&&this.samples===0&&this.queue.length===0&&!this.stretch){
       this.playing=false;
