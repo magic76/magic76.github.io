@@ -1,0 +1,125 @@
+{
+  "sampleRate": 16000,
+  "turns": [
+    {
+      "text": "I'm planning a trip to a small coastal town. Please remember that I packed a blue umbrella and that my train leaves on Tuesday. Can you help me practice talking about the trip?",
+      "start": 0,
+      "end": 166160,
+      "expected": null
+    },
+    {
+      "text": "I arrive at a small hotel and want to ask whether breakfast is included. How could I make the question polite without sounding too formal?",
+      "start": 166160,
+      "end": 299440,
+      "expected": null
+    },
+    {
+      "text": "The receptionist says breakfast is served until nine. I usually wake up late when I travel. What could I say if I wanted to ask for a later meal?",
+      "start": 299440,
+      "end": 445120,
+      "expected": null
+    },
+    {
+      "text": "I want to visit the market before lunch. I am not sure whether the bus is faster than walking. Help me ask a local person, and give me two possible answers.",
+      "start": 445120,
+      "end": 600240,
+      "expected": null
+    },
+    {
+      "text": "Now imagine I am at a bakery. I would like to order something without dairy and ask whether it contains nuts. Can we practice what I should say?",
+      "start": 600240,
+      "end": 745440,
+      "expected": null
+    },
+    {
+      "text": "At the bakery I chose an almond croissant and a black coffee. Please remember that my table number is fourteen. How can I ask for the receipt?",
+      "start": 745440,
+      "end": 878960,
+      "expected": null
+    },
+    {
+      "text": "I paid with a card, but the receipt shows a different amount. How do I explain the problem calmly and ask the cashier to check it?",
+      "start": 878960,
+      "end": 998720,
+      "expected": null
+    },
+    {
+      "text": "I need to meet a colleague at the station this afternoon. I think I will be ten minutes late. Help me send a short and friendly message.",
+      "start": 998720,
+      "end": 1123520,
+      "expected": null
+    },
+    {
+      "text": "We finally met and decided to walk by the beach. I want to talk about the weather and ask what the colleague likes to do on weekends.",
+      "start": 1123520,
+      "end": 1244240,
+      "expected": null
+    },
+    {
+      "text": "Can you remember what color my umbrella was at the beginning of our conversation? Say the color first, and then ask me if I brought it.",
+      "start": 1244240,
+      "end": 1371200,
+      "expected": "blue"
+    },
+    {
+      "text": "Now let's practice business English. My fictional project is called Cedar. Remember that my deadline is Friday. I need to explain why one small task is delayed.",
+      "start": 1371200,
+      "end": 1538080,
+      "expected": null
+    },
+    {
+      "text": "My teammate says they can finish the design tomorrow, but we are still waiting for a file. How could I clarify who is responsible for the next step?",
+      "start": 1538080,
+      "end": 1681600,
+      "expected": null
+    },
+    {
+      "text": "I want to disagree with someone politely during a meeting. Give me a natural sentence and explain the difference between disagreeing and asking a question.",
+      "start": 1681600,
+      "end": 1821440,
+      "expected": null
+    },
+    {
+      "text": "Suppose the client asks for an extra feature without changing the budget. What can I say to suggest a smaller alternative while keeping the relationship friendly?",
+      "start": 1821440,
+      "end": 1975760,
+      "expected": null
+    },
+    {
+      "text": "What was the name of the fictional project I asked you to remember? Say the name first, then help me practice giving a short progress update.",
+      "start": 1975760,
+      "end": 2104720,
+      "expected": "cedar"
+    },
+    {
+      "text": "After work I go to a restaurant. Please remember that I chose a window seat. I want to ask about the soup of the day and order a glass of water.",
+      "start": 2104720,
+      "end": 2239120,
+      "expected": null
+    },
+    {
+      "text": "The waiter brings a different dish than I ordered. I don't want to be rude. Can you show me a polite way to explain the mistake?",
+      "start": 2239120,
+      "end": 2352720,
+      "expected": null
+    },
+    {
+      "text": "I am getting ready to leave and want to ask whether I can split the bill with my friend. How would a native English speaker usually ask this?",
+      "start": 2352720,
+      "end": 2479760,
+      "expected": null
+    },
+    {
+      "text": "What kind of seat did I choose at the restaurant? Say the kind of seat first, then help me ask whether the restaurant will be open tomorrow.",
+      "start": 2479760,
+      "end": 2600800,
+      "expected": "window"
+    },
+    {
+      "text": "Before we finish, what day did my train leave and what was the deadline for the Cedar project? Say both days in order, then give me one short practice suggestion.",
+      "start": 2600800,
+      "end": 2750720,
+      "expected": "tuesday|friday"
+    }
+  ]
+}

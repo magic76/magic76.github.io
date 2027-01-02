@@ -301,8 +301,8 @@
   function traceCount(value){
     return Number.isSafeInteger(value)&&value>=0?value:null;
   }
-  function traceContextUsage(session,attempt,usage){
-    if(!session.voiceTrace||!usage||typeof usage!=="object")return;
+  function traceContextUsage(session,attempt,usage,turnComplete){
+    if((!session.voiceTrace&&!session.options.onContextUsage)||!usage||typeof usage!=="object")return;
     var fields=[
       ["prompt","promptTokenCount","prompt_token_count"],
       ["reply","responseTokenCount","response_token_count","candidatesTokenCount","candidates_token_count"],
@@ -311,17 +311,20 @@
       ["thoughts","thoughtsTokenCount","thoughts_token_count"],
       ["tools","toolUsePromptTokenCount","tool_use_prompt_token_count"]
     ];
-    var parts=[],prompt=null;
+    var parts=[],counts={},prompt=null;
     fields.forEach(function(field){
       for(var i=1;i<field.length;i++){
         var count=traceCount(usage[field[i]]);
         if(count===null)continue;
         if(field[0]==="prompt")prompt=count;
+        counts[field[0]]=count;
         parts.push(field[0]+"="+count);
         break;
       }
     });
     if(!parts.length)return;
+    if(session.options.onContextUsage){try{session.options.onContextUsage({counts:counts,turnComplete:!!turnComplete});}catch(_){/* Optional local diagnostics. */}}
+    if(!session.voiceTrace)return;
     var values=parts.join(" "),turn=session.voiceTrace.turn;
     if(attempt.traceUsageTurn===turn&&attempt.traceUsageValues===values)return;
     // A lower prompt size may reflect several causes, not a provider compact event.
@@ -2392,7 +2395,8 @@
     }
 
     if(!attempt.setupComplete)return;
-    traceContextUsage(this,attempt,message.usageMetadata||message.usage_metadata);
+    var content=message.serverContent||message.server_content;
+    traceContextUsage(this,attempt,message.usageMetadata||message.usage_metadata,content&&(content.turnComplete||content.turn_complete));
 
     // Opt-in tool calls: acknowledge on the same socket, without waiting for a render.
     var toolCall=message.toolCall||message.tool_call;

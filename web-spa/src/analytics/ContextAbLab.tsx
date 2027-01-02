@@ -1,0 +1,87 @@
+import {useEffect,useRef,useState} from "react";
+import {ensureLive,geminiKey} from "../lib/runtime";
+import fixture from "./contextAbFixture.json";
+import {compareContextArms,runContextArm,summarizeContextArm,type ContextRun,type ContextClip} from "./contextAbRunner.mjs";
+
+const moneyWarning="使用本機自備 Gemini Key；Google 可能依你的專案方案計費，不會使用 Koolo 免費或付費語音餘額。";
+const labels={prompt:"輸入 Prompt",reply:"模型回覆",total:"總 Token",cached:"快取 Token",thoughts:"思考 Token",tools:"工具 Token"} as const;
+const fmt=(x:number|null|undefined)=>x==null?"—":x.toLocaleString("zh-TW");
+const status=(r:ContextRun)=>r.state==="complete"?"完成":r.state==="running"?"進行中":r.state==="stopped"?"已停止":"未完成（"+r.reason+"）";
+async function loadClips(signal:AbortSignal,pilot:boolean):Promise<ContextClip[]>{
+ const response=await fetch("/audio/context-ab-v1.mp3",{signal});
+ if(!response.ok)throw Error("Fixture unavailable");
+ const buffer=await new OfflineAudioContext(1,1,fixture.sampleRate).decodeAudioData(await response.arrayBuffer());
+ if(signal.aborted)throw Error("Stopped");
+ const pcm=buffer.getChannelData(0);
+ if(buffer.sampleRate!==fixture.sampleRate||pcm.length<fixture.turns.at(-1)!.end)throw Error("Fixture invalid");
+ return (pilot?[fixture.turns[0],fixture.turns[1],fixture.turns[2],fixture.turns[9]]:fixture.turns).map(t=>({pcm:pcm.slice(t.start,t.end),expected:t.expected}));
+}
+function RunResult({run}:{run:ContextRun}){
+ const s=summarizeContextArm(run);
+ return <section className="panel section">
+  <h3>{run.arm==="A"?"A · Gemini 預設壓縮":"B · 9500 觸發 / 5500 保留"}</h3>
+  <p>{status(run)} · {s.completed} 輪 · {Math.round(run.elapsedMs/1000)} 秒 · 終點同框 usage {s.finalUsage}/{s.completed}</p>
+  <div className="usage-cards">
+   {Object.entries(labels).map(([key,label])=><div className="panel" key={key}><span>{label}</span><p><strong>{fmt(s[key as keyof typeof labels])}</strong></p></div>)}
+   <div className="panel"><span>首音延遲中位數</span><p><strong>{fmt(s.medianAudioMs)} ms</strong></p></div>
+   <div className="panel"><span>記憶關鍵詞</span><p><strong>{s.recallPassed}/{s.recallTotal}</strong></p></div>
+  </div>
+  <details className="usage-fold"><summary>逐輪實際回覆與用量（{s.completed}）</summary>
+   {run.rows.map(row=><div key={row.index} className="panel section"><strong>第 {row.index} 輪 · 首音 {row.firstAudioMs} ms</strong>
+    <p>辨識：{row.input||"—"}</p><p>回覆：{row.output}</p>
+    <p>Prompt {fmt(row.counts.prompt)} · Total {fmt(row.counts.total)} · Cached {fmt(row.counts.cached)}{!row.finalUsage&&" · 本輪最後觀測值"}</p>
+    {row.expected&&<p>預期關鍵詞：{row.expected.replaceAll("|","、")} · {row.recall?"符合":"未符合，請人工複核"}</p>}
+   </div>)}
+  </details>
+ </section>;
+}
+export default function ContextAbLab(){
+ const [pilot,setPilot]=useState(true),[running,setRunning]=useState(false),[phase,setPhase]=useState(""),[a,setA]=useState<ContextRun|null>(null),[b,setB]=useState<ContextRun|null>(null),[testedTurns,setTestedTurns]=useState(0),[notice,setNotice]=useState("");
+ const controller=useRef<AbortController|null>(null),mounted=useRef(true);
+ useEffect(()=>{
+  mounted.current=true;
+  const stop=()=>controller.current?.abort();
+  const hidden=()=>{if(document.visibilityState==="hidden")stop()};
+  document.addEventListener("visibilitychange",hidden);window.addEventListener("pagehide",stop);
+  return()=>{mounted.current=false;stop();document.removeEventListener("visibilitychange",hidden);window.removeEventListener("pagehide",stop)};
+ },[]);
+ const begin=async()=>{
+  if(controller.current)return;
+  if(!geminiKey()){setNotice("請先在設定加入自己的 Gemini API Key，再回來驗證。");return}
+  const ctl=new AbortController();controller.current=ctl;setRunning(true);setNotice("");setA(null);setB(null);setPhase("載入固定音訊…");
+  try{
+   const clips=await loadClips(ctl.signal,pilot);
+   await ensureLive();
+   if(ctl.signal.aborted||!mounted.current)return;
+   const Session=window.CrewLive?.Session;if(!Session)throw Error("Unavailable");
+   setTestedTurns(clips.length);
+   for(const arm of ["A","B"] as const){
+    if(ctl.signal.aborted||!mounted.current)break;
+    const set=arm==="A"?setA:setB;
+    setPhase(arm+" · 建立全新連線");
+    const result=await runContextArm({Session,arm,clips,signal:ctl.signal,slotMs:pilot?20000:30000,maxMs:pilot?180000:600000,onProgress:(value,turn)=>{
+      if(mounted.current){set(value);setPhase(arm+" · 第 "+turn+"/"+clips.length+" 輪")}
+    }});
+    if(!mounted.current)return;
+    set(result);
+    if(result.state!=="complete"){setNotice("本組未完成，已停止；不產生不對等的比較百分比。");break}
+   }
+  }catch{if(mounted.current&&!ctl.signal.aborted)setNotice("音訊或 Live 載入失敗，請確認網路與 Key。")}
+  finally{if(controller.current===ctl)controller.current=null;if(mounted.current){setRunning(false);setPhase("")}}
+ };
+ const comparison=compareContextArms(a,b,testedTurns);
+ async function copy(){
+  try{await navigator.clipboard.writeText(JSON.stringify({fixture:"context-ab-v1",model:"gemini-4-live",testedTurns,A:a,B:b,comparison},null,2));setNotice("已複製驗證結果")}catch{setNotice("無法使用剪貼簿，請展開逐輪紀錄查看。")}
+ }
+ return <section className="panel section" aria-label="Context A/B 驗證">
+  <h2>Live Context A/B 驗證</h2>
+  <p>兩個獨立 Gemini 4 Live 連線，使用同一組預生成英文 PCM、相同老師提示及聲線。A 使用平台預設滑動視窗；B 使用 9,500 / 5,500。測試僅主連線，無正式老師工具、輔助連線或個人記憶；不開麥克風、不播放回覆。</p>
+  <p>{moneyWarning}</p>
+  <label><input type="checkbox" disabled={running} checked={pilot} onChange={e=>setPilot(e.target.checked)}/> 先跑快速驗證（4 輪／每組約 1–3 分鐘）</label>
+  <p className="meta">{pilot?"快速驗證包含一次記憶問題；不代表長通話效果。":"完整驗證：20 輪，約每 30 秒一輪，每組最多 10 分鐘，A、B 依序執行，請保持頁面在前景。"} 切離頁面或按停止會關閉連線。</p>
+  <div className="usage-toolbar">{running?<button type="button" onClick={()=>controller.current?.abort()}>停止測試</button>:<button type="button" onClick={()=>void begin()}>開始 A/B（使用我的 Key）</button>}{!running&&(a||b)&&<button type="button" onClick={()=>void copy()}>複製結果 JSON</button>}</div>
+  <p className="meta" role="status">{phase||notice||"等待開始"}</p>
+  {comparison&&<section className="panel section"><h3>同輪數比較（B 相對 A）</h3><p>輸入 Prompt 減少：<strong>{comparison.promptSaving==null?"資料不足":comparison.promptSaving+"%"}</strong></p><p>總 Token 減少：<strong>{comparison.totalSaving==null?"資料不足":comparison.totalSaving+"%"}</strong> · 首音延遲差：{comparison.medianDeltaMs==null?"—":comparison.medianDeltaMs+" ms"}</p><p className="meta">只比較完整同輪數的供應商回報；負值代表增加。部分欄位若未回報即顯示 —。總量是每輪最後觀測值的合計，未必等同帳單，壓縮後不保證單輪 prompt 永遠小於 5,500。關鍵詞檢查非語意評分。</p></section>}
+  {a&&<RunResult run={a}/>} {b&&<RunResult run={b}/>}
+ </section>;
+}
