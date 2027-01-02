@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import {runContextArm,summarizeContextArm,compareContextArms,exportContextSummary} from "../web-spa/src/analytics/contextAbRunner.mjs";
+import {runContextArm,summarizeContextArm,compareContextArms,exportContextSummary,recallSessionNotes} from "../web-spa/src/analytics/contextAbRunner.mjs";
 const read=p=>fs.readFileSync(new URL("../"+p,import.meta.url),"utf8");
 const fixture=JSON.parse(read("web-spa/src/analytics/contextAbFixture.json"));
 test("one fixed English PCM fixture, 20 turns and explicit recall checkpoints",()=>{
@@ -27,7 +27,7 @@ function harness({drop=false,missing=false,abortDuring=false}={}){
   async stop(){this.stopped=true}
  }
  const clips=[{pcm:Float32Array.from({length:900},(_,i)=>i/1000),expected:"blue"},{pcm:new Float32Array(700),expected:null}];
- const run=arm=>runContextArm({Session,arm,clips,signal:signal.signal,now:()=>time,sleep:async(ms)=>{time+=Math.max(1,ms)},slotMs:100,maxMs:35000});
+ const run=arm=>runContextArm({Session,arm,clips,signal:signal.signal,now:()=>time,sleep:async(ms)=>{time+=Math.max(1,ms)},gapMs:10,maxMs:35000});
  return {instances,run};
 }
 test("both independent arms send identical PCM, only compression differs, final snapshots counted once",async()=>{
@@ -71,4 +71,28 @@ test("compact copy retains 20-turn metrics, flags recall input hints and stays s
  assert.ok(JSON.stringify(compact).length<4000);assert.doesNotMatch(JSON.stringify(compact),/Long transcript/);
  const lab=read("web-spa/src/analytics/ContextAbLab.tsx");
  assert.match(lab,/複製精簡結果/);assert.match(lab,/複製完整 JSON/);
+});
+
+test("C retrieves only completed learner evidence, with bounded excerpts; B has no memory tool",async()=>{
+ const past=[{index:1,input:"I packed a crimson scarf and the train leaves Monday.",output:"SECRET MODEL GUESS"},{index:2,input:"My deadline is Friday for the Aurora project.",output:"not evidence"},{index:3,input:"I ordered coffee."}];
+ assert.deepEqual(recallSessionNotes(past,"train deadline Aurora").map(x=>x.turn),[2,1]);
+ assert.deepEqual(recallSessionNotes(past,"secret model guess"),[]);
+ assert.deepEqual(recallSessionNotes(past,""),[]);
+ const h=harness(),b=await h.run("B"),c=await h.run("C");
+ assert.equal(h.instances[0].o.tools,undefined);assert.equal(h.instances[1].o.compactContext,true);
+ assert.equal(h.instances[1].o.tools[0].functionDeclarations[0].name,"recall_session_notes");
+ assert.deepEqual(h.instances[0].frames,h.instances[1].frames);
+ const packed=exportContextSummary(b,c,2,"BC");assert.equal(packed.A,undefined);assert.ok(packed.B&&packed.C);
+});
+test("next turn begins 500ms after completion, not a fixed 30s slot",async()=>{
+ let clock=10;const starts=[],ends=[];const signal=new AbortController();
+ class Session{constructor(o){this.o=o;this.model="gemini-4-live"}async start(){this.ready=true;this.o.remoteMic.subscribe({start:()=>true,frame:()=>{}})}beginReading(){starts.push(clock);return true}finishReading(){clock+=120;ends.push(clock);this.o.onSpeaking(true);this.o.onContextUsage({counts:{prompt:8,total:10},turnComplete:true});this.o.onTurnComplete({hasValidOutput:true,hadAudio:true,input:"a",output:"B"});return true}async stop(){}}
+ const r=await runContextArm({Session,arm:"B",clips:[{pcm:new Float32Array(640)},{pcm:new Float32Array(640)}],signal:signal.signal,now:()=>clock,sleep:async ms=>{clock+=ms}});
+ assert.equal(r.state,"complete");assert.equal(starts[1]-ends[0],500);assert.ok(r.elapsedMs<1000);
+});
+test("C tool returns actual prior learner text between tool and spoken completion, exports intermediate usage",async()=>{
+ let clock=10,index=0,lookups=[];const signal=new AbortController();
+ class Session{constructor(o){this.o=o;this.model="gemini-4-live"}async start(){this.ready=true;this.o.remoteMic.subscribe({start:()=>true,frame:()=>{}})}beginReading(){return true}finishReading(){index++;if(index===2){lookups.push(this.o.onToolCall({name:"recall_session_notes",args:{query:"train departure"}}));this.o.onContextUsage({counts:{prompt:50,total:60},turnComplete:true})}this.o.onSpeaking(true);this.o.onContextUsage({counts:{prompt:100,total:120},turnComplete:true});this.o.onTurnComplete({hasValidOutput:true,hadAudio:true,input:index===1?"The train leaves Thursday.":"When is my train?",output:index===1?"I noted it.":"Thursday."});return true}async stop(){}}
+ const r=await runContextArm({Session,arm:"C",clips:[{pcm:new Float32Array(640)},{pcm:new Float32Array(640),expected:"thursday"}],signal:signal.signal,now:()=>clock,sleep:async ms=>{clock+=Math.max(1,ms)}});
+ assert.equal(r.state,"complete");assert.deepEqual(lookups,[{ok:true,excerpts:[{turn:1,text:"The train leaves Thursday."}]}]);assert.deepEqual(r.rows[1].memoryLookups,[[1]]);assert.equal(r.rows[1].counts.total,120);assert.equal(summarizeContextArm(r).intermediateUsageTotal,60);assert.equal(summarizeContextArm(r).recallPassed,1);
 });

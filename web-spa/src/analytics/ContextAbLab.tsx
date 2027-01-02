@@ -3,6 +3,7 @@ import {ensureLive,geminiKey} from "../lib/runtime";
 import fixture from "./contextAbFixture.json";
 import {compareContextArms,exportContextSummary,runContextArm,summarizeContextArm,type ContextRun,type ContextClip} from "./contextAbRunner.mjs";
 
+const armTitle={A:"A · Gemini 預設壓縮",B:"B · 9500 觸發 / 5500 保留",C:"C · B + 按需查本次對話"};
 const moneyWarning="使用本機自備 Gemini Key；Google 可能依你的專案方案計費，不會使用 Koolo 免費或付費語音餘額。";
 const labels={prompt:"輸入 Prompt",reply:"模型回覆",total:"總 Token",cached:"快取 Token",thoughts:"思考 Token",tools:"工具 Token"} as const;
 const fmt=(x:number|null|undefined)=>x==null?"—":x.toLocaleString("zh-TW");
@@ -19,24 +20,26 @@ async function loadClips(signal:AbortSignal,pilot:boolean):Promise<ContextClip[]
 function RunResult({run}:{run:ContextRun}){
  const s=summarizeContextArm(run);
  return <section className="panel section">
-  <h3>{run.arm==="A"?"A · Gemini 預設壓縮":"B · 9500 觸發 / 5500 保留"}</h3>
+  <h3>{armTitle[run.arm]}</h3>
   <p>{status(run)} · {s.completed} 輪 · {Math.round(run.elapsedMs/1000)} 秒 · 終點同框 usage {s.finalUsage}/{s.completed}</p>
   <div className="usage-cards">
    {Object.entries(labels).map(([key,label])=><div className="panel" key={key}><span>{label}</span><p><strong>{fmt(s[key as keyof typeof labels])}</strong></p></div>)}
    <div className="panel"><span>首音延遲中位數</span><p><strong>{fmt(s.medianAudioMs)} ms</strong></p></div>
    <div className="panel"><span>記憶關鍵詞</span><p><strong>{s.recallPassed}/{s.recallTotal}</strong></p></div>
   </div>
+  {run.arm==="C"&&<p>查詢本次記憶：{s.memoryLookups} 次</p>}{s.intermediateUsageTotal>0&&<p>中間回報 Total：{fmt(s.intermediateUsageTotal)}（另列，不當作精確帳單）</p>}
   <details className="usage-fold"><summary>逐輪實際回覆與用量（{s.completed}）</summary>
    {run.rows.map(row=><div key={row.index} className="panel section"><strong>第 {row.index} 輪 · 首音 {row.firstAudioMs} ms</strong>
     <p>辨識：{row.input||"—"}</p><p>回覆：{row.output}</p>
     <p>Prompt {fmt(row.counts.prompt)} · Total {fmt(row.counts.total)} · Cached {fmt(row.counts.cached)}{!row.finalUsage&&" · 本輪最後觀測值"}</p>
+    {row.memoryLookups&&<p>查回舊輪：{row.memoryLookups.map(ids=>ids.join("、")||"無符合").join(" / ")}</p>}
     {row.expected&&<p>預期關鍵詞：{row.expected.replaceAll("|","、")} · {row.recall?"符合":"未符合，請人工複核"}</p>}
    </div>)}
   </details>
  </section>;
 }
 export default function ContextAbLab(){
- const [pilot,setPilot]=useState(true),[running,setRunning]=useState(false),[phase,setPhase]=useState(""),[a,setA]=useState<ContextRun|null>(null),[b,setB]=useState<ContextRun|null>(null),[testedTurns,setTestedTurns]=useState(0),[notice,setNotice]=useState("");
+ const [pair,setPair]=useState<"AB"|"BC">("BC"),[resultPair,setResultPair]=useState<"AB"|"BC">("BC"),[pilot,setPilot]=useState(false),[running,setRunning]=useState(false),[phase,setPhase]=useState(""),[a,setA]=useState<ContextRun|null>(null),[b,setB]=useState<ContextRun|null>(null),[testedTurns,setTestedTurns]=useState(0),[notice,setNotice]=useState("");
  const controller=useRef<AbortController|null>(null),mounted=useRef(true);
  useEffect(()=>{
   mounted.current=true;
@@ -48,18 +51,18 @@ export default function ContextAbLab(){
  const begin=async()=>{
   if(controller.current)return;
   if(!geminiKey()){setNotice("請先在設定加入自己的 Gemini API Key，再回來驗證。");return}
-  const ctl=new AbortController();controller.current=ctl;setRunning(true);setNotice("");setA(null);setB(null);setPhase("載入固定音訊…");
+  const ctl=new AbortController();controller.current=ctl;setRunning(true);setNotice("");setA(null);setB(null);setResultPair(pair);setTestedTurns(0);setPhase("載入固定音訊…");
   try{
    const clips=await loadClips(ctl.signal,pilot);
    await ensureLive();
    if(ctl.signal.aborted||!mounted.current)return;
    const Session=window.CrewLive?.Session;if(!Session)throw Error("Unavailable");
    setTestedTurns(clips.length);
-   for(const arm of ["A","B"] as const){
+   for(const [index,arm] of (pair==="AB"?["A","B"] as const:["B","C"] as const).entries()){
     if(ctl.signal.aborted||!mounted.current)break;
-    const set=arm==="A"?setA:setB;
+    const set=index===0?setA:setB;
     setPhase(arm+" · 建立全新連線");
-    const result=await runContextArm({Session,arm,clips,signal:ctl.signal,slotMs:pilot?20000:30000,maxMs:pilot?180000:600000,onProgress:(value,turn)=>{
+    const result=await runContextArm({Session,arm,clips,signal:ctl.signal,gapMs:500,maxMs:pilot?180000:600000,onProgress:(value,turn)=>{
       if(mounted.current){set(value);setPhase(arm+" · 第 "+turn+"/"+clips.length+" 輪")}
     }});
     if(!mounted.current)return;
@@ -71,17 +74,18 @@ export default function ContextAbLab(){
  };
  const comparison=compareContextArms(a,b,testedTurns);
  async function copy(full=false){
-  try{await navigator.clipboard.writeText(full?JSON.stringify({fixture:"context-ab-v1",model:"gemini-4-live",testedTurns,A:a,B:b,comparison},null,2):JSON.stringify(exportContextSummary(a,b,testedTurns)));setNotice(full?"已複製完整 JSON":"已複製精簡驗證結果，可直接貼到聊天")}catch{setNotice("無法使用剪貼簿，請展開逐輪紀錄查看。")}
+  try{await navigator.clipboard.writeText(full?JSON.stringify({fixture:"context-ab-v1",model:"gemini-4-live",testedTurns,pair:resultPair,pacing:"reply-complete+500ms",[resultPair[0]]:a,[resultPair[1]]:b,comparison},null,2):JSON.stringify(exportContextSummary(a,b,testedTurns,resultPair)));setNotice(full?"已複製完整 JSON":"已複製精簡驗證結果，可直接貼到聊天")}catch{setNotice("無法使用剪貼簿，請展開逐輪紀錄查看。")}
  }
  return <section className="panel section" aria-label="Context A/B 驗證">
-  <h2>Live Context A/B 驗證</h2>
-  <p>兩個獨立 Gemini 4 Live 連線，使用同一組預生成英文 PCM、相同老師提示及聲線。A 使用平台預設滑動視窗；B 使用 9,500 / 5,500。測試僅主連線，無正式老師工具、輔助連線或個人記憶；不開麥克風、不播放回覆。</p>
+  <h2>Live Context A/B/C 驗證</h2>
+  <p>兩個獨立 Gemini 4 Live 連線，使用同一組預生成英文 PCM、相同基礎老師提示及聲線。A 使用平台預設滑動視窗；B 使用 9,500 / 5,500；C 只多一個按需查詢本次已完成字幕的工具，最多回傳三段短摘錄，不使用預寫答案。不寫入個人記憶、無輔助連線；不開麥克風、不播放回覆。</p>
   <p>{moneyWarning}</p>
+  <label>比較組別 <select value={pair} disabled={running} onChange={e=>setPair(e.target.value==="AB"?"AB":"BC")}><option value="AB">A/B 原始壓縮比較</option><option value="BC">B/C 記憶補強比較</option></select></label>
   <label><input type="checkbox" disabled={running} checked={pilot} onChange={e=>setPilot(e.target.checked)}/> 先跑快速驗證（4 輪／每組約 1–3 分鐘）</label>
-  <p className="meta">{pilot?"快速驗證包含一次記憶問題；不代表長通話效果。":"完整驗證：20 輪，約每 30 秒一輪，每組最多 10 分鐘，A、B 依序執行，請保持頁面在前景。"} 切離頁面或按停止會關閉連線。</p>
-  <div className="usage-toolbar">{running?<button type="button" onClick={()=>controller.current?.abort()}>停止測試</button>:<button type="button" onClick={()=>void begin()}>開始 A/B（使用我的 Key）</button>}{!running&&(a||b)&&<><button type="button" onClick={()=>void copy()}>複製精簡結果</button><button type="button" onClick={()=>void copy(true)}>複製完整 JSON</button></>}</div>
+  <p className="meta">{pilot?"快速驗證包含一次記憶問題；不代表長通話效果。":"完整驗證：20 輪，每組最多 10 分鐘，依序執行，請保持頁面在前景。"} 回覆完整結束後等 0.5 秒接續，音訊維持原速。切離頁面或按停止會關閉連線。</p>
+  <div className="usage-toolbar">{running?<button type="button" onClick={()=>controller.current?.abort()}>停止測試</button>:<button type="button" onClick={()=>void begin()}>開始 {pair==="AB"?"A/B":"B/C"}（使用我的 Key）</button>}{!running&&(a||b)&&<><button type="button" onClick={()=>void copy()}>複製精簡結果</button><button type="button" onClick={()=>void copy(true)}>複製完整 JSON</button></>}</div>
   <p className="meta" role="status">{phase||notice||"等待開始"}</p>
-  {comparison&&<section className="panel section"><h3>同輪數比較（B 相對 A）</h3><p>輸入 Prompt 減少：<strong>{comparison.promptSaving==null?"資料不足":comparison.promptSaving+"%"}</strong></p><p>總 Token 減少：<strong>{comparison.totalSaving==null?"資料不足":comparison.totalSaving+"%"}</strong> · 首音延遲差：{comparison.medianDeltaMs==null?"—":comparison.medianDeltaMs+" ms"}</p><p className="meta">只比較完整同輪數的供應商回報；負值代表增加。部分欄位若未回報即顯示 —。總量是每輪最後觀測值的合計，未必等同帳單，壓縮後不保證單輪 prompt 永遠小於 5,500。關鍵詞檢查非語意評分。</p></section>}
+  {comparison&&<section className="panel section"><h3>同輪數比較（{resultPair[1]} 相對 {resultPair[0]}）</h3><p>輸入 Prompt 減少：<strong>{comparison.promptSaving==null?"資料不足":comparison.promptSaving+"%"}</strong></p><p>總 Token 減少：<strong>{comparison.totalSaving==null?"資料不足":comparison.totalSaving+"%"}</strong> · 首音延遲差：{comparison.medianDeltaMs==null?"—":comparison.medianDeltaMs+" ms"}</p><p className="meta">只比較完整同輪數的供應商回報；負值代表增加。部分欄位若未回報即顯示 —。總量是每輪最後觀測值的合計，未必等同帳單，壓縮後不保證單輪 prompt 永遠小於 5,500。關鍵詞檢查非語意評分；輸入已帶答案的題目需人工複核。C 可能額外產生工具中間回報，另列供核對，不可當作精確成本。</p></section>}
   {a&&<RunResult run={a}/>} {b&&<RunResult run={b}/>}
  </section>;
 }
