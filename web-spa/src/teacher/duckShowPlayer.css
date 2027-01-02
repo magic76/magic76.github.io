@@ -79,6 +79,13 @@
 .duck-godot-caption .duck-board-translation{color:#31584a;margin-top:3px;font-size:13px}
 .duck-show-text-fallback .duck-board-translation{font-size:clamp(14px,4vw,20px)}
 
+/* Keep the wrong-answer reaction attached to the square Godot stage, beside
+   the duck's head, without covering the board or blocking any controls. */
+.duck-godot-wrong-mark{position:absolute;z-index:1;left:46%;top:61%;width:clamp(28px,10cqw,50px);aspect-ratio:1;display:grid;place-items:center;box-sizing:border-box;border:2px solid #fff7ef;border-radius:50%;background:#b92737;color:white;box-shadow:0 3px 9px #34141966;pointer-events:none;transform:translate(-50%,-50%);animation:duck-wrong-pop .32s ease-out}
+.duck-godot-wrong-mark span{font:900 clamp(24px,9cqw,44px)/1 system-ui,sans-serif}
+@keyframes duck-wrong-pop{0%{transform:translate(-50%,-50%) scale(.45);opacity:0}62%{transform:translate(-50%,-50%) scale(1.15)}100%{transform:translate(-50%,-50%) scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){.duck-godot-wrong-mark{animation:none}}
+
 /* Full-sentence action choices, unlike the short vocabulary tile grid. */
 .duck-show-choice-panel[data-action-quiz] .duck-show-choice-options{grid-template-columns:minmax(0,1fr);gap:6px}
 .duck-show-choice-panel[data-action-quiz] .duck-show-choice-options button{min-height:44px;text-align:left;font-size:14px;padding:8px 12px}
