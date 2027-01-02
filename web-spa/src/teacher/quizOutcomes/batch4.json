@@ -1,0 +1,191 @@
+{
+  "want": {
+    "question": "We're packing for camp. Water is essential, not just something I'd like. What should I tell Max?",
+    "choices": [
+      {"label":"I want to bring some water.","reply":"Okay, it's on our wish list.","correct":false,"visual":{"action":"show","prop":"water","anchor":"suitcase","from":"cat","to":"left","actor":"cat","caption":"Optional"}},
+      {"label":"We need to bring some water.","reply":"Right! The water goes in first.","correct":true,"visual":{"action":"move","prop":"water","anchor":"suitcase","from":"cat","to":"inside","actor":"cat","caption":"Essential"}},
+      {"label":"We can do without water.","reply":"Then I'll leave it at home.","correct":false,"visual":{"action":"carry","prop":"water","anchor":"suitcase","from":"middle","to":"outside","actor":"cat","caption":"Left behind"}}
+    ],
+    "translations":{
+      "zh-TW":["我們正在打包露營用品。水是必需品，不只是想帶而已。我該怎麼跟 Max 說？","好，把它列進想帶的清單。","對！先把水裝進去。","那我就把它留在家裡。"],
+      "zh-CN":["我们正在打包露营用品。水是必需品，不只是想带而已。我该怎么跟 Max 说？","好，把它列进想带的清单。","对！先把水装进去。","那我就把它留在家里。"],
+      "ja":["キャンプの荷造り中。水はただ欲しいものではなく、必需品だ。マックスに何と言う？","わかった、持っていきたい物のリストに入れるね。","そうだね！まず水を入れよう。","じゃあ家に置いていくね。"],
+      "ko":["캠핑 짐을 싸고 있어. 물은 그냥 가져가고 싶은 게 아니라 꼭 필요해. 맥스에게 뭐라고 할까?","좋아, 가져가고 싶은 물건 목록에 넣을게.","맞아! 물부터 넣자.","그럼 집에 두고 갈게."],
+      "es":["Estamos preparando el equipaje para acampar. El agua es imprescindible, no solo algo que me apetece llevar. ¿Qué le digo a Max?","Vale, la ponemos en la lista de deseos.","¡Cierto! El agua va primero.","Entonces la dejo en casa."],
+      "fr":["On fait nos bagages pour camper. L'eau est indispensable, pas seulement souhaitable. Qu'est-ce que je dis à Max ?","D'accord, je la mets sur notre liste d'envies.","Exact ! On met l'eau en premier.","Alors je la laisse à la maison."],
+      "de":["Wir packen fürs Camping. Wasser ist unverzichtbar, nicht bloß ein Wunsch. Was sage ich Max?","Okay, das kommt auf unsere Wunschliste.","Stimmt! Das Wasser kommt zuerst hinein.","Dann lasse ich es zu Hause."],
+      "id":["Kami sedang berkemas untuk berkemah. Air itu wajib, bukan sekadar sesuatu yang ingin kubawa. Apa yang kukatakan kepada Max?","Oke, masuk daftar keinginan kita.","Betul! Air masuk dulu.","Kalau begitu, kutinggal di rumah."],
+      "pt-BR":["Estamos arrumando as coisas para acampar. Água é indispensável, não só algo que eu gostaria de levar. O que digo ao Max?","Certo, vai para a nossa lista de desejos.","Isso! A água entra primeiro.","Então vou deixá-la em casa."],
+      "th":["เรากำลังจัดกระเป๋าไปตั้งแคมป์ น้ำเป็นสิ่งจำเป็น ไม่ใช่แค่อยากเอาไป ฉันควรบอกแม็กซ์ว่าอะไร?","โอเค ใส่ไว้ในรายการของที่อยากเอาไปนะ","ถูกต้อง! ใส่น้ำก่อนเลย","งั้นฉันจะทิ้งไว้ที่บ้านนะ"],
+      "vi":["Chúng ta đang chuẩn bị đồ đi cắm trại. Nước là thứ thiết yếu chứ không chỉ là thứ tôi muốn mang theo. Tôi nên nói gì với Max?","Được, đưa vào danh sách những thứ muốn mang nhé.","Đúng rồi! Bỏ nước vào trước nhé.","Vậy tớ để ở nhà nhé."]
+    }
+  },
+  "think": {
+    "question":"The missing cake has been found on video: Dad ate it. I'm certain now. What should I say?",
+    "choices":[
+      {"label":"I think Dad ate the cake.","reply":"That's a guess. Let's check.","correct":false,"visual":{"action":"think","prop":"cake","from":"middle","to":"cat","actor":"cat","caption":"A guess"}},
+      {"label":"I know Dad ate the cake.","reply":"Look! Here's the video proof.","correct":true,"visual":{"action":"show","prop":"phone","from":"cat","to":"duck","actor":"cat","caption":"Video proof"}},
+      {"label":"I wonder if Dad ate the cake.","reply":"Shall we investigate?","correct":false,"visual":{"action":"look","prop":"cake","from":"middle","to":"left","actor":"cat","caption":"Investigate"}}
+    ],
+    "translations":{
+      "zh-TW":["影片拍到爸爸吃掉失蹤的蛋糕。我現在確定了。該怎麼說？","這只是猜測。我們來確認吧。","看！影片就是證據。","我們要不要調查一下？"],
+      "zh-CN":["视频拍到爸爸吃掉失踪的蛋糕。我现在确定了。该怎么说？","这只是猜测。我们来确认吧。","看！视频就是证据。","我们要不要调查一下？"],
+      "ja":["なくなったケーキをパパが食べるところが動画に映っていた。もう確信している。何と言う？","それは推測だね。確認しよう。","見て！動画に証拠があるよ。","調べてみようか？"],
+      "ko":["없어진 케이크를 아빠가 먹는 장면을 영상에서 봤어. 이제 확신해. 뭐라고 할까?","그건 추측이네. 확인해 보자.","봐! 영상 증거가 여기 있어.","조사해 볼까?"],
+      "es":["En el vídeo se ve que papá se comió el pastel desaparecido. Ahora estoy seguro. ¿Qué digo?","Eso es una suposición. Vamos a comprobarlo.","¡Mira! Aquí está la prueba en vídeo.","¿Investigamos?"],
+      "fr":["La vidéo montre que papa a mangé le gâteau disparu. Maintenant, j'en suis sûr. Qu'est-ce que je dis ?","C'est une supposition. Vérifions.","Regarde ! Voilà la preuve en vidéo.","On enquête ?"],
+      "de":["Im Video sieht man, dass Papa den verschwundenen Kuchen gegessen hat. Jetzt bin ich sicher. Was sage ich?","Das ist eine Vermutung. Prüfen wir es.","Schau! Hier ist der Videobeweis.","Sollen wir nachforschen?"],
+      "id":["Video menunjukkan bahwa Ayah memakan kue yang hilang. Sekarang aku yakin. Apa yang kukatakan?","Itu dugaan. Ayo kita periksa.","Lihat! Ini buktinya di video.","Mau kita selidiki?"],
+      "pt-BR":["O vídeo mostra que o papai comeu o bolo desaparecido. Agora tenho certeza. O que digo?","Isso é uma suposição. Vamos verificar.","Olha! Aqui está a prova em vídeo.","Vamos investigar?"],
+      "th":["วิดีโอแสดงว่าพ่อกินเค้กที่หายไป ตอนนี้ฉันแน่ใจแล้ว ควรพูดว่าอะไร?","นั่นเป็นการคาดเดา มาตรวจสอบกัน","ดูสิ! หลักฐานในวิดีโออยู่นี่","เรามาสืบกันดีไหม?"],
+      "vi":["Video cho thấy bố đã ăn chiếc bánh bị mất. Bây giờ tôi chắc chắn rồi. Tôi nên nói gì?","Đó là phỏng đoán. Hãy kiểm tra nhé.","Nhìn này! Bằng chứng trong video đây.","Chúng ta điều tra thử nhé?"]
+    }
+  },
+  "feel": {
+    "question":"After a long hike, I'm hungry. I want Max to bring me fries, not a bed or the sofa. What should I say?",
+    "choices":[
+      {"label":"I feel tired.","reply":"Then you can take a nap here.","correct":false,"visual":{"action":"sleep","prop":"bed","from":"middle","to":"cat","actor":"cat","caption":"Nap time"}},
+      {"label":"I feel like a potato.","reply":"Time to turn into a couch potato!","correct":false,"visual":{"action":"sit","prop":"sofa","from":"cat","to":"middle","actor":"cat","caption":"Couch potato"}},
+      {"label":"I feel like eating fries.","reply":"Fries coming right up!","correct":true,"visual":{"action":"carry","prop":"fries","from":"right","to":"duck","actor":"cat","caption":"Fries"}}
+    ],
+    "translations":{
+      "zh-TW":["走了很長的路，我餓了。我想請 Max 拿薯條來，不是床或沙發。該怎麼說？","那你可以在這裡睡個午覺。","該變成沙發馬鈴薯囉！","薯條馬上來！"],
+      "zh-CN":["走了很长的路，我饿了。我想请 Max 拿薯条来，不是床或沙发。该怎么说？","那你可以在这里睡个午觉。","该变成沙发土豆啦！","薯条马上来！"],
+      "ja":["長いハイキングのあとでお腹がすいた。マックスにはベッドやソファではなく、ポテトを持ってきてほしい。何と言う？","じゃあここで昼寝していいよ。","ソファでゴロゴロする時間だね！","ポテト、すぐ持ってくるね！"],
+      "ko":["오랫동안 등산해서 배가 고파. 맥스에게 침대나 소파 말고 감자튀김을 가져다 달라고 하고 싶어. 뭐라고 할까?","그럼 여기서 낮잠 자도 돼.","이제 소파에 늘어져 있을 시간이네!","감자튀김 바로 나갑니다!"],
+      "es":["Tras una larga caminata, tengo hambre. Quiero que Max me traiga patatas fritas, no una cama o un sofá. ¿Qué digo?","Entonces puedes echarte una siesta aquí.","¡Hora de tumbarse en el sofá!","¡Ahora mismo vienen las patatas fritas!"],
+      "fr":["Après une longue randonnée, j'ai faim. Je veux que Max m'apporte des frites, pas un lit ou un canapé. Qu'est-ce que je dis ?","Alors tu peux faire une sieste ici.","C'est le moment de s'affaler sur le canapé !","Les frites arrivent tout de suite !"],
+      "de":["Nach einer langen Wanderung habe ich Hunger. Max soll mir Pommes bringen, kein Bett oder Sofa. Was sage ich?","Dann kannst du hier ein Nickerchen machen.","Zeit, zur Couchkartoffel zu werden!","Die Pommes kommen sofort!"],
+      "id":["Setelah mendaki jauh, aku lapar. Aku ingin Max membawakan kentang goreng, bukan tempat tidur atau sofa. Apa yang kukatakan?","Kalau begitu, kamu bisa tidur siang di sini.","Saatnya bermalas-malasan di sofa!","Kentang goreng segera datang!"],
+      "pt-BR":["Depois de uma longa caminhada, estou com fome. Quero que Max me traga batatas fritas, não uma cama ou um sofá. O que digo?","Então você pode tirar uma soneca aqui.","Hora de virar uma batata de sofá!","As batatas fritas já estão a caminho!"],
+      "th":["หลังเดินเขามานาน ฉันหิว อยากให้แม็กซ์เอาเฟรนช์ฟรายส์มา ไม่ใช่เตียงหรือโซฟา ควรพูดว่าอะไร?","งั้นเธองีบตรงนี้ได้นะ","ถึงเวลานอนอืดบนโซฟาแล้ว!","เฟรนช์ฟรายส์กำลังมา!"],
+      "vi":["Sau một chuyến đi bộ dài, tôi đói. Tôi muốn Max mang khoai tây chiên đến, không phải giường hay ghế sofa. Tôi nên nói gì?","Vậy cậu có thể chợp mắt ở đây.","Đến lúc nằm dài trên ghế sofa rồi!","Khoai tây chiên có ngay!"]
+    }
+  },
+  "ask":{
+    "question":"The cookies are ready. I want Max to take some by himself, not find help or bake more. What do I say?",
+    "choices":[
+      {"label":"I need to ask for help.","reply":"I'll go find someone to help.","correct":false,"visual":{"action":"walk","prop":"door","from":"cat","to":"outside","actor":"cat","caption":"Find help"}},
+      {"label":"Could you help me bake the cookies?","reply":"Sure! Let's get the mixing bowl.","correct":false,"visual":{"action":"work","prop":"bowl","anchor":"table","from":"left","to":"middle","actor":"cat","caption":"Mix the dough"}},
+      {"label":"Please help yourself to some cookies.","reply":"Thanks! I'll take a cookie.","correct":true,"visual":{"action":"consume","prop":"cookie","anchor":"table","from":"middle","to":"cat","actor":"cat","caption":"Take a cookie"}}
+    ],
+    "translations":{
+      "zh-TW":["餅乾做好了。我想請 Max 自己拿一些，不是找人幫忙或再烤餅乾。該怎麼說？","我去找人來幫忙。","當然！把攪拌盆拿來吧。","謝謝！我要拿一塊餅乾。"],
+      "zh-CN":["饼干做好了。我想请 Max 自己拿一些，不是找人帮忙或再烤饼干。该怎么说？","我去找人来帮忙。","当然！把搅拌碗拿来吧。","谢谢！我要拿一块饼干。"],
+      "ja":["クッキーが焼けた。マックスに手伝ってもらったり、また焼いたりするのではなく、自分で取って食べてほしい。何と言う？","誰か手伝ってくれる人を探してくるね。","もちろん！ボウルを持ってこよう。","ありがとう！クッキーを一枚もらうね。"],
+      "ko":["쿠키가 다 됐어. 맥스가 도움을 구하거나 더 굽지 말고, 직접 좀 가져가 먹었으면 해. 뭐라고 할까?","도와줄 사람을 찾아올게.","좋지! 반죽 그릇을 가져오자.","고마워! 쿠키 하나 가져갈게."],
+      "es":["Las galletas están listas. Quiero que Max se sirva algunas, no que busque ayuda ni hornee más. ¿Qué digo?","Iré a buscar a alguien que ayude.","¡Claro! Vamos a por el bol.","¡Gracias! Tomaré una galleta."],
+      "fr":["Les biscuits sont prêts. Je veux que Max se serve, pas qu'il cherche de l'aide ou qu'il en prépare d'autres. Qu'est-ce que je dis ?","Je vais chercher quelqu'un pour aider.","Bien sûr ! Prenons le saladier.","Merci ! Je vais prendre un biscuit."],
+      "de":["Die Kekse sind fertig. Max soll sich selbst bedienen, nicht Hilfe holen oder mehr backen. Was sage ich?","Ich suche jemanden, der hilft.","Klar! Holen wir die Rührschüssel.","Danke! Ich nehme einen Keks."],
+      "id":["Kue keringnya sudah siap. Aku ingin Max mengambil sendiri, bukan mencari bantuan atau memanggang lagi. Apa yang kukatakan?","Aku akan mencari orang yang bisa membantu.","Tentu! Ayo ambil mangkuk adonan.","Terima kasih! Aku ambil satu kue."],
+      "pt-BR":["Os biscoitos estão prontos. Quero que Max pegue alguns por conta própria, não que procure ajuda ou asse mais. O que digo?","Vou procurar alguém para ajudar.","Claro! Vamos pegar a tigela.","Obrigado! Vou pegar um biscoito."],
+      "th":["คุกกี้เสร็จแล้ว ฉันอยากให้แม็กซ์หยิบกินเอง ไม่ใช่ไปหาคนช่วยหรืออบเพิ่ม ควรพูดว่าอะไร?","ฉันจะไปหาคนมาช่วยนะ","ได้เลย! มาหาชามผสมกัน","ขอบคุณ! ฉันขอคุกกี้หนึ่งชิ้น"],
+      "vi":["Bánh quy đã làm xong. Tôi muốn Max tự lấy một ít, không cần tìm người giúp hay nướng thêm. Tôi nên nói gì?","Tớ sẽ đi tìm người giúp.","Được chứ! Lấy bát trộn bột nào.","Cảm ơn! Tớ lấy một chiếc bánh quy nhé."]
+    }
+  },
+  "find":{
+    "question":"My keys are still missing. I want Max to search under the sofa, not stop searching or investigate who hid them. What should I say?",
+    "choices":[
+      {"label":"Could you look for my keys under the sofa?","reply":"I'll check under it now.","correct":true,"visual":{"action":"look","prop":"key","anchor":"sofa","from":"cat","to":"bottom","actor":"cat","caption":"Searching"}},
+      {"label":"I've found my keys.","reply":"Great! We can stop searching.","correct":false,"visual":{"action":"celebrate","prop":"key","from":"duck","to":"duck","actor":"cat","caption":"Search finished"}},
+      {"label":"Could you find out who hid my keys?","reply":"I'll check the camera to see who did it.","correct":false,"visual":{"action":"look","prop":"phone","from":"cat","to":"cat","actor":"cat","caption":"Camera footage"}}
+    ],
+    "translations":{
+      "zh-TW":["我的鑰匙還沒找到。我想請 Max 搜尋沙發底下，不是停止尋找或調查誰藏的。該怎麼說？","我現在就查看底下。","太好了！不用再找了。","我來查看監視器，看是誰做的。"],
+      "zh-CN":["我的钥匙还没找到。我想请 Max 搜沙发底下，而不是停止寻找或调查谁藏的。该怎么说？","我现在就查看底下。","太好了！不用再找了。","我来查看监控，看是谁做的。"],
+      "ja":["鍵がまだ見つからない。マックスには探すのをやめたり、誰が隠したか調べたりせず、ソファの下を探してほしい。何と言う？","今すぐ下を見てみるね。","よかった！もう探さなくていいね。","カメラを見て、誰がやったか調べるね。"],
+      "ko":["열쇠가 아직 없어. 맥스가 찾는 일을 멈추거나 누가 숨겼는지 조사하지 말고 소파 밑을 찾아줬으면 해. 뭐라고 할까?","지금 바로 밑을 확인할게.","잘됐다! 이제 그만 찾아도 되겠네.","누가 그랬는지 카메라를 확인할게."],
+      "es":["Mis llaves siguen perdidas. Quiero que Max busque debajo del sofá, no que deje de buscar ni averigüe quién las escondió. ¿Qué digo?","Voy a mirar debajo ahora mismo.","¡Genial! Ya podemos dejar de buscar.","Revisaré la cámara para ver quién fue."],
+      "fr":["Mes clés sont toujours introuvables. Je veux que Max cherche sous le canapé, pas qu'il arrête de chercher ou enquête sur la personne qui les a cachées. Qu'est-ce que je dis ?","Je regarde dessous tout de suite.","Super ! On peut arrêter de chercher.","Je vais regarder la caméra pour savoir qui a fait ça."],
+      "de":["Meine Schlüssel sind noch immer verschwunden. Max soll unter dem Sofa suchen, nicht die Suche abbrechen oder ermitteln, wer sie versteckt hat. Was sage ich?","Ich schaue jetzt darunter.","Toll! Dann können wir aufhören zu suchen.","Ich sehe mir die Kameraaufnahme an, um herauszufinden, wer es war."],
+      "id":["Kunciku masih hilang. Aku ingin Max mencari di bawah sofa, bukan berhenti mencari atau mencari tahu siapa yang menyembunyikannya. Apa yang kukatakan?","Aku periksa bawahnya sekarang.","Bagus! Kita bisa berhenti mencari.","Aku akan memeriksa rekaman kamera untuk melihat siapa pelakunya."],
+      "pt-BR":["Minhas chaves continuam sumidas. Quero que Max procure embaixo do sofá, não que pare de procurar ou descubra quem as escondeu. O que digo?","Vou olhar embaixo agora.","Ótimo! Podemos parar de procurar.","Vou ver a gravação da câmera para descobrir quem fez isso."],
+      "th":["กุญแจยังหายอยู่ ฉันอยากให้แม็กซ์หาที่ใต้โซฟา ไม่ใช่เลิกหาหรือสืบว่าใครซ่อนไว้ ควรพูดว่าอะไร?","ฉันจะดูข้างใต้เดี๋ยวนี้เลย","เยี่ยม! เราหยุดหาได้แล้ว","ฉันจะดูกล้องว่าใครเป็นคนทำ"],
+      "vi":["Chìa khóa của tôi vẫn chưa tìm thấy. Tôi muốn Max tìm dưới ghế sofa, không phải ngừng tìm hay điều tra ai đã giấu chúng. Tôi nên nói gì?","Tớ sẽ kiểm tra ngay bên dưới.","Tuyệt! Chúng ta có thể ngừng tìm rồi.","Tớ sẽ xem camera để biết ai đã làm việc đó."]
+    }
+  },
+  "turn":{
+    "question":"Max is my magic coach. I want his spell to change me into a frog, not just change the way I'm facing. Which instruction should he give me?",
+    "choices":[
+      {"label":"Turn left at the curtain.","reply":"You turned left. Still a duck!","correct":false,"visual":{"action":"turn","prop":"sign","from":"middle","to":"left","actor":"duck","caption":"Turn left"}},
+      {"label":"Turn around to face the audience.","reply":"You're facing the audience now!","correct":false,"visual":{"action":"turn","prop":"sign","from":"behind","to":"front","actor":"duck","caption":"Turn around"}},
+      {"label":"Turn into a frog!","reply":"It worked! You're a frog!","correct":true,"visual":{"action":"show","prop":"frog","anchor":"star","from":"duck","to":"middle","actor":"duck","caption":"Turn into a frog"}}
+    ],
+    "translations":{
+      "zh-TW":["Max 是我的魔法教練。我想用咒語把自己變成青蛙，而不只是改變面向。哪個指令才對？","你向左轉了，但還是小鴨！","你現在面向觀眾了！","成功了！你變成青蛙了！"],
+      "zh-CN":["Max 是我的魔法教练。我想用咒语把自己变成青蛙，而不只是改变面向。哪个指令才对？","你向左转了，但还是小鸭！","你现在面向观众了！","成功了！你变成青蛙了！"],
+      "ja":["マックスは魔法のコーチだ。向きを変えるだけではなく、呪文でカエルに変身したい。どんな指示を出してもらう？","左に曲がったね。まだアヒルだよ！","今は観客の方を向いているね！","成功だ！カエルになった！"],
+      "ko":["맥스는 나의 마법 선생님이야. 방향만 바꾸는 게 아니라 주문으로 개구리가 되고 싶어. 어떤 지시를 받아야 할까?","왼쪽으로 돌았네. 아직 오리야!","이제 관객을 바라보고 있네!","성공했어! 개구리가 됐어!"],
+      "es":["Max es mi profesor de magia. Quiero que su hechizo me convierta en rana, no solo que cambie mi orientación. ¿Qué instrucción debe darme?","Has girado a la izquierda. ¡Sigues siendo un pato!","¡Ahora estás mirando al público!","¡Funcionó! ¡Eres una rana!"],
+      "fr":["Max est mon professeur de magie. Je veux que son sort me transforme en grenouille, pas simplement qu'il me fasse changer de direction. Quelle instruction doit-il me donner ?","Tu as tourné à gauche. Tu es toujours un canard !","Tu fais maintenant face au public !","Ça a marché ! Tu es une grenouille !"],
+      "de":["Max ist mein Zauberlehrer. Sein Zauberspruch soll mich in einen Frosch verwandeln, nicht nur meine Blickrichtung ändern. Was soll er mir sagen?","Du bist nach links abgebogen. Immer noch eine Ente!","Jetzt schaust du zum Publikum!","Es hat geklappt! Du bist ein Frosch!"],
+      "id":["Max adalah pelatih sulapku. Aku ingin mantranya mengubahku menjadi katak, bukan hanya mengubah arah hadapku. Instruksi apa yang harus ia berikan?","Kamu berbelok ke kiri. Masih bebek!","Sekarang kamu menghadap penonton!","Berhasil! Kamu jadi katak!"],
+      "pt-BR":["Max é meu professor de magia. Quero que o feitiço dele me transforme em sapo, não apenas que eu mude de direção. Que instrução ele deve me dar?","Você virou à esquerda. Ainda é um pato!","Agora você está de frente para o público!","Funcionou! Você é um sapo!"],
+      "th":["แม็กซ์เป็นครูสอนเวทมนตร์ ฉันอยากให้คาถาเปลี่ยนฉันเป็นกบ ไม่ใช่แค่เปลี่ยนทิศที่หันหน้า เขาควรสั่งว่าอะไร?","เธอเลี้ยวซ้ายแล้ว แต่ยังเป็นเป็ดอยู่!","ตอนนี้เธอหันหน้าไปทางผู้ชมแล้ว!","สำเร็จ! เธอกลายเป็นกบแล้ว!"],
+      "vi":["Max là thầy dạy phép thuật của tôi. Tôi muốn câu thần chú biến mình thành ếch, không chỉ đổi hướng nhìn. Cậu ấy nên chỉ dẫn thế nào?","Cậu đã rẽ trái. Vẫn là vịt nhé!","Giờ cậu đang quay mặt về phía khán giả!","Thành công! Cậu biến thành ếch rồi!"]
+    }
+  },
+  "make-vs-do":{
+    "question":"Dinner is over. I want Max to clean the dirty plates, not cook another meal or scatter things. What should I ask?",
+    "choices":[
+      {"label":"Could you make dinner?","reply":"Sure! Another meal is ready.","correct":false,"visual":{"action":"move","prop":"cake","anchor":"table","from":"cat","to":"middle","actor":"cat","caption":"More food"}},
+      {"label":"Could you make a mess?","reply":"Oops! Pans and plates everywhere!","correct":false,"visual":{"action":"drop","prop":"dishes","from":"cat","to":"bottom","actor":"cat","caption":"A big mess"}},
+      {"label":"Could you do the dishes?","reply":"Of course. I'll wash these plates.","correct":true,"visual":{"action":"work","prop":"dishes","anchor":"sink","from":"middle","to":"right","actor":"cat","caption":"Wash dishes"}}
+    ],
+    "translations":{
+      "zh-TW":["晚餐結束了。我想請 Max 洗髒盤子，不是再做一頓飯或弄得一團亂。該怎麼問？","好啊！另一頓飯做好了。","糟糕！鍋碗瓢盆散得到處都是！","當然，我來洗這些盤子。"],
+      "zh-CN":["晚餐结束了。我想请 Max 洗脏盘子，不是再做一顿饭或弄得一团乱。该怎么问？","好啊！另一顿饭做好了。","糟糕！锅碗瓢盆散得到处都是！","当然，我来洗这些盘子。"],
+      "ja":["夕食が終わった。マックスにもう一食作ったり散らかしたりせず、汚れたお皿を洗ってほしい。何と頼む？","いいよ！もう一食できたよ。","あっ！鍋もお皿も散らかっちゃった！","もちろん。このお皿を洗うね。"],
+      "ko":["저녁 식사가 끝났어. 맥스가 음식을 더 만들거나 물건을 어지럽히지 말고 더러운 접시를 씻어 줬으면 해. 어떻게 부탁할까?","좋아! 음식이 또 한 끼 준비됐어.","이런! 냄비와 접시가 사방에 있어!","물론이지. 이 접시들을 씻을게."],
+      "es":["Ya terminó la cena. Quiero que Max lave los platos sucios, no que cocine otra comida o lo desordene todo. ¿Qué le pido?","¡Claro! Otra comida lista.","¡Uy! ¡Sartenes y platos por todas partes!","Por supuesto. Lavaré estos platos."],
+      "fr":["Le dîner est terminé. Je veux que Max lave les assiettes sales, pas qu'il prépare un autre repas ou mette tout en désordre. Que lui demander ?","Bien sûr ! Un autre repas est prêt.","Oups ! Des casseroles et des assiettes partout !","Bien sûr. Je vais laver ces assiettes."],
+      "de":["Das Abendessen ist vorbei. Max soll die schmutzigen Teller spülen, nicht noch einmal kochen oder alles durcheinanderbringen. Worum bitte ich ihn?","Klar! Noch eine Mahlzeit ist fertig.","Hoppla! Überall Pfannen und Teller!","Natürlich. Ich spüle diese Teller."],
+      "id":["Makan malam sudah selesai. Aku ingin Max mencuci piring kotor, bukan memasak lagi atau membuat berantakan. Apa yang harus kuminta?","Tentu! Hidangan lainnya sudah siap.","Ups! Wajan dan piring di mana-mana!","Tentu. Aku akan mencuci piring-piring ini."],
+      "pt-BR":["O jantar acabou. Quero que Max lave os pratos sujos, não que prepare outra refeição ou espalhe as coisas. O que peço?","Claro! Outra refeição pronta.","Ops! Panelas e pratos por toda parte!","Claro. Vou lavar estes pratos."],
+      "th":["กินมื้อเย็นเสร็จแล้ว ฉันอยากให้แม็กซ์ล้างจานสกปรก ไม่ใช่ทำอาหารอีกมื้อหรือทำของกระจัดกระจาย ควรขอว่าอะไร?","ได้เลย! อาหารอีกมื้อพร้อมแล้ว","อุ๊ย! กระทะกับจานกระจัดกระจายเต็มไปหมด!","แน่นอน ฉันจะล้างจานพวกนี้"],
+      "vi":["Bữa tối đã kết thúc. Tôi muốn Max rửa đĩa bẩn, không phải nấu thêm một bữa hay bày bừa mọi thứ. Tôi nên nhờ thế nào?","Được chứ! Thêm một bữa ăn nữa đã sẵn sàng.","Ôi! Chảo và đĩa khắp nơi rồi!","Tất nhiên. Tớ sẽ rửa những chiếc đĩa này."]
+    }
+  },
+  "job-vs-work":{
+    "question":"I've just been hired as a dog walker. I want to tell Max about the paid position I got, not my workload or where I am right now. What should I say?",
+    "choices":[
+      {"label":"I got a job as a dog walker.","reply":"Congratulations! Here's your new job contract.","correct":true,"visual":{"action":"hand","prop":"contract","from":"cat","to":"duck","actor":"cat","caption":"New paid job"}},
+      {"label":"I have a lot of work today.","reply":"That's a big pile of tasks!","correct":false,"visual":{"action":"work","prop":"book","anchor":"table","from":"middle","to":"cat","actor":"cat","caption":"Heavy workload"}},
+      {"label":"I'm at work right now.","reply":"Okay, you're on duty. I'll come by later.","correct":false,"visual":{"action":"walk","prop":"door","from":"cat","to":"outside","actor":"cat","caption":"On duty"}}
+    ],
+    "translations":{
+      "zh-TW":["我剛被錄取當遛狗員。我想跟 Max 說我得到了一個有薪職位，而不是工作量或目前在哪裡。該怎麼說？","恭喜！這是你的新工作合約。","好多待辦事項啊！","好，你正在上班。我晚點再來。"],
+      "zh-CN":["我刚被录取当遛狗员。我想跟 Max 说我得到了一份有薪职位，而不是工作量或目前在哪里。该怎么说？","恭喜！这是你的新工作合同。","好多待办事项啊！","好，你正在上班。我晚点再来。"],
+      "ja":["犬の散歩係として採用されたばかりだ。マックスに仕事量や今いる場所ではなく、得た有給の職を伝えたい。何と言う？","おめでとう！これが新しい雇用契約だよ。","やることが山ほどあるね！","わかった、勤務中なんだね。あとで来るよ。"],
+      "ko":["방금 반려견 산책 도우미로 채용됐어. 업무량이나 지금 있는 곳이 아니라 얻은 유급 일자리를 맥스에게 말하고 싶어. 뭐라고 할까?","축하해! 새 근로 계약서야.","할 일이 산더미네!","알겠어, 근무 중이구나. 나중에 올게."],
+      "es":["Acaban de contratarme para pasear perros. Quiero contarle a Max qué puesto remunerado he conseguido, no cuánto trabajo tengo o dónde estoy ahora. ¿Qué digo?","¡Felicidades! Aquí está tu nuevo contrato de trabajo.","¡Menuda lista de tareas!","Vale, estás trabajando. Pasaré más tarde."],
+      "fr":["Je viens d'être embauché pour promener des chiens. Je veux parler à Max du poste rémunéré que j'ai obtenu, pas de ma charge de travail ni de l'endroit où je suis. Qu'est-ce que je dis ?","Félicitations ! Voilà ton nouveau contrat de travail.","Quel tas de tâches !","D'accord, tu es en service. Je passerai plus tard."],
+      "de":["Ich wurde gerade als Hundesitter eingestellt. Ich will Max von der bezahlten Stelle erzählen, die ich bekommen habe, nicht von meiner Arbeitsmenge oder meinem momentanen Aufenthaltsort. Was sage ich?","Glückwunsch! Hier ist dein neuer Arbeitsvertrag.","Das ist ein großer Stapel Aufgaben!","Okay, du bist im Dienst. Ich komme später vorbei."],
+      "id":["Aku baru saja diterima bekerja sebagai pengajak anjing jalan-jalan. Aku ingin memberi tahu Max soal pekerjaan bergaji yang kudapatkan, bukan beban tugas atau keberadaanku sekarang. Apa yang kukatakan?","Selamat! Ini kontrak kerja barumu.","Wah, tugasnya banyak sekali!","Oke, kamu sedang bertugas. Aku mampir nanti."],
+      "pt-BR":["Acabei de conseguir um emprego como passeador de cães. Quero contar a Max sobre a vaga remunerada que consegui, não sobre a quantidade de trabalho ou onde estou agora. O que digo?","Parabéns! Aqui está seu novo contrato de trabalho.","É muita tarefa acumulada!","Certo, você está trabalhando. Passo mais tarde."],
+      "th":["ฉันเพิ่งได้งานพาสุนัขเดินเล่น อยากบอกแม็กซ์ว่าฉันได้ตำแหน่งงานที่มีค่าจ้าง ไม่ใช่ปริมาณงานหรือว่าตอนนี้อยู่ที่ไหน ควรพูดว่าอะไร?","ยินดีด้วย! นี่คือสัญญาจ้างงานใหม่ของเธอ","งานกองโตเลยนะ!","โอเค เธอกำลังทำงานอยู่ ฉันจะแวะมาทีหลัง"],
+      "vi":["Tôi vừa được nhận làm người dắt chó đi dạo. Tôi muốn kể với Max về công việc có lương mà tôi mới có, không phải khối lượng công việc hay tôi đang ở đâu. Tôi nên nói gì?","Chúc mừng! Đây là hợp đồng lao động mới của cậu.","Nhiều việc phải làm quá!","Được, cậu đang làm việc. Tớ sẽ ghé sau."]
+    }
+  },
+  "borrow-vs-lend":{
+    "question":"Max forgot his umbrella, and I have a spare of my own. I want him to use mine today. What should I say?",
+    "choices":[
+      {"label":"Can I borrow your umbrella?","reply":"Oh! You're the one who needs mine?","correct":false,"visual":{"action":"hand","prop":"umbrella","from":"cat","to":"duck","actor":"cat","caption":"Borrow from Max"}},
+      {"label":"I can lend you my umbrella.","reply":"Thanks! I'll bring it back tomorrow.","correct":true,"visual":{"action":"hand","prop":"umbrella","from":"duck","to":"cat","actor":"duck","caption":"Lend to Max"}},
+      {"label":"I'll return your umbrella.","reply":"Thanks! It's back where it belongs.","correct":false,"visual":{"action":"carry","prop":"umbrella","anchor":"house","from":"duck","to":"right","actor":"duck","caption":"Back to owner"}}
+    ],
+    "translations":{
+      "zh-TW":["Max 忘了帶傘，而我有一把自己的備用傘。我想讓他今天用我的。該怎麼說？","咦！原來是你需要我的傘？","謝謝！明天我會帶回來。","謝啦！傘回到原本的主人那裡了。"],
+      "zh-CN":["Max 忘了带伞，而我有一把自己的备用伞。我想让他今天用我的。该怎么说？","咦！原来是你需要我的伞？","谢谢！明天我会带回来。","谢谢！伞回到原本的主人那里了。"],
+      "ja":["マックスが傘を忘れた。私には自分の予備の傘が一本ある。今日それを使ってほしい。何と言う？","あれ！僕の傘が必要なのは君なの？","ありがとう！明日返すね。","ありがとう！傘が持ち主のところに戻ったね。"],
+      "ko":["맥스가 우산을 깜빡했고, 나는 내 여분 우산이 있어. 오늘 맥스가 내 우산을 쓰게 하고 싶어. 뭐라고 할까?","어! 내 우산이 필요한 건 너였어?","고마워! 내일 돌려줄게.","고마워! 우산이 주인에게 돌아왔네."],
+      "es":["Max se ha olvidado del paraguas y yo tengo uno de repuesto. Quiero que use el mío hoy. ¿Qué digo?","¡Ah! ¿Eres tú quien necesita el mío?","¡Gracias! Te lo devolveré mañana.","¡Gracias! Ha vuelto con su dueño."],
+      "fr":["Max a oublié son parapluie et j'en ai un de rechange à moi. Je veux qu'il utilise le mien aujourd'hui. Qu'est-ce que je dis ?","Ah ! C'est toi qui as besoin du mien ?","Merci ! Je te le rapporterai demain.","Merci ! Il est de retour chez son propriétaire."],
+      "de":["Max hat seinen Regenschirm vergessen, und ich habe einen eigenen Ersatzschirm. Er soll heute meinen benutzen. Was sage ich?","Oh! Du bist es, der meinen braucht?","Danke! Ich bringe ihn morgen zurück.","Danke! Er ist wieder bei seinem Besitzer."],
+      "id":["Max lupa membawa payung dan aku punya payung cadangan milikku sendiri. Aku ingin dia memakai punyaku hari ini. Apa yang kukatakan?","Oh! Kamu yang membutuhkan payungku?","Terima kasih! Besok aku kembalikan.","Terima kasih! Payungnya sudah kembali kepada pemiliknya."],
+      "pt-BR":["Max esqueceu o guarda-chuva, e eu tenho um meu de reserva. Quero que ele use o meu hoje. O que digo?","Ah! É você que precisa do meu?","Obrigado! Eu devolvo amanhã.","Obrigado! Voltou para o dono."],
+      "th":["แม็กซ์ลืมร่ม ส่วนฉันมีร่มสำรองของตัวเอง อยากให้เขาใช้ร่มของฉันวันนี้ ควรพูดว่าอะไร?","อ้าว! เธอต่างหากที่ต้องการร่มของฉันเหรอ?","ขอบคุณ! พรุ่งนี้ฉันจะเอามาคืน","ขอบคุณ! ร่มกลับไปหาเจ้าของแล้ว"],
+      "vi":["Max quên mang ô, còn tôi có một chiếc ô dự phòng của mình. Hôm nay tôi muốn cậu ấy dùng ô của tôi. Tôi nên nói gì?","Ồ! Cậu mới là người cần ô của tớ à?","Cảm ơn! Ngày mai tớ sẽ mang trả.","Cảm ơn! Chiếc ô đã trở về với chủ của nó."]
+    }
+  }
+}
