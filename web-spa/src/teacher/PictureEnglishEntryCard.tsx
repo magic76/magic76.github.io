@@ -1,4 +1,5 @@
 import {useEffect,useState} from "react";
+import {primeLearningMedia} from "./learningMedia";
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {pictureCourse,pictureStory,recallStory} from "./pictureStoryCourse";
@@ -43,7 +44,7 @@ export default function PictureEnglishEntryCard({compactRow=false}:{compactRow?:
  const href="/teacher/course/picture-english?lesson="+lesson.id+"&mode=show";
  const story=compactRow&&pictureStory(lesson.id);
  return <>
-  <Link className={"learn-slim-path-card picture-english-entry"+(compactRow?" picture-english-entry-row":"")} to={href}>
+  <Link className={"learn-slim-path-card picture-english-entry"+(compactRow?" picture-english-entry-row":"")} to={href} onClick={primeLearningMedia}>
    {!compactRow&&<LearnDuckBadge outfit={outfit} pose={count?"celebrate":"point"} size={64}/>}
    <span className="learn-slim-path-card-copy">
     <small>{today}{t("learnSlim.pictureTitle")}</small>

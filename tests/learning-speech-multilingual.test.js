@@ -123,7 +123,8 @@ test("Kitten acting preserves punctuation within a full sentence and trims only 
 });
 
 test("acting pre-renders only one next utterance and consumes it without another synthesis",async()=>{
- const piper=fs.readFileSync("web-spa/src/teacher/learningPiper.ts","utf8").replace(/import\.meta\.url/g,JSON.stringify("http://example.test")).replace(/\bexport\s+/g,"");
+ const media=fs.readFileSync("web-spa/src/teacher/learningMedia.ts","utf8");
+ const piper=(media+"\n"+fs.readFileSync("web-spa/src/teacher/learningPiper.ts","utf8").replace(/^import .*from "\.\/learningMedia";\n/m,"")).replace(/import\.meta\.url/g,JSON.stringify("http://example.test")).replace(/\bexport\s+/g,"");
  const messages=[],audios=[];
  class WorkerMock{
   postMessage(message){messages.push(message);queueMicrotask(()=>this.onmessage({data:{id:message.id,type:"result",value:message.type==="status"?true:new Blob(["wav"])}}))}
@@ -144,4 +145,54 @@ test("acting pre-renders only one next utterance and consumes it without another
  assert.equal(audios[0].playbackRate,1.03);
  assert.ok(Math.abs(messages.find(x=>x.type==="speak").speed*audios[0].playbackRate-1.1)<1e-6);
  assert.equal(api.piperDelivery("slow",1.1,1.03,false).modelSpeed,.86);
+});
+
+test("a strict WebView's element-scoped audio permission survives asynchronous synthesis and both speakers",async()=>{
+ const media=fs.readFileSync("web-spa/src/teacher/learningMedia.ts","utf8");
+ const piper=(media+"\n"+fs.readFileSync("web-spa/src/teacher/learningPiper.ts","utf8").replace(/^import .*from "\.\/learningMedia";\n/m,"")).replace(/import\.meta\.url/g,JSON.stringify("http://example.test")).replace(/\bexport\s+/g,"");
+ const audios=[],starts=[];
+ let gesture=false,allowPlayback=true;
+ class WorkerMock {
+  postMessage(message){setTimeout(()=>this.onmessage({data:{id:message.id,type:"result",value:message.type==="status"?true:new Blob(["wav"])}}),10)}
+ }
+ class AudioMock {
+  paused=true;
+  authorized=false;
+  constructor(){audios.push(this)}
+  pause(){this.paused=true}
+  removeAttribute(){this.src=""}
+  load(){}
+  async play(){
+   if(gesture&&allowPlayback)this.authorized=true;
+   if(!this.authorized||!allowPlayback)throw Object.assign(Error("gesture required"),{name:"NotAllowedError"});
+   this.paused=false;
+   this.onplaying?.();
+   this.paused=true;
+   this.onended?.();
+  }
+ }
+ const context={Worker:WorkerMock,Audio:AudioMock,URL,Blob,window:{speechSynthesis:{cancel(){}}},setTimeout,clearTimeout};
+ const api=vm.runInNewContext(stripTypeScriptTypes(piper,{mode:"strip"})+";({primeLearningMedia,hasUnlockedLearningMedia,speakWithPiper,stopPiperSpeech})",context);
+ // Direct entry without a gesture must fail; no silent advancement or fake success.
+ await assert.rejects(api.speakWithPiper("First beat"),{name:"NotAllowedError"});
+ assert.equal(api.hasUnlockedLearningMedia(),false);
+ // The button calls prime() synchronously; the actual audio arrives much later.
+ gesture=true;api.primeLearningMedia();gesture=false;
+ await api.speakWithPiper("First beat","normal",1,1.08,a=>starts.push(a),"kitten-eleanor",true);
+ await api.speakWithPiper("Second speaker","normal",1,1,a=>starts.push(a),"kitten-frank",true);
+ assert.equal(audios.length,1);
+ assert.equal(starts.length,2);
+ assert.equal(starts[0],starts[1]);
+ assert.equal(audios[0].playbackRate,1);
+ assert.equal(audios[0].preservesPitch,true);
+ assert.equal(api.hasUnlockedLearningMedia(),true);
+ // A later platform denial must revoke claimed permission and allow retry.
+ allowPlayback=false;
+ await assert.rejects(api.speakWithPiper("Third beat"),{name:"NotAllowedError"});
+ assert.equal(api.hasUnlockedLearningMedia(),false);
+ allowPlayback=true;gesture=true;api.primeLearningMedia();gesture=false;
+ await api.speakWithPiper("Third beat","normal",1,1,a=>starts.push(a));
+ assert.equal(starts.length,3);
+ assert.equal(audios.length,1);
+ api.stopPiperSpeech();
 });

@@ -1,3 +1,5 @@
+import {learningPlaybackElement,markLearningMediaStarted,markLearningMediaDenied} from "./learningMedia";
+
 export const PIPER_VOICE_ID="kitten-eleanor";
 export const PIPER_CAT_VOICE_ID="kitten-frank";
 export const PIPER_MODEL_BYTES=13_464_000;
@@ -149,16 +151,25 @@ export async function speakWithPiper(text:string,speed:"normal"|"slow"="normal",
  prepared=null;
  const blob=await promise;
  if(id!==playbackId)return;
- const audio=new Audio(URL.createObjectURL(blob));
- currentAudio=audio;currentAudioUrl=audio.src;
- if(pitch!==1){audio.preservesPitch=false;audio.playbackRate=pitch}
- await new Promise<void>((resolve,reject)=>{
+ const audio=await learningPlaybackElement();
+ if(id!==playbackId)return;
+ const url=URL.createObjectURL(blob);
+ audio.src=url;
+ currentAudio=audio;currentAudioUrl=url;
+ audio.preservesPitch=pitch===1;audio.playbackRate=pitch;
+ try{await new Promise<void>((resolve,reject)=>{
   let done=false;
   const finish=(error?:Error)=>{if(done)return;done=true;if(finishAudio===cancel)finishAudio=null;audio.onplaying=null;audio.onended=null;audio.onerror=null;if(error)reject(error);else resolve()};
   const cancel=()=>finish();finishAudio=cancel;
-  if(onPlayback)audio.onplaying=()=>onPlayback(audio);
+  audio.onplaying=()=>{markLearningMediaStarted();onPlayback?.(audio)};
   audio.onended=()=>finish();audio.onerror=()=>finish(Error("Kitten audio playback failed"));
-  void audio.play().catch(error=>finish(error instanceof Error?error:Error(String(error))));
- });
- if(id===playbackId){if(currentAudio===audio)currentAudio=null;if(currentAudioUrl){URL.revokeObjectURL(currentAudioUrl);currentAudioUrl=null}}
+  void audio.play().catch(error=>{
+   if(error?.name==="NotAllowedError"){
+    if(id===playbackId)markLearningMediaDenied();
+    finish(Object.assign(Error("Speech playback requires a user gesture"),{name:"NotAllowedError"}));
+   }else finish(error instanceof Error?error:Error(String(error)));
+  });
+ })}finally{
+  if(id===playbackId){if(currentAudio===audio)currentAudio=null;if(currentAudioUrl){URL.revokeObjectURL(currentAudioUrl);currentAudioUrl=null}}
+ }
 }
