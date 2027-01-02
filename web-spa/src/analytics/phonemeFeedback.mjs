@@ -75,7 +75,7 @@ export function describeCarrierPractice(row){
 }
 // Guided practice evaluates the sound being taught, not a whole-word
 // pronunciation score. Keep the stricter A/B/C diagnostics independent.
-const normalizePhone=p=>p.replaceAll('ː','').replace(/^r$/,'ɹ').replace(/^ɫ$/,'l');
+const normalizePhone=p=>p.replaceAll('ː','').replace(/^[rɻ]$/,'ɹ').replace(/^ɫ$/,'l').replace(/^s̪$/,'s').replace(/^t[̪ʰ]$/,'t').replace(/^kʰ$/,'k').replace(/^pʰ$/,'p');
 export function practiceTarget(word){
  const pair=practicePairs.find(([a,b])=>word===a||word===b);
  const phone=pair?.[word===pair?.[0]?2:3]??'';
@@ -85,48 +85,54 @@ export function describeTargetPractice(row){
  const {phone:expected,label,tip}=practiceTarget(row.target);
  const pair=practicePairs.find(([a,b])=>row.target===a||row.target===b);
  const confidence=row.confidence,decoded=row.phones.map(normalizePhone);
- const heard=decoded[0]??'';
  const valid=confidence?.length===decoded.length&&confidence.every(x=>Number.isFinite(x)&&x>=0&&x<=1);
  const tail=pair?pairEndings[pair[4]]:[];
+ const a=row.alignment;
+ const first=a?.aligned?.[0];
+ const alignedHeard=first?normalizePhone(first.heard):'';
+ // Allow skipping one leading breath/click token when CTC onset alignment
+ // directly matches the second decoded phone before the word body.
+ const onsetIdx=valid&&first&&first.expected===expected&&decoded.length>=3&&decoded[0]!==alignedHeard&&decoded[1]===alignedHeard&&confidence[1]>=alignmentThresholds.phonePeak?1:0;
+ const heard=decoded[onsetIdx]??'';
+ const onsetConf=valid?confidence[onsetIdx]:0;
  // Locate a plausible single-word attempt via an ordered partial rhyme.
  // One non-target phone may differ or be missed; multiple unrelated words,
  // silence and unsupported targets cannot be labelled as a successful onset.
- let anchors=0,cursor=1;
+ let anchors=0,cursor=onsetIdx+1;
  if(valid)for(const p of tail){
   const i=decoded.findIndex((x,i)=>i>=cursor&&x===p&&confidence[i]>=alignmentThresholds.phonePeak);
   if(i>=0){anchors++;cursor=i+1}
  }
- const a=row.alignment;
- const bounded=Boolean(expected&&valid&&decoded.length>=2&&
+ const bounded=Boolean(expected&&valid&&decoded.length-onsetIdx>=2&&
   !['otherWord','invalid','noSpeech','unsupported'].includes(a?.reason)&&!a?.carrier);
- const eligible=bounded&&decoded.length<=tail.length+2;
+ const eligible=bounded&&decoded.length-onsetIdx<=tail.length+2;
  const plausible=eligible&&anchors>=Math.max(1,tail.length-1);
- const first=a?.aligned?.[0];
- const localAgrees=first&&first.expected===expected&&normalizePhone(first.heard)===heard;
+ const localAgrees=Boolean(first&&first.expected===expected&&alignedHeard===heard);
  const alternate=pair?.[row.target===pair?.[0]?3:2];
  const isPairSound=heard===expected||heard===alternate;
  const strict=plausible&&a?.reason==='evidence'&&
   ((a.decision==='match'&&heard===expected)||(a.decision==='contrast'&&heard===alternate));
- // Local confirmation requires the actual first decoded phone and its
+ // Local confirmation requires the actual onset decoded phone and its
  // aligned onset to agree, plus the existing onset and contrast-margin
  // thresholds. A weak/wrong rhyme is not grounds to withhold this evidence.
  // No global fit/complete-rhyme requirement is used in this local judgement.
- const localStrong=eligible&&isPairSound&&localAgrees&&confidence[0]>=alignmentThresholds.onsetPeak&&(
+ const localStrong=eligible&&isPairSound&&localAgrees&&onsetConf>=alignmentThresholds.onsetPeak&&(
   heard===expected
    ? first.peak>=alignmentThresholds.onsetPeak&&a.margin>=alignmentThresholds.margin
    : a.winningOnsetPeak>=alignmentThresholds.onsetPeak&&a.margin<=-alignmentThresholds.margin
  );
- const strong=Boolean(localStrong||plausible&&isPairSound&&(!first||localAgrees)&&(strict||onset(row,heard)==='match'));
- const suggest=bounded&&decoded.length<=tail.length+3&&(localAgrees||plausible&&!first)&&confidence[0]>=alignmentThresholds.phonePeak;
+ const strong=Boolean(localStrong||plausible&&isPairSound&&(!first||localAgrees)&&(strict||onsetIdx===0&&onset(row,heard)==='match'));
+ const suggest=bounded&&decoded.length-onsetIdx<=tail.length+3&&(localAgrees||plausible&&!first)&&onsetConf>=alignmentThresholds.phonePeak;
  const tone=strong?(heard===expected?'match':'contrast'):'uncertain';
  const observed=suggest?heard:'';
  let adjustment=tip;
  if(observed==='t'&&expected==='θ')adjustment+=' 不要像 /t/ 一樣先堵住再放開氣流；把 th 的氣持續吹出來。';
  else if(observed==='s'&&expected==='θ')adjustment+=' 不要讓舌尖縮回牙齒後面，先拉長 th 的氣流再接後面的音。';
  else if(observed==='f'&&expected==='v')adjustment+=' 用手輕摸喉嚨：/f/ 只有氣流，/v/ 還要感覺到聲帶振動。先拉長 vvv 再接後面的音。';
+ else if((observed==='b'||observed==='m')&&expected==='v')adjustment+=' 不要把雙唇閉起來；改用上門牙輕碰下唇，讓氣流帶著振動送出來。';
  else if(observed==='f'&&expected==='θ')adjustment+=' 不要像 /f/ 一樣用上門牙碰下嘴唇，改用舌尖與門牙送氣。';
  const otherSounds=eligible?(a?.aligned??[]).slice(1).filter(p=>p.expected!==normalizePhone(p.heard)&&
-  decoded.some((x,i)=>i>0&&x===normalizePhone(p.heard)&&confidence[i]>=alignmentThresholds.phonePeak))
+  decoded.some((x,i)=>i>onsetIdx&&x===normalizePhone(p.heard)&&confidence[i]>=alignmentThresholds.phonePeak))
   .map(p=>({expected:p.expected,heard:normalizePhone(p.heard)})):[];
  return {
   tone,
@@ -155,12 +161,18 @@ export function practiceCoachCopy(word,feedback){
  const cue=phone==='θ'&&heard==='t'?'不要先堵住氣流；舌尖輕放門牙間，持續吹氣。':
   phone==='θ'&&heard==='s'?'把舌尖往前移到兩排門牙間，拉長氣流。':
   phone==='θ'&&heard==='f'?'不要用下唇碰上門牙，改用舌尖送氣。':
+  phone==='s'&&heard==='θ'?'把舌尖縮回上門牙後方，不要伸到牙齒之間。':
   phone==='s'&&heard==='t'?'不要把氣一下子放開，試著持續發出 s 的氣流。':
   phone==='v'&&heard==='f'?'手摸喉嚨，讓聲帶振動，拉長 v 的聲音。':
+  phone==='v'&&(heard==='b'||heard==='m')?'不要把雙唇閉起來；改用上門牙輕碰下唇，讓氣流振動出來。':
+  phone==='v'&&heard==='w'?'不要只把嘴唇噘圓；上門牙要輕碰下唇並振動聲帶。':
+  phone==='w'&&heard==='v'?'牙齒不要碰到嘴唇；先把雙唇收圓，再滑向後面的母音。':
+  phone==='ɹ'&&heard==='l'?'舌尖不要碰到牙齒後方；稍微往內抬起，嘴唇微收圓。':
+  phone==='l'&&heard==='ɹ'?'舌尖要先確實頂到上門牙後方，再把聲音接出去。':
   shortCues[phone]??'先聽聲音，再跟著念。';
  const heading=feedback?.tone==='match'?'這個開頭音接近了！':
   heard===phone?'有聽到目標音的跡象，保持這個嘴型。':
-  heard&&heard!=='?'?'剛剛可能偏向另一個音，試著調整一下。':'這次沒有聽清楚，我們再試一次。';
+  heard&&heard!=='?'?'剛剛聽起來較像 /'+heard+'/，試著調整一下。':'這次沒有聽清楚，我們再試一次。';
  return {part,cue,heading};
 }
 export function createPronunciationRound(queue=practicePairs.flatMap(([a,b])=>[a,b]),review=[]){

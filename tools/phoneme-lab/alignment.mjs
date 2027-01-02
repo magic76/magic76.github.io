@@ -157,3 +157,95 @@ export function compareAlignedPair(logits,vocab,target,pcm,carrier=false){
  if(winningPhones[0].peak<alignmentThresholds.onsetPeak||winningPhones.slice(1).some(x=>x.peak<alignmentThresholds.phonePeak))return undecided('weakPhone',extra);
  return {decision:match?'match':'contrast',reason:'evidence',...extra};
 }
+
+// Generic whole-word alignment for arbitrary English IPA words (including
+// multi-syllable words). Pools multilingual Wav2Vec2 allophones so split
+// probability mass (e.g. ɹ/r, i/iː, k/kh) does not create false errors.
+const MULTI_IPA=['tʃ','dʒ','aɪ','aʊ','eɪ','oʊ','ɔɪ','iː','uː','ɑː','ɔː','ɜː'];
+const IPA_CANONICAL={'iː':'i','uː':'u','ɑː':'ɑ','ɔː':'ɔ','ɜː':'ɚ','ɝ':'ɚ','ɡ':'ɡ','g':'ɡ','ɫ':'l','r':'ɹ','ɻ':'ɹ','ɐ':'ə'};
+const ALLOPHONES={
+ 'ɹ':['ɹ','r','ɻ'],
+ l:['l','ɫ','l̩','əl'],
+ i:['i','iː'],
+ u:['u','uː'],
+ 'ɑ':['ɑ','ɑː','a','aː','ɔ','ɔː'],
+ 'ɔ':['ɔ','ɔː','ɑ','ɑː','a','aː'],
+ 'ɛ':['ɛ','ɛː','e','eː'],
+ s:['s','s̪'],
+ t:['t','t̪','tʰ','ɾ'],
+ k:['k','kʰ','kh'],
+ p:['p','pʰ','ph'],
+ 'ɚ':['ɚ','ɜ','ɜː'],
+ 'ə':['ə','ɐ','ᵻ','ʌ'],
+ 'ʌ':['ʌ','ə','ɐ']
+};
+export function parseIpaPhones(ipa){
+ const clean=String(ipa||'').replace(/[/ˈˌ.\s]/g,'').replaceAll('r̩','ɚ').replaceAll('ɹ̩','ɚ');
+ const out=[];
+ for(let i=0;i<clean.length;){
+  const pair=clean.slice(i,i+2);
+  if(MULTI_IPA.includes(pair)){
+   out.push(IPA_CANONICAL[pair]??pair);i+=2;continue;
+  }
+  const ch=clean[i++];
+  if(ch==='ː')continue;
+  out.push(IPA_CANONICAL[ch]??ch);
+ }
+ // Collapse word-final syllabic -əl (e.g. hospital, comfortable, available)
+ // into dark /l/ so natural American syllabic L does not require a separate schwa.
+ if(out.length>=3&&out[out.length-2]==='ə'&&out[out.length-1]==='l'){
+  out.splice(out.length-2,1);
+ }
+ return out;
+}
+export function alignWord(logits,vocab,expectedPhones,pcm){
+ const width=vocab.length,frames=logits.length/width,blank=vocab.indexOf('<pad>');
+ if(blank<0||!Number.isInteger(frames)||frames<1||frames>250||!expectedPhones?.length)return {status:'invalid',aligned:[]};
+ const families=expectedPhones.map(p=>{
+  const list=(ALLOPHONES[p]??[p]).map(sym=>vocab.indexOf(sym)).filter(id=>id>=0&&id!==blank);
+  return {phone:p,ids:list};
+ });
+ if(families.some(f=>!f.ids.length))return {status:'unsupported',aligned:[]};
+ const window=quietFrameWindow(pcm,frames),n=window.end-window.start;
+ const data=logSoftmax(logits,width,window.start,window.end);
+ if(!data)return {status:'invalid',aligned:[]};
+ const {out,greedy}=data;
+ const free=[];let last=-1;
+ for(const id of greedy){if(id!==blank&&id!==last)free.push(id);last=id;}
+ if(!free.length)return {status:'noSpeech',aligned:[]};
+ // Build compact frame log-probs over [blank, phone_0, ..., phone_{K-1}]
+ // with logSumExp across each expected phone's allophone family.
+ const k=families.length,cw=k+1;
+ const compact=new Float64Array(n*cw);
+ for(let t=0;t<n;t++){
+  compact[t*cw]=out[t*width+blank];
+  for(let i=0;i<k;i++){
+   let acc=NEG;
+   for(const id of families[i].ids)acc=logAdd(acc,out[t*width+id]);
+   compact[t*cw+1+i]=acc;
+  }
+ }
+ const tokens=Array.from({length:k},(_,i)=>i+1);
+ const alignedCtc=ctcAlign(compact,cw,tokens,0,true);
+ if(!Number.isFinite(alignedCtc.logLikelihood)||alignedCtc.spans.length!==k)return {status:'invalid',aligned:[]};
+ const aligned=alignedCtc.spans.map(({start,end},i)=>{
+  const {phone,ids}=families[i];
+  const spanLen=Math.max(1,end-start);
+  const avg=new Float64Array(width);
+  let peak=0,familySum=0,gop=0;
+  for(let t=start;t<end;t++){
+   let top=NEG;
+   for(let j=0;j<width;j++){
+    const lp=out[t*width+j];avg[j]+=Math.exp(lp);
+    if(!vocab[j].startsWith('<'))top=Math.max(top,lp);
+   }
+   const famLp=compact[t*cw+1+i],famP=Math.exp(famLp);
+   peak=Math.max(peak,famP);familySum+=famP;gop+=famLp-top;
+  }
+  let topId=ids[0];
+  for(let j=0;j<width;j++)if(!vocab[j].startsWith('<')&&avg[j]>avg[topId])topId=j;
+  const heard=ids.includes(topId)?phone:vocab[topId];
+  return {expected:phone,heard,peak,meanPosterior:familySum/spanLen,gop:gop/spanLen,startMs:(start+window.start)*20,endMs:(end+window.start)*20};
+ });
+ return {status:'ok',aligned,frames:n,trimmedStart:window.start,trimmedEnd:frames-window.end};
+}
