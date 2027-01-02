@@ -118,6 +118,7 @@ return Array.from({length:days+1},(_,i)=>{
  {view==="paid"&&<section className="panel section"><div className="section-head"><h2>意見回饋</h2></div><div className="usage-toolbar"><a href="/usage/feedback" className="usage-jump">意見回饋管理</a></div></section>}
  {view==="tools"&&data&&<>
   <section className="panel section"><div className="section-head"><h2>通話診斷與驗收</h2></div><div className="usage-toolbar" aria-label="通話診斷與驗收">
+   <a href="/usage/phonemes" className="usage-jump">發音辨識實驗室</a>
    <a href="/usage/prompts" className="usage-jump">Prompt Inspector</a>
    <a href="/me/voice-credits" className="usage-jump">語音扣秒與續接驗收</a>
    <a href="/fortune/report-lab" className="usage-jump usage-report-lab-link" aria-label="開啟專屬命書私人驗收台">專屬命書驗收</a>

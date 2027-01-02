@@ -260,7 +260,7 @@ const seoV2Ready=v2BundleReady(out);
 const privatePaths=[
  "/teacher/scenarios",...scenarioSlugs.map(slug=>"/teacher/scenarios/"+slug),
  "/teacher/mixed-quiz","/news",
- "/portal","/adventure","/notes","/first-sentence","/learn/plan","/me/voice-credits","/fortune/purchases","/fortune/premium","/usage/voices","/usage/prompts",
+ "/portal","/adventure","/notes","/first-sentence","/learn/plan","/me/voice-credits","/fortune/purchases","/fortune/premium","/usage/voices","/usage/prompts","/usage/phonemes",
  "/teacher/sync/live","/souls","/explore/translate","/teacher/chinese","/teacher/japanese","/teacher/course/picture-english","/try",
  "/mate","/town","/magic","/lab/ai-talk","/demo/duck-theater","/me","/orb",
  "/settings","/account","/privacy","/usage","/usage/feedback","/feedback","/purchase-info","/me/orders","/research/board",

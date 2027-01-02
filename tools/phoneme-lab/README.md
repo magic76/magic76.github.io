@@ -41,3 +41,7 @@ B 使用約 379 MB 的英文精簡模型及投影權重，以 CPU 為測試基�
 - 樣本和模型均不隨 repo 發布。[OpenPronounce](https://github.com/OpenPronounce/OpenPronounce) 與[精簡模型](https://huggingface.co/OpenPronounce/wav2vec2-base-phones-en) 標示 AGPL，另有商用條款。[大型 ONNX 模型卡](https://huggingface.co/onnx-community/wav2vec2-lv-60-espeak-cv-ft-ONNX) 標示 Apache-2.0。正式整合或散布前需確認授權、真人資料與裝置效能。此工具不做通關判斷。
 - 離線回歸測試在根目錄執行 `node --test tests/phoneme-lab.test.mjs`。移除工具時停止本機服務即可，資料快取及獨立虛擬環境可另外清除。
 單字組中 C 只對每段音訊推論一次，第二個目標重用同一份預測，ms 為 null。
+
+## 依音素檢查校準資料
+
+針對之前匯出的標註結果執行 `node tools/phoneme-lab/calibrate.mjs report.json`。工具列出不同門檻及每個目標音的正確樣本、替音樣本、誤判、偵測與不確定次數。先前 200 筆資料中，多數音素的替音數量過少，不能據此選擇正式門檻或推論台灣使用者的準確率。

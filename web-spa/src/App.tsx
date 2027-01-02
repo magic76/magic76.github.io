@@ -202,6 +202,7 @@ export function App(){const {t}=useTranslation("common");useEffect(()=>{trackApp
 <Route path="/lab/ai-talk" element={<AiTalkLab/>}/>
 <Route path="/demo/duck-theater" element={<DuckTheaterV2Page/>}/>
 <Route path="/usage" element={<AdminRoutes page="dashboard"/>}/>
+<Route path="/usage/phonemes" element={<AdminRoutes page="phonemes"/>}/>
 <Route path="/usage/voices" element={<AdminRoutes page="voices"/>}/>
 <Route path="/usage/prompts" element={<AdminRoutes page="prompts"/>}/>
 <Route path="/usage/feedback" element={<AdminRoutes page="feedback"/>}/>

@@ -111,7 +111,7 @@ check("Pages nearest 404 isolates missing hashed bundles while keeping SPA deep 
  // Neither may become a root or nested 404.
  assert.ok(!fs.existsSync(path.join(DIST,"story/read/x.html")),"story/read/x must exercise the explicit dynamic proxy");
  assert.ok(proxyFor("/story/read/x"),"dynamic story route requires a real published proxy");
- for(const route of ["/teacher/roles","/story/read/x"]){
+ for(const route of ["/teacher/roles","/story/read/x","/usage/phonemes","/en/usage/phonemes"]){
   const deep=pagesLookup(route);
   assert.equal(deep.status,200,route);
   assert.notEqual(deep.asset,notFoundPath,route);
@@ -119,6 +119,7 @@ check("Pages nearest 404 isolates missing hashed bundles while keeping SPA deep 
   const htmlAlias=route.slice(1)+".html";
   const expectedAsset=fs.existsSync(path.join(DIST,htmlAlias))?htmlAlias:"_app-noindex.html";
   assert.equal(deep.asset,expectedAsset,route);
+  if(route.endsWith("/usage/phonemes")){assert.match(deep.body.toString(),/name="robots" content="noindex,follow"/);assert.equal(deep.cacheControl,"no-store");}
   assert.ok(deep.body.equals(fs.readFileSync(path.join(DIST,expectedAsset))),route);
  }
  const missingPhoto="/assets/does-not-exist-character-123.webp";
