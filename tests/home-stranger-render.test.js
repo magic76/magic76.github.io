@@ -10,7 +10,7 @@ const ts=require("typescript");
 function loadMessage(){
  const file=path.resolve("web-spa/src/pages/HomeStrangerMessage.tsx");
  const source=readFileSync(file,"utf8");
- const compiled=ts.transpile(source,{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX});
+ const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
  const loaded=new Module(file,module);
  loaded.filename=file;
  loaded.paths=Module._nodeModulePaths(path.dirname(file));
@@ -30,7 +30,7 @@ function storage(entries=[]){
 test("new visitor renders stranger message when only default teacher persist key exists",()=>{
  const localStorage=storage([["crew_teacher_spa_state","{}"]]);
  const sessionStorage=storage();
- const source=ts.transpile(readFileSync("web-spa/src/lib/previousCrewActivity.ts","utf8"),{module:ts.ModuleKind.CommonJS});
+ const source=ts.transpileModule(readFileSync("web-spa/src/lib/previousCrewActivity.ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
  const context={localStorage,sessionStorage,exports:{}};
  new Function("exports","localStorage","sessionStorage",source+"\nreturn exports.hasPreviousCrewActivity;")(context.exports,localStorage,sessionStorage);
  assert.equal(context.exports.hasPreviousCrewActivity(),false);
